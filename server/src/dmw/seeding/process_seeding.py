@@ -24,6 +24,7 @@ from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
 from dmw.seeding.corpus_moves import move_corpus
 from dmw.seeding.document_versions import loaded_seed
+from dmw.seeding.draft_pins import DraftPins, pin_drafts
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.history_versions import RecordedVersions
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
@@ -87,6 +88,8 @@ class SeedReport:
     runs_retired: RunsRetiredReport | None = None
     """What the project did with the Runs imported from recordings the seed retired; `None`
     when it retired none."""
+    draft_pins: DraftPins | None = None
+    """What the load completed of the pins its drafts follow; `None` for a seed without."""
 
     @property
     def items_added(self) -> int:
@@ -189,6 +192,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         ),
     )
     curated_kinds_added += tuple(curated_by_retiring)
+    draft_pins = pin_drafts(api, project_id, seed)
     runs_retired = retire_runs(api, project_id, seed.retired_runs)
     hosted_sources = _hosted_sources(api, project_id, seed, origin)
     library_pins = pin_libraries(api, project_id, seed)
@@ -212,6 +216,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         started_at=started_at,
         hosted_sources=hosted_sources,
         runs_retired=runs_retired,
+        draft_pins=draft_pins,
     )
 
 

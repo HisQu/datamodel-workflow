@@ -13,7 +13,19 @@ its adequate" (`docs/sources/johannes-intent-2026-10-26.md`). This seed is that 
 | `items/few-shot-examples/` | The test data the questions run on: a fictional Workflow's process graph and the provenance of one result of a run of it, each written by DMW's own writer (`server/tests/seed/dmw_process_ontology_examples.py`; a test fails when they drift or break the process shapes). |
 | `example-items/` | The fictional item files the process graph example is written from: "Tag place names" of the project "Letters of Anna", what it pins, the project's bindings, a deprecated tool and a draft variant. Not loaded by the seed. |
 | `items/artifacts/…-bindings.json` | The project's bindings: `released_module` is the process ontology, `publication_target` the publication artifact; it pins the DMW library once loaded. |
-| `items/artifacts/…-publication.json` | Where a release goes (`dmw-ontology-publication/1`): `HisQu/hisqu.github.io`, base `master`, a branch per version, the files in pull request #23's layout plus `.jsonld` and `.rdf` beside each main `.ttl`, `dry_run` on. |
+| `items/artifacts/…-upstream-modules.json` | The pins (`dmw-upstream-modules/1`, role `upstream_modules`): both drafts follow their files in DMW's own repository, `HisQu/datamodel-workflow`, branch `v2`. A commit there that changes a file becomes a change set here; a change set merged here goes back as a draft pull request with the change placed into the file (the step "Propose the change upstream"). The pins name the commit of the last releases; the load records each draft's own SHA-256, so the first import brings the drafts to the branch (`server/src/dmw/seeding/draft_pins.py`). Until that import a draft is not its pinned commit's file, and DMW proposes nothing upstream. |
+| `items/artifacts/…-publication.json` | Where a release goes (`dmw-ontology-publication/1`): `HisQu/hisqu.github.io`, base `master`, a branch per version, the files in pull request #23's layout plus `.jsonld` and `.rdf` beside each main `.ttl`, the core and the platform module under `process/core` and `process/platform`, `dry_run` on. |
+
+**Two copies of one file.** Each installation holds the process ontology twice, as in ODK's
+edit file and release: the project's **draft** (graph `model`), which the pin owns, and the DMW
+library's **core** (graph `process`), the file this server ships, which `released_modules` loads
+and the "DMW basis update" brings to each release. The seed loads the draft once from the shipped
+file; from then on only the pin's imports move it. (The orchestrator's decision, built
+provisionally, awaiting Johannes.)
+
+Reading DMW's repository needs its GitHub App on `HisQu/datamodel-workflow` with contents and
+pull requests write, and a binding of the repository in this project for the background check.
+Without it the check and the import are refused with a message saying what to connect.
 
 The project inherits the DMW basis: the DMW library, whose core module is the process
 ontology the server ships (graph `process`): a release, or between releases the development

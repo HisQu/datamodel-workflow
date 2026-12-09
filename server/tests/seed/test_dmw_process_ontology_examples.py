@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 from rdflib import Graph
@@ -15,6 +15,7 @@ from rdflib import Graph
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.project.check_requests import CheckedItemFile, version_checks
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.rdf.terms import n_triples_line
 from dmw.data.module import build_check_engine
 from dmw.kernel.checks import (
     CheckKind,
@@ -25,8 +26,17 @@ from dmw.kernel.checks import (
 )
 from dmw.kernel.config import load_settings
 from dmw.kernel.ids import ItemId
-from tests.seed.dmw_process_ontology_examples import EXAMPLES, HEADERS, SEED, WRITERS
+from tests.seed.dmw_process_ontology_examples import (
+    EXAMPLES,
+    HEADERS,
+    SEED,
+    WRITERS,
+    released_parts,
+)
 from tests.seed.seed_files import declared_item_id
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 PROCESS_SHAPES: Final = (
     Path(__file__).resolve().parents[2] / "seed/library/items/shapes/dmw-process-shapes.ttl",
@@ -59,11 +69,26 @@ def _item(kind: ProjectItemKind, path: Path) -> CheckedItemFile:
     return CheckedItemFile(kind=kind, item_id=item_id, reference=str(item_id), content=content)
 
 
+def _shipped_file() -> tuple[RdfGraphSource, ...]:
+    return (RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),)
+
+
+def _released_modules() -> tuple[RdfGraphSource, ...]:
+    return tuple(
+        RdfGraphSource(name=part.name, turtle="\n".join(map(n_triples_line, part.triples)).encode())
+        for part in released_parts().written_parts
+    )
+
+
+@pytest.mark.parametrize("model", [_shipped_file, _released_modules])
 @pytest.mark.asyncio
-async def test_the_examples_conform_to_the_process_shapes_and_answer_the_questions() -> None:
+async def test_the_examples_conform_to_the_process_shapes_and_answer_the_questions(
+    model: Callable[[], tuple[RdfGraphSource, ...]],
+) -> None:
     """A reviewer who loads the examples with the shapes of the same release sees no violation
     under the OWL 2 RL closure, and each design competency question gets its expected answer;
-    the checks are built from the item files as DMW builds a version's checks."""
+    the checks are built from the item files as DMW builds a version's checks. This holds for
+    the file the server ships and for the core and platform module a release of it writes."""
     checks = version_checks(
         (
             *(_item(ProjectItemKind.SHAPES, path) for path in PROCESS_SHAPES),
@@ -79,7 +104,7 @@ async def test_the_examples_conform_to_the_process_shapes_and_answer_the_questio
     try:
         report = await engine.run_checks(
             CheckRequest(
-                model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
+                model=model(),
                 data=checks.data,
                 shapes_checks=tuple(
                     check for listed in checks.shapes_checks.values() for check in listed

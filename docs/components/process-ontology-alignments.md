@@ -1,0 +1,704 @@
+# Process ontology: alignment proofs
+
+This document justifies every link from the DMW process ontology
+(`server/src/dmw/content/process/graph/dmw-process.ttl`, namespace
+`dmwp: <https://w3id.org/hisqu/dmw/process#>`) to a term of another vocabulary. It covers
+each `rdfs:subClassOf` and `rdfs:subPropertyOf` axiom whose object is not a DMW term, each
+class disjointness, and each `skos:closeMatch` mapping. It describes the file at commit
+`bcdba3d3b`. A check lists the axioms in the file and the entries here and fails on any
+difference (see [Keeping this document complete](#keeping-this-document-complete)).
+
+## Method
+
+Each link `dmwp:X ⊑ S` gets four parts.
+
+1. **Standard.** S's definition, quoted from the standard's own published file.
+2. **Claim.** Every instance of `dmwp:X` meets that definition, argued from `dmwp:X`'s own
+   definition in the ontology.
+3. **Entailment.** What an OWL 2 RL reasoner derives from the link, and whether that is true of
+   the examples.
+4. **Not equivalent.** An instance of S that is no `dmwp:X`, so the link is a subclass or
+   subproperty link and not an equivalence.
+
+A link is *qualified* when it holds, but only under a stated reading or with a known gap that a
+consumer of the data should know about. No link is refuted.
+
+**Examples.** The entailments are checked on the two worked examples of the ontology's seed
+project (`server/seed/dmw-process-ontology/items/few-shot-examples/`): a Workflow with its steps,
+tools, prompt and bindings (`instance.json`), and the provenance of one run (`run.json`). Together
+they have 423 triples. The closure is computed with the `owlrl` reasoner (OWL 2 RL semantics)
+over the ontology, the examples, and the files of PROV-O, P-Plan, wfdesc 1.0, EP-Plan, SKOS,
+DCMI Metadata Terms, DCAT 3, the Web Annotation vocabulary, ADMS and schema.org. The closure has
+no instance of `owl:Nothing`.
+
+**Sources.** Quotes are taken from these files, saved on 8 and 9 Dec 2026:
+
+| Vocabulary | File and version |
+|---|---|
+| PROV-O | `prov-o.ttl`, W3C Recommendation 2013-04-30 |
+| P-Plan | `p-plan.owl`, version 1.3 |
+| wfdesc | `wfdesc.owl` 1.0.0-SNAPSHOT from github.com/wf4ever/ro. The namespace IRI still serves 0.1.1, which lacks `wfdesc:ProcessImplementation`. |
+| EP-Plan | `ep-plan.ttl`, version 1.0 (w3id.org/ep-plan) |
+| SKOS | `core.rdf`; SKOS Reference and SKOS Primer, W3C, 18 Aug 2009 |
+| schema.org | `schemaorg.ttl`, the current release, retrieved 9 Dec 2026 |
+| Web Annotation | `oa.ttl`; Web Annotation Data Model, W3C Recommendation 23 Feb 2017 |
+| DCAT | DCAT 3, W3C Recommendation 22 Aug 2024, and its `dcat.ttl` |
+| ADMS | ADMS vocabulary, W3C, issued 2023-04-05 |
+| Bioschemas | FormalParameter type page, 1.0-RELEASE |
+| DCMI | `dublin_core_terms.ttl`, DCMI Metadata Terms |
+| OSLC | OSLC Configuration Management 1.0, vocabulary (`config.ttl`) and specification |
+| CWL | Common Workflow Language v1.2, Workflow description |
+| PKO | Procedural Knowledge Ontology 2.0.0, `pko.ttl` |
+| RO-Crate | JSON-LD contexts of RO-Crate 1.1, 1.2 and 1.3 |
+
+Every quote below was found word for word in one of these files, apart from typography (curly
+quotes, line breaks) and the case of a quote's first letter.
+
+## Summary
+
+| Vocabulary | Links | Qualified |
+|---|---|---|
+| PROV-O | 5 | 0 |
+| P-Plan | 3 | 1 |
+| EP-Plan | 1 | 0 |
+| wfdesc | 8 | 3 |
+| SKOS | 10 | 0 |
+| schema.org | 8 | 4 |
+| Web Annotation | 2 | 1 |
+| DCAT | 1 | 0 |
+| ADMS | 1 | 0 |
+| Bioschemas | 1 | 1 |
+| Dublin Core | 5 | 0 |
+| **Total** | **45** (35 subclass, 10 subproperty) | **10** |
+
+There are also 13 disjointness pairs and 11 close matches.
+
+## PROV-O
+
+### `dmwp:Item` ⊑ `prov:Entity`
+
+- **Standard.** "An entity is a physical, digital, conceptual, or other kind of thing with some
+  fixed aspects; entities may be real or imaginary."
+- **Claim.** An item is "a process item across all its versions: its identity, module, lifecycle
+  and curators". It is a digital thing, and its identity, module and curators stay fixed across its
+  versions.
+- **Entailment.** The 9 items of the examples are entities. True.
+- **Not equivalent.** Every item version and the content version are entities, and none is an item.
+
+### `dmwp:Data` ⊑ `prov:Entity`
+
+- **Standard.** As above.
+- **Claim.** Data is "anything with an identity of its own that a step takes or gives". That
+  identity is its fixed aspect, and steps use and generate it, which is how PROV uses entities.
+- **Entailment.** 9 instances in the examples, all item versions, because an item version is data
+  a step can take or give. True.
+- **Not equivalent.** Items and content versions are entities but not data.
+
+### `dmwp:ContentVersion` ⊑ `prov:Entity`
+
+- **Standard.** As above.
+- **Claim.** A content version is "one saved state of a project's content". A saved state does not
+  change, so all its aspects are fixed.
+- **Entailment.** 1 instance. True.
+- **Not equivalent.** Items.
+
+### `dmwp:StepDefinition` ⊑ `prov:Plan`
+
+- **Standard.** "A plan is an entity that represents a set of actions or steps intended by one or
+  more agents to achieve some goals."
+- **Claim.** A step definition says "what one unit of work does, with which prompt, tool or
+  person". Those are the actions an agent intends when it carries the step out.
+- **Entailment.** The 2 step definitions of the examples are plans. The run's association names
+  the agent step definition as its `prov:hadPlan`, which records which definition version the run
+  followed. True.
+- **Not equivalent.** The 2 Workflow versions are plans too (through `p-plan:Plan`), and neither is
+  a step definition.
+
+### `dmwp:versionOf` ⊑ `prov:specializationOf`
+
+- **Standard.** "An entity that is a specialization of another shares all aspects of the latter,
+  and additionally presents more specific aspects of the same thing as the latter. In particular,
+  the lifetime of the entity being specialized contains that of any specialization."
+- **Claim.** A version shares its item's identity, module and curators and adds fixed content. It
+  exists only while its item does.
+- **Entailment.** 9 uses. True.
+- **Not equivalent.** PROV also uses specialization for an entity in a context or a period, which
+  is no version.
+
+### Removed link: `dmwp:Role` and `prov:Role`
+
+The ontology no longer states `dmwp:Role ⊑ prov:Role`. PROV-O defines a role as "the function
+of an entity or agent with respect to an activity". A DMW role is a project-dependent input slot
+of a library Workflow, which the project's bindings fill. It exists before and without any
+activity, and an item fills it rather than functioning in it. The link was false, so it was
+dropped. It is listed here because earlier releases stated it.
+
+## P-Plan
+
+### `dmwp:Workflow` ⊑ `p-plan:Plan`
+
+- **Standard.** "A p-plan:Plan is a specific type of prov:Plan. It is composed of smaller steps
+  that use and produce Variables."
+- **Claim.** A Workflow version is "a plan of keyed workflow steps, their wiring, inputs and
+  exports". Its steps' inputs and outputs are parameters, which are P-Plan variables (below).
+- **Entailment.** 2 instances. True.
+- **Not equivalent.** The P-Plan plans of other systems.
+
+### `dmwp:WorkflowStep` ⊑ `p-plan:Step`
+
+- **Standard.** "A p-plan:Step represents the planned execution activity".
+- **Claim.** A workflow step is "the placement of a step definition or sub-workflow under one key
+  in one Workflow version", that is, one planned activity of that plan. An execution points to it
+  with `p-plan:correspondsToStep`.
+- **Entailment.** 4 instances, each `p-plan:isStepOfPlan` its Workflow version. True.
+- **Not equivalent.** The steps of other P-Plan plans.
+
+### `dmwp:Parameter` ⊑ `p-plan:Variable` (qualified)
+
+- **Standard.** "A p-plan:Variable represents a description of the input of the planned Activity
+  (p-plan:Step)".
+- **Claim.** A parameter is "a declared input or output of a step definition, tool, workflow step
+  or Workflow". It describes an input or output that every placement of its definition, tool or
+  Workflow has.
+- **Qualification.** P-Plan ties a variable to a step with `p-plan:isInputVarOf` and
+  `p-plan:hasInputVar`, which have `p-plan:Step` as range or domain. A parameter of a step
+  definition describes the inputs of the definition's placements, not of the definition. So DMW
+  links definitions to their parameters with `dmwp:hasSlot` and `wfdesc:hasInput`, never with the
+  P-Plan properties. Otherwise every step definition would be inferred a `p-plan:Step`, which the
+  disjointness of item versions and steps forbids (see [Disjointness](#disjointness)). The P-Plan
+  properties are used only on workflow steps.
+- **Entailment.** 21 instances. True.
+- **Not equivalent.** The variables of other plans.
+
+## EP-Plan
+
+### `dmwp:OutcomeCondition` ⊑ `ep-plan:Constraint`
+
+- **Standard.** "A restriction placed on a particular step or a plan that is evaluated against an
+  execution trace."
+- **Claim.** An outcome condition is stated on a Workflow version, which is a plan. It is "a
+  condition on the recorded output of one of its workflow steps", and whether a run meets it is
+  "decided from its own recorded outputs", that is, evaluated against the run's trace.
+- **Entailment.** No outcome condition is in the examples. EP-Plan makes `ep-plan:Constraint`
+  disjoint with the union of `ep-plan:CommunicationSpecification`, `ep-plan:Policy`,
+  `ep-plan:ResponsibleAgent` and `ep-plan:Step`. No outcome condition is one of those, so the link
+  cannot make a graph inconsistent.
+- **Not equivalent.** EP-Plan constraints on steps that are no outcomes, such as limits on who may
+  act.
+
+## wfdesc
+
+### `dmwp:Workflow` ⊑ `wfdesc:Workflow` (qualified)
+
+- **Standard.** "A wfdesc:Workflow is a directed graph in which the nodes are wfdesc:Process
+  instances and the edges (wfdesc:DataLink instances) represent data dependencies between the
+  constituent wfdesc:Process descriptions."
+- **Claim.** A Workflow version's steps are wfdesc processes (below). The wiring between its steps
+  is stated as `wfdesc:DataLink`s with `wfdesc:hasSource` and `wfdesc:hasSink`.
+- **Qualification.** Where a Workflow input goes is stated with `dmwp:destination`, a string of the
+  form `<step key>.<input>`, which the ontology calls "an address, not a data link". So the edges
+  from a Workflow's own inputs to its steps are not in the wfdesc graph.
+- **Entailment.** 2 instances, with 4 data links. True.
+- **Not equivalent.** Taverna or Galaxy workflows.
+
+### `dmwp:StepDefinition` ⊑ `wfdesc:Process`
+
+- **Standard.** "A wfdesc:Process is used to describe a class of actions that when enacted give rise
+  to processes. A process can have 0 or more wfdesc:Parameter instances associated using
+  wfdesc:hasInput and wfdesc:hasOutput, signifying what kind of parameters the process will
+  require and return."
+- **Claim.** A step definition is reusable, so it describes the class of all its executions, with
+  declared inputs and outputs.
+- **Entailment.** 2 instances. True.
+- **Not equivalent.** Workflow steps and tool versions are wfdesc processes too.
+
+### `dmwp:WorkflowStep` ⊑ `wfdesc:Process`
+
+- **Standard.** As above.
+- **Claim.** In wfdesc the nodes of a workflow are processes, and a placement is such a node. It
+  describes the class of executions of that one position. The split between placement and
+  definition is P-Plan's, not wfdesc's.
+- **Entailment.** 4 instances. True.
+- **Not equivalent.** Step definitions.
+
+### `dmwp:Parameter` ⊑ `wfdesc:Parameter`
+
+- **Standard.** "This class represent a parameter of a wfdesc:Process. A wfdesc:Parameter must be a
+  wfdesc:Input, a wfdesc:Output, or a wfdesc:Configuration."
+- **Claim.** A parameter is a declared input or output of a definition, tool, workflow step or
+  Workflow, all of which are wfdesc processes.
+- **Entailment.** 21 instances. Each is also a `wfdesc:Input` or `wfdesc:Output` through the ranges
+  of `wfdesc:hasInput` and `wfdesc:hasOutput`. True.
+- **Not equivalent.** wfdesc configurations.
+
+### `dmwp:Tool` ⊑ `wfdesc:ProcessImplementation` (qualified)
+
+- **Standard.** "The implementation that is invoked when running the wfdesc:Process, like a
+  wf4ever:Script or wf4ever:WebService."
+- **Claim.** A tool is "one version of a reviewed script the connector runs".
+- **Qualification.** The class exists only in wfdesc 1.0.0-SNAPSHOT. The file served at the
+  namespace IRI is 0.1.1, which does not define it, so a consumer that dereferences the namespace
+  finds no definition.
+- **Entailment.** 2 instances. A tool version is also a `wfdesc:Process`, by the domain of
+  `wfdesc:hasInput`, because it declares its own interface. wfdesc lets one script both describe
+  and implement a process, and the class's scope note says so. True.
+- **Not equivalent.** Built-in tools and web services.
+
+### `dmwp:BuiltInTool` ⊑ `wfdesc:ProcessImplementation` (qualified)
+
+- **Standard.** As above.
+- **Claim.** A built-in tool is "a tool that ships with DMW and runs on the server": the code DMW's
+  server invokes when a tool step runs it.
+- **Qualification.** As for tools: the class is defined only in the 1.0 snapshot.
+- **Entailment.** No instance in the examples, so nothing further is derived.
+- **Not equivalent.** Tool versions.
+
+### `dmwp:hasSlot` ⊑ `wfdesc:hasInput`
+
+- **Standard.** "This object property is used to specify the wfdesc:Input parameter of a given
+  wfdesc:Process."
+- **Claim.** A slot is "an input that a Workflow must wire" of a step definition, and a step
+  definition is a wfdesc process.
+- **Entailment.** 4 uses. True.
+- **Not equivalent.** Inputs that are no slots, such as binding inputs and tool inputs (4 more
+  `wfdesc:hasInput` uses in the examples).
+
+### `dmwp:exports` ⊑ `wfdesc:hasOutput`
+
+- **Standard.** "This object property is used to specify the wfdesc:Output parameter of a given
+  wfdesc:Process."
+- **Claim.** An export is "an output it passes on to whoever runs or places it" of a Workflow
+  version, and a Workflow is a wfdesc process (`wfdesc:Workflow ⊑ wfdesc:Process`).
+- **Entailment.** 2 uses. True.
+- **Not equivalent.** Step and tool outputs (5 more `wfdesc:hasOutput` uses).
+
+## SKOS
+
+The standard, for all ten links. SKOS `core.rdf` defines `skos:Concept` as "An idea or notion; a
+unit of thought." The SKOS Reference, section 3.1, adds: "A SKOS concept can be viewed as an idea
+or notion; a unit of thought. However, what constitutes a unit of thought is subjective, and this
+definition is meant to be suggestive, rather than restrictive." The SKOS Primer, section 4.7,
+allows the pattern: "Users can create their own properties and classes and attach them to the
+standard SKOS vocabulary elements by using the rdfs:subPropertyOf and rdfs:subClassOf properties".
+
+SKOS has no axiom that an instance of such a subclass could break. Its only class axioms make
+`skos:Concept` disjoint with `skos:ConceptScheme` and `skos:Collection`, and no DMW value is either.
+SKOS requires no `skos:inScheme`. Each closed list is one class whose values are named
+individuals of it.
+
+Entailment, for all ten. The closure types each named value as a `skos:Concept`, and each is one
+idea. The examples use 8 values as objects: active, deprecated, draft, no AI model, item selector,
+isolated session, automatic start, main step. None is the subject of a statement in the examples.
+
+Not equivalent, for all ten: a value of any other list, and the concepts of any thesaurus.
+
+### `dmwp:AttachmentState` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 2 values (accepted, proposed) is one idea that search filters by: whether
+  attached data is part of the project's data.
+
+### `dmwp:ImportMode` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 2 values (replace all, add or update) is one idea of how an import applies.
+
+### `dmwp:LifecycleState` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 5 values (draft, active, deprecated, retired, withdrawn) is one idea of
+  where an item stands. ADMS's status vocabulary has the same kind of idea, and its values are
+  SKOS concepts too.
+
+### `dmwp:ModelUse` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 2 values (no AI model, embedding model) is one idea of what kind of AI
+  model a tool calls itself.
+
+### `dmwp:ResponseKind` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 10 values names one kind of request a person step makes. The 4 values of
+  its subclass `dmwp:ReviewResponseKind` are included.
+
+### `dmwp:SelectorKind` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 13 values names one kind of thing a selector reads to fill a placeholder
+  or tool input, such as an item, a label list or the corpus documents.
+
+### `dmwp:SessionMode` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 2 values (run session, isolated session) is one idea of which agent session
+  a step uses.
+
+### `dmwp:StartMode` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 2 values (automatic, on request) is one idea of how a step starts.
+
+### `dmwp:StepRole` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 2 values (main step, input step) is one idea that the Workflow view groups
+  steps by.
+
+### `dmwp:WorkArea` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 5 values (corpus, ontology, knowledge data, memories, process) is a category
+  of work. A Workflow names its work area with `dcat:theme`, which DCAT 3 defines as "A main
+  category of the resource". DCAT's usage note asks that themes be "organized in a
+  skos:ConceptScheme, skos:Collection, owl:Ontology or similar". The DMW ontology is an
+  `owl:Ontology`, so the values meet that note without a concept scheme. DCAT 3 gives `dcat:theme`
+  no range in RDF, so nothing further is entailed.
+
+## schema.org
+
+schema.org states no `rdfs:domain` or `rdfs:range`. Its `schema:domainIncludes` and
+`schema:rangeIncludes` say which types a property is expected on, and an RDFS or OWL reasoner
+derives nothing from them. schema.org states no disjointness either. So no schema.org link can
+make a graph inconsistent, and a reasoner never refutes one. Each link stands or falls by the
+definition alone, and an unmet expectation shows no error.
+
+### `dmwp:Item` ⊑ `schema:CreativeWork`
+
+- **Standard.** "The most generic kind of creative work, including books, movies, photographs,
+  software programs, etc."
+- **Claim.** An item (a Workflow, prompt, skill, tool or label list) is an authored work across its
+  versions. schema.org treats a work and its editions both as creative works: `schema:workExample`
+  is an "Example/instance/realization/derivation of the concept of this creative work. E.g. the
+  paperback edition, first edition, or e-book." An item is that concept, and its versions are its
+  editions. OSLC Configuration Management draws the same line: "A version resource MUST be related
+  to its concept resource using the dcterms:isVersionOf property."
+- **Entailment.** The 9 items are creative works. Items and item versions stay disjoint in DMW;
+  schema.org states no disjointness, so both being creative works is consistent. With this link,
+  every subject of `dmwp:lifecycle` is a creative work, as `schema:creativeWorkStatus` expects.
+- **Not equivalent.** Books and films.
+
+### `dmwp:ItemVersion` ⊑ `schema:CreativeWork`
+
+- **Standard.** As above.
+- **Claim.** An item version is a fixed, authored work: a Workflow, step definition, prompt, tool,
+  skill, set of bindings or artifact. Those made by a run, such as an annotation set, are datasets,
+  and schema.org makes `schema:Dataset` a subclass of `schema:CreativeWork`. A version is an edition
+  of its item's work, in the sense of `schema:workExample` above.
+- **Entailment.** The 9 item versions are creative works. True.
+- **Not equivalent.** Any book, and the items themselves.
+
+### `dmwp:Tool` ⊑ `schema:SoftwareSourceCode`
+
+- **Standard.** "Computer programming source code. Example: Full (compile ready) solutions, code
+  snippet samples, scripts, templates."
+- **Claim.** A tool is "one version of a reviewed script the connector runs". DMW's tool runner has
+  exactly two runtimes, a Python script (`.py`) and a JavaScript module (`.mjs`), so every tool is
+  source code and never a binary.
+- **Entailment.** 2 instances, one Python and one Node script. True.
+- **Not equivalent.** Built-in tools are server code but no `dmwp:Tool`, and code samples on the web
+  are no tools either.
+
+### `dmwp:WorkspaceFile` ⊑ `schema:MediaObject` (qualified)
+
+- **Standard.** "A media object, such as an image, video, audio, or text object embedded in a web
+  page or a downloadable dataset i.e. DataDownload."
+- **Claim.** A workspace file is "a file in a run's workspace on the host's PC, named by its path and
+  digest". Its bytes are what a step reads or gives, which is schema.org's `schema:contentUrl`:
+  "Actual bytes of the media object".
+- **Qualification.** The definition's examples are web media, and a workspace file stays on the
+  host's PC. The link follows RO-Crate, whose contexts (1.1, 1.2 and 1.3) map `File` to
+  `http://schema.org/MediaObject` for every file in a crate, published or not. The class's
+  `rdfs:comment` says so.
+- **Entailment.** No instance in the examples.
+- **Not equivalent.** An image on a web page.
+
+### `dmwp:LifecycleState` ⊑ `schema:DefinedTerm` (qualified)
+
+- **Standard.** "A word, name, acronym, phrase, etc. with a formal definition. Often used in the
+  context of category or subject classification, glossaries or dictionaries, product or creative
+  work types, etc. Use the name property for the term being defined, use termCode if the term has
+  an alpha-numeric code allocated, use description to provide the definition of the term."
+- **Claim.** Each value is a name with a formal definition (`obo:IAO_0000115`). schema.org treats
+  lifecycle values as defined terms: `schema:creativeWorkStatus` has `schema:rangeIncludes
+  schema:DefinedTerm`, and its own comment says "Example terms include Incomplete, Draft, Published,
+  Obsolete."
+- **Qualification.** `schema:DefinedTerm` asks for the name in `schema:name` and the definition in
+  `schema:description`. The 5 values carry `rdfs:label` and `obo:IAO_0000115` only, so a schema.org
+  consumer sees terms with no name and no definition.
+- **Entailment.** The 5 values are defined terms. True.
+- **Not equivalent.** The entries of a glossary.
+
+### `dmwp:AttachmentState` ⊑ `schema:DefinedTerm` (qualified)
+
+- **Standard.** As above.
+- **Claim.** As for lifecycle states, for the 2 values.
+- **Qualification.** The same missing `schema:name` and `schema:description`. Also, no schema.org
+  property takes an attachment state, and DMW's search reads the state without writing it into
+  the process graph, so the link entails nothing any data uses.
+- **Entailment.** The 2 values are defined terms. True.
+- **Not equivalent.** As above.
+
+### `dmwp:CapabilityRequirement` ⊑ `schema:PropertyValue` (qualified)
+
+- **Standard.** "A property-value pair, e.g. representing a feature of a product or place. Use the
+  'name' property for the name of the property."
+- **Claim.** A requirement pairs a capability key, in `schema:propertyID`, with a value, either in
+  `schema:value` or as a lower bound in `schema:minValue`. schema.org lists `schema:PropertyValue`
+  among the expected types of all three properties, and `schema:propertyID` allows "a
+  site-specific, non-prefixed string", as the capability keys are.
+- **Qualification.** A property-value pair asserts nothing by itself. The thing that has the
+  feature is named with `schema:additionalProperty`: "A property-value pair representing an
+  additional characteristic of the entity". A requirement says what a step needs of its LLM, not
+  what the step has, so it is linked with `dmwp:requiresCapability` and never with
+  `schema:additionalProperty`. The class's scope note says so.
+- **Entailment.** 2 instances: one with value true, one with a minimum of 128,000 tokens. True.
+- **Not equivalent.** A product's weight.
+
+### `dmwp:lifecycle` ⊑ `schema:creativeWorkStatus`
+
+- **Standard.** "The status of a creative work in terms of its stage in a lifecycle. Example terms
+  include Incomplete, Draft, Published, Obsolete. Some organizations define a set of terms for the
+  stages of their publication lifecycle."
+- **Claim.** A lifecycle state is the status of an item across its versions. An item version is
+  immutable, while the item's state changes from one content version to the next: in the examples,
+  a deprecated tool still has its unchanged version. So the status belongs to the item, and the item
+  is a creative work (above).
+- **Entailment.** 9 uses, with the values active (7), draft (1) and deprecated (1). True.
+- **Not equivalent.** The status "Published" of a web article.
+- **Note.** schema.org also allows text values. DMW's values are terms, so the ontology declares
+  `schema:creativeWorkStatus` an object property, as OWL 2 DL needs. Merged with schema.org data that
+  gives a status as text, a graph leaves OWL 2 DL; it stays consistent under OWL 2 RL.
+
+## Web Annotation
+
+The standard, for both links. The vocabulary says only "The class for Web Annotations." The Data
+Model, section 1, says: "An annotation is considered to be a set of connected resources, typically
+including a body and target, and conveys that the body is related to the target." It adds that the
+exact nature of the relationship "changes according to the intention of the annotation", and that
+the body is most often about the target. Section 3.1 says: "There MUST be 1 or more target
+relationships associated with an Annotation."
+
+### `dmwp:Annotation` ⊑ `oa:Annotation` (qualified)
+
+- **Claim.** A DMW annotation is "one annotation of a document span, with its label and evidence".
+  The span is its target and the label its body. The label is about the span, as in the model's
+  tagging motivation ("associate a tag with the Target") and identifying motivation ("associate the
+  IRI that identifies a city with a mention of the city"). That a step only proposes it does not
+  stop it being an annotation.
+- **Qualification.** The ontology does not say which properties carry the span and the label in
+  Web Annotation terms; it declares no `oa:hasBody`. A graph that types a node only as
+  `dmwp:Annotation` holds an `oa:Annotation` with no target, which breaks the rule of section 3.1.
+  Open-world OWL does not report this. An export must write the span as `oa:hasTarget` and the label
+  as `oa:hasBody`.
+- **Entailment.** No annotation is in the examples.
+- **Not equivalent.** Memories, and any highlight on the web.
+
+### `dmwp:Memory` ⊑ `oa:Annotation`
+
+- **Claim.** A memory is "a note with one to five exact run passages it rests on". The note is the
+  body. The run entries it rests on are its targets, and there is always at least one, as section
+  3.1 requires. "Rests on" is a relation of the body to the target, which is all section 1 asks;
+  "about" is only the most frequent case.
+- **Earlier finding, resolved.** A draft of this proof found that memories recorded their passages
+  only with `prov:wasDerivedFrom`, so a memory would be an annotation without a target. The ontology
+  now states that "the run entries a memory rests on are its targets (oa:hasTarget)", and its usage
+  example writes a memory with `oa:hasTarget` on a run entry. No export writes memories as RDF yet.
+- **Entailment.** No memory is in the examples.
+- **Not equivalent.** DMW annotations.
+
+## DCAT
+
+### `dmwp:Release` ⊑ `dcat:Dataset`
+
+- **Standard.** DCAT 3, section 6.6: "A collection of data, published or curated by a single agent,
+  and available for access or download in one or more representations."
+- **Claim.** A release is "one published version of a knowledge dataset, made from accepted
+  results", made and published by one project's curators. DCAT 3 treats each version as a resource
+  of its own: `dcat:hasVersion` means "This resource has a more specific, versioned resource". So one
+  dataset per release is DCAT's own pattern.
+- **Entailment.** No release is in the examples. A release would also be a `dcat:Resource`, which is
+  true.
+- **Not equivalent.** Any dataset in a data portal, and DMW's corpus versions, which are published
+  but are no knowledge datasets.
+
+## ADMS
+
+### `dmwp:lifecycle` ⊑ `adms:status`
+
+- **Standard.** "The status of the Asset in the context of a particular workflow process." Its range
+  is `skos:Concept`. DCAT 3 uses it for the life-cycle status of a resource, and PKO links a
+  procedure to its status with it.
+- **Claim.** An item's lifecycle state is its status in DMW's review and release process, and every
+  lifecycle state is a SKOS concept (above).
+- **Entailment.** 9 uses. Each value is a `skos:Concept`, so the range holds. True.
+- **Not equivalent.** The statuses of DCAT datasets and of PKO procedures.
+
+## Bioschemas
+
+### `dmwp:Parameter` ⊑ `bioschemas:FormalParameter` (qualified)
+
+- **Standard.** FormalParameter 1.0-RELEASE: "A FormalParameter is an identified variable used to
+  stand for the actual value(s) that are consumed/produced by a set of steps".
+- **Claim.** A parameter is identified (by its IRI, and by its key within its parent) and stands for
+  the values that the placements of its definition, tool or Workflow take or give. This is the same
+  claim as for `p-plan:Variable` and `wfdesc:Parameter`.
+- **Qualification.** The term has two IRIs. DMW uses `https://bioschemas.org/terms/FormalParameter`,
+  as the RO-Crate 1.3 context does. RO-Crate 1.1 and 1.2 map it to
+  `https://bioschemas.org/FormalParameter`. In RDF these are different terms, so DMW's parameters and
+  those in crates made with RO-Crate 1.1 or 1.2 do not meet in a query. The class's `rdfs:comment`
+  says so.
+- **Entailment.** 21 instances. True.
+- **Not equivalent.** The formal parameters of a Galaxy or CWL workflow in an RO-Crate.
+
+## Dublin Core
+
+DCMI's properties have no domain. `dcterms:identifier` has range `rdfs:Literal`, and the other
+four are meant for non-literal values, so DMW's declarations as object and datatype properties
+match them.
+
+### `dmwp:dependsOn` ⊑ `dcterms:requires`
+
+- **Standard.** "A related resource that is required by the described resource to support its
+  function, delivery, or coherence."
+- **Claim.** A module that pins a library's content version needs it for its function: its bindings
+  fill that library's roles, and its Workflows place that library's items at that version.
+- **Entailment.** No use in the examples.
+- **Not equivalent.** The 6 entailed pins in the examples are `dcterms:requires` links but no module
+  dependencies.
+
+### `dmwp:pins` ⊑ `dcterms:requires`
+
+- **Standard.** As above.
+- **Claim.** A pin names "an exact item version it needs to run". The link must hold for all 7
+  subproperties of `dmwp:pins`. Using a definition, binding a definition, using a prompt, using agent
+  instructions and using a tool name what a run executes, which is required to support its
+  function. Using a skill and offering a talk step name versions a step offers and a given run may
+  never use. They are covered by "function, delivery, or coherence": offering them is part of the
+  step's function, and a Workflow whose pins do not resolve is incoherent. DMW derives none of a
+  Workflow's inputs or outputs when its pinned steps do not resolve.
+- **Entailment.** No asserted use. 6 uses are entailed (4 uses of a definition, 1 of a prompt, 1 of a
+  tool), and each becomes `dcterms:requires`. True.
+- **Not equivalent.** Module dependencies.
+
+### `dmwp:key` ⊑ `dcterms:identifier`
+
+- **Standard.** "An unambiguous reference to the resource within a given context." The description
+  adds that "Recommended practice is to identify the resource by means of a string conforming to an
+  identification system", which is advice, not a condition.
+- **Claim.** A key is "the name that identifies a workflow step, input, output, binding or role
+  within its parent". The parent is the given context, and the key is unique there: the key is
+  the last segment of the node's IRI under its parent, and DMW rejects a Workflow that uses one step
+  key twice. The scope note says the parent is the context in which it identifies.
+- **Entailment.** 28 uses under 20 parents, with no key repeated within a parent. Keys such as
+  "scan" and "letters" recur across parents (5 times each) and are unambiguous within each. True.
+- **Not equivalent.** A DOI or an ISBN.
+
+### `dmwp:inModule` ⊑ `dcterms:isPartOf`
+
+- **Standard.** "A related resource in which the described resource is physically or logically
+  included."
+- **Claim.** A module is "the process items of one project, as a unit other projects may depend
+  on", so every item is logically included in its module.
+- **Entailment.** 9 uses. True.
+- **Not equivalent.** In the run example, a step run is part of its run, an agent turn part of its
+  step run, and an extraction part of its project (3 uses), and none is a module link.
+
+### `dmwp:versionOf` ⊑ `dcterms:isVersionOf`
+
+- **Standard.** "A related resource of which the described resource is a version, edition, or
+  adaptation." The description adds: "Changes in version imply substantive changes in content rather
+  than differences in format."
+- **Claim.** An item version is a version of its item. Each new version comes from a merged change
+  to the item's content. The format is fixed (canonical JSON with one digest per version), so two
+  versions never differ in format alone. OSLC Configuration Management uses the same property for
+  the same relation (quoted under `dmwp:Item` above).
+- **Entailment.** 9 uses. True.
+- **Not equivalent.** An edition of a book.
+
+## Disjointness
+
+Each pair is disjoint because the two definitions name kinds that exclude each other, not only
+because no example has both. The closure has no instance of `owl:Nothing`, and no example node is
+an instance of both sides of any pair.
+
+### Definitions are not placements
+
+- `dmwp:ItemVersion` ⊥ `p-plan:Step`
+
+A version is a reusable, unchangeable description; a P-Plan step is a position in one plan. If a
+step definition were a step, one definition placed in two Workflows would be one step shared by two
+plans, which P-Plan does not mean. Any property with domain `p-plan:Step` on an item version makes
+the graph inconsistent, so a definition modelled as a placement is caught. In the examples: 4 steps,
+9 versions, none both.
+
+### An item is not one of its versions
+
+- `dmwp:Item` ⊥ `dmwp:ItemVersion`
+
+An item is the identity across versions; a version is one fixed state. Each item is also the class
+of its versions (OWL 2 punning): the item's IRI as an individual is an item, and the individuals of
+the class it names are versions. In the examples: 9 items, 9 versions, none both.
+
+### The four kinds of step definition
+
+- `dmwp:AgentStepDefinition` ⊥ `dmwp:HumanStepDefinition`
+- `dmwp:AgentStepDefinition` ⊥ `dmwp:TalkStepDefinition`
+- `dmwp:AgentStepDefinition` ⊥ `dmwp:ToolStepDefinition`
+- `dmwp:HumanStepDefinition` ⊥ `dmwp:TalkStepDefinition`
+- `dmwp:HumanStepDefinition` ⊥ `dmwp:ToolStepDefinition`
+- `dmwp:TalkStepDefinition` ⊥ `dmwp:ToolStepDefinition`
+
+The kinds differ in who carries out the step. An agent step is carried out by an AI agent under its
+own pinned prompt. A person step is carried out by a person who answers with a declared kind of
+response. A talk step sends a review's changes and a person's request to the agent of an earlier,
+reviewed agent step, in that step's own session, and is never placed in a Workflow. A tool step runs
+a tool with its inputs. A step that mixes them is a Workflow of several steps, which is how DMW
+models it.
+
+### The two kinds of LLM route
+
+- `dmwp:AgentRoute` ⊥ `dmwp:ApiKeyRoute`
+
+A route runs either through an agent the person is logged into on a PC, or through a provider's API
+with a key and one named LLM, never both.
+
+### Documents and segments
+
+- `dmwp:Document` ⊥ `dmwp:Segment`
+
+A segment is a part of a document, never a document of its own; splitting a document gives
+segments, not documents.
+
+### The three kinds of outcome condition
+
+- `dmwp:ChangeSetMergedCondition` ⊥ `dmwp:CheckPassesCondition`
+- `dmwp:ChangeSetMergedCondition` ⊥ `dmwp:ChoiceMadeCondition`
+- `dmwp:CheckPassesCondition` ⊥ `dmwp:ChoiceMadeCondition`
+
+A merged change set, a passing check and a made choice are different facts that a condition reads.
+A Workflow that needs two of them states two conditions.
+
+## Close matches
+
+`skos:closeMatch` is an annotation property in this ontology, as in OBO ontologies, so a mapping
+adds no OWL axiom. Each one below says why the terms are close, and why the mapping is not exact.
+
+| DMW term | Close match | Why close | Why not exact |
+|---|---|---|---|
+| `dmwp:AbstractStep` | `cwl:Operation` | CWL: "This record describes an abstract operation. It is a potential step of a workflow that has not yet been bound to a concrete implementation." A DMW abstract step is "a workflow step with no definition of its own", which a nesting Workflow binds to an exact version. | A CWL operation is a process, a sibling of command-line tools and workflows; an abstract step is a placement in one Workflow. CWL types an operation by its input and output signature, DMW by the classes of definition that may fill the step. |
+| `dmwp:ChangeSet` | `oslc_config:ChangeSet` | OSLC: "A change set configuration represents a set of changes (including additions and removals) to some other configuration." A DMW change set is "proposed changes to items at an exact head". | An OSLC change set is itself a configuration. A DMW change set is a proposal its curators review before it merges, and it is not a configuration. |
+| `dmwp:ContentVersion` | `oslc_config:Baseline` | OSLC: "An immutable configuration with immutable selections of immutable resources, with immutable contributions that are themselves baselines." A content version is "the exact version of each of its items at that point". | OSLC builds a baseline from a stream and from contributions that are baselines. DMW has neither: a library a project pins is a `dmwp:dependsOn` link, not a contribution. |
+| `dmwp:ItemVersion` | `oslc_config:VersionResource` | OSLC: "This type is used as a marker for any version resource." Both are related to their concept resource with `dcterms:isVersionOf`. | OSLC marks the versions of any resource in any tool. A DMW item version is a version of a process item only, unchangeable and identified by its content digest. |
+| `dmwp:Module` | `oslc_config:Component` | OSLC: "A unit of organization consisting of a set of versioned resources. Components are the units of configurability, and form reusable assets or building blocks." A module is "the process items of one project, as a unit other projects may depend on". | A module holds process items only and is one project or library. An OSLC component may hold any versioned resources. |
+| `dmwp:Draft` | `pko:Draft` | Both are a procedure's or item's status before general use. PKO's class: "This class represents the Status of the Procedure (e.g.,draft, validated)." | PKO gives its values no definitions, so equality cannot be shown. DMW's draft is defined more narrowly: merged, hidden from pickers, and pinned only by other drafts. PKO's values are statuses of procedures, DMW's of items of any kind. |
+| `dmwp:Active` | `pko:Approved` | Both mean the procedure or item is released for use. | As for draft. DMW's active also says that new work may pin the item. |
+| `dmwp:Deprecated` | `pko:Deprecated` | Both mean the procedure or item should no longer be used for new work. | As for draft. DMW's deprecated item still runs and names a reason and a replacement or none. |
+| `dmwp:Retired` | `pko:Archived` | Both mean the procedure or item is out of use but kept. | As for draft. DMW's retired item lets running work finish. |
+| `dmwp:Accepted` | `pko:Accepted` | Both record a positive decision by the people who evaluate a request. PKO's class: "This class represents the Status of an Evaluation Request." | PKO's value is the status of an evaluation request; DMW's is the state of data attached to a document, part of the project's data once merged or accepted. |
+| `dmwp:Proposed` | `pko:Pending` | Both mean the decision is still open. | As for accepted: PKO qualifies a request, DMW the data that waits for its curators. |
+
+## Keeping this document complete
+
+A script lists every alignment axiom (`rdfs:subClassOf` or `rdfs:subPropertyOf` from a DMW term to
+a non-DMW term), every `owl:disjointWith` pair and every `skos:closeMatch` in the ontology file. It
+then reads this document by three stable patterns and fails on any axiom without an entry, or any
+entry without an axiom:
+
+- an alignment is a level-3 heading of the form ``### `dmwp:X` ⊑ `prefix:Y` ``, with an optional
+  "(qualified)" after it;
+- a disjointness pair is a list item of the form ``- `A` ⊥ `B` `` under
+  [Disjointness](#disjointness), with the two terms in alphabetical order;
+- a close match is a table row that starts with ``| `dmwp:X` | `prefix:Y` | ``.
+
+A change to the ontology's alignments therefore needs a change to this document in the same commit.

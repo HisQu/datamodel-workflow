@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.project_items import CompetencyQuestionVersion
+from dmw.content.project.item_files import read_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.change_sets.change_set_reads import diff_base
@@ -25,6 +26,7 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.project.term_alignments import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import source_text
+from dmw.content.term_alignment.upstream_items import derived_item_sha256
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.upstream_patches import patched_source
 from dmw.content.term_alignment.upstream_proposals import (
@@ -44,6 +46,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
+    from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.rdf.canonical_graphs import CanonicalGraph
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -57,6 +60,8 @@ class _ChangedModule:
     pin: UpstreamModule
     base: CanonicalGraph
     head: CanonicalGraph
+    base_item: AnyItemContent
+    """The module item at the change set's base, which the pinned file is checked against."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +155,7 @@ class UpstreamProposals:
             bound = bound_upstream_modules(context, at_base)
             changed = {str(location.item_id) for location in touched}
             modules = tuple(
-                _ChangedModule(pin, self._graph(at_base, pin), self._graph(at_head, pin))
+                _changed(pin, self._graph(at_base, pin), self._graph(at_head, pin))
                 for pin in (() if bound is None else bound[2].modules)
                 if pin.module in changed
             )
@@ -159,8 +164,10 @@ class UpstreamProposals:
 
         return await in_worker_thread(read)
 
-    def _graph(self, version: CollectionVersionRef, pin: UpstreamModule) -> CanonicalGraph:
-        """The module's graph at `version`. Synchronous."""
+    def _graph(
+        self, version: CollectionVersionRef, pin: UpstreamModule
+    ) -> tuple[CanonicalGraph, AnyItemContent]:
+        """The module's graph at `version`, and its item. Synchronous."""
         modules = searched_modules(self._context, version)
         reference = modules.stored_item(
             (ProjectItemKind.ONTOLOGY_MODULE,), ItemId.parse(pin.module)
@@ -173,7 +180,7 @@ class UpstreamProposals:
                 "changes to a pinned file, not its removal.",
                 details={"rule": "pinned_module_removed", "module": pin.module},
             )
-        return self._context.item_files.rdf.parse(stored).graph
+        return self._context.item_files.rdf.parse(stored).graph, read_item_file(stored).content
 
     def _files(
         self,
@@ -195,6 +202,7 @@ class UpstreamProposals:
                     f"{module.pin.module} was imported from.",
                     details={"rule": "pinned_file_differs", "module": module.pin.module},
                 )
+            self._require_imported(module, text)
             patched = patched_source(
                 raw.decode("utf-8"),  # its own line endings, which the pin's hash leaves out
                 base=module.base,
@@ -214,6 +222,24 @@ class UpstreamProposals:
                 )
             )
         return tuple(files)
+
+    def _require_imported(self, module: _ChangedModule, text: str) -> None:
+        """Refuse a module whose item, at the change set's base, was not imported from the
+        pinned commit's file: the pin's `item_sha256` names another item than that file gives
+        (`with_upstream_file`), so the file is the wrong base for the change; a draft a seed
+        loaded from a newer file than its pin names, until its first import. A pin without
+        `item_sha256` says nothing to check. Synchronous."""
+        pin = module.pin
+        if pin.item_sha256 is None:
+            return
+        item_files, item_id = self._context.item_files, ItemId.parse(pin.module)
+        if derived_item_sha256(item_files, item_id, module.base_item, text) != pin.item_sha256:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"Module {pin.module} is not {pin.path} as imported at {pin.commit[:8]}: import "
+                "the followed branch first, then propose the change again.",
+                details={"rule": "module_not_imported", "module": pin.module},
+            )
 
     def _questions(
         self, version: CollectionVersionRef, touched: Iterable[ItemLocation]
@@ -268,6 +294,14 @@ def _one_source(modules: tuple[_ChangedModule, ...]) -> tuple[UpstreamModule, st
             details={"rule": "followed_branch"},
         )
     return first, first.ref
+
+
+def _changed(
+    pin: UpstreamModule,
+    base: tuple[CanonicalGraph, AnyItemContent],
+    head: tuple[CanonicalGraph, AnyItemContent],
+) -> _ChangedModule:
+    return _ChangedModule(pin=pin, base=base[0], head=head[0], base_item=base[1])
 
 
 def _sha256(text: str) -> str:
