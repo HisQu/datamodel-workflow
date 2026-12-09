@@ -43,6 +43,7 @@ from dmw.content.services.project.upstream_import_edits import (
     adopted_version,
     adoption_edits,
     entry_inputs,
+    kept_beside_file,
     removals,
     retired_item,
 )
@@ -66,7 +67,6 @@ from dmw.content.term_alignment.upstream_items import (
     PINNED_KINDS,
     EntryInput,
     derived_item_sha256,
-    upstream_file_text,
     with_upstream_file,
 )
 from dmw.content.term_alignment.upstream_modules import (
@@ -198,12 +198,22 @@ class UpstreamImports:
                 lambda: self._planned(pinned, wanted, read, changes, entries)
             )
             stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
-            files = {
-                module: text
-                for module, found in pinned.modules.items()
-                if (text := upstream_file_text(found.content)) is not None
-            }
-            lost = lost_local_edits(pinned.pins, plan, stored, files)
+            lost = lost_local_edits(pinned.pins, plan, stored)
+            if lost:
+                kept = await kept_beside_file(
+                    self._reads,
+                    self._context.item_files,
+                    project_id=project_id,
+                    person=person,
+                    pins=pinned.pins,
+                    stored={
+                        module: (found.content, found.stored_sha256)
+                        for module, found in pinned.modules.items()
+                    },
+                    modules=lost,
+                    stop=stop,
+                )
+                lost = lost_local_edits(pinned.pins, plan, stored, kept)
             if lost:
                 modules: list[JsonValue] = [*lost]
                 pinned_commits: list[JsonValue] = [

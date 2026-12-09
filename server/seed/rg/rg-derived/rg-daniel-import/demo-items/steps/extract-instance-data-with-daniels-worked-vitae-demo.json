@@ -3,7 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 96000,
-      "reduce_in_order": []
+      "reduce_in_order": ["examples"]
     },
     "version": 1
   },
@@ -39,26 +39,12 @@
       "label": "Ontology slice",
       "name": "slice",
       "required": true
-    },
-    {
-      "accepts": [
-        {"type": "http://www.w3.org/2001/XMLSchema#string"}
-      ],
-      "default": null,
-      "description": "Left empty: the agent reads Daniel's worked vitae through tools, as its skill says.",
-      "label": "Examples",
-      "name": "examples",
-      "required": false
     }
   ],
   "derived_from": ["01a15e6f-347c-74c0-bd8c-5e88ab740cb7@bf6e654a06333cb64b666af09ce4ba5fdd8dcb1b"],
-  "description": "Demo: write an entry's individuals and evidenced statements, reading Daniel Motz's three worked vitae on demand through tools, without the corpus index.",
+  "description": "Demo: write an entry's individuals and evidenced statements with the worked vitae pinned from Daniel Motz's repository as examples, without the corpus index.",
   "format": "dmw-step/2",
   "inputs": {
-    "examples": {
-      "accepts": ["text"],
-      "required": false
-    },
     "intent": {
       "accepts": ["text"],
       "required": false
@@ -95,7 +81,19 @@
       "selector": {"kind": "earlier_results", "version": 1},
       "source": "selector"
     },
-    "examples": {"input": "examples", "source": "input"},
+    "examples": {
+      "selector": {
+        "examples": {
+          "source": "tags",
+          "tags": ["upstream:github.com/hisqu/ontology-development"]
+        },
+        "include_notes": true,
+        "kind": "few_shot_examples",
+        "maximum_examples": 20,
+        "version": 1
+      },
+      "source": "selector"
+    },
     "guideline": {
       "selector": {
         "item": {"role": "ontology_conventions"},
@@ -116,7 +114,7 @@
   "session": {"mode": "isolated"},
   "skills": [
     {
-      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@c6936bb57a92bf4c1eab395eaca9673b31e33186",
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@1ab78f5414afb9cc665cc34aadec733adee8c079",
       "use": "requested"
     }
   ],
@@ -134,9 +132,8 @@
   },
   "translations": {
     "de": {
-      "description": "Demo: Erfasst die Individuen und belegten Aussagen eines Eintrags und liest dabei Daniel Motz' drei ausgearbeitete Viten bei Bedarf über Werkzeuge, ohne den Korpusindex.",
+      "description": "Demo: Erfasst die Individuen und belegten Aussagen eines Eintrags mit den aus Daniel Motz' Repository gepinnten ausgearbeiteten Viten als Beispielen, ohne den Korpusindex.",
       "input_labels": {
-        "examples": "Beispiele",
         "intent": "Forschungsanliegen",
         "slice": "Ontologieausschnitt",
         "subject": "Dokument oder Auswahl"
@@ -144,9 +141,8 @@
       "name": "Instanzdaten mit Daniels ausgearbeiteten Viten gewinnen (Demo)"
     },
     "en": {
-      "description": "Demo: write an entry's individuals and evidenced statements, reading Daniel Motz's three worked vitae on demand through tools, without the corpus index.",
+      "description": "Demo: write an entry's individuals and evidenced statements with the worked vitae pinned from Daniel Motz's repository as examples, without the corpus index.",
       "input_labels": {
-        "examples": "Examples",
         "intent": "Research intent",
         "slice": "Ontology slice",
         "subject": "Document or selection"

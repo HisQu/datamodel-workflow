@@ -67,7 +67,7 @@
       },
       {
         "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
-        "item_sha256": "4cefb636bdd23bcd009ad1a1e4684f38c9819635d6c473f30198b3744c2dc46f",
+        "item_sha256": "d1e9569408c9b9db45eafc5a9f5b563fa867ede0b502ca46e58787f175488dbc",
         "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
         "module": "01a25b79-5f97-773a-8ba3-31b03711bfc2",
         "path": "src/ontology/mockup/dmw/RG_II_07996.ttl",
@@ -76,7 +76,7 @@
       },
       {
         "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
-        "item_sha256": "30408ef43ec124040abddb634978fcdbaf06f5f2a82bc64ab15379b0772aa091",
+        "item_sha256": "8adf3649637864670d552fdaf376f73c8f34cda11db154229b4a3340c1e90921",
         "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
         "module": "01a25b79-5fb0-746a-be68-c463197c2e5c",
         "path": "src/ontology/mockup/dmw/RG_V_01099.ttl",
@@ -85,7 +85,7 @@
       },
       {
         "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
-        "item_sha256": "a3b074d51206091a20ff9477e8846b3db70adaf3904cb167ef7613022439c86a",
+        "item_sha256": "431386c7f4d4f36508c8389dcb9294ad1326a3b2e49097bad8293ba0aa349207",
         "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
         "module": "01a25b79-5fc3-75dd-917b-a412d1f4b596",
         "path": "src/ontology/mockup/dmw/RG_V_01928.ttl",

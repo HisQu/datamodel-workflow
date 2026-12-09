@@ -55,16 +55,6 @@
         {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
-      "description": "Left empty: the agent reads Daniel's worked vitae through tools, as its skill says.",
-      "label": "Examples",
-      "name": "examples",
-      "required": false
-    },
-    {
-      "accepts": [
-        {"type": "http://www.w3.org/2001/XMLSchema#string"}
-      ],
-      "default": null,
       "description": "",
       "label": "Research intent",
       "name": "intent",
@@ -102,7 +92,7 @@
     }
   ],
   "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@a61c52142bed9515190132e6914f34b8a1d1dd01"],
-  "description": "Demo: propose data model changes as the library's step does, with Daniel Motz's three worked vitae as examples, read on demand.",
+  "description": "Demo: propose data model changes as the library's step does, with the worked vitae pinned from Daniel Motz's repository as examples.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -115,10 +105,6 @@
     },
     "equivalents": {
       "accepts": ["item_refs"],
-      "required": false
-    },
-    "examples": {
-      "accepts": ["text"],
       "required": false
     },
     "intent": {
@@ -168,7 +154,19 @@
       "source": "selector"
     },
     "equivalents": {"input": "equivalents", "source": "input"},
-    "examples": {"input": "examples", "source": "input"},
+    "examples": {
+      "selector": {
+        "examples": {
+          "source": "tags",
+          "tags": ["upstream:github.com/hisqu/ontology-development"]
+        },
+        "include_notes": true,
+        "kind": "few_shot_examples",
+        "maximum_examples": 20,
+        "version": 1
+      },
+      "source": "selector"
+    },
     "intent": {"input": "intent", "source": "input"},
     "plan": {"input": "plan", "source": "input"},
     "questions": {
@@ -213,7 +211,7 @@
       "use": "requested"
     },
     {
-      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@c6936bb57a92bf4c1eab395eaca9673b31e33186",
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@1ab78f5414afb9cc665cc34aadec733adee8c079",
       "use": "requested"
     }
   ],
@@ -243,12 +241,11 @@
   },
   "translations": {
     "de": {
-      "description": "Demo: Schlägt wie der Schritt der Bibliothek Änderungen am Datenmodell vor, mit Daniel Motz' drei ausgearbeiteten Viten als Beispielen, bei Bedarf gelesen.",
+      "description": "Demo: Schlägt wie der Schritt der Bibliothek Änderungen am Datenmodell vor, mit den aus Daniel Motz' Repository gepinnten ausgearbeiteten Viten als Beispielen.",
       "input_labels": {
         "annotations": "Annotationen",
         "candidates": "Begriffsvorschläge",
         "equivalents": "Mögliche gleichwertige Begriffe",
-        "examples": "Beispiele",
         "intent": "Forschungsanliegen",
         "plan": "Vorgeschlagener Plan",
         "review_comment": "Prüfkommentar",
@@ -259,12 +256,11 @@
       "name": "Änderungen am Datenmodell vorschlagen (Demo)"
     },
     "en": {
-      "description": "Demo: propose data model changes as the library's step does, with Daniel Motz's three worked vitae as examples, read on demand.",
+      "description": "Demo: propose data model changes as the library's step does, with the worked vitae pinned from Daniel Motz's repository as examples.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",
         "equivalents": "Possible equivalent terms",
-        "examples": "Examples",
         "intent": "Research intent",
         "plan": "Proposed plan",
         "review_comment": "Review comment",

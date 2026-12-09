@@ -299,15 +299,21 @@ class CheckGraphs:
         )
 
     def _materialised_closure(self) -> Graph:
-        """The OWL 2 RL closure, with the derivation rules' triples and their consequences
-        when the run has rules (DR-1)."""
+        """The OWL 2 RL closure, with what its property chains and the derivation rules add
+        and their consequences (DR-1). Within a round the chains run until they settle,
+        so a recursive chain over a long path takes one round, not one per step."""
         reasoned = self.asserted
         for _ in range(MAXIMUM_DERIVATION_ROUNDS):
             closure = self._owl_2_rl_closure(reasoned)
-            rules = (*chain_rules(closure), *self._derivation_rules)
-            if not rules:
-                return closure
-            added = rule_triples(closure, rules, self._budget) - closure
+            added = Graph(bind_namespaces="none")
+            if chains := chain_rules(closure):
+                added = rule_triples(
+                    closure, chains, self._budget, settle=self._require_within_inferred_limit
+                )
+            if self._derivation_rules:
+                base = closure + added if len(added) else closure
+                added += rule_triples(base, self._derivation_rules, self._budget)
+            added -= closure
             if not added:
                 return closure
             self._require_within_inferred_limit(len(closure) + len(added))

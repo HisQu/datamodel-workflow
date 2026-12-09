@@ -203,7 +203,6 @@ def _details(body: dict[str, JsonValue]) -> dict[str, JsonValue]:
         "schema",
         "labels",
         "files",
-        "tags",
     )
     return {key: fields[key] for key in keys if key in fields}
 

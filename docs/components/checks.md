@@ -120,10 +120,13 @@ libraries only (Q-4, C-2).
    `owl_2_rl`). Two kinds of bookkeeping triples it adds are dropped, because they are true
    of everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
    vocabularies' own terms (`owl:Thing a owl:Class`). `reasonable` leaves out property
-   chains (`prp-spo2`): DMW runs each `owl:propertyChainAxiom` as a SPARQL path in the
-   closure's fixpoint with the derivation rules (DR-1), so what a chain adds is reasoned
-   on again. Over `maximum_inferred_triples`: checks that need inference are `cannot_run`
-   (`inference_too_large`).
+   chains (`prp-spo2`), a gap in that component: until it applies the rule, DMW runs each
+   `owl:propertyChainAxiom` as a SPARQL path (`data/checks/property_chains.py`), to its own
+   fixpoint in each round of the closure and before the derivation rules (DR-1), so what a
+   chain adds is reasoned on again. A chain list that loops or names an IRI a query can't
+   write is skipped, as a reasoner skips an axiom it can't read. The stopgap goes once the
+   pinned `reasonable` applies `prp-spo2`. Over `maximum_inferred_triples`: checks that
+   need inference are `cannot_run` (`inference_too_large`).
 
 Then the checks run in the pipeline's order (F72): consistency and unsatisfiable classes on
 the closure, then shapes, then competency questions. A shapes or question item says whether

@@ -4,7 +4,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 96000,
-      "reduce_in_order": []
+      "reduce_in_order": ["examples"]
     },
     "version": 1
   },
@@ -40,26 +40,12 @@
       "label": "Ontology slice",
       "name": "slice",
       "required": true
-    },
-    {
-      "accepts": [
-        {"type": "http://www.w3.org/2001/XMLSchema#string"}
-      ],
-      "default": null,
-      "description": "Left empty: the agent reads the worked vitae through tools, as its skill says.",
-      "label": "Examples",
-      "name": "examples",
-      "required": false
     }
   ],
-  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@a2219d8793585041215f1916481f5f68e86bd68c"],
-  "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity, reading the worked vitae on demand.",
+  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@3e4739f9a4f02c1dd6249beba5336b71af26703e"],
+  "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity and the pinned worked vitae as examples.",
   "format": "dmw-step/2",
   "inputs": {
-    "examples": {
-      "accepts": ["text"],
-      "required": false
-    },
     "intent": {
       "accepts": ["text"],
       "required": false
@@ -96,7 +82,19 @@
       "selector": {"kind": "earlier_results", "version": 1},
       "source": "selector"
     },
-    "examples": {"input": "examples", "source": "input"},
+    "examples": {
+      "selector": {
+        "examples": {
+          "source": "tags",
+          "tags": ["upstream:github.com/hisqu/ontology-development"]
+        },
+        "include_notes": true,
+        "kind": "few_shot_examples",
+        "maximum_examples": 20,
+        "version": 1
+      },
+      "source": "selector"
+    },
     "guideline": {
       "selector": {
         "item": {"role": "ontology_conventions"},
@@ -121,7 +119,7 @@
       "use": "requested"
     },
     {
-      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@c6936bb57a92bf4c1eab395eaca9673b31e33186",
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@1ab78f5414afb9cc665cc34aadec733adee8c079",
       "use": "requested"
     }
   ],
@@ -139,9 +137,8 @@
   },
   "translations": {
     "de": {
-      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach dem Extraktionsprofil, mit einer Erwähnung je Entität, und liest die ausgearbeiteten Viten bei Bedarf.",
+      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach dem Extraktionsprofil, mit einer Erwähnung je Entität und den gepinnten ausgearbeiteten Viten als Beispielen.",
       "input_labels": {
-        "examples": "Beispiele",
         "intent": "Forschungsanliegen",
         "slice": "Ontologieausschnitt",
         "subject": "Dokument oder Auswahl"
@@ -149,9 +146,8 @@
       "name": "Instanzdaten mit dem Extraktionsprofil gewinnen"
     },
     "en": {
-      "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity, reading the worked vitae on demand.",
+      "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity and the pinned worked vitae as examples.",
       "input_labels": {
-        "examples": "Examples",
         "intent": "Research intent",
         "slice": "Ontology slice",
         "subject": "Document or selection"

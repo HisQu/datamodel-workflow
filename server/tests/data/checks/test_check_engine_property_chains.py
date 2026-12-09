@@ -1,6 +1,7 @@
 """OWL 2 RL's property chain rule (prp-spo2) in the check engine's closure: a chain the data
-model declares adds its property, a step may be an inverse, and what a chain adds is reasoned
-on again. Fictional vocabulary and data only, shaped like a register whose entries are
+model declares adds its property, a step may be an inverse, what a chain adds is reasoned on
+again, a recursive chain settles over a long path, and a chain list that loops is skipped.
+Fictional vocabulary and data only, shaped like a register whose entries are
 parts of a vita."""
 
 from __future__ import annotations
@@ -53,7 +54,7 @@ DATA_IRI: Final = "https://fictional.example/data/"
 MODEL_IRI: Final = "https://fictional.example/model#"
 
 
-async def _derived_lines() -> list[str]:
+async def _derived_lines(model: RdfGraphSource = MODEL, data: RdfGraphSource = DATA) -> list[str]:
     engine = EmbeddedCheckEngine(
         LIMITS,
         shacl_engine=ENGINE_UNDER_TEST.engine,
@@ -62,7 +63,7 @@ async def _derived_lines() -> list[str]:
     )
     engine.start()
     try:
-        derived = await engine.derive((MODEL,), (DATA,), ())
+        derived = await engine.derive((model,), (data,), ())
     finally:
         await engine.stop()
     assert derived.problem is None
@@ -92,3 +93,41 @@ async def test_a_chain_step_may_be_an_inverse() -> None:
 
     assert _triple("mention", "siblingSource", "entry-1") in lines
     assert _triple("mention", "siblingSource", "entry-2") in lines
+
+
+async def test_a_recursive_chain_settles_over_a_path_longer_than_the_rounds() -> None:
+    """Ancestors over twelve generations: more steps than the closure's rounds of reasoning
+    (`MAXIMUM_DERIVATION_ROUNDS`), so the chain settles within a round."""
+    model = RdfGraphSource(
+        name="model",
+        turtle=f"""{PREFIXES}
+ex:parent a owl:ObjectProperty ; rdfs:subPropertyOf ex:ancestor .
+ex:ancestor a owl:ObjectProperty ; owl:propertyChainAxiom ( ex:ancestor ex:parent ) .
+""".encode(),
+    )
+    generations = "\n".join(f"d:person-{n} ex:parent d:person-{n + 1} ." for n in range(12))
+    data = RdfGraphSource(name="data", turtle=f"{PREFIXES}\n{generations}\n".encode())
+
+    lines = await _derived_lines(model, data)
+
+    assert _triple("person-0", "ancestor", "person-12") in lines
+    assert sum("#ancestor>" in line for line in lines) == 13 * 12 // 2, (
+        "one for every pair of the thirteen persons, each older than the other"
+    )
+
+
+async def test_a_chain_list_that_loops_is_skipped_and_the_other_chains_still_apply() -> None:
+    model = RdfGraphSource(
+        name="model",
+        turtle=MODEL.turtle
+        + f"""{PREFIXES}
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+ex:looping a owl:ObjectProperty ; owl:propertyChainAxiom ex:loop .
+ex:loop rdf:first ex:source ; rdf:rest ex:loop .
+""".encode(),
+    )
+
+    lines = await _derived_lines(model)
+
+    assert _triple("mention", "context", "vita") in lines
+    assert not any("#looping>" in line for line in lines)

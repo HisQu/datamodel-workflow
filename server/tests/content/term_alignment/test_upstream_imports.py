@@ -320,29 +320,27 @@ def test_a_new_file_is_never_taken_over_an_edit_made_in_dmw_it_lacks(
         pins=UpstreamModules(modules=(new,)), changed=(ModuleSource(pin=new, text="new\n"),)
     )
 
-    found = lost_local_edits(UpstreamModules(modules=(old,)), plan, {old.module: stored}, {})
+    found = lost_local_edits(UpstreamModules(modules=(old,)), plan, {old.module: stored})
 
     assert found == ((old.module,) if lost else ())
 
 
 @pytest.mark.parametrize(
-    ("file", "lost"),
+    ("kept", "lost"),
     [
-        ("old\n", False),  # only what DMW owns changed (a header, a name): the import keeps it
-        ("edited in DMW\n", True),  # the file part itself was edited: the new file drops it
+        (True, False),  # only what DMW owns changed (a header, a name): the import keeps it
+        (False, True),  # the file part itself was edited: the new file drops it
     ],
 )
-def test_an_edit_beside_the_file_never_blocks_the_next_import(file: str, *, lost: bool) -> None:
-    old = PINS.modules[0].model_copy(
-        update={"item_sha256": BASE, "sha256": hashlib.sha256(b"old\n").hexdigest()}
-    )
+def test_an_edit_beside_the_file_never_blocks_the_next_import(*, kept: bool, lost: bool) -> None:
+    old = PINS.modules[0].model_copy(update={"item_sha256": BASE})
     new = old.model_copy(update={"commit": NEW, "item_sha256": THEIRS})
     plan = PlannedImport(
         pins=UpstreamModules(modules=(new,)), changed=(ModuleSource(pin=new, text="new\n"),)
     )
 
     found = lost_local_edits(
-        UpstreamModules(modules=(old,)), plan, {old.module: OURS}, {old.module: file}
+        UpstreamModules(modules=(old,)), plan, {old.module: OURS}, {old.module} if kept else ()
     )
 
     assert found == ((old.module,) if lost else ())

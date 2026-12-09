@@ -37,6 +37,7 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -56,9 +57,17 @@ PINNED_KINDS: Final = (
     ProjectItemKind.DERIVATION_RULE,
 )
 """The kinds of item a pin may bind a file to."""
-UPSTREAM_EXAMPLE_TAG: Final = "upstream"
-"""The tag of every few-shot example an import pins: a skill finds a project's pinned
-examples by it (`find_process_items`), however many its curators pin later."""
+_EXAMPLE_TAG_PREFIX: Final = "upstream:"
+_MAXIMUM_TAG_LENGTH: Final = 100
+
+
+def upstream_example_tag(repository: str) -> str:
+    """The tag of every few-shot example an import pins from `repository`: `upstream:` and
+    its host and path as `remote_identity` compares them, so one repository gives one tag
+    however its pins write it. A step selects the examples by it (`TaggedExamples`), however
+    many its curators pin later."""
+    shown = shown_remote(remote_identity(repository))
+    return f"{_EXAMPLE_TAG_PREFIX}{shown}"[:_MAXIMUM_TAG_LENGTH]
 
 
 def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyItemContent:
@@ -86,24 +95,6 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
             )
 
 
-def upstream_file_text(content: AnyItemContent) -> str | None:
-    """The upstream file as `content` keeps it (`with_upstream_file`); `None` for a skill,
-    whose `SKILL.md` is rendered from several fields, and for a kind that takes no file."""
-    match content:
-        case OntologyModuleContent() | ShapesContent():
-            return content.turtle
-        case DerivationRuleContent():
-            return content.sparql
-        case FewShotExampleContent():
-            return content.output_turtle
-        case ArtifactContent(media_type=ArtifactMediaType.MARKDOWN) if isinstance(
-            content.content, str
-        ):
-            return content.content
-        case _:
-            return None
-
-
 @dataclass(frozen=True, slots=True)
 class EntryInput:
     """A corpus entry as a new example's input: its text and its document version."""
@@ -114,15 +105,21 @@ class EntryInput:
 
 
 def new_pinned_item(
-    kind: ProjectItemKind, path: str, text: str, *, source: str, entry: EntryInput | None = None
+    kind: ProjectItemKind,
+    path: str,
+    text: str,
+    *,
+    repository: str,
+    entry: EntryInput | None = None,
 ) -> AnyItemContent:
-    """A new item of `kind` holding the upstream file `text` at `path` of the repository
-    `source` names, as an import adds it (`upstream_changes`), named by its file name: a
-    module, shapes graph (inference none, which its curators may change), derivation rule,
-    Markdown guide, or few-shot example whose input is `entry`, tagged
-    `UPSTREAM_EXAMPLE_TAG`. Anything the file doesn't hold starts empty, and later imports
-    keep what the curators set (`with_upstream_file`)."""
+    """A new item of `kind` holding the upstream file `text` at `path` of `repository`, as
+    an import adds it (`upstream_changes`), named by its file name: a module, shapes graph
+    (inference none, which its curators may change), derivation rule, Markdown guide, or
+    few-shot example whose input is `entry`, tagged `upstream_example_tag`. Anything the
+    file doesn't hold starts empty, and later imports keep what the curators set
+    (`with_upstream_file`)."""
     name = fitted_name(path.rsplit("/", 1)[-1])
+    source = shown_remote(repository)
     shell: AnyItemContent
     match kind:
         case ProjectItemKind.ONTOLOGY_MODULE:
@@ -151,7 +148,7 @@ def new_pinned_item(
                 source=entry.source,
                 output_turtle="",
                 notes=f"{path} from {source}; the pins name its commit.",
-                tags=(UPSTREAM_EXAMPLE_TAG,),
+                tags=(upstream_example_tag(repository),),
             )
         case _:
             raise DmwError(

@@ -25,7 +25,11 @@ from dmw.content.term_alignment.upstream_imports import (
     follow_key,
     planned_import,
 )
-from dmw.content.term_alignment.upstream_items import EntryInput, new_pinned_item
+from dmw.content.term_alignment.upstream_items import (
+    EntryInput,
+    new_pinned_item,
+    upstream_example_tag,
+)
 from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -168,24 +172,41 @@ def test_an_import_with_changes_is_a_change_set_of_its_own() -> None:
 
 
 def test_a_new_item_holds_its_file_where_its_kind_keeps_it() -> None:
-    source = REPOSITORY
     entry = EntryInput(text="Fictional head.\n1. Fictional regest.", source=f"{CORE}@{'e' * 40}")
 
     example = new_pinned_item(
-        ProjectItemKind.FEW_SHOT_EXAMPLE, "src/mockup/b.ttl", "turtle", source=source, entry=entry
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
+        "src/mockup/b.ttl",
+        "turtle",
+        repository=REPOSITORY,
+        entry=entry,
     )
-    shapes = new_pinned_item(ProjectItemKind.SHAPES, "src/shapes/s.ttl", "shapes", source=source)
+    shapes = new_pinned_item(
+        ProjectItemKind.SHAPES, "src/shapes/s.ttl", "shapes", repository=REPOSITORY
+    )
     rule = new_pinned_item(
-        ProjectItemKind.DERIVATION_RULE, "src/r/a.rq", "CONSTRUCT\n", source=source
+        ProjectItemKind.DERIVATION_RULE, "src/r/a.rq", "CONSTRUCT\n", repository=REPOSITORY
     )
-    guide = new_pinned_item(ProjectItemKind.ARTIFACT, "src/guide/g.md", "# G\n", source=source)
+    guide = new_pinned_item(
+        ProjectItemKind.ARTIFACT, "src/guide/g.md", "# G\n", repository=REPOSITORY
+    )
 
     assert isinstance(example, FewShotExampleContent)
     assert (example.name, example.output_turtle) == ("b.ttl", "turtle")
     assert (example.input_text, example.source) == (entry.text, entry.source)
+    assert example.tags == (upstream_example_tag(REPOSITORY),)
     assert isinstance(shapes, ShapesContent)
     assert (shapes.turtle, shapes.recorded_shapes) == ("shapes", ())
     assert isinstance(rule, DerivationRuleContent)
     assert (rule.name, rule.sparql) == ("a.rq", "CONSTRUCT"), "rules run in their names' order"
     assert isinstance(guide, ArtifactContent)
     assert guide.content == "# G\n"
+
+
+def test_the_examples_of_one_repository_share_one_tag_that_names_it() -> None:
+    """However the pins write the address: a step selects them by this tag."""
+    tag = upstream_example_tag("https://github.com/HisQu/Ontology-Development")
+
+    assert tag == upstream_example_tag("https://github.com/hisqu/ontology-development/")
+    assert tag == "upstream:github.com/hisqu/ontology-development"
+    assert tag != upstream_example_tag("https://github.com/HisQu/Other")

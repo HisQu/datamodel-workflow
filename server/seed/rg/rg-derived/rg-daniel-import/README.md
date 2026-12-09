@@ -27,9 +27,12 @@ description). So the next import, run by a curator in DMW (below), moves all of 
    verbatim as the file quotes them (`c4o:hasContent`), which is the DMW corpus's text: for
    RG V 01928 only the head and regest 9, which is what that run read. Each names its entry as
    its source (`document-records.json`); a load maps it to the loaded document where the corpus
-   holds the entry with the same text. Each is tagged `upstream`, as an import tags every example
-   it pins, and the skill `rg-worked-vitae` reads the examples with that tag and no other, so a
-   run Daniel pins later joins the pool.
+   holds the entry with the same text. Each is tagged
+   `upstream:github.com/hisqu/ontology-development`, as an import tags every example it pins
+   from his repository, and the three steps that use worked vitae put the examples with that
+   tag into their prompt (`few_shot_examples` from `tags`, up to twenty, dropped from the end
+   when the prompt is over its budget), so a run Daniel pins later joins them. The skill
+   `rg-worked-vitae` says how to use them.
 2. **Retired** (`seed.json` `retired`): the earlier worked vitae, whose versions stay in the
    project's history: Daniel's mockups RG III 01482 and RG VI 02029, the demo's RG III 01482,
    RG VI 02029 and RG IX 00185. *Provisional:* Johannes may keep Daniel's constructed
@@ -74,7 +77,7 @@ opens with:
 - **Items to retire**, one item ID per line: the examples, shapes, rules or modules the new
   files replace.
 
-A new worked vita is tagged `upstream`, so `rg-worked-vitae` uses it from the merge on. What a
+A new worked vita gets his repository's tag, so the steps use it from the merge on. What a
 curator changes beside a pinned file (a shapes graph's name or inference, an example's tags)
 stays through the next import; an edit to the file part itself stops it, and goes to his
 repository instead.

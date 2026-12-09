@@ -14,10 +14,13 @@ import pytest
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_values import RoleItemSelector
+from dmw.content.process.selectors import FewShotExamplesSelector, TaggedExamples
 from dmw.content.process.skills import BundledArtifact, SkillContent
+from dmw.content.process.step_inputs import SelectorSource
+from dmw.content.process.steps import StepContent
 from dmw.content.project.item_contents import FewShotExampleContent, ShapesContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.term_alignment.upstream_items import UPSTREAM_EXAMPLE_TAG
+from dmw.content.term_alignment.upstream_items import upstream_example_tag
 from dmw.content.term_alignment.upstream_modules import UPSTREAM_MODULES_SCHEMA, UpstreamModules
 from dmw.kernel.checks import InferenceMode
 from dmw.seeding import read_process_seed
@@ -38,6 +41,11 @@ PROFILE: Final = "01a22fd1-2344-7052-b2ba-9f2afab367d7"
 PROFILE_SKILL: Final = "01a22cff-95df-7752-a465-42b6ad2cbc33"
 VITAE_SKILL: Final = "01a1a362-d9a7-721c-b2c5-e7d70c2c49df"
 BINDINGS: Final = "01a159cd-064d-702c-94da-f28cd0a4cc88"
+VITAE_STEPS: Final = (
+    "01a1a183-07d5-712c-83c5-d3fc2fb8093b",
+    "01a22fb1-c128-7108-8e5f-a00c68d2a943",
+    "01a1a5c4-51fd-7235-90de-df0dd6bf33a2",
+)
 
 # The RG seed's history is 2 MB of JSON: parse it once, on test_rg_seed's worker.
 pytestmark = pytest.mark.xdist_group("rg_seed")
@@ -75,9 +83,10 @@ def test_it_moves_items_only_over_the_versions_a_project_holds_after_the_stack_u
 def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
     held: dict[str, SeedItem], imported: dict[str, SeedItem]
 ) -> None:
-    """Johannes, 9 Dec 16:40: "deprecate the old examples"; the test data stay. The skill
-    finds the pool by the tag each import gives the examples it pins, so an example Daniel
-    pins later joins it."""
+    """Johannes, 9 Dec 16:40: "deprecate the old examples"; the test data stay. The steps
+    that read the worked vitae select them by the tag each import gives the examples it pins
+    from Daniel's repository (`TaggedExamples`), so an example he pins later joins them."""
+    tag = upstream_example_tag(DANIELS_REPOSITORY)
     retired = {item.item_id for item in read_process_seed(IMPORT).retired}
     examples = {
         item_id: item.file.content
@@ -85,8 +94,7 @@ def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
         if item_id not in retired and isinstance(item.file.content, FewShotExampleContent)
     }
     worked = sorted(e.name for e in examples.values() if e.expected_violations is None)
-    tagged = sorted(e.name for e in examples.values() if UPSTREAM_EXAMPLE_TAG in e.tags)
-    vitae = imported[VITAE_SKILL].file.content
+    tagged = sorted(e.name for e in examples.values() if tag in e.tags)
 
     assert all(isinstance(held[item_id].file.content, FewShotExampleContent) for item_id in retired)
     assert worked == [
@@ -95,8 +103,13 @@ def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
         "RG V 01928: Fredericus Gresser, head and regest 9 (Daniel's corrected DMW run)",
     ]
     assert tagged == worked
-    assert isinstance(vitae, SkillContent)
-    assert f"the query `{UPSTREAM_EXAMPLE_TAG}`" in vitae.body
+    for step_id in VITAE_STEPS:
+        step = imported[step_id].file.content
+        assert isinstance(step, StepContent)
+        placeholder = step.definition.placeholders["examples"]  # type: ignore[union-attr]
+        assert isinstance(placeholder, SelectorSource), step.name
+        assert isinstance(placeholder.selector, FewShotExamplesSelector), step.name
+        assert placeholder.selector.examples == TaggedExamples(source="tags", tags=(tag,))
 
 
 def test_the_extraction_profile_skill_reads_the_profile_rg_binds(

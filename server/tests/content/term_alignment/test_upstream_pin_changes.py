@@ -2,7 +2,8 @@
 replace in the same change set (built provisionally 2026-12-09): a new worked example takes its
 input from the corpus entry it names, a new shapes graph its file, and a replaced example leaves
 the project with its pin; the next import follows the new files, keeping a curator's edit beside
-the file, and a skill finds every pinned example by its tag. All data is fictional; the
+them (an example's name, a shapes graph's inference), and a step selects every pinned example by
+the tag naming its repository. All data is fictional; the
 upstream is a local repository."""
 
 from __future__ import annotations
@@ -11,15 +12,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from rdflib import Graph, URIRef
 
 from dmw.content.project.item_contents import FewShotExampleContent, ShapesContent
 from dmw.content.project.item_files import read_item_file
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.process import ArtifactContent
-from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
+from dmw.content.public.project import CreateItem, ReplaceItem
 from dmw.content.public.reviews import pin_changes
-from dmw.content.term_alignment.upstream_items import UPSTREAM_EXAMPLE_TAG
 from dmw.content.term_alignment.upstream_modules import UPSTREAM_MODULES_SCHEMA, UpstreamModules
+from dmw.kernel.checks import InferenceMode
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
@@ -45,10 +47,21 @@ pytestmark = pytest.mark.asyncio
 
 EXAMPLE_PATH: Final = "src/mockup/run.ttl"
 SHAPES_PATH: Final = "src/shapes/extraction.ttl"
-EXAMPLE: Final = "<https://example.invalid/fictional/run#claim> a <https://example.invalid/C> .\n"
+EXAMPLE: Final = (
+    "# A fictional run, written as its curators write Turtle, not as DMW stores it.\n"
+    "@prefix run: <https://example.invalid/fictional/run#> .\n"
+    "@prefix c: <https://example.invalid/> .\n"
+    "\n"
+    "run:claim a c:C ;\n"
+    '    c:says "a fictional claim" ;\n'
+    "    c:about run:other .\n"
+)
 SHAPES: Final = (
     "@prefix sh: <http://www.w3.org/ns/shacl#> .\n"
-    "<https://example.invalid/shapes#S> a sh:NodeShape .\n"
+    "@prefix s: <https://example.invalid/shapes#> .\n"
+    "\n"
+    "s:S a sh:NodeShape ;\n"
+    "    sh:targetClass s:C .\n"
 )
 
 
@@ -146,31 +159,51 @@ async def test_new_files_are_pinned_and_replaced_items_retired_in_one_change_set
     assert example.output_turtle.strip()
     assert example.input_text == entry.document.text
     assert example.source == str(entry.reference), "the input is the entry it names"
-    assert example.tags == (UPSTREAM_EXAMPLE_TAG,)
+    (tag,) = example.tags
+    assert tag.startswith("upstream:"), "the tag names the repository"
     assert "NodeShape" in shapes.turtle
     await _merge(content_module, view)
     merged_version = await content_module.project_content.latest_version(project)
-    hits = await content_module.process_discovery.find(
-        merged_version, UPSTREAM_EXAMPLE_TAG, kinds=[ProjectItemKind.FEW_SHOT_EXAMPLE]
+    selected = await content_module.examples.eligible_examples(merged_version, frozenset({tag}))
+    assert [str(reference.item_id) for reference in selected] == [example_id], (
+        "a step selects every example pinned from the repository by its tag"
     )
-    assert [str(hit.item.reference.item_id) for hit in hits] == [example_id], (
-        "a skill finds every pinned example by its tag"
+    shapes_id = next(key for key, item in items.items() if isinstance(item, ShapesContent))
+    await merged(
+        content_module,
+        project,
+        [
+            ReplaceItem(
+                ItemId.parse(example_id),
+                example.model_copy(update={"name": "A curator's name for the run"}),
+            ),
+            ReplaceItem(
+                ItemId.parse(shapes_id),
+                shapes.model_copy(update={"inference": InferenceMode.OWL_2_RL}),
+            ),
+        ],
     )
-    renamed = example.model_copy(update={"name": "A curator's name for the run"})
-    await merged(content_module, project, [ReplaceItem(ItemId.parse(example_id), renamed)])
 
-    upstream.commit("main", {EXAMPLE_PATH: EXAMPLE.replace("claim", "claim2").encode()})
+    upstream.commit(
+        "main",
+        {
+            EXAMPLE_PATH: EXAMPLE.replace("claim", "claim2").encode(),
+            SHAPES_PATH: SHAPES.replace("s:C", "s:D").encode(),
+        },
+    )
     followed = await _followed(content_module, project)
 
-    assert followed is not None, "the next import follows the newly pinned file"
-    (moved,) = [
-        item
-        for item in (await _written(content_module, followed)).values()
-        if isinstance(item, FewShotExampleContent)
-    ]
-    assert "claim2" in moved.output_turtle
-    assert moved.input_text == entry.document.text, "the input stays as the import made it"
-    assert moved.name == renamed.name, "an edit beside the file neither blocks nor is lost"
+    assert followed is not None, "an edit beside the files never blocks the next import"
+    moved = await _written(content_module, followed)
+    moved_example, moved_shapes = moved[example_id], moved[shapes_id]
+    assert isinstance(moved_example, FewShotExampleContent)
+    assert isinstance(moved_shapes, ShapesContent)
+    assert "claim2" in moved_example.output_turtle
+    assert moved_example.input_text == entry.document.text, "the input stays as made"
+    assert moved_example.name == "A curator's name for the run", "the edit is kept"
+    targets = set(Graph().parse(data=moved_shapes.turtle, format="turtle").objects())
+    assert URIRef("https://example.invalid/shapes#D") in targets, "the new file is taken"
+    assert moved_shapes.inference is InferenceMode.OWL_2_RL, "the curator's inference is kept"
     await _merge(content_module, followed)
 
     upstream.commit("main", {SHAPES_PATH: SHAPES.replace("#S", "#T").encode()})

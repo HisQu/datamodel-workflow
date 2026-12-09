@@ -1,30 +1,36 @@
 """The edits an import writes besides the changed items it moves: the new items of a skill
 folder it adopts (`upstream_skills`), and the items it pins anew from added files, those it
 retires and the corpus entries its new examples take as input (`upstream_changes`, built
-provisionally 2026-12-09, awaiting Johannes). `UpstreamImports` proposes them as one change
-set."""
+provisionally 2026-12-09, awaiting Johannes); and which items a curator changed only beside
+their file. `UpstreamImports` proposes them as one change set."""
 
 from __future__ import annotations
 
 import hashlib
+from functools import partial
 from typing import TYPE_CHECKING
 
 from dmw.content.project.edit_bodies import CreateItemBody, RemoveItemBody, ReplaceItemBody
+from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.term_alignment.upstream_changes import ADDED_INPUT, RETIRED_INPUT, RETIRED_KINDS
 from dmw.content.term_alignment.upstream_imports import RequestedVersion
-from dmw.content.term_alignment.upstream_items import EntryInput, new_pinned_item
+from dmw.content.term_alignment.upstream_items import (
+    EntryInput,
+    derived_item_sha256,
+    new_pinned_item,
+)
 from dmw.content.term_alignment.upstream_modules import UpstreamModule, is_commit
 from dmw.content.term_alignment.upstream_skills import AdoptedSkill, adopted_skill
 from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
-from dmw.kernel.remote_addresses import shown_remote
 
 if TYPE_CHECKING:
+    import asyncio
     from collections.abc import Mapping, Sequence
 
-    from dmw.content.git_host.upstream_reads import UpstreamFiles
+    from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
     from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
@@ -33,6 +39,7 @@ if TYPE_CHECKING:
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.term_alignment.upstream_changes import AddedFile, PinChanges
     from dmw.content.term_alignment.upstream_modules import UpstreamModules
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
@@ -83,14 +90,15 @@ def added_items(
 ) -> tuple[list[CreateItemBody], list[UpstreamModule]]:
     """A new item for each added file and its text, and its pin, as an import writes one:
     the file's hash, the stored item's hash and the branch or tag the import names."""
-    source = shown_remote(wanted.repository)
     follows = None if is_commit(wanted.ref) else wanted.ref
     created: list[CreateItemBody] = []
     pins: list[UpstreamModule] = []
     for file, text in added:
         item_id = ItemId.generate()
         entry = None if file.entry is None else entries[file.entry]
-        content = new_pinned_item(file.kind, file.path, text, source=source, entry=entry)
+        content = new_pinned_item(
+            file.kind, file.path, text, repository=wanted.repository, entry=entry
+        )
         stored = hashlib.sha256(item_files.serialise(item_id, content)).hexdigest()
         created.append(CreateItemBody(operation="create", item_id=str(item_id), content=content))
         pins.append(
@@ -176,3 +184,58 @@ def adopted_version(named: str) -> RequestedVersion:
             details={"field": "version"},
         )
     return RequestedVersion(repository=reference.repository, ref=reference.ref)
+
+
+async def kept_beside_file(  # noqa: PLR0913 - one check, by keyword
+    reads: UpstreamReads,
+    item_files: ItemFileCodec,
+    *,
+    project_id: ProjectId,
+    person: UserId | None,
+    pins: UpstreamModules,
+    stored: Mapping[str, tuple[AnyItemContent, str]],
+    modules: Sequence[str],
+    stop: asyncio.Event | None = None,
+) -> frozenset[str]:
+    """Of `modules`, those whose stored item (`stored`: its content and file hash) is its
+    old pin's file as an import writes it, with only what the project owns changed beside
+    it, such as a name, tags or a shapes graph's header: the old file, read at the old
+    pin's commit and put into the stored item through the same codec, gives the stored
+    file (`derived_item_sha256`). A module whose old file can't be read counts as edited:
+    nothing made in DMW is lost on a guess (`lost_local_edits`)."""
+    groups: dict[tuple[str, str], list[UpstreamModule]] = {}
+    for module in modules:
+        if (pin := pins.pin_of(module)) is not None:
+            groups.setdefault((pin.repository, pin.commit), []).append(pin)
+    kept: set[str] = set()
+    for (repository, commit), group in sorted(groups.items()):
+        try:
+            read = await reads.read(
+                project_id=project_id,
+                person=person,
+                remote=repository,
+                ref=commit,
+                paths=tuple(pin.path for pin in group),
+                keep=_as_read,
+                stop=stop,
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.DEPENDENCY_UNAVAILABLE:
+                raise
+            continue  # the old commit is gone upstream: its modules count as edited
+        for pin in group:
+            content, stored_sha256 = stored[pin.module]
+            raw = read.files.get(pin.path)
+            try:
+                text = None if raw is None else raw.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            if text is not None and stored_sha256 == await in_worker_thread(
+                partial(derived_item_sha256, item_files, ItemId.parse(pin.module), content, text)
+            ):
+                kept.add(pin.module)
+    return frozenset(kept)
+
+
+async def _as_read(read: UpstreamFiles) -> UpstreamFiles:
+    return read
