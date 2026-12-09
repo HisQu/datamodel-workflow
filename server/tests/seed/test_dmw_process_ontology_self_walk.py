@@ -97,9 +97,9 @@ MODULE_ID: Final = "01a1812f-c444-7725-a8a7-438cab785b4b"
 PUBLICATION_ID: Final = "01a1838a-3cdc-78ca-b16a-a4ece306571d"
 CURATOR_A: Final = "curator-a@example.invalid"
 CURATOR_B: Final = "curator-b@example.invalid"
-DISTINCT_STATEMENT: Final = re.compile(r"\r?\ndmwp:\w+ owl:differentFrom [^\r\n]+ \.(?=\r?\n)")
-"""A distinct-value statement as DMW's patcher lays it: one line after the value's own
-statement, with the line before it (`upstream_patches._placed`)."""
+DISTINCT_STATEMENT: Final = re.compile(r"\r?\ndmwp:\w+ owl:differentFrom [^\r\n]+ \.\r?\n")
+"""A distinct-value statement as DMW's patcher inserts it after the value's last statement:
+a line break, the statement on one line, a line break (`upstream_patches._placed`)."""
 
 
 def test_the_dmw_process_ontology_improves_through_dmw(
