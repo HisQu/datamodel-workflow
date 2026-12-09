@@ -243,6 +243,10 @@ seed-rg-core-repin email project_id *flags:
 seed-rg-stack-upgrade email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-stack-upgrade {{flags}}
 
+# After seed-rg-stack-upgrade: make Daniel Motz's corrected DMW runs RG's worked vitae, retire the earlier ones, and pin his extraction shapes, derivation rules and extraction profile, over exactly the versions a project holds after it (seed/rg/rg-derived/rg-daniel-import): `just seed-rg-daniel-import <email> <RG project ID>`; asks for the password.
+seed-rg-daniel-import email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-daniel-import {{flags}}
+
 # Replace RG's view profile in one RG project, over exactly the version the deployed server holds, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
 seed-rg-view-profile email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}

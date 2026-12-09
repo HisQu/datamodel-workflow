@@ -1,5 +1,5 @@
 {
-  "description": "Read the pinned files at the version named, straight from their repository, and propose the changed items with the pins moved to that version, the files named to pin as new items and the items named to retire, as one change set.",
+  "description": "Read the pinned files at the version named and propose, as one change set, the changed items with their pins moved, the files named to pin and the items named to retire.",
   "format": "dmw-step/2",
   "input_slots": {
     "add": {
@@ -35,7 +35,7 @@
   "tool": "builtin:import_upstream_modules@1",
   "translations": {
     "de": {
-      "description": "Liest die gepinnten Dateien in der genannten Version direkt aus ihrem Repository und schlägt die geänderten Einträge samt neuer Versionsbindungen, die neu zu pinnenden Dateien und die abzulösenden Einträge als einen Änderungssatz vor.",
+      "description": "Liest die gepinnten Dateien in der genannten Version und schlägt als einen Änderungssatz die geänderten Einträge samt Pins, die neu zu pinnenden Dateien und die abzulösenden Einträge vor.",
       "input_labels": {
         "add": "Neu zu pinnende Dateien",
         "folder": "Skill-Ordner",
@@ -45,7 +45,7 @@
       "name": "Die neue Version importieren"
     },
     "en": {
-      "description": "Read the pinned files at the version named, straight from their repository, and propose the changed items with the pins moved to that version, the files named to pin as new items and the items named to retire, as one change set.",
+      "description": "Read the pinned files at the version named and propose, as one change set, the changed items with their pins moved, the files named to pin and the items named to retire.",
       "input_labels": {
         "add": "Files to pin",
         "folder": "Skill folder",

@@ -26,16 +26,17 @@ if TYPE_CHECKING:
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 
 
-def checked_items(seed: str, *, moved_by: str | None = None) -> list[CheckedItemFile]:
+def checked_items(seed: str, *, moved_by: str | tuple[str, ...] = ()) -> list[CheckedItemFile]:
     """The item files of seed folder `seed` that its checks read, each by its stored version;
-    with `moved_by`, a targeted seed's folder, as a project holds them once that seed loaded:
-    its items replace those with the same ID, and the items it retires are gone."""
+    with `moved_by`, targeted seeds' folders, as a project holds them once those seeds loaded
+    in that order: their items replace those with the same ID, and the items they retire are
+    gone."""
     items = {str(item.file.item_id): item for item in read_process_seed(SEEDS / seed).items}
-    if moved_by is not None:
-        targeted = read_process_seed(SEEDS / moved_by)
+    for folder in (moved_by,) if isinstance(moved_by, str) else moved_by:
+        targeted = read_process_seed(SEEDS / folder)
         items |= {str(item.file.item_id): item for item in targeted.items}
         for retired in targeted.retired:
-            del items[retired.item_id]
+            items.pop(retired.item_id, None)
     return [
         CheckedItemFile(
             kind=item.file.content.item_kind,
@@ -48,9 +49,9 @@ def checked_items(seed: str, *, moved_by: str | None = None) -> list[CheckedItem
     ]
 
 
-def model_report(seed: str, *, moved_by: str | None = None) -> CheckReport:
-    """The model checks of seed folder `seed` with the library's; with `moved_by`, after that
-    targeted seed loaded."""
+def model_report(seed: str, *, moved_by: str | tuple[str, ...] = ()) -> CheckReport:
+    """The model checks of seed folder `seed` with the library's; with `moved_by`, after those
+    targeted seeds loaded, in that order."""
     library = version_checks(checked_items("library"))
     request = version_checks(checked_items(seed, moved_by=moved_by)).model_request(
         library_checks=library.graph_checks(CheckedGraph.MODEL)

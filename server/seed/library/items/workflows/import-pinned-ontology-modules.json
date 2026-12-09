@@ -46,7 +46,7 @@
     }
   ],
   "derived_from": null,
-  "description": "Import a newer version of another team’s files straight from their repository (ontology modules, shapes, rules, guides, worked examples, skills), pinned by commit and file checksums, adding new files and retiring the items they replace, for curator review.",
+  "description": "Import another team’s newer files (modules, shapes, rules, guides, examples, skills) from their repository, pinned by commit and checksum, with new files pinned and replaced items retired.",
   "exports": {
     "proposal": {"from_step": "import", "part": "change_set"}
   },
@@ -64,7 +64,7 @@
       "key": "import",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@fcca096b1ef85c41d5650613a32bcb166d828344"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@c34fbc009aa18261a67a275452ee6cf929528505"
     },
     {
       "input_bindings": {
@@ -98,7 +98,7 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Importiert eine neuere Version der Dateien eines anderen Teams direkt aus ihrem Repository (Ontologiemodule, Shapes, Regeln, Leitfäden, Beispiele, Skills), gebunden an Commit und Dateiprüfsummen, mit neu gepinnten Dateien und abgelösten Einträgen, zur Prüfung.",
+      "description": "Importiert neuere Dateien eines anderen Teams (Module, Shapes, Regeln, Leitfäden, Beispiele, Skills) aus ihrem Repository, gebunden an Commit und Prüfsumme, mit neuen und abgelösten Einträgen.",
       "input_labels": {
         "add": "Neu zu pinnende Dateien",
         "folder": "Skill-Ordner",

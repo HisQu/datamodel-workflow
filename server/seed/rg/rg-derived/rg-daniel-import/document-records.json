@@ -1,0 +1,21 @@
+{
+  "description": "The RG entries Daniel Motz's corrected DMW runs read, which the worked vitae name as their source. Each version is minted for this seed (a new document ID and the Git blob ID of the text), so that a load names the loaded version in its place where the loaded corpus holds the entry with this text (document_versions.py). The digest is the text the run read where it read the whole entry, else the RG converter's from the commit corpus/source.json pins.",
+  "documents": [
+    {
+      "key": "10207996",
+      "text_sha256": "sha256:76fdc338290ec5d75cf44fba152cfc80f62e04388f33c647f74993a5e20aa85a",
+      "version": "01a25b79-5f95-7356-8579-f6aad985a8f7@498958ce3719e17a583de38051ce18cb5f5d9b5d"
+    },
+    {
+      "key": "10501099",
+      "text_sha256": "sha256:630d35abe052a37783c193c050374dd5ec25bc41de99a4c8c3026882062af43f",
+      "version": "01a25b79-5fae-7394-a1c4-dbaa2fe1f328@16269c534f852ea385951ae3e56c84094c3c2709"
+    },
+    {
+      "key": "10501928",
+      "text_sha256": "sha256:7bdaeafcacc1144137794bd8d678ac2447b66091ba7452448c6648cd8df69872",
+      "version": "01a25b79-5fc1-7732-9737-569dc1a43b11@2f68a36f8f2c56aa41aeb149f78b6d3f646dd49e"
+    }
+  ],
+  "format": "dmw-seed-document-records/1"
+}
