@@ -86,7 +86,6 @@ from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import Iri as SyntaxIri
-from dmw.content.rdf.terms import Literal as SyntaxLiteral
 from dmw.content.reviews.marks import MarkVerdict
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.search.attached import AttachedKind, AttachedState
@@ -103,7 +102,6 @@ _RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 _SUBCLASS_OF: Final = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
 _SUBPROPERTY_OF: Final = "http://www.w3.org/2000/01/rdf-schema#subPropertyOf"
 _IS_DEFINED_BY: Final = "http://www.w3.org/2000/01/rdf-schema#isDefinedBy"
-_DEPRECATED: Final = "http://www.w3.org/2002/07/owl#deprecated"
 
 _FORMAT_ROOTS: Final = (*PROCESS_CONTENT_TYPES, ProjectBindings)
 """The process item formats, and the bindings artifact's own (PG-5)."""
@@ -196,8 +194,6 @@ class Ontology:
     """Each `dmwp:` term's individuals and direct subclasses, as local names."""
     parents: Mapping[str, frozenset[str]]
     """Each `dmwp:` term's `dmwp:` classes, superclasses and superproperties."""
-    deprecated: frozenset[str]
-    """The `dmwp:` terms marked `owl:deprecated true`, as local names."""
 
 
 @cache
@@ -206,19 +202,11 @@ def _ontology() -> Ontology:
     external: set[str] = set()
     members: dict[str, set[str]] = {}
     parents: dict[str, set[str]] = {}
-    deprecated: set[str] = set()
     for triple in triples:
         subject, object_ = triple.subject, triple.object
-        predicate = triple.predicate.value
-        if (
-            predicate == _DEPRECATED
-            and isinstance(subject, SyntaxIri)
-            and isinstance(object_, SyntaxLiteral)
-            and object_.lexical_form == "true"
-        ):
-            deprecated.add(subject.value.removeprefix(PROCESS_NAMESPACE))
         if not isinstance(subject, SyntaxIri) or not isinstance(object_, SyntaxIri):
             continue
+        predicate = triple.predicate.value
         if predicate == _IS_DEFINED_BY and object_.value != PROCESS_ONTOLOGY:
             external.add(subject.value)
         both_own = subject.value.startswith(PROCESS_NAMESPACE) and object_.value.startswith(
@@ -235,7 +223,6 @@ def _ontology() -> Ontology:
         terms=frozenset(own | external | set(DMWP.literal_types)),
         members={name: frozenset(found) for name, found in members.items()},
         parents={name: frozenset(found) for name, found in parents.items()},
-        deprecated=frozenset(deprecated),
     )
 
 
@@ -373,9 +360,9 @@ def test_every_term_has_a_meaning_in_code() -> None:
                 meant.add(parent)
                 pending.append(parent)
     listed = _baseline().terms
-    assert sorted(DMWP.declared - meant - listed - ontology.deprecated) == []
+    assert sorted(DMWP.declared - meant - listed - DMWP.deprecated) == []
     assert sorted(listed & meant) == []
-    assert sorted(ontology.deprecated & meant) == []
+    assert sorted(DMWP.deprecated & meant) == []
 
 
 def _named_in_code() -> Iterator[str]:

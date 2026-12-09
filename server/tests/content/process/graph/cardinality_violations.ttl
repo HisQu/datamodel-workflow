@@ -77,6 +77,10 @@ ex:anna a dmwp:Project .
 <https://dmw.example.org/items/step-u/v1/bindings/guide> a dmwp:Binding ;
     dmwp:key "guide" ; dmwp:hasSelectorKind dmwp:ItemSelector .
 
+# SelectorVersionCardinality: a selector format version without the selector's kind.
+<https://dmw.example.org/items/step-u/v1/bindings/note> a dmwp:Binding ;
+    dmwp:key "note" ; dmwp:selectorVersion 1 .
+
 # ToolStepDefinitionCardinality: a tool step that proposes a corpus import without its mode.
 <https://dmw.example.org/items/step-v> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
 <https://dmw.example.org/items/step-v/v1> a dmwp:ToolStepDefinition ;

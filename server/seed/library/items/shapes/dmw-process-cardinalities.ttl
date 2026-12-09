@@ -292,6 +292,11 @@ dmwpc:SelectorBindingCardinality a sh:NodeShape ;
     sh:property [ sh:path dmwp:selectorVersion ; sh:minCount 1 ;
         sh:message "An input source a selector fills names the selector's format version." ] .
 
+dmwpc:SelectorVersionCardinality a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:selectorVersion ;
+    sh:property [ sh:path dmwp:hasSelectorKind ; sh:minCount 1 ;
+        sh:message "Only an input source a selector fills names a selector format version, with its kind." ] .
+
 dmwpc:RoleBindingCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Bindings ;
     sh:sparql [

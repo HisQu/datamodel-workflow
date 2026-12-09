@@ -165,8 +165,16 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
         name for name in DMWP.declared if core_types().is_data_type(DMWP.term(name).value)
     }
     elsewhere = set(WRITTEN_OUTSIDE_THE_PROCESS_GRAPH)
-    expected = DMWP.declared - DMWP.abstract - set(DMWP.reserved) - data_types - elsewhere
+    expected = (
+        DMWP.declared
+        - DMWP.abstract
+        - DMWP.deprecated
+        - set(DMWP.reserved)
+        - data_types
+        - elsewhere
+    )
     assert expected <= written, sorted(expected - written)
+    assert not written & DMWP.deprecated, sorted(written & DMWP.deprecated)
     assert not elsewhere & DMWP.abstract, sorted(elsewhere & DMWP.abstract)
 
 

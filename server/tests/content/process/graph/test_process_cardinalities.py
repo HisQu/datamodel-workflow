@@ -124,6 +124,7 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "A deprecated, retired or withdrawn item is mirrored as owl:deprecated true.",
         "A project's bindings fill each role with exactly one item.",
         "An input source a selector fills names the selector's format version.",
+        "Only an input source a selector fills names a selector format version, with its kind.",
         "A tool parameter's contract names its type: yes or no, a whole number, a number or text.",
         "A workflow step placing a step definition has a start mode; one placing a Workflow has "
         "none (V22).",
