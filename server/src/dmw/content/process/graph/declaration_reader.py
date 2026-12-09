@@ -26,7 +26,7 @@ from dmw.content.process.declarations.model import (
     WorkflowInputDeclaration,
 )
 from dmw.content.process.graph.declaration_triples import XSD_DOUBLE
-from dmw.content.process.graph.item_terms import START_MODES, STEP_ROLES
+from dmw.content.process.graph.item_terms import MODEL_USES, START_MODES, STEP_ROLES
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.tool_parameters import (
     BooleanParameter,
@@ -35,7 +35,6 @@ from dmw.content.process.tool_parameters import (
     NumberParameter,
     StringParameter,
 )
-from dmw.content.process.tools import ModelUse
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
@@ -54,6 +53,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.tool_parameters import ToolParameter
+    from dmw.content.process.tools import ModelUse
     from dmw.content.process.workflows import StepStart, WorkflowRole
     from dmw.kernel.rdf import Quad, Term
 
@@ -62,6 +62,7 @@ _ACCEPTS: Final = DMWP.term("acceptsDefinition")
 _ABSTRACT_STEP: Final = DMWP.term("AbstractStep")
 _POSITION: Final = SCHEMA["position"]
 _STARTS: Final[Mapping[Iri, StepStart]] = {iri: start for start, iri in START_MODES.items()}
+_MODEL_USES: Final[Mapping[Iri, ModelUse]] = {iri: use for use, iri in MODEL_USES.items()}
 _ROLES: Final[Mapping[Iri, WorkflowRole]] = {iri: role for role, iri in STEP_ROLES.items()}
 
 
@@ -257,7 +258,7 @@ class DeclarationReader:
                 )
                 for node in self._iris(tool, WFDESC["hasOutput"])
             },
-            model_use=ModelUse(self._text(tool, DMWP.term("modelUse"))),
+            model_use=_MODEL_USES[self._iri(tool, DMWP.term("hasModelUse"))],
         )
 
     def _input(self, node: Iri) -> InputDeclaration:

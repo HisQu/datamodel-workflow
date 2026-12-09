@@ -44,6 +44,7 @@ from dmw.content.process.declarations.model import WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.flattening import flatten_workflow
+from dmw.content.process.graph.item_terms import MODEL_USES
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.steps import StepContent
@@ -155,7 +156,7 @@ def tool_statements(
     names, whether it is required, its label and description; each parameter's contract; each
     output with its type and, from the item's `outputs`, its label and description; and
     whether it calls an AI model itself."""
-    yield subject, DMWP.term("modelUse"), Literal(interface.model_use.value)
+    yield subject, DMWP.term("hasModelUse"), MODEL_USES[interface.model_use]
     for name, tool_input in sorted(interface.inputs.items()):
         parameter = subject.child("inputs", name)
         yield subject, WFDESC["hasInput"], parameter

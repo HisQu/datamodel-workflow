@@ -78,9 +78,9 @@ def pinned_core(reference: str, turtle: bytes) -> OntologyCore:
     return OntologyCore(CoreOrigin.PINNED, reference, read_process_vocabulary(turtle))
 
 
-WRITER_TERMS: Final = DMWP.declared - DMWP.abstract - frozenset(DMWP.reserved)
-"""The `dmwp:` terms this server writes: every term of its own release but the abstract ones
-and those whose item format is not built yet."""
+WRITER_TERMS: Final = DMWP.declared - DMWP.abstract - DMWP.deprecated - frozenset(DMWP.reserved)
+"""The `dmwp:` terms this server writes: every term of its own release but the abstract ones,
+the deprecated ones and those whose item format is not built yet."""
 
 
 def missing_writer_terms(core: OntologyCore) -> frozenset[str]:

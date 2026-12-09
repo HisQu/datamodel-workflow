@@ -16,11 +16,6 @@ reason = "Literal: schema:propertyID of a dmwp:CapabilityRequirement (F106). A r
 # ---------------------------------------------------------------- Thread bindings and selectors
 
 [[concept]]
-name = "dmw.content.process.selectors.Selector"
-values = ["accepted_instance_data", "competency_questions", "corpus_documents", "derived_records", "earlier_results", "few_shot_examples", "item", "label_list", "ontology_terms", "reference_vocabularies", "source_scope", "source_version", "subject_text"]
-reason = "Literal: dmwp:selectorKind, a string since 1.0.0, which also carries two kinds of binding that are no selector (role_binding, bundled_artifact). Terms for the kinds would change the property's range, a redefinition (major by F29), which is Johannes's to release (V14). `reference_vocabularies` added 29 Oct for TR-B1b-01 (the live round), approved provisionally by the orchestrator; `derived_records` added 2 Nov for \"Embed the corpus\" (workflow design 0.4), the same way, as the 29 Oct `reference_vocabularies` precedent: a value of this listed concept, projected losslessly as a literal of dmwp:selectorKind (dmw-process.ttl, binding_triples.py), not an unmodelled concept; approved by the orchestrator, 2 Nov 21:12; `corpus_documents` added 3 Nov for F162 (\"Embed the corpus\" takes the whole corpus as its document files), the same way, its selector accepted by the orchestrator as D1, 3 Nov 13:21; all three close when the selector kinds get terms in the next major vocabulary release (V14)."
-
-[[concept]]
 name = "dmw.content.process.selectors.ExampleInclusion"
 values = ["all", "matching_subject", "none"]
 reason = "Unprojected rendering option of a selector: which few-shot examples it includes. The graph states a binding's selector by kind and version, which name the rendering code (W-4), and none of its options (tags, flags and these enums); projecting them is one change for all options (V22), not terms for this enum alone."
@@ -73,11 +68,6 @@ reason = "Unprojected option of the release-part response (dmwp:ReleasePartRespo
 name = "dmw.content.process.tools.ToolRuntime"
 values = ["node", "python"]
 reason = "Literal: schema:runtimePlatform, whose values schema.org defines as text. No standard names runtimes as terms."
-
-[[concept]]
-name = "dmw.content.process.tools.ModelUse"
-values = ["embedding", "none"]
-reason = "Literal: dmwp:modelUse, a string since 1.0.0, which PCQ-7 reads. Terms for its values would change the property's range, a redefinition (major by F29), as for dmwp:selectorKind."
 
 [[concept]]
 name = "dmw.content.process.tools.ModelLocation"

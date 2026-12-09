@@ -106,7 +106,6 @@ from dmw.kernel.rdf_vocabularies import (
     SCHEMA,
     WFDESC,
     XSD_BOOLEAN,
-    XSD_INTEGER,
 )
 from dmw.kernel.refs import VersionRef
 
@@ -484,6 +483,4 @@ def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: Ins
             triples.types(binding, DMWP.term("Binding"))
             triples.add(subject, DMWP.term("binds"), binding)
             triples.add(binding, DMWP.term("key"), Literal(bundled.path))
-            triples.add(binding, DMWP.term("selectorKind"), Literal("bundled_artifact"))
-            triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
             bind_target(triples, binding, bundled.artifact, iris)

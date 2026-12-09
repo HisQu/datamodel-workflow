@@ -59,7 +59,7 @@ ex:anna a dmwp:Project .
     dcterms:format <https://www.iana.org/assignments/media-types/application/json> ;
     dmwp:binds <https://dmw.example.org/items/bindings-r/v1/bindings/guideline> .
 <https://dmw.example.org/items/bindings-r/v1/bindings/guideline> a dmwp:Binding ;
-    dmwp:key "guideline" ; dmwp:selectorKind "role_binding" ; dmwp:selectorVersion 1 ;
+    dmwp:key "guideline" ;
     dmwp:bindsRole <https://dmw.example.org/roles/guideline> ;
     dmwp:bindsItem <https://dmw.example.org/items/prompt-p> , <https://dmw.example.org/items/wf-c> .
 <https://dmw.example.org/roles/guideline> a dmwp:Role ; dmwp:key "guideline" .
@@ -72,6 +72,14 @@ ex:anna a dmwp:Project .
 # ToolStepDefinitionTool: a tool step that names no tool.
 <https://dmw.example.org/items/step-u/v1> a dmwp:ToolStepDefinition ;
     dmwp:versionOf <https://dmw.example.org/items/step-u> ; schema:name "U" ; dmwp:contentDigest "d7" .
+
+# SelectorBindingCardinality: an input source a selector fills, without the selector's format version.
+<https://dmw.example.org/items/step-u/v1/bindings/guide> a dmwp:Binding ;
+    dmwp:key "guide" ; dmwp:hasSelectorKind dmwp:ItemSelector .
+
+# SelectorVersionCardinality: a selector format version without the selector's kind.
+<https://dmw.example.org/items/step-u/v1/bindings/note> a dmwp:Binding ;
+    dmwp:key "note" ; dmwp:selectorVersion 1 .
 
 # ToolStepDefinitionCardinality: a tool step that proposes a corpus import without its mode.
 <https://dmw.example.org/items/step-v> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
