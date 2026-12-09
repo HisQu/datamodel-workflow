@@ -70,7 +70,11 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-def _modelling_step(prompt: str, kinds: tuple[str, ...] = ("ontology_module",)) -> StepContent:
+def _modelling_step(
+    prompt: str,
+    kinds: tuple[str, ...] = ("ontology_module",),
+    tools: tuple[str, ...] = ("propose_change_set", "read_change_set", "resubmit_change_set"),
+) -> StepContent:
     return StepContent.model_validate(
         {
             "kind": "step",
@@ -83,7 +87,7 @@ def _modelling_step(prompt: str, kinds: tuple[str, ...] = ("ontology_module",)) 
                 "inputs": {},
                 "skills": [],
                 "tools": {
-                    "dmw": ["propose_change_set", "read_change_set", "resubmit_change_set"],
+                    "dmw": list(tools),
                     "item_tools": [],
                     "skill_servers": [],
                 },
