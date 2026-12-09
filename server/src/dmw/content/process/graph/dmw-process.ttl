@@ -137,7 +137,6 @@ dcterms:creator a owl:AnnotationProperty ; rdfs:label "creator (DCMI)"@en ; rdfs
 dcterms:language a owl:AnnotationProperty ; rdfs:label "language (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
 dcterms:bibliographicCitation a owl:AnnotationProperty ; rdfs:label "bibliographic citation (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
 dcterms:isReplacedBy a owl:AnnotationProperty ; rdfs:label "is replaced by (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
-dcterms:isPartOf a owl:AnnotationProperty ; rdfs:label "is part of (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
 
 # ---------------------------------------------------------------- the platform module
 #

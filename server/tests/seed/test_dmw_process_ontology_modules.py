@@ -37,6 +37,8 @@ AXIOMS: Final = (
     OWL.propertyDisjointWith,
 )
 """The axioms that would make a core term mean something only with the platform module."""
+SYMMETRIC: Final = (OWL.equivalentClass, OWL.equivalentProperty, OWL.inverseOf)
+"""Of those, the ones that say as much about their object as about their subject."""
 
 
 def _graph() -> Graph:
@@ -70,6 +72,12 @@ def test_no_axiom_of_a_core_term_names_a_platform_term() -> None:
         for axiom in AXIOMS
         for subject, value in graph.subject_objects(axiom)
         if terms.get(subject) == {CORE} and value in platform
+    ] == []
+    assert [
+        (subject, axiom, value)
+        for axiom in SYMMETRIC
+        for subject, value in graph.subject_objects(axiom)
+        if subject in platform and terms.get(value) == {CORE}
     ] == []
 
 

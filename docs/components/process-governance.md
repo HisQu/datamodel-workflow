@@ -94,8 +94,9 @@ runs, shows and stores workflows: entry points, start modes, selector kinds, age
 and LLM routes, built-in tools and the AI models tools use, tool data types, memories, the work board and search facets. Each `dmwp:` term
 names its module with `rdfs:isDefinedBy`: `https://w3id.org/hisqu/dmw/process` or
 `https://w3id.org/hisqu/dmw/process/platform`. The platform module may add statements about
-core terms (which data classes are base types, which are abstract); no axiom of a core term
-names a platform term. Term IRIs did not change, so stored data, shapes, competency questions
+core terms (which data classes are base types, which are abstract) and about the core
+ontology itself (the literal types it lists, `dmwp:literalType`); no axiom of a core term
+names a platform term, and no equivalence or inverse ties a platform term to a core term. Term IRIs did not change, so stored data, shapes, competency questions
 and the server's reading of the file are as before.
 
 - *Why one namespace.* Moving the platform terms to `dmwt:` would change their IRIs, a major
