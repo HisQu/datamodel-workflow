@@ -11,7 +11,7 @@ change states `owl:differentFrom` for each pair of values within each class that
 a. the installation's administrator seeds the project "DMW process ontology" from the shipped
    file as it was before this change (the file without its distinct-value statements); only
    an administrator sees the DMW library the seed pins (F62), so curator-a and curator-b then
-   join the project's curators;
+   join the project's contributors and curators;
 b. an agent's turn reads the controlled values through MCP and proposes the pairs with
    `propose_change_set` (`patch_rdf`); no LLM, the test is the agent;
 c. the change set's checks pass: the OWL 2 RL closure without `owl:Nothing`, the development
@@ -153,7 +153,7 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
         project_name="DMW process ontology",
         user=api.log_in(ADMINISTRATOR_EMAIL, PASSWORD),
     ).project_id
-    join_project_group(client, administrator, project, SystemGroup.CURATORS, curator_a_id)
+    _join_as_curator(client, administrator, project, curator_a_id)
     seeded = _reference(client, curator_a, project, MODULE_ID)
     assert _module_graph(client, curator_a, seeded) == before
 
@@ -162,7 +162,7 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
     for kind in ("prompt", "step", "workflow"):
         curate_kind(client, administrator, project, curator_a_id, kind)
     workflow = agent_workflow(client, curator_a, project)
-    join_project_group(client, administrator, project, SystemGroup.CURATORS, curator_b_id)
+    _join_as_curator(client, administrator, project, curator_b_id)
 
     # (b) The agent's turn: read the controlled values, propose the pairs.
     world = agent_thread(client, curator_a, project, workflow)
@@ -400,6 +400,14 @@ def _assert_release_dry_run(
     distinct = {t for t in head.triples if t.predicate == DIFFERENT_FROM}
     assert distinct <= _graph(base.decode()).triples
     assert f"public/dmw/process/{version}.ttl" in dry_run_text(prepared)
+
+
+def _join_as_curator(
+    client: TestClient, administrator: dict[str, str], project: str, user_id: str
+) -> None:
+    """A contributor, who views and proposes, in the starter group that curates every kind."""
+    for group in (SystemGroup.CONTRIBUTORS, SystemGroup.CURATORS):
+        join_project_group(client, administrator, project, group, user_id)
 
 
 def _module_graph(client: TestClient, headers: dict[str, str], reference: str) -> CanonicalGraph:
