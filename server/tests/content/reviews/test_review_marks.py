@@ -22,6 +22,7 @@ from dmw.content.public.reviews import (
     UnitChange,
     UnitKind,
     VersionBump,
+    no_author,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
@@ -214,6 +215,7 @@ async def test_a_curator_renames_a_new_term_and_merges_with_a_release_note(
         acknowledgement=None,
         reason="Two houses.",
         actor=ADA,
+        second_reviewer_required=no_author,
         release=ReleaseNote(note="Adds Abbey and Convent.", version_bump=VersionBump.MINOR),
     )
     merge = next(d for d in merged.decisions if d.kind is ReviewDecisionKind.MERGE)

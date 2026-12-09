@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api import application
 from dmw.kernel.ids import ItemId
-from tests.api.project_groups import curate_kind, curates
+from tests.api.project_groups import curate_kind, curates, let_sole_curators_merge
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -83,6 +83,7 @@ def _merged(
 
 def _read_through_the_pin(client: TestClient) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "governance")
     created = client.post(
         "/api/projects", json={"name": "Fictional library"}, headers=administrator
     )

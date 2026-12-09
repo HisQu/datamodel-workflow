@@ -10,7 +10,7 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.content.versioning.ports import FileChangeKind
 from dmw.content.versions.item_changes import change_class, highest_change_class
-from dmw.kernel.config import ChangeKind
+from dmw.kernel.config import ROUTINE_CHANGE_KINDS, ChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -56,10 +56,6 @@ def change_classes_between(
         classes[item] = found if known is None else highest_change_class(known, found)
     return classes
 
-
-ROUTINE_CHANGE_KINDS: Final = frozenset({ChangeKind.EDITORIAL, ChangeKind.PROCESS})
-"""The classes of routine process work (ADR-0028-D2) an author may cover themselves where
-the project's rules let them (F-A, 25 Nov)."""
 
 ROUTINE_ITEM_KINDS: Final = frozenset(
     {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.ARTIFACT}

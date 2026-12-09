@@ -686,7 +686,9 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   9 Dec 2026, which closed this seam; until then only the `executable` row was). Module B
   classes each touched item with `change_class` (ADR-0028-D2; both sides of the diff count).
   A answers `second_reviewer_rule(project)`: for each author and item, whether their own
-  coverage of that item needs a second reviewer, from its class's row in their column. A member of the project's Administrators group is in the project administrator
+  coverage of that item needs a second reviewer, from its class's row in their column; the
+  routine classes (`editorial`, `process`) never restrict a curator's own coverage, since the
+  `process` row decides only own work (below). A member of the project's Administrators group is in the project administrator
   column, everyone else in the contributor one (ADR-0028-D3). `only_when_alone` counts the
   people with View in the project; `only_without_other_curator` asks per item whether
   another member curates it, as the own-work rule does. Since 25 Nov the `process` row also decides own work

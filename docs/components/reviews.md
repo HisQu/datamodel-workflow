@@ -104,7 +104,8 @@ as tools themselves. Where the policy refuses an author's own coverage,
 Applied: every class's row (since 9 Dec 2026; before, the executable row only), per
 item by its class, by the column of the author whose approval or merge is counted (project
 administrator or contributor); `only_without_other_curator` asks whether someone else
-curates that item. The refusal names each kept item's class (`second_reviewer_kinds`).
+curates that item. The routine classes (`editorial`, `process`) never keep a curator's own
+item. The refusal names each kept item's class (`second_reviewer_kinds`).
 Other items of the same change set count by their own class's row. Since 25 Nov an author
 who may propose changes also covers their own routine process work without curating it
 (ADR-0028 amendment of 25 Nov, F-A, built provisionally): B classes the touched process
