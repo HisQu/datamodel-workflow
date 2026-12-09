@@ -51,7 +51,7 @@ from dmw.threads.services.tool_turns.ontology_release_effects import dry_run_tex
 from tests.api.account_signup import signed_in_invitee
 from tests.api.library_extraction import LIBRARY
 from tests.api.project_groups import curate_kind, join_project_group
-from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
+from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, shipped_load_outcome
 from tests.api.test_dmw_library import _installing, _log_in_headers
 from tests.api.threads_setup import (
@@ -62,7 +62,7 @@ from tests.api.threads_setup import (
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
-from tests.seed.agent_threads import agent_thread, agent_workflow
+from tests.seed.agent_threads import agent_thread, agent_workflow, tool_output
 from tests.seed.test_dmw_process_ontology_seed import DEVELOPMENT_SEED, DEVELOPMENT_SHAPES_ID
 from tests.seeding.in_process import TestClientTransport
 from tests.support import at, each
@@ -133,7 +133,7 @@ def test_the_dmw_process_ontology_improves_through_dmw(
         release_test_database(settings)
 
 
-def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lists them
+def _walk(
     client: TestClient,
     before_text: str,
     before: CanonicalGraph,
@@ -170,7 +170,7 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
         start = _started_turn(world, connector)
         accept_turn(connector, start)
         token = str(at(start, "mcp", "token"))
-        sliced = _tool(
+        read = tool_output(
             world,
             token,
             "read_ontology_slice",
@@ -181,12 +181,14 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
                 "direction": "incoming",
             },
         )
-        assert sliced["isError"] is False, sliced
-        read = at(sliced, "structuredContent")
         pairs = _pairs_from_edges(each(read, "edges"))
-        assert pairs == wanted, "the agent's change is the one the review asked for"
+        assert pairs == wanted, (  # the agent's change is the one the review asked for
+            sorted(str(t) for t in pairs ^ wanted)[:5],
+            len(pairs),
+            len(wanted),
+        )
         (module,) = (m for m in each(read, "modules") if at(m, "reference") == seeded)
-        proposed = _tool(
+        output = tool_output(
             world,
             token,
             "propose_change_set",
@@ -207,8 +209,6 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
                 ],
             },
         )
-    assert proposed["isError"] is False, proposed
-    output = at(proposed, "structuredContent")
     assert at(output, "outcome") == "proposed"
     (item,) = each(output, "items")
     assert (at(item, "added_triples"), at(item, "removed_triples")) == (len(wanted), 0)

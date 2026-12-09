@@ -5,9 +5,11 @@ Fictional people only."""
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import PromptContent
+from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import ApiWorld, _new, _ok, pair_connector
 from tests.support import at
 from tests.threads.fictional_threads import one_step_workflow
@@ -15,6 +17,7 @@ from tests.threads.services.mcp_calls.test_change_set_mcp_tools import _modellin
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
+    from pydantic import JsonValue
 
 AGENT_TOOLS: Final = ("read_ontology_slice", "propose_change_set")
 
@@ -113,3 +116,24 @@ def agent_thread(
         private_key=private_key,
         thread_body=thread,
     )
+
+
+def tool_output(
+    world: ApiWorld, token: str, tool: str, arguments: dict[str, JsonValue]
+) -> dict[str, JsonValue]:
+    """The tool's structured output, as an agent reads it: a result too large for one answer
+    joined from its parts with `read_result_part` (mcp-endpoint.md, Results in parts)."""
+    answer = _tool(world, token, tool, arguments)
+    assert answer["isError"] is False, answer
+    output = at(answer, "structuredContent")
+    assert isinstance(output, dict)
+    if "parts" not in output or output.get("tool") != tool:
+        return output
+    texts = [str(output["text"])]
+    for part in range(2, int(str(output["parts"])) + 1):
+        more = _tool(world, token, "read_result_part", {"result": output["result"], "part": part})
+        assert more["isError"] is False, more
+        texts.append(str(at(more, "structuredContent", "text")))
+    whole = json.loads("".join(texts))
+    assert isinstance(whole, dict)
+    return whole
