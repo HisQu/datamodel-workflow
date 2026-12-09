@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
     _project_with_reader,
@@ -25,6 +25,7 @@ pytestmark = pytest.mark.mongo_integration
 def test_an_exact_model_version_resolves_outside_the_newest_page(client: TestClient) -> None:
     """F77: names of old release inputs need exact metadata, independent of page size."""
     project, administrator, actor, reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project, "data_model", "governance")
     content = f"/api/projects/{project}/content"
     old = client.post(content, headers=administrator).json()["latest_version"]
     proposed = client.post(f"{content}/change-sets", headers=administrator, json=_proposal()).json()

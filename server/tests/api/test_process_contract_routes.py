@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
+from tests.api.project_groups import let_sole_curators_merge
 from tests.api.test_pinned_library_reads import _bindings, _merged
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -62,6 +63,7 @@ def test_the_step_listing_shows_own_and_pinned_library_steps(tmp_path: Path) -> 
 
 def _list_steps(client: TestClient) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     library_id = client.post(
         "/api/projects", json={"name": "Fictional library"}, headers=administrator
     ).json()["id"]
@@ -154,6 +156,7 @@ def test_the_step_listing_gives_talk_steps_only_when_asked(tmp_path: Path) -> No
     try:
         with TestClient(application.create_app(settings)) as client:
             project_id, administrator, administrator_id, reader = _project_with_reader(client)
+            let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
             library_id = client.post(
                 "/api/projects", json={"name": "Fictional library"}, headers=administrator
             ).json()["id"]
@@ -331,6 +334,7 @@ def test_only_reviewed_workflow_versions_the_project_may_name_are_planned(
     try:
         with TestClient(application.create_app(settings)) as client:
             project_id, administrator, administrator_id, reader = _project_with_reader(client)
+            let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
             library_id = client.post(
                 "/api/projects", json={"name": "Fictional library"}, headers=administrator
             ).json()["id"]
