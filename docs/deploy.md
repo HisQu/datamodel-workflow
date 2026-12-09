@@ -467,6 +467,39 @@ What enforces it:
 | Walks and browser checks | The walk driver and the checks take only an origin on this PC, and a walk's goto stays on it (`frontend/scripts/disposableTarget.mjs`). |
 | Names | `just check-production-host` fails when a test, script or walk names the production server; its one allowlist is `scripts/production_host.toml`. |
 
+## D-15 · Counting use
+
+`dmw-usage-counts` prints aggregate numbers about named projects as one JSON object: corpus
+documents, own items (and of them the process definitions) and the library items used, Runs
+(and of them the imported ones), change sets by what happened to them (and of them the
+installation's system changes and the replayed ones), change sets with a failing check on a
+checked version, accepted extraction results and their statements whose provenance rebuilds
+to what was recorded. Each number's definition is in the docstrings of
+its owner's counter (`content/services/project/project_counts.py`,
+`threads/persistence/run_counts.py`, `data/knowledge/services/result_counts.py`). It prints
+no title, text, account or ID: a project is named only by the alias given for it, and the
+others are a count.
+
+It only reads. It runs in a container of its own, from the server's image, with the server's
+volumes mounted read-only and its own memory limit; it reads the server's configuration
+file, so no credential passes through the command line. It refuses to start when the
+content repositories are writable, every database call goes through a view that refuses
+writes, and it stops itself at `--deadline` seconds (default 600). The image must hold the
+command: a deploy at or after the commit that added it. On the server, in the deploy
+checkout:
+
+```sh
+S=$(python3 scripts/deploy_setup.py --directory <folder> compose ps -q server)
+docker run --rm --label dmw.owner=usage-counts --memory 1g --cpus 1 --pids-limit 128 \
+  --read-only --tmpfs /tmp --volumes-from "$S:ro" --network "container:$S" \
+  -e DMW_LOCAL_CONFIGURATION_FILE=/run/secrets/dmw/dmw.toml \
+  --entrypoint dmw-usage-counts "$(docker inspect -f '{{.Image}}' "$S")" \
+  --project <alias>=<project ID> --project <alias>=<project ID> --deadline 600
+```
+
+The output names the deployed commit (`commit`, from the image's build file). A failure prints
+`{"error": {"category": ...}}` and nothing else.
+
 ## Guide for historians
 
 **1 · Your account.** Open the address you were given (`https://…`). Choose **Create

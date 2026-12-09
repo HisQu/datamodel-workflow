@@ -137,6 +137,7 @@ from dmw.threads.memories import (
 )
 from dmw.threads.module import ThreadsModule, build_threads_module
 from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing
+from dmw.threads.persistence.run_counts import RunCounts, count_project_runs
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.persistence.thread_records import ThreadRecord
 from dmw.threads.ports import (
@@ -396,6 +397,7 @@ __all__ = [
     "RouteOption",
     "RouteOptionListing",
     "RouteUnavailability",
+    "RunCounts",
     "RunPermission",
     "SavedStep",
     "SavedWorkflow",
@@ -477,6 +479,7 @@ __all__ = [
     "build_threads_module",
     "check_call_line",
     "correctable_review",
+    "count_project_runs",
     "fill_call_line",
     "fork_refusal",
     "found_call_line",
