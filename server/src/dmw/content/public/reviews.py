@@ -104,6 +104,8 @@ from dmw.content.term_alignment.alignments import (
 )
 from dmw.content.term_alignment.upstream_imports import RequestedVersion, pinned_repositories
 from dmw.content.term_alignment.upstream_modules import (
+    UPSTREAM_MODULES_ROLE,
+    UPSTREAM_MODULES_SCHEMA,
     ModuleUpdate,
     UpstreamModule,
     UpstreamModules,
@@ -119,6 +121,8 @@ __all__ = [
     "MAXIMUM_IMAGES_PER_ISSUE",
     "PRESENCE_LIFETIME",
     "REVIEW_OUTCOMES",
+    "UPSTREAM_MODULES_ROLE",
+    "UPSTREAM_MODULES_SCHEMA",
     "AcknowledgementRequest",
     "ActorMapping",
     "BulkRefusal",

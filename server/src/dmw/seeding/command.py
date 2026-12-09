@@ -28,6 +28,7 @@ from dmw.seeding.urllib_transport import REQUEST_TIMEOUT_SECONDS, UrllibTranspor
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.seeding.draft_pins import DraftPins
     from dmw.seeding.process_seeding import SeedReport
     from dmw.seeding.saved_run_seeding import SavedRunReport
 
@@ -203,6 +204,7 @@ def _report_text(project_name: str, report: SeedReport) -> str:
             for past in report.history
         ),
         *(f"Library pinned: {pin}" for pin in report.library_pins),
+        *(() if report.draft_pins is None else (_draft_pins_text(report.draft_pins),)),
         *(
             ()
             if report.runs_retired is None
@@ -234,6 +236,18 @@ def _report_text(project_name: str, report: SeedReport) -> str:
         ),
     ]
     return "\n".join(lines) + "\n"
+
+
+def _draft_pins_text(pins: DraftPins) -> str:
+    """What the load completed of the pins its drafts follow; a draft changed in DMW since
+    the seed loaded it is named, since its first import is refused until a person decides."""
+    done = [f"{len(pins.recorded)} drafts recorded"] + (["pins bound"] if pins.bound else [])
+    edited = (
+        f"; NOT RECORDED, changed in DMW since the seed loaded them: {', '.join(pins.edited)}"
+        if pins.edited
+        else ""
+    )
+    return f"Draft pins: {', '.join(done)}{edited}"
 
 
 def _edited_replays(run: SavedRunReport) -> str:

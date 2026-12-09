@@ -1,0 +1,31 @@
+{
+  "content": {
+    "description": "The project's drafts follow the files DMW ships, on branch v2 of HisQu/datamodel-workflow: a commit there that changes a file becomes a change set here, and a change set merged here can go back as a draft pull request. The pins name the commit of the last releases (process ontology 1.1.0, DMW terms 1.0.0) and those files' SHA-256. The seed loads each draft from the file this server ships and records the draft's own SHA-256, so the first import brings each draft to the branch.",
+    "modules": [
+      {
+        "commit": "5e078a7c32ab8a08155134d6a89cae32e495c2f6",
+        "module": "01a1812f-c444-7725-a8a7-438cab785b4b",
+        "path": "server/src/dmw/content/process/graph/dmw-process.ttl",
+        "ref": "v2",
+        "repository": "https://github.com/HisQu/datamodel-workflow",
+        "sha256": "4a05837818783ca006298bc3d97e874f4f618d29bf86860d1ea4fbcdfeba6f2c"
+      },
+      {
+        "commit": "5e078a7c32ab8a08155134d6a89cae32e495c2f6",
+        "module": "01a1812f-c444-7725-a8a7-438d52a62dd8",
+        "path": "server/src/dmw/kernel/dmw-terms.ttl",
+        "ref": "v2",
+        "repository": "https://github.com/HisQu/datamodel-workflow",
+        "sha256": "3d0b30706f250af8df88a656fb2d151d74a139d79474d9e9c1859f7a93164f75"
+      }
+    ],
+    "transformation": "Each draft is its file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1): the same triples in other bytes. A change merged here goes back as operations on values placed into the file, every other byte kept."
+  },
+  "derived_from": [],
+  "description": "Where the project's two drafts come from: the process ontology and the DMW terms in DMW's own repository, followed on branch v2.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a25845-275d-7201-a033-e0003365f2f8",
+  "media_type": "application/json",
+  "name": "DMW ontology files",
+  "schema": "dmw-upstream-modules/1"
+}
