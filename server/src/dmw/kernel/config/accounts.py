@@ -168,9 +168,7 @@ class ChangeKind(StrEnum):
 
 
 ROUTINE_CHANGE_KINDS: Final = frozenset({ChangeKind.EDITORIAL, ChangeKind.PROCESS})
-"""The classes of routine process work (ADR-0028-D2): a curator's own coverage of them
-always counts, and the `process` row decides only an author's coverage of routine items
-they don't curate (F-A; ADR-0028 amendment of 25 Nov)."""
+"""The classes of routine process work (ADR-0028-D2)."""
 
 
 class SelfMerge(StrEnum):

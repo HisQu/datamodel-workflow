@@ -52,7 +52,9 @@ ITEM = ItemId.generate()
 """A tool nobody else curates, for the rule's per-item answer."""
 CURATOR_RESTRICTING_KINDS = (ChangeKind.DATA_MODEL, ChangeKind.EXECUTABLE, ChangeKind.GOVERNANCE)
 """The classes module B gives a project change set's items (ADR-0028-D2) whose rows decide a
-curating author's own coverage; the routine ones never do (ADR-0028 amendment of 25 Nov)."""
+curating author's own coverage; the routine ones never do, which keeps the live behaviour of
+25 Nov (ADR-0028 amendment, F-A test 53f5e1e42); the reading of D3 against the amendment awaits
+Johannes (test_merge_rule_rows.py)."""
 
 if TYPE_CHECKING:
     from pathlib import Path

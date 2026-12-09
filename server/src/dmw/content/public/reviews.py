@@ -88,7 +88,6 @@ from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
 from dmw.content.reviews.rules import (
     SecondReviewerRequired,
-    every_author,
     merge_approvers,
     no_author,
     open_decisions,
@@ -220,7 +219,6 @@ __all__ = [
     "UpstreamModule",
     "UpstreamModules",
     "VersionBump",
-    "every_author",
     "findings_beside",
     "is_commit",
     "merge_approvers",

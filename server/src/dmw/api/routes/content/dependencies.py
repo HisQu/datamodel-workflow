@@ -4,7 +4,7 @@ Module B checks no permissions itself; these routes ask module A first (architec
 §4.3). No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Final, Protocol
 
@@ -30,8 +30,9 @@ from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import ReviewDecisionKind, ReviewRefusal, SecondReviewerRequired
 from dmw.content.public.services import PinAdmission
+from dmw.kernel.config import ChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
 
 __all__ = [
     "CONTENT_READ_RESPONSES",
@@ -39,10 +40,12 @@ __all__ = [
     "Caller",
     "ContentCaller",
     "LibraryPins",
+    "MergeRules",
     "RequestLanguage",
     "content_caller",
     "pin_admission",
     "request_language",
+    "second_reviewer_required",
 ]
 
 CONTENT_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -72,6 +75,26 @@ class LibraryPins(Protocol):
         """Return if the principal may pin each library into the project; otherwise
         raise `PERMISSION_DENIED`."""
         ...
+
+
+class MergeRules(Protocol):
+    """Module A's self-merge fact (ADR-0028-D1, D3; accounts.md ST-2), per author and item."""
+
+    async def second_reviewer_rule(
+        self, project_id: ProjectId
+    ) -> Callable[[UserId, ChangeKind, ItemKindName, ItemId], bool]: ...
+
+
+async def second_reviewer_required(
+    rules: MergeRules, project_id: ProjectId
+) -> SecondReviewerRequired:
+    """Module A's answer for the project in module B's terms: whether an author's own coverage
+    of an item whose change is of a class needs a curator other than the change set's authors
+    (reviews.md R-2). Module B names the item kinds; module A only compares them."""
+    rule = await rules.second_reviewer_rule(project_id)
+    return lambda author, kind, item: rule(
+        author, kind, ItemKindName(item.kind.value), item.item_id
+    )
 
 
 def pin_admission(pins: LibraryPins, principal: Principal, project_id: ProjectId) -> PinAdmission:
@@ -126,12 +149,9 @@ class ContentCaller(ContentReads):
         """Whether an author's own coverage of an item whose change is of a class needs a
         curator other than the change set's authors (reviews.md R-2; ADR-0028-D1, D3): module
         A answers per author and item from the project's merge rules, their column, the
-        member count and the item's other curators (ST-2). Module B names the item kinds;
-        module A only compares them. The caller has checked `read_project` in the project."""
-        rule = await self.accounts.project_settings.second_reviewer_rule(project_id)
-        return lambda author, kind, item: rule(
-            author, kind, ItemKindName(item.kind.value), item.item_id
-        )
+        member count and the item's other curators (ST-2). The caller has checked
+        `read_project` in the project."""
+        return await second_reviewer_required(self.accounts.project_settings, project_id)
 
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]

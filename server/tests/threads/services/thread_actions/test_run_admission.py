@@ -24,6 +24,7 @@ from dmw.kernel.ids import ChangeSetId, ConnectorId, HostOfferId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanInputPayload
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
+from tests.support import in_a_team_by_default
 from tests.threads.batch_support import planned_batch, with_entries
 from tests.threads.hub_support import connected
 from tests.threads.services.thread_actions.test_change_set_reviews import _answer, _review_waiting
@@ -215,7 +216,9 @@ async def test_a_change_set_reviewer_who_may_not_release_is_refused_and_nothing_
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
     assert refused.value.details["action"] == "make_release"
     review = await world.content.reviews.review_view(
-        ChangeSetId.parse(change_set.change_set_id), caller_covered=frozenset()
+        ChangeSetId.parse(change_set.change_set_id),
+        caller_covered=frozenset(),
+        second_reviewer_required=in_a_team_by_default,
     )
     assert list(review.decisions) == [], "module B recorded no decision"
     after = await world.threads.runner.load(loaded.thread.thread_id)

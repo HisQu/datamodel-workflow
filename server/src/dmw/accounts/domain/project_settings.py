@@ -191,13 +191,18 @@ def item_needs_second_reviewer(
     does not count (ADR-0028-D1, D3; reviews.md R-2): that class's row, in the author's
     column, project administrator or contributor; `other_curator`, whether someone besides
     the author curates the item. A routine class never restricts a curator: the `process`
-    row decides only work an author covers without curating it (`own_work_counts`; ADR-0028
-    amendment of 25 Nov)."""
+    row decides only work an author covers without curating it (`own_work_counts`). This keeps
+    the live behaviour of 25 Nov (ADR-0028 amendment, F-A test 53f5e1e42); the reading of D3
+    against the amendment awaits Johannes."""
     if kind in ROUTINE_CHANGE_KINDS:
         return False
-    rule = settings.merge_rules[kind]
-    value = rule.project_administrator if administrator else rule.contributor
+    value = _column(settings.merge_rules[kind], administrator=administrator)
     return not author_coverage_counts(value, member_count=member_count, other_curator=other_curator)
+
+
+def _column(rule: MergeRule, *, administrator: bool) -> SelfMerge:
+    """The row's value in the author's column (ADR-0028-D3)."""
+    return rule.project_administrator if administrator else rule.contributor
 
 
 def own_work_counts(
@@ -213,8 +218,7 @@ def own_work_counts(
     provisionally, awaiting acceptance): the `process` row in the author's column says so,
     and nobody else curates that item by an item-specific assignment (`protected`), the
     explicit way a project keeps a shared item for its curator."""
-    rule = settings.merge_rules[ChangeKind.PROCESS]
-    value = rule.project_administrator if administrator else rule.contributor
+    value = _column(settings.merge_rules[ChangeKind.PROCESS], administrator=administrator)
     return not protected and author_coverage_counts(
         value, member_count=member_count, other_curator=other_curator
     )

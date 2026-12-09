@@ -225,6 +225,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
             active=active,
             principal=grant.principal,
             pins=resources.accounts.project_settings,
+            merge_rules=resources.accounts.project_settings,
             settings=resources.threads.settings.mcp_endpoint,
         )
         result = await tool.call(context, arguments)
