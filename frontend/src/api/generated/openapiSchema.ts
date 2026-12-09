@@ -11747,6 +11747,10 @@ export interface components {
             review?: components["schemas"]["ReviewAnswerBody"] | null;
             /** Workspace File */
             workspace_file?: string | null;
+            /** Workspace File Metadata */
+            workspace_file_metadata?: {
+                [key: string]: string;
+            } | null;
         };
         /** HumanInputPayload */
         HumanInputPayload: {

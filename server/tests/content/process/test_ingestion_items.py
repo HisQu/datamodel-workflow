@@ -11,7 +11,7 @@ import pytest
 from dmw.content.process.definition_rules import definition_problems
 from dmw.content.process.steps import HumanStepDefinition, StepContent
 from dmw.content.process.tools import ToolRuntime, parse_tool, serialise_tool
-from dmw.content.process.value_kinds import ValueKind, value_problems
+from dmw.content.process.value_kinds import ValueKind, described_file, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from tests.content.process.item_checks import support
@@ -102,6 +102,30 @@ def test_a_python_tool_without_a_reproducible_environment_is_refused(
 )
 def test_a_workspace_path_is_relative_and_stays_inside(path: str, *, valid: bool) -> None:
     assert (value_problems(ValueKind.WORKSPACE_FILE, {"path": path}) == ()) is valid
+
+
+@pytest.mark.parametrize(
+    ("metadata", "valid"),
+    [
+        ({"global maximum": "4095", "center": "UChicago"}, True),
+        ({}, True),
+        ({"": "4095"}, False),
+        ({"center": ""}, False),
+        ({"center": 4095}, False),
+    ],
+)
+def test_a_workspace_file_carries_key_value_metadata(metadata: JsonValue, *, valid: bool) -> None:
+    """processes.md, File metadata: string keys to string values, neither empty."""
+    value: JsonValue = {"path": "anatomy1.hdr", "metadata": metadata}
+    assert (value_problems(ValueKind.WORKSPACE_FILE, value) == ()) is valid
+
+
+def test_a_step_output_with_an_input_path_describes_that_input() -> None:
+    """processes.md, File metadata: what a step read out of a file it was given is about
+    that file; an output of any other path is about itself."""
+    inputs = {"anatomy1.hdr": "input header", "anatomy1.img": "input image"}
+    assert described_file("anatomy1.hdr", inputs, "output") == "input header"
+    assert described_file("atlas.hdr", inputs, "output") == "output"
 
 
 def test_a_human_step_asking_for_a_workspace_file_makes_a_workspace_file_part() -> None:
