@@ -54,9 +54,11 @@ function UpstreamChangeLine({ change }: { change: UpstreamChange }) {
   const { t } = useTranslation();
   const name = <span className="font-medium">{change.name}</span>;
   const differs = change.licence === null ? t("reviews.firstLines.upstreamChanged") : t("reviews.firstLines.upstreamChangedUnder", { licence: change.licence });
-  if (!change.shareable) return <>{name} {differs} {t("reviews.firstLines.notPublished")}</>;
-  if (change.permission === null) return <>{name} {differs}</>;
-  return <>{name} {differs} {t("reviews.firstLines.permitted", { grantedBy: change.permission.grantedBy, date: change.permission.grantedOn })}</>;
+  const permission = change.permission;
+  const recorded = permission === null ? null : t("reviews.firstLines.permission", { grantedBy: permission.grantedBy, date: permission.grantedOn, scope: permission.scope });
+  if (!change.shareable) return <>{name} {differs} {t("reviews.firstLines.notPublished")} {recorded}</>;
+  if (permission === null) return <>{name} {differs}</>;
+  return <>{name} {differs} {permission.allowsPublishingChanges ? t("reviews.firstLines.permitted") : null} {recorded}</>;
 }
 
 /** The upstream repository and branch, and the commit before and after. */

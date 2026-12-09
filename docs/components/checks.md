@@ -287,7 +287,7 @@ derived per run, never stored.
 OM-P-2 and OMQ-8 in [ontology-move.md](../demo/rg/ontology-move.md), awaiting Johannes). A
 project that builds on another team's ontology records each module item's upstream file
 (repository, commit, path, the source file's SHA-256, licence), optionally the stored item's
-SHA-256 (`item_sha256`), the licensor's `permission` to share a changed copy, and the named
+SHA-256 (`item_sha256`), the licensor's `permission` with its scope, and the named
 `transformation` from source to item, in an artifact of
 schema `dmw-upstream-modules/1`, bound by the role `upstream_modules`
 (`content/term_alignment/upstream_modules.py`). In the change set that adds or moves a
@@ -387,7 +387,9 @@ pinned item that differs under such a licence; they are refused with the rule
 `no_derivatives`, naming the items and licences. An unchanged item is published as its owners
 published it. A licence binds licensees, not its licensor: a project's own, unpinned modules
 are never refused, and a pin may record the licensor's permission (`permission`: who granted
-it, when, and a link or note), which lifts the refusal for its item. A non-commercial licence
+it, when, its scope, and whether it allows publishing changes, which it does not unless it says
+so). Use within the project needs no permission; only one that allows publishing changes lifts
+the refusal for its item. A non-commercial licence
 needs no mechanism; the pin shows it.
 Addresses are read, shown, admitted and compared
 by one owner (`kernel/remote_addresses.py`), shared with module A's GitHub locator and

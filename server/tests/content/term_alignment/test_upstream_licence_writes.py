@@ -6,7 +6,8 @@ legal code that day):
   renames the module to its file's new release, as an edit of its own change set;
 - a pinned module may be changed in DMW, and the review shows it changed; but no publication
   carries a changed module whose licence forbids sharing derivatives, unless the pin records
-  the licensor's permission; an unchanged one is published as its owners published it;
+  the licensor's permission covers publishing changes; an unchanged one is published as its
+  owners published it;
 - an import is checked against the whole project, so a new file that makes a project's worked
   example contradictory is refused at merge like any other change.
 
@@ -154,7 +155,7 @@ async def test_a_changed_no_derivatives_module_is_shown_changed_and_published_on
 async def _permitted(
     content: ContentModule, project: ProjectId, version: CollectionVersionRef
 ) -> None:
-    """The pins again, with the licensor's permission recorded on each."""
+    """The pins again, each with the licensor's permission to publish changes."""
     listing = await content.project_content.list_items(version, offset=0, limit=50)
     (artifact,) = (item for item in listing.items if item.name == "Upstream modules")
     pins = await content.term_alignments.upstream_pins(version)
@@ -162,7 +163,8 @@ async def _permitted(
     permission = LicencePermission(
         granted_by="Fictional Ontology Team",
         granted_on=date(2026, 12, 9),
-        reference="https://example.invalid/fictional/permission",
+        scope="Publishing changed versions, recorded at https://example.invalid/fictional/p",
+        allows_publishing_changes=True,
     )
     granted = UpstreamModules(
         modules=tuple(pin.model_copy(update={"permission": permission}) for pin in pins.modules)

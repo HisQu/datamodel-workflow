@@ -81,18 +81,22 @@ class ModuleLibraryBody(_Body):
 
 
 class LicencePermissionBody(_Body):
-    """The licensor's permission to share a version changed in DMW."""
+    """The licensor's permission for a use beyond the licence."""
 
     granted_by: str
     granted_on: date
-    reference: str = Field(description="A link, or a note saying where it is recorded.")
+    scope: str = Field(description="What it covers, and where it is recorded.")
+    allows_publishing_changes: bool = Field(
+        description="Whether it covers publishing versions changed in DMW."
+    )
 
     @classmethod
     def of(cls, permission: LicencePermission) -> Self:
         return cls(
             granted_by=permission.granted_by,
             granted_on=permission.granted_on,
-            reference=permission.reference,
+            scope=permission.scope,
+            allows_publishing_changes=permission.allows_publishing_changes,
         )
 
 

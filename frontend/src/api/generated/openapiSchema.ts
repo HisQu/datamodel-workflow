@@ -13394,9 +13394,14 @@ export interface components {
         };
         /**
          * LicencePermissionBody
-         * @description The licensor's permission to share a version changed in DMW.
+         * @description The licensor's permission for a use beyond the licence.
          */
         LicencePermissionBody: {
+            /**
+             * Allows Publishing Changes
+             * @description Whether it covers publishing versions changed in DMW.
+             */
+            allows_publishing_changes: boolean;
             /** Granted By */
             granted_by: string;
             /**
@@ -13405,10 +13410,10 @@ export interface components {
              */
             granted_on: string;
             /**
-             * Reference
-             * @description A link, or a note saying where it is recorded.
+             * Scope
+             * @description What it covers, and where it is recorded.
              */
-            reference: string;
+            scope: string;
         };
         /**
          * LifecycleState

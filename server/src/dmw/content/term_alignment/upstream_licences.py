@@ -13,8 +13,9 @@ provisionally 2026-12-09, awaiting acceptance; the pins are `upstream_modules.py
   ND 4.0 legal code, §2(a)(1)(B); the orchestrator's reading of 9 Dec): so DMW refuses to
   make a modified item under such a licence public (`require_shareable`), and shares an
   unmodified one with its licence. A licence binds licensees, not its licensor: a project's
-  own modules are never refused, and a pin that records the licensor's permission
-  (`LicencePermission`) lifts the refusal for its item. A non-commercial licence needs no
+  own modules are never refused, and a pin whose recorded licensor's permission
+  (`LicencePermission`) allows publishing changes lifts the refusal for its item; use within
+  the project needs no permission. A non-commercial licence needs no
   mechanism; the item shows it.
 
 Pure.
@@ -75,8 +76,9 @@ def forbids_derivatives(licence: str | None) -> bool:
 
 def may_share_changed(pin: UpstreamModule) -> bool:
     """Whether a version of the pinned file changed in DMW may be made public: its licence
-    allows derivatives, or the pin records the licensor's permission."""
-    return pin.permission is not None or not forbids_derivatives(pin.licence)
+    allows derivatives, or the licensor's permission on the pin covers publishing changes."""
+    permitted = pin.permission is not None and pin.permission.allows_publishing_changes
+    return permitted or not forbids_derivatives(pin.licence)
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +108,8 @@ def require_shareable(
     pins: UpstreamModules, modified: Collection[str], shared: Collection[str] | None = None
 ) -> None:
     """Refuse to make public a modified item (`modified_items`) whose licence forbids sharing
-    derivatives (`forbids_derivatives`) and whose pin records no permission of the licensor:
+    derivatives (`forbids_derivatives`) unless the licensor's permission covers publishing
+    changes (`may_share_changed`):
     `INVALID_VALUE` with the rule `no_derivatives`, naming each such item and its licence.
     `shared` names the items a publication carries; `None` for all. An unmodified item is
     shared as its owners published it. Only pins are read: a licence binds the licensees, so
@@ -126,7 +129,7 @@ def require_shareable(
         f"This would publish {len(refused)} item{'s' if len(refused) != 1 else ''} pinned to "
         f"upstream files under {licences}, changed in DMW since they were imported. That "
         "licence allows no modified version to be shared: import the owners' file again, "
-        "propose the change to them, or record their permission on the pin.",
+        "propose the change to them, or record on the pin their permission to publish changes.",
         details={
             "rule": "no_derivatives",
             "items": [pin.module for pin in refused],

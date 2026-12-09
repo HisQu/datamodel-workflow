@@ -12470,17 +12470,22 @@
       },
       "LicencePermissionBody": {
         "additionalProperties": false,
-        "description": "The licensor's permission to share a version changed in DMW.",
+        "description": "The licensor's permission for a use beyond the licence.",
         "properties": {
+          "allows_publishing_changes": {
+            "description": "Whether it covers publishing versions changed in DMW.",
+            "title": "Allows Publishing Changes",
+            "type": "boolean"
+          },
           "granted_by": {"title": "Granted By", "type": "string"},
           "granted_on": {"format": "date", "title": "Granted On", "type": "string"},
-          "reference": {
-            "description": "A link, or a note saying where it is recorded.",
-            "title": "Reference",
+          "scope": {
+            "description": "What it covers, and where it is recorded.",
+            "title": "Scope",
             "type": "string"
           }
         },
-        "required": ["granted_by", "granted_on", "reference"],
+        "required": ["granted_by", "granted_on", "scope", "allows_publishing_changes"],
         "title": "LicencePermissionBody",
         "type": "object"
       },

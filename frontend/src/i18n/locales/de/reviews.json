@@ -524,7 +524,8 @@
     "licence": "Lizenz {{licences}}",
     "none": "neu",
     "notPublished": "Solange es abweicht, veröffentlicht DMW es nicht: Seine Lizenz erlaubt keine geänderten Kopien.",
-    "permitted": "Seine Urheber erlauben, es geändert zu veröffentlichen ({{grantedBy}}, {{date}}).",
+    "permission": "Erlaubnis seiner Urheber ({{grantedBy}}, {{date}}): {{scope}}",
+    "permitted": "Die Erlaubnis seiner Urheber deckt ab, es geändert zu veröffentlichen.",
     "ref": "Branch oder Tag {{ref}}",
     "upstreamChanged": "weicht jetzt von der übernommenen Datei ab.",
     "upstreamChangedUnder": "weicht jetzt von der übernommenen Datei ab ({{licence}})."

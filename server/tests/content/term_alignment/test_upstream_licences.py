@@ -1,7 +1,8 @@
 """The licence of a pinned upstream file and what it allows (built provisionally 2026-12-09,
 awaiting acceptance): an import takes each pin's licence from the files' own headers and
 renames a module to its file's new release; a pinned item changed in DMW is never made public
-under a licence that forbids sharing derivatives, unless the licensor gave permission. Pure;
+under a licence that forbids sharing derivatives, unless the licensor's recorded permission
+covers publishing changes (the orchestrator, 9 Dec: a permission has a scope). Pure;
 fictional modules, licences as their owners write them."""
 
 from __future__ import annotations
@@ -217,7 +218,8 @@ def test_a_pinned_item_changed_in_dmw_is_never_published_under_a_no_derivatives_
 
 def test_what_a_licence_allows_is_published() -> None:
     """Unchanged, an item is shared as its owners published it; a licence that allows
-    derivatives allows a changed one; the licensor's permission lifts the refusal; a
+    derivatives allows a changed one; a permission that covers publishing changes lifts the
+    refusal; a
     publication that doesn't carry the item is not refused for it; and a module the project
     writes itself has no pin, so no licensee's duty."""
     nd = _pinned(1, "CC BY-NC-ND 4.0")
@@ -225,17 +227,39 @@ def test_what_a_licence_allows_is_published() -> None:
     permitted = _pinned(
         3,
         "CC BY-ND 4.0",
-        LicencePermission(
-            granted_by="Fictional Ontology Team",
-            granted_on=date(2026, 12, 9),
-            reference="https://example.invalid/permission",
-        ),
+        _permission(allows_publishing_changes=True),
     )
     own = "019a0000-0000-7000-8000-000000000099"
 
     _shared(nd, by, permitted, stored={nd.module: IMPORTED, by.module: EDITED, own: EDITED})
     _shared(permitted, stored={permitted.module: EDITED})
     _shared(nd, by, stored={nd.module: EDITED}, shared={by.module})
+
+
+def _permission(*, allows_publishing_changes: bool) -> LicencePermission:
+    return LicencePermission(
+        granted_by="Fictional Ontology Team",
+        granted_on=date(2026, 12, 9),
+        scope="Use for the fictional projects' purposes; recorded at https://example.invalid/p",
+        allows_publishing_changes=allows_publishing_changes,
+    )
+
+
+def test_a_permission_lifts_the_refusal_only_when_it_covers_publishing_changes() -> None:
+    """The licensor's concern: no one publishes a changed version they have never seen. A
+    permission for use within the projects says nothing about publishing changes."""
+    in_scope = _pinned(1, "CC BY-NC-ND 4.0", _permission(allows_publishing_changes=False))
+
+    with pytest.raises(DmwError) as refused:
+        _shared(in_scope, stored={in_scope.module: EDITED})
+
+    assert (refused.value.details or {}).get("rule") == "no_derivatives"
+    assert (
+        LicencePermission.model_validate(
+            {"granted_by": "Fictional", "granted_on": "2026-12-09", "scope": "Fictional use"}
+        ).allows_publishing_changes
+        is False
+    ), "a permission covers publishing changes only if it says so"
 
 
 def test_a_pin_that_cannot_show_its_item_is_unchanged_counts_it_as_changed() -> None:

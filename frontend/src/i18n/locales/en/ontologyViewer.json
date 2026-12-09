@@ -101,7 +101,7 @@
     "noPrevious": "No earlier version is listed to compare with.",
     "nothingChanged": "No other item changed.",
     "open": "What this version holds",
-    "permitted": "its owners allow publishing it changed ({{grantedBy}}, {{date}})",
+    "permission": "owners' permission ({{grantedBy}}, {{date}}): {{scope}}",
     "pinnedFrom": "Taken from",
     "release": "file version {{release}}",
     "terms": "Browse its terms"

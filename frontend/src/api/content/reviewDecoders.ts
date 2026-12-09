@@ -99,8 +99,8 @@ export type ModuleUpdate = Readonly<{
   licence: string | null;
 }>;
 
-/** The licensor's permission to share a version of a pinned file changed in DMW. */
-export type LicencePermission = Readonly<{ grantedBy: string; grantedOn: string; reference: string }>;
+/** The licensor's permission for a use of a pinned file beyond its licence; only `allowsPublishingChanges` covers publishing a changed copy. */
+export type LicencePermission = Readonly<{ grantedBy: string; grantedOn: string; scope: string; allowsPublishingChanges: boolean }>;
 
 /** A pinned item a change set changes away from its upstream file. */
 export type UpstreamChange = Readonly<{
@@ -301,7 +301,12 @@ function readUpstreamChange(value: unknown): UpstreamChange {
 export function readLicencePermission(value: unknown): LicencePermission | null {
   if (value === null || value === undefined) return null;
   const permission = readObject(value, "licence permission");
-  return { grantedBy: readString(permission, "granted_by"), grantedOn: readString(permission, "granted_on"), reference: readString(permission, "reference") };
+  return {
+    grantedBy: readString(permission, "granted_by"),
+    grantedOn: readString(permission, "granted_on"),
+    scope: readString(permission, "scope"),
+    allowsPublishingChanges: readBoolean(permission, "allows_publishing_changes"),
+  };
 }
 
 function readItemChange(value: unknown): ItemChange {

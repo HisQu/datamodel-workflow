@@ -15,10 +15,11 @@ item, and the import follows it as it follows a module.
                   "sha256": "<64 hex>", "item_sha256": "<64 hex>",
                   "licence": "CC BY 4.0", "ref": "main",
                   "permission": {"granted_by": "…", "granted_on": "2026-12-09",
-                                 "reference": "https://…"}}]}
+                                 "scope": "…", "allows_publishing_changes": false}}]}
 
-`permission` is optional: the licensor's permission to share a version changed in DMW,
-which a licence that forbids derivatives does not allow (`upstream_licences.py`).
+`permission` is optional: the licensor's permission for a use beyond the licence, with its
+scope; only one that allows publishing changes lifts the refusal to publish a version
+changed in DMW under a licence that forbids derivatives (`upstream_licences.py`).
 
 `sha256` is the upstream source file's, as UTF-8 with CRLF and CR normalised to LF, like a
 reference vocabulary's; for a file with LF line ends it is the hash of its bytes at the
@@ -95,14 +96,17 @@ def _upstream_ref(text: str) -> str:
 
 
 class LicencePermission(DefinitionModel):
-    """The licensor's permission to share the project's changed version of a pinned file,
-    beyond what its licence allows (`upstream_licences.require_shareable`; built
-    provisionally 2026-12-09, awaiting acceptance)."""
+    """The licensor's permission for the project's use of a pinned file beyond what its
+    licence allows (built provisionally 2026-12-09, awaiting acceptance). Use within the
+    project needs none; only `allows_publishing_changes` lifts the refusal to publish a
+    changed copy (`upstream_licences.require_shareable`)."""
 
     granted_by: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     granted_on: date
-    reference: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
-    """Where it is recorded: a link, or a note saying where."""
+    scope: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+    """What it covers, in the licensor's terms, and where it is recorded."""
+    allows_publishing_changes: bool = False
+    """Whether it covers publishing versions changed in DMW; it does not unless it says so."""
 
 
 class UpstreamModule(DefinitionModel):
@@ -123,7 +127,7 @@ class UpstreamModule(DefinitionModel):
     licence: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
     """As the file declares it, which an import takes (`upstream_licences.py`)."""
     permission: LicencePermission | None = None
-    """The licensor's permission to share a changed version; `None` for none."""
+    """The licensor's permission beyond the licence; `None` for none."""
     ref: Annotated[str, AfterValidator(_upstream_ref)] | None = None
     """The branch or tag the pin follows, which an import of a newer version reads when the
     person names none (Johannes, 26 Nov, D1); `None` in pins written before it."""

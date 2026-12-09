@@ -101,7 +101,7 @@
     "noPrevious": "Keine frühere Version zum Vergleich aufgeführt.",
     "nothingChanged": "Kein weiteres Element hat sich geändert.",
     "open": "Was diese Version enthält",
-    "permitted": "seine Urheber erlauben, es geändert zu veröffentlichen ({{grantedBy}}, {{date}})",
+    "permission": "Erlaubnis der Urheber ({{grantedBy}}, {{date}}): {{scope}}",
     "pinnedFrom": "Übernommen aus",
     "release": "Dateiversion {{release}}",
     "terms": "Begriffe dieser Version ansehen"

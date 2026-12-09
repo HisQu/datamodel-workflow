@@ -511,7 +511,8 @@
     "licence": "licence {{licences}}",
     "none": "new",
     "notPublished": "While it differs, DMW won't publish it: its licence allows no changed copies.",
-    "permitted": "Its owners allow publishing it changed ({{grantedBy}}, {{date}}).",
+    "permission": "Its owners' permission ({{grantedBy}}, {{date}}): {{scope}}",
+    "permitted": "Its owners' permission covers publishing it changed.",
     "ref": "branch or tag {{ref}}",
     "upstreamChanged": "now differs from the upstream file it was taken from.",
     "upstreamChangedUnder": "now differs from the upstream file it was taken from ({{licence}})."

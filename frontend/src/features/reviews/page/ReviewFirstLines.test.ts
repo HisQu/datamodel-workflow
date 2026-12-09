@@ -47,19 +47,26 @@ it("shows an import's changed licence beside its release, and nothing for an unc
 });
 
 // Spec: a pinned item changed in DMW is shown as differing from upstream; under a licence that allows no changed
-// copies the review says DMW won't publish it, unless its owners' permission is recorded.
+// copies the review says DMW won't publish it, unless its owners' recorded permission covers publishing changes
+// (the orchestrator, 9 Dec: a permission has a scope, and covers publishing changes only where it says so).
 it("says an item changed away from its upstream file won't be published while its licence forbids it", async () => {
   await i18n.changeLanguage("en");
 
   const refused = shown(fictionalReview({ upstreamChanges: [changed()] }));
+  const scope = "Use for the fictional projects' purposes";
+  const inScope = shown(
+    fictionalReview({ upstreamChanges: [changed({ permission: { grantedBy: "Fictional Ontology Team", grantedOn: "2026-12-09", scope, allowsPublishingChanges: false } })] }),
+  );
   const permitted = shown(
     fictionalReview({
-      upstreamChanges: [changed({ shareable: true, permission: { grantedBy: "Fictional Ontology Team", grantedOn: "2026-12-09", reference: "https://example.invalid/permission" } })],
+      upstreamChanges: [changed({ shareable: true, permission: { grantedBy: "Fictional Ontology Team", grantedOn: "2026-12-09", scope, allowsPublishingChanges: true } })],
     }),
   );
 
   expect(refused).toContain("now differs from the upstream file it was taken from (CC BY-NC-ND 4.0)");
   expect(refused).toContain("publish it: its licence allows no changed copies");
-  expect(permitted).toContain("Its owners allow publishing it changed (Fictional Ontology Team, 2026-12-09)");
+  expect(inScope).toContain("publish it: its licence allows no changed copies");
+  expect(inScope).toContain("(Fictional Ontology Team, 2026-12-09): Use for the fictional projects");
+  expect(permitted).toContain("Its owners&#x27; permission covers publishing it changed.");
   expect(permitted).not.toContain("allows no changed copies");
 });
