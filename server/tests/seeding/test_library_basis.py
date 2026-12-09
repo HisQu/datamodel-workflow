@@ -188,8 +188,7 @@ ex:BuiltInToolModelUse a sh:NodeShape ;
     note = """
 ex:BuiltInToolNote a sh:NodeShape ;
     sh:targetClass dmwp:BuiltInTool ;
-    sh:severity sh:Info ;
-    sh:property [ sh:path ex:fictionalNote ; sh:minCount 1 ] .
+    sh:property [ sh:path ex:fictionalNote ; sh:minCount 1 ; sh:severity sh:Info ] .
 """
     return (header + turtle + (note if notes else "")).encode()
 
