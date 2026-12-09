@@ -2,9 +2,9 @@
 
 Collections: `data_extractions` (`extractions_mongo.py`), `data_datasets`,
 `data_dataset_versions` and `data_exports` (`datasets_mongo.py`),
-`data_researchspace_publications` (`publications_mongo.py`) and `data_companion_admissions`
-(`admissions_mongo.py`). Indexes are created once by `ensure_ready`, which module D calls at
-recovery, once MongoDB answers.
+`data_researchspace_publications` (`publications_mongo.py`), `data_companion_admissions`
+(`admissions_mongo.py`), and the reading rounds' three (`reading_rounds_mongo.py`). Indexes
+are created once by `ensure_ready`, which module D calls at recovery, once MongoDB answers.
 """
 
 from __future__ import annotations
@@ -32,6 +32,14 @@ from dmw.data.knowledge.persistence.publications_mongo import (
     PUBLICATIONS_COLLECTION_NAME,
     MongoPublicationRecords,
 )
+from dmw.data.knowledge.persistence.reading_rounds_mongo import (
+    DOCUMENT_READINGS_COLLECTION_NAME,
+    READING_ROUNDS_COLLECTION_NAME,
+    READING_VERDICTS_COLLECTION_NAME,
+    MongoDocumentReadingRecords,
+    MongoReadingRoundRecords,
+    MongoReadingVerdictRecords,
+)
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -51,6 +59,9 @@ class MongoKnowledgeRecords:
         "exports",
         "extractions",
         "publications",
+        "reading_rounds",
+        "reading_verdicts",
+        "readings",
         "versions",
     )
 
@@ -61,6 +72,9 @@ class MongoKnowledgeRecords:
         exports = connection.document_collection(EXPORTS_COLLECTION_NAME)
         publications = connection.document_collection(PUBLICATIONS_COLLECTION_NAME)
         admissions = connection.document_collection(ADMISSIONS_COLLECTION_NAME)
+        rounds = connection.document_collection(READING_ROUNDS_COLLECTION_NAME)
+        verdicts = connection.document_collection(READING_VERDICTS_COLLECTION_NAME)
+        readings = connection.document_collection(DOCUMENT_READINGS_COLLECTION_NAME)
         self._collections: Final = (
             (extractions, MongoExtractionRecords.INDEXES),
             (datasets, MongoDatasetRecords.INDEXES),
@@ -68,6 +82,9 @@ class MongoKnowledgeRecords:
             (exports, MongoExportRecords.INDEXES),
             (publications, MongoPublicationRecords.INDEXES),
             (admissions, MongoAdmissionRecords.INDEXES),
+            (rounds, MongoReadingRoundRecords.INDEXES),
+            (verdicts, MongoReadingVerdictRecords.INDEXES),
+            (readings, MongoDocumentReadingRecords.INDEXES),
         )
         self.extractions: Final = MongoExtractionRecords(extractions)
         self.datasets: Final = MongoDatasetRecords(datasets)
@@ -75,6 +92,9 @@ class MongoKnowledgeRecords:
         self.exports: Final = MongoExportRecords(exports)
         self.publications: Final = MongoPublicationRecords(publications)
         self.admissions: Final = MongoAdmissionRecords(admissions)
+        self.reading_rounds: Final = MongoReadingRoundRecords(rounds)
+        self.reading_verdicts: Final = MongoReadingVerdictRecords(verdicts)
+        self.readings: Final = MongoDocumentReadingRecords(readings)
         self._version_documents: Final = versions
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()

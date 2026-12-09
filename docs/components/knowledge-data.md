@@ -1247,3 +1247,66 @@ lists instance-data proposals only (S6).
 Tests: `tests/seeding/test_hosted_sources.py`; `tests/data/knowledge/test_document_and_term_reads.py`
 (one document's accepted data); `tests/threads/services/tool_turns/test_html_page_turns.py`;
 `tests/seed/test_rg_seed.py` (the cutover's retirement).
+
+### As built: reading rounds (reading-verdicts, 2026-12-09)
+
+Built provisionally, awaiting acceptance. For a validation study (Johannes, 9 Dec 15:57,
+`docs/sources/johannes-intent-2026-12-09.md`): several annotators judge the same frozen
+statements, each blind to the others until the study's lead closes the round.
+
+- **Owner.** Module D, beside the results: `domain/reading_rounds.py` (rules),
+  `services/reading_rounds.py`, `persistence/reading_rounds_mongo.py`. Verdicts never move a
+  result's curation state and enter no graph. The pattern is change-set review marks'
+  (CU-5), not their type: a verdict names its statement's digest, and a changed statement is a
+  new item, unjudged.
+- **A round** names exact results, or a vita assembled from its parts' results (as the regest
+  view assembles it), two project label lists (error types, slot types), the error types whose
+  refusal needs a comment, its annotators and whether it is blind (default yes; the round's own
+  choice, not a project rule). It moves open → closed once (`reading_round` state machine), by
+  its lead.
+- **Who reads what.** The lead reads every verdict and alone closes and exports. An annotator
+  reads only their own while a blind round is open, everyone's after. Anyone else: not found.
+  Opening needs `review_change` on the project's knowledge data; judging needs `comment`
+  (Readers have it).
+- **Stored data (new):** `data_reading_rounds`, `data_reading_verdicts` (one per round,
+  annotator, document and statement) and `data_document_readings` (missing items and seconds
+  shown, per round, annotator and document). Annotators are stored by account ID only.
+- **Export:** CSV, one table per request (`?table=statements|missing_items`): a row per
+  statement and annotator (an unjudged statement has an empty verdict) or per missing item,
+  each with the seconds the document was shown. Agreement is computed outside DMW.
+- **Web app:** the person's rounds are listed on the Documents start page; a round's page lists
+  its documents and gives the lead Close and the two downloads; a document opens in the regest
+  view with the verdict control in each statement's card (`statementParts`) and a box for what
+  no statement covers.
+
+**Opening a round (the lead, a curator of the project's knowledge data).** There is no form; a
+study opens two or three rounds. Sign in for a token, then post the round:
+
+```bash
+DMW=https://dmw.example.invalid/api   # the installation's API
+read -rp "Email: " EMAIL; read -rsp "Password: " PASSWORD; echo
+TOKEN=$(curl -s "$DMW/accounts/sessions" -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"transport\":\"bearer\"}" | jq -r .session_token)
+unset PASSWORD
+curl -s "$DMW/projects/<project id>/knowledge-data/reading-rounds" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d @round.json
+```
+
+`round.json` names the annotators by account ID, each document by its result key (a vita by
+its document and its parts' result keys, `"assembled": true`), and the two label lists by
+version:
+
+```json
+{
+  "title": "Main round",
+  "annotators": ["<account id>", "<account id>"],
+  "documents": [
+    {"sources": ["<thread>#<entry>"]},
+    {"document": "<vita document>@<version>", "sources": ["<thread>#<entry>", "<thread>#<entry>"], "assembled": true}
+  ],
+  "error_types": "<label list item>@<version>",
+  "comment_required_for": ["other"],
+  "slot_types": "<label list item>@<version>",
+  "blind": true
+}
+```

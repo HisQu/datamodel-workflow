@@ -12312,6 +12312,20 @@
         "title": "Label",
         "type": "object"
       },
+      "LabelChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "items": {"type": "string"},
+            "title": "Keys",
+            "type": "array"
+          },
+          "label_list": {"title": "Label List", "type": "string"}
+        },
+        "required": ["label_list", "keys"],
+        "title": "LabelChoiceBody",
+        "type": "object"
+      },
       "LabelFacts": {
         "additionalProperties": false,
         "description": "A label of the label list version, with the ontology terms that version links.",
@@ -13402,6 +13416,16 @@
         "title": "MirrorSettingsBody",
         "type": "object"
       },
+      "MissingItemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "quote": {"maxLength": 2000, "minLength": 1, "title": "Quote", "type": "string"},
+          "slot_type": {"title": "Slot Type", "type": "string"}
+        },
+        "required": ["quote", "slot_type"],
+        "title": "MissingItemBody",
+        "type": "object"
+      },
       "ModelCatalogueFailureCause": {
         "description": "Why a catalogue was not read, in safe words only: never its output, stderr or a path.",
         "enum": ["not_started", "timed_out", "no_catalogue"],
@@ -14053,6 +14077,53 @@
           "needs_acknowledgement"
         ],
         "title": "OpenFindingsBody",
+        "type": "object"
+      },
+      "OpenRoundBody": {
+        "additionalProperties": false,
+        "properties": {
+          "annotators": {
+            "description": "Account IDs.",
+            "items": {"type": "string"},
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Annotators",
+            "type": "array"
+          },
+          "blind": {
+            "default": true,
+            "description": "Annotators see only their own until it closes.",
+            "title": "Blind",
+            "type": "boolean"
+          },
+          "comment_required_for": {
+            "default": [],
+            "description": "Error types that need a comment.",
+            "items": {"type": "string"},
+            "title": "Comment Required For",
+            "type": "array"
+          },
+          "documents": {
+            "items": {"$ref": "#/components/schemas/RoundDocumentBody"},
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Documents",
+            "type": "array"
+          },
+          "error_types": {
+            "description": "A label list version: a refusal names one of its labels.",
+            "title": "Error Types",
+            "type": "string"
+          },
+          "slot_types": {
+            "description": "A label list version: a missing item names one of its labels.",
+            "title": "Slot Types",
+            "type": "string"
+          },
+          "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["title", "annotators", "documents", "error_types", "slot_types"],
+        "title": "OpenRoundBody",
         "type": "object"
       },
       "OpenRun": {
@@ -17027,6 +17098,50 @@
         "title": "PublicationState",
         "type": "string"
       },
+      "PutReadingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "missing": {
+            "items": {"$ref": "#/components/schemas/MissingItemBody"},
+            "maxItems": 200,
+            "title": "Missing",
+            "type": "array"
+          },
+          "seconds_added": {
+            "description": "Time shown since the last save.",
+            "maximum": 3600,
+            "minimum": 0,
+            "title": "Seconds Added",
+            "type": "integer"
+          }
+        },
+        "required": ["missing", "seconds_added"],
+        "title": "PutReadingBody",
+        "type": "object"
+      },
+      "PutVerdictBody": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {"default": "", "maxLength": 4000, "title": "Comment", "type": "string"},
+          "error_type": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Error Type"
+          },
+          "number": {
+            "description": "The statement's number in the document.",
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "verdict": {"$ref": "#/components/schemas/Verdict"}
+        },
+        "required": ["number", "verdict"],
+        "title": "PutVerdictBody",
+        "type": "object"
+      },
       "QuestionFoldBody": {
         "additionalProperties": false,
         "properties": {
@@ -17216,6 +17331,22 @@
         },
         "required": ["status"],
         "title": "ReadinessReport",
+        "type": "object"
+      },
+      "ReadingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "annotator": {"title": "Annotator", "type": "string"},
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "missing": {
+            "items": {"$ref": "#/components/schemas/MissingItemBody"},
+            "title": "Missing",
+            "type": "array"
+          },
+          "seconds": {"title": "Seconds", "type": "integer"}
+        },
+        "required": ["annotator", "missing", "seconds", "at"],
+        "title": "ReadingBody",
         "type": "object"
       },
       "ReasoningLevelBody": {
@@ -19445,6 +19576,133 @@
         "required": ["role"],
         "title": "RoleItemSelector",
         "type": "object"
+      },
+      "RoundBody": {
+        "additionalProperties": false,
+        "properties": {
+          "annotators": {
+            "items": {"type": "string"},
+            "title": "Annotators",
+            "type": "array"
+          },
+          "blind": {"title": "Blind", "type": "boolean"},
+          "closed_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Closed At"
+          },
+          "comment_required_for": {
+            "items": {"type": "string"},
+            "title": "Comment Required For",
+            "type": "array"
+          },
+          "documents": {
+            "items": {"$ref": "#/components/schemas/RoundDocumentBody"},
+            "title": "Documents",
+            "type": "array"
+          },
+          "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
+          "judged": {
+            "items": {"type": "integer"},
+            "title": "Judged",
+            "type": "array"
+          },
+          "lead": {"title": "Lead", "type": "string"},
+          "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
+          "project_id": {"title": "Project Id", "type": "string"},
+          "round_id": {"title": "Round Id", "type": "string"},
+          "sees": {"$ref": "#/components/schemas/Visibility"},
+          "slot_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
+          "state": {"$ref": "#/components/schemas/RoundState"},
+          "title": {"title": "Title", "type": "string"}
+        },
+        "required": [
+          "round_id",
+          "project_id",
+          "title",
+          "lead",
+          "annotators",
+          "documents",
+          "error_types",
+          "comment_required_for",
+          "slot_types",
+          "blind",
+          "state",
+          "opened_at",
+          "closed_at",
+          "sees",
+          "judged"
+        ],
+        "title": "RoundBody",
+        "type": "object"
+      },
+      "RoundDocumentBody": {
+        "additionalProperties": false,
+        "properties": {
+          "assembled": {
+            "default": false,
+            "description": "Read `sources` as one assembled vita.",
+            "title": "Assembled",
+            "type": "boolean"
+          },
+          "document": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The document read; a single result's own if left out.",
+            "title": "Document"
+          },
+          "sources": {
+            "description": "Result keys.",
+            "items": {"type": "string"},
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["sources"],
+        "title": "RoundDocumentBody",
+        "type": "object"
+      },
+      "RoundDocumentReadingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "readings": {
+            "items": {"$ref": "#/components/schemas/ReadingBody"},
+            "title": "Readings",
+            "type": "array"
+          },
+          "verdicts": {
+            "items": {"$ref": "#/components/schemas/VerdictBody"},
+            "title": "Verdicts",
+            "type": "array"
+          }
+        },
+        "required": ["verdicts", "readings"],
+        "title": "RoundDocumentReadingBody",
+        "type": "object"
+      },
+      "RoundListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {"$ref": "#/components/schemas/RoundBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "RoundListBody",
+        "type": "object"
+      },
+      "RoundState": {
+        "enum": ["open", "closed"],
+        "title": "RoundState",
+        "type": "string"
       },
       "RouteAvailabilityBody": {
         "additionalProperties": false,
@@ -26789,6 +27047,36 @@
         "type": "string"
       },
       "VariableName": {"pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$", "type": "string"},
+      "Verdict": {
+        "enum": ["accept", "refuse", "cannot_judge"],
+        "title": "Verdict",
+        "type": "string"
+      },
+      "VerdictBody": {
+        "additionalProperties": false,
+        "properties": {
+          "annotator": {"title": "Annotator", "type": "string"},
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "comment": {"default": "", "maxLength": 4000, "title": "Comment", "type": "string"},
+          "error_type": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Error Type"
+          },
+          "number": {
+            "description": "The statement's number in the document.",
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "verdict": {"$ref": "#/components/schemas/Verdict"}
+        },
+        "required": ["number", "verdict", "annotator", "at"],
+        "title": "VerdictBody",
+        "type": "object"
+      },
       "VersionBump": {
         "description": "How big a merged change is (semver.org), least to most.",
         "enum": ["patch", "minor", "major"],
@@ -27112,6 +27400,11 @@
           "remove"
         ],
         "title": "ViewerActionName",
+        "type": "string"
+      },
+      "Visibility": {
+        "enum": ["all", "own", "none"],
+        "title": "Visibility",
         "type": "string"
       },
       "WaitKind": {
@@ -42204,6 +42497,576 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/knowledge-data/reading-rounds/{round_id}": {
+      "get": {
+        "operationId": "read_round_api_knowledge_data_reading_rounds__round_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RoundBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A reading round as the caller sees it",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/close": {
+      "post": {
+        "operationId": "close_round_api_knowledge_data_reading_rounds__round_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RoundBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Close the round (its lead): every annotator then sees every verdict",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/documents/{item}": {
+      "get": {
+        "operationId": "read_round_document_api_knowledge_data_reading_rounds__round_id__documents__item__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {"title": "Item", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RoundDocumentReadingBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One document of a round: the verdicts on its statements the caller may see",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/documents/{item}/reading": {
+      "put": {
+        "operationId": "put_reading_api_knowledge_data_reading_rounds__round_id__documents__item__reading_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {"title": "Item", "type": "integer"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PutReadingBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ReadingBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The caller's missing items in one document, and the time they read it longer",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/documents/{item}/verdicts": {
+      "put": {
+        "operationId": "put_verdict_api_knowledge_data_reading_rounds__round_id__documents__item__verdicts_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {"title": "Item", "type": "integer"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PutVerdictBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/VerdictBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The caller's verdict on one statement; it replaces their earlier one",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/export": {
+      "get": {
+        "operationId": "export_round_api_knowledge_data_reading_rounds__round_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "table",
+            "required": false,
+            "schema": {
+              "default": "statements",
+              "enum": ["statements", "missing_items"],
+              "title": "Table",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One table of the round for the agreement statistics, as CSV (its lead): a row per statement and annotator (unjudged: an empty verdict), or a row per missing item",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/knowledge-data/researchspace": {
       "get": {
         "operationId": "read_researchspace_status_api_knowledge_data_researchspace_get",
@@ -48823,6 +49686,187 @@
           }
         },
         "summary": "The project's extraction results, newest first",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/reading-rounds": {
+      "get": {
+        "operationId": "list_rounds_api_projects__project_id__knowledge_data_reading_rounds_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RoundListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project's reading rounds the caller leads or reads in, newest first",
+        "tags": ["knowledge data"]
+      },
+      "post": {
+        "operationId": "open_round_api_projects__project_id__knowledge_data_reading_rounds_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/OpenRoundBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RoundBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Open a reading round over exact results, for named annotators",
         "tags": ["knowledge data"]
       }
     },

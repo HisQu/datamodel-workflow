@@ -1,0 +1,136 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
+import { apiUrl } from "../http/apiConfiguration";
+import { jsonBody, requestJson, withQuery } from "../http/httpClient";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+
+/**
+ * Reading rounds (a validation study, module D): a lead opens one over exact results; its
+ * annotators judge each statement, blind to the others while it is open; the lead closes and
+ * exports it. The server decides whose verdicts a person reads (`sees`).
+ */
+
+export type Verdict = ApiSchema<"Verdict">;
+export const VERDICTS = enumMembers<Verdict>({ accept: true, refuse: true, cannot_judge: true });
+
+export interface RoundDocument {
+  readonly document: string;
+  readonly sources: readonly string[];
+  readonly assembled: boolean;
+}
+
+export interface ReadingRound {
+  readonly roundId: string;
+  readonly projectId: string;
+  readonly title: string;
+  readonly lead: string;
+  readonly annotators: readonly string[];
+  readonly documents: readonly RoundDocument[];
+  /** Label list versions (`<item id>@<version>`). */
+  readonly errorTypes: string;
+  readonly commentRequiredFor: readonly string[];
+  readonly slotTypes: string;
+  readonly open: boolean;
+  /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
+  readonly seesAll: boolean;
+  /** By document: the statements judged, by the caller or by everyone they see. */
+  readonly judged: readonly number[];
+}
+
+export interface StatementVerdict {
+  readonly annotator: string;
+  readonly number: number;
+  readonly verdict: Verdict;
+  readonly errorType: string | null;
+  readonly comment: string;
+}
+
+export interface MissingItem {
+  readonly quote: string;
+  readonly slotType: string;
+}
+
+export interface RoundDocumentReading {
+  readonly verdicts: readonly StatementVerdict[];
+  readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+}
+
+const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
+const rounds = "/knowledge-data/reading-rounds";
+
+function readRoundBody(value: unknown): ReadingRound {
+  const body = readObject(value, "reading round");
+  const list = (member: string) => readString(readObject(body[member], member), "label_list");
+  return {
+    roundId: readString(body, "round_id"),
+    projectId: readString(body, "project_id"),
+    title: readString(body, "title"),
+    lead: readString(body, "lead"),
+    annotators: strings(body["annotators"], "annotators"),
+    documents: readArray(body["documents"], "documents", (item) => {
+      const document = readObject(item, "document");
+      return { document: readNullableString(document, "document") ?? "", sources: strings(document["sources"], "sources"), assembled: readBoolean(document, "assembled") };
+    }),
+    errorTypes: list("error_types"),
+    commentRequiredFor: strings(body["comment_required_for"], "comment_required_for"),
+    slotTypes: list("slot_types"),
+    open: readOneOf(body, "state", ["open", "closed"]) === "open",
+    seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
+    judged: readArray(body["judged"], "judged", (item) => readInteger({ item }, "item")),
+  };
+}
+
+const readMissing = (item: unknown): MissingItem => {
+  const missing = readObject(item, "missing item");
+  return { quote: readString(missing, "quote"), slotType: readString(missing, "slot_type") };
+};
+
+function readVerdict(item: unknown): StatementVerdict {
+  const verdict = readObject(item, "verdict");
+  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment") };
+}
+
+function readDocumentReading(value: unknown): RoundDocumentReading {
+  const body: JsonObject = readObject(value, "round document");
+  return {
+    verdicts: readArray(body["verdicts"], "verdicts", readVerdict),
+    readings: readArray(body["readings"], "readings", (item) => {
+      const reading = readObject(item, "reading");
+      return { annotator: readString(reading, "annotator"), missing: readArray(reading["missing"], "missing", readMissing) };
+    }),
+  };
+}
+
+/** The project's rounds the person leads or reads in, newest first. */
+export function listReadingRounds(projectId: string, signal?: AbortSignal): Promise<readonly ReadingRound[]> {
+  return requestJson({ method: "GET", path: `/projects/${encodeURIComponent(projectId)}${rounds}`, signal, decodeResponse: (body) => readArray(readObject(body, "rounds")["items"], "items", readRoundBody) });
+}
+
+export function readReadingRound(roundId: string, signal?: AbortSignal): Promise<ReadingRound> {
+  return requestJson({ method: "GET", path: `${rounds}/${encodeURIComponent(roundId)}`, signal, decodeResponse: readRoundBody });
+}
+
+const documentPath = (roundId: string, item: number) => `${rounds}/${encodeURIComponent(roundId)}/documents/${String(item)}` as const;
+
+export function readRoundDocument(roundId: string, item: number, signal?: AbortSignal): Promise<RoundDocumentReading> {
+  return requestJson({ method: "GET", path: documentPath(roundId, item), signal, decodeResponse: readDocumentReading });
+}
+
+export function putVerdict(roundId: string, item: number, verdict: Omit<StatementVerdict, "annotator">): Promise<StatementVerdict> {
+  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment };
+  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
+}
+
+/** The person's missing items as they are now, and the seconds the document was shown since the last save. */
+export function putReading(roundId: string, item: number, missing: readonly MissingItem[], secondsAdded: number): Promise<void> {
+  const body = { missing: missing.map(({ quote, slotType }) => ({ quote, slot_type: slotType })), seconds_added: secondsAdded };
+  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), decodeResponse: () => undefined });
+}
+
+export function closeReadingRound(roundId: string): Promise<ReadingRound> {
+  return requestJson({ method: "POST", path: `${rounds}/${encodeURIComponent(roundId)}/close`, decodeResponse: readRoundBody });
+}
+
+/** The CSV download of one table: a row per statement and annotator, or per missing item. */
+export function readingRoundExportUrl(roundId: string, table: "statements" | "missing_items"): string {
+  return apiUrl(withQuery(`${rounds}/${encodeURIComponent(roundId)}/export`, { table }));
+}

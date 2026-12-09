@@ -299,7 +299,12 @@ SERVER_RULES: Final = (
         # Owns its writes (the orchestrator, 19 Nov, provisional): problem reports are written
         # outside any Run, on the installation's DMW project, by any signed-in person; they have
         # no subject step (ADR-0026-D6 does not reach them).
-        ("server/src/dmw/api/routes/content/reviews/problem_reports.py",),
+        # Reading rounds' verdicts (reading-verdicts, provisional, awaiting acceptance) are each
+        # annotator's own records beside the results: they decide no result and answer no step.
+        (
+            "server/src/dmw/api/routes/content/reviews/problem_reports.py",
+            "server/src/dmw/api/routes/data/reading_rounds.py",
+        ),
         "act through the step command (ADR-0026-D6), or list why the route writes beside it",
         write_route_sites,
     ),

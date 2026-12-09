@@ -1,0 +1,220 @@
+"""Spec: reading rounds, a validation study's verdicts (Johannes, 9 Dec 15:57: "We need feedback
+binary and types of errors and have this colelcted"; docs/sources/johannes-intent-2026-12-09.md).
+Several annotators judge the same frozen statements. A verdict names the digest of the
+statement judged, so a changed statement is a new item; a refusal names one of the round's
+error types; verdicts and closing never move a result's curation state; the export has one
+row per statement and annotator and one per missing item. MongoDB; fictional facts only."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Final
+
+import pytest
+import pytest_asyncio
+
+from dmw.data import (
+    CurationState,
+    InstanceDataFacts,
+    ItemRequest,
+    LabelChoice,
+    MissingItem,
+    RecordedEvidence,
+    RecordedStatement,
+    RoundOpening,
+    Verdict,
+    open_data_module,
+)
+from dmw.data.knowledge.domain.reading_rounds import statement_digest
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId, UserId
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.test_lineages import ADA, _first
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+    from pathlib import Path
+
+    from dmw.data import ExtractionFacts, KnowledgeData, ReadingRound
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+LEAD: Final = str(UserId.generate())
+ADA_READER: Final = str(UserId.generate())
+BO_READER: Final = str(UserId.generate())
+ERROR_TYPES: Final = LabelChoice(
+    label_list=f"{ItemId.generate()}@{'a' * 40}", keys=("wrong_value", "other")
+)
+SLOT_TYPES: Final = LabelChoice(
+    label_list=f"{ItemId.generate()}@{'b' * 40}", keys=("person", "date")
+)
+
+
+@pytest_asyncio.fixture
+async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
+    settings = mongo_test_settings(tmp_path)
+    try:
+        async with (
+            open_mongo_database_connection(settings.mongo) as connection,
+            open_data_module(
+                settings.data, connection, now=lambda: datetime.now(UTC), store_directory=None
+            ) as data,
+        ):
+            await data.knowledge.recover()
+            yield data.knowledge
+    finally:
+        release_test_database(settings)
+
+
+def _statement(name: str) -> RecordedStatement:
+    return RecordedStatement(
+        triples=(f'{ADA}"{name}" .',),
+        evidence=(
+            RecordedEvidence(segment=f"{fictional.DOCUMENT}#entry.1", start=0, end=3, quote="Ada"),
+        ),
+        note="",
+    )
+
+
+def _two_statements() -> ExtractionFacts:
+    return _first().model_copy(
+        update={
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION,
+                entity_root=None,
+                statements=(_statement("Ada"), _statement("Bea")),
+            )
+        }
+    )
+
+
+async def _opened(knowledge: KnowledgeData, facts: ExtractionFacts) -> ReadingRound:
+    await knowledge.extractions.record(facts)
+    return await knowledge.reading_rounds.open(
+        fictional.PROJECT,
+        LEAD,
+        RoundOpening(
+            title="Fictional round",
+            annotators=(ADA_READER, BO_READER),
+            items=(ItemRequest((str(facts.key),), None, assembled=False),),
+            error_types=ERROR_TYPES,
+            comment_required_for=("other",),
+            slot_types=SLOT_TYPES,
+            blind=True,
+        ),
+    )
+
+
+async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a_new_item(
+    knowledge: KnowledgeData,
+) -> None:
+    facts = _two_statements()
+    opened = await _opened(knowledge, facts)
+    rounds = knowledge.reading_rounds
+    assert facts.instance_data is not None
+    first, second = facts.instance_data.statements
+
+    judged = await rounds.judge(
+        opened.round_id, ADA_READER, 1, 1, Verdict.ACCEPT, error_type=None, comment=""
+    )
+
+    assert judged.statement_digest == statement_digest(first) != statement_digest(second)
+    # A verdict given to the second statement as it read before: it is not this statement.
+    earlier = judged.model_copy(update={"number": 2})
+    await knowledge.records.reading_verdicts.store(earlier)
+    seen = await rounds.item(opened.round_id, ADA_READER, 1)
+    assert [verdict.number for verdict in seen.verdicts] == [1]
+    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
+        (1, "accept"),
+        (2, ""),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("verdict", "error_type", "comment"),
+    [
+        (Verdict.REFUSE, None, ""),
+        (Verdict.REFUSE, "not_in_the_list", ""),
+        (Verdict.REFUSE, "other", " "),
+        (Verdict.ACCEPT, "wrong_value", ""),
+        (Verdict.CANNOT_JUDGE, None, ""),
+    ],
+)
+async def test_a_refusal_names_one_of_the_rounds_error_types(
+    knowledge: KnowledgeData, verdict: Verdict, error_type: str | None, comment: str
+) -> None:
+    """A refusal needs a listed type; "other" (the lead's choice) and cannot-judge need a
+    comment; only a refusal names a type."""
+    opened = await _opened(knowledge, _two_statements())
+    rounds = knowledge.reading_rounds
+
+    with pytest.raises(DmwError) as refused:
+        await rounds.judge(
+            opened.round_id, ADA_READER, 1, 1, verdict, error_type=error_type, comment=comment
+        )
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    listed = await rounds.judge(
+        opened.round_id, ADA_READER, 1, 1, Verdict.REFUSE, error_type="wrong_value", comment=""
+    )
+    assert listed.error_type == "wrong_value"
+
+
+async def test_verdicts_and_closing_never_move_the_results_curation_state(
+    knowledge: KnowledgeData,
+) -> None:
+    facts = _two_statements()
+    opened = await _opened(knowledge, facts)
+    rounds = knowledge.reading_rounds
+    await rounds.judge(
+        opened.round_id, ADA_READER, 1, 1, Verdict.REFUSE, error_type="wrong_value", comment=""
+    )
+    await rounds.save_reading(opened.round_id, BO_READER, 1, missing=(), seconds_added=5)
+
+    await rounds.close(opened.round_id, LEAD)
+
+    record = await knowledge.extractions.view(facts.key)
+    assert record.state is CurationState.PROPOSED
+    assert record.decisions == ()
+    with pytest.raises(DmwError) as late:
+        await rounds.judge(
+            opened.round_id, BO_READER, 1, 2, Verdict.ACCEPT, error_type=None, comment=""
+        )
+    assert late.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_the_export_has_a_row_per_statement_and_annotator_and_per_missing_item(
+    knowledge: KnowledgeData,
+) -> None:
+    opened = await _opened(knowledge, _two_statements())
+    rounds = knowledge.reading_rounds
+    await rounds.judge(
+        opened.round_id, ADA_READER, 1, 2, Verdict.CANNOT_JUDGE, error_type=None, comment="Abbr."
+    )
+    missing = (
+        MissingItem(quote="de prov.", slot_type="date"),
+        MissingItem(quote="Bea", slot_type="person"),
+    )
+    await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=30)
+    await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=15)
+
+    export = await rounds.export(opened.round_id, LEAD)
+
+    assert [(row.statement, row.annotator, row.verdict) for row in export.statements] == [
+        (1, ADA_READER, ""),
+        (1, BO_READER, ""),
+        (2, ADA_READER, "cannot_judge"),
+        (2, BO_READER, ""),
+    ]
+    assert [
+        (row.quote, row.slot_type, row.seconds_on_document) for row in export.missing_items
+    ] == [
+        ("de prov.", "date", 45),
+        ("Bea", "person", 45),
+    ]
+    with pytest.raises(DmwError) as refused:
+        await rounds.export(opened.round_id, ADA_READER)
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED

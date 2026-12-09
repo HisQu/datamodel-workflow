@@ -15,11 +15,12 @@ import AppButton from "../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../connectors/setup/ConnectorSetupButton";
 import ImportProposalList from "../importProposals/ImportProposalList";
 import ProjectBatches from "../batches/ProjectBatches";
+import { ReadingRoundsList } from "../knowledgeData";
 
 /**
  * `/documents` with no document open: says what to do next (UX-3) and lists the connected
- * sources, the open imports and the project's batch runs, which live with the documents
- * (F108). `/documents/import` is the same page with the import's preparation opened beside
+ * sources, the open imports, the project's batch runs, which live with the documents
+ * (F108), and the person's reading rounds. `/documents/import` is the same page with the import's preparation opened beside
  * it (web-app.md WA-12).
  */
 export default function SourcesIndexPage({ importing = false }: { importing?: boolean }) {
@@ -82,6 +83,7 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
         <>
           <ImportProposalList projectId={projects.selectedProjectId} state="open" />
           <ProjectBatches projectId={projects.selectedProjectId} />
+          <ReadingRoundsList projectId={projects.selectedProjectId} />
         </>
       )}
     </div>
