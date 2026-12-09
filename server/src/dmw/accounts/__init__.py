@@ -166,6 +166,7 @@ from dmw.accounts.external_connections.service import (
     RepositoryCheck,
     RepositoryCheckOutcome,
 )
+from dmw.accounts.persistence.users import installation_account_id
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine, ProjectDataPurger
 from dmw.accounts.services.access_lists import (
     AccessListView,
@@ -394,6 +395,7 @@ __all__ = [
     "connector_signing_input",
     "csrf_token_for",
     "csrf_token_matches",
+    "installation_account_id",
     "provider_display_name",
     "session_tag_for",
 ]

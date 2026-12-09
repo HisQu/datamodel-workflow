@@ -206,6 +206,23 @@ class ThreadRepository:
         """How many of the project's Threads follow the Workflow `workflow` now."""
         return await self._collection.count(_following(project_id, workflow))
 
+    async def count_runs(
+        self,
+        project_id: ProjectId,
+        *,
+        completed_only: bool = False,
+        among: Sequence[uuid.UUID] | None = None,
+    ) -> int:
+        """How many of the project's Threads are Runs: their projection names a Workflow,
+        whether they follow it now or ended it (forks and batch items are Threads too). With
+        `completed_only`, those that completed it; with `among`, only those Threads."""
+        query: Document = {"project_id": project_id.value, "workflow": {"$type": "string"}}
+        if completed_only:
+            query["workflow_completed"] = True
+        if among is not None:
+            query["_id"] = {"$in": list(among)}
+        return await self._collection.count(query)
+
     async def recent_workflow_items(
         self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int
     ) -> list[ItemId]:

@@ -124,6 +124,14 @@ class MongoCheckRunRecords:
         )
         return _check_run(documents[0]) if documents else None
 
+    async def list_for_change_set(self, change_set_id: ChangeSetId) -> list[CheckRun]:
+        documents = await self._collection.find_many(
+            {"change_set_id": change_set_id.value},
+            sort=[("ran_at", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [_check_run(document) for document in documents]
+
 
 def _check_run_document(run: CheckRun) -> _CheckRunDocument:
     report = _report_document(run.report)
