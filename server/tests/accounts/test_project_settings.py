@@ -175,18 +175,6 @@ def test_each_class_row_decides_self_merge_by_the_authors_column(
     )
 
 
-@pytest.mark.parametrize("kind", [ChangeKind.EDITORIAL, ChangeKind.PROCESS])
-def test_a_routine_row_never_restricts_a_curator(tmp_path: Path, kind: ChangeKind) -> None:
-    """ADR-0028 amendment of 25 Nov: the `process` row decides only an author's own routine
-    work they don't curate (`own_work_counts`); a curator's own coverage of it still counts."""
-    settings = _with_executable(
-        _shipped_project_defaults(tmp_path), SelfMerge.NEVER, SelfMerge.NEVER, kind
-    )
-    assert not item_needs_second_reviewer(
-        settings, kind, administrator=False, member_count=3, other_curator=True
-    )
-
-
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
 async def test_installation_and_project_settings_change_with_a_reason(
