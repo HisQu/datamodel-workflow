@@ -305,6 +305,15 @@ the ontology listing, the MCP module listing and every message. Only the exact-b
 (the item file and seed export) serve the stored file as it is. Stored pins that name a module twice are ambiguous:
 the bound-pin reader refuses them, so they exempt no term and no import plans on them.
 
+**Shipped DMW ontologies** (built provisionally 2026-12-09, awaiting Johannes; the b266
+rehearsal from live). A module whose graph is exactly a DMW ontology this server ships,
+release or pre-release (`released-ontologies.toml`), as a seed's `released_modules` loads it
+(J-15 a), brings the release's terms: they are not `dmwt:NewTerm`, and the lexical matcher
+proposes no duplicates of them (curation-ui.md CU-6), as for a moved pin above. Their owner
+reviewed them where the ontology is developed, so a load that moves the DMW library to a
+newer shipped ontology is not stopped by candidates for its own terms. The module is told
+by its content, never by its name or version label (`shipped_release_modules`).
+
 **Pinned files of other kinds** (built provisionally 2026-12-03, awaiting Johannes; M6). A pin
 may bind an upstream file to an item other than a module, and the import follows it the same
 way (`content/term_alignment/upstream_items.py`). A Markdown artifact (a guide, a profile)

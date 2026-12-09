@@ -9,6 +9,7 @@ decides whether an alignment is right.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cache
 from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
@@ -25,6 +26,7 @@ from dmw.content.process.reference_vocabularies import (
 from dmw.content.process.term_properties import TermProperties
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.project.ontology import read_model_graph
@@ -47,10 +49,12 @@ from dmw.content.term_alignment.upstream_modules import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.released_ontologies import released_ontologies
 
 if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.process.artifacts import StoredArtifact
+    from dmw.content.rdf.terms import RdfTriple
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.version_catalog import SearchedModules
@@ -61,6 +65,8 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 ROLE_TERM_PROPERTIES: Final = "term_properties"
+_SHIPPED_TRIPLES: Final = 1_000_000
+"""Bounds the parse of the ontologies this server ships, which it trusts."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,13 +110,40 @@ def aligned_new_terms(
     head_model: ModelGraph,
 ) -> tuple[str, ...]:
     """The terms `head` adds that record an alignment: new terms, less those a pinned
-    upstream module brings in the change that adds or moves its pin. Synchronous."""
+    upstream module brings in the change that adds or moves its pin (OMQ-8), and those a
+    module that is a DMW release this server ships brings (`shipped_release_modules`): their
+    owner reviewed them where the release is developed. Synchronous."""
     added = new_terms(base_model, head_model)
-    pinned = moved_pins(upstream_modules(context, base), upstream_modules(context, head))
-    if not pinned:
+    owned = moved_pins(
+        upstream_modules(context, base), upstream_modules(context, head)
+    ) | shipped_release_modules(head_model)
+    if not owned:
         return added
-    imported = imported_terms(head_model, pinned)
+    imported = imported_terms(head_model, owned)
     return tuple(iri for iri in added if iri not in imported)
+
+
+def shipped_release_modules(head: ModelGraph) -> frozenset[str]:
+    """The item IDs of the head's modules whose graph is exactly a DMW ontology this
+    server ships, release or pre-release (`released_ontologies`), as a seed's
+    `released_modules` loads it (J-15 a; built provisionally, awaiting acceptance). Told by
+    content, never by name or version label. Synchronous."""
+    shipped = _shipped_graphs()
+    return frozenset(
+        str(module.reference.item_id) for module in head.modules if module.graph.triples in shipped
+    )
+
+
+@cache
+def _shipped_graphs() -> frozenset[frozenset[RdfTriple]]:
+    """Each shipped ontology's canonical triples, as a module that loads it stores them."""
+    syntax = OxigraphRdfSyntax()
+    return frozenset(
+        canonical_graph(
+            syntax.parse_turtle(ontology.turtle, maximum_triples=_SHIPPED_TRIPLES).triples, syntax
+        ).triples
+        for ontology in released_ontologies()
+    )
 
 
 def upstream_modules(

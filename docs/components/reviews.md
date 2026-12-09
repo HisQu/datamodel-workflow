@@ -158,6 +158,16 @@ orchestrator's brief, not his words.
     base commit, with its process graph's checks where the head's process checks found a
     violation (`base_check_run`, shared with R-5's regressions). It is checked only for a
     head with shapes violations, when the review page or a merge asks.
+  - *A base this server cannot check:* a base whose DMW process ontology lacks a term this
+    server writes (M-4: a project waiting for its DMW library update, or the DMW library's
+    own project before its load brings the release's core) has no process graph this server
+    can check. The head's process findings are then compared with an empty base, unless a
+    run stored for that base earlier holds its process report: every process violation at
+    the head counts as the change's and blocks, with no acknowledgement. Strict by choice:
+    a basis update whose release's shapes flag data the project already holds is fixed in
+    the release (its items or a shape that starts as `sh:Warning`), not waved through
+    (`base_check_run`; the orchestrator's decision of 9 Dec, built provisionally, awaiting
+    acceptance).
   - *The same violation* is the same shapes item (a new version of it counts as the same
     check), focus, rule and message, with every item version IRI read as its item's: a
     change that writes a new version of an item does not make the violations its older
