@@ -3,7 +3,7 @@
 # name: DMW ontology quality shapes
 # inference: none
 
-# VS-20 to VS-28: the quality checks that ran outside DMW, in an agent's audit and pitfall
+# VS-20 to VS-30: the quality checks that ran outside DMW, in an agent's audit and pitfall
 # scripts, as items of the project that develops DMW's own ontologies (SH-8). Each is one
 # shape; a shape taken from the OOPS! pitfall catalogue (https://oops.linkeddata.es/catalogue.jsp)
 # carries the pitfall's code in its name and message, the others are house rules. Pitfalls the
@@ -28,7 +28,8 @@ vs:QualityPrefixes a owl:Ontology ;
         [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
         [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
         [ sh:prefix "obo" ; sh:namespace "http://purl.obolibrary.org/obo/"^^xsd:anyURI ] ,
-        [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] .
+        [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
+        [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] .
 
 # ---------------------------------------------------------------- annotations (house rules)
 
@@ -144,6 +145,25 @@ vs:VS-27-P22-NamingConvention a sh:NodeShape ;
                 FILTER ((EXISTS { $this a owl:Class } && !REGEX(?name, "^[A-Z][A-Za-z0-9]*$"))
                     || (EXISTS { $this a ?kind . FILTER (?kind IN (owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty)) }
                         && !REGEX(?name, "^[a-z][A-Za-z0-9]*$")))
+            }""" ] .
+
+vs:VS-30-CoreNamesNoModuleTerm a sh:NodeShape ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
+    sh:sparql [
+        sh:message "VS-30: the core of an ontology never needs one of its modules: no axiom of a core term (rdfs:isDefinedBy the ontology) names a term of a module (rdfs:isDefinedBy a part, dcterms:isPartOf the ontology); an equivalence or inverse is read both ways." ;
+        sh:prefixes vs:QualityPrefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?path ?value WHERE {
+                FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
+                $this rdfs:isDefinedBy ?ontology .
+                FILTER (STR(?ontology) = STRBEFORE(STR($this), "#"))
+                { $this ?path ?value .
+                  FILTER (?path IN (rdfs:subClassOf, rdfs:subPropertyOf, rdfs:domain, rdfs:range, owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
+                UNION
+                { ?value ?path $this .
+                  FILTER (?path IN (owl:equivalentClass, owl:equivalentProperty, owl:inverseOf)) }
+                ?value rdfs:isDefinedBy ?module .
+                ?module dcterms:isPartOf ?ontology .
             }""" ] .
 
 # ---------------------------------------------------------------- soft smells (warnings)

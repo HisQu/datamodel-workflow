@@ -488,6 +488,7 @@ the check.
 | VS-25 | No cycle in the class or property hierarchy | OOPS! P06 | violation |
 | VS-26 | At most one domain and one range per property | OOPS! P19 | violation |
 | VS-27 | Classes in UpperCamelCase, properties in lowerCamelCase | OOPS! P22 | violation |
+| VS-30 | No axiom of a core term names a term of a module on top of the core (the platform module) | house rule | violation |
 | VS-28 | A current class is connected to the rest | OOPS! P04 | warning |
 | VS-29 | A class with exactly one subclass | house rule | warning |
 

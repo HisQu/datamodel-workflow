@@ -28,6 +28,7 @@ DEVELOPMENT_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-pr
 QUALITY_SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-quality-shapes.ttl"
 
 CLEAN: Final = """
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
 @prefix obo: <http://purl.obolibrary.org/obo/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -41,12 +42,18 @@ dmwp:Source a owl:Class ;
         "Eine Quelle."@de ;
     skos:scopeNote "Paper or scan."@en , "Papier oder Scan."@de .
 dmwp:Letter a owl:Class ; rdfs:subClassOf dmwp:Source ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     obo:IAO_0000115 "A letter."@en , "Ein Brief."@de .
-dmwp:Postcard a owl:Class ; rdfs:subClassOf dmwp:Source .
+dmwp:Postcard a owl:Class ; rdfs:subClassOf dmwp:Source ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 dmwp:sentBy a owl:ObjectProperty ; rdfs:domain dmwp:Letter ; rdfs:range dmwp:Source .
+<https://w3id.org/hisqu/dmw/process/platform>
+    dcterms:isPartOf <https://w3id.org/hisqu/dmw/process> .
+dmwp:Inbox a owl:Class ; rdfs:subClassOf dmwp:Source ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 """
 """A fictional ontology no quality shape finds anything in: standard names such as
-SHA-256 in a definition are no record codes."""
+SHA-256 in a definition are no record codes, and a module's term may name core terms."""
 
 BLOCKS: Final = FindingSeverity.VIOLATION
 WARNS: Final = FindingSeverity.WARNING
@@ -71,6 +78,8 @@ BROKEN: Final = (
     ("VS-24", 'dmwp:Letter dmwp:archiveNote "Box 3" .', {"Letter"}, BLOCKS),
     ("VS-25", "dmwp:Source rdfs:subClassOf dmwp:Letter .", {"Source", "Letter"}, BLOCKS),
     ("VS-26", "dmwp:sentBy rdfs:range dmwp:Postcard .", {"sentBy"}, BLOCKS),
+    ("VS-30", "dmwp:Letter rdfs:subClassOf dmwp:Inbox .", {"Letter"}, BLOCKS),
+    ("VS-30", "dmwp:Inbox owl:equivalentClass dmwp:Postcard .", {"Postcard"}, BLOCKS),
     (
         "VS-27",
         "dmwp:old_letter a owl:Class ; rdfs:subClassOf dmwp:Letter .",
