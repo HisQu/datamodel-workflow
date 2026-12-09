@@ -39,6 +39,7 @@ DEVELOPMENT_SEED: Final = SEEDS / "dmw-process-ontology"
 WORKFLOW: Final = f"{PROCESS_NAMESPACE}Workflow"
 SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-development-shapes.ttl"
 DEVELOPMENT_SHAPES_ID: Final = "01a18133-0fa7-74d5-8adb-331871978a07"
+QUALITY_SHAPES_ID: Final = "01a2587d-8971-795e-882e-e39ffd4e5c4c"
 PROCESS_RELEASE: Final = released_ontology("dmw-process")
 PROCESS_MODULE: Final = f"{PROCESS_RELEASE.name} {PROCESS_RELEASE.version}"
 """The module name the seed gives a released file (`process_seed._released_item`)."""
@@ -121,9 +122,10 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(
     checks = _get(client, headers, f"/api/projects/{development}/content/ontology/checks")
     failing = [result for result in _list(checks, "results") if result["status"] != "pass"]
     assert failing == []
-    # The development shapes and questions ran, beside the library's model shapes.
+    # The development and quality shapes and questions ran, beside the library's model shapes.
     checked = [str(result["check_id"]) for result in _list(checks, "results")]
-    assert any(check.startswith(f"{DEVELOPMENT_SHAPES_ID}@") for check in checked)
+    for shapes in (DEVELOPMENT_SHAPES_ID, QUALITY_SHAPES_ID):
+        assert any(check.startswith(f"{shapes}@") for check in checked)
     kinds = [result["kind"] for result in _list(checks, "results")]
     assert kinds.count("competency_question") == 11
 

@@ -148,8 +148,8 @@ dmwt:ActivityType a skos:ConceptScheme ;
         "Die Arten von Tätigkeiten, die DMW in der Provenienz seiner Wissensdaten festhält, jede der dcterms:type einer prov:Activity."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn ."@en ,
         "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn ."@de ;
-    skos:scopeNote "Concepts, not classes: V6 rules out local run classes, so an activity's class stays prov:Activity or p-plan:Activity."@en ,
-        "Konzepte, keine Klassen: V6 schließt eigene Laufklassen aus, die Klasse einer Tätigkeit bleibt also prov:Activity oder p-plan:Activity."@de ;
+    skos:scopeNote "Concepts, not classes: DMW declares no run classes of its own, so an activity's class stays prov:Activity or p-plan:Activity."@en ,
+        "Konzepte, keine Klassen: DMW deklariert keine eigenen Laufklassen, die Klasse einer Tätigkeit bleibt also prov:Activity oder p-plan:Activity."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:AgentTurn a skos:Concept ;
@@ -263,8 +263,8 @@ dmwt:inputDigest a owl:DatatypeProperty ;
         "Die SHA-256-Prüfsumme der kanonischen Eingabe eines Zugs, sodass sich Läufe mit gleicher Eingabe von Läufen mit anderer unterscheiden lassen."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:serverVersion a owl:DatatypeProperty ;
@@ -274,8 +274,8 @@ dmwt:serverVersion a owl:DatatypeProperty ;
         "Die Version des DMW-Servers, der einen Zug festgehalten hat."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:requestedLlm a owl:DatatypeProperty ;
@@ -285,8 +285,8 @@ dmwt:requestedLlm a owl:DatatypeProperty ;
         "Das LLM, das die Route eines Zugs angefragt hat; ohne Angabe nutzte der Agent sein Standard-LLM."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:agentName a owl:DatatypeProperty ;
@@ -296,8 +296,8 @@ dmwt:agentName a owl:DatatypeProperty ;
         "Der Name, den der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:agentVersion a owl:DatatypeProperty ;
@@ -307,8 +307,8 @@ dmwt:agentVersion a owl:DatatypeProperty ;
         "Die Version, die der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:changeSetId a owl:DatatypeProperty ;
@@ -319,8 +319,8 @@ dmwt:changeSetId a owl:DatatypeProperty ;
         "Die Kennung des übernommenen Änderungssatzes, wegen dessen ein Ergebnis übertragen wurde."@de ;
     obo:IAO_0000112 "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@en ,
         "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:provenanceMapping a owl:DatatypeProperty ;
