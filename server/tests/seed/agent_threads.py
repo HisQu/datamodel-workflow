@@ -24,7 +24,10 @@ def agent_workflow(client: TestClient, headers: dict[str, str], project: str) ->
     one-step Workflow, merged by the person `headers` signs in, who must curate those kinds
     (process changes self-merge); the Workflow's version reference."""
     prompt = PromptContent(
-        kind="prompt", name="Improve the data model", text="Make the change the review asks for."
+        kind="prompt",
+        name="Improve the data model",
+        text="Make the change the review asks for.",
+        description="Asks the agent for the data model change a review asked for.",
     )
     view = _ok(
         client.post(
@@ -39,7 +42,11 @@ def agent_workflow(client: TestClient, headers: dict[str, str], project: str) ->
     )
     change_set = f"/api/content/change-sets/{at(view, 'change_set', 'change_set_id')}"
     for content in (
-        lambda v: _modelling_step(_new(v, "prompt"), tools=AGENT_TOOLS),
+        lambda v: _modelling_step(
+            _new(v, "prompt"),
+            tools=AGENT_TOOLS,
+            description="Reads the data model and proposes the change as a change set.",
+        ),
         lambda v: one_step_workflow(_new(v, "step"), start="automatic"),
     ):
         view = _ok(
