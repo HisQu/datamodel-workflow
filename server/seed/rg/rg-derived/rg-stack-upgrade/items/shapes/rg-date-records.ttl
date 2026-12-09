@@ -1,0 +1,112 @@
+# dmw-shapes/1
+# item_id: 01a1a34f-f542-7176-badf-77addabc4d12
+# name: RG date records
+# inference: owl_2_rl
+
+@prefix fcx: <https://hisqu.de/fcx#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix rgs: <https://w3id.org/hisqu/rg-shapes#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+rgs:DatePartsShape a sh:NodeShape ;
+    rdfs:comment "A date record with none of its parts is no date: the dateless demo Runs of 3 Nov wrote one with its expression only." ;
+    sh:message "A date record gives the parts its date gives (time:year, time:month, time:day); one with none is no date." ;
+    sh:or ( [
+        sh:minCount "1"^^xsd:integer ;
+        sh:path time:year
+    ] [
+        sh:minCount "1"^^xsd:integer ;
+        sh:path time:month
+    ] [
+        sh:minCount "1"^^xsd:integer ;
+        sh:path time:day
+    ] ) ;
+    sh:targetObjectsOf fcx:dateRecord .
+
+rgs:DateRecordShape a sh:NodeShape ;
+    rdfs:comment "RG's modelling conventions, rule 2.9: a regest's date is a date record in OWL-Time with its calendar, the date as written and only the parts the expression gives, never filled in. A few regests give a date without a year, so a missing year warns." ;
+    sh:property [
+        sh:datatype time:generalMonth ;
+        sh:message "A Julian month is a time:generalMonth, never a Gregorian xsd:gMonth." ;
+        sh:path time:month
+    ] , [
+        sh:message "A date record gives its year (time:year), unless the date as written has none." ;
+        sh:minCount "1"^^xsd:integer ;
+        sh:path time:year ;
+        sh:severity sh:Warning
+    ] , [
+        sh:datatype time:generalYear ;
+        sh:message "A Julian year is a time:generalYear, never a Gregorian xsd:gYear." ;
+        sh:path time:year
+    ] , [
+        sh:datatype time:generalDay ;
+        sh:message "A Julian day is a time:generalDay, never a Gregorian xsd:gDay." ;
+        sh:path time:day
+    ] , [
+        sh:hasValue fcx:julianCalendar ;
+        sh:message "A date record names its calendar, time:hasTRS fcx:julianCalendar: RG dates are Julian." ;
+        sh:path time:hasTRS
+    ] , [
+        sh:message "A date record keeps the date as written (fcx:originalExpression)." ;
+        sh:minCount "1"^^xsd:integer ;
+        sh:path fcx:originalExpression
+    ] ;
+    sh:targetObjectsOf fcx:dateRecord .
+
+rgs:DateRoleShape a sh:NodeShape ;
+    sh:property [
+        sh:message "A date record names its place in the regest, fcx:dateRole (rgo:terminal-date; rgo:expedition-date for exped.)." ;
+        sh:minCount "1"^^xsd:integer ;
+        sh:path fcx:dateRole
+    ] ;
+    sh:targetObjectsOf fcx:dateRecord .
+
+rgs:RegestDateShape a sh:NodeShape ;
+    sh:property [
+        sh:message "A regest gives its date as a date record (fcx:dateRecord), when it has one." ;
+        sh:minCount "1"^^xsd:integer ;
+        sh:path fcx:dateRecord ;
+        sh:severity sh:Warning
+    ] ;
+    sh:targetClass rgo:Regest .
+
+rgs:StatedDateShape a sh:NodeShape ;
+    sh:property [
+        sh:maxCount "0"^^xsd:integer ;
+        sh:message "RG dates are Julian: a regest's date is a date record (fcx:dateRecord), never fcx:statedDate." ;
+        sh:path fcx:statedDate
+    ] ;
+    sh:targetSubjectsOf fcx:statedDate .
+
+rgs:WrittenPartsShape a sh:NodeShape ;
+    rdfs:comment "Rule 2.9: only the parts the expression gives, never filled in, and none of them dropped. A year (four digits, or one to four after the month, as in 21. nov. 69), a Latin month abbreviation, a day number before the month (with its alternative, as in 21 (26) iul.): each written part is required." ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "The date as written gives a day, so the date record gives it too (time:day)." ;
+        sh:prefixes rgs:prefixes ;
+        sh:select "\n            SELECT $this ?value WHERE {\n                $this fcx:originalExpression ?value .\n                FILTER(REGEX(STR(?value), \"(^|[^0-9])[0-9][0-9]?[.]?( +[(][0-9][0-9]?[)])? +(ian|febr|mart|apr|mai|iun|iul|aug|sept|oct|nov|dec)[.]\", \"i\"))\n                FILTER NOT EXISTS { $this time:day ?day }\n            }\n        "
+    ] , [
+        a sh:SPARQLConstraint ;
+        sh:message "The date as written gives a year, so the date record gives it too (time:year)." ;
+        sh:prefixes rgs:prefixes ;
+        sh:select "\n            SELECT $this ?value WHERE {\n                $this fcx:originalExpression ?value .\n                FILTER(REGEX(STR(?value), \"[0-9][0-9][0-9][0-9]|(^|[^a-z])(ian|febr|mart|apr|mai|iun|iul|aug|sept|oct|nov|dec)[.][ ]+[0-9]\", \"i\"))\n                FILTER NOT EXISTS { $this time:year ?year }\n            }\n        "
+    ] , [
+        a sh:SPARQLConstraint ;
+        sh:message "The date as written gives a month, so the date record gives it too (time:month)." ;
+        sh:prefixes rgs:prefixes ;
+        sh:select "\n            SELECT $this ?value WHERE {\n                $this fcx:originalExpression ?value .\n                FILTER(REGEX(STR(?value), \"(^|[^a-z])(ian|febr|mart|apr|mai|iun|iul|aug|sept|oct|nov|dec)[.]\", \"i\"))\n                FILTER NOT EXISTS { $this time:month ?month }\n            }\n        "
+    ] ;
+    sh:targetObjectsOf fcx:dateRecord .
+
+rgs:prefixes a owl:Ontology ;
+    sh:declare [
+        sh:namespace "http://www.w3.org/2006/time#"^^xsd:anyURI ;
+        sh:prefix "time"
+    ] , [
+        sh:namespace "https://hisqu.de/fcx#"^^xsd:anyURI ;
+        sh:prefix "fcx"
+    ] .

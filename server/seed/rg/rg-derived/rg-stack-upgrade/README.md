@@ -31,6 +31,17 @@ changes, only the pins' `licence` fields change.
    file's SHA-256, each item's SHA-256 and the licence its file declares. The import does not
    yet refresh licences and names (the sibling package `import-licence-checks` adds that), so
    both are written here by hand: "FCO 0.12.1", "FCX 0.6.0" and "RGO 0.17.1: core".
+2. **The removed terms renamed in RG's items**, by upstream's own tool and table, read-only
+   (`src/tools/rename_iris.py --sets core,vitapart`, `src/tools/migration/retired-terms.tsv`):
+   `rgo:Diocesis` → `rgo:Diocese` in the view profile, the label list and the guideline;
+   `rgo:Regesta`/`rgo:hasRegesta` → `rgo:Regest`/`rgo:hasRegest` in the conventions, the shape
+   "RG date records" and the two fictional test data; `rgo:LitigationEvent` → `rgo:LitigationState`
+   as the litigation label's term (the table: "Retype the node"), in the label list and the
+   guideline. Kept on purpose: the guideline's quoted scope note that `rgo:VacancyByDeath` and
+   `rgo:fillsVacancy` were replaced (history, not a use), and `fcx:statedDate` where RG's shape
+   forbids it and its test data that must fail writes it (runs still write retired terms,
+   Daniel's D-32). The guideline is built by "Build the annotation guideline"; its review lists
+   it as built from a changed module, to build again after the merge.
 
 Load it into one project by its ID:
 
