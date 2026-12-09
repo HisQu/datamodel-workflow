@@ -85,6 +85,30 @@ and German label, a definition (`obo:IAO_0000115`) and a usage example (`obo:IAO
 in the house style of FCO and FCX (V4). The file is in the overlap of OWL 2 RL and OWL 2 DL;
 restrictions on instance data live in SHACL, not in OWL axioms (VR-7).
 
+**Two modules, one namespace** (package ontology-modules, 9 Dec 2026; built provisionally,
+awaiting acceptance). Johannes, 8 Dec: "everything implementation based needs to be integrated
+and built on top afterwards". The **core** says what a reader outside DMW needs to describe,
+change and audit a process: items and versions, the process schema, pins, typed inputs and
+outputs, roles and bindings, governance. The **platform module** says how DMW's own software
+runs, shows and stores workflows: entry points, start modes, agent sessions and LLM routes,
+built-in tools, tool data types, memories, the work board and search facets. Each `dmwp:` term
+names its module with `rdfs:isDefinedBy`: `https://w3id.org/hisqu/dmw/process` or
+`https://w3id.org/hisqu/dmw/process/platform`. The platform module may add statements about
+core terms (which data classes are base types, which are abstract); no axiom of a core term
+names a platform term. Term IRIs did not change, so stored data, shapes, competency questions
+and the server's reading of the file are as before.
+
+- *Why one namespace.* Moving the platform terms to `dmwt:` would change their IRIs, a major
+  release with an upgrade. PROV-O's extensions (PROV-Dictionary, PROV-Links) keep `prov:` terms
+  in documents of their own, and schema.org's pending area keeps `schema:` terms with
+  `schema:isPartOf`; both show that a namespace can span several documents.
+- *Why one file.* The edit file stays the single source, as ODK keeps one edit file and
+  generates its release files. A release writes the core as the main artefact and the platform
+  module beside it ([ontology-releases OR-2](ontology-releases.md#or-2--the-artefacts-after-obo-and-odk)).
+- *The guard.* `server/tests/seed/test_dmw_process_ontology_modules.py`: every term is in
+  exactly one module, the core's axioms name no platform term, and the released core alone is
+  consistent. The few-shot examples keep their results on the core and platform module together.
+
 **Reused vocabularies:**
 
 | Vocabulary | URL | What DMW reuses |

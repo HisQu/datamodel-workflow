@@ -1,10 +1,12 @@
 """Spec: V14 and Johannes's decisions of 28 Oct, evening: a release of an ontology module is
 made from one merged model version and passes its gate there (reasoning, consistency, SHACL,
 competency questions) or is not made. Its artefacts follow ODK: base is the module as the
-project holds it, full is base with the closure the checks reason on written in, and the main
-artefact is the full one; beside them the shapes, the questions with their results, the
-gate's report and the documentation the review confirmed, at the target's paths. Fictional
-ontology only."""
+project holds it; the main artefact is its core as authored, without the terms of a module on
+top of it (ODK `primary_release: base`; package ontology-modules, built provisionally, awaiting
+acceptance); full is the core with the closure the checks reason on written in; each module is
+an artefact of its own that imports the core's version; beside them the shapes, the questions
+with their results, the gate's report and the documentation the review confirmed, at the
+target's paths. Fictional ontology only."""
 
 from __future__ import annotations
 
@@ -55,6 +57,11 @@ ex:Abbot a owl:Class ; rdfs:label "Abbot"@en ; rdfs:subClassOf ex:Monk ,
 ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
 ex:livesIn a owl:ObjectProperty ; rdfs:label "lives in"@en .
 ex:hildebrand a ex:Abbot .
+<http://example.invalid/fictional/display>
+    <http://purl.org/dc/terms/isPartOf> <http://example.invalid/fictional> .
+ex:shownAs a owl:AnnotationProperty ; rdfs:label "shown as"@en ;
+    rdfs:isDefinedBy <http://example.invalid/fictional/display> .
+ex:Monk ex:shownAs "monk" .
 """
 )
 LABEL_SHAPES: Final = (
@@ -75,6 +82,7 @@ TARGET: Final[JsonValue] = {
         "main_jsonld": ["onto.jsonld", "onto/{version}.jsonld"],
         "main_rdfxml": ["onto.rdf", "onto/{version}.rdf"],
         "base": ["onto/{version}-base.ttl"],
+        "module": ["onto/{module}.ttl", "onto/{module}/{version}.ttl"],
         "full": ["onto/{version}-full.ttl"],
         "shapes": ["onto/{version}-shapes.ttl"],
         "questions": ["onto/{version}-cqs.json"],
@@ -160,6 +168,8 @@ async def test_a_release_holds_odk_artefacts_at_the_targets_paths(
         "onto.rdf",
         "onto/2.1.0.rdf",
         "onto/2.1.0-base.ttl",
+        "onto/display.ttl",
+        "onto/display/2.1.0.ttl",
         "onto/2.1.0-full.ttl",
         "onto/2.1.0-shapes.ttl",
         "onto/2.1.0-cqs.json",
@@ -169,9 +179,19 @@ async def test_a_release_holds_odk_artefacts_at_the_targets_paths(
     }
     full = files["onto/2.1.0-full.ttl"].content.decode()
     base = files["onto/2.1.0-base.ttl"].content.decode()
-    # The main artefact is the full one (ODK `primary_release: full`).
-    assert files["onto.ttl"].content == files["onto/2.1.0-full.ttl"].content
-    # Base is the module as held; full adds what reasoning entails, as ordinary triples.
+    main = files["onto.ttl"].content.decode()
+    display = files["onto/display/2.1.0.ttl"].content.decode()
+    # Base is the module as held, with its display module; main is the core as authored;
+    # full adds to the core what reasoning entails, as ordinary triples.
+    assert "ex:shownAs" in base
+    assert "shownAs" not in main
+    assert "shownAs" not in full
+    assert "ex:Person" not in main[main.index("ex:Abbot a owl:Class") :].split(" .\n", 1)[0]
+    # The module is a release of its own, on top of the core's version.
+    assert display.count("owl:Ontology") == 1
+    assert "<http://example.invalid/fictional/2.1.0>" in display
+    assert "ex:shownAs" in display
+    assert files["onto/display.ttl"].content == files["onto/display/2.1.0.ttl"].content
     abbot = full[full.index("ex:Abbot a owl:Class") :].split(" .\n", 1)[0]
     assert "ex:Person" in abbot
     assert "ex:Person" not in base[base.index("ex:Abbot") :].split(" .\n", 1)[0]

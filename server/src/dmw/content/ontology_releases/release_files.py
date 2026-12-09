@@ -1,12 +1,15 @@
 """The files of an ontology release and where they go (V14). Pure.
 
 The artefacts follow the OBO Foundry's release conventions as the Ontology Development Kit
-builds them (`docs/components/ontology-releases.md`): **base**, the module's own axioms, byte
-for byte the module (the file the server ships for DMW's own ontologies); **full**, base with
-the OWL 2 RL closure of the checks written in as ordinary axioms; the **main** artefact is the
-full one, as ODK's default `primary_release: full`, also in JSON-LD and RDF/XML so one IRI
-can serve each syntax a client asks for. Beside them: the release's shapes, its competency
-questions with their results, the gate's report, and the documentation pages.
+builds them (`docs/components/ontology-releases.md`): **base**, byte for byte the module as the
+project holds it (the file the server ships for DMW's own ontologies, with all its parts); the
+**main** artefact, the core's authored axioms (`release_modules.py`; ODK's
+`primary_release: base`, package ontology-modules, built provisionally, awaiting acceptance),
+also in JSON-LD and RDF/XML so one IRI can serve each syntax a client asks for; **full**, the
+core with the OWL 2 RL closure of the checks written in as ordinary axioms; and each **module**
+on top of the core in the same three syntaxes, at paths with `{module}` for its name. Beside
+them: the release's shapes, its competency questions with their results, the gate's report,
+and the documentation pages.
 
 Where each goes is the project's publication target, an artifact bound by the role
 `publication_target` (`dmw-ontology-publication/1`): a repository, a base branch, the branch
@@ -32,6 +35,7 @@ if TYPE_CHECKING:
 PUBLICATION_TARGET_SCHEMA: Final = "dmw-ontology-publication/1"
 PUBLICATION_TARGET_ROLE: Final = "publication_target"
 VERSION_PLACEHOLDER: Final = "{version}"
+MODULE_PLACEHOLDER: Final = "{module}"
 
 _PATH_PATTERN: Final = re.compile(r"^[A-Za-z0-9_.{}-]+(/[A-Za-z0-9_.{}-]+)*$")
 
@@ -49,13 +53,19 @@ RepositoryPath = Annotated[str, AfterValidator(_repository_path)]
 
 class ReleaseArtefact(StrEnum):
     MAIN = "main"
-    """The full artefact under the ontology's own name (ODK `primary_release: full`)."""
+    """The core's authored axioms under the ontology's own name (ODK `primary_release: base`)."""
     MAIN_JSONLD = "main_jsonld"
     """The main artefact's graph in JSON-LD, for content negotiation."""
     MAIN_RDFXML = "main_rdfxml"
     """The main artefact's graph in RDF/XML, for content negotiation."""
     BASE = "base"
+    """The module as the project holds it, with all its parts."""
     FULL = "full"
+    """The core with its OWL 2 RL closure."""
+    MODULE = "module"
+    """Each module on top of the core, at paths with `{module}`."""
+    MODULE_JSONLD = "module_jsonld"
+    MODULE_RDFXML = "module_rdfxml"
     SHAPES = "shapes"
     QUESTIONS = "questions"
     QUESTION_PAGE = "question_page"
@@ -89,23 +99,53 @@ class ReleaseFile:
 
 
 def release_files(
-    target: PublicationTarget, version: str, artefacts: Mapping[ReleaseArtefact, bytes]
+    target: PublicationTarget,
+    version: str,
+    artefacts: Mapping[ReleaseArtefact, bytes],
+    modules: Mapping[str, Mapping[ReleaseArtefact, bytes]],
 ) -> tuple[ReleaseFile, ...]:
-    """Every path the target names, with its artefact's bytes, in path order. A target that
-    names an artefact the release does not have, or one path twice, is refused."""
+    """Every path the target names, with its artefact's bytes, in path order; a module
+    artefact's paths once for each of `modules` by name. A target that names an artefact the
+    release does not have, one path twice, or no `module` path for a release with modules, is
+    refused: a module is never left out unseen."""
+    if modules and ReleaseArtefact.MODULE not in target.files:
+        named = ", ".join(sorted(modules))
+        message = f"The release has modules ({named}); the target names no module paths."
+        raise ValueError(message)
     files: dict[str, ReleaseFile] = {}
     for artefact, paths in target.files.items():
-        content = artefacts.get(artefact)
-        if content is None:
-            message = f"The release has no {artefact.value} artefact for the target to publish."
-            raise ValueError(message)
-        for template in paths:
-            path = template.replace(VERSION_PLACEHOLDER, version)
-            if "{" in path or "}" in path or path in files:
-                message = f"The target's path {template!r} is not one distinct file name."
-                raise ValueError(message)
-            files[path] = ReleaseFile(path=path, artefact=artefact, content=content)
+        for name, content in _contents(artefact, artefacts, modules):
+            for template in paths:
+                path = template.replace(VERSION_PLACEHOLDER, version)
+                if name is not None:
+                    path = path.replace(MODULE_PLACEHOLDER, name)
+                if "{" in path or "}" in path or path in files:
+                    message = f"The target's path {template!r} is not one distinct file name."
+                    raise ValueError(message)
+                files[path] = ReleaseFile(path=path, artefact=artefact, content=content)
     return tuple(files[path] for path in sorted(files))
+
+
+_MODULE_ARTEFACTS: Final = frozenset(
+    {ReleaseArtefact.MODULE, ReleaseArtefact.MODULE_JSONLD, ReleaseArtefact.MODULE_RDFXML}
+)
+
+
+def _contents(
+    artefact: ReleaseArtefact,
+    artefacts: Mapping[ReleaseArtefact, bytes],
+    modules: Mapping[str, Mapping[ReleaseArtefact, bytes]],
+) -> list[tuple[str | None, bytes]]:
+    found: list[tuple[str | None, bytes]]
+    if artefact in _MODULE_ARTEFACTS:
+        found = [(name, parts[artefact]) for name, parts in sorted(modules.items())]
+    else:
+        content = artefacts.get(artefact)
+        found = [] if content is None else [(None, content)]
+    if not found:
+        message = f"The release has no {artefact.value} artefact for the target to publish."
+        raise ValueError(message)
+    return found
 
 
 def release_branch(target: PublicationTarget, version: str) -> str:

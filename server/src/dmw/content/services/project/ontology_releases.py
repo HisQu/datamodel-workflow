@@ -2,8 +2,9 @@
 provisionally, awaiting acceptance).
 
 The release is made of what the version already holds and what the checks already do: the
-module without DMW's item header (base), its OWL 2 RL closure from module D's check engine
-(full), the project's shapes and competency questions, the gate's report (the version's own
+module without DMW's item header (base), its core's authored axioms (main) and each module on
+top of the core (`release_modules.py`), the core's OWL 2 RL closure from module D's check
+engine (full), the project's shapes and competency questions, the gate's report (the version's own
 checks, reasoning first, F72), and the documentation page a tool step rendered. A version
 whose checks did not pass is never released. The pure parts are in
 `dmw.content.ontology_releases`.
@@ -33,6 +34,7 @@ from dmw.content.ontology_releases.release_files import (
     release_files,
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader, release_header
+from dmw.content.ontology_releases.release_modules import ReleaseParts, release_parts
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.check_requests import checks_for
 from dmw.content.project.item_contents import CheckedGraph
@@ -47,6 +49,9 @@ from dmw.kernel.checks import CheckStatus, RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from dmw.content.rdf.terms import RdfTriple
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.item_resolution import ItemResolution
@@ -107,7 +112,7 @@ class OntologyReleaseService:
                 details={"field": "module", "held": str(held)},
             )
         base = await self._module_turtle(held)
-        header = await in_worker_thread(lambda: _header(base))
+        header, parts, prefixes = await in_worker_thread(lambda: _parts(base))
         gate = (await self._change_sets.model_version_checks(version)).model
         if gate.status is not CheckStatus.PASSED:
             raise DmwError(
@@ -116,21 +121,33 @@ class OntologyReleaseService:
                 "so it cannot be released.",
                 details={"status": gate.status.value},
             )
-        materialised = await self._context.check_engine.materialise(
-            RdfGraphSource(name=str(module), turtle=base)
-        )
         # Canonical, so a release made again (a dry run, a publish after a stop) has the same
         # bytes: the engine's blank node labels differ from run to run.
+        core = await in_worker_thread(lambda: _serialised(parts.core, prefixes))
+        materialised = await self._context.check_engine.materialise(
+            RdfGraphSource(name=str(module), turtle=core.turtle)
+        )
         full_graph = await in_worker_thread(
             lambda: _canonical(materialised.turtle, materialised.inferred_triple_count)
         )
         full = replace(materialised, turtle=full_graph.turtle)
+        modules = await in_worker_thread(
+            lambda: {
+                released.name: _serialised(released.triples, prefixes).artefacts(
+                    ReleaseArtefact.MODULE,
+                    ReleaseArtefact.MODULE_JSONLD,
+                    ReleaseArtefact.MODULE_RDFXML,
+                )
+                for released in parts.modules
+            }
+        )
         publication = await self._target(target)
         artefacts = await in_worker_thread(
             lambda: self._artefacts(
                 version=version,
                 header=header,
                 base=base,
+                core=core,
                 full=full,
                 full_graph=full_graph,
                 gate=gate,
@@ -139,7 +156,7 @@ class OntologyReleaseService:
             )
         )
         try:
-            files = release_files(publication, header.version, artefacts)
+            files = release_files(publication, header.version, artefacts, modules)
             branch = release_branch(publication, header.version)
         except ValueError as error:
             raise DmwError(
@@ -162,8 +179,9 @@ class OntologyReleaseService:
         version: CollectionVersionRef,
         header: ReleaseHeader,
         base: bytes,
+        core: _Graph,
         full: MaterialisedGraph,
-        full_graph: _FullGraph,
+        full_graph: _Graph,
         gate: CheckReport,
         documentation: bytes,
         record: ReleaseRecord,
@@ -172,9 +190,9 @@ class OntologyReleaseService:
             self._context.open_store(version.collection_id), version.commit, CheckedGraph.MODEL
         )
         artefacts = {
-            ReleaseArtefact.MAIN: full_graph.turtle,
-            ReleaseArtefact.MAIN_JSONLD: full_graph.json_ld,
-            ReleaseArtefact.MAIN_RDFXML: full_graph.rdf_xml,
+            **core.artefacts(
+                ReleaseArtefact.MAIN, ReleaseArtefact.MAIN_JSONLD, ReleaseArtefact.MAIN_RDFXML
+            ),
             ReleaseArtefact.BASE: base,
             ReleaseArtefact.FULL: full_graph.turtle,
             ReleaseArtefact.QUESTIONS: questions_json(
@@ -233,29 +251,39 @@ class OntologyReleaseService:
 
 
 @dataclass(frozen=True, slots=True)
-class _FullGraph:
-    """The full graph in each syntax the release writes it in, all from one canonical graph."""
+class _Graph:
+    """One graph in each syntax the release writes it in, all from one canonical graph."""
 
     turtle: bytes
     json_ld: bytes
     rdf_xml: bytes
 
+    def artefacts(
+        self, turtle: ReleaseArtefact, json_ld: ReleaseArtefact, rdf_xml: ReleaseArtefact
+    ) -> dict[ReleaseArtefact, bytes]:
+        return {turtle: self.turtle, json_ld: self.json_ld, rdf_xml: self.rdf_xml}
 
-def _canonical(turtle: bytes, triple_count: int) -> _FullGraph:
+
+def _canonical(turtle: bytes, triple_count: int) -> _Graph:
+    """The engine's closure as `_serialised`; module D bounded it, its count bounds the parse."""
+    parsed = OxigraphRdfSyntax().parse_turtle(turtle, maximum_triples=triple_count)
+    return _serialised(parsed.triples, parsed.prefixes)
+
+
+def _serialised(triples: Sequence[RdfTriple], prefixes: Mapping[str, str]) -> _Graph:
     """The graph in module B's canonical Turtle (content D-9), and the same canonical triples
-    in sorted order as JSON-LD and RDF/XML. Module D bounded the closure; its count bounds the
-    parse."""
+    in sorted order as JSON-LD and RDF/XML."""
     syntax = OxigraphRdfSyntax()
-    parsed = syntax.parse_turtle(turtle, maximum_triples=triple_count)
-    graph = canonical_graph(parsed.triples, syntax)
-    triples = graph.sorted_triples()
-    return _FullGraph(
-        turtle=turtle_text(graph, header_lines=(), prefixes=parsed.prefixes).encode("utf-8"),
-        json_ld=syntax.serialise(triples, RdfSerialisation.JSON_LD, prefixes=parsed.prefixes),
-        rdf_xml=syntax.serialise(triples, RdfSerialisation.RDF_XML, prefixes=parsed.prefixes),
+    graph = canonical_graph(triples, syntax)
+    ordered = graph.sorted_triples()
+    return _Graph(
+        turtle=turtle_text(graph, header_lines=(), prefixes=prefixes).encode("utf-8"),
+        json_ld=syntax.serialise(ordered, RdfSerialisation.JSON_LD, prefixes=prefixes),
+        rdf_xml=syntax.serialise(ordered, RdfSerialisation.RDF_XML, prefixes=prefixes),
     )
 
 
-def _header(base: bytes) -> ReleaseHeader:
+def _parts(base: bytes) -> tuple[ReleaseHeader, ReleaseParts, Mapping[str, str]]:
     parsed = OxigraphRdfSyntax().parse_turtle(base, maximum_triples=_MAXIMUM_TRIPLES)
-    return release_header(parsed.triples)
+    header = release_header(parsed.triples)
+    return header, release_parts(parsed.triples, header), parsed.prefixes

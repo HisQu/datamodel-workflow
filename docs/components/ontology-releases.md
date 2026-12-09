@@ -43,17 +43,33 @@ behaviour, not a dependency: DMW's own engine does the work (`native-low-memory`
 
 | Artefact | What it holds | Made by |
 |---|---|---|
-| `base` | the module as the project holds it at the version, without DMW's item header | module B (`rdf_item_body`) |
-| `full` | base plus its OWL 2 RL closure as ordinary triples; `rdf:type owl:Thing` and triples about the W3C vocabularies' own terms left out, as the checks leave them out | module D (`CheckEngine.materialise`, the same `CheckGraphs` the checks reason on) |
-| `main` | the same bytes as `full` (ODK `primary_release: full`) | |
+| `base` | the module as the project holds it at the version, without DMW's item header, with all its parts | module B (`rdf_item_body`) |
+| `main` | the core: every authored triple that names no term of a module on top of it, in canonical Turtle; no closure (ODK `primary_release: base`) | module B (`release_modules.py`) |
 | `main_jsonld`, `main_rdfxml` | `main`'s canonical triples, sorted, as JSON-LD and RDF/XML, for w3id to redirect the ontology's IRI to by the `Accept` header | module B, through the `RdfSyntax` port |
+| `full` | the core plus its OWL 2 RL closure as ordinary triples; `rdf:type owl:Thing` and triples about the W3C vocabularies' own terms left out, as the checks leave them out | module D (`CheckEngine.materialise`, the same `CheckGraphs` the checks reason on) |
+| `module`, `module_jsonld`, `module_rdfxml` | each module on top of the core, at the target's paths with `{module}` for its name: its triples and one `owl:Ontology` header with `owl:versionIRI <module IRI>/<version>` and `owl:imports` of the core's version IRI | module B (`release_modules.py`) |
 | `shapes` | the project's one shapes item, without DMW's item header | module B |
 | `questions` | `dmw-release-questions/1` JSON: each competency question's text, SPARQL, expected answer, inference mode and its result at this release | module B, from the gate's report |
 | `question_page` | the same as an HTML page | module B |
 | `report` | the gate's report in Markdown: reasoning (engine, versions, triple counts), then each kind of check with its results | module B |
 | `documentation` | pyLODE's page, exactly the one the reviewer confirmed | the tool step, kept by module C |
 
-`simple` is not made: ODK needs it only when it is the primary release, and here `full` is.
+`simple` is not made: ODK needs it only when it is the primary release, and here it is not.
+
+**Modules and the main artefact** (package ontology-modules, 9 Dec 2026; built provisionally,
+awaiting acceptance). An ontology may keep terms in a module on top of it, in its namespace
+and its edit file: each term names its document with `rdfs:isDefinedBy`, and the file
+describes the module as `dcterms:isPartOf` the ontology, without declaring it an
+`owl:Ontology`, so the edit file keeps one header. A statement goes to a module when it names
+one of the module's terms or the module itself; statements joined by a blank node stay
+together. A term two parts define, or a statement naming terms of two modules, is refused, and
+so is a target that names no module paths for a release with modules. The main artefact is the
+core as authored, not the closure: ODK's default `primary_release: full` would publish
+inferred triples a reader did not write, so DMW takes ODK's `base` option for the main
+artefact and keeps `full` beside it. Johannes asked to "follow the ODK standards all the way"
+(26 Oct); this stays within ODK's options, and he reviews it with this package. The DMW
+process ontology uses it for its platform module
+([process-governance PG-1](process-governance.md#pg-1--an-explicit-meta-model-the-dmw-process-ontology)).
 
 **Where the full artefact differs from ODK's.** ODK merges the imports before reasoning; DMW's
 project holds no copy of PROV-O or P-Plan (M-5's web pins are not built), so `full` reasons
@@ -74,10 +90,14 @@ named with its SHA-256 in `server/src/dmw/kernel/released-ontologies.toml`, and 
   published `base` is the same graph as the shipped file but not the same bytes (pull request
   #23 copied the shipped bytes). To make them one again, the release commit Johannes authorises
   can replace the shipped file with the published `base` and its digest (proposed, not built).
-- **The site serves `main` (= `full`).** In pull request #23's layout, `public/dmw/process.ttl`
+- **The site serves `main`, the core.** In pull request #23's layout, `public/dmw/process.ttl`
   and `public/dmw/process/<version>.ttl` are the main artefact, as are the `.jsonld` and `.rdf`
-  files of the same name; `-base.ttl` and `-full.ttl` stand beside them, so a reader who wants
-  only the stated axioms takes `base`.
+  files of the same name; `-base.ttl` (the whole edit file) and `-full.ttl` (the core's closure)
+  stand beside them. The platform module is `public/dmw/process/platform.ttl` and
+  `public/dmw/process/platform/<version>.ttl`, with its `.jsonld` and `.rdf`.
+- **A platform term's IRI resolves to the core's document.** A `#` fragment never reaches the
+  server, so `dmwp:WorkBoard` resolves to `/process`, the core, which does not hold it; the
+  platform module's page and file do. This is the cost of keeping the IRIs (PG-1).
 - **The version is the module's own.** `owl:versionInfo` names the files and the branch, and
   the change notes that name that version go into the pull request. A module without a version
   IRI, a version or a change note for its version is not released.
