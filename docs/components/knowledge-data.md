@@ -154,8 +154,8 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
   `skos:altLabel`, and no run class. A stored result's graphs never state them, so each
   keeps its provenance digest; the run graph below does.
 
-**Run and merge graphs (built provisionally, awaiting acceptance, ADR-0013 extension,
-9 Dec 2026).** Two more named graphs, computed on read and never stored. Each is a pure
+**Run and merge graphs (ADR-0013 extension, 9 Dec 2026; accepted by Johannes 9 Dec
+18:07).** Two more named graphs, computed on read and never stored. Each is a pure
 function of recorded facts, one mapping version for both (`dmw-run-provenance@1`,
 `dmwt:provenanceMapping` on each graph) and the IRI base
 (`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
