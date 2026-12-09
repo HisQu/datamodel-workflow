@@ -125,18 +125,28 @@ class DocumentViewAdmission:
         view = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
         # The terms the view may name: the version's whole closure, its pinned libraries' modules
         # included, as the web app's term cards list them (DV-3).
-        model = await self._ontology.model_graph(version, ClosureView.WHOLE)
-        kinds = _with_super_terms({iri: term.kind for iri, term in model.terms.items()}, model)
-        return {
-            (item, named.place, named.iri, named.role): DefinitionProblem(
-                f"{ABOX_VIEW_ROLE}.{named.field}",
-                f"<{unresolved.iri}> is no {unresolved.role} of the data model.",
-            )
-            for named in view.named_terms()
-            for unresolved in unresolved_terms(
-                (Iri(named.iri),), ShapeTermRole(named.role), named.field, kinds
-            )
-        }
+        return view_problems(
+            item, view, await self._ontology.model_graph(version, ClosureView.WHOLE)
+        )
+
+
+def view_problems(
+    item: str, view: AboxView, model: ModelGraph
+) -> dict[tuple[str, ...], DefinitionProblem]:
+    """Each term `view` (item `item`) names that `model` lacks in the role the view uses it, keyed
+    as `DocumentViewAdmission.problems` keys them. Pure, so a seed's view is judged as a merge
+    judges it."""
+    kinds = _with_super_terms({iri: term.kind for iri, term in model.terms.items()}, model)
+    return {
+        (item, named.place, named.iri, named.role): DefinitionProblem(
+            f"{ABOX_VIEW_ROLE}.{named.field}",
+            f"<{unresolved.iri}> is no {unresolved.role} of the data model.",
+        )
+        for named in view.named_terms()
+        for unresolved in unresolved_terms(
+            (Iri(named.iri),), ShapeTermRole(named.role), named.field, kinds
+        )
+    }
 
 
 def _with_super_terms(

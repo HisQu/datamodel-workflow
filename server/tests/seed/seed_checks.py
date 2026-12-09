@@ -22,20 +22,28 @@ from tests.content.conftest import settings_for
 
 if TYPE_CHECKING:
     from dmw.kernel.checks import CheckReport
+    from dmw.seeding.process_seed import SeedItem
 
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 
 
-def checked_items(seed: str, *, moved_by: str | None = None) -> list[CheckedItemFile]:
-    """The item files of seed folder `seed` that its checks read, each by its stored version;
-    with `moved_by`, a targeted seed's folder, as a project holds them once that seed loaded:
-    its items replace those with the same ID, and the items it retires are gone."""
+def held_items(seed: str, *, moved_by: str | None = None) -> dict[str, SeedItem]:
+    """The items of seed folder `seed` by ID; with `moved_by`, a targeted seed's folder, as a
+    project holds them once that seed loaded: its items replace those with the same ID, and the
+    items it retires are gone."""
     items = {str(item.file.item_id): item for item in read_process_seed(SEEDS / seed).items}
     if moved_by is not None:
         targeted = read_process_seed(SEEDS / moved_by)
         items |= {str(item.file.item_id): item for item in targeted.items}
         for retired in targeted.retired:
             del items[retired.item_id]
+    return items
+
+
+def checked_items(seed: str, *, moved_by: str | None = None) -> list[CheckedItemFile]:
+    """The item files of seed folder `seed` that its checks read, each by its stored version;
+    with `moved_by`, after that targeted seed loaded (`held_items`)."""
+    items = held_items(seed, moved_by=moved_by)
     return [
         CheckedItemFile(
             kind=item.file.content.item_kind,
