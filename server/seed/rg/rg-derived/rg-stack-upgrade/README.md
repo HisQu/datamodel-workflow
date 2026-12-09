@@ -21,8 +21,13 @@ lives.
 
 **Licence.** From these releases the modules declare CC BY-NC-ND 4.0 (FCO, FCX and RGO's
 `rgo_core.ttl`, whose licence covers RGO's three part files). Each pin records the licence its
-file declares. Whether that licence is intended is open with Daniel (orchestrator, 9 Dec); if it
-changes, only the pins' `licence` fields change.
+file declares. Beside it, Daniel Motz granted DMW a permission (Johannes, 9 Dec 2026, 15:34,
+relayed by the orchestrator: Daniel "grants the permission to the DMW to use the Ontologies for
+our projects purposes"): the use of FCO, FCX and RGO within the HisQu projects in DMW, not the
+publication of a changed version without his review. The pins artifact's description records
+it. Today's pins schema has no field for it and refuses unknown fields; the sibling package
+`import-licence-checks` adds one (`permission`: `granted_by`, `granted_on`, `reference`), and each of
+Daniel's six pins takes it once that lands on `origin/v2`.
 
 ## What it moves
 
