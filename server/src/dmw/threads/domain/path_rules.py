@@ -21,6 +21,7 @@ from dmw.threads.domain.lifecycles import (
 )
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayload
+from dmw.threads.domain.workflow_event_entries import WorkflowEventPayload
 from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
@@ -57,15 +58,16 @@ def session_was_gone(provider_contact: ProviderContact, problem: RecordedProblem
 
 
 def superseded_request(payload: object) -> int | None:
-    """The human step request a rerun request withdraws, if it withdraws one (RF-03)."""
-    if isinstance(payload, TurnRequestedPayload | ToolTurnRequestedPayload):
+    """The human step request a rerun request or a Workflow switch withdraws, if it withdraws
+    one (RF-03, F126)."""
+    if isinstance(payload, TurnRequestedPayload | ToolTurnRequestedPayload | WorkflowEventPayload):
         return payload.supersedes
     return None
 
 
 def superseded_requests(path: Sequence[ThreadEntry]) -> frozenset[int]:
-    """Every human step request a rerun on `path` withdrew: an answer to one is history
-    and settles nothing (RF-03)."""
+    """Every human step request a rerun or a Workflow switch on `path` withdrew: an answer to
+    one is history and settles nothing (RF-03)."""
     return frozenset(
         withdrawn for entry in path if (withdrawn := superseded_request(entry.payload)) is not None
     )

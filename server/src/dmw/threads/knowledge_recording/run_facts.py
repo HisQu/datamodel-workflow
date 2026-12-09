@@ -31,6 +31,7 @@ from dmw.threads.domain.entries import (
     ThreadStartedPayload,
     UserAuthor,
 )
+from dmw.threads.domain.path_rules import superseded_requests
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
@@ -138,7 +139,6 @@ class _PathIndex:
         ended: dict[str, ThreadEntry] = {}
         read: dict[str, set[str]] = {}
         answers: dict[int, ThreadEntry] = {}
-        superseded: set[int] = set()
         for entry in path:
             match entry.payload:
                 case TurnFinishedPayload(turn_id=turn) | ToolTurnFinishedPayload(turn_id=turn):
@@ -149,21 +149,12 @@ class _PathIndex:
                     answers[number] = entry
                 case _:
                     pass
-            match entry.payload:
-                case (
-                    TurnRequestedPayload(supersedes=int() as withdrawn)
-                    | ToolTurnRequestedPayload(supersedes=int() as withdrawn)
-                    | WorkflowEventPayload(supersedes=int() as withdrawn)
-                ):
-                    superseded.add(withdrawn)
-                case _:
-                    pass
         return cls(
             by_number={entry.number: entry for entry in path},
             ended=ended,
             read={turn: frozenset(references) for turn, references in read.items()},
             answers=answers,
-            superseded=frozenset(superseded),
+            superseded=superseded_requests(path),
         )
 
     def end[Payload: TurnFinishedPayload | ToolTurnFinishedPayload](

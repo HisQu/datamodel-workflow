@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import ValueKind
+from dmw.content.public.process import AnnotationDestination, ValueKind
 from dmw.data import GeneratedValue, RecordedFile, RecordedPlacement
 from dmw.kernel.ids import ConnectorId, HostOfferId, TurnId, UserId
 from dmw.kernel.json_forms import jcs_digest
@@ -18,9 +18,12 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
+from dmw.threads.knowledge_recording.facts import data_output_at
 from dmw.threads.knowledge_recording.run_facts import run_facts
 from dmw.threads.protocol.turns import AgentRan
 from tests.threads.log_builder import HOST, OTHER, WORKFLOW, LogBuilder
+from tests.threads.services.mcp_calls.test_reviewed_annotation_proposals import AGENT, EDITED
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
@@ -194,3 +197,34 @@ def test_a_persons_answer_ends_their_step_run_and_a_withdrawn_request_is_none() 
         (f"{thread}#{asked}", f"{thread}#{answer}", "answered", str(HOST))
     ]
     assert [value.entry for value in people[0].generated] == [f"{thread}#{answer}"]
+
+
+def test_an_answer_after_a_workflow_switch_withdrew_its_request_settles_nothing() -> None:
+    """Review r2 P2-1 (9 Dec): a Workflow switch withdraws the waiting review (F126), for
+    every reader of the log: it is no step run, and its late answer is no knowledge data."""
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    request = log.requested(
+        turn, step_key="annotate", required=True, destination=AnnotationDestination.KNOWLEDGE_DATA
+    )
+    output = log.step_output(turn, AGENT)
+    log.finished(turn, request, output_entry=output)
+    shown = next(entry.payload for entry in log.entries if entry.number == output)
+    assert isinstance(shown, StepOutputPayload)
+    waiting = log.human_step("review", reviews=shown)
+    log.appended(
+        WorkflowEventPayload(
+            kind="workflow_event",
+            event=WorkflowEventKind.STARTED,
+            step_key=None,
+            workflow=str(WORKFLOW),
+            from_workflow=str(WORKFLOW),
+            supersedes=waiting,
+        )
+    )
+    late = log.answered(waiting, EDITED)
+
+    facts = run_facts(log.entries, str(log.thread_id), {})
+
+    assert [step_run.kind for step_run in facts.step_runs] == ["agent"]
+    assert data_output_at(log.entries, late) is None

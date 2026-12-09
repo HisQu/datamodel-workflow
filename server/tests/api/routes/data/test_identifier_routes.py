@@ -11,6 +11,7 @@ import pytest
 
 from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
+from dmw.kernel.dmw_terms import MERGE
 from tests.api.browser_tab import expire_every_session
 from tests.api.routes.data.knowledge_world import annotated, curated, member, ok
 from tests.api.threads_setup import EMAIL, PASSWORD
@@ -233,3 +234,48 @@ def test_run_and_change_set_iris_answer_project_readers_only(api_world: ApiWorld
     ):
         refused = client.get(path, headers={**outsider, "Accept": accept})
         assert refused.status_code == 404, (path, refused.text)
+
+
+def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
+    api_world: ApiWorld,
+) -> None:
+    """Review r2 P3-4 (9 Dec): a merged change set's merge graph answers whoever may read its
+    project; a caller outside it gets not-found, as for an ID no change set has."""
+    world = api_world
+    client = world.client
+    proposed = client.post(
+        f"/api/projects/{world.project_id}/content/change-sets",
+        json={
+            "title": "A fictional merged change",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": {
+                        "kind": "prompt",
+                        "name": "A merged fictional prompt",
+                        "text": "Name the fictional places.",
+                    },
+                }
+            ],
+        },
+        headers=world.headers,
+    )
+    assert proposed.status_code == 201, proposed.text
+    change_set = str(proposed.json()["change_set"]["change_set_id"])
+    merged = client.post(
+        f"/api/content/change-sets/{change_set}/merge",
+        json={"reviewed_head": proposed.json()["head"], "reason": "Fictional."},
+        headers=world.headers,
+    )
+    assert merged.status_code == 200, merged.text
+    path = f"/id/change-sets/{change_set}/provenance"
+    nquads = "application/n-quads"
+
+    graph = client.get(path, headers={**world.headers, "Accept": nquads})
+    assert graph.status_code == 200, graph.text
+    assert "dmw-run-provenance@1" in graph.text
+    assert f"<{MERGE.value}>" in graph.text
+
+    outsider, _ = member(world, "dee.outsider@example.invalid", None)
+    refused = client.get(path, headers={**outsider, "Accept": nquads})
+    assert refused.status_code == 404, refused.text
