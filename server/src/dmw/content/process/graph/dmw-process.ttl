@@ -445,8 +445,8 @@ dmwp:LabelList a owl:Class ;
 dmwp:Tool a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion , schema:SoftwareSourceCode , wfdesc:ProcessImplementation ;
     rdfs:label "tool"@en , "Werkzeug"@de ;
-    obo:IAO_0000115 "One version of a reviewed script that software running workflows executes, with its declared interface, runtime and limits."@en ,
-        "Eine Version eines geprüften Skripts, das Software zur Ausführung von Workflows ausführt, mit erklärter Schnittstelle, Laufzeitumgebung und Grenzen."@de ;
+    obo:IAO_0000115 "One version of a reviewed script that a workflow system runs, with its declared interface, runtime and limits."@en ,
+        "Eine Version eines geprüften Skripts, das ein Workflow-System ausführt, mit erklärter Schnittstelle, Laufzeitumgebung und Grenzen."@de ;
     obo:IAO_0000112 "ex:items/tool-split-letters/v1 schema:runtimePlatform \"python\" . A Python script."@en ,
         "ex:items/tool-split-letters/v1 schema:runtimePlatform \"python\" . Ein Python-Skript."@de ;
     skos:scopeNote "A tool version declares its own inputs and outputs, so the domain of wfdesc:hasInput also makes it a wfdesc:Process: in wfdesc one script may both describe and implement a process. Not a step definition: a tool step definition places the tool's work in Workflows."@en ,

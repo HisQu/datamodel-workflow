@@ -250,10 +250,13 @@ PLACED_DEFINITIONS = "".join(
         ("def1", f"<{_PPLAN}hasInputVar>", f"{_EX}var1"),
         ("def2", RDF_TYPE, f"{PROCESS_NAMESPACE}ToolStepDefinition"),
         ("def2", f"<{_PPLAN}isStepOfPlan>", f"{_EX}wf1"),
+        ("def3", RDF_TYPE, f"{PROCESS_NAMESPACE}HumanStepDefinition"),
+        ("def3", f"<{_PPLAN}isPreceededBy>", f"{_EX}def1"),
     )
 ).encode()
-"""Two step definitions modelled as placements (ESWC review round 3, B1): one with a step's
-input variable, one as a step of a plan."""
+"""Three step definitions modelled as placements (ESWC review round 3, B1): one with a step's
+input variable, one as a step of a plan, one after another step (P-Plan spells it
+isPreceededBy)."""
 
 
 @pytest.mark.asyncio
@@ -275,6 +278,7 @@ async def test_ps16_reports_a_definition_modelled_as_a_placement(settings: DmwSe
     ) == [
         ("<https://dmw.example.org/def1>", "violation"),
         ("<https://dmw.example.org/def2>", "violation"),
+        ("<https://dmw.example.org/def3>", "violation"),
     ]
 
 

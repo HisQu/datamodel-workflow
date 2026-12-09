@@ -531,7 +531,7 @@ dmwps:PS-16 a sh:NodeShape ;
         sh:select """
             SELECT $this ?path WHERE {
                 $this ?path ?value .
-                FILTER (?path IN (p-plan:hasInputVar, p-plan:hasOutputVar, p-plan:isStepOfPlan, p-plan:isPrecededBy))
+                FILTER (?path IN (p-plan:hasInputVar, p-plan:hasOutputVar, p-plan:isStepOfPlan, p-plan:isPreceededBy))
             }
         """ ;
     ] .
