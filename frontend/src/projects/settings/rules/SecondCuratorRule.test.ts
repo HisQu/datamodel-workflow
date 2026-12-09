@@ -40,8 +40,8 @@ const STRICT: MergeRule = { contributor: "only_when_alone", projectAdministrator
 const ALLOWED: MergeRule = { contributor: "allowed", projectAdministrator: "allowed" };
 
 // Spec: ADR-0028-D3 gives each kind of change its own self-merge row, and every row a merge reads
-// applies (accounts.md ST-2), so the Rules tab offers each of them; rows no merge reads yet stay
-// hidden (IM-PROJECTS: a control that cannot work is not offered). One choice per row while the
+// applies (accounts.md ST-2), so the Rules tab offers each of them; rows no merge reads stay hidden
+// (IM-PROJECTS: a control that cannot work is not offered). One choice per row while the
 // stored columns agree, two only when they differ (redesign R3-2 "Own changes", revision 2's PV-1).
 describe("the own-change rows", () => {
   it("offers every row a merge reads, in the server's order, and a choice changes only its row", async () => {
@@ -53,9 +53,9 @@ describe("the own-change rows", () => {
     const onChange = vi.fn();
     await act(async () => { root.render(createElement(ProjectRulesFields, { rules, onChange })); await Promise.resolve(); });
 
-    const rows = ["editorial", "process", "data_model", "executable", "governance"].map(rowName);
+    const rows = ["process", "data_model", "executable", "governance"].map(rowName);
     expect(labels().filter((label) => rows.includes(label))).toEqual(rows);
-    // corpus and knowledge_data have no choice of their own: the five rows are the only ones.
+    // editorial, corpus and knowledge_data have no choice of their own: these rows are the only ones.
     expect(container.querySelectorAll("select")).toHaveLength(rows.length);
 
     await choose(rowName("data_model"), "allowed");

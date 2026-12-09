@@ -109,14 +109,12 @@
       "lastRemoval": "{{change}} · die Gruppe {{group}} wurde von {{name}} entfernt, {{at}}",
       "mergeRowHints": {
         "data_model": "Klassen, Eigenschaften, Shapes und Kompetenzfragen, etwa eine neue Klasse oder eine strengere Shape.",
-        "editorial": "Nur Namen, Beschreibungen oder Bezeichnungen ändern sich, etwa ein Tippfehler in einem Schrittnamen oder eine deutsche Bezeichnung.",
         "executable": "Werkzeuge und Skills, die Code mitbringen.",
         "governance": "Bibliotheks-Pins, Rollenzuordnungen, einen Eintrag als veraltet markieren oder stilllegen und jede Änderung, die DMW keiner anderen Art zuordnen kann.",
         "process": "Prompts, Schritte, Prozessschemata, Artefakte, Beispiele und Skills ohne Code."
       },
       "mergeRows": {
         "data_model": "Änderungen am Datenmodell brauchen eine zweite Freigabe",
-        "editorial": "Änderungen am Wortlaut brauchen eine zweite Freigabe",
         "executable": "Werkzeuge und Skills mit Code brauchen eine zweite Freigabe",
         "governance": "Bibliotheks-Pins, Rollen und das Stilllegen von Einträgen brauchen eine zweite Freigabe",
         "process": "Eigene Änderungen an Prozessschemata, Schritten und Artefakten brauchen eine Freigabe"

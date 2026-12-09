@@ -30,9 +30,10 @@ export function shownOf(rules: readonly ProjectRuleName[]): ShownRule[] {
   return SHOWN_RULES.filter((rule) => rules.includes(rule));
 }
 
-/** Rows of `merge_rules` no merge reads yet: module B classes a change set's items into the other
- * five kinds only (`change_class`), so these stay hidden, their stored values untouched. */
-const UNREAD_CHANGE_KINDS: ReadonlySet<ChangeKind> = new Set(["corpus", "knowledge_data"]);
+/** Rows of `merge_rules` no merge reads, hidden with their stored values untouched: `editorial`
+ * never restricts a curator (the server's `ROUTINE_CHANGE_KINDS`), and `change_class` never yields
+ * `corpus` or `knowledge_data`. */
+const UNREAD_CHANGE_KINDS: ReadonlySet<ChangeKind> = new Set(["editorial", "corpus", "knowledge_data"]);
 
 /** The own-change rows of `merge_rules` the screens show, in the server's order (ADR-0028-D2, D3). */
 export const MERGE_RULE_ROWS: readonly ChangeKind[] = CHANGE_KINDS.filter((kind) => !UNREAD_CHANGE_KINDS.has(kind));

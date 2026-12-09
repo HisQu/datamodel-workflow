@@ -67,7 +67,7 @@ die sie geben, bei – die Gruppen, die sie haben, und wer den Zugriff dieser Pe
 
 Die Regeln sagen:
 
-- für jede Art von Änderung, etwa am Wortlaut, am Datenmodell oder an Werkzeugen mit Code,
+- für jede Art von Änderung, etwa an Prozessen, am Datenmodell oder an Werkzeugen mit Code,
   wann eine eigene Änderung eine weitere Freigabe braucht;
 - ob das Projekt in ResearchSpace veröffentlicht;
 - ob DMW seine eigenen Systemänderungen hier übernimmt, etwa die Umstellung auf eine neue

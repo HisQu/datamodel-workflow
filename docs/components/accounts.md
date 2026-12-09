@@ -674,8 +674,9 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   Without one, nothing more. An event that records no name, such as a join link revoked after
   its group, leaves the last name recorded. Rules the screens hide (web `shownRules.ts`) are
   named nowhere, and a record that changed only those makes no line. Of `merge_rules`, the
-  screens show the row of each class `change_class` yields; `corpus` and `knowledge_data`, which
-  no merge reads yet, stay hidden.
+  screens show the rows a merge reads (`process`, `data_model`, `executable`, `governance`);
+  `editorial`, which never restricts a curator, and `corpus` and `knowledge_data`, which
+  `change_class` never yields, stay hidden.
 
 ### ST-2 · What is applied today, and the seams
 
