@@ -14,6 +14,8 @@ export interface TextFactsShape {
   readonly document?: readonly string[];
   /** The archive reference's key by language ("Archiv"); without, its property's label. */
   readonly archiveTitle?: readonly TermLabel[];
+  /** The properties from a text to what carries its date and archive rows besides it (a source citation), in order; without, the text's own rows only. */
+  readonly citationPath?: readonly string[];
 }
 
 export interface DateReadingShape {
@@ -37,7 +39,7 @@ const iri = (value: unknown): string | null => (typeof value === "string" ? valu
 export function textFactsOf(value: unknown): TextFactsShape | null {
   if (!isJsonObject(value)) return null;
   const titles = Array.isArray(value["archive_title"]) ? titlesOf(value["archive_title"]) : null;
-  return { classes: iris(value["classes"]), date: new Set(iris(value["date"])), archive: new Set(iris(value["archive"])), ...(Array.isArray(value["document"]) ? { document: iris(value["document"]) } : {}), ...(titles === null ? {} : { archiveTitle: titles }) };
+  return { classes: iris(value["classes"]), date: new Set(iris(value["date"])), archive: new Set(iris(value["archive"])), ...(Array.isArray(value["document"]) ? { document: iris(value["document"]) } : {}), ...(titles === null ? {} : { archiveTitle: titles }), ...(Array.isArray(value["citation_path"]) ? { citationPath: iris(value["citation_path"]) } : {}) };
 }
 
 export function dateReadingOf(value: unknown): DateReadingShape | null {

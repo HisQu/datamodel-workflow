@@ -87,11 +87,15 @@ Daniel's six pins takes it once that lands on `origin/v2`.
    at the pinned `d0cd869`): `mention_path` (`fco:refersToEntityAttestation`, then
    `fco:attestsEntity`), `mention_successor` (`fcx:supersededBy`) and `statements.status`
    (`fcx:hasStatus`, with `fcx:candidate` unmarked). Its diocese group names `rgo:Diocese` only
-   (orchestrator, 9 Dec); the example also keeps `rgo:Diocesis`, which runs written before
-   RGO 0.16 still use (Daniel's D-32), so those runs' dioceses lose their group colour.
-   Not RG's to fix: the view reads a text's date and archive as properties of the regest
-   (`texts.date`, `texts.archive`), but these now sit on its source citations (rule 2.9), so a
-   regest header shows neither until the view follows a path there, as it does for mentions.
+   (orchestrator, 9 Dec, again after review: RGO 0.17.1 no longer declares `rgo:Diocesis`, and
+   DMW refuses the merge of a view that names a term its model lacks, DV-3). The example also
+   keeps `rgo:Diocesis`, which runs written before RGO 0.16 still use (Daniel's D-32); in DMW
+   those runs' dioceses still group under Places by `fco:Place`, without the diocese colour.
+   `tests/seed/test_rg_view_admission.py` judges this profile as the merge does.
+8. **The regest's head on its source citation** (package regest-header-citation): the view reads
+   a text's date and archive on what the text cites, where the profile names the path there;
+   RG's names `texts.citation_path` (`rgo:hasSourceCitation`), as the example at the pinned
+   view does, so each regest heads with its citation's date and Fundstellen (rule 2.9).
 
 ## Not moved yet
 
