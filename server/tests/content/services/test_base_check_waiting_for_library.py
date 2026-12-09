@@ -3,7 +3,9 @@ a change set's base is checked to say what its head brought. A base whose pinned
 core lacks a term this server writes waits for the library update, and this server cannot
 check its process graph. The base is then checked without it, so the head's process findings
 are compared with an empty base, and the update that brings the term is never refused for the
-basis it replaces. Fictional content only."""
+basis it replaces. The same holds for a project that holds an older core itself, as the DMW
+library's project does before its load brings the release (the b266 rehearsal from live,
+9 Dec). Fictional content only."""
 
 from __future__ import annotations
 
@@ -51,6 +53,37 @@ async def test_a_base_waiting_for_its_library_update_is_checked_without_its_proc
     assert await in_worker_thread(
         lambda: model_closure(context, base).waits_for_library_update()
     ), "the fixture's base must wait for its library update"
+
+    run = await base_check_run(
+        context, change_set_id=ChangeSetId.generate(), base=base, project_id=project
+    )
+
+    assert run.version == base
+    assert run.process_report is None, "no process graph this server cannot check"
+
+
+@pytest.mark.asyncio
+async def test_a_base_holding_an_older_core_itself_is_checked_without_its_process_graph(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    older = OntologyModuleContent(
+        kind="ontology_module",
+        name="Fictional older DMW process ontology",
+        turtle=older_core_turtle().decode(),
+        graph=CheckedGraph.PROCESS,
+    )
+    with monkeypatch.context() as older_server:  # what an older server wrote
+        older_server.setattr(
+            "dmw.content.services.process.model_closure.missing_writer_terms",
+            lambda _core: frozenset(),
+        )
+        project, _version, _step, _flow = await fictional_library(content_module)
+        await merged(content_module, project, [CreateItem(older)])
+    base = await content_module.project_content.latest_version(project)
+    context = content_module.model_closures._context  # noqa: SLF001 - the module's own context
+    closure = await in_worker_thread(lambda: model_closure(context, base))
+    assert closure.core_is_older(), "the fixture's base must hold an older core"
+    assert not closure.waits_for_library_update(), "its own core, not a pinned library's"
 
     run = await base_check_run(
         context, change_set_id=ChangeSetId.generate(), base=base, project_id=project

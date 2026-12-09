@@ -186,9 +186,11 @@ async def base_check_run(
     reason that may pass (`CannotRunReason.is_transient`). A base whose core is older than
     this server (`core_is_older`, M-4) has no process graph this server can check: one that
     waits for the DMW library update the change brings, or a library's own core before its
-    load brings it to the release. The head's process findings are then compared with an
-    empty base, as for a base run without the process report (`merge_blocks`); a head whose
-    own core is older is refused before it gets here."""
+    load brings it to the release. The head's process findings are then compared with the
+    process report of a run stored for the base before, or else with an empty base, as for a
+    base run without the process report (`merge_blocks`). A head whose own core is older has
+    no process report from this server, so it never gets here; a run an older server stored
+    for a head is not checked again."""
     if project_id is not None and await in_worker_thread(
         lambda: model_closure(context, base, context.open_store(base.collection_id)).core_is_older()
     ):
