@@ -175,7 +175,7 @@ def _hand_over(world: ApiWorld, thread_id: str, member: _Member) -> None:
 def _say(world: ApiWorld, member: _Member, thread_id: str, text: str) -> None:
     said = world.client.post(
         f"/api/threads/{thread_id}/messages",
-        json={"text": text, "client_message_id": f"{member.user_id}-{text}"},
+        json={"text": text, "client_message_id": f"{member.user_id}:{text.replace(' ', '-')}"},
         headers=member.headers,
     )
     assert said.status_code == 201, said.text
