@@ -68,6 +68,17 @@ changes, only the pins' `licence` fields change.
    participants are mentions (rule 5.10), and names the petitioner as the profile does
    (rules 4.9, 6.1, 6.8): its old point 7, "a papal mandate … names none", contradicted
    Daniel's IX 00185, where both persons of the head petition.
+6. **The competency questions on the mention pattern** (Daniel's D-33: a claim's participants
+   and benefices are mentions; D-14: the person takes part as `rgo:grantee`, the event names its
+   benefice by `rgo:concernsBenefice`). "Which petitions were made on behalf of someone other
+   than the petitioner…" reaches each person from the mention through its attestation
+   (`fco:participatingActor/fco:refersToEntityAttestation/fco:attestsEntity`), with the same
+   expected row. "Which notice claims carry a dating fragment…" asks only for claims that
+   assert an event or a state: since FCO 0.12 mentions and entity attestations (an
+   `fco:Factoid`) name their fragment too. The fictional petitions are rewritten in that
+   pattern (proxies, one attestation per entity, mentions on their own words); the fictional
+   claim without its source takes a mention, and its attestation a source, so the claim stays
+   the one violation. The other four questions have no query yet.
 
 ## RG's checks before and after
 
@@ -80,7 +91,9 @@ seed's items in place and its retired items gone):
 | Unsatisfiable classes | pass | pass | pass |
 | RG claims and provisions | pass, 3 warnings | pass | pass, 1 warning (RG III 01482's provision names no petitioner) |
 | RG date records | pass | pass | pass |
-| Runnable questions (2), test data (3) | pass | pass | pass |
+| Runnable questions (2), test data (3) | pass | pass | pass (on the mention pattern) |
+
+The demo's three vitae are among the checked data once this seed loaded; they pass too.
 
 Load it into one project by its ID:
 
