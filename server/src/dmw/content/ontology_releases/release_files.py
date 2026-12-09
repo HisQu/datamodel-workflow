@@ -15,7 +15,8 @@ and the documentation pages.
 Where each goes is the project's publication target, an artifact bound by the role
 `publication_target` (`dmw-ontology-publication/1`): a repository, a base branch, the branch
 the release is written to, and per artefact the paths, with `{version}` for the release's
-version. Nothing about a target is in code.
+version. A target may name the one module it lays out (`module`); a project that releases
+several modules holds a target for each. Nothing about a target is in code.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from pydantic import AfterValidator, Field, StringConstraints
 
 from dmw.content.process.definition_values import DefinitionModel
 from dmw.kernel.digests import sha256_hex
+from dmw.kernel.reference_texts import ItemIdText
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -86,6 +88,10 @@ class PublicationTarget(DefinitionModel):
     """True: the publish step prepares the files and the pull request's text as its output
     and writes nothing."""
     files: dict[ReleaseArtefact, tuple[RepositoryPath, ...]] = Field(min_length=1)
+    module: ItemIdText | None = None
+    """The ontology module this target lays out, by item ID: its paths name that module's
+    files, so a release of another module is refused. A project that releases several modules
+    holds a target for each and binds the one it releases."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,26 @@
+{
+  "content": {
+    "base_branch": "master",
+    "branch": "dmw-release/terms-{version}",
+    "dry_run": true,
+    "files": {
+      "base": ["public/dmw/terms/{version}-base.ttl"],
+      "documentation": ["public/dmw/terms/index.html", "public/dmw/terms/{version}.html"],
+      "full": ["public/dmw/terms/{version}-full.ttl"],
+      "main": ["public/dmw/terms.ttl", "public/dmw/terms/{version}.ttl"],
+      "main_jsonld": ["public/dmw/terms.jsonld", "public/dmw/terms/{version}.jsonld"],
+      "main_rdfxml": ["public/dmw/terms.rdf", "public/dmw/terms/{version}.rdf"],
+      "report": ["public/dmw/terms/{version}-report.md"],
+      "shapes": ["public/dmw/terms/{version}-shapes.ttl"]
+    },
+    "module": "01a1812f-c444-7725-a8a7-438d52a62dd8",
+    "repository": "HisQu/hisqu.github.io"
+  },
+  "derived_from": [],
+  "description": "Where a release of the DMW terms goes: a draft pull request on HisQu/hisqu.github.io, beside the process ontology, so every dmwt: IRI resolves to /terms, which holds it.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a2588c-96a8-7556-8ef6-4c623905009e",
+  "media_type": "application/json",
+  "name": "DMW terms publication",
+  "schema": "dmw-ontology-publication/1"
+}

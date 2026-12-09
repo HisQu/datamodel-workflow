@@ -24,16 +24,20 @@
 
 <https://w3id.org/hisqu/dmw/terms> a owl:Ontology ;
     owl:versionInfo "1.1.0-dev" ;
+    owl:priorVersion <https://w3id.org/hisqu/dmw/terms/1.0.0> ;
     rdfs:label "DMW terms"@en , "DMW-Begriffe"@de ;
     dcterms:title "DMW terms"@en , "DMW-Begriffe"@de ;
     dcterms:description "The terms DMW records about a project's own ontology terms (how each aligns with the reference vocabularies, where its trigger forms occur, what a check run's context graphs say) and about its knowledge data (the activities, roles and recorded values of its provenance, and the documents a release carries)."@en ,
         "Die Begriffe, die DMW über die eigenen Ontologiebegriffe eines Projekts festhält (wie jeder an den Referenzvokabularen ausgerichtet ist, wo seine Auslöseformen vorkommen, was die Kontextgraphen eines Prüflaufs aussagen) und über seine Wissensdaten (die Tätigkeiten, Rollen und festgehaltenen Werte ihrer Provenienz und die Dokumente, die eine Veröffentlichung enthält)."@de ;
+    dcterms:created "2026-10-20"^^xsd:date ;
+    dcterms:modified "2026-12-09"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
+    dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> , <http://id.loc.gov/vocabulary/iso639-1/de> ;
     dcterms:bibliographicCitation "DMW terms, development version 1.1.0-dev, after release 1.0.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/terms" ;
-    skos:changeNote "1.1.0 (in development): the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): six activity types as concepts, among them a run of a Workflow and a step run, which carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph."@en ,
-        "1.1.0 (in Entwicklung): die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): sechs Tätigkeitsarten als Konzepte, darunter der Durchlauf eines Workflows und der Schrittdurchlauf, die die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel tragen, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments."@de ,
+    skos:changeNote "1.1.0-dev: the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): six activity types as concepts, among them a run of a Workflow and a step run, which carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph."@en ,
+        "1.1.0-dev: die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): sechs Tätigkeitsarten als Konzepte, darunter der Durchlauf eines Workflows und der Schrittdurchlauf, die die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel tragen, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments."@de ,
         "1.0.0, the first release: every term labelled, defined and exemplified in English and German; the two classes of the check context graphs declared."@en ,
         "1.0.0, die erste Veröffentlichung: jeder Begriff auf Englisch und Deutsch benannt, definiert und mit Beispiel; die beiden Klassen der Prüfkontextgraphen deklariert."@de ;
     vann:preferredNamespacePrefix "dmwt" ;

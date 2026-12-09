@@ -48,6 +48,7 @@ from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.checks import CheckStatus, RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -112,6 +113,14 @@ class OntologyReleaseService:
                 f"({held}); a release is made at the model version that holds it.",
                 details={"field": "module", "held": str(held)},
             )
+        publication = await self._target(target)
+        if publication.module is not None and ItemId.parse(publication.module) != module.item_id:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"The publication target lays out module {publication.module}, not the released "
+                f"module {module.item_id}; bind the target of the module you release.",
+                details={"field": "publication_target"},
+            )
         base = await self._module_turtle(held)
         header, parts, prefixes = await in_worker_thread(lambda: _parts(base))
         gate = (await self._change_sets.model_version_checks(version)).model
@@ -142,7 +151,6 @@ class OntologyReleaseService:
                 for released in parts.written_parts
             }
         )
-        publication = await self._target(target)
         artefacts = await in_worker_thread(
             lambda: self._artefacts(
                 version=version,
