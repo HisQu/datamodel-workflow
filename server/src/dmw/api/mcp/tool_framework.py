@@ -22,7 +22,8 @@ __all__ = ["CallLine", "fill_call_line", "found_call_line"]
 
 if TYPE_CHECKING:
     from dmw.accounts import Action, Principal
-    from dmw.api.routes.content.dependencies import LibraryPins, MergeRules
+    from dmw.api.merge_rules import MergeRules
+    from dmw.api.routes.content.dependencies import LibraryPins
     from dmw.content import ContentModule
     from dmw.kernel.config import McpEndpointSettings
     from dmw.threads import ActiveTurn, LoadedThread, ThreadsModule, ToolCallLine

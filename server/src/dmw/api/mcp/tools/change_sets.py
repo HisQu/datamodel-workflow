@@ -16,8 +16,8 @@ from dmw.api.mcp.tools.change_set_digest import (
     DigestPage,
     change_set_digest,
 )
+from dmw.api.merge_rules import second_reviewer_required
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
-from dmw.api.routes.content.dependencies import second_reviewer_required
 from dmw.content.public.services import review_subjects
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
