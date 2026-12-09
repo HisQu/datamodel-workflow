@@ -144,6 +144,7 @@
         {"language": "en", "text": "Archive"},
         {"language": "de", "text": "Archiv"}
       ],
+      "citation_path": ["https://hisqu.de/rgo#hasSourceCitation"],
       "classes": ["https://hisqu.de/rgo#RGStructuralElement"],
       "date": ["https://hisqu.de/fcx#dateRecord"],
       "document": ["https://hisqu.de/rgo#PetitionerVita"]

@@ -22,21 +22,30 @@ from tests.content.conftest import settings_for
 
 if TYPE_CHECKING:
     from dmw.kernel.checks import CheckReport
+    from dmw.seeding.process_seed import SeedItem
 
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 
 
-def checked_items(seed: str, *, moved_by: str | tuple[str, ...] = ()) -> list[CheckedItemFile]:
-    """The item files of seed folder `seed` that its checks read, each by its stored version;
-    with `moved_by`, targeted seeds' folders, as a project holds them once those seeds loaded
-    in that order: their items replace those with the same ID, and the items they retire are
-    gone."""
+def held_items(seed: str, *, moved_by: str | tuple[str, ...] | None = None) -> dict[str, SeedItem]:
+    """The items of seed folder `seed` by ID; with `moved_by`, targeted seeds' folders, as a
+    project holds them once those seeds loaded in that order: their items replace those with
+    the same ID, and the items they retire are gone."""
     items = {str(item.file.item_id): item for item in read_process_seed(SEEDS / seed).items}
-    for folder in (moved_by,) if isinstance(moved_by, str) else moved_by:
+    for folder in (moved_by,) if isinstance(moved_by, str) else moved_by or ():
         targeted = read_process_seed(SEEDS / folder)
         items |= {str(item.file.item_id): item for item in targeted.items}
         for retired in targeted.retired:
             items.pop(retired.item_id, None)
+    return items
+
+
+def checked_items(
+    seed: str, *, moved_by: str | tuple[str, ...] | None = None
+) -> list[CheckedItemFile]:
+    """The item files of seed folder `seed` that its checks read, each by its stored version;
+    with `moved_by`, after those targeted seeds loaded (`held_items`)."""
+    items = held_items(seed, moved_by=moved_by)
     return [
         CheckedItemFile(
             kind=item.file.content.item_kind,
@@ -49,7 +58,7 @@ def checked_items(seed: str, *, moved_by: str | tuple[str, ...] = ()) -> list[Ch
     ]
 
 
-def model_report(seed: str, *, moved_by: str | tuple[str, ...] = ()) -> CheckReport:
+def model_report(seed: str, *, moved_by: str | tuple[str, ...] | None = None) -> CheckReport:
     """The model checks of seed folder `seed` with the library's; with `moved_by`, after those
     targeted seeds loaded, in that order."""
     library = version_checks(checked_items("library"))

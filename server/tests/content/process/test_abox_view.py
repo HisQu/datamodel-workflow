@@ -322,3 +322,27 @@ def test_a_view_names_the_path_from_a_mention_to_its_entity_and_its_status_prope
     } <= named
     with pytest.raises(ValidationError):
         _artifact({"evidence": {"classes": [MENTION]}, "mention_path": []})
+
+
+def test_a_view_names_the_path_from_a_text_to_what_carries_its_date_and_archive() -> None:
+    # Spec: the regest-header-citation brief (9 Dec): where a data model puts a text's date and
+    # archive on what the text cites (RGO 0.17's source citation, rule 2.9), the header follows
+    # the path its profile names; the data model must declare it; an older item reads without.
+    cites = "http://example.invalid/fictional#cites"
+    regest = "http://example.invalid/fictional#Regest"
+    written: JsonValue = {
+        "evidence": {"classes": [MENTION]},
+        "texts": {"classes": [regest], "citation_path": [cites]},
+    }
+    profile = artifact_content_as(_artifact(written), ABOX_VIEW_SCHEMA, AboxView)
+
+    assert _artifact(written).content == written
+    named = {(term.place, term.iri, term.role) for term in profile.named_terms()}
+    assert ("texts.citation_path", cites, "property") in named
+    with pytest.raises(ValidationError):
+        _artifact(
+            {
+                "evidence": {"classes": [MENTION]},
+                "texts": {"classes": [regest], "citation_path": []},
+            }
+        )
