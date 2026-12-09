@@ -42,6 +42,14 @@ changes, only the pins' `licence` fields change.
    forbids it and its test data that must fail writes it (runs still write retired terms,
    Daniel's D-32). The guideline is built by "Build the annotation guideline"; its review lists
    it as built from a changed module, to build again after the merge.
+3. **Dates on the source citation** (Daniel's D-6; the table's row for `fcx:statedDate`; profile
+   rule 2.9): each date of a regest is a date record on one `rgo:SourceCitation`, linked from
+   the regest by `rgo:hasSourceCitation`, with its Fundstellen by `rgo:hasLocationInArchive`. The
+   conventions' two date lines say so; the shape "RG date records" asks a citation, not a
+   regest, for its date (still a warning) and keeps forbidding `fcx:statedDate`; both
+   fictional test data carry their dates on citations (the eight expected violations are
+   unchanged); the question "Which notice claims carry a dating fragment…" follows
+   `fco:hasSource/rgo:hasSourceCitation/fcx:dateRecord`, with the same expected rows.
 
 Load it into one project by its ID:
 

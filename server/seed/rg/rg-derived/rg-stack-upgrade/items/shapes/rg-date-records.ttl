@@ -28,7 +28,7 @@ rgs:DatePartsShape a sh:NodeShape ;
     sh:targetObjectsOf fcx:dateRecord .
 
 rgs:DateRecordShape a sh:NodeShape ;
-    rdfs:comment "RG's modelling conventions, rule 2.9: a regest's date is a date record in OWL-Time with its calendar, the date as written and only the parts the expression gives, never filled in. A few regests give a date without a year, so a missing year warns." ;
+    rdfs:comment "RG's modelling conventions, rule 2.9: each date of a regest's source citations is a date record in OWL-Time with its calendar, the date as written and only the parts the expression gives, never filled in. A few regests give a date without a year, so a missing year warns." ;
     sh:property [
         sh:datatype time:generalMonth ;
         sh:message "A Julian month is a time:generalMonth, never a Gregorian xsd:gMonth." ;
@@ -65,19 +65,19 @@ rgs:DateRoleShape a sh:NodeShape ;
     ] ;
     sh:targetObjectsOf fcx:dateRecord .
 
-rgs:RegestDateShape a sh:NodeShape ;
+rgs:SourceCitationDateShape a sh:NodeShape ;
     sh:property [
-        sh:message "A regest gives its date as a date record (fcx:dateRecord), when it has one." ;
+        sh:message "A source citation gives its date as a date record (fcx:dateRecord), when it has one." ;
         sh:minCount "1"^^xsd:integer ;
         sh:path fcx:dateRecord ;
         sh:severity sh:Warning
     ] ;
-    sh:targetClass rgo:Regest .
+    sh:targetClass rgo:SourceCitation .
 
 rgs:StatedDateShape a sh:NodeShape ;
     sh:property [
         sh:maxCount "0"^^xsd:integer ;
-        sh:message "RG dates are Julian: a regest's date is a date record (fcx:dateRecord), never fcx:statedDate." ;
+        sh:message "fcx:statedDate left FCX in 0.5.0: a date is a date record (fcx:dateRecord) on the regest's source citation (rule 2.9)." ;
         sh:path fcx:statedDate
     ] ;
     sh:targetSubjectsOf fcx:statedDate .
