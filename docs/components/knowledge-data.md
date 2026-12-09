@@ -151,9 +151,36 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
   `p-plan:correspondsToStep` the placed workflow step and is `dcterms:isPartOf` the Thread,
   the **run**. dmw-terms declares both as activity types (`dmwt:StepRun`, `dmwt:Run`), with
   the words of neighbouring fields (workflow run, DAG run, task instance, step execution…) as
-  `skos:altLabel`, and no run class. No graph states them yet: a stored result keeps its
-  provenance digest, so the writer can add the types only once a record names the writer
-  version it was encoded with.
+  `skos:altLabel`, and no run class. A stored result's graphs never state them, so each
+  keeps its provenance digest; the run graph below does.
+
+**Run and merge graphs (built provisionally, awaiting acceptance, ADR-0013 extension,
+9 Dec 2026).** Two more named graphs, computed on read and never stored. Each is a pure
+function of recorded facts, a mapping version of its own (`dmw-run-provenance@1`,
+`dmwt:provenanceMapping` on the graph) and the IRI base
+(`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
+
+- `<…/threads/{thread}/provenance>`: the Thread is the run, a `prov:Activity` with
+  `dcterms:type dmwt:Run`. Each step run of its path (agent, tool or person) has
+  `dcterms:type dmwt:StepRun`, `p-plan:correspondsToStep` its placement, and
+  `prov:hadPlan` the Workflow version in its qualified associations. `dmwp:ranDefinition`
+  names the step version it ran. A step run `prov:used` the versions it named and its inputs:
+  an entry DMW issued, or `…/steps/{key}/runs/{entry}/inputs/{name}` for a value the start
+  gave. It `prov:generated` its output entries, each `p-plan:correspondsToVariable` its
+  output. For an agent step, `dmwt:usedLlm` states the LLM that ran. A workspace file's
+  metadata is one Web Annotation per key (`file_metadata.py`), stated by the run or the step
+  that gave it. A tool turn's placement comes from the run's outline. The facts come from
+  the Thread's path (`threads/knowledge_recording/run_facts.py`).
+- `<…/change-sets/{id}/provenance>`, once merged: the merge (`dcterms:type dmwt:Merge`)
+  `prov:used` the change set, the base, the merged head and the check report of that head.
+  It `prov:generated` the merge commit's content version, and the curator is associated in
+  the role `dmwt:Curator`. Each check result states its `dmwp:checkOutcome`, a closed list
+  that maps the check engine's statuses. No `prov:wasRevisionOf` is stated, because the
+  target head the merge built on is not recorded.
+
+Both graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction
+graphs keep the step version as `prov:hadPlan`. The run graph reads P-Plan's plan as the
+Workflow version (review B7).
 
 **Runs in standard terms (V6, decided 28 Oct; built only as far as the provenance graph above).** A Thread is one `prov:Activity`
 that follows its Workflow version (`prov:hadPlan`). Each step run, attempt, agent turn,
