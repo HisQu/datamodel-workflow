@@ -42,6 +42,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.member_suggestions import SuggestionQuery
     from dmw.kernel.persistence.documents import Document, DocumentCollection
+    from dmw.kernel.persistence.ports import DatabaseConnection
 
 USERS_COLLECTION_NAME: Final = "accounts_users"
 
@@ -98,6 +99,14 @@ class _UserDocument(StoredDocument):
     connector_setup_guide: _ConnectorSetupGuideDocument = _ConnectorSetupGuideDocument()
     # Added with the installation's own account; older records are persons'.
     kind: AccountKind = AccountKind.PERSON
+
+
+async def installation_account_id(connection: DatabaseConnection) -> UserId | None:
+    """The installation's own account ID (ADR-0037 D1), if made; reads only, so a read-only
+    connection serves (`dmw-usage-counts` tells its changes from people's)."""
+    users = UserRepository(connection.document_collection(USERS_COLLECTION_NAME))
+    user = await users.find_installation()
+    return user.id if user is not None else None
 
 
 def _user_from(document: _UserDocument) -> User:

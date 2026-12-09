@@ -108,6 +108,12 @@ from dmw.content.services.project.ontology import (
     TermSearchResult,
 )
 from dmw.content.services.project.project_content import ProjectContentService
+from dmw.content.services.project.project_counts import (
+    ChangeSetCounts,
+    ProjectContentCounter,
+    ProjectContentCounts,
+    build_project_content_counter,
+)
 from dmw.content.services.project.reference_vocabularies import (
     BoundVocabularies,
     BoundVocabularySummary,
@@ -150,6 +156,7 @@ __all__ = [
     "CandidateView",
     "CarriedInput",
     "ChangeSetAlignments",
+    "ChangeSetCounts",
     "ChangeSetService",
     "CheckedInstanceData",
     "ClosureView",
@@ -214,6 +221,8 @@ __all__ = [
     "ProcessContractService",
     "ProcessItemService",
     "ProjectChangeSetService",
+    "ProjectContentCounter",
+    "ProjectContentCounts",
     "ProjectContentService",
     "ProjectCurators",
     "ReadinessCase",
@@ -245,6 +254,7 @@ __all__ = [
     "VersionChecks",
     "WorkflowListing",
     "WorkflowListingEntry",
+    "build_project_content_counter",
     "review_subjects",
     "search_texts",
     "term_card_reads",

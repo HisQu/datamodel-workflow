@@ -141,6 +141,7 @@ Owner: DMW server.
     - **`tool_runs/`** What the server sends with a tool run besides the tool itself: the tool SDK, versioned with the server, and the `request.json` that SDK reads. One owner for both sides of that format, so a new SDK helper or request field needs no connector release (Johannes, 3 Nov 2026: "The connector needs to be agnostic for any tooling").
       - **`sdk/`** The tool SDK's files, which the server sends with every tool run for the connector to put into the run folder, and `tool-sdk.lock.toml`, which records each version's bytes. The files run in a tool's own interpreter: nothing here imports the server, and the server never imports them.
     - **`workflow_saving/`** Save as Workflow: a Thread path proposed as a Workflow (reviews.md R-8, FR-WF-3).
+  - **`usage_counts/`** Usage counts: aggregate numbers about named projects on an installation, read-only, for reporting DMW's use (`dmw-usage-counts`). A composition root like the entry point: it builds each module's counter over a read-only database view and prints only what they count. No module imports it.
 
 ### Web app: `frontend/src/`
 
@@ -237,6 +238,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `api-imported-only-by-entry-point` | forbidden | Only the entry point imports the API |
 | `seeding-is-an-api-client` | forbidden | Seeding talks to the server over HTTP: it imports only project content and the kernel |
 | `nothing-imports-seeding` | forbidden | No module and not the API imports seeding; only the entry point hands the DMW library to the application (ADR-0037) |
+| `nothing-imports-usage-counts` | forbidden | No module and not the API imports the usage counts; it is a composition root of its own |
 | `accounts-internals-private` | protected | Accounts and projects (A): other code imports only the package itself, never its submodules |
 | `content-internals-private` | protected | Project content (B): other code imports only the package and its public sub-modules in dmw.content.public (Q-132) |
 | `content-public-only-outside` | protected | Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132) |
