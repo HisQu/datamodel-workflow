@@ -670,6 +670,8 @@ dmwp:CorpusWork a owl:NamedIndividual , dmwp:WorkArea ;
         "ex:items/wf-ingest/v1 dcat:theme dmwp:CorpusWork . „Textdokumente einlesen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:CorpusWork owl:differentFrom dmwp:KnowledgeDataWork , dmwp:MemoryWork , dmwp:OntologyWork , dmwp:ProcessWork .
+
 dmwp:OntologyWork a owl:NamedIndividual , dmwp:WorkArea ;
     rdfs:label "ontology"@en , "Ontologie"@de ;
     obo:IAO_0000115 "Developing, checking, importing and releasing the project's data model, from the documents."@en ,
@@ -677,6 +679,8 @@ dmwp:OntologyWork a owl:NamedIndividual , dmwp:WorkArea ;
     obo:IAO_0000112 "ex:items/wf-modelling/v1 dcat:theme dmwp:OntologyWork . \"Modelling mode\"."@en ,
         "ex:items/wf-modelling/v1 dcat:theme dmwp:OntologyWork . „Modellierungsmodus“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:OntologyWork owl:differentFrom dmwp:ProcessWork .
 
 dmwp:KnowledgeDataWork a owl:NamedIndividual , dmwp:WorkArea ;
     rdfs:label "knowledge data"@en , "Wissensdaten"@de ;
@@ -686,6 +690,8 @@ dmwp:KnowledgeDataWork a owl:NamedIndividual , dmwp:WorkArea ;
         "ex:items/wf-extraction/v1 dcat:theme dmwp:KnowledgeDataWork . „Extraktionsmodus“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:KnowledgeDataWork owl:differentFrom dmwp:MemoryWork , dmwp:OntologyWork , dmwp:ProcessWork .
+
 dmwp:MemoryWork a owl:NamedIndividual , dmwp:WorkArea ;
     rdfs:label "memories"@en , "Erinnerungen"@de ;
     obo:IAO_0000115 "Keeping, reviewing and cleaning up the memories agents read."@en ,
@@ -693,6 +699,8 @@ dmwp:MemoryWork a owl:NamedIndividual , dmwp:WorkArea ;
     obo:IAO_0000112 "ex:items/wf-keep-memory/v1 dcat:theme dmwp:MemoryWork . \"Keep a memory\"."@en ,
         "ex:items/wf-keep-memory/v1 dcat:theme dmwp:MemoryWork . „Eine Erinnerung festhalten“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:MemoryWork owl:differentFrom dmwp:OntologyWork , dmwp:ProcessWork .
 
 dmwp:ProcessWork a owl:NamedIndividual , dmwp:WorkArea ;
     rdfs:label "process"@en , "Prozess"@de ;
@@ -770,6 +778,8 @@ dmwp:AutomaticStart a owl:NamedIndividual , dmwp:StartMode ;
         "ex:items/wf-edit/v1/steps/review dmwp:startMode dmwp:AutomaticStart . Die Prüfung folgt der Bearbeitung von selbst."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:AutomaticStart owl:differentFrom dmwp:StartOnRequest .
+
 dmwp:StartOnRequest a owl:NamedIndividual , dmwp:StartMode ;
     rdfs:label "on request"@en , "auf Anfrage"@de ;
     obo:IAO_0000115 "The step waits until a participant starts it, so it never spends money unasked."@en ,
@@ -806,6 +816,8 @@ dmwp:InputStep a owl:NamedIndividual , dmwp:StepRole ;
     obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep ."@en ,
         "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:InputStep owl:differentFrom dmwp:MainStep .
 
 dmwp:BuiltInTool a owl:Class ;
     rdfs:subClassOf wfdesc:ProcessImplementation ;
@@ -1955,6 +1967,8 @@ dmwp:IsolatedSession a owl:NamedIndividual , dmwp:SessionMode ;
         "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession . Stapelläufe hängen nur von den festgehaltenen Versionen ab."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:IsolatedSession owl:differentFrom dmwp:ThreadSession .
+
 dmwp:offersTalk a owl:ObjectProperty ;
     rdfs:subPropertyOf dmwp:pins ;
     rdfs:domain dmwp:HumanStepDefinition ;
@@ -2019,6 +2033,8 @@ dmwp:TextResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "ex:items/step-note/v1 dmwp:responseKind dmwp:TextResponse . „Was fällt an diesem Brief auf?“"@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:TextResponse owl:differentFrom dmwp:WorkspaceFileResponse .
+
 dmwp:ChoiceResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "choice"@en , "Auswahl"@de ;
     obo:IAO_0000115 "The person picks one of the step's options, with an optional comment."@en ,
@@ -2027,6 +2043,8 @@ dmwp:ChoiceResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "ex:items/step-triage/v1 dmwp:responseKind dmwp:ChoiceResponse . „Behalten“ oder „Überspringen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:ChoiceResponse owl:differentFrom dmwp:DecideResultsResponse , dmwp:KeepMemoryResponse , dmwp:ProposeChangeResponse , dmwp:ReleasePartResponse , dmwp:ReviewChangeSetResponse , dmwp:ReviewMemoryResponse , dmwp:ReviewOutputResponse , dmwp:TextResponse , dmwp:WorkspaceFileResponse .
+
 dmwp:ReviewOutputResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:ReviewResponseKind ;
     rdfs:label "input review"@en , "Prüfung einer Eingabe"@de ;
     obo:IAO_0000115 "The person confirms or corrects a structured input, such as the annotations an agent step proposed; the corrected result is checked like the agent's own."@en ,
@@ -2034,6 +2052,8 @@ dmwp:ReviewOutputResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:Revie
     obo:IAO_0000112 "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . A person checks the tags."@en ,
         "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . Eine Person prüft die Markierungen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ReviewOutputResponse owl:differentFrom dmwp:TextResponse , dmwp:WorkspaceFileResponse .
 
 dmwp:WorkspaceFileResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "file from the workspace"@en , "Datei aus dem Arbeitsbereich"@de ;
@@ -2053,6 +2073,8 @@ dmwp:ReviewChangeSetResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:Re
         "Das Zusammenführen wird abgelehnt, solange das Modell beim Stand logisch widersprüchlich ist oder seine Shapes eine Verletzung finden, die die Basis des Änderungssatzes nicht hat; keine Bestätigung hebt das auf. Die Kurator:innen senden ihn zurück: Der Schritt, der den Änderungssatz erzeugt hat, ist mit ihrem Kommentar wieder fällig."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:ReviewChangeSetResponse owl:differentFrom dmwp:ReviewMemoryResponse , dmwp:ReviewOutputResponse , dmwp:TextResponse , dmwp:WorkspaceFileResponse .
+
 dmwp:DecideResultsResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:ReviewResponseKind ;
     rdfs:label "result decision"@en , "Entscheidung über ein Ergebnis"@de ;
     obo:IAO_0000115 "Curators accept a knowledge-data result an input names, or reject it with a reason."@en ,
@@ -2060,6 +2082,8 @@ dmwp:DecideResultsResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:Revi
     obo:IAO_0000112 "ex:items/step-accept/v1 dmwp:responseKind dmwp:DecideResultsResponse . The extracted statements are accepted."@en ,
         "ex:items/step-accept/v1 dmwp:responseKind dmwp:DecideResultsResponse . Die extrahierten Aussagen werden angenommen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:DecideResultsResponse owl:differentFrom dmwp:KeepMemoryResponse , dmwp:ProposeChangeResponse , dmwp:ReleasePartResponse , dmwp:ReviewChangeSetResponse , dmwp:ReviewMemoryResponse , dmwp:ReviewOutputResponse , dmwp:TextResponse , dmwp:WorkspaceFileResponse .
 
 dmwp:ProposeChangeResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "change proposal"@en , "Änderungsvorschlag"@de ;
@@ -2069,6 +2093,8 @@ dmwp:ProposeChangeResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "ex:items/step-edit/v1 dmwp:responseKind dmwp:ProposeChangeResponse . Eine Person schreibt den Prompt um."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:ProposeChangeResponse owl:differentFrom dmwp:ReleasePartResponse , dmwp:ReviewChangeSetResponse , dmwp:ReviewMemoryResponse , dmwp:ReviewOutputResponse , dmwp:TextResponse , dmwp:WorkspaceFileResponse .
+
 dmwp:ReleasePartResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "release part"@en , "Teil einer Veröffentlichung"@de ;
     obo:IAO_0000115 "The person fills one part of a release request: what is released, its metadata, or where it goes."@en ,
@@ -2076,6 +2102,8 @@ dmwp:ReleasePartResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     obo:IAO_0000112 "ex:items/step-release-what/v1 dmwp:responseKind dmwp:ReleasePartResponse . The model version and the accepted places."@en ,
         "ex:items/step-release-what/v1 dmwp:responseKind dmwp:ReleasePartResponse . Die Modellversion und die angenommenen Orte."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:ReleasePartResponse owl:differentFrom dmwp:ReviewChangeSetResponse , dmwp:ReviewMemoryResponse , dmwp:ReviewOutputResponse , dmwp:TextResponse , dmwp:WorkspaceFileResponse .
 
 dmwp:KeepMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "memory to keep"@en , "festzuhaltende Erinnerung"@de ;
@@ -2085,6 +2113,8 @@ dmwp:KeepMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "ex:items/step-keep-memory/v1 dmwp:responseKind dmwp:KeepMemoryResponse . „Anna datiert Briefe nach Heiligentagen.“"@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:KeepMemoryResponse owl:differentFrom dmwp:ProposeChangeResponse , dmwp:ReleasePartResponse , dmwp:ReviewChangeSetResponse , dmwp:ReviewMemoryResponse , dmwp:ReviewOutputResponse , dmwp:TextResponse , dmwp:WorkspaceFileResponse .
+
 dmwp:ReviewMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:ReviewResponseKind ;
     rdfs:label "memory review"@en , "Prüfung einer Erinnerung"@de ;
     obo:IAO_0000115 "The memory's owner confirms or discards a proposed memory an input names."@en ,
@@ -2092,6 +2122,8 @@ dmwp:ReviewMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:Revie
     obo:IAO_0000112 "ex:items/step-review-memory/v1 dmwp:responseKind dmwp:ReviewMemoryResponse . The memory about saints' days is confirmed."@en ,
         "ex:items/step-review-memory/v1 dmwp:responseKind dmwp:ReviewMemoryResponse . Die Erinnerung zu den Heiligentagen wird bestätigt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:ReviewMemoryResponse owl:differentFrom dmwp:ReviewOutputResponse , dmwp:TextResponse , dmwp:WorkspaceFileResponse .
 
 dmwp:responseKind a owl:ObjectProperty ;
     rdfs:domain dmwp:HumanStepDefinition ;
@@ -2126,6 +2158,8 @@ dmwp:ReplaceAllImport a owl:NamedIndividual , dmwp:ImportMode ;
     obo:IAO_0000112 "ex:items/step-import-all/v1 dmwp:importMode dmwp:ReplaceAllImport . A new export replaces the corpus."@en ,
         "ex:items/step-import-all/v1 dmwp:importMode dmwp:ReplaceAllImport . Ein neuer Export ersetzt das Korpus."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:ReplaceAllImport owl:differentFrom dmwp:UpsertImport .
 
 dmwp:UpsertImport a owl:NamedIndividual , dmwp:ImportMode ;
     rdfs:label "add or update"@en , "ergänzen oder aktualisieren"@de ;
@@ -2183,6 +2217,8 @@ dmwp:LabelListSelector a owl:NamedIndividual , dmwp:SelectorKind ;
         "ex:items/step-tag/v4/bindings/labels dmwp:hasSelectorKind dmwp:LabelListSelector . Die Ortslabels gelangen in den Prompt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:LabelListSelector owl:differentFrom dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
+
 dmwp:OntologyTermsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "ontology terms selector"@en , "Selektor für Ontologiebegriffe"@de ;
     obo:IAO_0000115 "Reads terms of the data model version, of all its ontology modules or of the ones named."@en ,
@@ -2190,6 +2226,8 @@ dmwp:OntologyTermsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     obo:IAO_0000112 "ex:items/step-model/v2/bindings/terms dmwp:hasSelectorKind dmwp:OntologyTermsSelector . The agent sees the classes it may use."@en ,
         "ex:items/step-model/v2/bindings/terms dmwp:hasSelectorKind dmwp:OntologyTermsSelector . Der Agent sieht die Klassen, die er verwenden darf."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:OntologyTermsSelector owl:differentFrom dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
 
 dmwp:CompetencyQuestionsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "competency questions selector"@en , "Selektor für Kompetenzfragen"@de ;
@@ -2199,6 +2237,8 @@ dmwp:CompetencyQuestionsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
         "ex:items/step-model/v2/bindings/questions dmwp:hasSelectorKind dmwp:CompetencyQuestionsSelector . Der Agent modelliert auf die offenen Fragen hin."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:CompetencyQuestionsSelector owl:differentFrom dmwp:CorpusDocumentsSelector , dmwp:DerivedRecordsSelector , dmwp:EarlierResultsSelector , dmwp:FewShotExamplesSelector , dmwp:ItemSelector , dmwp:LabelListSelector , dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
+
 dmwp:ItemSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "item selector"@en , "Selektor für ein Element"@de ;
     obo:IAO_0000115 "Reads one item version of any kind, as the project's bindings give it or pinned."@en ,
@@ -2206,6 +2246,8 @@ dmwp:ItemSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     obo:IAO_0000112 "ex:items/step-tag/v4/bindings/guideline dmwp:hasSelectorKind dmwp:ItemSelector . The annotation guideline reaches the prompt."@en ,
         "ex:items/step-tag/v4/bindings/guideline dmwp:hasSelectorKind dmwp:ItemSelector . Die Annotationsrichtlinie gelangt in den Prompt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:ItemSelector owl:differentFrom dmwp:LabelListSelector , dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
 
 dmwp:FewShotExamplesSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "few-shot examples selector"@en , "Selektor für Few-Shot-Beispiele"@de ;
@@ -2215,6 +2257,8 @@ dmwp:FewShotExamplesSelector a owl:NamedIndividual , dmwp:SelectorKind ;
         "ex:items/step-tag/v4/bindings/examples dmwp:hasSelectorKind dmwp:FewShotExamplesSelector . Drei markierte Briefe zeigen dem Agenten, wie es geht."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:FewShotExamplesSelector owl:differentFrom dmwp:ItemSelector , dmwp:LabelListSelector , dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
+
 dmwp:SourceScopeSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "source scope selector"@en , "Selektor für einen Quellenausschnitt"@de ;
     obo:IAO_0000115 "Reads the text units of a scope of the corpus, such as segments of one type, for a tool input."@en ,
@@ -2222,6 +2266,8 @@ dmwp:SourceScopeSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     obo:IAO_0000112 "ex:items/step-embed/v1/bindings/units dmwp:hasSelectorKind dmwp:SourceScopeSelector . Every letter of the corpus is embedded."@en ,
         "ex:items/step-embed/v1/bindings/units dmwp:hasSelectorKind dmwp:SourceScopeSelector . Jeder Brief des Korpus wird eingebettet."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:SourceScopeSelector owl:differentFrom dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
 
 dmwp:SourceVersionSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "source version selector"@en , "Selektor für eine Quellversion"@de ;
@@ -2231,6 +2277,8 @@ dmwp:SourceVersionSelector a owl:NamedIndividual , dmwp:SelectorKind ;
         "ex:items/step-import/v1/bindings/files dmwp:hasSelectorKind dmwp:SourceVersionSelector . Der Konverter erhält die Transkriptionen eines Commits."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:SourceVersionSelector owl:differentFrom dmwp:SubjectTextSelector .
+
 dmwp:EarlierResultsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "earlier results selector"@en , "Selektor für frühere Ergebnisse"@de ;
     obo:IAO_0000115 "Reads the results of the units before the current one, for reference only."@en ,
@@ -2238,6 +2286,8 @@ dmwp:EarlierResultsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     obo:IAO_0000112 "ex:items/step-tag/v4/bindings/before dmwp:hasSelectorKind dmwp:EarlierResultsSelector . The agent sees how the previous letter was tagged."@en ,
         "ex:items/step-tag/v4/bindings/before dmwp:hasSelectorKind dmwp:EarlierResultsSelector . Der Agent sieht, wie der vorige Brief markiert wurde."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:EarlierResultsSelector owl:differentFrom dmwp:FewShotExamplesSelector , dmwp:ItemSelector , dmwp:LabelListSelector , dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
 
 dmwp:AcceptedInstanceDataSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "accepted instance data selector"@en , "Selektor für angenommene Instanzdaten"@de ;
@@ -2247,6 +2297,8 @@ dmwp:AcceptedInstanceDataSelector a owl:NamedIndividual , dmwp:SelectorKind ;
         "ex:items/step-check-data/v1/bindings/data dmwp:hasSelectorKind dmwp:AcceptedInstanceDataSelector . Die Prüfungen laufen über jede angenommene Aussage."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:AcceptedInstanceDataSelector owl:differentFrom dmwp:CompetencyQuestionsSelector , dmwp:CorpusDocumentsSelector , dmwp:DerivedRecordsSelector , dmwp:EarlierResultsSelector , dmwp:FewShotExamplesSelector , dmwp:ItemSelector , dmwp:LabelListSelector , dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
+
 dmwp:ReferenceVocabulariesSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "reference vocabularies selector"@en , "Selektor für Referenzvokabulare"@de ;
     obo:IAO_0000115 "Reads the reference vocabularies the project binds, as their Turtle, for a tool input."@en ,
@@ -2254,6 +2306,8 @@ dmwp:ReferenceVocabulariesSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     obo:IAO_0000112 "ex:items/step-match/v1/bindings/vocabularies dmwp:hasSelectorKind dmwp:ReferenceVocabulariesSelector . New terms are matched against the bound thesauri."@en ,
         "ex:items/step-match/v1/bindings/vocabularies dmwp:hasSelectorKind dmwp:ReferenceVocabulariesSelector . Neue Begriffe werden mit den gebundenen Thesauri abgeglichen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:ReferenceVocabulariesSelector owl:differentFrom dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
 
 dmwp:DerivedRecordsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "derived records selector"@en , "Selektor für abgeleitete Datensätze"@de ;
@@ -2263,6 +2317,8 @@ dmwp:DerivedRecordsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
         "ex:items/step-similar/v1/bindings/vectors dmwp:hasSelectorKind dmwp:DerivedRecordsSelector . Die Einbettung des Briefs wird nachgeschlagen, nicht neu berechnet."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
+dmwp:DerivedRecordsSelector owl:differentFrom dmwp:EarlierResultsSelector , dmwp:FewShotExamplesSelector , dmwp:ItemSelector , dmwp:LabelListSelector , dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
+
 dmwp:CorpusDocumentsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     rdfs:label "corpus documents selector"@en , "Selektor für Korpusdokumente"@de ;
     obo:IAO_0000115 "Reads the document files of the corpus version the run is bound to, for a tool that takes the whole corpus."@en ,
@@ -2270,6 +2326,8 @@ dmwp:CorpusDocumentsSelector a owl:NamedIndividual , dmwp:SelectorKind ;
     obo:IAO_0000112 "ex:items/step-embed-all/v1/bindings/documents dmwp:hasSelectorKind dmwp:CorpusDocumentsSelector . The whole corpus is embedded in one run."@en ,
         "ex:items/step-embed-all/v1/bindings/documents dmwp:hasSelectorKind dmwp:CorpusDocumentsSelector . Das ganze Korpus wird in einem Durchlauf eingebettet."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:CorpusDocumentsSelector owl:differentFrom dmwp:DerivedRecordsSelector , dmwp:EarlierResultsSelector , dmwp:FewShotExamplesSelector , dmwp:ItemSelector , dmwp:LabelListSelector , dmwp:OntologyTermsSelector , dmwp:ReferenceVocabulariesSelector , dmwp:SourceScopeSelector , dmwp:SourceVersionSelector , dmwp:SubjectTextSelector .
 
 dmwp:hasSelectorKind a owl:ObjectProperty ;
     rdfs:domain dmwp:Binding ;
@@ -2314,6 +2372,8 @@ dmwp:EmbeddingModelUse a owl:NamedIndividual , dmwp:ModelUse ;
     obo:IAO_0000112 "ex:items/tool-embed/v1 dmwp:hasModelUse dmwp:EmbeddingModelUse . Letters are embedded for similarity search."@en ,
         "ex:items/tool-embed/v1 dmwp:hasModelUse dmwp:EmbeddingModelUse . Briefe werden für die Ähnlichkeitssuche eingebettet."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
+
+dmwp:EmbeddingModelUse owl:differentFrom dmwp:NoneModelUse .
 
 dmwp:hasModelUse a owl:ObjectProperty ;
     rdfs:domain wfdesc:ProcessImplementation ;
@@ -2455,8 +2515,18 @@ dmwp:Module skos:closeMatch oslc_config:Component .
 dmwp:ChangeSet skos:closeMatch oslc_config:ChangeSet .
 dmwp:AbstractStep skos:closeMatch cwl:Operation .
 dmwp:Draft skos:closeMatch pko:Draft .
+
+dmwp:Draft owl:differentFrom dmwp:Retired , dmwp:Withdrawn .
 dmwp:Active skos:closeMatch pko:Approved .
+
+dmwp:Active owl:differentFrom dmwp:Deprecated , dmwp:Draft , dmwp:Retired , dmwp:Withdrawn .
 dmwp:Deprecated skos:closeMatch pko:Deprecated .
+
+dmwp:Deprecated owl:differentFrom dmwp:Draft , dmwp:Retired , dmwp:Withdrawn .
 dmwp:Retired skos:closeMatch pko:Archived .
+
+dmwp:Retired owl:differentFrom dmwp:Withdrawn .
 dmwp:Accepted skos:closeMatch pko:Accepted .
+
+dmwp:Accepted owl:differentFrom dmwp:Proposed .
 dmwp:Proposed skos:closeMatch pko:Pending .

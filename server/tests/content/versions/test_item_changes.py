@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.tools import parse_tool
-from dmw.content.public.process import Label, StepContent, WorkflowContent
+from dmw.content.public.process import Label, SkillContent, StepContent, WorkflowContent
 from dmw.content.public.project import (
     CheckedGraph,
     OntologyModuleContent,
@@ -329,3 +329,31 @@ def test_rewording_a_tool_part_counts_as_rewording_the_tool_not_as_a_new_interfa
         ChangeReason.TOOL_INTERFACE_CHANGED
         in _bump(ProjectItemKind.TOOL, tool, with_units(required=not units.required))[1]
     )
+
+
+def _skill(*paths: str) -> SkillContent:
+    files = [{"path": path, "tool": f"{ItemId.generate()}@{'d' * 40}"} for path in paths]
+    return SkillContent.model_validate(
+        {
+            "kind": "skill",
+            "name": "fictional-tools",
+            "description": "Fictional tools.",
+            "files": files,
+            "body": "Use them.",
+        }
+    )
+
+
+def test_a_skill_that_loses_its_script_is_still_an_executable_change() -> None:
+    """ADR-0028-D2: the kind's class is read from both sides of the diff, so removing a
+    script file is reviewed as the executable change it is."""
+    before, after = _skill("scripts/expand.mjs"), _skill()
+    assert _class(ProjectItemKind.SKILL, before, after) is ChangeKind.EXECUTABLE
+    assert _class(ProjectItemKind.SKILL, after, before) is ChangeKind.EXECUTABLE
+
+
+def test_markdown_bundles_in_any_spelling_leave_a_skill_routine() -> None:
+    """Only non-Markdown files make a skill executable (reviews.md R-2)."""
+    before = _skill("references/GLOSSARY.MD", "references/notes.markdown")
+    after = before.model_copy(update={"body": "Use them carefully."})
+    assert _class(ProjectItemKind.SKILL, before, after) is ChangeKind.PROCESS

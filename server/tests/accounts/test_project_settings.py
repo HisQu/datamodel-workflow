@@ -27,12 +27,14 @@ from dmw.accounts import (
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import (
-    executable_items_need_second_reviewer,
+    item_needs_second_reviewer,
     own_work_counts,
 )
+from dmw.accounts.domain.values import ItemKindName
 from dmw.accounts.persistence.settings_documents import ProjectSettingsDocument
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
     create_project,
@@ -43,6 +45,19 @@ from tests.accounts.support import (
     set_up_administrator,
 )
 from tests.support import settings_with_local_configuration
+
+EXECUTABLE = ChangeKind.EXECUTABLE
+TOOL = ItemKindName("tool")
+ITEM = ItemId.generate()
+"""A tool nobody else curates, for the rule's per-item answer."""
+PROJECT_CHANGE_KINDS = (
+    ChangeKind.EDITORIAL,
+    ChangeKind.PROCESS,
+    ChangeKind.DATA_MODEL,
+    ChangeKind.EXECUTABLE,
+    ChangeKind.GOVERNANCE,
+)
+"""The classes module B gives a project change set's items (ADR-0028-D2)."""
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -57,10 +72,13 @@ def _shipped_project_defaults(tmp_path: Path) -> ProjectSettings:
 
 
 def _with_executable(
-    settings: ProjectSettings, contributor: SelfMerge, administrator: SelfMerge
+    settings: ProjectSettings,
+    contributor: SelfMerge,
+    administrator: SelfMerge,
+    kind: ChangeKind = ChangeKind.EXECUTABLE,
 ) -> ProjectSettings:
     rule = MergeRule(contributor=contributor, project_administrator=administrator)
-    return replace(settings, merge_rules={**settings.merge_rules, ChangeKind.EXECUTABLE: rule})
+    return replace(settings, merge_rules={**settings.merge_rules, kind: rule})
 
 
 def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
@@ -106,35 +124,59 @@ def test_own_routine_work_counts_by_the_process_row_unless_an_item_curator_keeps
 
 
 @pytest.mark.parametrize(
-    ("contributor", "administrator", "in_administrators", "member_count", "required"),
+    ("contributor", "administrator", "in_administrators", "member_count", "other", "required"),
     [
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, False, 1, False),
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, True, 2, True),
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ALLOWED, True, 2, False),
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ALLOWED, False, 2, True),
-        (SelfMerge.ALLOWED, SelfMerge.NEVER, False, 3, False),
-        (SelfMerge.ALLOWED, SelfMerge.NEVER, True, 1, True),
-        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, SelfMerge.ALLOWED, False, 2, True),
+        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, False, 1, False, False),
+        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, True, 2, False, True),
+        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ALLOWED, True, 2, True, False),
+        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ALLOWED, False, 2, True, True),
+        (SelfMerge.ALLOWED, SelfMerge.NEVER, False, 3, True, False),
+        (SelfMerge.ALLOWED, SelfMerge.NEVER, True, 1, False, True),
+        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, SelfMerge.ALLOWED, False, 2, True, True),
+        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, SelfMerge.ALLOWED, False, 2, False, False),
     ],
 )
-def test_the_executable_row_decides_four_eyes_by_the_authors_column(
+@pytest.mark.parametrize("kind", list(PROJECT_CHANGE_KINDS))
+def test_each_class_row_decides_self_merge_by_the_authors_column(
     tmp_path: Path,
+    kind: ChangeKind,
     contributor: SelfMerge,
     administrator: SelfMerge,
     member_count: int,
     *,
     in_administrators: bool,
+    other: bool,
     required: bool,
 ) -> None:
-    """ADR-0028-D3: an author's own coverage counts by the value in their column, project
-    administrator or contributor; `only_without_other_curator` reads as `only_when_alone`
-    until changes are classified per item (accounts.md ST-2)."""
-    settings = _with_executable(_shipped_project_defaults(tmp_path), contributor, administrator)
+    """ADR-0028-D1, D3: an author's own coverage of an item whose change is of a class counts
+    by that class's row, in their column, project administrator or contributor, and no other
+    row decides it; `only_without_other_curator` asks whether someone else curates the item
+    (`other`), so the only curator of an item covers it in a team (accounts.md ST-2)."""
+    defaults = _shipped_project_defaults(tmp_path)
+    settings = _with_executable(defaults, contributor, administrator, kind)
     assert (
-        executable_items_need_second_reviewer(
-            settings, administrator=in_administrators, member_count=member_count
+        item_needs_second_reviewer(
+            settings,
+            kind,
+            administrator=in_administrators,
+            member_count=member_count,
+            other_curator=other,
         )
         is required
+    )
+    # No other row decides it: every other row `never`, this one `allowed`.
+    strict = MergeRule(contributor=SelfMerge.NEVER, project_administrator=SelfMerge.NEVER)
+    only_this = replace(
+        settings,
+        merge_rules=dict.fromkeys(settings.merge_rules, strict)
+        | {kind: MergeRule(contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED)},
+    )
+    assert not item_needs_second_reviewer(
+        only_this,
+        kind,
+        administrator=in_administrators,
+        member_count=member_count,
+        other_curator=other,
     )
 
 
@@ -159,11 +201,13 @@ async def test_installation_and_project_settings_change_with_a_reason(
         )
         late = await create_project(accounts, administrator, "Fictional Letters")
         rules = accounts.project_settings
-        assert not (await rules.executable_review_rule(early.id))(administrator.id)
-        assert (await rules.executable_review_rule(late.id))(administrator.id)
+        assert not (await rules.second_reviewer_rule(early.id))(
+            administrator.id, EXECUTABLE, TOOL, ITEM
+        )
+        assert (await rules.second_reviewer_rule(late.id))(administrator.id, EXECUTABLE, TOOL, ITEM)
 
         cleo = await invite_and_accept(accounts, administrator, "cleo.contributor", project=early)
-        assert (await rules.executable_review_rule(early.id))(cleo.id)
+        assert (await rules.second_reviewer_rule(early.id))(cleo.id, EXECUTABLE, TOOL, ITEM)
         relaxed = _with_executable(defaults, SelfMerge.ALLOWED, SelfMerge.ALLOWED)
         with pytest.raises(DmwError) as denied:
             await rules.change(principal_of(cleo), early.id, relaxed, reason="Faster.")
@@ -175,7 +219,9 @@ async def test_installation_and_project_settings_change_with_a_reason(
         changed = await rules.change(
             admin, early.id, relaxed, reason="  We review tools in our weekly meeting.  "
         )
-        assert not (await rules.executable_review_rule(early.id))(administrator.id)
+        assert not (await rules.second_reviewer_rule(early.id))(
+            administrator.id, EXECUTABLE, TOOL, ITEM
+        )
         assert changed.settings == relaxed
         last = changed.last_changes[ProjectRuleName.MERGE_RULES]
         assert (last.actor, last.reason) == (
@@ -369,8 +415,12 @@ async def test_only_releases_change_the_installations_core(
         assert invited.value.code is ErrorCode.PERMISSION_DENIED
 
         rules = accounts.project_settings
-        assert not (await rules.executable_review_rule(core.project_id))(installation.user_id)
-        assert (await rules.executable_review_rule(letters.id))(installation.user_id)
+        assert not (await rules.second_reviewer_rule(core.project_id))(
+            installation.user_id, EXECUTABLE, TOOL, ITEM
+        )
+        assert (await rules.second_reviewer_rule(letters.id))(
+            installation.user_id, EXECUTABLE, TOOL, ITEM
+        )
 
 
 def test_a_record_made_before_the_new_member_group_existed_reads_as_readers(

@@ -426,26 +426,7 @@ def build_api_world(
         talk=talk,
     )
 
-    private_key = Ed25519PrivateKey.generate()
-    public_key = private_key.public_key().public_bytes_raw()
-    started = _ok(
-        client.post(
-            "/api/connectors/device-authorizations",
-            json={
-                "public_key": base64.urlsafe_b64encode(public_key).rstrip(b"=").decode(),
-                "label": "Fictional laptop",
-                "platform": {"os": "linux", "arch": "x64"},
-                "connector_version": "0.0.1-fictional",
-            },
-        ),
-        201,
-    )
-    approved = _ok(
-        client.post(
-            f"/api/connectors/device-authorizations/{started['user_code']}/approve", headers=headers
-        ),
-        201,
-    )
+    connector_id, private_key = pair_connector(client, headers)
     thread = _ok(
         client.post(
             f"/api/projects/{project_id}/threads",
@@ -482,7 +463,33 @@ def build_api_world(
         cookie=cookie,
         session_tag=session_tag,
         project_id=project_id,
-        connector_id=str(approved["connector_id"]),
+        connector_id=connector_id,
         private_key=private_key,
         thread_body=thread,
     )
+
+
+def pair_connector(client: TestClient, headers: dict[str, str]) -> tuple[str, Ed25519PrivateKey]:
+    """A fictional connector, paired by device authorization and approved as `headers` signs
+    in: its ID and the key it signs its challenges with."""
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes_raw()
+    started = _ok(
+        client.post(
+            "/api/connectors/device-authorizations",
+            json={
+                "public_key": base64.urlsafe_b64encode(public_key).rstrip(b"=").decode(),
+                "label": "Fictional laptop",
+                "platform": {"os": "linux", "arch": "x64"},
+                "connector_version": "0.0.1-fictional",
+            },
+        ),
+        201,
+    )
+    approved = _ok(
+        client.post(
+            f"/api/connectors/device-authorizations/{started['user_code']}/approve", headers=headers
+        ),
+        201,
+    )
+    return str(approved["connector_id"]), private_key

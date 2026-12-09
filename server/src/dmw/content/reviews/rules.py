@@ -6,7 +6,7 @@ service gathers the inputs and enforces the outcomes; nothing here reads or writ
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import ConflictLevel
@@ -27,13 +27,14 @@ from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Sequence
+    from collections.abc import Callable, Collection, Mapping, Sequence
 
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.model import ReviewDecision
     from dmw.kernel.checks import CheckResult
+    from dmw.kernel.config import ChangeKind
     from dmw.kernel.ids import UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -124,42 +125,60 @@ def _process_results(run: CheckRun | None) -> tuple[CheckResult, ...]:
     return report.results if report is not None else ()
 
 
-type SecondReviewerRequired = Callable[[UserId], bool]
-"""Module A's four-eyes answer per author (accounts.md ST-2): whether their own coverage of
-the executable items of a change set they wrote does not count (R-2)."""
+type SecondReviewerRequired = Callable[[UserId, ChangeKind, ItemLocation], bool]
+"""Module A's self-merge answer per author and item (ADR-0028-D1, D3; accounts.md ST-2):
+whether their own coverage of an item of a change set they wrote, whose change is of that
+class, does not count (R-2)."""
 
 
-def every_author(_author: UserId) -> bool:
+def every_author(_author: UserId, _kind: ChangeKind, _item: ItemLocation) -> bool:
     """The strict answer, for a reader that did not ask module A."""
     return True
 
 
-def no_author(_author: UserId) -> bool:
-    """Four eyes do not apply."""
+def no_author(_author: UserId, _kind: ChangeKind, _item: ItemLocation) -> bool:
+    """No author needs a second reviewer: a system change (MA-C1)."""
     return False
 
 
 @dataclass(frozen=True, slots=True)
 class ReviewRestrictions:
-    authors: frozenset[UserId] = frozenset()
-    executable_skills: frozenset[ItemLocation] = frozenset()
+    kept: Mapping[UserId, frozenset[ItemLocation]] = field(default_factory=dict)
+    """Per author, the touched items their own coverage does not count for."""
+    classes: Mapping[ItemLocation, ChangeKind] = field(default_factory=dict)
+    """Each kept item's class of change, which the refusal names."""
 
-    def is_executable(self, item: ItemLocation) -> bool:
-        return item.kind is ProjectItemKind.TOOL or item in self.executable_skills
+    def kept_from(self, reviewer: UserId | None) -> frozenset[ItemLocation]:
+        return frozenset() if reviewer is None else self.kept.get(reviewer, frozenset())
 
 
 _NO_RESTRICTIONS: Final = ReviewRestrictions()
 
 
+def review_restrictions(
+    authors: Collection[UserId],
+    classes: Mapping[ItemLocation, ChangeKind],
+    second_reviewer_required: SecondReviewerRequired,
+) -> ReviewRestrictions:
+    """The items each author's coverage does not count for: those whose class of change the
+    project's rules keep from them (ADR-0028-D1)."""
+    kept = {
+        author: frozenset(
+            item for item, kind in classes.items() if second_reviewer_required(author, kind, item)
+        )
+        for author in authors
+    }
+    return ReviewRestrictions(
+        kept={author: items for author, items in kept.items() if items}, classes=classes
+    )
+
+
 def counted_coverage(
     covered: frozenset[ItemLocation], reviewer: UserId | None, *, restrictions: ReviewRestrictions
 ) -> frozenset[ItemLocation]:
-    """What a reviewer's coverage counts for: never the executable items of a change set
-    they wrote, where four eyes apply. `restrictions.authors` is empty where they do not;
-    `reviewer` is `None` for a reader no one named."""
-    if reviewer not in restrictions.authors:
-        return covered
-    return frozenset(item for item in covered if not restrictions.is_executable(item))
+    """What a reviewer's coverage counts for: never the items of a change set they wrote that
+    the project's rules keep from them; `reviewer` is `None` for a reader no one named."""
+    return covered - restrictions.kept_from(reviewer)
 
 
 def uncovered_items(
@@ -274,13 +293,17 @@ def open_decisions(
 def approvals_missing(
     uncovered: Sequence[ItemLocation], *, restrictions: ReviewRestrictions
 ) -> DmwError:
-    """The refusal of a merge that leaves `uncovered` items without approval (R-2)."""
-    second_reviewer = [
-        item for item in uncovered if restrictions.is_executable(item) and restrictions.authors
-    ]
+    """The refusal of a merge that leaves `uncovered` items without approval (R-2), naming
+    those the project's rules keep from their authors and the class of change that does."""
+    kept = frozenset().union(*restrictions.kept.values())
+    second_reviewer = [item for item in uncovered if item in kept]
     message = "Every touched item needs an approval by one of its curators on this head."
     if second_reviewer:
-        message += " Executable items need an approval the project's rules count for them."
+        kinds = sorted({restrictions.classes[item].value for item in second_reviewer})
+        message += (
+            f" In this project the authors of a change may not merge it alone where it is a "
+            f"{' or '.join(kinds)} change (ADR-0028): another curator approves those items."
+        )
     return DmwError(
         ErrorCode.REVIEW_APPROVALS_MISSING,
         message,
@@ -289,5 +312,8 @@ def approvals_missing(
                 {"kind": item.kind.value, "item_id": str(item.item_id)} for item in uncovered
             ],
             "second_reviewer_items": [str(item.item_id) for item in second_reviewer],
+            "second_reviewer_kinds": {
+                str(item.item_id): restrictions.classes[item].value for item in second_reviewer
+            },
         },
     )
