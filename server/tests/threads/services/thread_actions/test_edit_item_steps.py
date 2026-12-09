@@ -105,7 +105,7 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     started = after_start.view.open_human_step
     assert started is not None
     assert started.step_key == "edit"
-    listed = await world.threads.reads.list_threads(world.project_id, limit=50)
+    listed = await world.threads.reads.list_threads(world.project_id, reader=world.host, limit=50)
     assert [line.edited_item for line in listed if line.thread_id == str(thread_id)] == [edited]
 
     request = next(entry for entry in after_start.path if entry.number == started.request_entry)
@@ -154,7 +154,7 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
         actor=world.host,
         client_key="edit-fork",
     )
-    listed = await world.threads.reads.list_threads(world.project_id, limit=50)
+    listed = await world.threads.reads.list_threads(world.project_id, reader=world.host, limit=50)
     forked = str(fork.thread.thread_id)
     assert [line.edited_item for line in listed if line.thread_id == forked] == [edited]
     # Workflow lists offer the Workflow as recently used (F123): a fork and a free Thread
@@ -206,6 +206,6 @@ async def test_an_edit_within_a_workflow_version_names_both_and_starts(world: Wo
     started = (await world.threads.runner.load(loaded.thread.thread_id)).view.open_human_step
     assert started is not None
     assert started.step_key == "edit"
-    listed = await world.threads.reads.list_threads(world.project_id, limit=50)
+    listed = await world.threads.reads.list_threads(world.project_id, reader=world.host, limit=50)
     thread_id = str(loaded.thread.thread_id)
     assert [line.edited_item for line in listed if line.thread_id == thread_id] == [within]

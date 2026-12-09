@@ -349,7 +349,9 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
         overview = await world.threads.reads.overview(loaded.thread.thread_id)
         # Spec: PK-11 / Q-61: the list includes agent-called approvals, and no approvals
         # when none wait; the open agent turn's own flag stays false.
-        listings = await world.threads.reads.list_threads(world.project_id, limit=100)
+        listings = await world.threads.reads.list_threads(
+            world.project_id, reader=world.host, limit=100
+        )
         listed = next(row for row in listings if row.thread_id == str(loaded.thread.thread_id))
         other = next(row for row in listings if row.thread_id == str(other_thread_id))
         call.cancel()

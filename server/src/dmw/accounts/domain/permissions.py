@@ -24,6 +24,9 @@ class Action(StrEnum):
     MANAGE_ACCOUNTS = "manage_accounts"
     """Invite to the installation, invite administrators, list, disable and enable users."""
     READ_PROJECT = "read_project"
+    READ_OTHERS_RUNS = "read_others_runs"
+    """Read the project's Runs that one neither started, hosts nor wrote in; without it, a
+    reader sees only their own (built provisionally, awaiting acceptance)."""
     COMMENT = "comment"
     PROPOSE_CHANGE = "propose_change"
     MANAGE_MEMBERS = "manage_members"
@@ -107,6 +110,7 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.CREATE_PROJECT: ResourceKind.INSTALLATION,
         Action.MANAGE_ACCOUNTS: ResourceKind.INSTALLATION,
         Action.READ_PROJECT: ResourceKind.PROJECT,
+        Action.READ_OTHERS_RUNS: ResourceKind.PROJECT,
         Action.COMMENT: ResourceKind.PROJECT,
         Action.PROPOSE_CHANGE: ResourceKind.PROJECT,
         Action.MANAGE_MEMBERS: ResourceKind.PROJECT,

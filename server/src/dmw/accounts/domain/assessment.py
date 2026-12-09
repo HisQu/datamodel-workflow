@@ -210,6 +210,13 @@ def _project_decision(
         return _refused(action, missing=grant)
     grant = Grant(PERMISSION_OF_ACTION[action])
     holders = holdings.holders(grant)
+    if not holders and action is Action.READ_OTHERS_RUNS:
+        # Curators review others' work, so they see every Run whatever their groups say.
+        holders = tuple(
+            holding.group_id
+            for holding in holdings.holdings
+            if any(held.permission is Permission.CURATE for held in holding.grants)
+        )
     return _allowed(action, holders) if holders else _refused(action, missing=grant)
 
 

@@ -33,7 +33,12 @@ from dmw.kernel.persistence.documents import (
 from dmw.threads.domain.entries import EntryKind
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.persistence.thread_projection import PROJECTION_VERSION, projection_fields
-from dmw.threads.persistence.thread_records import QuietPosition, StoredThread, ThreadRecord
+from dmw.threads.persistence.thread_records import (
+    QuietPosition,
+    StoredThread,
+    ThreadRecord,
+    run_scope_query,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -45,6 +50,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.run_scope import RunScope
     from dmw.threads.domain.thread_status import FoldedStatus
 
 THREADS_COLLECTION_NAME: Final = "threads_threads"
@@ -191,12 +197,17 @@ class ThreadRepository:
         return [ThreadId.parse(str(document["_id"])) for document in found]
 
     async def list_of_project(
-        self, project_id: ProjectId, *, limit: int, following: ItemId | None = None
+        self,
+        project_id: ProjectId,
+        *,
+        runs: RunScope,
+        limit: int,
+        following: ItemId | None = None,
     ) -> list[ThreadRecord]:
-        """The project's Threads, most recently active first; with `following`, only those
-        that follow that Workflow now (`_following`)."""
+        """The project's Threads `runs` covers, most recently active first; with `following`,
+        only those that follow that Workflow now (`_following`)."""
         found = await self._collection.find_many(
-            _following(project_id, following),
+            {"$and": [_following(project_id, following), run_scope_query(runs, run_field="_id")]},
             sort=[("last_entry_at", SortDirection.DESCENDING)],
             limit=limit,
         )
@@ -293,9 +304,9 @@ class ThreadRepository:
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 
-    async def list_forks_of(self, thread_id: ThreadId) -> list[ThreadRecord]:
+    async def list_forks_of(self, thread_id: ThreadId, *, runs: RunScope) -> list[ThreadRecord]:
         found = await self._collection.find_many(
-            {"parent_thread_id": thread_id.value},
+            {"parent_thread_id": thread_id.value, **run_scope_query(runs, run_field="_id")},
             sort=[("created_at", SortDirection.ASCENDING)],
             limit=None,
         )
@@ -328,9 +339,24 @@ class ThreadRepository:
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 
+    async def taken_part_in(
+        self, project_ids: Sequence[ProjectId], reader: UserId
+    ) -> frozenset[ThreadId]:
+        """The projects' Threads the reader started or hosts."""
+        found = await self._collection.find_many(
+            {
+                "project_id": {"$in": [project_id.value for project_id in project_ids]},
+                "$or": [{"created_by": reader.value}, {"host": reader.value}],
+            },
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+            fields=("_id",),
+        )
+        return frozenset(ThreadId.parse(str(document["_id"])) for document in found)
+
     async def search_titles(
         self,
-        project_ids: Sequence[ProjectId],
+        runs: RunScope,
         query: str,
         *,
         limit: int,
@@ -339,26 +365,22 @@ class ThreadRepository:
     ) -> list[ThreadRecord]:
         found = await self._collection.find_text(
             query,
-            _search_filter(project_ids, exclude_thread),
+            _search_filter(runs, exclude_thread),
             limit=limit,
             offset=offset,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 
     async def count_title_matches(
-        self, project_ids: Sequence[ProjectId], query: str, *, exclude_thread: ThreadId | None
+        self, runs: RunScope, query: str, *, exclude_thread: ThreadId | None
     ) -> int:
         return await self._collection.count(
-            {**_search_filter(project_ids, exclude_thread), "$text": {"$search": query}}
+            {**_search_filter(runs, exclude_thread), "$text": {"$search": query}}
         )
 
 
-def _search_filter(
-    project_ids: Sequence[ProjectId], excluded: ThreadId | None
-) -> dict[str, object]:
-    filters: dict[str, object] = {
-        "project_id": {"$in": [project_id.value for project_id in project_ids]}
-    }
+def _search_filter(runs: RunScope, excluded: ThreadId | None) -> dict[str, object]:
+    filters: dict[str, object] = run_scope_query(runs, run_field="_id")
     if excluded is not None:
         filters["_id"] = {"$ne": excluded.value}
     return filters

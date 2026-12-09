@@ -316,6 +316,13 @@ class PeoplePermissions(Protocol):
         they wrote, as the erasure route admits them (F158 part 3)."""
         ...
 
+    async def see_others_runs(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """The active ones among `people` who see every Run in the project, not only those
+        they take part in (`RunVisibility`)."""
+        ...
+
     async def lacking_run(
         self, project_id: ProjectId, people: Collection[UserId], needs: Collection[RunPermission]
     ) -> Mapping[UserId, AccessRemedy | None]:

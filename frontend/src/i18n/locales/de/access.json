@@ -185,6 +185,7 @@
     "propose": "Änderungen vorschlagen",
     "release": "Datenveröffentlichungen erstellen und publizieren",
     "restore_projects": "Gelöschte Projekte wiederherstellen und endgültig löschen",
+    "see_others_runs": "Durchläufe anderer sehen",
     "server_keys": "Agenten mit den API-Schlüsseln des Servers",
     "view": "Ansehen, kommentieren und klonen"
   },
@@ -227,6 +228,7 @@
     "propose": "Vorschlagen",
     "release": "Datenveröffentlichungen",
     "restore_projects": "Gelöschte Projekte",
+    "see_others_runs": "Durchläufe anderer",
     "server_keys": "Server-Schlüssel",
     "view": "Ansehen"
   },

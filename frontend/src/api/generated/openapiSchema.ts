@@ -6051,7 +6051,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
+        Action: "create_project" | "manage_accounts" | "read_project" | "read_others_runs" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
         /**
          * ActionRefusal
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
@@ -14746,10 +14746,10 @@ export interface components {
         };
         /**
          * Permission
-         * @description The thirteen permissions, in five categories (permissions revision 3, R3-2).
+         * @description The fourteen permissions, in five categories (permissions revision 3, R3-2).
          * @enum {string}
          */
-        Permission: "view" | "propose" | "curate" | "release" | "server_keys" | "manage_people" | "change_rules" | "delete_project" | "create_projects" | "manage_accounts" | "manage_server_keys" | "change_installation" | "restore_projects";
+        Permission: "view" | "see_others_runs" | "propose" | "curate" | "release" | "server_keys" | "manage_people" | "change_rules" | "delete_project" | "create_projects" | "manage_accounts" | "manage_server_keys" | "change_installation" | "restore_projects";
         /**
          * PermissionChange
          * @enum {string}

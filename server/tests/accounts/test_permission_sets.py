@@ -77,8 +77,13 @@ def test_every_action_but_reporting_a_problem_needs_exactly_one_permission() -> 
 
 def test_the_former_roles_nest_and_allow_what_they_allowed() -> None:
     """R3-2's permissions table: each starter group's preset allows exactly the former role's
-    actions; the release and server-key rules were never a role's."""
-    read = {Action.READ_PROJECT, Action.COMMENT, Action.READ_REPOSITORY}
+    actions; the release and server-key rules were never a role's. Every role saw every Run."""
+    read = {
+        Action.READ_PROJECT,
+        Action.READ_OTHERS_RUNS,
+        Action.COMMENT,
+        Action.READ_REPOSITORY,
+    }
     contribute = read | {Action.PROPOSE_CHANGE, Action.PUSH_REPOSITORY}
     administer = contribute | {
         Action.MANAGE_MEMBERS,
@@ -102,6 +107,21 @@ def test_the_former_roles_nest_and_allow_what_they_allowed() -> None:
     ):
         allowed = {action for grant in grants for action in PERMISSION_ACTIONS[grant.permission]}
         assert allowed == expected
+
+
+def test_without_see_others_runs_only_curators_and_administrators_read_others_runs() -> None:
+    """Brief of 9 Dec (run-visibility): a project switches See others' Runs off for a group, so
+    its people read only their own Runs; curators and administrators always read all."""
+    viewing = Holding(READERS, grants_of(Permission.VIEW))
+    seeing = Holding(READERS, grants_of(Permission.VIEW, Permission.SEE_OTHERS_RUNS))
+    curating = Holding(CURATORS, frozenset({Grant(Permission.CURATE, TOOL)}))
+    others = Action.READ_OTHERS_RUNS
+    assert _allowed(_subject(), others, _holding(seeing))
+    assert not _allowed(_subject(), others, _holding(viewing))
+    assert _allowed(_subject(), others, _holding(viewing, curating))
+    assert not _allowed(_subject(), others, _holding(curating)), "a curator who may not view"
+    assert _allowed(_subject(administrator=True), others, _holding())
+    assert Grant(Permission.SEE_OTHERS_RUNS) in ROLE_PRESETS[ProjectRole.PROJECT_ADMINISTRATOR]
 
 
 def test_a_project_switches_an_included_groups_grants_on_or_off_there_only() -> None:

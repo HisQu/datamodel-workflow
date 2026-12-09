@@ -1,0 +1,210 @@
+"""Johannes, 9 Dec 16:02: "we also need thread visibility controls for subannotators so that they
+can't see the threads of each other when we do this". A project switches See others' Runs off
+for its Contributors: each of them then lists, opens, searches and follows live only the Runs
+they started, host or wrote in; a curator and the project's administrators still see every Run,
+and a project that switched nothing off is as before (built provisionally, awaiting acceptance).
+Fictional people and data only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from dmw.accounts import SystemGroup
+from dmw.api.application import create_app
+from tests.api.account_signup import verify_and_approve
+from tests.api.project_groups import join_project_group, project_group_id
+from tests.api.threads_setup import (
+    PASSWORD,
+    SERVER_ORIGIN,
+    ApiWorld,
+    build_api_world,
+    receive_until,
+)
+from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.support import at, each
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from starlette.testclient import WebSocketTestSession
+
+    from dmw.kernel.config import DmwSettings
+
+pytestmark = pytest.mark.mongo_integration
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Iterator[DmwSettings]:
+    settings = mongo_test_settings(
+        tmp_path,
+        extra_configuration=f"""
+        [threads.connector_hub]
+        public_origin = "{SERVER_ORIGIN}"
+        [threads.live_updates]
+        session_recheck_seconds = 1
+    """,
+    )
+    try:
+        yield settings
+    finally:
+        release_test_database(settings)
+
+
+@pytest.fixture
+def world(settings: DmwSettings) -> Iterator[ApiWorld]:
+    with TestClient(create_app(settings)) as client:
+        yield build_api_world(client)
+
+
+class _Member:
+    """A fictional member's bearer headers, and a cookie session for the live socket."""
+
+    def __init__(self, world: ApiWorld, name: str, *groups: SystemGroup) -> None:
+        email = f"{name.lower()}.fictional@example.invalid"
+        client = world.client
+        invitation = client.post(
+            "/api/accounts/invitations",
+            headers=world.headers,
+            json={"email": email, "account_role": "member"},
+        )
+        assert invitation.status_code == 201, invitation.text
+        accepted = client.post(
+            "/api/accounts/invitations/acceptance",
+            json={
+                "acceptance_token": invitation.json()["acceptance_token"],
+                "password": PASSWORD,
+                "display_name": f"{name} Fictional",
+            },
+        )
+        assert accepted.status_code == 201, accepted.text
+        verify_and_approve(client, email, world.headers)
+        self.user_id = str(accepted.json()["user"]["id"])
+        for group in groups:
+            join_project_group(client, world.headers, world.project_id, group, self.user_id)
+        bearer = client.post(
+            "/api/accounts/sessions",
+            json={"email": email, "password": PASSWORD, "transport": "bearer"},
+        )
+        assert bearer.status_code == 201, bearer.text
+        self.headers = {"Authorization": f"Bearer {bearer.json()['session_token']}"}
+        cookie = client.post(
+            "/api/accounts/sessions",
+            json={"email": email, "password": PASSWORD, "transport": "cookie"},
+        )
+        assert cookie.status_code == 201, cookie.text
+        self.cookie = f"dmw_session={cookie.cookies['dmw_session']}"
+        self.session_tag = str(cookie.json()["session"]["session_tag"])
+        client.cookies.clear()
+
+
+def _fork(world: ApiWorld, member: _Member, title: str) -> str:
+    forked = world.client.post(
+        f"/api/threads/{world.thread_id}/fork",
+        json={
+            "at_entry": 1,
+            "title": title,
+            "bindings": None,
+            "workflow": None,
+            "continue_with_step": None,
+            "client_request_id": f"fork-{member.user_id}",
+        },
+        headers=member.headers,
+    )
+    assert forked.status_code == 201, forked.text
+    return str(forked.json()["thread_id"])
+
+
+def _listed(world: ApiWorld, member: _Member) -> set[str]:
+    listed = world.client.get(f"/api/projects/{world.project_id}/threads", headers=member.headers)
+    assert listed.status_code == 200, listed.text
+    return {str(at(line, "thread_id")) for line in each(listed.json())}
+
+
+def _found(world: ApiWorld, member: _Member, query: str) -> set[str]:
+    found = world.client.get("/api/search/threads", params={"query": query}, headers=member.headers)
+    assert found.status_code == 200, found.text
+    return {str(at(hit, "thread_id")) for hit in each(found.json())}
+
+
+def _switch_off(world: ApiWorld, group: SystemGroup, *keep: str) -> None:
+    group_id = project_group_id(world.client, world.headers, world.project_id, group)
+    switched = world.client.put(
+        f"/api/accounts/groups/{group_id}/grants",
+        json={"grants": [{"permission": permission} for permission in keep]},
+        headers=world.headers,
+    )
+    assert switched.status_code == 204, switched.text
+
+
+def _live(world: ApiWorld, member: _Member) -> WebSocketTestSession:
+    return world.client.websocket_connect(
+        f"/api/threads/live?dmw_session={member.session_tag}",
+        headers={"origin": "http://testserver", "cookie": member.cookie},
+    )
+
+
+def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
+    world: ApiWorld,
+) -> None:
+    client = world.client
+    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    cleo = _Member(world, "Cleo", SystemGroup.CONTRIBUTORS)
+    dan = _Member(world, "Dan", SystemGroup.READERS, SystemGroup.CURATORS)
+    wrote = client.post(
+        f"/api/threads/{world.thread_id}/messages",
+        json={"text": "A fictional remark", "client_message_id": "bea-remark"},
+        headers=bea.headers,
+    )
+    assert wrote.status_code == 201, wrote.text
+    beas = _fork(world, bea, "Fictional heron notes")
+    cleos = _fork(world, cleo, "Fictional heron survey")
+    every = {world.thread_id, beas, cleos}
+    # Nothing switched off: everyone reads every Run, as before.
+    assert _listed(world, bea) >= every
+    assert _found(world, bea, "heron") == {beas, cleos}
+
+    _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
+    _switch_off(world, SystemGroup.READERS, "view")
+    # Bea lists the Run she wrote in and her own, never Cleo's, and finds only hers.
+    assert _listed(world, bea) == {world.thread_id, beas}
+    assert _found(world, bea, "heron") == {beas}
+    for path in (f"/api/threads/{cleos}", f"/api/threads/{cleos}/entries"):
+        refused = client.get(path, headers=bea.headers)
+        assert refused.status_code == 404, refused.text
+        assert refused.json()["code"] == "resource_not_found"
+    forks = client.get(f"/api/threads/{world.thread_id}/forks", headers=bea.headers)
+    assert {str(at(line, "thread_id")) for line in each(forks.json())} == {beas}
+    # A curator and the project's administrators still see every Run.
+    assert _listed(world, dan) >= every
+    assert _found(world, dan, "heron") == {beas, cleos}
+    assert client.get(f"/api/threads/{cleos}", headers=world.headers).status_code == 200
+
+    with _live(world, bea) as live:
+        live.send_json({"type": "subscribe", "thread_id": cleos, "after_entry": 0})
+        problem = receive_until(live, "error")["problem"]
+        assert at(problem, "code") == "resource_not_found"
+        live.send_json({"type": "subscribe_project", "project_id": world.project_id, "limit": 20})
+        lines = each(receive_until(live, "thread_list"), "threads")
+        assert {str(at(line, "thread_id")) for line in lines} == {world.thread_id, beas}
+
+
+def test_a_live_list_closes_once_its_reader_stops_seeing_others_runs(world: ApiWorld) -> None:
+    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    with _live(world, bea) as live:
+        live.send_json({"type": "subscribe_project", "project_id": world.project_id, "limit": 20})
+        lines = each(receive_until(live, "thread_list"), "threads")
+        assert world.thread_id in {str(at(line, "thread_id")) for line in lines}
+        _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
+        with pytest.raises(WebSocketDisconnect) as closed:
+            _receive_until_closed(live)
+        assert closed.value.code == 4403
+
+
+def _receive_until_closed(live: WebSocketTestSession) -> None:
+    while True:
+        live.receive_json()

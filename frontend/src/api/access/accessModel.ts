@@ -17,6 +17,7 @@ export type AllowedBy = ApiSchema<"AllowedBy">;
 
 export const PERMISSIONS = enumMembers<Permission>({
   view: true,
+  see_others_runs: true,
   propose: true,
   curate: true,
   release: true,

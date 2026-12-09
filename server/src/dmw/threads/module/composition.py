@@ -71,6 +71,7 @@ from dmw.threads.services.thread_log.log import ThreadLog
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHosting
 from dmw.threads.services.thread_reads.reads import ThreadReads
 from dmw.threads.services.thread_reads.route_options import RouteOptions
+from dmw.threads.services.thread_reads.run_visibility import RunVisibility
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
 from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
@@ -342,7 +343,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     runner.connect_dispatcher(hub)
     access.connect(hub, runner)
     context.hub = hub
-    reads = ThreadReads(context)
+    reads = ThreadReads(context, RunVisibility(storage, people_permissions))
     memories = build_thread_memories(
         connection,
         settings.memories,

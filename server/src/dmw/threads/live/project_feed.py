@@ -7,7 +7,9 @@ list comes again and nothing is missed.
 
 Each project's sends are serialised, and each line is read from the database inside that
 order, so a later message never carries an older line than an earlier one. A line equal
-to the one last sent on a connection is not sent again. A person's placements changing
+to the one last sent on a connection is not sent again. Each connection gets only the Runs its
+person reads (`RunVisibility`); a line it was sent once stays readable, as the socket's recheck
+closes a connection whose person stopped reading one. A person's placements changing
 (`thread_placements_changed`) goes to that person's connections only, in the same order.
 """
 
@@ -29,6 +31,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.live.hub import LiveConnection
     from dmw.threads.live.messages import LiveModel
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.thread_reads.reads import ThreadReads
 
 type LiveSender = Callable[[LiveConnection, LiveModel], None]
@@ -50,7 +53,9 @@ class ProjectFeed:
         """Send the project's list, then keep it current. The API checked that the user
         may read the project."""
         async with self._locks.held(project_id):
-            listings = await self._reads.list_threads(project_id, limit=limit)
+            listings = await self._reads.list_threads(
+                project_id, reader=connection.user_id, limit=limit
+            )
             connection.projects[project_id] = {listing.thread_id: listing for listing in listings}
             self._send(
                 connection,
@@ -73,10 +78,16 @@ class ProjectFeed:
             if listing is None:
                 self._unlisted(connections, thread_id, project_id)
                 return
+            record: ThreadRecord | None = None
             for connection in connections:
                 sent = connection.projects.get(project_id)
                 if sent is None or sent.get(listing.thread_id) == listing:
                     continue
+                if listing.thread_id not in sent:
+                    if record is None:
+                        record = await self._reads.record(thread_id)
+                    if not await self._reads.visibility.sees(connection.user_id, record):
+                        continue
                 sent[listing.thread_id] = listing
                 self._send(
                     connection,

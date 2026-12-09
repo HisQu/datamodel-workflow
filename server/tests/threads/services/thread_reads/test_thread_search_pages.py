@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.threads.domain.run_scope import RunScope
+
 if TYPE_CHECKING:
     from dmw.threads import LoadedThread
     from dmw.threads.services.thread_reads.read_values import SearchHit
@@ -45,7 +47,9 @@ def _identity(hit: SearchHit) -> str:
 async def test_pages_cover_every_hit_once_and_end_without_a_next_offset(world: World) -> None:
     await _thread(world, "Fictional heron survey", 3)
     await _thread(world, "Fictional pond notes", 2)
-    everything = await world.threads.reads.search_page([world.project_id], QUERY, limit=50)
+    everything = await world.threads.reads.search_page(
+        RunScope.whole([world.project_id]), QUERY, limit=50
+    )
     assert everything.next_offset is None
     messages = [
         hit for hit in everything.hits if hit.snippet.startswith("Fictional heron sighting")
@@ -57,7 +61,7 @@ async def test_pages_cover_every_hit_once_and_end_without_a_next_offset(world: W
     offset: int | None = 0
     while offset is not None:
         page = await world.threads.reads.search_page(
-            [world.project_id], QUERY, limit=4, offset=offset
+            RunScope.whole([world.project_id]), QUERY, limit=4, offset=offset
         )
         assert len(page.hits) <= 4
         paged.extend(page.hits)
@@ -70,7 +74,7 @@ async def test_an_excluded_thread_does_not_shorten_a_page(world: World) -> None:
     own = await _thread(world, "Fictional heron survey", 4)
     await _thread(world, "Fictional pond notes", 2)
     page = await world.threads.reads.search_page(
-        [world.project_id], QUERY, limit=2, exclude_thread=own.thread.thread_id
+        RunScope.whole([world.project_id]), QUERY, limit=2, exclude_thread=own.thread.thread_id
     )
     assert len(page.hits) == 2
     assert all(hit.thread_id != own.thread.thread_id for hit in page.hits)

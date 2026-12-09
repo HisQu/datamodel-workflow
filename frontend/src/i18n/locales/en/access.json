@@ -185,6 +185,7 @@
     "propose": "Propose changes",
     "release": "Make and publish data releases",
     "restore_projects": "Restore and purge deleted projects",
+    "see_others_runs": "See others' Runs",
     "server_keys": "Run agents on the server's API keys",
     "view": "View, comment and clone"
   },
@@ -227,6 +228,7 @@
     "propose": "Propose",
     "release": "Data releases",
     "restore_projects": "Deleted projects",
+    "see_others_runs": "Others' Runs",
     "server_keys": "Server keys",
     "view": "View"
   },

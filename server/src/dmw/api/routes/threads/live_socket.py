@@ -5,8 +5,10 @@ because a browser cannot send the CSRF header on a WebSocket. The session is che
 again before subscription changes and every `session_recheck_seconds`, even under traffic.
 The socket closes with 4401 once it ended, or 4403 when a subscription loses project access,
 and with 1013 when the browser fell further behind than its queue holds (`LiveHub`).
-Each subscription needs `read_project` in the Thread's project, and a project
-subscription (Q-62) in that project. Writes never go over this socket. No
+Each subscription needs `read_project` in the Thread's project and to read the Run there
+(`readable_run`), and a project subscription (Q-62) `read_project` in that project; it lists
+only the Runs the person reads, and the recheck closes it with 4403 once it holds one they no
+longer read. Writes never go over this socket. No
 `from __future__ import annotations`: FastAPI reads the route at runtime.
 """
 
@@ -24,6 +26,7 @@ from dmw.accounts import Action, Principal, ProjectResource, SecretToken, Sessio
 from dmw.api.browser_sessions import Door, Outcome, PresentedSession, Turned, enter
 from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
+from dmw.api.run_reading import readable_run
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, RequestId, ThreadId
 from dmw.kernel.problem_details import problem_details_for
@@ -174,8 +177,12 @@ async def _recheck(
     try:
         for thread_id in tuple(connection.subscriptions):
             await _require_readable(resources, principal, thread_id)
-        for project_id in tuple(connection.projects):
+        for project_id, sent in tuple(connection.projects.items()):
             await _require_project_readable(resources, principal, project_id)
+            runs = await resources.threads.reads.visibility.scope(principal.user_id, (project_id,))
+            for listed in tuple(sent):
+                if not runs.covers(project_id, ThreadId.parse(listed)):
+                    raise thread_not_found(listed)
     except DmwError:
         await websocket.close(code=CLOSE_ORIGIN_REFUSED)
         return None
@@ -254,11 +261,7 @@ async def _require_readable(
     resources: ApplicationResources, principal: Principal, thread_id: ThreadId
 ) -> None:
     """A Thread the user may not read is reported as not found."""
-    record = await resources.threads.reads.record(thread_id)
-    if not await resources.accounts.access.can(
-        principal, Action.READ_PROJECT, ProjectResource(record.project_id)
-    ):
-        raise thread_not_found(thread_id)
+    await readable_run(resources.accounts, resources.threads, principal, thread_id)
 
 
 async def _send_error(

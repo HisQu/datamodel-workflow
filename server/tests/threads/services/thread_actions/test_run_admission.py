@@ -23,6 +23,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ConnectorId, HostOfferId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.run_scope import RunScope
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.support import in_a_team_by_default
 from tests.threads.batch_support import planned_batch, with_entries
@@ -58,7 +59,11 @@ class Admitted:
 
     async def runs(self) -> int:
         world = self.world
-        return len(await world.threads.storage.threads.list_of_project(world.project_id, limit=50))
+        return len(
+            await world.threads.storage.threads.list_of_project(
+                world.project_id, runs=RunScope.whole([world.project_id]), limit=50
+            )
+        )
 
     async def start(self, workflow: VersionRef | None, key: str) -> LoadedThread:
         world = self.world
@@ -303,7 +308,7 @@ async def test_nobody_becomes_a_release_runs_host_who_may_not_release(
     (run_id,) = [
         thread.thread_id
         for thread in await world.threads.storage.threads.list_of_project(
-            world.project_id, limit=50
+            world.project_id, runs=RunScope.whole([world.project_id]), limit=50
         )
     ]
     after = await world.threads.runner.load(run_id)

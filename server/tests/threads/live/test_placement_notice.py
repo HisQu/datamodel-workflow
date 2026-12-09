@@ -55,8 +55,10 @@ class Reads:
 
     line: ThreadListing
 
-    async def list_threads(self, project_id: ProjectId, *, limit: int) -> list[ThreadListing]:
-        del project_id, limit
+    async def list_threads(
+        self, project_id: ProjectId, *, reader: UserId, limit: int
+    ) -> list[ThreadListing]:
+        del project_id, reader, limit
         return [self.line]
 
     async def listing(self, thread_id: ThreadId) -> ThreadListing:

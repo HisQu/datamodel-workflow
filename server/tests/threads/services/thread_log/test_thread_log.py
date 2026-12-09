@@ -213,7 +213,7 @@ async def test_fork_continues_numbering_and_refers_to_its_parent(world: World) -
     assert [entry.number for entry in second_path] == [1, 2, 3, 4], "siblings never meet"
     parent_path = await world.threads.reads.entries(parent, after=0, limit=50)
     assert len(parent_path) == 5, "forks never write into their parent"
-    forks = await world.threads.reads.forks_of(parent)
+    forks = await world.threads.reads.forks_of(parent, reader=world.host)
     assert {fork.thread_id for fork in forks} == {
         str(first_fork.thread.thread_id),
         str(second_fork.thread.thread_id),

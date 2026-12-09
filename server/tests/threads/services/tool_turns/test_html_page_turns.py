@@ -198,7 +198,7 @@ async def test_a_rendered_page_is_kept_and_listed_at_the_model_version(world: Wo
     assert output.payload.output.value_kind == "html_page"
 
     (listed,) = await world.threads.reads.html_pages(
-        world.project_id, HtmlPageFilter(content_version=str(version)), limit=5
+        world.project_id, HtmlPageFilter(content_version=str(version)), reader=world.host, limit=5
     )
     assert (listed.thread_id, listed.entry_number) == (loaded.thread.thread_id, output.number)
     assert listed.title == "Fictional regests"
@@ -209,6 +209,7 @@ async def test_a_rendered_page_is_kept_and_listed_at_the_model_version(world: Wo
     other = await world.threads.reads.html_pages(
         world.project_id,
         HtmlPageFilter(content_version=str(world.bindings.content_version)),
+        reader=world.host,
         limit=5,
     )
     assert other == [], "listed only at the model version the turn read"
@@ -226,6 +227,7 @@ async def test_pages_are_listed_by_the_workflow_and_output_that_made_them(world:
     (mine,) = await reads.html_pages(
         world.project_id,
         HtmlPageFilter(content_version=str(version), workflow=pipeline, output="page"),
+        reader=world.host,
         limit=1,
     )
     assert mine.thread_id == loaded.thread.thread_id
@@ -234,13 +236,17 @@ async def test_pages_are_listed_by_the_workflow_and_output_that_made_them(world:
         await reads.html_pages(
             world.project_id,
             HtmlPageFilter(content_version=str(version), workflow=other_workflow),
+            reader=world.host,
             limit=1,
         )
         == []
     )
     assert (
         await reads.html_pages(
-            world.project_id, HtmlPageFilter(content_version=str(version), output="report"), limit=1
+            world.project_id,
+            HtmlPageFilter(content_version=str(version), output="report"),
+            reader=world.host,
+            limit=1,
         )
         == []
     )
@@ -266,13 +272,13 @@ async def test_a_page_of_one_document_reads_its_accepted_data_and_lists_by_it(
     assert use.references_read == (document, *ACCEPTED.results), "the run names what it read"
     item_id = document.split("@", 1)[0]
     (listed,) = await world.threads.reads.html_pages(
-        world.project_id, HtmlPageFilter(document=item_id), limit=5
+        world.project_id, HtmlPageFilter(document=item_id), reader=world.host, limit=5
     )
     assert (listed.thread_id, listed.subject) == (loaded.thread.thread_id, document)
     other_document = f"{item_id[:-1]}{'0' if item_id[-1] != '0' else '1'}"
     assert (
         await world.threads.reads.html_pages(
-            world.project_id, HtmlPageFilter(document=other_document), limit=5
+            world.project_id, HtmlPageFilter(document=other_document), reader=world.host, limit=5
         )
         == []
     )
@@ -290,4 +296,9 @@ async def test_a_page_that_is_not_utf8_fails_the_turn_and_keeps_nothing(world: W
     assert finished.outcome.value == "failed"
     assert finished.problem is not None
     assert not any(isinstance(e.payload, StepOutputPayload) for e in entries)
-    assert await world.threads.reads.html_pages(world.project_id, HtmlPageFilter(), limit=5) == []
+    assert (
+        await world.threads.reads.html_pages(
+            world.project_id, HtmlPageFilter(), reader=world.host, limit=5
+        )
+        == []
+    )

@@ -1,7 +1,8 @@
 """Module A's one-time preparation before its first use (`AccountsModule.ensure_storage_ready`):
 indexes, the refusal of a database that never moved to groups as permission sets, the repair of
 history lines a failed write left out, the first start's settings, the installation's account and
-its groups, and the permission defaults of 25 Nov for existing projects."""
+its groups, the permission defaults of 25 Nov for existing projects, and See others' Runs for
+existing groups."""
 
 from __future__ import annotations
 
@@ -14,6 +15,9 @@ if TYPE_CHECKING:
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_defaults_update import PermissionDefaultsUpdate
     from dmw.accounts.services.permission_groups.installation_start import InstallationStart
+    from dmw.accounts.services.permission_groups.see_others_runs_update import (
+        SeeOthersRunsUpdate,
+    )
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.project_settings import ProjectSettingsService
 
@@ -25,7 +29,8 @@ class OneTimePreparation:
     the project lifecycle lines a failed write left out (F121), then the first start's
     installation settings and the first rules of projects that have none (ST-1), then the
     installation's account and, at a first start, its groups, then the permission defaults of
-    25 Nov where nobody set them by hand (G); all once. A failure is tried
+    25 Nov where nobody set them by hand (G), then See others' Runs for groups that give View;
+    all once. A failure is tried
     again by the next request. Every database the refusal lets through either moved under
     7957a4150, whose start reconstructed the history of older records and backfilled their
     email proof before the move, or holds no one's work yet: neither runs here any more."""
@@ -37,6 +42,7 @@ class OneTimePreparation:
         "_installation",
         "_installed",
         "_lock",
+        "_others_runs_update",
         "_project_settings",
         "_start",
         "_storage",
@@ -52,6 +58,7 @@ class OneTimePreparation:
         installation: InstallationService,
         start: InstallationStart,
         defaults_update: PermissionDefaultsUpdate,
+        others_runs_update: SeeOthersRunsUpdate,
     ) -> None:
         self._storage = storage
         self._history = history
@@ -60,6 +67,7 @@ class OneTimePreparation:
         self._installation = installation
         self._start = start
         self._defaults_update = defaults_update
+        self._others_runs_update = others_runs_update
         self._lock = asyncio.Lock()
         self._done = False
 
@@ -78,5 +86,6 @@ class OneTimePreparation:
                 # Before the groups: a first start interrupted after them is still one (G).
                 first_start = not await self._start.moved()
                 await self._defaults_update.apply_once(installation.id, first_start=first_start)
+                await self._others_runs_update.apply_once(installation.id, first_start=first_start)
                 await self._start.make_on_first_start(installation.id)
                 self._done = True

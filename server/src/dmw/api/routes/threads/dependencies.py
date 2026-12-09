@@ -19,6 +19,7 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
+from dmw.api.run_reading import readable_run
 from dmw.api.threads_people import RUN_ERASURE_NEEDS, AccountsRunPermissions, run_actions
 from dmw.kernel.action_decisions import AccessRemedy
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
@@ -29,7 +30,6 @@ from dmw.threads import (
     ThreadsModule,
     ThreadViewer,
     ViewerPermissions,
-    thread_not_found,
     thread_viewer,
 )
 
@@ -76,12 +76,9 @@ class ThreadCaller:
 
     async def thread(self, thread_id: ThreadId, action: Action) -> ThreadRecord:
         """The Thread, if the caller may take `action` in its project. A Thread the
-        caller may not read is reported as not found."""
-        record = await self.threads.reads.record(thread_id)
-        resource = ProjectResource(record.project_id)
-        if not await self.accounts.access.can(self.principal, Action.READ_PROJECT, resource):
-            raise thread_not_found(thread_id)
-        await self.accounts.access.require(self.principal, action, resource)
+        caller may not read (`readable_run`) is reported as not found."""
+        record = await readable_run(self.accounts, self.threads, self.principal, thread_id)
+        await self.require(action, record.project_id)
         return record
 
     async def viewer(self, overview: ThreadOverview) -> ThreadViewer:

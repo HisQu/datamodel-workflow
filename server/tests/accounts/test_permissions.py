@@ -78,7 +78,10 @@ EVERYONE: Final = GroupId.generate()
 PROJECT_ACTIONS: Final = frozenset(
     action for action, kind in ACTION_RESOURCE_KINDS.items() if kind is ResourceKind.PROJECT
 )
-VIEW_ACTIONS: Final = frozenset({Action.READ_PROJECT, Action.COMMENT, Action.READ_REPOSITORY})
+VIEW_ACTIONS: Final = frozenset(
+    {Action.READ_PROJECT, Action.READ_OTHERS_RUNS, Action.COMMENT, Action.READ_REPOSITORY}
+)
+"""What the Readers starter group allows: View, and See others' Runs, which every role held."""
 PROPOSE_ACTIONS: Final = frozenset({Action.PROPOSE_CHANGE, Action.PUSH_REPOSITORY})
 ADMINISTRATOR_ACTIONS: Final = frozenset(
     {

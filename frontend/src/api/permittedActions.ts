@@ -10,6 +10,7 @@ export const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   create_project: true,
   manage_accounts: true,
   read_project: true,
+  read_others_runs: true,
   comment: true,
   propose_change: true,
   manage_members: true,

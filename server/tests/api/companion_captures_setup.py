@@ -24,6 +24,7 @@ from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId, UserId
 from dmw.kernel.rdf import canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.seeding import DmwApiClient
+from dmw.threads.domain.run_scope import RunScope
 from tests.accounts.support import FAST_HASHING_CONFIGURATION
 from tests.accounts.test_companion_identity import FakeEngine
 from tests.api.draft_support import draft_text, draft_tool
@@ -257,7 +258,9 @@ class CaptureWorld:
     def delivery_counts(self) -> tuple[int, int]:
         async def counts() -> tuple[int, int]:
             project = ProjectId.parse(self.api.project_id)
-            threads = await self.resources.threads.reads.list_threads(project, limit=100)
+            threads = await self.resources.threads.storage.threads.list_of_project(
+                project, runs=RunScope.whole([project]), limit=100
+            )
             changes = await self.resources.content.project_change_sets.list_change_sets(
                 project, state=None, limit=100
             )

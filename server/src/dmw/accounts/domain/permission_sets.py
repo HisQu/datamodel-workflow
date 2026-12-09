@@ -29,10 +29,14 @@ if TYPE_CHECKING:
 
 
 class Permission(StrEnum):
-    """The thirteen permissions, in five categories (permissions revision 3, R3-2)."""
+    """The fourteen permissions, in five categories (permissions revision 3, R3-2)."""
 
     VIEW = "view"
     """View, comment and clone."""
+    SEE_OTHERS_RUNS = "see_others_runs"
+    """See the Runs others started, host and wrote in; without it, only one's own. Every
+    starter group holds it, and Curate for any kind gives it too (built provisionally,
+    awaiting acceptance)."""
     PROPOSE = "propose"
     """Propose changes and push."""
     CURATE = "curate"
@@ -60,6 +64,7 @@ class Permission(StrEnum):
 PROJECT_PERMISSIONS: Final = frozenset(
     {
         Permission.VIEW,
+        Permission.SEE_OTHERS_RUNS,
         Permission.PROPOSE,
         Permission.CURATE,
         Permission.RELEASE,
@@ -74,6 +79,7 @@ INSTALLATION_PERMISSIONS: Final = frozenset(set(Permission) - PROJECT_PERMISSION
 PERMISSION_ACTIONS: Final[Mapping[Permission, frozenset[Action]]] = MappingProxyType(
     {
         Permission.VIEW: frozenset({Action.READ_PROJECT, Action.COMMENT, Action.READ_REPOSITORY}),
+        Permission.SEE_OTHERS_RUNS: frozenset({Action.READ_OTHERS_RUNS}),
         Permission.PROPOSE: frozenset({Action.PROPOSE_CHANGE, Action.PUSH_REPOSITORY}),
         Permission.CURATE: frozenset({Action.REVIEW_CHANGE}),
         Permission.RELEASE: frozenset({Action.MAKE_RELEASE}),
@@ -169,10 +175,13 @@ STARTER_GROUP_NAMES: Final[Mapping[SystemGroup, str]] = MappingProxyType(
 
 ROLE_PRESETS: Final[Mapping[ProjectRole, GrantSet]] = MappingProxyType(
     {
-        ProjectRole.READER: grants_of(Permission.VIEW),
-        ProjectRole.CONTRIBUTOR: grants_of(Permission.VIEW, Permission.PROPOSE),
+        ProjectRole.READER: grants_of(Permission.VIEW, Permission.SEE_OTHERS_RUNS),
+        ProjectRole.CONTRIBUTOR: grants_of(
+            Permission.VIEW, Permission.SEE_OTHERS_RUNS, Permission.PROPOSE
+        ),
         ProjectRole.PROJECT_ADMINISTRATOR: grants_of(
             Permission.VIEW,
+            Permission.SEE_OTHERS_RUNS,
             Permission.PROPOSE,
             Permission.MANAGE_PEOPLE,
             Permission.CHANGE_RULES,
@@ -181,7 +190,8 @@ ROLE_PRESETS: Final[Mapping[ProjectRole, GrantSet]] = MappingProxyType(
     }
 )
 """What each former project role allowed (`PROJECT_ROLE_ACTIONS`), as grants. The roles nest,
-so a person's union of presets equals their strongest role's."""
+so a person's union of presets equals their strongest role's. Every role saw every Run, so
+each holds See others' Runs."""
 
 STARTER_GROUP_OF_ROLE: Final[Mapping[ProjectRole, SystemGroup]] = MappingProxyType(
     {
@@ -198,6 +208,7 @@ stays switchable."""
 ADMINISTRATOR_ACTIONS_IN_EVERY_PROJECT: Final = frozenset(
     {
         Action.READ_PROJECT,
+        Action.READ_OTHERS_RUNS,
         Action.READ_REPOSITORY,
         Action.MANAGE_MEMBERS,
         Action.MANAGE_CURATORS,
@@ -208,7 +219,9 @@ ADMINISTRATOR_ACTIONS_IN_EVERY_PROJECT: Final = frozenset(
 """What the installation's Administrators may do in every project without being in it, as
 account administrators could (`ADMINISTRATOR_PROJECT_ACTIONS`): no content work (Q-29)."""
 
-ADMINISTRATOR_ACTIONS_IN_THE_CORE: Final = frozenset({Action.READ_PROJECT, Action.READ_REPOSITORY})
+ADMINISTRATOR_ACTIONS_IN_THE_CORE: Final = frozenset(
+    {Action.READ_PROJECT, Action.READ_OTHERS_RUNS, Action.READ_REPOSITORY}
+)
 """What they may do in DMW's own project, which only DMW's updates change (ADR-0037 D5)."""
 
 

@@ -21,10 +21,12 @@ from pydantic import Field
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.threads.persistence.thread_records import run_scope_query
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import DocumentCollection, InsertOutcome
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.domain.run_scope import RunScope
 
 HTML_PAGES_COLLECTION_NAME: Final = "threads_html_pages"
 MAXIMUM_HTML_PAGE_BYTES: Final = 12 * 1024 * 1024
@@ -179,9 +181,9 @@ class HtmlPageRepository:
         return await self._collection.insert_one(StoredHtmlPage.of(page).to_document())
 
     async def newest(
-        self, project_id: ProjectId, filters: HtmlPageFilter, *, limit: int
+        self, project_id: ProjectId, filters: HtmlPageFilter, *, runs: RunScope, limit: int
     ) -> list[HtmlPageListing]:
-        """The project's pages that `filters` keeps, newest first."""
+        """The project's pages of the Runs `runs` covers that `filters` keeps, newest first."""
         fields = {
             "content_version": filters.content_version,
             "workflow": filters.workflow,
@@ -194,7 +196,7 @@ class HtmlPageRepository:
         if filters.document is not None:
             query["subject"] = {"$regex": f"^{re.escape(filters.document)}@"}
         found = await self._collection.find_many(
-            query,
+            {"$and": [query, run_scope_query(runs, run_field="thread_id")]},
             sort=(("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.DESCENDING)),
             limit=limit,
             fields=_LISTED_FIELDS,
