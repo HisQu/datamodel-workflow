@@ -318,5 +318,13 @@
   "server/seed/rg/rg-derived/rg-demo-examples/items/workflows/model-a-new-regest-entry-demo.json translations.en.name": {
     "count": 1,
     "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/rg/rg-derived/rg-stack-upgrade/items/artifacts/modelling-conventions.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun; the targeted seed's copy of server/seed/rg/items/artifacts/modelling-conventions.md, which leaves with the folder."
+  },
+  "server/seed/rg/rg-derived/rg-stack-upgrade/items/artifacts/modelling-conventions.md name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun; the targeted seed's copy of server/seed/rg/items/artifacts/modelling-conventions.md, which leaves with the folder."
   }
 }
