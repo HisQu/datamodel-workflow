@@ -211,16 +211,16 @@ class ModelClosure:
             ),
         )
 
+    def core_is_older(self) -> bool:
+        """Whether the core lacks a term this server writes, so this server cannot check the
+        version's process graph (`process_sources`, M-4)."""
+        return bool(missing_writer_terms(self.core))
+
     def waits_for_library_update(self) -> bool:
-        """Whether the core is a pinned library's that lacks a term this server writes: this
-        version waits for the library update that brings it, so this server cannot check its
-        process graph (`process_sources`)."""
+        """Whether the core is a pinned library's that is older than this server: this
+        version waits for the library update that brings it."""
         module = self.core_module
-        return (
-            module is not None
-            and module.library is not None
-            and bool(missing_writer_terms(self.core))
-        )
+        return module is not None and module.library is not None and self.core_is_older()
 
     def _pinned_core(self) -> _PinnedCore | None:
         """The nearest `process` module that is a version of the ontology, with the

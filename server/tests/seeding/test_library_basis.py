@@ -8,7 +8,8 @@ the items, as before. The DMW library's install at every start is such a load.
 The release's shapes of the process graph check what this server's writer writes, so they come
 to the release with the core, in its change set: an older release's shapes ask for a term this
 server no longer writes (the b266 rehearsal from live, 9 Dec: `dmwp:modelUse` before
-`dmwp:hasModelUse`).
+`dmwp:hasModelUse`). That change set's base still holds the older core, which this server
+cannot check, so a head with any shapes finding is compared with an empty base (R-3).
 
 A fictional seed, a fictional project and an older core made of the released ontology minus
 one term this server writes, in a disposable MongoDB through the in-process API. The older
@@ -168,9 +169,10 @@ RETIRED_TERM: Final = "modelUse"
 writes (deprecated for dmwp:hasModelUse)."""
 
 
-def _shapes_file(path: str, name: str) -> bytes:
+def _shapes_file(path: str, name: str, *, notes: bool = False) -> bytes:
     """Shapes of the process graph that ask every built-in tool, which every process graph
-    describes, for `path`."""
+    describes, for `path`; with `notes`, also an info for each, as a release's shapes have
+    findings that do not block a merge, which compare the head with its base (R-3)."""
     header = (
         f"# dmw-shapes/1\n# item_id: {SHAPES}\n# name: {name}\n"
         "# inference: none\n# graph: process\n\n"
@@ -183,7 +185,13 @@ ex:BuiltInToolModelUse a sh:NodeShape ;
     sh:targetClass dmwp:BuiltInTool ;
     sh:property [ sh:path dmwp:{path} ; sh:minCount 1 ] .
 """
-    return (header + turtle).encode()
+    note = """
+ex:BuiltInToolNote a sh:NodeShape ;
+    sh:targetClass dmwp:BuiltInTool ;
+    sh:severity sh:Info ;
+    sh:property [ sh:path ex:fictionalNote ; sh:minCount 1 ] .
+"""
+    return (header + turtle + (note if notes else "")).encode()
 
 
 def _seed_with_shapes(tmp_path: Path) -> Path:
@@ -197,7 +205,7 @@ def _seed_with_shapes(tmp_path: Path) -> Path:
         "released_modules": [{"graph": "process", "item_id": CORE, "release": "dmw-process"}],
     }
     (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
-    shapes = _shapes_file("hasModelUse", "Fictional process shapes")
+    shapes = _shapes_file("hasModelUse", "Fictional process shapes", notes=True)
     (seed / "items" / "shapes" / "fictional-process-shapes.ttl").write_bytes(shapes)
     return seed
 
