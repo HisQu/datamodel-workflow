@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from dmw.seeding.process_seed import SeedItem
 
 UPGRADE: Final = RG_DERIVED_ITEMS.parent / "rg-stack-upgrade"
+DEMO_EXAMPLES: Final = RG_DERIVED_ITEMS.parent / "rg-demo-examples"
 RGO_CORE: Final = "src/ontology/rgo_core.ttl"
 """It declares the ontology <https://hisqu.de/rgo>, whose three other files have no header."""
 OWL_ONTOLOGY: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Ontology")
@@ -43,13 +44,17 @@ def upgrade() -> list[SeedItem]:
     return list(layer.items)
 
 
-def test_it_moves_only_items_the_rg_seed_holds_each_over_the_seeds_version(
+def test_it_moves_only_items_the_rg_seeds_hold_each_over_their_version(
     seed: ProcessSeed, upgrade: list[SeedItem]
 ) -> None:
-    """A project that loaded the RG seed takes the upgrade; one where a curator changed any of
+    """A project that loaded the RG seed and its demo examples (`rg-demo-examples`, whose worked
+    vitae and skill Daniel's D-8 names) takes the upgrade; one where a curator changed any of
     its items refuses it before writing (targeted_seed.py)."""
     (layer,) = read_process_seed(UPGRADE).layers
-    held = {str(item.file.item_id): item.blob for item in seed.items}
+    held = {
+        str(item.file.item_id): item.blob
+        for item in (*seed.items, *read_process_seed(DEMO_EXAMPLES).items)
+    }
 
     assert layer.replaces is not None
     assert set(layer.replaces) == {str(item.file.item_id) for item in upgrade}

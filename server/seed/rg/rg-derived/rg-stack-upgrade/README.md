@@ -5,7 +5,8 @@ Daniel Motz released FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1 (HisQu/Ontology-Develo
 head `a2a083d5`). Johannes, 9 Dec 15:07: "Pls get all of them addressed and done".
 
 This seed moves a project that holds the RG seed's items (FCO 0.8.1, FCX 0.3.0, RGO 0.11.0 at
-`core@7aeaad70`) to the new stack, and nothing else. Every item it holds is named in `seed.json`
+`core@7aeaad70`) and the RG demo examples' (`../rg-demo-examples`) to the new stack, and
+nothing else. Every item it holds is named in `seed.json`
 by the version (Git blob) the project must hold before it, so it never overwrites a version
 someone made on the server; it stops before writing anything if one differs. Its items are
 complete item files with the same IDs as the RG seed's.
@@ -58,6 +59,15 @@ changes, only the pins' `licence` fields change.
    them, only the constructed illustrations of `rgi_constructed.ttl`, whose header says "not
    extraction results … Do not cite anything in this file as a finding", and regest IX 00109/2
    was invented (orchestrator, 9 Dec: option A). Their versions stay in the project's history.
+5. **The demo's worked vitae and their skill** (`demo-items`, over the versions
+   `../rg-demo-examples` holds, which live RG holds; Daniel's D-8 names them). RG III 01482
+   and RG VI 02029 as in point 4; RG IX 00185 takes Daniel's own direct encoding
+   (`rgi_RG_IX_00185.ttl`), which replaces the one DMW adjusted from his earlier `rgx:` profile,
+   and drops "adjusted" from its name. The skill `rg-worked-vitae` names it so, takes the date
+   rule from the profile (rule 2.9) instead of restating it (D-8), says that a claim's
+   participants are mentions (rule 5.10), and names the petitioner as the profile does
+   (rules 4.9, 6.1, 6.8): its old point 7, "a papal mandate … names none", contradicted
+   Daniel's IX 00185, where both persons of the head petition.
 
 ## RG's checks before and after
 
