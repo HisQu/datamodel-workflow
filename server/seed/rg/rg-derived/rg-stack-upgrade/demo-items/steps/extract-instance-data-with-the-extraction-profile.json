@@ -1,0 +1,162 @@
+{
+  "agent_instructions": "01a2307b-f560-7721-93aa-d7595dba5cd8@4cf9158714352b667dc3440d2a6caff0b708e826",
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 96000,
+      "reduce_in_order": []
+    },
+    "version": 1
+  },
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "label": "Document or selection",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
+      ],
+      "default": null,
+      "description": "The part of the bound model these entries need, from Select the ontology slice.",
+      "label": "Ontology slice",
+      "name": "slice",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "Left empty: the agent reads the worked vitae through tools, as its skill says.",
+      "label": "Examples",
+      "name": "examples",
+      "required": false
+    }
+  ],
+  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@98b45aea47c1abbb26773408b53c52066b7375df"],
+  "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity, reading the worked vitae on demand.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "examples": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "intent": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "slice": {
+      "accepts": ["text"],
+      "required": true
+    }
+  },
+  "item_id": "01a22fb1-c128-7108-8e5f-a00c68d2a943",
+  "kind": "agent",
+  "limits": {"maximum_tool_rounds": 16, "maximum_tool_runs": 0, "timeout_seconds": 900},
+  "name": "Extract instance data with the extraction profile",
+  "output": {"kind": "instance_data", "required": true},
+  "placeholders": {
+    "corpus": {
+      "selector": {
+        "item": {"role": "corpus_description"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "document": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "selection",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "earlier": {
+      "selector": {"kind": "earlier_results", "version": 1},
+      "source": "selector"
+    },
+    "examples": {"input": "examples", "source": "input"},
+    "guideline": {
+      "selector": {
+        "item": {"role": "ontology_conventions"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "intent": {"input": "intent", "source": "input"},
+    "slice": {"input": "slice", "source": "input"}
+  },
+  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@90e3b7500994836a140bbf565322863f91bb1514",
+  "requirements": [
+    {"capability": "text", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 128000, "capability": "context_tokens"}
+  ],
+  "session": {"mode": "isolated"},
+  "skills": [
+    {
+      "skill": "01a22cff-95df-7752-a465-42b6ad2cbc33@f9bea3a5c88b3a0801e577ba37d0c30b8b767c67",
+      "use": "requested"
+    },
+    {
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@45c4dd84b455d1c9a7cbac1998fc2498b887674f",
+      "use": "requested"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "find_process_items",
+      "read_process_item",
+      "read_source_text",
+      "read_term_cards",
+      "search_ontology_terms",
+      "submit_instance_data"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Erfasst die Individuen und belegten Aussagen eines Eintrags nach dem Extraktionsprofil, mit einer Erwähnung je Entität, und liest die ausgearbeiteten Viten bei Bedarf.",
+      "input_labels": {
+        "examples": "Beispiele",
+        "intent": "Forschungsanliegen",
+        "slice": "Ontologieausschnitt",
+        "subject": "Dokument oder Auswahl"
+      },
+      "name": "Instanzdaten mit dem Extraktionsprofil gewinnen"
+    },
+    "en": {
+      "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity, reading the worked vitae on demand.",
+      "input_labels": {
+        "examples": "Examples",
+        "intent": "Research intent",
+        "slice": "Ontology slice",
+        "subject": "Document or selection"
+      },
+      "name": "Extract instance data with the extraction profile"
+    }
+  }
+}

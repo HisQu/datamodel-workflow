@@ -1,0 +1,54 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e98739ed070e
+# name: RGO: geography
+
+@prefix : <https://hisqu.de/rgo#> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+:Diocese a owl:Class ;
+    obo:IAO_0000112 "\"par. eccl. b. Marie Wismar. Razeburg. dioc.\" (RG III 01482): die Diözese\nRatzeburg, in der die Pfarrkirche St. Marien in Wismar liegt (rgo:inDiocese);\n\"presb. Spiren. dioc.\" (RG VI 02029): die Diözese Speyer als Diözese der Inkardination\n(rgo:incardinatedIn)."@de , "\"par. eccl. b. Marie Wismar. Razeburg. dioc.\" (RG III 01482): the diocese of\nRatzeburg, in which the parish church of St Mary in Wismar lies (rgo:inDiocese);\n\"presb. Spiren. dioc.\" (RG VI 02029): the diocese of Speyer as the diocese of\nincardination (rgo:incardinatedIn)."@en ;
+    obo:IAO_0000115 "An ecclesiastical administrative district that in the Western Church is as a\nrule subject to a bishop, may be part of a church province, and may be subdivided into\nsubordinate ecclesiastical structures such as archdeaconries and parishes. A diocese\nremains the same diocese when its boundaries change. The RG names it with the formula\n\"… dioc.\"."@en , "Ein kirchlicher Verwaltungsbezirk, der in der Westkirche in der Regel einem\nBischof untersteht, Teil einer Kirchenprovinz sein kann und im Inneren durch\nnachgeordnete kirchliche Strukturen wie Archidiakonate und Pfarreien gegliedert sein\nkann. Eine Diözese bleibt dieselbe, wenn sich ihre Grenzen ändern. Im RG wird sie mit\nder Formel \"… dioc.\" genannt."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Diözese"@de , "diocese"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Dioezese> , <http://hisqu.de/rg_ontology/ontology/Erzdioezese> ;
+    rdfs:subClassOf fco:Place ;
+    skos:altLabel "diocesis"@la , "dioecesis"@la ;
+    skos:definition "„Eine Diözese ist ein kirchlicher Verwaltungsbezirk, der in der Westkirche in der\nRegel einem Bischof untersteht, Teil einer Kirchenprovinz sein kann und im Inneren durch\nnachgeordnete kirchliche Strukturen wie Archidiakonate, Pfarrkirchen und weitere\nDiözesanämter gegliedert sein kann.\" (Historiker-Ontologie, Dioezese; nach K. Pennington,\n„Bistum“, in: LexMA 2, Sp. 251–253)"@de ;
+    skos:scopeNote "Drei Verwendungen: (1) rgo:inDiocese gibt die Diözese an, in deren Sprengel die\nQuelle eine Institution, einen Ort oder eine Pfründe verortet (nicht die Jurisdiktion); (2) rgo:incardinatedIn gibt die Diözese an,\ndie mit einem Weihegrad oder \"cler.\" genannt wird, also die Diözese der Inkardination,\nnicht Herkunft, Wohn- oder Wirkungsort (Extraktionsleitfaden, Regel 2.4); (3) der\nBischofsstuhl als Pfründe ist nicht die Diözese, sondern rgo:Bishopric. Die\nHistoriker-Ontologie führt \"Bistum\" als Synonym der Diözese; in RGO bezeichnet\n\"Bistum\" die Pfründe (rgo:Bishopric). Eine Erzdiözese ist eine Diözese.\nEine Diözese ist ein anderer Ort als die Stadt ihres Bischofssitzes (Diözese Trier,\nTrier) und als das weltliche Herrschaftsgebiet ihres Bischofs (Hochstift). Die\nAusdehnung einer Diözese zu einer Zeit wird nicht erfasst; abweichende Zuordnungen\nstehen je Quelle an rgo:inDiocese."@de , "Three uses: (1) rgo:inDiocese gives the diocese in whose territory the source places\nan institution, a place or a benefice (not jurisdiction); (2) rgo:incardinatedIn gives the diocese named with\nan order or \"cler.\", that is the diocese of incardination, not origin, residence or\nplace of activity (extraction guide, rule 2.4); (3) the bishop's see as a benefice is not\nthe diocese but rgo:Bishopric. The historians' ontology lists \"Bistum\" as a synonym of\nthe diocese; in RGO \"Bistum\" labels the benefice (rgo:Bishopric). An archdiocese is a\ndiocese.\nA diocese is a different place from the city of its see (diocese of Trier, Trier) and\nfrom its bishop's secular territory (Hochstift). The extent of a diocese at a given time\nis not recorded; differing assignments are recorded per source on rgo:inDiocese."@en .
+
+:inDiocese a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"par. eccl. s. Benedicti Erfford. Magunt. dioc.\" (RG II 07996):\ndie Pfarrkirche St. Benedikt in Erfurt liegt in der Diözese Mainz."@de , "\"par. eccl. s. Benedicti Erfford. Magunt. dioc.\" (RG II 07996):\nthe parish church of St Benedict in Erfurt lies in the diocese of Mainz."@en ;
+    obo:IAO_0000115 "Assigns a place, an institution or a benefice to the diocese in\nwhose territory the source places it."@en , "Ordnet einen Ort, eine Institution oder eine Pfründe der Diözese zu,\nin deren Sprengel die Quelle ihn bzw. sie verortet."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( fco:Place fco:Institution :Benefice fco:EntityProxy )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "in der Diözese"@de , "in diocese"@en ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( :Diocese fco:EntityProxy )
+    ] ;
+    skos:scopeNote "Diocesan boundaries changed; what is recorded is the assignment of\nthe source concerned, between source-near proxies (convention as for\nrgo:attachedToInstitution). Where the source names neither institution nor\nplace (\"benef. Leod. dioc.\"), the diocese is given directly on the\nbenefice, without supplying an institution (historians' ontology,\nPfruende). Precedence: where the source names an institution, the\ninstitution carries the diocese; otherwise the place named; otherwise the\nbenefice. A bishopric carries its see (\"aep. Magunt.\"). An altar or chapel\ninside a church reaches the diocese through rgo:withinInstitution. The\nassignment says nothing about jurisdiction: the RG names exempt houses with\nthe diocese they lie in too (\"mon. Egmonden. o. s. Ben. Traiect. dioc.\nsedi ap. immed. subiecti\", RG VII 00177). No property chains: a church's\ndiocese does not follow from its place's, nor a place's from its churches'\n(Braunschweig lay on both banks of the Oker, in the dioceses of Hildesheim\nand Halberstadt)."@en , "Diözesangrenzen änderten sich; erfasst wird die Zuordnung der\njeweiligen Quelle, zwischen quellennahen Proxies (Konvention wie bei\nrgo:attachedToInstitution). Nennt die Quelle weder Institution noch Ort\n(\"benef. Leod. dioc.\"), wird die Diözese direkt an der Pfründe angegeben,\nohne eine Institution zu ergänzen (Historiker-Ontologie, Pfruende).\nReihenfolge: Nennt die Quelle eine Institution, trägt diese die Diözese;\nsonst der genannte Ort; sonst die Pfründe. Ein Bistum trägt seinen Sitz\n(\"aep. Magunt.\"). Ein Altar oder eine Kapelle in einer Kirche erreicht die\nDiözese über rgo:withinInstitution. Die Zuordnung sagt nichts über die\nJurisdiktion: Auch exemte Häuser nennt das RG mit der Diözese, in der sie\nliegen (\"mon. Egmonden. o. s. Ben. Traiect. dioc. sedi ap. immed.\nsubiecti\", RG VII 00177). Keine Eigenschaftsketten: Die Diözese einer\nKirche folgt nicht aus der ihres Ortes, die eines Ortes nicht aus der seiner\nKirchen (Braunschweig lag beiderseits der Oker in den Diözesen Hildesheim\nund Halberstadt)."@de .
+
+:locatedIn a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"par. eccl. b. Marie Wismar.\" (RG III 01482): die Pfarrkirche\nSt. Marien befindet sich in Wismar."@de , "\"par. eccl. b. Marie Wismar.\" (RG III 01482): the parish church\nof St Mary is located in Wismar."@en ;
+    obo:IAO_0000115 "Locates an institution (e.g. a cathedral chapter or a parish\nchurch) at a place."@en , "Verortet eine Institution (z. B. ein Domstift oder eine\nPfarrkirche) an einem Ort."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( fco:Institution fco:EntityProxy )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "befindet sich in"@de , "located in"@en ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( fco:Place fco:EntityProxy )
+    ] ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Ort> ;
+    skos:scopeNote "Konvention wie bei rgo:attachedToInstitution: quellennah zwischen\nProxies erfasst; kanonische Verortungen sind konsolidiertes Wissen. Die\nDiözese von \"… X. Y. dioc.\" steht an der Institution, nicht am Ort\n(rgo:inDiocese)."@de , "Same convention as rgo:attachedToInstitution: recorded between\nsource-near proxies; canonical locations are consolidated knowledge. The\ndiocese of \"… X. Y. dioc.\" goes on the institution, not on the place\n(rgo:inDiocese)."@en .

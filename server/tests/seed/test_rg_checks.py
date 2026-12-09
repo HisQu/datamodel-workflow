@@ -28,13 +28,18 @@ RUNNABLE_QUESTIONS: Final = frozenset(
 pytestmark = pytest.mark.xdist_group("rg_checks")
 
 
-@pytest.fixture(scope="module")
-def report() -> CheckReport:
+@pytest.fixture(
+    scope="module", params=[None, "rg/rg-derived/rg-stack-upgrade"], ids=["rg", "upgraded"]
+)
+def report(request: pytest.FixtureRequest) -> CheckReport:
+    """RG's model as the seed holds it, and after the targeted seed `rg-stack-upgrade` loaded
+    (Daniel's FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1 with the RG items that follow them): both
+    must merge."""
     # Module scope runs before the autouse `isolated_environment`, so it keeps the
     # environment out itself.
     with pytest.MonkeyPatch.context() as monkeypatch:
         clear_dmw_environment(monkeypatch)
-        return model_report("rg")
+        return model_report("rg", moved_by=request.param)
 
 
 def test_rg_merges_with_no_failing_or_unrunnable_check(report: CheckReport) -> None:

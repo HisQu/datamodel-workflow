@@ -26,8 +26,16 @@ if TYPE_CHECKING:
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 
 
-def checked_items(seed: str) -> list[CheckedItemFile]:
-    """The item files of seed folder `seed` that its checks read, each by its stored version."""
+def checked_items(seed: str, *, moved_by: str | None = None) -> list[CheckedItemFile]:
+    """The item files of seed folder `seed` that its checks read, each by its stored version;
+    with `moved_by`, a targeted seed's folder, as a project holds them once that seed loaded:
+    its items replace those with the same ID, and the items it retires are gone."""
+    items = {str(item.file.item_id): item for item in read_process_seed(SEEDS / seed).items}
+    if moved_by is not None:
+        targeted = read_process_seed(SEEDS / moved_by)
+        items |= {str(item.file.item_id): item for item in targeted.items}
+        for retired in targeted.retired:
+            del items[retired.item_id]
     return [
         CheckedItemFile(
             kind=item.file.content.item_kind,
@@ -35,15 +43,16 @@ def checked_items(seed: str) -> list[CheckedItemFile]:
             reference=str(VersionRef.parse(f"{item.file.item_id}@{item.blob}")),
             content=item.content,
         )
-        for item in read_process_seed(SEEDS / seed).items
+        for item in items.values()
         if item.file.content.item_kind in CHECKED_ITEM_KINDS
     ]
 
 
-def model_report(seed: str) -> CheckReport:
-    """The model checks of seed folder `seed` with the library's."""
+def model_report(seed: str, *, moved_by: str | None = None) -> CheckReport:
+    """The model checks of seed folder `seed` with the library's; with `moved_by`, after that
+    targeted seed loaded."""
     library = version_checks(checked_items("library"))
-    request = version_checks(checked_items(seed)).model_request(
+    request = version_checks(checked_items(seed, moved_by=moved_by)).model_request(
         library_checks=library.graph_checks(CheckedGraph.MODEL)
     )
 

@@ -1,0 +1,322 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e9858a5a9c54
+# name: RGO: register structure
+
+@prefix : <https://hisqu.de/rgo#> .
+@prefix doco: <http://purl.org/spar/doco/> .
+@prefix fabio: <http://purl.org/spar/fabio/> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix fcx: <https://hisqu.de/fcx#> .
+@prefix frbr: <http://purl.org/vocab/frbr/core#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+@prefix viewsari: <https://viewsari.ise.fiz-karlsruhe.de/ontology/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+frbr:partOf a owl:ObjectProperty ;
+    rdfs:isDefinedBy <http://purl.org/vocab/frbr/core> .
+
+fco:hasCoherenceContext owl:propertyChainAxiom ( fco:hasSource :belongsToVita ) .
+
+:AuthorityPeriod a owl:Class ;
+    obo:IAO_0000112 "Das Konstanzer Konzil vom 30. Mai 1415 bis 10. Nov. 1417 (RG III, Viten\n02199 bis 02298)."@de , "The Council of Constance from 30 May 1415 to 10 Nov. 1417 (RG III, vitae\n02199 to 02298)."@en ;
+    obo:IAO_0000115 "Die Zeit, in der eine Autorität der Kurie Gnaden gewährte, deren\nÜberlieferung das RG verzeichnet: ein Pontifikat oder, in der Sedisvakanz 1415\nbis 1417, das Konstanzer Konzil. Sie beginnt mit der Wahl und endet mit Tod,\nAbsetzung oder Verzicht."@de , "The time in which one authority of the curia granted the graces whose\nrecords the RG lists: a pontificate or, during the vacancy of 1415 to 1417, the\nCouncil of Constance. It begins with the election and ends with death,\ndeposition or resignation."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Regierungszeit"@de , "period of authority"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Konzil> ;
+    skos:scopeNote "Die Autorität einer Petentenvita ist die des Bandabschnitts, in dem sie steht\n(rgo:coversPeriod am Abschnitt in RG II und III, sonst am Band), gefunden über\ndie Vitennummer, nicht über das Datum ihrer Regesten (Extraktionsregel 2.2): Im\nAbschnitt Johannes' XXIII. stehen auch Briefe, die unter Alexander V. datiert\nund unter Johannes XXIII. expediert sind (RG III 00258/1, 7. Febr. 1410).\nDer Gnadengewährer wird nicht am Akt gespeichert, sondern so erschlossen. In\neiner Sedisvakanz wird keine Gnade gewährt; Kameralakten verzeichnen Zahlungen,\nkeine Gnaden, und haben keinen Gewährer. Beginn und Ende sind julianische Daten\n(rgo:periodStart, rgo:periodEnd); die Papstjahre der kurialen Datierung zählen\nab der Krönung, die Regierungszeit ab der Wahl. Die Ausrichtung an BFO (Prozess\noder zeitliche Region, RG-K.15) ist offen."@de , "The authority of a petitioner vita is that of the volume section it stands in\n(rgo:coversPeriod on the section in RG II and III, else on the volume), found by\nthe vita number, not by the date of its regesta (extraction rule 2.2): the\nsection of John XXIII also holds letters dated under Alexander V and expedited\nunder John XXIII (RG III 00258/1, 7 Feb. 1410).\nThe grantor is not stored on the act but found this way. No grace is granted\nduring a vacancy; cameral records list payments, not graces, and have no\ngrantor. Begin and end are Julian dates (rgo:periodStart, rgo:periodEnd); the\npapal years of curial dating count from the coronation, the period from the\nelection. The alignment to BFO (process or temporal region, RG-K.15) is\nopen."@en .
+
+:CurialUnitOfTransmission a owl:Class ;
+    obo:IAO_0000112 "Die Serie Registra Lateranensia, darin der Band Reg. Lat. 664 und darin\nfol. 199r, die Fundstelle von RG IX 00109/1 (\"L 664 199r\")."@de , "The series Registra Lateranensia, within it the volume Reg. Lat. 664, and\nwithin that fol. 199r, the Fundstelle of RG IX 00109/1 (\"L 664 199r\")."@en ;
+    obo:IAO_0000115 "A concrete unit of the transmission of records of the papal curia whose\ncontent is processed in one or more entries of the Repertorium Germanicum: a\nregister series, a register volume, or the place in a volume that a Fundstelle\nnames (a folio or folio range; after the historians' ontology, Kuriale\nÜberlieferungseinheit and Fundstelle). Units can be nested (frbr:partOf).\nSeries, volume and folio identify the unit but are not the unit itself. A unit is\nshared: every regest that cites the same place points to the same node. It\ncarries no date; the date belongs to the source citation (rgo:SourceCitation).\nSecondary literature and editions are not curial units of transmission."@en , "Eine konkrete Einheit der Überlieferung von Schriftgut der päpstlichen Kurie,\nderen Inhalt in einem oder mehreren Einträgen des Repertorium Germanicum\nverarbeitet ist: eine Registerserie, ein Registerband oder die Stelle in einem\nBand, die eine Fundstelle nennt (Folio oder Folio-Bereich; nach der\nHistoriker-Ontologie Kuriale Überlieferungseinheit und Fundstelle). Einheiten\nkönnen ineinander liegen (frbr:partOf). Serie, Band und Folio identifizieren die\nEinheit, sind aber nicht die Einheit selbst. Eine Einheit ist geteilt: Alle\nRegesten, die dieselbe Stelle zitieren, verweisen auf denselben Knoten. Sie trägt\nkein Datum; das Datum gehört zum Quellenbeleg (rgo:SourceCitation).\nSekundärliteratur und Editionen sind keine kurialen Überlieferungseinheiten."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kuriale Überlieferungseinheit"@de , "curial unit of transmission"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kuriale_Ueberlieferungseinheit> ;
+    rdfs:subClassOf frbr:Expression , prov:Entity ;
+    skos:scopeNote "An information unit (after the historians' ontology, \"eine Informationseinheit,\ndie eine konkrete Einheit der Überlieferung von Schriftgut der päpstlichen Kurie\nrepräsentiert\"): content at the level of frbr:Expression, not the physical carrier.\nBinding, custody and condition of a register are not modelled (in RiC-CM 1.0 the unit\nis a record resource, the carrier an instantiation). Not an fco:Fragment and not a\nfabio:Excerpt (P-38, 2026-12-03): a register series or volume is no extract of a source\ntext, and no unit is cited as fco:hasSource or carries a date. The level (series,\nvolume, folio) follows from the frbr:partOf chain; the class is not split by level (as\nin the historians' class and in RiC-CM, where the level is an attribute, RiC-A36)."@en , "Das RG zitiert Folios, nicht Einträge: Auf einem Folio stehen oft\nmehrere Einträge mit verschiedenen Daten (im RG-Korpus I–X tragen 5313\nFundstellen-Angaben mit gleicher Signatur und gleichem Folio zwei oder mehr\nverschiedene Tagesdaten, z. B. \"L 34 213v\" mit 13., 15. und 21. März 1394).\nDeshalb ist der Blattknoten die zitierte Stelle, kein einzelner Eintrag, und\ndas Datum steht am Quellenbeleg des zitierenden Regests. Dieselbe Sigle kann in\nverschiedenen RG-Bänden verschiedene Serien bezeichnen (A = Avignonesische\nRegister in RG I, Annatenregister ab RG IV); die Serie wird pro Band\naufgelöst."@de , "Eine Informationseinheit (nach der Historiker-Ontologie \"eine Informationseinheit,\ndie eine konkrete Einheit der Überlieferung von Schriftgut der päpstlichen Kurie\nrepräsentiert\"): Inhalt auf der Ebene von frbr:Expression, nicht der physische Träger.\nEinband, Aufbewahrungsort und Zustand eines Registers sind nicht modelliert (in RiC-CM\n1.0 ist die Einheit eine Record Resource, der Träger eine Instantiation). Kein\nfco:Fragment und kein fabio:Excerpt (P-38, 2026-12-03): Eine Registerserie oder ein Band\nist kein Ausschnitt eines Quelltexts, und keine Einheit wird als fco:hasSource zitiert\noder trägt ein Datum. Die Ebene (Serie, Band, Folio) ergibt sich aus der\nfrbr:partOf-Kette; die Klasse wird nicht nach Ebenen geteilt (so auch die\nHistoriker-Klasse und RiC-CM, wo die Ebene ein Attribut ist, RiC-A36)."@de , "The RG cites folios, not entries: one folio often holds several entries\nwith different dates (in the RG corpus I–X, 5313 Fundstelle strings with the\nsame shelfmark and folio carry two or more different day dates, e.g. \"L 34\n213v\" with 13, 15 and 21 March 1394). The leaf node is therefore the cited\nplace, not one entry, and the date stays on the citing regest's source citation.\nThe same siglum can name different series in different RG volumes (A = Avignon\nregisters in RG I, annate registers from RG IV on); the series is resolved per\nvolume."@en .
+
+:PetitionerVita a owl:Class ;
+    obo:IAO_0000112 "RG IV 06680, die Vita des Johannes de Buren: Kopf und zwei Regesten."@de , "RG IV 06680, the vita of Johannes de Buren: a head and two regesta."@en ;
+    obo:IAO_0000115 "A collection of regesta for one petitioner or one group of petitioners.\nApart from exceptions in RG 1 it consists of a head and at least one regest\n(after the historians' ontology, Petentenvita)."@en , "Eine Sammlung von Regesten für je einen Bittsteller oder eine Gruppe von\nBittstellern. Sie besteht – bis auf Ausnahmen im RG 1 – aus einem Kopf und\nmindestens einem Regest (nach der Historiker-Ontologie, Petentenvita)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Petentenvita"@de , "petitioner vita"@en ;
+    rdfs:subClassOf fco:CoherenceContext , :RGStructuralElement ;
+    skos:exactMatch viewsari:0001008 .
+
+:PetitionerVitaHead a owl:Class ;
+    obo:IAO_0000112 "\"Johannes de Buren Bueren can. Traiect. studens Parisiis in iure can. de bar. gen.\" (RG IV 06680)."@de , "\"Johannes de Buren Bueren can. Traiect. studens Parisiis in iure can. de bar. gen.\" (RG IV 06680)."@en ;
+    obo:IAO_0000115 "A discrete structural element of the petitioner vita containing the biographical and social information about the petitioner."@en , "Ein abgrenzbares Strukturelement der Petentenvita, das die biographischen und sozialen Informationen über den Bittsteller enthält."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kopf der Petentenvita"@de , "head of petitioner vita"@en ;
+    rdfs:subClassOf :RGStructuralElement .
+
+:Pontificate a owl:Class ;
+    obo:IAO_0000112 "Das Pontifikat Pauls II. (30. Aug. 1464 bis 26. Juli 1471), RG IX."@de , "The pontificate of Paul II (30 Aug. 1464 to 26 July 1471), RG IX."@en ;
+    obo:IAO_0000115 "Die Regierungszeit eines Papstes, von seiner Wahl bis zu Tod, Absetzung oder\nVerzicht."@de , "The period of authority of a pope, from his election to his death,\ndeposition or resignation."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pontifikat"@de , "pontificate"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Papst> ;
+    rdfs:subClassOf :AuthorityPeriod ;
+    skos:scopeNote "A subclass of its own, so that the Council of Constance (1415 to 1417) is a\nperiod of authority but no pontificate."@en , "Eine eigene Unterklasse, damit das Konstanzer Konzil (1415 bis 1417) eine\nRegierungszeit, aber kein Pontifikat ist."@de .
+
+:RGStructuralElement a owl:Class ;
+    obo:IAO_0000112 "Die Petentenvita RG IX 00109 mit ihrem Kopf \"Albertus dux Saxonie et Anna ux.\" und\ndem Regest RG IX 00109/1."@de , "The petitioner vita RG IX 00109 with its head \"Albertus dux Saxonie et Anna ux.\" and\nthe regest RG IX 00109/1."@en ;
+    obo:IAO_0000115 "A structural unit of the Repertorium Germanicum: a petitioner vita or one\nof its parts, i.e. its head or a regest (after the historians' ontology,\nRG-Strukturelement). Factoids, dates, and locations in the curial transmission\nare attached to RG structural elements."@en , "Eine Gliederungseinheit des Repertorium Germanicum: eine Petentenvita oder\neiner ihrer Bestandteile, also Kopf oder Regest (nach der Historiker-Ontologie,\nRG-Strukturelement). An RG-Strukturelemente werden Faktoide, Daten und\nFundstellen in der kurialen Überlieferung geknüpft."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "RG structural element"@en , "RG-Strukturelement"@de ;
+    rdfs:subClassOf fabio:Excerpt , fco:Fragment ;
+    skos:scopeNote "Geplantes Alignment (zukünftige Version): rdfs:subClassOf crm:E73_Information_Object\noder crm:E31_Document (CIDOC-CRM); Mapping zu nfdicore:Resource vorgesehen;\nprov:Entity gilt bereits über fco:Fragment."@de , "Im ViewSari-Vokabular nehmen Petentenvita, Kopf und Regest die unteren Stufen der\nlogischen Gliederung ein: viewsari:0001000 edition (das Gesamtwerk) → viewsari:0001006\nvolume (RG-Band) → viewsari:0001008 biography (Petentenvita) → Kopf und Regesten (das\nRegest entspricht doco:Paragraph). In RGO ist die Vita frbr:partOf ihres Bandes; Kopf\nund Regest sind über rgo:belongsToVita (⊑ frbr:partOf) Teil der Vita. Edition und Band\ngehören nicht zur Klasse: Einzelne Band-Instanzen werden im A-Box-Bereich als\nfabio:Expression bzw. fabio:Book klassifiziert und über frbr:partOf verknüpft. Die\nSeite (viewsari:0001009 page) ist eine Layout-Einheit und kein Glied dieser Kette: Eine\nVita kann über mehrere Seiten laufen, und eine Seite enthält mehrere Viten. RGO hat\nkeine Seitenklasse; Seiten- und Spaltenangaben sind Lokatoren."@de , "In the ViewSari vocabulary, petitioner vita, head and regest take the lower steps\nof the logical structure: viewsari:0001000 edition (the whole work) → viewsari:0001006\nvolume (RG volume) → viewsari:0001008 biography (petitioner vita) → head and regesta\n(the regest corresponds to doco:Paragraph). In RGO the vita is frbr:partOf its volume;\nhead and regest are parts of the vita through rgo:belongsToVita (⊑ frbr:partOf).\nEdition and volume are not in the class: individual volume instances are typed as\nfabio:Expression or fabio:Book in the A-Box and linked via frbr:partOf. The page\n(viewsari:0001009 page) is a layout unit and no link in this chain: a vita can run\nover several pages, and a page holds several vitae. RGO has no page class; page and\ncolumn positions are locators."@en , "Planned alignment (future version): rdfs:subClassOf crm:E73_Information_Object\nor crm:E31_Document (CIDOC CRM); mapping to nfdicore:Resource\nforeseen; prov:Entity already holds via fco:Fragment."@en .
+
+:Regest a owl:Class ;
+    obo:IAO_0000112 "\"alt. port. 5. mart. 1468 L 664 199r\" (RG IX 00109/1)."@de , "\"alt. port. 5. mart. 1468 L 664 199r\" (RG IX 00109/1)."@en ;
+    obo:IAO_0000115 "A sub-entry of a petitioner vita that summarizes one matter of the curial\ntransmission and ends with its date and archival location. In a wider sense all\nentries of the RG are called regesta, including those without legally relevant\ncontent. A regest may name central and subordinate events (after the historians'\nontology, Regest)."@en , "Ein Untereintrag einer Petentenvita, der einen Vorgang der kurialen\nÜberlieferung zusammenfasst und mit Datum und Fundstelle schließt. Im weiteren\nSinne heißen alle Einträge des RG Regesten, auch ohne rechtsrelevanten Inhalt.\nEin Regest kann zentrale und nachgeordnete Ereignisse nennen (nach der\nHistoriker-Ontologie, Regest)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Regest"@de , "regest"@en ;
+    rdfs:subClassOf :RGStructuralElement ;
+    skos:closeMatch doco:Paragraph ;
+    skos:scopeNote "Die am Ende eines Regests überlieferten Daten werden an seinen Quellenbelegen\ngespeichert (rgo:hasSourceCitation), je zusammen mit den Fundstellen, auf die\nsie sich beziehen, nicht am Regest und nicht an jedem Faktoid: als Datumsangabe\n(fcx:dateRecord) mit der Rolle rgo:terminal-date im julianischen Kalender. Es dient als\nzeitliche Orientierung der Quellenlektüre. Urkunden können vordatiert und\nDatierungen bei der Regestierung zusammengezogen worden sein. Deshalb werden\nweder Gleichzeitigkeit noch zeitliche Nähe, Anfang/Ende, Termini oder Übergänge\naus dem Schlussdatum abgeleitet. Zeitlicher Wortlaut oder dokumentierte Quellenkonventionen erlauben\neine quellennah behauptete Inhaltsdatierung; weitergehende Interpretationen\nwerden gesondert mit ihren Voraussetzungen dokumentiert. Auch explizite\nDatierungen bestätigen keine historische Wahrheit. Siehe Extraktionsregel 2.9."@de , "The dates transmitted at the end of a regest are stored on its source\ncitations (rgo:hasSourceCitation), each together with the Fundstellen it applies\nto, not on the regest and not on every factoid: as a date record\n(fcx:dateRecord) with the role rgo:terminal-date, in the Julian calendar. It provides temporal orientation for\nreading the source. Charters may be predated and dates conflated during regest\ncompilation. Therefore the terminal date does not generate contemporaneity,\ntemporal proximity, beginning/end dates, termini, or transitions. Temporal wording or a documented\ndocumentary convention licenses source-claimed content dating; further interpretations\nare documented separately with their assumptions. Even explicit dating does not\ncertify historical truth. See extraction rule 2.9."@en .
+
+:SourceCitation a owl:Class ;
+    obo:IAO_0000112 "RG V 01099/1 endet mit zwei Quellenbelegen: \"25. mart. 37 S 344 239vs\" und\n\"5. apr. 1437 S 333 271v\"."@de , "RG V 01099/1 ends with two source citations: \"25. mart. 37 S 344 239vs\" and\n\"5. apr. 1437 S 333 271v\"."@en ;
+    obo:IAO_0000115 "Die Angabe, mit der ein Regest seinen Inhalt in der kurialen Überlieferung\nbelegt: ein Datum (oder \"s. d.\"), gegebenenfalls ein Expeditionsdatum, und die\nFundstelle oder Fundstellen, auf die sich dieses Datum bezieht, so wie das Regest\nsie druckt (nach der Historiker-Ontologie, Quellenbeleg). Jeder Quellenbeleg ist\nTeil genau eines Regests; zitieren mehrere Regesten dieselbe Fundstelle, hat\njedes seinen eigenen Quellenbeleg."@de , "The statement with which a regest documents its content in the curial\ntransmission: a date (or \"s. d.\"), where given an expedition date, and the\nFundstelle or Fundstellen this date applies to, as the regest prints them (after\nthe historians' ontology, Quellenbeleg). Each source citation is part of exactly\none regest; when several regesta cite the same Fundstelle, each has its own\nsource citation."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Quellenbeleg"@de , "source citation"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Quellenbeleg> ;
+    rdfs:subClassOf fabio:Excerpt , fco:Fragment ;
+    skos:scopeNote "Bearer of a regest's source-associated dates (fcx:dateRecord). A date\nfollowed by several Fundstellen (\"13. ian. 82 S 806 180v, L 826 305v\") is one\nsource citation with several Fundstellen. When the regest prints two days for\nseveral Fundstellen without saying which belongs to which (\"21 (26) iul. 1414\nIE II 84, 215\"), the one citation carries both date records and no pairing is\nguessed. An expedition date (\"exped.\") applies only to the one Fundstelle\nprinted after it (the register of the letter, mostly L), never to a Fundstelle\nbefore it in the same date group. When the terminal date covers several\nFundstellen (\"11. aug. 1466 S 599 13vss, (exped. 10. ian. 67) L 646 186rs\",\nRG IX 02427), the expedition date gets a source citation of its own with only\nthat Fundstelle. Retrieval:\n?claim fco:hasSource/rgo:hasSourceCitation/fcx:dateRecord ?d."@en , "Träger der quellenassoziierten Daten (fcx:dateRecord) eines Regests.\nEin Datum, dem mehrere Fundstellen folgen (\"13. ian. 82 S 806 180v, L 826\n305v\"), ist ein Quellenbeleg mit mehreren Fundstellen. Druckt das Regest zwei\nTage für mehrere Fundstellen, ohne zu sagen, welcher zu welcher gehört\n(\"21 (26) iul. 1414 IE II 84, 215\"), trägt der eine Quellenbeleg beide\nDatumsangaben, und keine Zuordnung wird geraten. Ein Expeditionsdatum\n(\"exped.\") gilt nur für die eine Fundstelle, die ihm im Druck folgt (das\nRegister des Schreibens, meist L), nie für eine davor stehende Fundstelle\nderselben Datumsgruppe. Gilt das Schlussdatum für mehrere Fundstellen\n(\"11. aug. 1466 S 599 13vss, (exped. 10. ian. 67) L 646 186rs\", RG IX 02427),\nsteht das Expeditionsdatum in einem eigenen Quellenbeleg mit nur dieser\nFundstelle. Abruf: ?claim fco:hasSource/rgo:hasSourceCitation/fcx:dateRecord ?d."@de .
+
+:SourceGenre a owl:Class ;
+    obo:IAO_0000112 "\"S 599 32vs\" (RG IX 00006/1): a supplication register; \"L 639 199vs\": a papal\nletter register."@en , "„S 599 32vs“ (RG IX 00006/1): ein Supplikenregister; „L 639 199vs“: ein\npäpstliches Briefregister."@de ;
+    obo:IAO_0000115 "A genre of curial records by which the register series are told apart:\npapal letter registers, supplication registers, cameral records. Modelled as a\nvalue vocabulary of individuals (like rgo:Currency)."@en , "Eine Gattung kurialer Überlieferung, nach der die Registerserien\nunterschieden werden: päpstliche Briefregister, Supplikenregister,\nKameralakten. Als Wertevokabular von Individuen modelliert (wie rgo:Currency)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Quellengattung"@de , "source genre"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kuriale_Ueberlieferungseinheit> ;
+    skos:scopeNote "Die Gattung steht an der Registerserie (rgo:sourceGenre); Band und Folio\nerreichen sie über frbr:partOf. Ob ein Regest eine Supplik verzeichnet,\nentscheidet je Fundstelle die Gattung ihrer Serie, nicht das Wort „supplic.“ im\nText: RG IX 00006/1 „S 599 32vs, L 639 199vs“ verzeichnet eine Supplik und einen\nBrief, RG IX 00006/3 „supplic. Friderico R.I. … L 654 71r“ nur einen Brief."@de , "The genre sits on the register series (rgo:sourceGenre); volume and folio\nreach it through frbr:partOf. Whether a regest records a supplication is decided\nper Fundstelle by the genre of its series, not by the word \"supplic.\" in the\ntext: RG IX 00006/1 \"S 599 32vs, L 639 199vs\" records a supplication and a\nletter, RG IX 00006/3 \"supplic. Friderico R.I. … L 654 71r\" only a letter."@en .
+
+:VolumeSection a owl:Class ;
+    obo:IAO_0000112 "RG III, Abschnitt Johannes XXIII.: Viten 00172 bis 02198, Sp. 37 bis 378."@de , "RG III, section of John XXIII: vitae 00172 to 02198, cols. 37 to 378."@en ;
+    obo:IAO_0000115 "A part of an RG volume that holds the petitioner vitae of one period of\nauthority in an alphabetical order of its own. Only RG II (Urban VI, Boniface\nIX, Innocent VII, Gregory XII) and RG III (Alexander V, John XXIII, Council of\nConstance) have sections."@en , "Ein Teil eines RG-Bandes, der die Petentenviten einer Regierungszeit in\neigener alphabetischer Folge enthält. Nur RG II (Urban VI., Bonifaz IX.,\nInnozenz VII., Gregor XII.) und RG III (Alexander V., Johannes XXIII.,\nKonstanzer Konzil) haben Abschnitte."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Bandabschnitt"@de , "volume section"@en ;
+    rdfs:subClassOf frbr:Expression ;
+    skos:closeMatch doco:Section ;
+    skos:scopeNote "Die Vitennummern laufen über die Abschnitte weiter; ein Abschnitt ist daher\nein Nummernbereich (rgo:firstVitaNumber, rgo:lastVitaNumber), und jede Vita\nseines Bereichs ist frbr:partOf des Abschnitts. Belegt durch den Neubeginn der\nalphabetischen Folge in RG Online und, für RG III, durch die Spaltenangaben\n(Vita 00171: Sp. 32, Vita 00172: Sp. 37; Vita 02198: Sp. 376, Vita 02199:\nSp. 385)."@de , "The vita numbers run on across the sections; a section is therefore a range\nof numbers (rgo:firstVitaNumber, rgo:lastVitaNumber), and every vita in its\nrange is frbr:partOf the section. Evidence: the alphabetical order starts again\nin RG Online and, for RG III, the column numbers (vita 00171: col. 32, vita\n00172: col. 37; vita 02198: col. 376, vita 02199: col. 385)."@en .
+
+:annate-registers a owl:NamedIndividual , :SourceGenre ;
+    obo:IAO_0000115 "Register der Annaten, der Abgabe aus dem ersten Jahresertrag einer\nverliehenen Pfründe; in RG IV bis X Sigle A. Eine Art der Kameralakten."@de , "Registers of the annates, the levy on the first year's income of a conferred\nbenefice; siglum A in RG IV to X. A kind of cameral records."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Annatenregister"@de , "annate registers"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Annatenregister_I> ;
+    skos:broader :cameral-records .
+
+:belongsToVita a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Regest_RG_VI_02029_1 rgo:belongsToVita rgi:Vita_RG_VI_02029 ."@de , "rgi:Regest_RG_VI_02029_1 rgo:belongsToVita rgi:Vita_RG_VI_02029 ."@en ;
+    obo:IAO_0000115 "Links a structural element (head, regest) to the petitioner vita it\nis part of. Inverse of rgo:hasVitaPart; second leg of the\ncoherence-context derivation chain (below)."@en , "Verknüpft ein Strukturelement (Kopf, Regest) mit der Petentenvita,\nderen Teil es ist. Inverse von rgo:hasVitaPart; zweites Glied der\nKohärenzkontext-Ableitungskette (siehe unten)."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :PetitionerVitaHead :Regest )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "belongs to vita"@en , "gehört zu Vita"@de ;
+    rdfs:range :PetitionerVita ;
+    rdfs:subPropertyOf frbr:partOf ;
+    owl:inverseOf :hasVitaPart .
+
+:cameral-records a owl:NamedIndividual , :SourceGenre ;
+    obo:IAO_0000115 "Akten der Apostolischen Kammer über Einnahmen, Ausgaben und Verpflichtungen,\nz. B. Introitus et Exitus (IE), Obligationen, Annatenregister. Sie verzeichnen\nZahlungen, keine Gnaden."@de , "Records of the Apostolic Camera about income, expenses and obligations, e.g.\nIntroitus et Exitus (IE), obligations, annate registers. They list payments,\nnot graces."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kameralakten"@de , "cameral records"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Annatenregister_I> , <http://hisqu.de/rg_ontology/ontology/Diversa_Cameralia_I> , <http://hisqu.de/rg_ontology/ontology/Introitus_et_Exitus_I> , <http://hisqu.de/rg_ontology/ontology/Obligationes_communes_I> .
+
+:coversPeriod a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:RG_Volume_IX rgo:coversPeriod rgi:Pontificate_Paul_II; rgi:RG_III_Section_John_XXIII rgo:coversPeriod rgi:Pontificate_John_XXIII."@en ;
+    obo:IAO_0000115 "Links an RG volume or a volume section to the period of authority whose\ngraces it lists. A volume with one authority carries it itself; RG II and III\ncarry it only on their sections (rgo:VolumeSection)."@en , "Verknüpft einen RG-Band oder einen Bandabschnitt mit der Regierungszeit, deren\nGnaden er verzeichnet. Ein Band mit einer Autorität trägt die Angabe selbst;\nRG II und III tragen sie nur an ihren Abschnitten (rgo:VolumeSection)."@de ;
+    rdfs:domain frbr:Expression ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "covers period of authority"@en , "verzeichnet Gnaden der Regierungszeit"@de ;
+    rdfs:range :AuthorityPeriod .
+
+:expedition-date a owl:NamedIndividual , fcx:DateRole ;
+    obo:IAO_0000112 "\"( exped. 21. nov. 69 )\" (RG IX 00185/1)."@de , "\"( exped. 21. nov. 69 )\" (RG IX 00185/1)."@en ;
+    obo:IAO_0000115 "A date of the expedition of the letter, introduced by \"exped.\" and\ngiven in addition to the terminal date; it applies to the Fundstelle that\nfollows it (the register entry of the letter). Not meant: \"exped.\" as part\nof the act (\"de gratis exped.\", \"litt. desup. n. exped.\", \"de prorog.\nexped. litt.\"), where the following date is a terminal date."@en , "Ein mit \"exped.\" eigens genanntes Datum der Expedition des Schreibens,\nzusätzlich zum Schlussdatum angegeben; es gilt für die Fundstelle, die ihm\nfolgt (den Registereintrag des Schreibens). Nicht gemeint ist \"exped.\" als\nTeil des Akts (\"de gratis exped.\", \"litt. desup. n. exped.\", \"de prorog.\nexped. litt.\"): das folgende Datum ist dort ein Schlussdatum."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Expeditionsdatum"@de , "expedition date"@en .
+
+:firstVitaNumber a owl:DatatypeProperty , owl:FunctionalProperty ;
+    obo:IAO_0000115 "Die Nummer der ersten Petentenvita eines Bandabschnitts."@de , "The number of the first petitioner vita of a volume section."@en ;
+    rdfs:domain :VolumeSection ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "erste Vitennummer"@de , "first vita number"@en ;
+    rdfs:range xsd:positiveInteger .
+
+:folio a owl:DatatypeProperty ;
+    obo:IAO_0000112 "rgi:RegLat_664_f199r rgo:folio \"199r\"."@de , "rgi:RegLat_664_f199r rgo:folio \"199r\"."@en ;
+    obo:IAO_0000115 "Die Folioangabe einer zitierten Stelle in einem Registerband, wie das RG sie\ndruckt: „199r“, „32vs“, „32r–33v“, „264“."@de , "The folio of a cited place in a register volume as the RG prints it:\n\"199r\", \"32vs\", \"32r–33v\", \"264\"."@en ;
+    rdfs:domain :CurialUnitOfTransmission ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Folioangabe"@de , "folio"@en ;
+    rdfs:range xsd:string ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Folioangabe> ;
+    skos:scopeNote "Nur an der zitierten Stelle (dem Folio-Knoten), der mit frbr:partOf an seinem\nBand hängt (nach der Historiker-Ontologie, hat_Folioangabe)."@de , "Only on the cited place (the folio node), which is frbr:partOf its volume\n(after the historians' ontology, hat_Folioangabe)."@en .
+
+:hasLocationInArchive a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Cit_RG_VI_02029_1 rgo:hasLocationInArchive rgi:RegSuppl_475_f38rs . (\"12. oct. 1454 S 475 38rs\")"@de , "rgi:Cit_RG_VI_02029_1 rgo:hasLocationInArchive rgi:RegSuppl_475_f38rs . (\"12. oct. 1454 S 475 38rs\")"@en ;
+    obo:IAO_0000115 "Links a source citation, or the RG structural element it belongs to, to the\ncurial unit of transmission it names as its Fundstelle (usually volume and folio\nof a register, e.g. \"S 475 38rs\")."@en , "Verknüpft einen Quellenbeleg oder das RG-Strukturelement, zu dem er gehört,\nmit der kurialen Überlieferungseinheit, die er als Fundstelle nennt (in der Regel\nBand und Folio eines Registers, z. B. \"S 475 38rs\")."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :RGStructuralElement :SourceCitation )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has archival location"@en , "hat Fundstelle im Archiv"@de ;
+    rdfs:range :CurialUnitOfTransmission ;
+    owl:propertyChainAxiom ( :hasSourceCitation :hasLocationInArchive ) ;
+    skos:scopeNote "Die Fundstellenangabe ist ein Verweis, KEINE Zusammenfassungsbeziehung: eine frühere\nUnterproperty-Beziehung zu frbr:summarizationOf wurde entfernt, da Fundstellenverweis und\nZusammenfassung sehr verschiedene Aussagen sind. Ableitungsbeziehungen werden separat über\nprov:wasDerivedFrom ausgedrückt. Die Domäne ist bewusst auf RG-Strukturelemente und ihre\nQuellenbelege beschränkt;\nFundstellenverweise zwischen kurialen Überlieferungseinheiten sind für die Zwecke des\nProjekts nicht relevant."@de , "The Fundstelle reference is a pointer, NOT a summarization relation: an earlier\nsubproperty axiom to frbr:summarizationOf was removed because location reference and\nsummarization are very different statements. Derivation is expressed separately via\nprov:wasDerivedFrom. The domain is deliberately restricted to RG structural elements and\ntheir source citations;\nlocation references between curial units of transmission are not relevant for the project's\npurposes.\n\nDeliberate non-reification (pay-as-you-go): the Fundstelle citation is itself an editorial\nassertion of the RG editors and could in principle be modelled as a factoid. It is asserted\nas a direct triple because it meets none of the reification triggers (no competing readings,\nsingle authority, no adjudication workflow, register entries largely inaccessible to\ncriticism). Editorial responsibility remains recoverable at named-graph level; should a\nspecific Fundstelle ever be contested, a factoid contesting that link can be minted and the\ndirect triple deprecated — local escalation without schema change."@en .
+
+:hasRegest a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Vita_RG_IX_00109 rgo:hasRegest rgi:Regest_RG_IX_00109_1 ."@de , "rgi:Vita_RG_IX_00109 rgo:hasRegest rgi:Regest_RG_IX_00109_1 ."@en ;
+    obo:IAO_0000115 "Links a petitioner vita to one of its regesta."@en , "Verknüpft eine Petentenvita mit einem ihrer Regesten."@de ;
+    rdfs:domain :PetitionerVita ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has regest"@en , "hat Regest"@de ;
+    rdfs:range :Regest ;
+    rdfs:subPropertyOf :hasVitaPart .
+
+:hasSourceCitation a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Regest_RG_VI_02029_1 rgo:hasSourceCitation rgi:Cit_RG_VI_02029_1 ."@de , "rgi:Regest_RG_VI_02029_1 rgo:hasSourceCitation rgi:Cit_RG_VI_02029_1 ."@en ;
+    obo:IAO_0000115 "Links an RG structural element to one of its source citations (after the\nhistorians' ontology, hat_Quellenbeleg)."@en , "Verknüpft ein RG-Strukturelement mit einem seiner Quellenbelege (nach der\nHistoriker-Ontologie, hat_Quellenbeleg)."@de ;
+    rdfs:domain :RGStructuralElement ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has source citation"@en , "hat Quellenbeleg"@de ;
+    rdfs:range :SourceCitation ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Quellenbeleg> .
+
+:hasVitaHead a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Vita_RG_IX_00109 rgo:hasVitaHead rgi:Head_RG_IX_00109 ."@de , "rgi:Vita_RG_IX_00109 rgo:hasVitaHead rgi:Head_RG_IX_00109 ."@en ;
+    obo:IAO_0000115 "Links a petitioner vita to its head."@en , "Verknüpft eine Petentenvita mit ihrem Kopf."@de ;
+    rdfs:domain :PetitionerVita ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has vita head"@en , "hat Kopf der Petentenvita"@de ;
+    rdfs:range :PetitionerVitaHead ;
+    rdfs:subPropertyOf :hasVitaPart .
+
+:hasVitaPart a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Vita_RG_VI_02029 rgo:hasVitaPart rgi:Regest_RG_VI_02029_1 ."@de , "rgi:Vita_RG_VI_02029 rgo:hasVitaPart rgi:Regest_RG_VI_02029_1 ."@en ;
+    obo:IAO_0000115 "Links a petitioner vita to one of its parts (head or regest).\nSuperproperty of rgo:hasVitaHead and rgo:hasRegest."@en , "Verknüpft eine Petentenvita mit einem ihrer Bestandteile (Kopf oder\nRegest). Oberproperty von rgo:hasVitaHead und rgo:hasRegest."@de ;
+    rdfs:domain :PetitionerVita ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has vita part"@en , "hat Vita-Teil"@de ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( :PetitionerVitaHead :Regest )
+    ] .
+
+:lastVitaNumber a owl:DatatypeProperty , owl:FunctionalProperty ;
+    obo:IAO_0000115 "Die Nummer der letzten Petentenvita eines Bandabschnitts."@de , "The number of the last petitioner vita of a volume section."@en ;
+    rdfs:domain :VolumeSection ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "last vita number"@en , "letzte Vitennummer"@de ;
+    rdfs:range xsd:positiveInteger .
+
+:letter-registers a owl:NamedIndividual , :SourceGenre ;
+    obo:IAO_0000115 "Register der ausgefertigten päpstlichen Briefe: Lateranregister (L),\nVatikanregister (V) und, in RG I, die Avignonesischen Register (A)."@de , "Registers of the papal letters as issued: Lateran registers (L), Vatican\nregisters (V) and, in RG I, the Avignon registers (A)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "papal letter registers"@en , "päpstliche Briefregister"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Avignonesische_Register_I> , <http://hisqu.de/rg_ontology/ontology/Lateranregister_I> , <http://hisqu.de/rg_ontology/ontology/Vatikanregister_I> .
+
+:periodEnd a owl:ObjectProperty ;
+    obo:IAO_0000115 "Der Tag, an dem eine Regierungszeit endet (Tod, Absetzung, Verzicht oder,\nfür das Konzil, die Wahl Martins V.), als julianische Datumsbeschreibung."@de , "The day a period of authority ends (death, deposition, resignation or, for\nthe council, the election of Martin V), as a Julian date description."@en ;
+    rdfs:domain :AuthorityPeriod ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Ende der Regierungszeit"@de , "end of period of authority"@en ;
+    rdfs:range time:GeneralDateTimeDescription .
+
+:periodStart a owl:ObjectProperty ;
+    obo:IAO_0000115 "Der Tag, an dem eine Regierungszeit beginnt (die Wahl), als julianische\nDatumsbeschreibung."@de , "The day a period of authority begins (the election), as a Julian date\ndescription."@en ;
+    rdfs:domain :AuthorityPeriod ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Beginn der Regierungszeit"@de , "start of period of authority"@en ;
+    rdfs:range time:GeneralDateTimeDescription .
+
+:printLocation a owl:DatatypeProperty ;
+    obo:IAO_0000115 "Die Stelle im gedruckten RG-Band, an der eine Petentenvita oder ein\nBandabschnitt steht, als Spalten- oder Seitenangabe wie gedruckt (RG III 01482:\n„Sp. 255“)."@de , "The place in the printed RG volume where a petitioner vita or a volume\nsection stands, as a column or page reference as printed (RG III 01482:\n\"Sp. 255\")."@en ;
+    rdfs:domain frbr:Expression ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Druckstelle"@de , "print location"@en ;
+    rdfs:range xsd:string ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_RG_Stellenverweis> ;
+    skos:scopeNote "Give it only where a value exists (for RG III the column numbers of the XML\nversion enriched by HisQu); never \"unbekannt\": a missing value is a missing\ntriple (after the historians' ontology, hat_RG_Stellenverweis)."@en , "Nur angeben, wenn ein Wert vorliegt (für RG III die Spaltenangaben der von\nHisQu angereicherten XML-Fassung); nie „unbekannt“: ein fehlender Wert ist ein\nfehlendes Tripel (nach der Historiker-Ontologie, hat_RG_Stellenverweis)."@de .
+
+:regestOrdinal a owl:DatatypeProperty , owl:FunctionalProperty ;
+    obo:IAO_0000112 "rgi:Regest_RG_IX_00006_3 rgo:regestOrdinal 3."@de , "rgi:Regest_RG_IX_00006_3 rgo:regestOrdinal 3."@en ;
+    obo:IAO_0000115 "Die Stelle eines Regests unter den Regesten seiner Petentenvita, in der\nReihenfolge des Drucks gezählt (RG IX 00006/3: 3)."@de , "The position of a regest among the regesta of its petitioner vita, counted\nin print order (RG IX 00006/3: 3)."@en ;
+    rdfs:domain :Regest ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Regestnummer"@de , "regest number"@en ;
+    rdfs:range xsd:positiveInteger ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_RG-ID> ;
+    skos:scopeNote "Das RG druckt keine Regestnummern. Die Zählung ist die der Historiker\n(hat_RG-ID „10900006_3“). Die Regest-IDs der XML-Ausgabe des DHI („10900006-1“)\nzählen anders und werden nicht übernommen: In RG IX steht jede Vita mit allen\nihren Regesten unter einer ID, in RG III 01482 stehen zwei Regesten unter einer\nID. Keine rdf:List: Die Reihenfolge ergibt sich aus der Nummer."@de , "The RG prints no regest numbers. The count is the historians' (hat_RG-ID\n\"10900006_3\"). The regest ids of the DHI's XML edition (\"10900006-1\") count\ndifferently and are not taken over: in RG IX every vita stands with all its\nregesta under one id, in RG III 01482 two regesta stand under one id. No\nrdf:List: the order follows from the number."@en .
+
+:registerVolume a owl:DatatypeProperty ;
+    obo:IAO_0000112 "rgi:RegLat_664 rgo:registerVolume \"664\"."@de , "rgi:RegLat_664 rgo:registerVolume \"664\"."@en ;
+    obo:IAO_0000115 "Die Bandangabe eines Bandes einer kurialen Registerserie, wie das RG sie\ndruckt: „664“ in „L 664 199r“, „II“ in „IE II 84“."@de , "The volume designation of a volume of a curial register series as the RG\nprints it: \"664\" in \"L 664 199r\", \"II\" in \"IE II 84\"."@en ;
+    rdfs:domain :CurialUnitOfTransmission ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Registerband"@de , "register volume"@en ;
+    rdfs:range xsd:string ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Bandnummer> ;
+    skos:scopeNote "A string, not a number: volume designations can be Roman numerals or carry\nadditions. Only on the volume, not on the series or the folio (after the\nhistorians' ontology, hat_Bandnummer)."@en , "Eine Zeichenkette, keine Zahl: Bandangaben sind auch römische Zahlen oder\ntragen Zusätze. Nur am Band, nicht an Serie oder Folio (nach der\nHistoriker-Ontologie, hat_Bandnummer)."@de .
+
+:sourceGenre a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:RegSuppl rgo:sourceGenre rgo:supplication-registers."@de , "rgi:RegSuppl rgo:sourceGenre rgo:supplication-registers."@en ;
+    obo:IAO_0000115 "Links a register series to its source genre."@en , "Verknüpft eine Registerserie mit ihrer Quellengattung."@de ;
+    rdfs:domain :CurialUnitOfTransmission ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has source genre"@en , "hat Quellengattung"@de ;
+    rdfs:range :SourceGenre .
+
+:supplication-registers a owl:NamedIndividual , :SourceGenre ;
+    obo:IAO_0000115 "Register der signierten Bittschriften (Suppliken) an den Papst, Sigle S."@de , "Registers of the signed petitions (supplications) to the pope, siglum S."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Supplikenregister"@de , "supplication registers"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Supplikenregister_I> .
+
+:terminal-date a owl:NamedIndividual , fcx:DateRole ;
+    obo:IAO_0000112 "\"12. oct. 1454\" in \"… 12. oct. 1454 S 475 38rs.\" (RG VI 02029/1)."@de , "\"12. oct. 1454\" in \"… 12. oct. 1454 S 475 38rs.\" (RG VI 02029/1)."@en ;
+    obo:IAO_0000115 "Das Datum eines Quellenbelegs am Ende eines Regests, unmittelbar vor der\nFundstelle oder den Fundstellen, auf die es sich bezieht."@de , "The date of a source citation at the end of a regest, immediately before\nthe Fundstelle or Fundstellen it applies to."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Schlussdatum"@de , "terminal date"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Datum> ;
+    skos:scopeNote "Die Historiker-Ontologie (hat_Datum, ist_nachgeordnetes_Ereignis_in) liest\ndieses Datum als Datum des zentralen Ereignisses des Registereintrags, also des\nAkts, dessentwegen der Eintrag in seiner Serie steht (S: genehmigte Supplik;\nL, V: Schreiben; A, OC, OP: Obligation; IE: Zahlung; T: Taxe), und für\nnachgeordnete Ereignisse nur als terminus ante quem. RGO speichert das Datum\nund leitet daraus nichts ab (Regel 2.9). Wer diese Lesart braucht, wendet sie\nals benannte Quellenkonvention in einer ausdrücklichen Interpretation an, mit\ndem Datum als Prämisse."@de , "The historians' ontology (hat_Datum, ist_nachgeordnetes_Ereignis_in) reads\nthis date as dating the central event of the register entry, i.e. the act for\nwhich the entry stands in its series (S: granted supplication; L, V: letter;\nA, OC, OP: obligation; IE: payment; T: tax), and only as a terminus ante quem\nfor subordinate events. RGO stores the date and derives nothing from it\n(rule 2.9). A query that needs this reading applies it as a named documentary\nconvention in an explicit interpretation, with the date as its premise."@en .
+
+:vitaNumber a owl:DatatypeProperty , owl:FunctionalProperty ;
+    obo:IAO_0000112 "rgi:Vita_RG_IX_00109 rgo:vitaNumber 109."@de , "rgi:Vita_RG_IX_00109 rgo:vitaNumber 109."@en ;
+    obo:IAO_0000115 "Die Nummer einer Petentenvita in ihrem RG-Band (RG IX 00109: 109). Die Bände V\nbis X drucken die Nummern; für die Bände I bis IV vergibt RG Online sie in der\nReihenfolge des Drucks."@de , "The number of a petitioner vita within its RG volume (RG IX 00109: 109).\nVolumes V to X print the numbers; for volumes I to IV RG Online assigns them in\nprint order."@en ;
+    rdfs:domain :PetitionerVita ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vitennummer"@de , "vita number"@en ;
+    rdfs:range xsd:positiveInteger ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_RG-ID> ;
+    skos:scopeNote "Gespeichert wird die Zahl, nicht die Zitierform: „RG IX 00109“ und die RG-ID\nder Historiker-Ontologie („10900109“) werden aus RG-Bandnummer und Vitennummer\ngebildet. In RG II und III laufen die Nummern über die Abschnitte der\nPontifikate hinweg weiter; nur die alphabetische Folge beginnt in jedem\nAbschnitt neu."@de , "The number is stored, not the citation form: \"RG IX 00109\" and the\nhistorians' RG-ID (\"10900109\") are built from the RG volume number and the vita\nnumber. In RG II and III the numbers run on across the sections of the\npontificates; only the alphabetical order starts again in each section."@en .
+
+:volumeNumber a owl:DatatypeProperty , owl:FunctionalProperty ;
+    obo:IAO_0000112 "rgi:RG_Volume_IX rgo:volumeNumber 9 (RG IX)."@de , "rgi:RG_Volume_IX rgo:volumeNumber 9 (RG IX)."@en ;
+    obo:IAO_0000115 "Die Nummer eines Bandes des Repertorium Germanicum (1 bis 10)."@de , "The number of a volume of the Repertorium Germanicum (1 to 10)."@en ;
+    rdfs:domain frbr:Expression ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "RG volume number"@en , "RG-Bandnummer"@de ;
+    rdfs:range xsd:positiveInteger .
+
+_:b1 a owl:AllDisjointClasses ;
+    owl:members ( :PetitionerVita :PetitionerVitaHead :Regest ) .
+
+_:b2 a owl:AllDifferent ;
+    owl:distinctMembers ( :letter-registers :supplication-registers :cameral-records :annate-registers ) .
+
+_:b3 a owl:AllDifferent ;
+    owl:distinctMembers ( :terminal-date :expedition-date ) .
