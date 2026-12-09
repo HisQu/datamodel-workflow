@@ -62,7 +62,8 @@ the groups that have it, and who can change this person's access.
 
 The rules say:
 
-- when tools and skills with code need a second curator;
+- for each kind of change, such as wording, the data model or tools with code, when an
+  author's own change needs another curator;
 - whether the project publishes to ResearchSpace;
 - whether DMW merges its own system changes here, such as the move to a new version of its
   process ontology. Off: the change waits for the project's curators, and no Run starts in
