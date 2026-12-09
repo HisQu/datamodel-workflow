@@ -133,10 +133,22 @@ accounts that may authorise core releases is not built.
 
 The target is the project's artifact bound to `publication_target`, schema
 `dmw-ontology-publication/1`: `repository` (`owner/name` on GitHub), `base_branch`, `branch`
-(with `{version}`), `dry_run`, and per artefact the paths, with `{version}`. Paths are relative
+(with `{version}`), `dry_run`, per artefact the paths, with `{version}`, and optionally
+`module`, the item ID of the one module the target lays out. Paths are relative
 and have no `.` or `..` part; a target naming one path twice, or an artefact the release lacks,
-is refused. The DMW process ontology's target is `HisQu/hisqu.github.io`, base `master`, in pull
-request #23's layout.
+is refused, and so is a target whose `module` is not the released module. The DMW process
+ontology's target is `HisQu/hisqu.github.io`, base `master`, in pull request #23's layout.
+
+**The second released vocabulary** (package terms-publication, 9 Dec 2026; built
+provisionally, awaiting acceptance). The project "DMW process ontology" also develops the DMW
+terms (`dmwt:`, `server/src/dmw/kernel/dmw-terms.ttl`), and releases them by the same Workflow
+to a target of their own, "DMW terms publication": `public/dmw/terms.{ttl,jsonld,rdf}` and
+`public/dmw/terms/<version>.{ttl,jsonld,rdf}`, with base, full, shapes, report and the
+documentation under `public/dmw/terms/`, so every `dmwt:` IRI resolves to `/terms`, which
+holds it. Each target names its module, and the project binds one pair at a time: the process
+ontology and its target. To release the terms, the release commit (W-12) also binds
+`released_module` to the terms and `publication_target` to their target; a half-switched
+binding is refused before anything is made.
 
 - **Dry run** (`dry_run: true`): the step's output is the pull request's title, branch and
   description with every file's path, artefact, size and SHA-256. Nothing is written.

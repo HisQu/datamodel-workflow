@@ -24,6 +24,7 @@
       "report": ["public/dmw/process/{version}-report.md"],
       "shapes": ["public/dmw/process/{version}-shapes.ttl"]
     },
+    "module": "01a1812f-c444-7725-a8a7-438cab785b4b",
     "repository": "HisQu/hisqu.github.io"
   },
   "derived_from": [],
