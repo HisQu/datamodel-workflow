@@ -1,7 +1,8 @@
 """`SeeOthersRunsUpdate`: once, at a start, See others' Runs reaches every existing group that
-gives View, and every inclusion that switches View on (`domain/see_others_runs_update.py`). Each
-move is an ordinary grants or overrides record by the installation's account with its reason,
-so the permission history shows it and a project can switch it off again.
+gives View or is a Curators starter group, and every inclusion that switches View on
+(`domain/see_others_runs_update.py`). Each move is an ordinary grants or overrides record by
+the installation's account with its reason, so the permission history shows it and a project
+can switch it off again.
 
 A first start only marks it: its groups are made with the permission already. A start that
 stopped part way runs it again: a moved group holds the permission, so it no longer moves.
@@ -42,7 +43,7 @@ class SeeOthersRunsUpdate:
         self._clock = clock
 
     async def apply_once(self, installation: UserId, *, first_start: bool) -> None:
-        """Move every group and inclusion that gives View, signed by `installation`, and mark
+        """Move every group and inclusion the domain names, signed by `installation`, and mark
         it done."""
         migrations = self._storage.permission_migrations
         if await migrations.applied_at(MIGRATION_NAME) is not None:
@@ -60,7 +61,7 @@ class SeeOthersRunsUpdate:
         storage = self._storage
         moved = 0
         for permissions in await storage.group_permissions.list_all():
-            grants = grants_seeing_others_runs(permissions.grants)
+            grants = grants_seeing_others_runs(permissions.grants, permissions.system)
             group = await storage.groups.find(permissions.group_id)
             if grants is None or group is None:
                 continue

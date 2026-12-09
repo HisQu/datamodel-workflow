@@ -1,8 +1,9 @@
 """See others' Runs reaches existing groups once (brief of 9 Dec, run-visibility: "ON for every
 existing role by default, so nothing changes for current projects"), proven on a disposable
 database shaped like a live one from before this release: its groups hold no such grant. A later
-start gives it to every group that gives View, records each move with its reason, and runs once;
-a group a project switched it off for keeps it off. Fictional people only."""
+start gives it to every group that gives View and to the Curators starter group (the lead's
+decision (b)), records each move with its reason, and runs once; a group a project switched it
+off for keeps it off. Fictional people only."""
 
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.accounts import AccountsModule
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.mongo import MongoDatabaseConnection
     from tests.accounts.support import ControlledClock
 
@@ -68,10 +70,14 @@ async def _database(
             yield connection, start
 
 
-async def _grants(connection: MongoDatabaseConnection) -> dict[str, tuple[str | None, set[str]]]:
-    """Each group's system role and stored grants, by group ID."""
+async def _grants(
+    connection: MongoDatabaseConnection, project_id: ProjectId
+) -> dict[str, tuple[str | None, set[str]]]:
+    """Each of the project's groups' system role and stored grants, by group ID."""
     stored = connection.document_collection(GROUP_PERMISSIONS_COLLECTION_NAME)
-    found = await stored.find_many({}, sort=[("_id", SortDirection.ASCENDING)], limit=None)
+    found = await stored.find_many(
+        {"project_id": project_id.value}, sort=[("_id", SortDirection.ASCENDING)], limit=None
+    )
     return {
         str(document["_id"]): (
             str(document["system"]) if document["system"] is not None else None,
@@ -81,7 +87,7 @@ async def _grants(connection: MongoDatabaseConnection) -> dict[str, tuple[str | 
     }
 
 
-async def test_a_later_start_gives_every_viewing_group_see_others_runs_once(
+async def test_a_later_start_gives_viewing_and_curators_groups_see_others_runs_once(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
     async with _database(tmp_path, clock) as (connection, start):
@@ -106,18 +112,28 @@ async def test_a_later_start_gives_every_viewing_group_see_others_runs_once(
         await stored.update_many({}, {"$pull": {"grants": SEE}})
         migrations = connection.document_collection(PERMISSION_MIGRATIONS_COLLECTION_NAME)
         assert await migrations.delete_one({"_id": MIGRATION_NAME})
-        old = await _grants(connection)
+        old = await _grants(connection, project.id)
 
         after = start()
         await after.ensure_storage_ready()
-        moved = await _grants(connection)
-        # Every group that gives View sees others' Runs as before; the rest is as it was.
+        moved = await _grants(connection, project.id)
+        # Every group that gives View sees others' Runs as before, and so do Curators; the
+        # rest is as it was.
+        gaining = {
+            group
+            for group, (system, grants) in old.items()
+            if Permission.VIEW.value in grants or system == SystemGroup.CURATORS.value
+        }
         assert {
-            group: (system, grants | {SEE} if Permission.VIEW.value in grants else grants)
+            group: (system, grants | {SEE} if group in gaining else grants)
             for group, (system, grants) in old.items()
         } == moved
-        viewing = {group for group, (_, grants) in moved.items() if SEE not in old[group][1]}
-        assert viewing, "the starter groups that view hold it"
+        assert {old[group][0] for group in gaining} == {
+            SystemGroup.PROJECT_ADMINISTRATORS.value,
+            SystemGroup.CURATORS.value,
+            SystemGroup.CONTRIBUTORS.value,
+            SystemGroup.READERS.value,
+        }
         # The history says each move, by the installation, with its reason.
         history = await after.permission_history.history(principal, project.id, limit=1000)
         recorded = {
@@ -128,7 +144,7 @@ async def test_a_later_start_gives_every_viewing_group_see_others_runs_once(
             and event.group_change.reason == REASON
             and event.actor not in {None, administrator.id}
         }
-        assert recorded == viewing
+        assert recorded == gaining
         # The inclusion that switches View on switches See others' Runs on too.
         inclusions = connection.document_collection(GROUP_INCLUSIONS_COLLECTION_NAME)
         (included,) = await inclusions.find_many(
@@ -144,10 +160,10 @@ async def test_a_later_start_gives_every_viewing_group_see_others_runs_once(
         await after.groups.set_grants(
             principal, GroupId.parse(readers), grants_of(Permission.VIEW), reason=None
         )
-        switched = await _grants(connection)
+        switched = await _grants(connection, project.id)
         written = await after.permission_history.history(principal, project.id, limit=1000)
         again = start()
         await again.ensure_storage_ready()
-        assert await _grants(connection) == switched
+        assert await _grants(connection, project.id) == switched
         assert SEE not in switched[readers][1]
         assert await again.permission_history.history(principal, project.id, limit=1000) == written

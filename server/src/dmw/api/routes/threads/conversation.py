@@ -105,7 +105,11 @@ async def prepare_start(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     prepared = await caller.threads.starts.prepare_start(
-        project, VersionRef.parse(body.workflow), body.bindings, body.input_values
+        project,
+        VersionRef.parse(body.workflow),
+        body.bindings,
+        body.input_values,
+        reader=caller.principal.user_id,
     )
     return PreparedWorkflowBody.of(prepared, language)
 

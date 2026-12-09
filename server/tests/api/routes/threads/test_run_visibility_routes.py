@@ -105,9 +105,37 @@ class _Member:
         client.cookies.clear()
 
 
-def _fork(world: ApiWorld, headers: dict[str, str], title: str) -> str:
+def _talk(world: ApiWorld, member: _Member, text: str) -> str:
+    """A free Run the administrator starts and makes live on their connector; the member writes
+    in it, and so has written in a Run they neither started nor host."""
+    facts = facts_of(world.thread_body)
+    started = world.client.post(
+        f"/api/projects/{world.project_id}/threads",
+        json={
+            "title": "Fictional talk",
+            "workflow": None,
+            "bindings": facts["bindings"],
+            "settings": facts["settings"],
+            "client_request_id": "fictional-talk",
+        },
+        headers=world.headers,
+    )
+    assert started.status_code == 201, started.text
+    thread_id = str(at(started.json(), "thread_id"))
+    with connected_connector(world):
+        attached = world.client.post(
+            f"/api/threads/{thread_id}/attach",
+            json={"connector_id": world.connector_id},
+            headers=world.headers,
+        )
+        assert attached.status_code == 200, attached.text
+        _say(world, member, thread_id, text)
+    return thread_id
+
+
+def _fork(world: ApiWorld, headers: dict[str, str], title: str, parent: str) -> str:
     forked = world.client.post(
-        f"/api/threads/{world.thread_id}/fork",
+        f"/api/threads/{parent}/fork",
         json={
             "at_entry": 1,
             "title": title,
@@ -210,6 +238,19 @@ def _switch_off(world: ApiWorld, group: SystemGroup, *keep: str) -> None:
     assert switched.status_code == 204, switched.text
 
 
+def _output_refusal(world: ApiWorld, headers: dict[str, str], output: str) -> str:
+    """Why the bindings may not bind this Run entry as an output: binding one reads it."""
+    bindings = facts_of(world.thread_body)["bindings"]
+    assert isinstance(bindings, dict)
+    asked = world.client.post(
+        f"/api/projects/{world.project_id}/threads/start-workflows",
+        json={"bindings": {**bindings, "context_outputs": [output]}},
+        headers=headers,
+    )
+    assert asked.status_code == 422, asked.text
+    return str(at(asked.json(), "details", "rule"))
+
+
 def _live(world: ApiWorld, member: _Member) -> WebSocketTestSession:
     return world.client.websocket_connect(
         f"/api/threads/live?dmw_session={member.session_tag}",
@@ -224,14 +265,14 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
     bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
     cleo = _Member(world, "Cleo", SystemGroup.CONTRIBUTORS)
     dan = _Member(world, "Dan", SystemGroup.READERS, SystemGroup.CURATORS)
-    _say(world, bea, world.thread_id, "A fictional remark")
-    beas = _fork(world, bea.headers, "Fictional heron notes")
-    cleos = _fork(world, cleo.headers, "Fictional heron survey")
+    talk = _talk(world, bea, "A fictional remark")
+    beas = _fork(world, bea.headers, "Fictional heron notes", talk)
+    cleos = _fork(world, cleo.headers, "Fictional heron survey", talk)
     _say(world, cleo, cleos, "A fictional egret")
     batch = _planned_batch(world)
-    hosted = _fork(world, world.headers, "Fictional pond notes")
+    hosted = _fork(world, world.headers, "Fictional pond notes", talk)
     _hand_over(world, hosted, bea)
-    every = {world.thread_id, beas, cleos, hosted}
+    every = {world.thread_id, talk, beas, cleos, hosted}
     # Nothing switched off: everyone reads every Run, as before.
     assert _listed(world, bea) >= every
     assert _found(world, bea, "heron") == {beas, cleos}
@@ -239,9 +280,9 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
 
     _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     _switch_off(world, SystemGroup.READERS, "view")
-    # Bea lists the Run she wrote in, the one she hosts and her own, never Cleo's, and finds
-    # only hers.
-    assert _listed(world, bea) == {world.thread_id, beas, hosted}
+    # Bea lists the Run she wrote in, the one she hosts and her own, never Cleo's nor the
+    # administrator's she never touched, and finds only hers.
+    assert _listed(world, bea) == {talk, beas, hosted}
     assert client.get(f"/api/threads/{hosted}", headers=bea.headers).status_code == 200
     assert _found(world, bea, "heron") == {beas}
     assert _found(world, bea, "egret") == set(), "nor in the entries of others' Runs"
@@ -251,8 +292,12 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
         refused = client.get(path, headers=bea.headers)
         assert refused.status_code == 404, refused.text
         assert refused.json()["code"] == "resource_not_found"
-    forks = client.get(f"/api/threads/{world.thread_id}/forks", headers=bea.headers)
+    forks = client.get(f"/api/threads/{talk}/forks", headers=bea.headers)
     assert {str(at(line, "thread_id")) for line in each(forks.json())} == {beas, hosted}
+    # Binding a Run's output reads it: Bea can't bind one of Cleo's; the administrator gets as
+    # far as the entry itself, which is no output.
+    assert _output_refusal(world, bea.headers, f"{cleos}#1") == "is not of this project"
+    assert _output_refusal(world, world.headers, f"{cleos}#1") == "is not a final checked output"
     # A curator and the project's administrators still see every Run.
     assert _listed(world, dan) >= every
     assert _found(world, dan, "heron") == {beas, cleos}
@@ -266,14 +311,14 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
         assert at(problem, "code") == "resource_not_found"
         live.send_json({"type": "subscribe_project", "project_id": world.project_id, "limit": 20})
         lines = each(receive_until(live, "thread_list"), "threads")
-        assert {str(at(line, "thread_id")) for line in lines} == {world.thread_id, beas, hosted}
-        # A new line of Cleo's Run never reaches Bea; her own comes after it.
-        cleos_new = _fork(world, cleo.headers, "Fictional heron recount")
-        _say(world, bea, beas, "A fictional reply")
+        assert {str(at(line, "thread_id")) for line in lines} == {talk, beas, hosted}
+        # A new Run of someone else never reaches Bea; her own comes after it.
+        others_new = _fork(world, world.headers, "Fictional heron recount", world.thread_id)
+        beas_new = _fork(world, bea.headers, "Fictional heron reply", talk)
         while True:
             listed = str(at(receive_until(live, "thread_listed"), "thread", "thread_id"))
-            assert listed not in {cleos, cleos_new}
-            if listed == beas:
+            assert listed not in {world.thread_id, cleos, others_new}
+            if listed == beas_new:
                 break
 
 

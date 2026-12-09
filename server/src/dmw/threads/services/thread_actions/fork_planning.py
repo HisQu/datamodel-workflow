@@ -42,7 +42,9 @@ _NOT_COMPARABLE = frozenset(
 class ForkChecks(Protocol):
     """The checks a start and a fork share (`ThreadStarts`)."""
 
-    async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None: ...
+    async def check_bindings(
+        self, project_id: ProjectId, bindings: ThreadBindings, *, reader: UserId
+    ) -> None: ...
 
     async def check_references(
         self, project_id: ProjectId, *references: VersionRef | None
@@ -144,16 +146,17 @@ class ForkPlanning:
             )
         return ForkPoint(source=source, view=view, outline=outline)
 
-    async def plan(self, thread_id: ThreadId, request: ForkRequest) -> ForkPlan:
-        """`corpus_version`: fork onto another version of the Thread's corpus; the subject
-        and selection follow their documents into it (D6)."""
+    async def plan(self, reader: UserId, thread_id: ThreadId, request: ForkRequest) -> ForkPlan:
+        """`reader`: who forks or previews the fork. `corpus_version`: fork onto another
+        version of the Thread's corpus; the subject and selection follow their documents into
+        it (D6)."""
         point = await self.fork_point(thread_id, request.at_entry)
         view = point.view
         bindings = request.bindings or view.bindings
         if request.corpus_version is not None:
             bindings = await self._onto_corpus_version(bindings, request.corpus_version)
         project_id = ProjectId.parse(view.project_id)
-        await self._checks.check_bindings(project_id, bindings)
+        await self._checks.check_bindings(project_id, bindings, reader=reader)
         await self._checks.check_references(project_id, request.workflow)
         workflow = str(request.workflow) if request.workflow is not None else view.workflow
         await self._checks.check_workflow_lifecycle(
@@ -193,7 +196,7 @@ class ForkPlanning:
         self, thread_id: ThreadId, request: ForkRequest, actor: UserId
     ) -> ForkPreview:
         """The fork as it would start, written nowhere (D37)."""
-        plan = await self.plan(thread_id, request)
+        plan = await self.plan(actor, thread_id, request)
         origin = ThreadEntry(
             thread_id=str(thread_id),
             number=request.at_entry + 1,

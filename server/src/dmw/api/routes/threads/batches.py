@@ -87,6 +87,7 @@ async def preview_scope(
             CollectionVersionRef.parse(body.content_version),
             corpus_version,
             resolved,
+            reader=caller.principal.user_id,
         )
     )
     return ScopePreviewBody.of(resolved, workflow_takes_units=takes)

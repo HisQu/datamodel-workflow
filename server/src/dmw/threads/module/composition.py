@@ -55,6 +55,7 @@ from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
 from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
+from dmw.threads.services.run_visibility import RunVisibility
 from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
@@ -71,7 +72,6 @@ from dmw.threads.services.thread_log.log import ThreadLog
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHosting
 from dmw.threads.services.thread_reads.reads import ThreadReads
 from dmw.threads.services.thread_reads.route_options import RouteOptions
-from dmw.threads.services.thread_reads.run_visibility import RunVisibility
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
 from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
@@ -280,7 +280,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         removed_projects=removed_projects,
         run_permissions=run_permissions,
     )
-    starts = ThreadStarts(context)
+    starts = ThreadStarts(context, visibility := RunVisibility(storage, people_permissions))
     automatic_hosting = AutomaticHosting(
         context,
         options := RouteOptions(context, capabilities, saving_permissions, reasoning_levels),
@@ -343,7 +343,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     runner.connect_dispatcher(hub)
     access.connect(hub, runner)
     context.hub = hub
-    reads = ThreadReads(context, RunVisibility(storage, people_permissions))
+    reads = ThreadReads(context, visibility)
     memories = build_thread_memories(
         connection,
         settings.memories,

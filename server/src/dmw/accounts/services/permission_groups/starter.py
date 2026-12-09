@@ -51,7 +51,7 @@ def starter_presets(curatable_kinds: frozenset[ItemKindName]) -> Mapping[SystemG
         {
             SystemGroup.PROJECT_ADMINISTRATORS: ROLE_PRESETS[ProjectRole.PROJECT_ADMINISTRATOR]
             | grants_of(Permission.RELEASE),
-            SystemGroup.CURATORS: curating(curatable_kinds),
+            SystemGroup.CURATORS: curating(curatable_kinds) | grants_of(Permission.SEE_OTHERS_RUNS),
             SystemGroup.CONTRIBUTORS: ROLE_PRESETS[ProjectRole.CONTRIBUTOR],
             SystemGroup.READERS: ROLE_PRESETS[ProjectRole.READER],
         }

@@ -1,8 +1,8 @@
 """`RunVisibility`: which Runs one reader reads (`domain/run_scope.py`; See others' Runs, built
 provisionally, awaiting acceptance). The one place module C decides it: the routes, the live
-socket and feed, search and the agent tools all ask here, after the API checked that the reader
-may read the project. Module A answers who sees others' Runs (`PeoplePermissions`); without it,
-as in tests of module C alone, everyone does.
+socket and feed, search, the agent tools and a start's bound outputs all ask here, after the
+API checked that the reader may read the project. Module A answers who sees others' Runs
+(`PeoplePermissions`); without it, as in tests of module C alone, everyone does.
 """
 
 from __future__ import annotations
@@ -52,6 +52,16 @@ class RunVisibility:
             reader in (record.created_by, record.host)
             or await self.sees_all(reader, record.project_id)
             or await self._storage.entries.wrote_in(record.thread_id, record.project_id, reader)
+        )
+
+    async def sees_in(
+        self, reader: UserId, project_id: ProjectId, record: ThreadRecord | None
+    ) -> bool:
+        """Whether the record is a Run of this project the reader reads."""
+        return (
+            record is not None
+            and record.project_id == project_id
+            and await self.sees(reader, record)
         )
 
     async def sees_all(self, reader: UserId, project_id: ProjectId) -> bool:

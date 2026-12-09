@@ -59,6 +59,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.ports import RunPermission
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.fork_planning import ForkPoint, ForkPreview
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -68,10 +69,11 @@ FORK_ORIGIN_KEY: Final = "fork-origin"
 
 @final
 class ThreadStarts:
-    __slots__ = ("_context", "_planning", "admission")
+    __slots__ = ("_context", "_planning", "_visibility", "admission")
 
-    def __init__(self, context: ServiceContext) -> None:
+    def __init__(self, context: ServiceContext, visibility: RunVisibility) -> None:
         self._context = context
+        self._visibility = visibility
         self._planning = ForkPlanning(context, self)
         self.admission = RunAdmission(context.run_permissions)
 
@@ -141,7 +143,7 @@ class ThreadStarts:
             continuing_job=continuing_job,
         )
         check_preamble_method(chosen.history_preamble)
-        await self.check_bindings(project_id, bindings)
+        await self.check_bindings(project_id, bindings, reader=actor)
         await self.check_references(project_id, workflow, settings=chosen)
         await self.check_workflow_lifecycle(
             workflow,
@@ -235,12 +237,14 @@ class ThreadStarts:
         workflow: VersionRef,
         bindings: ThreadBindings,
         values: Mapping[str, JsonValue],
+        *,
+        reader: UserId,
     ) -> PreparedWorkflow:
         """What a start in the project on these bindings with these values gives the
         Workflow and each of its steps, as module B prepares it (ADR-0032 D7; Johannes,
         27 Oct, point 8): the start form, each step's plan and what the start asks for.
         The bindings must be the project's, as a start's. Writes nothing."""
-        await self.check_bindings(project_id, bindings)
+        await self.check_bindings(project_id, bindings, reader=reader)
         preparation = await self._context.content.process_contracts.prepare(
             PrepareIntent(
                 version=CollectionVersionRef.parse(bindings.content_version),
@@ -254,13 +258,13 @@ class ThreadStarts:
         return prepared
 
     async def start_workflows(
-        self, project_id: ProjectId, bindings: ThreadBindings
+        self, project_id: ProjectId, bindings: ThreadBindings, *, reader: UserId
     ) -> tuple[VersionRef, ...]:
         """The Workflows a start in the project on these bindings can follow, as module B
         decides it (`eligible_workflows`, F28, F123): what the bindings put at hand fills
         their required context inputs, and started from entries, they take one of them.
         The bindings must be the project's, as a start's. Writes nothing."""
-        await self.check_bindings(project_id, bindings)
+        await self.check_bindings(project_id, bindings, reader=reader)
         eligible = await self._context.content.process_contracts.eligible_workflows(
             CollectionVersionRef.parse(bindings.content_version),
             available_types(bindings),
@@ -305,6 +309,7 @@ class ThreadStarts:
         the fork keeps and which one is due, is decided here once (`plan_continuation`)."""
         context = self._context
         plan = await self._planning.plan(
+            actor,
             thread_id,
             ForkRequest(
                 at_entry=at_entry,
@@ -394,8 +399,10 @@ class ThreadStarts:
         if content.collection_id != CollectionVersionRef.parse(content_version).collection_id:
             raise invalid_binding(field="content_version", rule="is not this project's content")
 
-    async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:
-        """Bindings name exact versions of this project's content and corpora."""
+    async def check_bindings(
+        self, project_id: ProjectId, bindings: ThreadBindings, *, reader: UserId
+    ) -> None:
+        """Bindings name this project's exact versions and outputs of Runs the reader reads."""
         content = self._context.content
         await self.check_content_version(project_id, bindings.content_version)
         if bindings.corpus_version is not None:
@@ -428,7 +435,7 @@ class ThreadStarts:
         for reference in bindings.context_outputs:
             ref = ThreadEntryRef.parse(reference)
             thread = await self._context.storage.threads.find(ref.thread_id)
-            if thread is None or thread.project_id != project_id:
+            if not await self._visibility.sees_in(reader, project_id, thread):
                 raise invalid_binding(field="context_outputs", rule="is not of this project")
             loaded = await self._context.runner.load(ref.thread_id)
             if not any(

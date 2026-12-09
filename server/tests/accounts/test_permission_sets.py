@@ -109,17 +109,21 @@ def test_the_former_roles_nest_and_allow_what_they_allowed() -> None:
         assert allowed == expected
 
 
-def test_without_see_others_runs_only_curators_and_administrators_read_others_runs() -> None:
+def test_without_see_others_runs_only_administrators_read_others_runs() -> None:
     """Brief of 9 Dec (run-visibility): a project switches See others' Runs off for a group, so
-    its people read only their own Runs; curators and administrators always read all."""
+    its people read only their own Runs; administrators always read all. Curate alone gives
+    nothing: curators see others' Runs through their group's ordinary grant (the lead's
+    decision (b))."""
     viewing = Holding(READERS, grants_of(Permission.VIEW))
     seeing = Holding(READERS, grants_of(Permission.VIEW, Permission.SEE_OTHERS_RUNS))
     curating = Holding(CURATORS, frozenset({Grant(Permission.CURATE, TOOL)}))
+    curators = Holding(CURATORS, curating.grants | grants_of(Permission.SEE_OTHERS_RUNS))
     others = Action.READ_OTHERS_RUNS
     assert _allowed(_subject(), others, _holding(seeing))
     assert not _allowed(_subject(), others, _holding(viewing))
-    assert _allowed(_subject(), others, _holding(viewing, curating))
-    assert not _allowed(_subject(), others, _holding(curating)), "a curator who may not view"
+    assert not _allowed(_subject(), others, _holding(viewing, curating))
+    assert _allowed(_subject(), others, _holding(viewing, curators))
+    assert not _allowed(_subject(), others, _holding(curators)), "a curator who may not view"
     assert _allowed(_subject(administrator=True), others, _holding())
     assert Grant(Permission.SEE_OTHERS_RUNS) in ROLE_PRESETS[ProjectRole.PROJECT_ADMINISTRATOR]
 

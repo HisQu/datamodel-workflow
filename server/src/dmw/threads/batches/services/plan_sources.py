@@ -128,6 +128,7 @@ async def _reviewed_plan(
                 subject=selection[0],
                 selection=selection,
             ),
+            reader=request.actor,
         )
     return plan
 
@@ -143,6 +144,7 @@ async def _check_sources(
                 corpus_version=plan.corpus_version or str(request.corpus_version),
                 subject=source.vita,
             ),
+            reader=request.actor,
         )
         opened = await context.content.corpora.open_document(VersionRef.parse(source.vita))
         expected = [

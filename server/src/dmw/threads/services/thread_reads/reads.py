@@ -55,7 +55,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.preparation.prompt_parts import PromptParts
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.thread_reads.run_visibility import RunVisibility
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 SEARCH_LIMIT_MAXIMUM: Final = 100

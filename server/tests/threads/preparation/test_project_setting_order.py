@@ -90,7 +90,9 @@ async def test_preparing_a_start_reads_the_guideline_in_the_same_order(
     the guideline the source a run gives it: the project's setting where the project assigns
     the role, else the fixed default. Neither keeps the Run from starting."""
     pipeline, bindings, _ = await _proposed(world, binds_role=binds_role)
-    prepared = await world.threads.starts.prepare_start(world.project_id, pipeline, bindings, {})
+    prepared = await world.threads.starts.prepare_start(
+        world.project_id, pipeline, bindings, {}, reader=world.host
+    )
     (exposed,) = [
         item for item in prepared.readiness.inputs if item.declaration.name == "guideline"
     ]

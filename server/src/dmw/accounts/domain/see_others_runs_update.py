@@ -2,15 +2,16 @@
 
 Before the permission, View let a person read every Run of the project. A group that gives
 View now also gives See others' Runs, and an inclusion that switches View on in a project
-switches it on there too. A group without View gains nothing: a project permission counts only
-with View. Built provisionally, awaiting acceptance.
+switches it on there too. A Curators starter group gains it as well, as a new one is made
+with it: curators review others' work. Any other group without View gains nothing: a project
+permission counts only with View. Built provisionally, awaiting acceptance.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.accounts.domain.permission_sets import Grant, Override, Permission
+from dmw.accounts.domain.permission_sets import Grant, Override, Permission, SystemGroup
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -29,9 +30,10 @@ _VIEW: Final = Grant(Permission.VIEW)
 _SEE_OTHERS_RUNS: Final = Grant(Permission.SEE_OTHERS_RUNS)
 
 
-def grants_seeing_others_runs(grants: GrantSet) -> GrantSet | None:
-    """The group's own set with See others' Runs beside View; None where nothing moves."""
-    if _VIEW not in grants or _SEE_OTHERS_RUNS in grants:
+def grants_seeing_others_runs(grants: GrantSet, system: SystemGroup | None) -> GrantSet | None:
+    """The group's own set with See others' Runs beside View, or in a Curators starter group;
+    None where nothing moves."""
+    if _SEE_OTHERS_RUNS in grants or (_VIEW not in grants and system is not SystemGroup.CURATORS):
         return None
     return grants | {_SEE_OTHERS_RUNS}
 

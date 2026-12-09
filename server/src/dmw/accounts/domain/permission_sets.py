@@ -35,7 +35,7 @@ class Permission(StrEnum):
     """View, comment and clone."""
     SEE_OTHERS_RUNS = "see_others_runs"
     """See the Runs others started, host and wrote in; without it, only one's own. Every
-    starter group holds it, and Curate for any kind gives it too (built provisionally,
+    starter group holds it, Curators too, as they review others' work (built provisionally,
     awaiting acceptance)."""
     PROPOSE = "propose"
     """Propose changes and push."""
