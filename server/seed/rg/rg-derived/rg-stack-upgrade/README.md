@@ -23,9 +23,10 @@ curator has merged it on a server, its items replace the RG seed's own (`../item
 until then the RG seed stays at the 0.11.0 base, and this folder is the one place the upgrade
 lives.
 
-**Licence.** From these releases the modules declare CC BY-NC-ND 4.0 (FCO, FCX and RGO's
-`rgo_core.ttl`, whose licence covers RGO's three part files). Each pin records the licence its
-file declares. Beside it, Daniel Motz granted DMW a permission (Johannes, 9 Dec 2026, 15:34,
+**Licence.** Each pin records the licence its file declares, never a fixed one; Daniel is
+moving to a licence without ND (Johannes, 9 Dec 15:47), and the pins take it from his next
+release's files. At `d09c2c8a` the modules declare CC BY-NC-ND 4.0 (FCO, FCX and RGO's
+`rgo_core.ttl`, whose licence covers RGO's three part files). Beside it, Daniel Motz granted DMW a permission (Johannes, 9 Dec 2026, 15:34,
 relayed by the orchestrator: Daniel "grants the permission to the DMW to use the Ontologies for
 our projects purposes"): the use of FCO, FCX and RGO within the HisQu projects in DMW, not the
 publication of a changed version without his review. The pins artifact's description records
@@ -81,6 +82,16 @@ Daniel's six pins takes it once that lands on `origin/v2`.
    (see "Not moved yet"). The three steps that pin the skill and the three Workflows that pin
    those steps move with it, only their pins changed, as `../rg-extraction-draft` moved them
    (review round 1, P2-1).
+7. **The view profile on mentions and status** (after the package regest-view-mentions, on
+   `origin/v2` at `cf6fb6524`; the example is fco-viewer `dmw-view/examples/rg-view-profile.json`
+   at the pinned `d0cd869`): `mention_path` (`fco:refersToEntityAttestation`, then
+   `fco:attestsEntity`), `mention_successor` (`fcx:supersededBy`) and `statements.status`
+   (`fcx:hasStatus`, with `fcx:candidate` unmarked). Its diocese group names `rgo:Diocese` only
+   (orchestrator, 9 Dec); the example also keeps `rgo:Diocesis`, which runs written before
+   RGO 0.16 still use (Daniel's D-32), so those runs' dioceses lose their group colour.
+   Not RG's to fix: the view reads a text's date and archive as properties of the regest
+   (`texts.date`, `texts.archive`), but these now sit on its source citations (rule 2.9), so a
+   regest header shows neither until the view follows a path there, as it does for mentions.
 
 ## Not moved yet
 

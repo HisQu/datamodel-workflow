@@ -93,6 +93,11 @@
         "colour": "#7d3c98"
       }
     ],
+    "mention_path": [
+      "https://hisqu.de/fco#refersToEntityAttestation",
+      "https://hisqu.de/fco#attestsEntity"
+    ],
+    "mention_successor": "https://hisqu.de/fcx#supersededBy",
     "mentions": ["https://hisqu.de/fco#Mention"],
     "name_notes": ["Proxy", "proxy"],
     "roles": {
@@ -127,6 +132,10 @@
             }
           ]
         }
+      },
+      "status": {
+        "property": "https://hisqu.de/fcx#hasStatus",
+        "unmarked": ["https://hisqu.de/fcx#candidate"]
       }
     },
     "texts": {
