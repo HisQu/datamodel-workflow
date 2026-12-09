@@ -92,7 +92,8 @@ async def test_a_step_pinning_an_older_tool_version_gets_that_versions_facts(
     text = graph.decode()
     assert f'<{tool}> <{SCHEMA["name"].value}> "expand_abbreviations" .' in text
     assert f'<{tool}> <{SCHEMA["runtimePlatform"].value}> "node" .' in text
-    assert f'<{tool}> <{DMWP.term("modelUse").value}> "none" .' in text
+    model_use = f"<{DMWP.term('hasModelUse').value}> <{DMWP.term('NoneModelUse').value}>"
+    assert f"<{tool}> {model_use} ." in text
     parameter = f"<{DMWP.term('toolParameter').value}> <{tool}/parameters/case_sensitive> ."
     assert f"<{tool}> {parameter}" in text
     assert f"<{tool}> <{DMWP.term('contentDigest').value}> " not in text
@@ -122,6 +123,7 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "Workflow versions.",
         "A deprecated, retired or withdrawn item is mirrored as owl:deprecated true.",
         "A project's bindings fill each role with exactly one item.",
+        "An input source a selector fills names the selector's format version.",
         "A tool parameter's contract names its type: yes or no, a whole number, a number or text.",
         "A workflow step placing a step definition has a start mode; one placing a Workflow has "
         "none (V22).",

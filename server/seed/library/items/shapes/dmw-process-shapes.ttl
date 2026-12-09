@@ -354,7 +354,7 @@ dmwps:PS-13 a sh:NodeShape ;
                         ?use p-plan:hasInputVar ?fed .
                         ?fed dmwp:key ?required .
                         ?feed wfdesc:hasSink ?fed ;
-                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition/dmwp:usesTool/dmwp:modelUse "none" .
+                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition/dmwp:usesTool/dmwp:hasModelUse dmwp:NoneModelUse .
                     }
                 }
             }
@@ -396,7 +396,7 @@ dmwps:PS-13-untouched a sh:NodeShape ;
                         ?use p-plan:hasInputVar ?fed .
                         ?fed dmwp:key ?required .
                         ?feed wfdesc:hasSink ?fed ;
-                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition/dmwp:usesTool/dmwp:modelUse "none" .
+                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition/dmwp:usesTool/dmwp:hasModelUse dmwp:NoneModelUse .
                     }
                 }
             }

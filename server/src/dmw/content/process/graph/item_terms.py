@@ -5,6 +5,7 @@ process-model check holds against `dmw-process.ttl`."""
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.import_input import ImportMode
@@ -16,7 +17,9 @@ from dmw.content.process.graph.item_classes import (
     WORKFLOW_PURPOSE_CLASSES,
 )
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.selectors import SelectorKind
 from dmw.content.process.steps import AnnotationDestination, SessionMode, StepContent
+from dmw.content.process.tools import ModelUse
 from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA
 from dmw.content.process.workflows import StepStart, WorkflowContent, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -71,6 +74,22 @@ ANNOTATION_DESTINATION_CLASSES: Final[Mapping[AnnotationDestination, Iri]] = {
     AnnotationDestination.THREAD_LOG: DMWP.term("Annotation"),
 }
 """What an annotation step proposes, by where its result goes (Q-43, G2)."""
+
+
+def _named_terms[Value: StrEnum](values: type[Value], suffix: str) -> Mapping[Value, Iri]:
+    """The term of each value of a closed list, named after the value: `few_shot_examples`
+    is `FewShotExamples<suffix>`, so the enum stays the only list of them."""
+    return {
+        value: DMWP.term("".join(part.capitalize() for part in value.split("_")) + suffix)
+        for value in values
+    }
+
+
+SELECTOR_KINDS: Final = _named_terms(SelectorKind, "Selector")
+"""What a selector reads (W-4), as `dmwp:hasSelectorKind` states it."""
+
+MODEL_USES: Final = _named_terms(ModelUse, "ModelUse")
+"""What kind of AI model a tool calls itself (PCQ-7), as `dmwp:hasModelUse` states it."""
 
 MEDIA_TYPES: Final[Mapping[ArtifactMediaType, Iri]] = {
     media_type: Iri(f"https://www.iana.org/assignments/media-types/{media_type.value}")
