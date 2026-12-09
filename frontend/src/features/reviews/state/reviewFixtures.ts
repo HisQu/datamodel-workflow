@@ -94,6 +94,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
     mergeBlocks: { blocked: false, unchecked: false, inconsistencyCheckIds: [], shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
     actions: servedActions(),
     moduleUpdates: [],
+    upstreamChanges: [],
     // As module B counts the fixture: its one open conflict asks the one confirmation.
     openDecisions: { nextStep: "confirm", approvalItems: [] },
     ...overrides,

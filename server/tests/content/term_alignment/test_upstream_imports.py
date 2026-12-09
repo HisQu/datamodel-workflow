@@ -39,6 +39,10 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def _no_licence(_pin: UpstreamModule, _text: str) -> None:
+    """Files that declare no licence: each pin keeps its own."""
+
+
 def _pin(number: int, repository: str, path: str, text: str, ref: str | None) -> UpstreamModule:
     return UpstreamModule(
         module=f"019a0000-0000-7000-8000-{number:012d}",
@@ -102,6 +106,7 @@ def test_only_a_changed_file_changes_its_module_and_every_pin_of_the_repository_
         commit=NEW,
         files=files,
         item_sha256=lambda _pin, text: _sha(f"stored {text}"),
+        licence_of=_no_licence,
     )
 
     core, geo, time = plan.pins.modules
@@ -122,6 +127,7 @@ def test_a_named_commit_keeps_the_branch_the_pins_follow() -> None:
         commit=NEW,
         files=files,
         item_sha256=lambda _pin, _text: "unused",
+        licence_of=_no_licence,
     )
 
     assert {(pin.commit, pin.ref) for pin in plan.pins.modules[:2]} == {(NEW, "core")}
@@ -146,6 +152,7 @@ def test_an_import_that_changes_nothing_or_misses_a_file_is_refused(
             commit=OLD,
             files=files,
             item_sha256=lambda _pin, _text: "unused",
+            licence_of=_no_licence,
         )
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
@@ -163,7 +170,12 @@ def test_pins_that_write_one_repository_differently_move_together() -> None:
 
     version = requested_version("", pins)
     plan = planned_import(
-        pins, version=version, commit=NEW, files=files, item_sha256=lambda _pin, _text: "unused"
+        pins,
+        version=version,
+        commit=NEW,
+        files=files,
+        item_sha256=lambda _pin, _text: "unused",
+        licence_of=_no_licence,
     )
 
     assert version == RequestedVersion(REPOSITORY, "core"), "one repository, not three"

@@ -13,7 +13,12 @@ item, and the import follows it as it follows a module.
      "modules": [{"module": "<item id>", "repository": "https://github.com/…",
                   "commit": "<40 hex>", "path": "src/ontology/core.ttl",
                   "sha256": "<64 hex>", "item_sha256": "<64 hex>",
-                  "licence": "CC BY 4.0", "ref": "main"}]}
+                  "licence": "CC BY 4.0", "ref": "main",
+                  "permission": {"granted_by": "…", "granted_on": "2026-12-09",
+                                 "reference": "https://…"}}]}
+
+`permission` is optional: the licensor's permission to share a version changed in DMW,
+which a licence that forbids derivatives does not allow (`upstream_licences.py`).
 
 `sha256` is the upstream source file's, as UTF-8 with CRLF and CR normalised to LF, like a
 reference vocabulary's; for a file with LF line ends it is the hash of its bytes at the
@@ -34,6 +39,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import AfterValidator, Field, StringConstraints, ValidationError
@@ -88,6 +94,17 @@ def _upstream_ref(text: str) -> str:
     return text
 
 
+class LicencePermission(DefinitionModel):
+    """The licensor's permission to share the project's changed version of a pinned file,
+    beyond what its licence allows (`upstream_licences.require_shareable`; built
+    provisionally 2026-12-09, awaiting acceptance)."""
+
+    granted_by: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    granted_on: date
+    reference: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+    """Where it is recorded: a link, or a note saying where."""
+
+
 class UpstreamModule(DefinitionModel):
     module: ItemIdText
     """The item that holds the file: an ontology module's triples, or another kind's part
@@ -104,6 +121,9 @@ class UpstreamModule(DefinitionModel):
     item_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
     """The module item's stored file's, derived from the source by `transformation`."""
     licence: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
+    """As the file declares it, which an import takes (`upstream_licences.py`)."""
+    permission: LicencePermission | None = None
+    """The licensor's permission to share a changed version; `None` for none."""
     ref: Annotated[str, AfterValidator(_upstream_ref)] | None = None
     """The branch or tag the pin follows, which an import of a newer version reads when the
     person names none (Johannes, 26 Nov, D1); `None` in pins written before it."""
@@ -238,6 +258,9 @@ class ModuleUpdate:
     new_commit: str
     old_release: str | None
     new_release: str | None
+    old_licence: str | None
+    licence: str | None
+    """The pin's licence before and after: an import takes the one its files declare."""
 
 
 def changed_pins(base: UpstreamModules | None, head: UpstreamModules | None) -> frozenset[str]:
@@ -284,6 +307,8 @@ def module_updates(
                 new_commit=pin.commit,
                 old_release=module_release(before) if before is not None else None,
                 new_release=module_release(after) if after is not None else None,
+                old_licence=old.licence if old is not None else None,
+                licence=pin.licence,
             )
         )
     return tuple(updates)

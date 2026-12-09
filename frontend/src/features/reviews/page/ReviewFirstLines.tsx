@@ -1,17 +1,19 @@
 import { useTranslation } from "react-i18next";
-import type { ModuleUpdate, Review } from "../../../api/content/reviewDecoders";
+import type { ModuleUpdate, Review, UpstreamChange } from "../../../api/content/reviewDecoders";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { upstreamLink } from "../../sources";
 import ChangeDependents from "./ChangeDependents";
 
 /**
  * The review's first lines for an upstream import (3 Dec, IM-DATA-MODEL): where it comes from, each module's release
- * before and after, as its file names it, and what depends on the modules. What to do now is the decision bar's
- * sentence (Johannes, 11:08: "first: What to do here now"). A decided review, or any other change, says nothing here.
+ * before and after, as its file names it, a licence its files now declare otherwise, and what depends on the modules.
+ * For any change, the items it changes away from their upstream file, and whether DMW may still publish them. What to
+ * do now is the decision bar's sentence (Johannes, 11:08: "first: What to do here now"). A decided review, or a change
+ * of neither kind, says nothing here.
  */
 export default function ReviewFirstLines({ review }: { review: Review }) {
   const { t } = useTranslation();
-  if (review.changeSet.state !== "open" || review.moduleUpdates.length === 0) return null;
+  if (review.changeSet.state !== "open" || (review.moduleUpdates.length === 0 && review.upstreamChanges.length === 0)) return null;
   const sources = [...new Map(review.moduleUpdates.map((update) => [transition(update), update])).values()];
   return (
     <section className="space-y-1 text-sm" aria-label={t("reviews.firstLines.label")}>
@@ -20,17 +22,41 @@ export default function ReviewFirstLines({ review }: { review: Review }) {
           <Source update={source} />
         </p>
       ))}
-      <ul className="space-y-0.5">
-        {review.moduleUpdates.map((update) => (
-          <li key={update.module} className="[overflow-wrap:anywhere]">
-            <span className="font-medium">{update.name}</span>: {release(update.oldRelease, update.oldCommit, t("reviews.firstLines.none"))} →{" "}
-            {release(update.newRelease, update.newCommit, "")}
-          </li>
-        ))}
-      </ul>
-      <ChangeDependents review={review} />
+      {review.moduleUpdates.length === 0 ? null : (
+        <ul className="space-y-0.5">
+          {review.moduleUpdates.map((update) => (
+            <li key={update.module} className="[overflow-wrap:anywhere]">
+              <span className="font-medium">{update.name}</span>: {release(update.oldRelease, update.oldCommit, t("reviews.firstLines.none"))} →{" "}
+              {release(update.newRelease, update.newCommit, "")}
+              {update.licence === null || update.licence === update.oldLicence ? null : (
+                <span> · {t("reviews.firstLines.licence", { licences: update.oldLicence === null ? update.licence : `${update.oldLicence} → ${update.licence}` })}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {review.upstreamChanges.length === 0 ? null : (
+        <ul className="space-y-0.5">
+          {review.upstreamChanges.map((change) => (
+            <li key={change.module} className="[overflow-wrap:anywhere]">
+              <UpstreamChangeLine change={change} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {review.moduleUpdates.length === 0 ? null : <ChangeDependents review={review} />}
     </section>
   );
+}
+
+/** An item the change makes differ from its upstream file, and what that means for publishing it. */
+function UpstreamChangeLine({ change }: { change: UpstreamChange }) {
+  const { t } = useTranslation();
+  const name = <span className="font-medium">{change.name}</span>;
+  const differs = change.licence === null ? t("reviews.firstLines.upstreamChanged") : t("reviews.firstLines.upstreamChangedUnder", { licence: change.licence });
+  if (!change.shareable) return <>{name} {differs} {t("reviews.firstLines.notPublished")}</>;
+  if (change.permission === null) return <>{name} {differs}</>;
+  return <>{name} {differs} {t("reviews.firstLines.permitted", { grantedBy: change.permission.grantedBy, date: change.permission.grantedOn })}</>;
 }
 
 /** The upstream repository and branch, and the commit before and after. */

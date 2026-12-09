@@ -12,6 +12,7 @@ from dmw.api.routes.content.change_sets.change_set_bodies import (
     ChangeSetBody,
     ChangeSetViewBody,
 )
+from dmw.api.routes.content.project_content.ontology_bodies import LicencePermissionBody
 from dmw.api.routes.content.reviews.conflict_check_bodies import ConflictCheckBody
 from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
 from dmw.api.routes.content.reviews.merge_block_bodies import MergeBlocksBody
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
+        ChangedUpstreamItem,
         DependentFinding,
         ModuleUpdate,
         OpenFindings,
@@ -286,6 +288,10 @@ class ModuleUpdateBody(_Body):
     new_commit: str
     old_release: str | None = Field(description="The base file's owl:versionInfo, if one.")
     new_release: str | None = Field(description="The head file's owl:versionInfo, if one.")
+    old_licence: str | None = Field(description="The pin's licence before; null for none.")
+    licence: str | None = Field(
+        description="The pin's licence after: an import takes the one its files declare."
+    )
 
     @classmethod
     def of(cls, update: ModuleUpdate) -> Self:
@@ -300,6 +306,32 @@ class ModuleUpdateBody(_Body):
             new_commit=update.new_commit,
             old_release=update.old_release,
             new_release=update.new_release,
+            old_licence=update.old_licence,
+            licence=update.licence,
+        )
+
+
+class UpstreamChangeBody(_Body):
+    """A pinned item the change set changes away from its upstream file."""
+
+    module: str = Field(description="The pinned item's ID.")
+    name: str
+    licence: str | None = Field(description="The pin's licence; null for none recorded.")
+    shareable: bool = Field(
+        description="Whether a publication may carry it changed: its licence allows "
+        "derivatives, or the licensor gave permission (permission)."
+    )
+    permission: LicencePermissionBody | None
+
+    @classmethod
+    def of(cls, change: ChangedUpstreamItem) -> Self:
+        pin = change.pin
+        return cls(
+            module=pin.module,
+            name=change.name,
+            licence=pin.licence,
+            shareable=change.shareable,
+            permission=None if pin.permission is None else LicencePermissionBody.of(pin.permission),
         )
 
 
@@ -339,6 +371,10 @@ class ReviewViewBody(_Body):
         description="The upstream modules this change moves to another file (an import), "
         "with commits and releases before and after; empty for any other change.",
     )
+    upstream_changes: list[UpstreamChangeBody] = Field(
+        default_factory=list,
+        description="The pinned items this change changes away from their upstream file.",
+    )
 
     @classmethod
     def of(  # noqa: PLR0913 - the review's parts, each keyword-only and owned elsewhere
@@ -353,6 +389,7 @@ class ReviewViewBody(_Body):
         dependents: Sequence[DependentFinding] = (),
         maintain_offers: Sequence[MaintainOffer] = (),
         module_updates: Sequence[ModuleUpdate] = (),
+        upstream_changes: Sequence[ChangedUpstreamItem] = (),
     ) -> Self:
         """`maintained`: what blocks the merge for items the change keeps up to date (ADR-0044),
         shown with the other merge blocks, and `rebuild`, module C's rebuild of them;
@@ -402,6 +439,7 @@ class ReviewViewBody(_Body):
                 approval_items=[ItemLocationBody.of(item) for item in decisions.approval_items],
             ),
             module_updates=[ModuleUpdateBody.of(update) for update in module_updates],
+            upstream_changes=[UpstreamChangeBody.of(change) for change in upstream_changes],
         )
 
 

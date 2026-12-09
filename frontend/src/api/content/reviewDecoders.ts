@@ -94,6 +94,22 @@ export type ModuleUpdate = Readonly<{
   newCommit: string;
   oldRelease: string | null;
   newRelease: string | null;
+  /** The pin's licence before and after: an import takes the one its files declare. */
+  oldLicence: string | null;
+  licence: string | null;
+}>;
+
+/** The licensor's permission to share a version of a pinned file changed in DMW. */
+export type LicencePermission = Readonly<{ grantedBy: string; grantedOn: string; reference: string }>;
+
+/** A pinned item a change set changes away from its upstream file. */
+export type UpstreamChange = Readonly<{
+  module: string;
+  name: string;
+  licence: string | null;
+  /** Whether a publication may carry it changed: its licence allows derivatives, or its owners gave permission. */
+  shareable: boolean;
+  permission: LicencePermission | null;
 }>;
 
 export interface TripleChanges {
@@ -196,6 +212,7 @@ export interface Review {
   readonly actions: readonly ReviewAction[];
   /** The upstream modules this change moves to another file; empty for any other change. */
   readonly moduleUpdates: readonly ModuleUpdate[];
+  readonly upstreamChanges: readonly UpstreamChange[];
   readonly openDecisions: OpenDecisions;
 }
 
@@ -265,7 +282,26 @@ function readModuleUpdate(value: unknown): ModuleUpdate {
     newCommit: readString(update, "new_commit"),
     oldRelease: readNullableString(update, "old_release"),
     newRelease: readNullableString(update, "new_release"),
+    oldLicence: readNullableString(update, "old_licence"),
+    licence: readNullableString(update, "licence"),
   };
+}
+
+function readUpstreamChange(value: unknown): UpstreamChange {
+  const change = readObject(value, "upstream change");
+  return {
+    module: readString(change, "module"),
+    name: readString(change, "name"),
+    licence: readNullableString(change, "licence"),
+    shareable: readBoolean(change, "shareable"),
+    permission: readLicencePermission(change["permission"]),
+  };
+}
+
+export function readLicencePermission(value: unknown): LicencePermission | null {
+  if (value === null || value === undefined) return null;
+  const permission = readObject(value, "licence permission");
+  return { grantedBy: readString(permission, "granted_by"), grantedOn: readString(permission, "granted_on"), reference: readString(permission, "reference") };
 }
 
 function readItemChange(value: unknown): ItemChange {
@@ -357,6 +393,7 @@ export function readReview(value: unknown): Review {
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
     actions: readArray(body["actions"], "review actions", readReviewAction),
     moduleUpdates: body["module_updates"] === undefined ? [] : readArray(body["module_updates"], "module updates", readModuleUpdate),
+    upstreamChanges: body["upstream_changes"] === undefined ? [] : readArray(body["upstream_changes"], "upstream changes", readUpstreamChange),
     openDecisions: readOpenDecisions(body["open_decisions"]),
   };
 }

@@ -46,6 +46,7 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.ports import RdfSerialisation
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.project.term_alignments import require_shareable_items
 from dmw.kernel.checks import CheckStatus, RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -104,7 +105,9 @@ class OntologyReleaseService:
     ) -> PreparedRelease:
         """The release of `module` at `version`, laid out by `target`;
         `ONTOLOGY_RELEASE_CHECKS_FAILED` if the version's checks did not pass. `module` must be
-        the module version `version` holds, so the gate checked exactly what is released."""
+        the module version `version` holds, so the gate checked exactly what is released. A
+        module pinned under a licence that forbids sharing derivatives is released only as
+        imported (`require_shareable_items`)."""
         held = await self._items.find_item(version, module.item_id)
         if held != module:
             raise DmwError(
@@ -121,6 +124,9 @@ class OntologyReleaseService:
                 f"module {module.item_id}; bind the target of the module you release.",
                 details={"field": "publication_target"},
             )
+        await in_worker_thread(
+            lambda: require_shareable_items(self._context, version, (module.item_id,))
+        )
         base = await self._module_turtle(held)
         header, parts, prefixes = await in_worker_thread(lambda: _parts(base))
         gate = (await self._change_sets.model_version_checks(version)).model

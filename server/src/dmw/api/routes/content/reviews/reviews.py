@@ -326,6 +326,7 @@ async def _review_body(
             else ()
         ),
         module_updates=await caller.content.term_alignments.module_updates(change_set),
+        upstream_changes=await caller.content.term_alignments.upstream_changes(change_set),
     )
 
 

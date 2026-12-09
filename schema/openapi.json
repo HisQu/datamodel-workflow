@@ -12468,6 +12468,22 @@
         "title": "LibrarySearchHitBody",
         "type": "object"
       },
+      "LicencePermissionBody": {
+        "additionalProperties": false,
+        "description": "The licensor's permission to share a version changed in DMW.",
+        "properties": {
+          "granted_by": {"title": "Granted By", "type": "string"},
+          "granted_on": {"format": "date", "title": "Granted On", "type": "string"},
+          "reference": {
+            "description": "A link, or a note saying where it is recorded.",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["granted_by", "granted_on", "reference"],
+        "title": "LicencePermissionBody",
+        "type": "object"
+      },
       "LifecycleState": {
         "enum": ["draft", "active", "deprecated", "retired", "withdrawn"],
         "title": "LifecycleState",
@@ -13503,6 +13519,14 @@
             "description": "The module item's version at the head (<item id>@<blob>); null for none.",
             "title": "Item Version"
           },
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The pin's licence after: an import takes the one its files declare.",
+            "title": "Licence"
+          },
           "module": {
             "description": "The ontology module item's ID.",
             "title": "Module",
@@ -13525,6 +13549,14 @@
             ],
             "description": "Null: the module is pinned for the first time.",
             "title": "Old Commit"
+          },
+          "old_licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The pin's licence before; null for none.",
+            "title": "Old Licence"
           },
           "old_ref": {
             "anyOf": [
@@ -13566,7 +13598,9 @@
           "old_commit",
           "new_commit",
           "old_release",
-          "new_release"
+          "new_release",
+          "old_licence",
+          "licence"
         ],
         "title": "ModuleUpdateBody",
         "type": "object"
@@ -19399,7 +19433,13 @@
               {"type": "null"}
             ]
           },
-          "summary": {"$ref": "#/components/schemas/ReviewSummaryBody"}
+          "summary": {"$ref": "#/components/schemas/ReviewSummaryBody"},
+          "upstream_changes": {
+            "description": "The pinned items this change changes away from their upstream file.",
+            "items": {"$ref": "#/components/schemas/UpstreamChangeBody"},
+            "title": "Upstream Changes",
+            "type": "array"
+          }
         },
         "required": [
           "review",
@@ -26294,6 +26334,36 @@
         "title": "UploadSourceBody",
         "type": "object"
       },
+      "UpstreamChangeBody": {
+        "additionalProperties": false,
+        "description": "A pinned item the change set changes away from its upstream file.",
+        "properties": {
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The pin's licence; null for none recorded.",
+            "title": "Licence"
+          },
+          "module": {"description": "The pinned item's ID.", "title": "Module", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "permission": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/LicencePermissionBody"},
+              {"type": "null"}
+            ]
+          },
+          "shareable": {
+            "description": "Whether a publication may carry it changed: its licence allows derivatives, or the licensor gave permission (permission).",
+            "title": "Shareable",
+            "type": "boolean"
+          }
+        },
+        "required": ["module", "name", "licence", "shareable", "permission"],
+        "title": "UpstreamChangeBody",
+        "type": "object"
+      },
       "UpstreamPinBody": {
         "additionalProperties": false,
         "properties": {
@@ -26305,10 +26375,34 @@
             ],
             "title": "Licence"
           },
+          "modified": {
+            "description": "Whether the item was changed in DMW since its import from the file.",
+            "title": "Modified",
+            "type": "boolean"
+          },
           "path": {"title": "Path", "type": "string"},
-          "repository": {"title": "Repository", "type": "string"}
+          "permission": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/LicencePermissionBody"},
+              {"type": "null"}
+            ]
+          },
+          "repository": {"title": "Repository", "type": "string"},
+          "shareable": {
+            "description": "Whether a publication may carry it changed: its licence allows derivatives, or the licensor gave permission.",
+            "title": "Shareable",
+            "type": "boolean"
+          }
         },
-        "required": ["repository", "commit", "path", "licence"],
+        "required": [
+          "repository",
+          "commit",
+          "path",
+          "licence",
+          "modified",
+          "shareable",
+          "permission"
+        ],
         "title": "UpstreamPinBody",
         "type": "object"
       },

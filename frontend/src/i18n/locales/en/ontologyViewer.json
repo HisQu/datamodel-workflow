@@ -93,12 +93,15 @@
   "overview": {
     "allItems": "Other items ({{count}})",
     "changed": "Changed since {{previous}}",
+    "changedHere": "changed in DMW since",
+    "changedNotPublished": "changed in DMW since, so not published: its licence allows no changed copies",
     "comparedWith": "Compared with <previous>{{previous}}</previous>",
     "copyPin": "Copy the exact pinned file",
     "newer": "This is not the newest content version: <newest>{{newest}}</newest> is.",
     "noPrevious": "No earlier version is listed to compare with.",
     "nothingChanged": "No other item changed.",
     "open": "What this version holds",
+    "permitted": "its owners allow publishing it changed ({{grantedBy}}, {{date}})",
     "pinnedFrom": "Taken from",
     "release": "file version {{release}}",
     "terms": "Browse its terms"

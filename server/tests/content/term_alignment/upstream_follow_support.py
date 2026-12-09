@@ -54,8 +54,8 @@ def settings(tmp_path: Path) -> DmwSettings:
     return base.model_copy(update={"content": base.content.model_copy(update={"hosting": hosting})})
 
 
-def _module(turtle: str) -> OntologyModuleContent:
-    return OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=turtle)
+def _module(turtle: str, name: str = "Fictional core") -> OntologyModuleContent:
+    return OntologyModuleContent(kind="ontology_module", name=name, turtle=turtle)
 
 
 def _pin(
@@ -95,15 +95,16 @@ async def _pinned_project(
     item_hash: bool = True,
     text: str = HEAD,
     held: str | None = None,
+    name: str = "Fictional core",
 ) -> tuple[ProjectId, ItemId]:
     """A project holding the upstream's file `text` as a module, pinned to its first commit;
     or holding `held` instead, which the pin's item hash then names, though the pinned
     commit's file is `text`."""
     first = upstream.commit("main", {PATH: text.encode()})
     project, module, pins = ProjectId.generate(), ItemId.generate(), ItemId.generate()
-    view = await merged(content, project, [CreateItem(_module(held or text), item_id=module)])
+    view = await merged(content, project, [CreateItem(_module(held or text, name), item_id=module)])
     stored = await content.project_content.item_file(
-        VersionRef.parse(new_reference(view, ProjectItemKind.ONTOLOGY_MODULE, "Fictional core"))
+        VersionRef.parse(new_reference(view, ProjectItemKind.ONTOLOGY_MODULE, name))
     )
     item_sha256 = hashlib.sha256(stored).hexdigest() if item_hash else None
     await merged(

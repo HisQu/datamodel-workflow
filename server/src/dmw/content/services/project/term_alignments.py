@@ -8,6 +8,7 @@ decides whether an alignment is right.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -23,6 +24,7 @@ from dmw.content.process.reference_vocabularies import (
     vocabulary_turtle,
 )
 from dmw.content.process.term_properties import TermProperties
+from dmw.content.project.item_files import display_name, read_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.services.context import in_worker_thread
@@ -34,6 +36,13 @@ from dmw.content.term_alignment.context_graphs import (
     change_context_graph,
     new_terms,
     reference_vocabularies_graph,
+)
+from dmw.content.term_alignment.upstream_items import PINNED_KINDS
+from dmw.content.term_alignment.upstream_licences import (
+    ChangedUpstreamItem,
+    may_share_changed,
+    modified_items,
+    require_shareable,
 )
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
@@ -49,6 +58,8 @@ from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -152,6 +163,86 @@ def bound_upstream_modules(
     return bound[0], bound[1], pins
 
 
+def modified_upstream_items(
+    context: ContentContext, version: CollectionVersionRef
+) -> frozenset[str]:
+    """The pinned items `version` holds changed in DMW since their import (`modified_items`);
+    none when the project pins nothing or its pins can't be read. Synchronous."""
+    pins = upstream_modules(context, version)
+    return frozenset() if pins is None else _modified(context, version, pins)
+
+
+def require_shareable_items(
+    context: ContentContext,
+    version: CollectionVersionRef,
+    shared: Collection[ItemId] | None = None,
+) -> None:
+    """Refuse to publish `shared` of `version` (`None`: every item it holds) while one is a
+    pinned item changed in DMW under a licence that forbids sharing derivatives
+    (`require_shareable`; built provisionally 2026-12-09, awaiting acceptance). Pins that
+    can't be read refuse too: nothing is published on a guess. Synchronous."""
+    bound = bound_upstream_modules(context, version)
+    if bound is None:
+        return
+    pins = bound[2]
+    require_shareable(
+        pins,
+        _modified(context, version, pins),
+        None if shared is None else {str(item) for item in shared},
+    )
+
+
+def _modified(
+    context: ContentContext, version: CollectionVersionRef, pins: UpstreamModules
+) -> frozenset[str]:
+    """`modified_items` of the items `version` holds, by their stored files."""
+    stored = _stored_items(context, version, pins)
+    return modified_items(pins, {module: found[0] for module, found in stored.items()})
+
+
+def _stored_items(
+    context: ContentContext, version: CollectionVersionRef, pins: UpstreamModules
+) -> dict[str, tuple[str, bytes]]:
+    """Each pinned item `version` holds, by item ID: its stored file's SHA-256 and bytes."""
+    items = searched_modules(context, version)
+    stored: dict[str, tuple[str, bytes]] = {}
+    for pin in pins.modules:
+        reference = items.own_item(PINNED_KINDS, ItemId.parse(pin.module))
+        blob = None if reference is None else items.read_blob(reference.version)
+        if blob is not None:
+            stored[pin.module] = (hashlib.sha256(blob).hexdigest(), blob)
+    return stored
+
+
+def changed_upstream_items(
+    context: ContentContext, base: CollectionVersionRef, head: CollectionVersionRef
+) -> tuple[ChangedUpstreamItem, ...]:
+    """The pinned items `head` holds changed since their import (`modified_items`) whose
+    stored file `base` holds otherwise: what a change set changes away from upstream, in pin
+    order. Synchronous."""
+    pins = upstream_modules(context, head)
+    if pins is None:
+        return ()
+    at_head = _stored_items(context, head, pins)
+    base_pins = upstream_modules(context, base)
+    at_base = {} if base_pins is None else _stored_items(context, base, base_pins)
+    modified = modified_items(pins, {module: found[0] for module, found in at_head.items()})
+    return tuple(
+        ChangedUpstreamItem(
+            pin=pin,
+            name=display_name(
+                read_item_file(at_head[pin.module][1]).content.item_kind,
+                at_head[pin.module][1],
+                None,
+            ),
+            shareable=may_share_changed(pin),
+        )
+        for pin in pins.modules
+        if pin.module in modified
+        and at_head[pin.module][0] != (at_base.get(pin.module) or ("", b""))[0]
+    )
+
+
 def bound_vocabularies(
     context: ContentContext, version: CollectionVersionRef
 ) -> tuple[BoundVocabulary, ...]:
@@ -252,6 +343,27 @@ class TermAlignmentService:
         pins none or the pins cannot be read."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(lambda: upstream_modules(self._context, version))
+
+    async def modified_upstream(self, version: CollectionVersionRef) -> frozenset[str]:
+        """The pinned items, by item ID, changed in DMW since their import at a version
+        (`modified_upstream_items`)."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+        return await in_worker_thread(lambda: modified_upstream_items(self._context, version))
+
+    async def require_shareable(self, version: CollectionVersionRef) -> None:
+        """Refuse to make a version's items public while one is a pinned item changed in DMW
+        under a licence that forbids sharing derivatives (`require_shareable_items`)."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+        await in_worker_thread(lambda: require_shareable_items(self._context, version))
+
+    async def upstream_changes(self, change_set_id: ChangeSetId) -> tuple[ChangedUpstreamItem, ...]:
+        """The pinned items the change set changes away from their upstream file
+        (`changed_upstream_items`), for its review."""
+        compared = await self._change_sets.compared_versions(change_set_id)
+        await self._context.collection(compared.collection_id, CollectionKind.PROJECT_CONTENT)
+        head = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.head)
+        base = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.base)
+        return await in_worker_thread(lambda: changed_upstream_items(self._context, base, head))
 
     async def module_updates(self, change_set_id: ChangeSetId) -> tuple[ModuleUpdate, ...]:
         """The upstream modules the change set moves to another file (an import or a repin),

@@ -7,6 +7,7 @@ canonical text forms.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,13 +20,14 @@ from dmw.content.public.project import (
     ProjectItemKind,
     RestrictionConstraint,
 )
-from dmw.content.public.reviews import is_commit, pinned_repositories
+from dmw.content.public.reviews import is_commit, may_share_changed, pinned_repositories
 from dmw.kernel.remote_addresses import public_remote
 
 if TYPE_CHECKING:
     from dmw.content.public.project import OntologyTerm, TermRestriction, TermStatement
     from dmw.content.public.reviews import (
         ItemUsage,
+        LicencePermission,
         RequestedVersion,
         UpstreamModule,
         UpstreamModules,
@@ -78,19 +80,46 @@ class ModuleLibraryBody(_Body):
     version: str = Field(description="The pinned library version: <collection id>@<commit>.")
 
 
+class LicencePermissionBody(_Body):
+    """The licensor's permission to share a version changed in DMW."""
+
+    granted_by: str
+    granted_on: date
+    reference: str = Field(description="A link, or a note saying where it is recorded.")
+
+    @classmethod
+    def of(cls, permission: LicencePermission) -> Self:
+        return cls(
+            granted_by=permission.granted_by,
+            granted_on=permission.granted_on,
+            reference=permission.reference,
+        )
+
+
 class UpstreamPinBody(_Body):
     repository: str
     commit: str
     path: str
     licence: str | None
+    modified: bool = Field(
+        description="Whether the item was changed in DMW since its import from the file."
+    )
+    shareable: bool = Field(
+        description="Whether a publication may carry it changed: its licence allows "
+        "derivatives, or the licensor gave permission."
+    )
+    permission: LicencePermissionBody | None
 
     @classmethod
-    def of(cls, pin: UpstreamModule) -> Self:
+    def of(cls, pin: UpstreamModule, *, modified: bool) -> Self:
         return cls(
             repository=public_remote(pin.repository),
             commit=pin.commit,
             path=pin.path,
             licence=pin.licence,
+            modified=modified,
+            shareable=may_share_changed(pin),
+            permission=None if pin.permission is None else LicencePermissionBody.of(pin.permission),
         )
 
 
@@ -169,7 +198,13 @@ class OntologyTermListingBody(_Body):
     )
 
     @classmethod
-    def of(cls, listing: OntologyTermListing, pins: UpstreamModules | None) -> Self:
+    def of(
+        cls,
+        listing: OntologyTermListing,
+        pins: UpstreamModules | None,
+        modified: frozenset[str] = frozenset(),
+    ) -> Self:
+        """`modified`: the pinned items changed in DMW since their import."""
         return cls(
             version=str(listing.content_version),
             modules=[
@@ -188,7 +223,7 @@ class OntologyTermListingBody(_Body):
                     release=module.release,
                     upstream=None
                     if pins is None or (pin := pins.pin_of(str(module.reference.item_id))) is None
-                    else UpstreamPinBody.of(pin),
+                    else UpstreamPinBody.of(pin, modified=pin.module in modified),
                 )
                 for module in listing.modules
             ],

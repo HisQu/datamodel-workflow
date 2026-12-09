@@ -102,9 +102,11 @@ from dmw.content.term_alignment.alignments import (
     TriggerEvidence,
 )
 from dmw.content.term_alignment.upstream_imports import RequestedVersion, pinned_repositories
+from dmw.content.term_alignment.upstream_licences import ChangedUpstreamItem, may_share_changed
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
+    LicencePermission,
     ModuleUpdate,
     UpstreamModule,
     UpstreamModules,
@@ -130,6 +132,7 @@ __all__ = [
     "CandidateSource",
     "CandidateSourceKind",
     "CandidateState",
+    "ChangedUpstreamItem",
     "Comment",
     "CommentId",
     "ConflictCheckId",
@@ -166,6 +169,7 @@ __all__ = [
     "IssueState",
     "ItemCoverage",
     "ItemUsage",
+    "LicencePermission",
     "MarkVerdict",
     "MarkView",
     "MergeAcknowledgement",
@@ -221,6 +225,7 @@ __all__ = [
     "VersionBump",
     "findings_beside",
     "is_commit",
+    "may_share_changed",
     "merge_approvers",
     "no_author",
     "open_decisions",

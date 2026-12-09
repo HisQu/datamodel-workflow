@@ -201,6 +201,9 @@ function ModuleRow({ compared }: { compared: Compared<OntologyModule> }) {
         <span className="app-text-muted flex flex-wrap items-center gap-x-1 break-all pl-4 text-xs">
           {t("ontologyViewer.overview.pinnedFrom")} {link === null ? pin.repository : <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>}
           <CopyReference value={pinSource(module) ?? ""} label={t("ontologyViewer.overview.copyPin")} />
+          {pin.licence === null ? null : <span>· {pin.licence}</span>}
+          {pin.modified ? <span>· {t(pin.shareable ? "ontologyViewer.overview.changedHere" : "ontologyViewer.overview.changedNotPublished")}</span> : null}
+          {pin.permission === null ? null : <span>· {t("ontologyViewer.overview.permitted", { grantedBy: pin.permission.grantedBy, date: pin.permission.grantedOn })}</span>}
         </span>
       )}
     </ChangeRow>

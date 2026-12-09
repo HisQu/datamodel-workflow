@@ -1,7 +1,8 @@
 """What an import's review names first (3 Dec, IM-DATA-MODEL: the review page says first what
 to do now, and the version shows as data, not in an item name): each moved module with its
-repository, branch, commit before and after, and the release its file names before and after.
-Pure; fictional pins and modules."""
+repository, branch, commit before and after, the release its file names before and after, and
+the pin's licence before and after (built provisionally 2026-12-09). Pure; fictional pins and
+modules."""
 
 from __future__ import annotations
 
@@ -27,7 +28,9 @@ OLD: Final = "a" * 40
 NEW: Final = "b" * 40
 
 
-def _pin(module: str, commit: str, text: str, ref: str = "main") -> UpstreamModule:
+def _pin(
+    module: str, commit: str, text: str, ref: str = "main", licence: str | None = None
+) -> UpstreamModule:
     return UpstreamModule(
         module=module,
         repository=REPOSITORY,
@@ -35,6 +38,7 @@ def _pin(module: str, commit: str, text: str, ref: str = "main") -> UpstreamModu
         path=f"src/{module[-1]}.ttl",
         sha256=hashlib.sha256(text.encode()).hexdigest(),
         ref=ref,
+        licence=licence,
     )
 
 
@@ -59,7 +63,7 @@ def _model(releases: dict[str, str]) -> ModelGraph:
         modules.append(
             ModuleGraph(
                 reference=VersionRef.parse(f"{item_id}@{blob}"),
-                # The name a first import gave, which no later import renames.
+                # The item's name as stored, which need not say its release.
                 name=f"Fictional 0.11.0: {item_id[-1]}",
                 prefixes=dict(parsed.prefixes),
                 graph=canonical_graph(parsed.triples, syntax),
@@ -69,8 +73,12 @@ def _model(releases: dict[str, str]) -> ModelGraph:
 
 
 def test_an_import_names_each_moved_module_with_its_files_own_release_before_and_after() -> None:
-    base = UpstreamModules(modules=(_pin(CORE, OLD, "core 1"), _pin(EVENTS, OLD, "events")))
-    head = UpstreamModules(modules=(_pin(CORE, NEW, "core 2"), _pin(EVENTS, OLD, "events")))
+    base = UpstreamModules(
+        modules=(_pin(CORE, OLD, "core 1", licence="CC BY 4.0"), _pin(EVENTS, OLD, "events"))
+    )
+    head = UpstreamModules(
+        modules=(_pin(CORE, NEW, "core 2", licence="CC BY-NC-ND 4.0"), _pin(EVENTS, OLD, "events"))
+    )
 
     updates = module_updates(
         base,
@@ -79,7 +87,8 @@ def test_an_import_names_each_moved_module_with_its_files_own_release_before_and
         _model({CORE: "0.13.0", EVENTS: "0.11.0"}),
     )
 
-    # The unmoved module is not listed; the release comes from the file, not the item name.
+    # The unmoved module is not listed; the release comes from the file, not the item name, and
+    # a changed licence shows before the merge.
     assert updates == (
         ModuleUpdate(
             module=CORE,
@@ -92,6 +101,8 @@ def test_an_import_names_each_moved_module_with_its_files_own_release_before_and
             new_commit=NEW,
             old_release="0.11.0",
             new_release="0.13.0",
+            old_licence="CC BY 4.0",
+            licence="CC BY-NC-ND 4.0",
         ),
     )
 

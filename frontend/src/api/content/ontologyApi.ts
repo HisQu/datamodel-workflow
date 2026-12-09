@@ -12,7 +12,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
-import { CHECK_STATUSES, ITEM_KINDS, readCheckResults, type CheckResult, type CheckStatus, type ItemKind } from "./reviewDecoders";
+import { CHECK_STATUSES, ITEM_KINDS, readCheckResults, readLicencePermission, type CheckResult, type CheckStatus, type ItemKind, type LicencePermission } from "./reviewDecoders";
 
 /**
  * The project ontology at one model version (FR-MODEL-1, `docs/components/content.md`
@@ -89,6 +89,11 @@ export interface UpstreamPin {
   readonly commit: string;
   readonly path: string;
   readonly licence: string | null;
+  /** Whether the item was changed in DMW since its import from the file. */
+  readonly modified: boolean;
+  /** Whether a publication may carry it changed: its licence allows derivatives, or its owners gave permission. */
+  readonly shareable: boolean;
+  readonly permission: LicencePermission | null;
 }
 
 /** A repository the version's modules are pinned to, however the pins write it, and the branch
@@ -254,7 +259,15 @@ export function readUpstreamVersion(projectId: string, commit: string, named: st
 
 function readUpstreamPin(value: unknown): UpstreamPin {
   const pin = readObject(value, "upstream pin");
-  return { repository: readString(pin, "repository"), commit: readString(pin, "commit"), path: readString(pin, "path"), licence: readNullableString(pin, "licence") };
+  return {
+    repository: readString(pin, "repository"),
+    commit: readString(pin, "commit"),
+    path: readString(pin, "path"),
+    licence: readNullableString(pin, "licence"),
+    modified: readBoolean(pin, "modified"),
+    shareable: readBoolean(pin, "shareable"),
+    permission: readLicencePermission(pin["permission"]),
+  };
 }
 
 export type MatchedField = ApiSchema<"MatchedField">;
