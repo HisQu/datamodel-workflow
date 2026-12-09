@@ -133,9 +133,20 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
         graph = _graph(canonical_n_triples([*source_quads, *item.quads]))
         statements = numbered_statements(graph, knowledge.iris, item.source, item.instance)
         notes = profile.name_notes or ()
+        derived = await content.content.instance_data.derived(
+            CollectionVersionRef.parse(model), canonical_n_triples(item.quads)
+        )
         graphs.append(
             RegestResultGraph(
-                str(item.source), item.revision, model, view, graph, statements, notes
+                str(item.source),
+                item.revision,
+                model,
+                view,
+                graph,
+                statements,
+                notes,
+                derived=_graph(derived.n_triples) if derived.n_triples else None,
+                derived_problem=derived.problem,
             )
         )
     tboxes = {model: graph for model, (graph, _, _) in models.items()}

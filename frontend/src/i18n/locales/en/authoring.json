@@ -149,6 +149,7 @@
       "artifact": "artifact",
       "capability_overrides": "capability corrections",
       "competency_question": "competency question",
+      "derivation_rule": "derivation rule",
       "few_shot_example": "few-shot example",
       "label_list": "label list",
       "ontology_module": "ontology module",

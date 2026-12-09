@@ -28,6 +28,8 @@ from dmw.content.public.process import (
 from dmw.content.public.project import (
     CompetencyQuestionContent,
     CompetencyQuestionVersion,
+    DerivationRuleContent,
+    DerivationRuleVersion,
     FewShotExampleContent,
     FewShotExampleVersion,
     ProcessItemVersion,
@@ -245,6 +247,9 @@ class ItemVersionBody(_Body):
     few_shot_example: FewShotExampleContent | None = Field(
         default=None, description="Set for few-shot examples; the output in canonical Turtle."
     )
+    derivation_rule: DerivationRuleContent | None = Field(
+        default=None, description="Set for derivation rules: the query as written (DR-1)."
+    )
     definition: ProcessDefinitionBody | None = Field(
         description="Set for prompts, label lists, steps, Workflows, tools, skills and artifacts."
     )
@@ -287,6 +292,16 @@ class ItemVersionBody(_Body):
                 rdf=None,
                 competency_question=None,
                 few_shot_example=item_version.content,
+                definition=None,
+            )
+        if isinstance(item_version, DerivationRuleVersion):
+            return cls(
+                reference=str(item_version.reference),
+                kind=ProjectItemKind.DERIVATION_RULE,
+                name=item_version.content.name,
+                rdf=None,
+                competency_question=None,
+                derivation_rule=item_version.content,
                 definition=None,
             )
         if isinstance(item_version, ProcessItemVersion):

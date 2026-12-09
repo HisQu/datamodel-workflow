@@ -103,6 +103,12 @@ class RegestResult:
     """The view (`abox_view` item version) it reads with; results with the same one pool their
     individuals. `None` for none."""
     statements: tuple[RegestStatement, ...]
+    derived: tuple[RegestRow, ...] = ()
+    """What follows from its statements under the data model's derivation rules, such as a
+    derived review status (checks.md DR-2): rebuilt on every read, never stored; classes and
+    names left out, as in statements. Sorted."""
+    derived_problem: str | None = None
+    """Why nothing could be derived, when the rules could not run."""
 
 
 @dataclass(frozen=True, slots=True)

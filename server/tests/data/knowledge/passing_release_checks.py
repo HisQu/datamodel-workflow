@@ -14,6 +14,7 @@ from dmw.kernel.checks import (
     CheckReport,
     CheckResult,
     CheckStatus,
+    DerivedGraph,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
@@ -81,6 +82,11 @@ class PassingReleaseChecks:
     ) -> CheckReport:
         del content_version, graph
         return PASSING_REPORT
+
+    async def derived(self, content_version: CollectionVersionRef, graph: bytes) -> DerivedGraph:
+        """The fictional model binds no derivation rules: nothing follows."""
+        del content_version, graph
+        return DerivedGraph(n_triples=b"")
 
     async def check_instance_data(
         self,

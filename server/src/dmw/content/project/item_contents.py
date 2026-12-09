@@ -22,7 +22,7 @@ from dmw.content.domain.item_values import ContentModel, ItemName
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_values import ItemIdText, is_unset
-from dmw.content.process.label_lists import LabelListContent
+from dmw.content.process.label_lists import AbsoluteIri, LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import SkillContent
 from dmw.content.process.steps import StepContent
@@ -42,6 +42,7 @@ from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef, VersionRef
 
 MAXIMUM_TAGS: Final = 50
 MAXIMUM_FOLDED_QUESTIONS: Final = 500
+MAXIMUM_RECORDED_SHAPES: Final = 50
 
 type QuestionText = Annotated[
     str, StringConstraints(min_length=1, max_length=2000, strip_whitespace=True)
@@ -94,6 +95,13 @@ class ShapesContent(ContentModel):
         default=CheckedGraph.MODEL,
         exclude_if=is_model_graph,
         description="What the shapes check: the model, or the process graph (PG-3).",
+    )
+    recorded_shapes: tuple[AbsoluteIri, ...] = Field(
+        default=(),
+        exclude_if=lambda shapes: not shapes,
+        max_length=MAXIMUM_RECORDED_SHAPES,
+        description="Node shapes of this graph that judge the data as recorded, without "
+        "reasoning or derivation rules, whatever `inference` says (checks.md DR-3).",
     )
 
     @property
@@ -270,6 +278,30 @@ class FewShotExampleContent(ContentModel):
         return ProjectItemKind.FEW_SHOT_EXAMPLE
 
 
+class DerivationRuleContent(ContentModel):
+    """A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check
+    (checks.md DR-1): the derived graph is rebuilt from it, never stored."""
+
+    kind: Literal["derivation_rule"]
+    name: ItemName
+    sparql: str = Field(
+        min_length=1,
+        max_length=100_000,
+        description="A SPARQL 1.1 CONSTRUCT query whose template has no blank nodes; checked "
+        "by the check engine. Rules run in the order of their names.",
+    )
+
+    @field_validator("sparql", mode="after")
+    @classmethod
+    def _sparql_has_lf_line_ends(cls, sparql: str) -> str:
+        """As stored: LF line ends, no blank lines around it, so a file reads back equal."""
+        return sparql.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+
+    @property
+    def item_kind(self) -> ProjectItemKind:
+        return ProjectItemKind.DERIVATION_RULE
+
+
 type RdfGraphContent = OntologyModuleContent | ShapesContent
 type ProcessDefinitionContent = (
     PromptContent
@@ -286,6 +318,7 @@ type AnyItemContent = (
     | ShapesContent
     | CompetencyQuestionContent
     | FewShotExampleContent
+    | DerivationRuleContent
     | PromptContent
     | LabelListContent
     | StepContent

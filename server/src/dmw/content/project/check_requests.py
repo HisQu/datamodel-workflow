@@ -4,12 +4,13 @@ Synchronous.
 **Model.** Every ontology module of the domain model (`graph: model`) and DMW's terms
 vocabulary are model: the release the server ships, unless the version develops its own (the
 caller says so, from its closure, J-15 a); every few-shot example's output graph is data
-(reviews.md R-6), except an example with expected violations, which is test data checked
-alone (X-05); every shapes graph of the model is one shapes check, the project's and its
-pinned libraries' (checks.md TA-2); every competency question of the model is one check,
-which without a query or an expected answer is not checked (H-01); the consistency checks
-always run. A pinned library's question carries the test data it is asked over, so it runs
-in every project that pins the library. The context graphs (the bound reference
+(reviews.md R-6), except an example with expected violations, which is test data checked alone
+(X-05); every shapes graph of the model is one shapes check, the project's and its pinned
+libraries' (checks.md TA-2); every competency question of the model is one check, which
+without a query or an expected answer is not checked (H-01); the consistency checks always
+run. A pinned library's question carries the test data it is asked over, so it runs in every
+project that pins the library. The model's derivation rules run in the order of their names,
+the project's before its libraries' (checks.md DR-1). The context graphs (the bound reference
 vocabularies, the change context) come from the caller. A module of the DMW process ontology
 (`graph: process`) is the process checks' model, never the domain model's.
 
@@ -28,6 +29,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.project.competency_question_files import parse_competency_question
+from dmw.content.project.derivation_rule_files import parse_derivation_rule
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -41,6 +43,7 @@ from dmw.kernel.checks import (
     CheckRequest,
     CompetencyQuestionCheck,
     ContextGraph,
+    DerivationRule,
     InferenceMode,
     RdfGraphSource,
     ShapesCheck,
@@ -86,6 +89,7 @@ CHECKED_ITEM_KINDS: Final = frozenset(
         ProjectItemKind.SHAPES,
         ProjectItemKind.FEW_SHOT_EXAMPLE,
         ProjectItemKind.COMPETENCY_QUESTION,
+        ProjectItemKind.DERIVATION_RULE,
     }
 )
 
@@ -99,6 +103,8 @@ class VersionChecks:
     test_data: tuple[TestDataCheck, ...]
     shapes_checks: dict[CheckedGraph, list[ShapesCheck]]
     question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]]
+    derivation_rules: tuple[DerivationRule, ...] = ()
+    """The model's rules, by name (checks.md DR-1)."""
 
     def graph_checks(self, graph: CheckedGraph) -> GraphChecks:
         questions = tuple(self.question_checks[graph])
@@ -107,6 +113,7 @@ class VersionChecks:
             shapes_checks=tuple(self.shapes_checks[graph]),
             competency_question_checks=questions,
             test_data_checks=tuple(check for check in self.test_data if check.check_id in named),
+            derivation_rules=self.derivation_rules if graph is CheckedGraph.MODEL else (),
         )
 
     def model_request(
@@ -139,6 +146,7 @@ class VersionChecks:
             run_consistency_checks=True,
             context_graphs=context_graphs,
             test_data_checks=test_data,
+            derivation_rules=checks.derivation_rules,
         )
 
 
@@ -151,6 +159,9 @@ class GraphChecks:
     test_data_checks: tuple[TestDataCheck, ...] = ()
     """The test data its questions are asked over (X-05), by their exact check IDs: what a
     question needs travels with it into a project that pins the library."""
+    derivation_rules: tuple[DerivationRule, ...] = ()
+    """The model's derivation rules (DR-1): a pinned library's run in every project that pins
+    it, after the project's own."""
 
     def __bool__(self) -> bool:
         return bool(self.shapes_checks or self.competency_question_checks)
@@ -164,6 +175,7 @@ class GraphChecks:
                 *other.competency_question_checks,
             ),
             test_data_checks=(*self.test_data_checks, *other.test_data_checks),
+            derivation_rules=(*self.derivation_rules, *other.derivation_rules),
         )
 
 
@@ -264,6 +276,7 @@ def version_checks(items: Iterable[CheckedItemFile]) -> VersionChecks:
     """By item ID, so a question finds the test data it names."""
     shapes_checks: dict[CheckedGraph, list[ShapesCheck]] = {graph: [] for graph in CheckedGraph}
     questions: list[tuple[str, CompetencyQuestionContent]] = []
+    rules: list[tuple[str, DerivationRule]] = []
     for item in items:
         reference, content = item.reference, item.content
         match item.kind:
@@ -279,6 +292,7 @@ def version_checks(items: Iterable[CheckedItemFile]) -> VersionChecks:
                         shapes=RdfGraphSource(name=reference, turtle=content),
                         inference=_inference(graph, header.inference or InferenceMode.NONE),
                         title=header.name,
+                        recorded_shapes=header.recorded_shapes,
                     )
                 )
             case ProjectItemKind.FEW_SHOT_EXAMPLE:
@@ -298,6 +312,9 @@ def version_checks(items: Iterable[CheckedItemFile]) -> VersionChecks:
                     )
             case ProjectItemKind.COMPETENCY_QUESTION:
                 questions.append((reference, parse_competency_question(content).content))
+            case ProjectItemKind.DERIVATION_RULE:
+                rule = parse_derivation_rule(content).content
+                rules.append((rule.name, DerivationRule(name=reference, construct=rule.sparql)))
             case _:
                 pass
     question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]] = {
@@ -311,6 +328,9 @@ def version_checks(items: Iterable[CheckedItemFile]) -> VersionChecks:
         test_data=tuple(test_data.values()),
         shapes_checks=shapes_checks,
         question_checks=question_checks,
+        derivation_rules=tuple(
+            rule for _, rule in sorted(rules, key=lambda named: (named[0], named[1].name))
+        ),
     )
 
 

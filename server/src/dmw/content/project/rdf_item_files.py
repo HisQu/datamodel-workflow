@@ -5,17 +5,20 @@
     # name: Fictional label shapes
     # inference: none
     # graph: process
+    # recorded_shapes: https://example.org/shapes#StatusIsDerived
 
     @prefix … .
 
     <the graph in canonical Turtle>
 
 `graph` is written only for shapes of the process graph (process-governance.md PG-3) and
-modules of the DMW process ontology (ADR-0029 V-c), so files written before it keep their
-bytes. The header is comments, so the file is plain
-Turtle for any tool. Identical graphs give
-identical bytes however they were written, and writing a stored item again gives the same
-bytes. Synchronous: parsing and canonicalisation are CPU work for a worker thread.
+modules of the DMW process ontology (ADR-0029 V-c), and `recorded_shapes` only for shapes that
+name node shapes judging the recorded graph (checks.md DR-3), so files written before them
+keep their bytes. The header is the item's own: an upstream file bound to the item fills its
+Turtle only, and the pin hashes that file alone. The header is comments, so the file is plain
+Turtle for any tool. Identical graphs give identical bytes however they were written, and
+writing a stored item again gives the same bytes. Synchronous: parsing and canonicalisation
+are CPU work for a worker thread.
 """
 
 from __future__ import annotations
@@ -47,6 +50,7 @@ RDF_ITEM_FORMATS: Final[Mapping[ProjectItemKind, str]] = MappingProxyType(
     }
 )
 _KIND_OF_FORMAT: Final = {file_format: kind for kind, file_format in RDF_ITEM_FORMATS.items()}
+_RECORDED_SHAPES: Final = "recorded_shapes"
 _HEADER_LINE: Final = re.compile(
     r"# (?:(?P<key>[a-z_]+): (?P<value>.*)|(?P<format>dmw-[a-z-]+/\d+))"
 )
@@ -67,6 +71,8 @@ class RdfItemHeader:
     """Shapes only: what their checks see."""
     graph: CheckedGraph | None = None
     """The graph shapes check, or a module extends; `None` is the model."""
+    recorded_shapes: tuple[str, ...] = ()
+    """Shapes only: node shapes that judge the recorded graph (checks.md DR-3)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +113,7 @@ class RdfItemCodec:
             name=content.name,
             inference=content.inference if isinstance(content, ShapesContent) else None,
             graph=CheckedGraph.PROCESS if content.graph is CheckedGraph.PROCESS else None,
+            recorded_shapes=content.recorded_shapes if isinstance(content, ShapesContent) else (),
         )
         text = turtle_text(graph, header_lines=_header_lines(header), prefixes=parsed.prefixes)
         return SerialisedRdfItem(content=text.encode(), triple_count=len(graph.triples))
@@ -189,6 +196,8 @@ def read_rdf_item_header(content: bytes) -> RdfItemHeader:
     )
     if kind is not None and "graph" in fields:
         expected_keys.add("graph")
+    if kind is ProjectItemKind.SHAPES and _RECORDED_SHAPES in fields:
+        expected_keys.add(_RECORDED_SHAPES)
     if kind is None or set(fields) != expected_keys:
         message = "A stored RDF item has no valid header."
         raise _stored_invalid(message)
@@ -200,7 +209,12 @@ def read_rdf_item_header(content: bytes) -> RdfItemHeader:
         message = "A stored RDF item's header is invalid."
         raise _stored_invalid(message, cause=error) from error
     return RdfItemHeader(
-        kind=kind, item_id=item_id, name=fields["name"], inference=inference, graph=graph
+        kind=kind,
+        item_id=item_id,
+        name=fields["name"],
+        inference=inference,
+        graph=graph,
+        recorded_shapes=tuple(fields.get(_RECORDED_SHAPES, "").split()),
     )
 
 
@@ -210,6 +224,8 @@ def _header_lines(header: RdfItemHeader) -> list[str]:
         lines.append(f"inference: {header.inference.value}")
     if header.graph is not None:
         lines.append(f"graph: {header.graph.value}")
+    if header.recorded_shapes:
+        lines.append(f"{_RECORDED_SHAPES}: {' '.join(header.recorded_shapes)}")
     return lines
 
 

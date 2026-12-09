@@ -17,6 +17,8 @@ from dmw.kernel.checks import (
     CheckResult,
     CheckStatus,
     ContextGraph,
+    DerivationRule,
+    DerivedGraph,
     MaterialisedGraph,
     RdfGraphSource,
 )
@@ -46,6 +48,15 @@ class Engine:
     async def materialise(self, source: RdfGraphSource) -> MaterialisedGraph:
         """Not cached: an ontology release's full artefact is made once per release."""
         raise NotImplementedError(source.name)
+
+    async def derive(
+        self,
+        model: tuple[RdfGraphSource, ...],
+        data: tuple[RdfGraphSource, ...],
+        rules: tuple[DerivationRule, ...],
+    ) -> DerivedGraph:
+        """Not cached: a derived graph is rebuilt for each reader (checks.md DR-2)."""
+        raise NotImplementedError(len(model) + len(data) + len(rules))
 
 
 class PausedEngine(Engine):

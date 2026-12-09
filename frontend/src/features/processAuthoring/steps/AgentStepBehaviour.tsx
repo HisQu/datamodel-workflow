@@ -21,6 +21,7 @@ import { itemIdOf } from "../../../api/content/processDefinitions";
 const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
   ontology_module: true,
   shapes: true,
+  derivation_rule: true,
   competency_question: true,
   few_shot_example: true,
   prompt: true,

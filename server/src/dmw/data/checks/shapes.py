@@ -14,12 +14,14 @@ from rdflib import RDF, SH, Graph, URIRef
 
 from dmw.data.checks.check_graphs import parse_turtle_graph
 from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
+from dmw.data.checks.shacl.shape_routing import shapes_subgraph, without_shapes
 from dmw.data.sparql_guard import federation_problem
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckFinding,
     CheckKind,
     FindingSeverity,
+    InferenceMode,
     InvolvedTriple,
 )
 
@@ -84,8 +86,28 @@ def shapes_findings(
     except CheckCannotRun as failure:
         raise CheckCannotRun(CannotRunReason.INVALID_SHAPES, failure.message) from failure
     _refuse_federated_queries(shapes)
-    validation = validator.validate(shapes, graphs, check.inference)
-    return findings_of(validation.results, graphs), validation.note
+    recorded = _recorded_shapes(check, shapes)
+    if not recorded:
+        validation = validator.validate(shapes, graphs, check.inference)
+        return findings_of(validation.results, graphs), validation.note
+    on_recorded = validator.validate(shapes_subgraph(shapes, recorded), graphs, InferenceMode.NONE)
+    rest = validator.validate(without_shapes(shapes, recorded), graphs, check.inference)
+    notes = " ".join(note for note in (rest.note, on_recorded.note) if note)
+    return findings_of((*rest.results, *on_recorded.results), graphs), notes
+
+
+def _recorded_shapes(check: ShapesCheck, shapes: Graph) -> list[URIRef]:
+    """The node shapes that judge the recorded graph (DR-3); `INVALID_SHAPES` for one the
+    graph lacks, never a rule that silently checks nothing."""
+    recorded = [URIRef(iri) for iri in check.recorded_shapes]
+    missing = [str(shape) for shape in recorded if (shape, RDF.type, SH.NodeShape) not in shapes]
+    if missing:
+        raise CheckCannotRun(
+            CannotRunReason.INVALID_SHAPES,
+            f"The shapes name {', '.join(missing)} as judging the recorded graph, but declare "
+            "no such node shape.",
+        )
+    return recorded
 
 
 def _refuse_federated_queries(shapes: Graph) -> None:

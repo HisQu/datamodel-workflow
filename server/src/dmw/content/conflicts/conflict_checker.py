@@ -39,7 +39,12 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 MODEL_ITEM_KINDS: Final = frozenset(
-    {ProjectItemKind.ONTOLOGY_MODULE, ProjectItemKind.SHAPES, ProjectItemKind.FEW_SHOT_EXAMPLE}
+    {
+        ProjectItemKind.ONTOLOGY_MODULE,
+        ProjectItemKind.SHAPES,
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.DERIVATION_RULE,
+    }
 )
 """Kinds whose change can make a check regress, so the base is checked too."""
 _EMPTY_GRAPH: Final = CanonicalGraph(frozenset())

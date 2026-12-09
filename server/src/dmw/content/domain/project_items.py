@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_contents import (
         CompetencyQuestionContent,
+        DerivationRuleContent,
         FewShotExampleContent,
     )
     from dmw.content.project.item_kinds import ProjectItemKind
@@ -84,6 +85,18 @@ class FewShotExampleVersion:
 
 
 @dataclass(frozen=True, slots=True)
+class DerivationRuleVersion:
+    """A derivation rule at one version (checks.md DR-1)."""
+
+    reference: VersionRef
+    content: DerivationRuleContent
+
+    @property
+    def kind(self) -> ProjectItemKind:
+        return self.content.item_kind
+
+
+@dataclass(frozen=True, slots=True)
 class ProcessItemVersion:
     """A prompt, label list, step or Workflow at one version (workflows.md W-1)."""
 
@@ -96,7 +109,11 @@ class ProcessItemVersion:
 
 
 type ProjectItemVersion = (
-    RdfItemVersion | CompetencyQuestionVersion | FewShotExampleVersion | ProcessItemVersion
+    RdfItemVersion
+    | CompetencyQuestionVersion
+    | FewShotExampleVersion
+    | DerivationRuleVersion
+    | ProcessItemVersion
 )
 
 

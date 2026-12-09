@@ -13,6 +13,8 @@
     skills/<shard>/<item id>.md                       dmw-skill/1 (P-8)
     artifacts/<shard>/<item id>.md or .json           dmw-artifact/1 (P-7)
     capability-overrides/<shard>/<item id>.json       dmw-capability-overrides/1 (CAP-4)
+    derivation-rules/<shard>/<item id>.rq             dmw-derivation-rule/1 (checks.md DR-1;
+                                                      built provisionally, ADR-0048 Proposed)
 
 Kind names are also what module A stores in curator assignments.
 """
@@ -50,6 +52,7 @@ class ProjectItemKind(StrEnum):
     SKILL = "skill"
     ARTIFACT = "artifact"
     CAPABILITY_OVERRIDES = "capability_overrides"
+    DERIVATION_RULE = "derivation_rule"
 
     @property
     def is_rdf_graph(self) -> bool:
@@ -119,6 +122,9 @@ ITEM_KIND_LAYOUTS: Final[Mapping[ProjectItemKind, ItemKindLayout]] = MappingProx
         ProjectItemKind.ARTIFACT: ItemKindLayout(RepositoryPath("artifacts"), (".md", ".json")),
         ProjectItemKind.CAPABILITY_OVERRIDES: ItemKindLayout(
             RepositoryPath("capability-overrides"), (".json",)
+        ),
+        ProjectItemKind.DERIVATION_RULE: ItemKindLayout(
+            RepositoryPath("derivation-rules"), (".rq",)
         ),
     }
 )

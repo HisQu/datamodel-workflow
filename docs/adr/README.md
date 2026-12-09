@@ -53,3 +53,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0045](0045-data-model-ready-by-example.md) | A data model earns readiness for a task through reviewed examples | Taken by the orchestrator on delegation | 2026-11-15 |
 | [0046](0046-connector-sets-up-the-pc.md) | The connector sets up the PC from what reviewed tools name by digest | Accepted by the orchestrator on Johannes's delegation; he may reverse | 2026-11-19 |
 | [0047](0047-skip-only-what-nothing-needs.md) | A step can be skipped only when no later step needs what it delivers | Taken by the orchestrator on delegation (built) | 2026-11-19 |
+| [0048](0048-derivation-rules.md) | Derivation rules are items; the derived graph is rebuilt, never stored | Proposed (built provisionally) | 2026-12-09 |

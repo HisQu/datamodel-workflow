@@ -444,6 +444,7 @@
   "authoring.ask.kinds.artifact": "c7c5c1d70c5dec44",
   "authoring.ask.kinds.capability_overrides": "c8d17642d1989f5b",
   "authoring.ask.kinds.competency_question": "cc1c97eb976d05c8",
+  "authoring.ask.kinds.derivation_rule": "0f7b582f914d3fc1",
   "authoring.ask.kinds.few_shot_example": "e20faac0b2253833",
   "authoring.ask.kinds.label_list": "3ba7fbeb94112513",
   "authoring.ask.kinds.ontology_module": "8688550b9c2c6955",

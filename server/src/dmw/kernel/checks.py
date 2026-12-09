@@ -124,6 +124,17 @@ class RdfGraphSource:
 
 
 @dataclass(frozen=True, slots=True)
+class DerivationRule:
+    """A SPARQL CONSTRUCT whose triples the OWL 2 RL closure takes in, repeated with the
+    reasoning until a round adds nothing (checks.md DR-1). What it gives is derived: the
+    closure holds it, the recorded graph never does. `name` says what it is, such as a
+    `VersionRef`."""
+
+    name: str
+    construct: str
+
+
+@dataclass(frozen=True, slots=True)
 class BooleanAnswer:
     """An `ASK` query must give `value`."""
 
@@ -156,6 +167,9 @@ class ShapesCheck:
     inference: InferenceMode
     title: str | None = None
     """The shapes item's name, which each result of the check repeats."""
+    recorded_shapes: tuple[str, ...] = ()
+    """IRIs of node shapes that judge the graph as recorded, whatever `inference` says: a
+    rule such as "data never state a derived value" (DR-3)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,6 +242,8 @@ class CheckRequest:
     """The profile whose closure the checks must reason on (R8); `None`: the engine's own.
     An engine that does not reason in it runs none of them: each is `cannot_run`
     (`PROFILE_UNAVAILABLE`), never a pass on another profile's closure."""
+    derivation_rules: tuple[DerivationRule, ...] = ()
+    """Run in this order on every closure of the run, the test data's included (DR-1)."""
 
     def requested_check_ids(self) -> tuple[str, ...]:
         """The IDs the report answers, in its order; unless the run holds more checks than
@@ -413,6 +429,16 @@ class MaterialisedGraph:
     """Triples after closure, the asserted ones included."""
 
 
+@dataclass(frozen=True, slots=True)
+class DerivedGraph:
+    """What follows from recorded data (DR-2): N-Triples of the closure's triples that are
+    neither recorded nor about the data model alone, sorted, so equal inputs give equal
+    bytes; or, when it could not be built, why (`problem`) and nothing else."""
+
+    n_triples: bytes
+    problem: str | None = None
+
+
 class CheckEngine(Protocol):
     """Runs checks. Content problems are results; only a malformed request raises."""
 
@@ -422,4 +448,15 @@ class CheckEngine(Protocol):
         """`source` with the closure the checks reason on, bookkeeping triples left out as
         the checks leave them out; `CheckCannotRun`'s reasons as `DmwError` if it can't be
         built."""
+        ...
+
+    async def derive(
+        self,
+        model: tuple[RdfGraphSource, ...],
+        data: tuple[RdfGraphSource, ...],
+        rules: tuple[DerivationRule, ...],
+    ) -> DerivedGraph:
+        """The derived graph of `data` under `model` and `rules` (DR-2): what the checks'
+        closure holds beyond the recorded triples, rebuilt on every call and never stored;
+        why it could not be built otherwise."""
         ...

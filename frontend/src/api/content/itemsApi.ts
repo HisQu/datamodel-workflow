@@ -124,7 +124,7 @@ export function getRoleItem(projectId: string, role: string, commit: string | nu
 function readItemVersion(body: unknown): ItemVersion {
   const item = readObject(body, "item version");
   const rdf = item["rdf"] === null || item["rdf"] === undefined ? null : readObject(item["rdf"], "RDF item");
-  const content = item["competency_question"] ?? item["few_shot_example"] ?? item["definition"] ?? null;
+  const content = item["competency_question"] ?? item["few_shot_example"] ?? item["derivation_rule"] ?? item["definition"] ?? null;
   const itemReference = readString(item, "reference");
   const kind = readOneOf(item, "kind", ITEM_KINDS);
   const definition = isJsonObject(item["definition"]) ? item["definition"] : null;

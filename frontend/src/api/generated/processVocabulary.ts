@@ -53,6 +53,7 @@ export const processVocabulary = {
     "DecideResultsResponse",
     "DefinitionBinding",
     "Deprecated",
+    "DerivationRule",
     "DerivedData",
     "DerivedRecords",
     "DerivedRecordsSelector",

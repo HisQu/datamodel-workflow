@@ -27,7 +27,13 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.domain.release_checks import MemberProblem
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
-    from dmw.kernel.checks import CheckReport, CheckStatus, ClaimKind, ReasoningProfile
+    from dmw.kernel.checks import (
+        CheckReport,
+        CheckStatus,
+        ClaimKind,
+        DerivedGraph,
+        ReasoningProfile,
+    )
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.rdf import Iri, Quad
 
@@ -72,6 +78,11 @@ class ReleaseSources(Protocol):
     ) -> CheckReport:
         """The version's shapes and consistency checks, in one run, on the model plus this
         N-Triples graph: a release's members merged with their stable IRIs."""
+        ...
+
+    async def derived(self, content_version: CollectionVersionRef, graph: bytes) -> DerivedGraph:
+        """What follows from this N-Triples graph under the version's model and derivation
+        rules (checks.md DR-2), rebuilt on every call."""
         ...
 
     async def check_instance_data(

@@ -18,6 +18,8 @@ from dmw.data.knowledge.domain.datasets import (
 from dmw.data.knowledge.domain.lineages import accepted_head, lineage_of
 from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.exporters.ports import ExportPackage
+from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
+from dmw.data.knowledge.graphs.ntriples import read_ntriples
 from dmw.data.knowledge.graphs.packages import (
     PackageFormat,
     package_quads,
@@ -29,8 +31,8 @@ from dmw.kernel.checks import CheckStatus
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.kernel.rdf import Iri, canonical_n_quads
-from dmw.kernel.refs import ResultKey
+from dmw.kernel.rdf import Iri, Quad, canonical_n_quads, canonical_n_triples
+from dmw.kernel.refs import CollectionVersionRef, ResultKey
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -43,7 +45,6 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import UserId
-    from dmw.kernel.rdf import Quad
     from dmw.kernel.refs import GitObjectId
 
 DATASET_RESOURCE_KIND: Final = "dataset"
@@ -213,7 +214,10 @@ class Datasets:
         return serialise_package(quads, package_format)
 
     async def export_package(self, version: DatasetVersion) -> ExportPackage:
-        quads = await self._verified_quads(version)
+        """The verified package with its derived graph as a named graph of its own
+        (checks.md DR-2): rebuilt for each export, outside the package's digest."""
+        recorded = await self._verified_quads(version)
+        quads = [*recorded, *await self._derived_quads(version, recorded)]
         by_graph: dict[Iri, list[Quad]] = defaultdict(list)
         for quad in quads:
             by_graph[quad.graph].append(quad)
@@ -242,6 +246,29 @@ class Datasets:
         if sha256_digest(canonical_n_quads(quads)) != version.package_digest:
             raise _stored_invalid(version, "the package no longer has its digest")
         return quads
+
+    async def _derived_quads(self, version: DatasetVersion, quads: Sequence[Quad]) -> list[Quad]:
+        """What follows from the members' assertion graphs under the model version they were
+        checked against; none without that version or rules. A rule that cannot run now stops
+        the export, never an export without what it derives."""
+        sources, checks = self._context.release_sources.attached, version.checks
+        if sources is None or checks is None:
+            return []
+        release = version.release
+        iris = KnowledgeIris(release.iri_base)
+        members = {iris.extraction(_source(member.extraction)) for member in release.members}
+        derived = await sources.derived(
+            CollectionVersionRef.parse(checks.content_version),
+            canonical_n_triples(quad for quad in quads if quad.graph in members),
+        )
+        if derived.problem is not None:
+            raise _stored_invalid(version, f"its derived graph cannot be built: {derived.problem}")
+        graph = iris.derived_graph(DatasetId.parse(release.dataset_id), release.number)
+        return [
+            Quad(*read_ntriples(line), graph)
+            for line in derived.n_triples.decode().splitlines()
+            if line
+        ]
 
     async def _context_quads(self, version: DatasetVersion) -> list[Quad]:
         """The release's model and source graphs, rebuilt from the exact versions it names."""

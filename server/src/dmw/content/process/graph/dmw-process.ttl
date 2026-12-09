@@ -523,6 +523,15 @@ dmwp:CompetencyQuestion a owl:Class ;
         "ex:items/cq-unnamed-places/v1 a dmwp:CompetencyQuestion . „Welche Orte haben keinen Namen?“ erwartet keine."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:DerivationRule a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "derivation rule"@en , "Ableitungsregel"@de ;
+    obo:IAO_0000115 "One version of a derivation rule: a SPARQL CONSTRUCT whose triples every check adds to the reasoned data model and data; what it gives is derived, rebuilt for each check, never stored."@en ,
+        "Eine Version einer Ableitungsregel: ein SPARQL-CONSTRUCT, dessen Tripel jede Prüfung zum geschlossenen Datenmodell und den Daten hinzufügt; was sie ergibt, ist abgeleitet, wird für jede Prüfung neu gebildet und nie gespeichert."@de ;
+    obo:IAO_0000112 "ex:items/review-status-rule/v1 a dmwp:DerivationRule . A claim nobody has judged yet reads as a candidate."@en ,
+        "ex:items/review-status-rule/v1 a dmwp:DerivationRule . Eine Aussage, die noch niemand beurteilt hat, gilt als Kandidat."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 dmwp:FewShotExample a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion ;
     rdfs:label "few-shot example"@en , "Few-Shot-Beispiel"@de ;

@@ -31,11 +31,13 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   const blob = parseDocumentAddress(reference)?.version ?? null;
   const save = () => {
     submission.submit(async () => {
-      // An edit keeps what the item checks or extends: the model, or the process graph.
+      // An edit keeps what the item checks or extends: the model, or the process graph; and
+      // the shapes that judge the recorded graph.
       const graph = headerValue(stored.text, "graph") === "process" ? ("process" as const) : ("model" as const);
+      const recordedShapes = (headerValue(stored.text, "recorded_shapes") ?? "").split(" ").filter(Boolean);
       const content =
         item.kind === "shapes"
-          ? { kind: "shapes" as const, name: item.name, turtle: value, inference: headerValue(stored.text, "inference") === "owl_2_rl" ? ("owl_2_rl" as const) : ("none" as const), graph }
+          ? { kind: "shapes" as const, name: item.name, turtle: value, inference: headerValue(stored.text, "inference") === "owl_2_rl" ? ("owl_2_rl" as const) : ("none" as const), graph, recorded_shapes: recordedShapes }
           : { kind: "ontology_module" as const, name: item.name, turtle: value, graph };
       await commitItemEdits(review.changeSet.changeSetId, review.head, [{ operation: "replace", item_id: item.itemId, based_on: blob, content }]);
       onChanged();

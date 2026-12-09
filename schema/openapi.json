@@ -6904,6 +6904,24 @@
         "title": "DependentFindingBody",
         "type": "object"
       },
+      "DerivationRuleContent": {
+        "additionalProperties": false,
+        "description": "A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check\n(checks.md DR-1): the derived graph is rebuilt from it, never stored.",
+        "properties": {
+          "kind": {"const": "derivation_rule", "title": "Kind", "type": "string"},
+          "name": {"$ref": "#/components/schemas/ItemName"},
+          "sparql": {
+            "description": "A SPARQL 1.1 CONSTRUCT query whose template has no blank nodes; checked by the check engine. Rules run in the order of their names.",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Sparql",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "name", "sparql"],
+        "title": "DerivationRuleContent",
+        "type": "object"
+      },
       "DeriveItemBody": {
         "additionalProperties": false,
         "description": "A changed copy of an item version this project runs but does not hold, such as a\nlibrary's: DMW makes the copy and moves each Workflow on the way to `within` to it, and\nthe project's `workflows` to the new root (ADR-0037 D7).",
@@ -11408,6 +11426,7 @@
             "artifact": "#/components/schemas/ArtifactContent",
             "capability_overrides": "#/components/schemas/CapabilityOverridesContent",
             "competency_question": "#/components/schemas/CompetencyQuestionContent",
+            "derivation_rule": "#/components/schemas/DerivationRuleContent",
             "few_shot_example": "#/components/schemas/FewShotExampleContent",
             "label_list": "#/components/schemas/LabelListContent",
             "ontology_module": "#/components/schemas/OntologyModuleContent",
@@ -11425,6 +11444,7 @@
           {"$ref": "#/components/schemas/ShapesContent"},
           {"$ref": "#/components/schemas/CompetencyQuestionContent"},
           {"$ref": "#/components/schemas/FewShotExampleContent"},
+          {"$ref": "#/components/schemas/DerivationRuleContent"},
           {"$ref": "#/components/schemas/PromptContent"},
           {"$ref": "#/components/schemas/LabelListContent"},
           {"$ref": "#/components/schemas/StepContent"},
@@ -11793,6 +11813,13 @@
               {"type": "null"}
             ],
             "description": "Set for prompts, label lists, steps, Workflows, tools, skills and artifacts."
+          },
+          "derivation_rule": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/DerivationRuleContent"},
+              {"type": "null"}
+            ],
+            "description": "Set for derivation rules: the query as written (DR-1)."
           },
           "description": {
             "anyOf": [
@@ -16137,7 +16164,8 @@
           "tool",
           "skill",
           "artifact",
-          "capability_overrides"
+          "capability_overrides",
+          "derivation_rule"
         ],
         "title": "ProjectItemKind",
         "type": "string"
@@ -17789,6 +17817,19 @@
       "RegestResult": {
         "additionalProperties": false,
         "properties": {
+          "derived": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RegestRow"},
+            "title": "Derived",
+            "type": "array"
+          },
+          "derived_problem": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Derived Problem"
+          },
           "model": {"title": "Model", "type": "string"},
           "revision": {"title": "Revision", "type": "string"},
           "source": {"title": "Source", "type": "string"},
@@ -20889,6 +20930,17 @@
           },
           "kind": {"const": "shapes", "title": "Kind", "type": "string"},
           "name": {"$ref": "#/components/schemas/ItemName"},
+          "recorded_shapes": {
+            "default": [],
+            "description": "Node shapes of this graph that judge the data as recorded, without reasoning or derivation rules, whatever `inference` says (checks.md DR-3).",
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Recorded Shapes",
+            "type": "array"
+          },
           "turtle": {
             "description": "The SHACL shapes graph as Turtle; stored in canonical form.",
             "title": "Turtle",

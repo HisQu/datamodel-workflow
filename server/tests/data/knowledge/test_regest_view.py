@@ -190,6 +190,38 @@ e:m7 rdf:subject _:n ; rdf:predicate rdf:value ; rdf:object "12" ; dct:isPartOf 
     )
 
 
+def test_a_result_shows_what_the_rules_derive_apart_from_its_statements() -> None:
+    # Spec: checks.md DR-2: the derived graph is read beside the result, never as one of its
+    # statements; classes and names stay out, as in statements; a rule that could not run
+    # says why.
+    graph = _graph(ABOX)
+    derived = _graph('e:person e:status e:candidate ; a e:Site ; rdfs:label "Ada" .')
+    results = [
+        RegestResultGraph(
+            "thread#1", "thread#1", MODEL, None, graph, wrapped_statements(graph), derived=derived
+        ),
+        RegestResultGraph(
+            "thread#2",
+            "thread#2",
+            MODEL,
+            None,
+            graph,
+            wrapped_statements(graph),
+            derived_problem="The derivation rule status does not parse.",
+        ),
+    ]
+
+    view = project_regest(DOCUMENT, regest_sources(graph), results, {MODEL: _model()}, "en")
+
+    with_rules, broken = view.results
+    assert [(row.subject, row.predicate, row.value) for row in with_rules.derived] == [
+        (E + "person", E + "status", IndividualValue(E + "candidate"))
+    ]
+    assert with_rules.statements == broken.statements
+    assert broken.derived == ()
+    assert broken.derived_problem == "The derivation rule status does not parse."
+
+
 @pytest.mark.parametrize(
     ("labels", "language", "name"),
     [

@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, override
 
 import pytest
 import pytest_asyncio
@@ -31,6 +31,7 @@ from dmw.data import (
     open_data_module,
 )
 from dmw.data.knowledge.graphs.provenance import provenance_quads
+from dmw.kernel.checks import DerivedGraph
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -66,6 +67,15 @@ class FakeModuleB(PassingReleaseChecks):
 
     def __init__(self) -> None:
         self.module = VersionRef.parse(fictional.CONTENT_VERSION)
+        self.derived_triples = b""
+        self.derived_from: list[bytes] = []
+
+    @override
+    async def derived(self, content_version: CollectionVersionRef, graph: bytes) -> DerivedGraph:
+        """What the fictional model's rules derive, as a test sets it; the graphs asked."""
+        assert str(content_version) == fictional.CONTENT_VERSION
+        self.derived_from.append(graph)
+        return DerivedGraph(n_triples=self.derived_triples)
 
     async def model_modules(
         self, content_version: CollectionVersionRef, *, blank_node: Callable[[VersionRef, str], Iri]
@@ -155,6 +165,32 @@ async def test_a_release_carries_the_model_and_source_graphs_and_rebuilds_them_b
     assert f'"{TEXT}"' in nquads  # the full text sits in the source graph (Q-126)
     assert "/blank-nodes/b1o1>" in nquads
     assert await knowledge.datasets.package(version, PackageFormat.N_QUADS) == package.n_quads
+
+
+async def test_an_export_carries_the_derived_graph_beside_the_package_its_digest_names(
+    knowledge: KnowledgeData,
+) -> None:
+    # Spec: checks.md DR-2: what the model's rules derive from the members is exported as a
+    # named graph of its own, rebuilt for each export; the package stays the recorded quads.
+    version = await _version(knowledge)
+    module_b = knowledge.release_sources.attached
+    assert isinstance(module_b, FakeModuleB)
+    release = version.release
+    member = knowledge.iris.extraction(ResultKey.parse(release.members[0].extraction))
+    recorded = await knowledge.datasets.export_package(version)
+    subject = recorded.graphs[member][0].subject
+    module_b.derived_triples = f"<{subject.value}> <{EX}status> <{EX}candidate> .\n".encode()
+
+    package = await knowledge.datasets.export_package(version)
+
+    derived_graph = knowledge.iris.derived_graph(DatasetId.parse(release.dataset_id), 1)
+    assert [(q.subject, q.predicate, q.object) for q in package.graphs[derived_graph]] == [
+        (subject, Iri(f"{EX}status"), Iri(f"{EX}candidate"))
+    ]
+    assert f"<{subject.value}>".encode() in module_b.derived_from[-1]
+    assert recorded.graphs.keys() < package.graphs.keys()
+    downloaded = await knowledge.datasets.package(version, PackageFormat.N_QUADS)
+    assert downloaded == recorded.n_quads != package.n_quads
 
 
 def _put(endpoint: str, graph: str, body: bytes) -> None:
