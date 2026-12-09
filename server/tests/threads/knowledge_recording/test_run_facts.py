@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import ValueKind
-from dmw.data import GeneratedValue, RecordedPlacement
+from dmw.data import GeneratedValue, RecordedFile, RecordedPlacement
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.tool_turn_entries import (
@@ -47,8 +47,10 @@ def _use(name: str, entry: int | None) -> ToolInputUse:
     )
 
 
-def _file_output(turn_id: TurnId, part: str, path: str) -> StepOutputPayload:
-    value: JsonValue = {"path": path}
+def _file_output(
+    turn_id: TurnId, part: str, path: str, metadata: JsonValue = None
+) -> StepOutputPayload:
+    value: JsonValue = {"path": path} if metadata is None else {"path": path, "metadata": metadata}
     return StepOutputPayload(
         kind="step_output",
         turn_id=str(turn_id),
@@ -66,7 +68,9 @@ def test_a_file_one_tool_step_wrote_and_the_next_read_is_one_entry() -> None:
     log = LogBuilder().started(workflow=True)
     align, reslice = TurnId.generate(), TurnId.generate()
     first = log.appended(_tool_request(align, "align", 1, _use("image", None)), by_system=True)
-    warp = log.appended(_file_output(align, "warp", "warp1.warp"), by_system=True)
+    warp = log.appended(
+        _file_output(align, "warp", "warp1.warp", {"global maximum": "4095"}), by_system=True
+    )
     read = ToolInputFile(path="anatomy1.img", sha256=f"sha256:{'a' * 64}", size_bytes=3)
     log.appended(
         tool_turn_finished(align, first).model_copy(
@@ -82,7 +86,11 @@ def test_a_file_one_tool_step_wrote_and_the_next_read_is_one_entry() -> None:
 
     aligned, resliced = facts.step_runs
     assert aligned.generated == (
-        GeneratedValue(entry=f"{thread}#{warp}", part="warp", file="warp1.warp"),
+        GeneratedValue(
+            entry=f"{thread}#{warp}",
+            part="warp",
+            file=RecordedFile(path="warp1.warp", metadata={"global maximum": "4095"}),
+        ),
     )
     assert resliced.used[0].entry == f"{thread}#{warp}"
     assert aligned.used[0].entry is None

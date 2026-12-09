@@ -49,8 +49,13 @@ from dmw.threads.knowledge_recording.facts import (
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from pydantic import JsonValue
+
     from dmw.data import RecordedPlacement
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.tool_turn_entries import ToolInputFile
+    from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.protocol.tool_turns import ToolValue
 
 _ANSWERED: Final = "answered"
 _WORKSPACE_FILE: Final = "workspace_file"
@@ -127,12 +132,17 @@ def _agent_step(
             input=use.placeholder,
             entry=_ref(by_number, use.input_entry),
             references_read=tuple(sorted(set(use.references_read))),
+            file=_entry_file(by_number, use.input_entry),
         )
         for use in sorted(versions.placeholders, key=lambda use: use.placeholder)
     ]
     named = {use.input_entry for use in versions.placeholders}
     used.extend(
-        UsedValue(input=f"input_{number}", entry=_ref(by_number, number))
+        UsedValue(
+            input=f"input_{number}",
+            entry=_ref(by_number, number),
+            file=_entry_file(by_number, number),
+        )
         for number in versions.input_entries
         if number not in named
     )
@@ -179,21 +189,13 @@ def _tool_step(
     ended = _ended(path, requested.turn_id, ToolTurnFinishedPayload)
     finished, result = ended if ended is not None else (None, None)
     versions = requested.versions_used
-    files = result.input_files if result is not None else {}
+    read = result.input_files if result is not None else {}
     used = tuple(
         UsedValue(
             input=use.input,
             entry=_ref(by_number, use.input_entry),
             references_read=tuple(sorted(set(use.references_read))),
-            file=(
-                RecordedFile(
-                    path=file.path,
-                    sha256=file.sha256.removeprefix("sha256:"),
-                    size_bytes=file.size_bytes,
-                )
-                if (file := files.get(use.input)) is not None
-                else None
-            ),
+            file=_read_file(requested.run.inputs.get(use.input), read.get(use.input)),
         )
         for use in sorted(versions.inputs, key=lambda use: use.input)
     )
@@ -249,7 +251,8 @@ def _person_step(
         part = (
             "result" if answered.result is not None else "choice" if answered.chosen else "comment"
         )
-        generated = (GeneratedValue(entry=_text(answer), part=part),)
+        file = _output_file(answered.result)
+        generated = (GeneratedValue(entry=_text(answer), part=part, file=file),)
     return StepRunFacts(
         kind="person",
         step_key=requested.step_key,
@@ -260,7 +263,11 @@ def _person_step(
         step=requested.step,
         versions_used=(),
         used=tuple(
-            UsedValue(input=shown.slot, entry=_ref(by_number, shown.from_entry))
+            UsedValue(
+                input=shown.slot,
+                entry=_ref(by_number, shown.from_entry),
+                file=_entry_file(by_number, shown.from_entry),
+            )
             for shown in sorted(requested.inputs, key=lambda shown: shown.slot)
         ),
         generated=generated,
@@ -271,18 +278,65 @@ def _person_step(
 
 
 def _outputs(entries: Sequence[ThreadEntry]) -> tuple[GeneratedValue, ...]:
-    generated: list[GeneratedValue] = []
-    for entry in entries:
-        if not isinstance(entry.payload, StepOutputPayload):
-            continue
-        output = entry.payload.output
-        file = None
-        if isinstance(output, ToolValueOutput) and output.value_kind.value == _WORKSPACE_FILE:
-            value = output.value
-            path = value.get("path") if isinstance(value, dict) else None
-            file = path if isinstance(path, str) else None
-        generated.append(GeneratedValue(entry=_text(entry), part=entry.payload.part, file=file))
-    return tuple(generated)
+    return tuple(
+        GeneratedValue(
+            entry=_text(entry),
+            part=entry.payload.part,
+            file=_output_file(entry.payload.output),
+        )
+        for entry in entries
+        if isinstance(entry.payload, StepOutputPayload)
+    )
+
+
+def _file(kind: str, value: JsonValue, read: ToolInputFile | None = None) -> RecordedFile | None:
+    """A `workspace_file` value as module D records it: its path and the metadata stated with
+    it, and the digest the connector read when a tool run read the file."""
+    if kind != _WORKSPACE_FILE or not isinstance(value, dict):
+        return None
+    path, given = value.get("path"), value.get("metadata")
+    if not isinstance(path, str):
+        return None
+    metadata = (
+        {key: text for key, text in given.items() if isinstance(text, str)}
+        if isinstance(given, dict)
+        else {}
+    )
+    return RecordedFile(
+        path=path,
+        sha256=read.sha256.removeprefix("sha256:") if read is not None else None,
+        size_bytes=read.size_bytes if read is not None else None,
+        metadata=metadata,
+    )
+
+
+def _read_file(value: ToolValue | None, read: ToolInputFile | None) -> RecordedFile | None:
+    """A tool input's file: its value with the digest the connector read, or, without a
+    `workspace_file` value, the file the connector reports it read."""
+    given = _file(value.kind.value, value.value, read) if value is not None else None
+    if given is not None or read is None:
+        return given
+    return RecordedFile(
+        path=read.path, sha256=read.sha256.removeprefix("sha256:"), size_bytes=read.size_bytes
+    )
+
+
+def _output_file(output: StructuredOutput | None) -> RecordedFile | None:
+    if not isinstance(output, ToolValueOutput):
+        return None
+    return _file(output.value_kind.value, output.value)
+
+
+def _entry_file(by_number: Mapping[int, ThreadEntry], number: int | None) -> RecordedFile | None:
+    """The workspace file an earlier entry holds: a step's output or a person's answer."""
+    entry = by_number.get(number) if number is not None else None
+    match entry.payload if entry is not None else None:
+        case StepOutputPayload(output=output):
+            return _output_file(output)
+        case HumanInputPayload(result=output):
+            return _output_file(output)
+        case _:
+            return None
 
 
 def _ended[Payload: TurnFinishedPayload | ToolTurnFinishedPayload](

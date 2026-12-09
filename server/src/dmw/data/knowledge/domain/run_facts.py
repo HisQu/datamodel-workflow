@@ -45,12 +45,14 @@ Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
 
 class RecordedFile(KnowledgeModel):
-    """A file in the host's workspace a tool run read: it stays on the host's PC; its path
-    and digest are what the run rests on."""
+    """A `workspace_file` value: a file in the host's workspace, which stays on the host's
+    PC. Its path, the digest the connector read when a tool run read it, and the key-value
+    metadata stated with the value (`WorkspaceFileValue.metadata`)."""
 
     path: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
-    sha256: Sha256Hex
-    size_bytes: Annotated[int, Field(ge=0)]
+    sha256: Sha256Hex | None = None
+    size_bytes: Annotated[int, Field(ge=0)] | None = None
+    metadata: dict[str, str] = Field(default_factory=dict)
 
 
 class UsedValue(KnowledgeModel):
@@ -72,8 +74,7 @@ class GeneratedValue(KnowledgeModel):
     entry: ThreadEntryRefText
     part: KeyName
     """The output's name; `result` for an agent's submission or a person's answer."""
-    file: Annotated[str, StringConstraints(min_length=1, max_length=1000)] | None = None
-    """For a workspace file, its path in the host's workspace."""
+    file: RecordedFile | None = None
 
 
 class StepRunFacts(KnowledgeModel):

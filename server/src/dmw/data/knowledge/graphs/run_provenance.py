@@ -12,6 +12,9 @@ function of the facts and the IRI base.
   lineage joins there; any other value is the run's input (`InstanceIris.step_run_input`).
 - An agent step names its route, the LLM it asked for and the LLM that actually ran
   (`dmwt:usedLlm`).
+- A workspace file's metadata is one Web Annotation per key (`file_metadata.py`), stated by
+  the step run that generated the value, or by the run for a value given to it; a step's
+  file of the same path as one of its inputs describes that input (`described_file`).
 
 Its own mapping version (`RUN_PROVENANCE_MAPPING`) is stated on the graph, so an extraction
 result's stored graph and digest never change with it.
@@ -21,7 +24,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import DMWP
+from dmw.content.public.process import DMWP, described_file
+from dmw.data.knowledge.graphs.file_metadata import file_metadata_quads
 from dmw.data.knowledge.graphs.provenance_writer import (
     ProvenanceGraphWriter,
     read_version_iri,
@@ -41,6 +45,8 @@ from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV, RDF_TYPE, date_ti
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.data.knowledge.domain.run_facts import RunFacts, StepRunFacts, UsedValue
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Quad
@@ -76,14 +82,14 @@ class _RunWriter(ProvenanceGraphWriter):
             starter = self.person(iris.user(UserId.parse(facts.started_by)))
             self.associate(run, ProvenanceRole.REQUESTER, starter, plan=None)
         for step_run in facts.step_runs:
-            self._step_run(step_run, host)
+            self._step_run(step_run, run, host)
 
     def _plan(self, workflow: str | None) -> Iri | None:
         if workflow is None:
             return None
         return self.entity(self._iris.item_version(VersionRef.parse(workflow)))
 
-    def _step_run(self, facts: StepRunFacts, host: Iri) -> None:
+    def _step_run(self, facts: StepRunFacts, run: Iri, host: Iri) -> None:
         iris = self._iris
         request = ThreadEntryRef.parse(facts.request)
         activity = self.step_run(request, facts.step_key, facts.placement)
@@ -105,8 +111,11 @@ class _RunWriter(ProvenanceGraphWriter):
                 self.add(activity, PROV["used"], self.entity(version))
         plan = self._plan(facts.placement.workflow if facts.placement else None)
         self._carried_out_by(activity, facts, host, plan)
+        files: dict[str, Iri] = {}
         for value in facts.used:
-            self._used(activity, request, facts.step_key, value)
+            used = self._used(activity, request, facts.step_key, value, run)
+            if value.file is not None:
+                files[value.file.path] = used
         for output in facts.generated:
             generated = self.entity(iris.thread_entry(ThreadEntryRef.parse(output.entry)))
             self.add(activity, PROV["generated"], generated)
@@ -118,7 +127,10 @@ class _RunWriter(ProvenanceGraphWriter):
                 variable = step.child("outputs", output.part)
                 self.add(generated, P_PLAN["correspondsToVariable"], variable)
             if output.file is not None:
-                self._file(generated, output.file)
+                self._file(generated, output.file.path)
+                # What a step states about a file it read describes that input.
+                described = described_file(output.file.path, files, generated)
+                self._metadata(generated, activity, output.file.metadata, described)
 
     def _carried_out_by(
         self, activity: Iri, facts: StepRunFacts, host: Iri, plan: Iri | None
@@ -165,8 +177,10 @@ class _RunWriter(ProvenanceGraphWriter):
             self.associate(activity, ProvenanceRole.REQUESTER, requester, plan=None)
 
     def _used(
-        self, activity: Iri, request: ThreadEntryRef, step_key: str, value: UsedValue
-    ) -> None:
+        self, activity: Iri, request: ThreadEntryRef, step_key: str, value: UsedValue, run: Iri
+    ) -> Iri:
+        """The value, used by `activity`. A value no entry holds was given to the run, which
+        states its metadata; an entry's was stated by the step that generated it."""
         iris = self._iris
         if value.entry is not None:
             used = self.entity(iris.thread_entry(ThreadEntryRef.parse(value.entry)))
@@ -178,9 +192,28 @@ class _RunWriter(ProvenanceGraphWriter):
         self.add(activity, PROV["used"], used)
         if value.file is not None:
             self._file(used, value.file.path)
-            self.add(used, Iri(f"{_SCHEMA}sha256"), Literal(value.file.sha256))
+            if value.file.sha256 is not None:
+                self.add(used, Iri(f"{_SCHEMA}sha256"), Literal(value.file.sha256))
+            if value.entry is None:
+                self._metadata(used, run, value.file.metadata, used)
+        return used
 
     def _file(self, value: Iri, path: str) -> None:
         """A workspace file: its path in the host's workspace."""
         self.add(value, RDF_TYPE, DMWP.term("WorkspaceFile"))
         self.add(value, Iri(f"{_SCHEMA}name"), Literal(path))
+
+    def _metadata(
+        self, value: Iri, activity: Iri, metadata: Mapping[str, str], describes: Iri
+    ) -> None:
+        """The metadata stated with `value`, one Web Annotation per key."""
+        if metadata:
+            self.quads.extend(
+                file_metadata_quads(
+                    value,
+                    activity,
+                    metadata,
+                    self._graph,
+                    describes=describes if describes != value else None,
+                )
+            )

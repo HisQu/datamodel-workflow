@@ -22,7 +22,6 @@ from dmw.content.process.batch_artifacts import (
 )
 from dmw.content.process.bindings import (
     BINDINGS_SCHEMA,
-    MAXIMUM_LIBRARIES,
     ModuleKind,
     ProjectBindings,
 )
@@ -150,7 +149,7 @@ from dmw.content.process.selectors import (
     SubjectTextSelector,
     TaggedExamples,
 )
-from dmw.content.process.skill_rendering import SKILL_RENDERING, RenderedSkill
+from dmw.content.process.skill_rendering import RenderedSkill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.step_inputs import InputSlot, InputSource, SelectorSource
 from dmw.content.process.step_responses import (
@@ -238,6 +237,7 @@ from dmw.content.process.value_kinds import (
     ValueKind,
     ValueUpload,
     WorkspaceFileValue,
+    described_file,
     given_value_problems,
     value_problems,
 )
@@ -271,7 +271,6 @@ __all__ = [
     "FORK_POINT_STEP",
     "KEY_SEPARATOR",
     "KIND_AXES",
-    "MAXIMUM_LIBRARIES",
     "NOTHING_NEEDED",
     "OUTPUT_DESTINATIONS",
     "PROCESS_VOCABULARY_VERSION",
@@ -279,7 +278,6 @@ __all__ = [
     "ROUTE_KIND_CLASSES",
     "ROUTE_TYPE",
     "SELECTOR_MODELS",
-    "SKILL_RENDERING",
     "TALK_CHANGES_PLACEHOLDER",
     "TALK_REQUEST_PLACEHOLDER",
     "TERM_PROPERTIES_SCHEMA",
@@ -469,6 +467,7 @@ __all__ = [
     "as_given",
     "at_step",
     "core_types",
+    "described_file",
     "dmw_vocabulary_summaries",
     "given_value_problems",
     "handed_on",

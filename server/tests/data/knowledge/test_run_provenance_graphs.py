@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final
+from urllib.parse import quote
 
 import pyoxigraph
 
@@ -44,7 +45,7 @@ from dmw.kernel.dmw_terms import (
 )
 from dmw.kernel.ids import ChangeSetId, CollectionId, ThreadId, UserId
 from dmw.kernel.rdf import Iri, Literal
-from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV
+from dmw.kernel.rdf_vocabularies import DCTERMS, OA, P_PLAN, PROV
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 
@@ -89,10 +90,20 @@ def _run() -> RunFacts:
             UsedValue(
                 input="image",
                 entry=None,
-                file=RecordedFile(path="anatomy1.img", sha256="a" * 64, size_bytes=3),
+                file=RecordedFile(
+                    path="anatomy1.img", sha256="a" * 64, size_bytes=3, metadata={"center": "0 0 0"}
+                ),
             ),
         ),
-        generated=(GeneratedValue(entry=_entry(3), part="warp", file="warp1.warp"),),
+        generated=(
+            GeneratedValue(entry=_entry(3), part="warp", file=RecordedFile(path="warp1.warp")),
+            # A header the step read out of its own input: it describes that input.
+            GeneratedValue(
+                entry=_entry(11),
+                part="header",
+                file=RecordedFile(path="anatomy1.img", metadata={"global maximum": "4095"}),
+            ),
+        ),
         connector_id=fictional.CONNECTOR,
         requested_at=fictional.AT,
         ended_at=fictional.AT + timedelta(minutes=2),
@@ -176,6 +187,25 @@ def test_the_lineage_of_a_file_joins_at_the_entry_that_records_it() -> None:
     given = IRIS.step_run_input(ThreadEntryRef(THREAD, 2), "align", "image")
     assert given in _objects(quads, _step_run("align", 2), PROV["used"])
     assert _objects(quads, given, Iri("https://schema.org/sha256")) == {Literal("a" * 64)}
+
+
+def _annotation(quads: list[Quad], value: Iri, key: str) -> tuple[set[Term], set[Term]]:
+    """What one key's annotation stated with `value` targets, and who generated it."""
+    annotation = value.child("metadata", quote(key, safe=""))
+    return (
+        _objects(quads, annotation, OA["hasTarget"]),
+        _objects(quads, annotation, PROV["wasGeneratedBy"]),
+    )
+
+
+def test_file_metadata_is_annotated_by_whoever_stated_it() -> None:
+    """A start's metadata on a file the run was given is stated by the run; a step's output of
+    the same path as one of its inputs describes that input, stated by the step run."""
+    quads = run_provenance_quads(_run(), IRIS)
+    given = IRIS.step_run_input(ThreadEntryRef(THREAD, 2), "align", "image")
+    assert _annotation(quads, given, "center") == ({given}, {IRIS.thread(THREAD)})
+    header = IRIS.thread_entry(ThreadEntryRef(THREAD, 11))
+    assert _annotation(quads, header, "global maximum") == ({given}, {_step_run("align", 2)})
 
 
 def test_each_step_run_is_part_of_the_run_and_follows_the_workflow_version() -> None:

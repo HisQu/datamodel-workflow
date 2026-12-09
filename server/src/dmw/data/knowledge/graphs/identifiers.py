@@ -300,29 +300,13 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return ThreadIri(ThreadId.parse(thread), None, None)
         case ("threads", thread, "provenance"):
             return ThreadIri(ThreadId.parse(thread), None, None, provenance=True)
-        case ("threads", thread, "entries", entry) | (
-            "threads",
-            thread,
-            "entries",
-            entry,
-            "metadata",
-            _,
-        ):
-            # A value's metadata (`<value>/metadata/<key>`) is described as its value.
+        case ("threads", thread, "entries", entry, *rest) if _value_or_metadata(rest):
+            # A value's metadata (`file_metadata.py`) is described as its value.
             reference = ThreadEntryRef.parse(f"{thread}#{entry}")
             return ThreadIri(reference.thread_id, reference, None)
-        case ("threads", thread, "steps", key, "runs", entry, "inputs", name) | (
-            "threads",
-            thread,
-            "steps",
-            key,
-            "runs",
-            entry,
-            "inputs",
-            name,
-            "metadata",
-            _,
-        ) if entry.isdecimal():
+        case ("threads", thread, "steps", key, "runs", entry, "inputs", name, *rest) if (
+            entry.isdecimal() and _value_or_metadata(rest)
+        ):
             return ThreadIri(
                 ThreadId.parse(thread), None, None, step_run=(key, int(entry)), step_input=name
             )
@@ -449,6 +433,11 @@ def _item_version(reference: VersionRef, rest: tuple[str, ...]) -> ItemVersionIr
             )
         case _:
             return None
+
+
+def _value_or_metadata(rest: list[str]) -> bool:
+    """After a value's IRI: nothing, one key's annotation (`metadata/<key>`) or its body."""
+    return not rest or (rest[0] == "metadata" and len(rest) > 1 and rest[2:] in ([], ["body"]))
 
 
 def _segment(text: str) -> str:
