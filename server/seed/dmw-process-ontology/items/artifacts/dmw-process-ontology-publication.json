@@ -27,7 +27,7 @@
     "repository": "HisQu/hisqu.github.io"
   },
   "derived_from": [],
-  "description": "Where a release of the DMW process ontology goes: a draft pull request on HisQu/hisqu.github.io, in the layout of its pull request #23, with the platform module under process/platform.",
+  "description": "Where a release of the DMW process ontology goes: a draft pull request on HisQu/hisqu.github.io, in the layout of its pull request #23, with the core and the platform module under process/core and process/platform.",
   "format": "dmw-artifact/1",
   "item_id": "01a1838a-3cdc-78ca-b16a-a4ece306571d",
   "media_type": "application/json",

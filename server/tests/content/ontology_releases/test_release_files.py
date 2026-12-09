@@ -134,10 +134,10 @@ def test_module_paths_write_nothing_for_an_ontology_without_modules() -> None:
 
 
 def test_a_release_with_modules_needs_module_paths() -> None:
-    modules = {"platform": {ReleaseArtefact.MODULE: b"platform"}}
+    parts = {name: {ReleaseArtefact.MODULE: name.encode()} for name in ("core", "platform")}
 
-    with pytest.raises(ValueError, match=r"modules \(platform\); the target names no module"):
-        release_files(_target({"main": ["onto.ttl"]}), "2.1.0", _all_artefacts(), modules)
+    with pytest.raises(ValueError, match=r"parts \(core, platform\); the target names no module"):
+        release_files(_target({"main": ["onto.ttl"]}), "2.1.0", _all_artefacts(), parts)
 
 
 def test_a_target_never_writes_outside_its_paths() -> None:

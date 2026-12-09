@@ -110,11 +110,11 @@ def release_report(
         "",
         "## Reasoning",
         "",
-        f"OWL 2 RL closure of the core by {full.engine}: {full.asserted_triple_count} asserted "
+        f"OWL 2 RL closure of the module by {full.engine}: {full.asserted_triple_count} asserted "
         f"triples, {full.inferred_triple_count} after closure. The full artefact holds them as "
         "ordinary triples, without the triples that hold for everything (`rdf:type owl:Thing`) "
-        "and those about the W3C vocabularies' own terms. The main artefact is the core as "
-        "authored; each module on top of it is an artefact of its own.",
+        "and those about the W3C vocabularies' own terms. The main artefact is the module as "
+        "authored; an ontology with modules is also published as its core and each module.",
     ]
     for kind, heading in _SECTIONS:
         results = [result for result in report.results if result.kind is kind]

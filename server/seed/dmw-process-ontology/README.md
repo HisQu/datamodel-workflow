@@ -13,7 +13,7 @@ its adequate" (`docs/sources/johannes-intent-2026-10-26.md`). This seed is that 
 | `items/few-shot-examples/` | The test data the questions run on: a fictional Workflow's process graph and the provenance of one result of a run of it, each written by DMW's own writer (`server/tests/seed/dmw_process_ontology_examples.py`; a test fails when they drift or break the process shapes). |
 | `example-items/` | The fictional item files the process graph example is written from: "Tag place names" of the project "Letters of Anna", what it pins, the project's bindings, a deprecated tool and a draft variant. Not loaded by the seed. |
 | `items/artifacts/…-bindings.json` | The project's bindings: `released_module` is the process ontology, `publication_target` the publication artifact; it pins the DMW library once loaded. |
-| `items/artifacts/…-publication.json` | Where a release goes (`dmw-ontology-publication/1`): `HisQu/hisqu.github.io`, base `master`, a branch per version, the files in pull request #23's layout plus `.jsonld` and `.rdf` beside each main `.ttl`, the platform module under `process/platform`, `dry_run` on. |
+| `items/artifacts/…-publication.json` | Where a release goes (`dmw-ontology-publication/1`): `HisQu/hisqu.github.io`, base `master`, a branch per version, the files in pull request #23's layout plus `.jsonld` and `.rdf` beside each main `.ttl`, the core and the platform module under `process/core` and `process/platform`, `dry_run` on. |
 
 The project inherits the DMW basis: the DMW library, whose core module is the process
 ontology the server ships (graph `process`): a release, or between releases the development

@@ -43,11 +43,11 @@ behaviour, not a dependency: DMW's own engine does the work (`native-low-memory`
 
 | Artefact | What it holds | Made by |
 |---|---|---|
-| `base` | the module as the project holds it at the version, without DMW's item header, with all its parts | module B (`rdf_item_body`) |
-| `main` | the core: every authored triple that names no term of a module on top of it, in canonical Turtle; no closure (ODK `primary_release: base`) | module B (`release_modules.py`) |
+| `base` | the module as the project holds it at the version, without DMW's item header | module B (`rdf_item_body`) |
+| `main` | the same authored triples in canonical Turtle, every module's terms included, under the ontology's one header; no closure (ODK `primary_release: base`) | module B (`release_modules.py`) |
 | `main_jsonld`, `main_rdfxml` | `main`'s canonical triples, sorted, as JSON-LD and RDF/XML, for w3id to redirect the ontology's IRI to by the `Accept` header | module B, through the `RdfSyntax` port |
-| `full` | the core plus its OWL 2 RL closure as ordinary triples; `rdf:type owl:Thing` and triples about the W3C vocabularies' own terms left out, as the checks leave them out | module D (`CheckEngine.materialise`, the same `CheckGraphs` the checks reason on) |
-| `module`, `module_jsonld`, `module_rdfxml` | each module on top of the core, at the target's paths with `{module}` for its name: its triples and one `owl:Ontology` header with `owl:versionIRI <module IRI>/<version>` and `owl:imports` of the core's version IRI | module B (`release_modules.py`) |
+| `full` | base plus its OWL 2 RL closure as ordinary triples; `rdf:type owl:Thing` and triples about the W3C vocabularies' own terms left out, as the checks leave them out | module D (`CheckEngine.materialise`, the same `CheckGraphs` the checks reason on) |
+| `module`, `module_jsonld`, `module_rdfxml` | for an ontology with modules, each part at the target's paths with `{module}` for its name. The **core** (`core`): every triple that names no module term, under a copy of the ontology's header named `<ontology IRI>/core`, with `owl:versionIRI <ontology IRI>/core/<version>` and no prior version. Each **module**: its triples and one `owl:Ontology` header with `owl:versionIRI <module IRI>/<version>` and `owl:imports` of the core's version IRI | module B (`release_modules.py`) |
 | `shapes` | the project's one shapes item, without DMW's item header | module B |
 | `questions` | `dmw-release-questions/1` JSON: each competency question's text, SPARQL, expected answer, inference mode and its result at this release | module B, from the gate's report |
 | `question_page` | the same as an HTML page | module B |
@@ -63,9 +63,13 @@ describes the module as `dcterms:isPartOf` the ontology, without declaring it an
 `owl:Ontology`, so the edit file keeps one header. A statement goes to a module when it names
 one of the module's terms or the module itself; statements joined by a blank node stay
 together. A term two parts define, or a statement naming terms of two modules, is refused, and
-so is a target that names no module paths for a release with modules. For an ontology without
-modules, a target's module paths write nothing, so one target can serve both. The main artefact is the
-core as authored, not the closure: ODK's default `primary_release: full` would publish
+so is a module named `core` or a target that names no module paths for a release with modules.
+For an ontology without modules, a target's module paths write nothing, so one target can serve
+both. The main artefact holds every module's terms, as the PROV namespace document
+(`www.w3.org/ns/prov`) holds every PROV module while each module is also served on its own: a
+term's IRI resolves to the namespace document, so that document must hold every term. The core
+is the part others reuse and a paper presents; the platform module stands on it. The main
+artefact is authored, not the closure: ODK's default `primary_release: full` would publish
 inferred triples a reader did not write, so DMW takes ODK's `base` option for the main
 artefact and keeps `full` beside it. Johannes asked to "follow the ODK standards all the way"
 (26 Oct); this stays within ODK's options, and he reviews it with this package. The DMW
@@ -91,14 +95,15 @@ named with its SHA-256 in `server/src/dmw/kernel/released-ontologies.toml`, and 
   published `base` is the same graph as the shipped file but not the same bytes (pull request
   #23 copied the shipped bytes). To make them one again, the release commit Johannes authorises
   can replace the shipped file with the published `base` and its digest (proposed, not built).
-- **The site serves `main`, the core.** In pull request #23's layout, `public/dmw/process.ttl`
-  and `public/dmw/process/<version>.ttl` are the main artefact, as are the `.jsonld` and `.rdf`
-  files of the same name; `-base.ttl` (the whole edit file) and `-full.ttl` (the core's closure)
-  stand beside them. The platform module is `public/dmw/process/platform.ttl` and
-  `public/dmw/process/platform/<version>.ttl`, with its `.jsonld` and `.rdf`.
-- **A platform term's IRI resolves to the core's document.** A `#` fragment never reaches the
-  server, so `dmwp:WorkBoard` resolves to `/process`, the core, which does not hold it; the
-  platform module's page and file do. This is the cost of keeping the IRIs (PG-1).
+- **The site serves `main`, the whole ontology.** In pull request #23's layout,
+  `public/dmw/process.ttl` and `public/dmw/process/<version>.ttl` are the main artefact, as are
+  the `.jsonld` and `.rdf` files of the same name; `-base.ttl` and `-full.ttl` (its closure)
+  stand beside them. A `#` fragment never reaches the server, so every `dmwp:` IRI, a platform
+  term's too, resolves to `/process`, which holds it.
+- **The parts beside it.** The core is `public/dmw/process/core.ttl` and
+  `public/dmw/process/core/<version>.ttl`; the platform module is
+  `public/dmw/process/platform.ttl` and `public/dmw/process/platform/<version>.ttl`; each with
+  its `.jsonld` and `.rdf`. w3id redirects `/process/core` and `/process/platform` to them.
 - **The version is the module's own.** `owl:versionInfo` names the files and the branch, and
   the change notes that name that version go into the pull request. A module without a version
   IRI, a version or a change note for its version is not released.

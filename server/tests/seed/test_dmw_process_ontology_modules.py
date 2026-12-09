@@ -1,7 +1,9 @@
 """The DMW process ontology's two modules (package ontology-modules, the orchestrator's design
 contract of 9 Dec 2026; built provisionally, awaiting Johannes's review): every term belongs to
 exactly one of the core and the platform module, the core never depends on the platform
-module, and the core as a release writes it stands alone, consistent under OWL 2 RL. That the
+module, the main artefact at the namespace document holds every term under the ontology's one
+header (so every term's IRI resolves to a document that holds it, as PROV's namespace document
+does), and the core as a release writes it stands alone, consistent under OWL 2 RL. That the
 core and the platform module together keep the examples' results is
 `test_dmw_process_ontology_examples.py`'s."""
 
@@ -14,7 +16,7 @@ from rdflib import RDF, Graph, URIRef
 from rdflib.namespace import OWL, RDFS
 
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
-from dmw.content.rdf.terms import Iri, n_triples_line
+from dmw.content.rdf.terms import Iri, RdfTriple, n_triples_line
 from dmw.data.module import build_check_engine
 from dmw.kernel.checks import CheckKind, CheckRequest, CheckStatus, RdfGraphSource
 from dmw.kernel.config import load_settings
@@ -81,19 +83,39 @@ def test_no_axiom_of_a_core_term_names_a_platform_term() -> None:
     ] == []
 
 
+def _headers(triples: tuple[RdfTriple, ...]) -> list[str]:
+    return [
+        t.subject.value
+        for t in triples
+        if t.object == Iri(f"{OWL}Ontology") and isinstance(t.subject, Iri)
+    ]
+
+
+def test_the_main_artefact_holds_every_term_under_the_ontologys_one_header() -> None:
+    main = released_parts().main
+    subjects = {t.subject for t in main}
+
+    assert _headers(main) == [PROCESS_ONTOLOGY]
+    assert {Iri(str(term)) for term in _terms(_graph())} - subjects == set()
+
+
 def test_the_released_core_names_no_platform_term() -> None:
     graph = _graph()
     platform = {Iri(str(term)) for term, parts in _terms(graph).items() if parts == {PLATFORM}}
     platform.add(Iri(str(PLATFORM)))
     parts = released_parts()
+    assert parts.core is not None
 
     assert [module.iri for module in parts.modules] == [str(PLATFORM)]
-    assert [t for t in parts.core if {t.subject, t.predicate, t.object} & platform] == []
+    assert _headers(parts.core.triples) == [f"{PROCESS_ONTOLOGY}/core"]
+    assert [t for t in parts.core.triples if {t.subject, t.predicate, t.object} & platform] == []
 
 
 @pytest.mark.asyncio
 async def test_the_released_core_alone_is_consistent() -> None:
-    core = "\n".join(n_triples_line(t) for t in released_parts().core).encode()
+    released_core = released_parts().core
+    assert released_core is not None
+    core = "\n".join(n_triples_line(t) for t in released_core.triples).encode()
     engine = build_check_engine(load_settings(local_configuration_file=None).data.checks)
     engine.start()
     try:

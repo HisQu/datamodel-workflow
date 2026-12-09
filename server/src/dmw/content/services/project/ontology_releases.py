@@ -2,12 +2,12 @@
 provisionally, awaiting acceptance).
 
 The release is made of what the version already holds and what the checks already do: the
-module without DMW's item header (base), its core's authored axioms (main) and each module on
-top of the core (`release_modules.py`), the core's OWL 2 RL closure from module D's check
-engine (full), the project's shapes and competency questions, the gate's report (the version's own
-checks, reasoning first, F72), and the documentation page a tool step rendered. A version
-whose checks did not pass is never released. The pure parts are in
-`dmw.content.ontology_releases`.
+module without DMW's item header (base), its authored axioms in canonical form (main), and for
+an ontology with modules its core and each module on top of it (`release_modules.py`), its
+OWL 2 RL closure from module D's check engine (full), the project's shapes and competency
+questions, the gate's report (the version's own checks, reasoning first, F72), and the
+documentation page a tool step rendered. A version whose checks did not pass is never released.
+The pure parts are in `dmw.content.ontology_releases`.
 """
 
 from __future__ import annotations
@@ -123,22 +123,22 @@ class OntologyReleaseService:
             )
         # Canonical, so a release made again (a dry run, a publish after a stop) has the same
         # bytes: the engine's blank node labels differ from run to run.
-        core = await in_worker_thread(lambda: _serialised(parts.core, prefixes))
+        main = await in_worker_thread(lambda: _serialised(parts.main, prefixes))
         materialised = await self._context.check_engine.materialise(
-            RdfGraphSource(name=str(module), turtle=core.turtle)
+            RdfGraphSource(name=str(module), turtle=base)
         )
         full_graph = await in_worker_thread(
             lambda: _canonical(materialised.turtle, materialised.inferred_triple_count)
         )
         full = replace(materialised, turtle=full_graph.turtle)
-        modules = await in_worker_thread(
+        written = await in_worker_thread(
             lambda: {
                 released.name: _serialised(released.triples, prefixes).artefacts(
                     ReleaseArtefact.MODULE,
                     ReleaseArtefact.MODULE_JSONLD,
                     ReleaseArtefact.MODULE_RDFXML,
                 )
-                for released in parts.modules
+                for released in parts.written_parts
             }
         )
         publication = await self._target(target)
@@ -147,7 +147,7 @@ class OntologyReleaseService:
                 version=version,
                 header=header,
                 base=base,
-                core=core,
+                main=main,
                 full=full,
                 full_graph=full_graph,
                 gate=gate,
@@ -156,7 +156,7 @@ class OntologyReleaseService:
             )
         )
         try:
-            files = release_files(publication, header.version, artefacts, modules)
+            files = release_files(publication, header.version, artefacts, written)
             branch = release_branch(publication, header.version)
         except ValueError as error:
             raise DmwError(
@@ -179,7 +179,7 @@ class OntologyReleaseService:
         version: CollectionVersionRef,
         header: ReleaseHeader,
         base: bytes,
-        core: _Graph,
+        main: _Graph,
         full: MaterialisedGraph,
         full_graph: _Graph,
         gate: CheckReport,
@@ -190,7 +190,7 @@ class OntologyReleaseService:
             self._context.open_store(version.collection_id), version.commit, CheckedGraph.MODEL
         )
         artefacts = {
-            **core.artefacts(
+            **main.artefacts(
                 ReleaseArtefact.MAIN, ReleaseArtefact.MAIN_JSONLD, ReleaseArtefact.MAIN_RDFXML
             ),
             ReleaseArtefact.BASE: base,

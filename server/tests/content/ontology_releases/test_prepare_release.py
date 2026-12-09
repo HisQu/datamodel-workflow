@@ -1,12 +1,12 @@
 """Spec: V14 and Johannes's decisions of 28 Oct, evening: a release of an ontology module is
 made from one merged model version and passes its gate there (reasoning, consistency, SHACL,
 competency questions) or is not made. Its artefacts follow ODK: base is the module as the
-project holds it; the main artefact is its core as authored, without the terms of a module on
-top of it (ODK `primary_release: base`; package ontology-modules, built provisionally, awaiting
-acceptance); full is the core with the closure the checks reason on written in; each module is
-an artefact of its own that imports the core's version; beside them the shapes, the questions
-with their results, the gate's report and the documentation the review confirmed, at the
-target's paths. Fictional ontology only."""
+project holds it; the main artefact is the same authored axioms without closure (ODK
+`primary_release: base`; package ontology-modules, built provisionally, awaiting acceptance);
+full is base with the closure the checks reason on written in; for an ontology with modules,
+its core and each module are artefacts of their own, the module importing the core's version;
+beside them the shapes, the questions with their results, the gate's report and the
+documentation the review confirmed, at the target's paths. Fictional ontology only."""
 
 from __future__ import annotations
 
@@ -168,6 +168,8 @@ async def test_a_release_holds_odk_artefacts_at_the_targets_paths(
         "onto.rdf",
         "onto/2.1.0.rdf",
         "onto/2.1.0-base.ttl",
+        "onto/core.ttl",
+        "onto/core/2.1.0.ttl",
         "onto/display.ttl",
         "onto/display/2.1.0.ttl",
         "onto/2.1.0-full.ttl",
@@ -180,16 +182,20 @@ async def test_a_release_holds_odk_artefacts_at_the_targets_paths(
     full = files["onto/2.1.0-full.ttl"].content.decode()
     base = files["onto/2.1.0-base.ttl"].content.decode()
     main = files["onto.ttl"].content.decode()
+    core = files["onto/core/2.1.0.ttl"].content.decode()
     display = files["onto/display/2.1.0.ttl"].content.decode()
-    # Base is the module as held, with its display module; main is the core as authored;
-    # full adds to the core what reasoning entails, as ordinary triples.
+    # Main is the module as authored, its display module included, so every term's IRI
+    # resolves to a document that holds it; full adds what reasoning entails, as ordinary
+    # triples; the core alone holds no display term.
     assert "ex:shownAs" in base
-    assert "shownAs" not in main
-    assert "shownAs" not in full
+    assert "ex:shownAs" in main
     assert "ex:Person" not in main[main.index("ex:Abbot a owl:Class") :].split(" .\n", 1)[0]
-    # The module is a release of its own, on top of the core's version.
-    assert display.count("owl:Ontology") == 1
-    assert "<http://example.invalid/fictional/2.1.0>" in display
+    assert "shownAs" not in core
+    # Each part has one header of its own; the module stands on the core's version.
+    for part in (main, core, display):
+        assert part.count("owl:Ontology") == 1
+    assert "<http://example.invalid/fictional/core/2.1.0>" in core
+    assert "<http://example.invalid/fictional/core/2.1.0>" in display
     assert "ex:shownAs" in display
     assert files["onto/display.ttl"].content == files["onto/display/2.1.0.ttl"].content
     abbot = full[full.index("ex:Abbot a owl:Class") :].split(" .\n", 1)[0]

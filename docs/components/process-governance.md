@@ -104,11 +104,13 @@ and the server's reading of the file are as before.
   in documents of their own, and schema.org's pending area keeps `schema:` terms with
   `schema:isPartOf`; both show that a namespace can span several documents.
 - *Why one file.* The edit file stays the single source, as ODK keeps one edit file and
-  generates its release files. A release writes the core as the main artefact and the platform
-  module beside it ([ontology-releases OR-2](ontology-releases.md#or-2--the-artefacts-after-obo-and-odk)).
+  generates its release files. A release writes the whole ontology at the namespace document,
+  so every term's IRI resolves to a document that holds it, and the core
+  (`https://w3id.org/hisqu/dmw/process/core`, the part others reuse) and the platform module
+  beside it, as PROV serves its namespace document and each module ([ontology-releases OR-2](ontology-releases.md#or-2--the-artefacts-after-obo-and-odk)).
 - *The guard.* `server/tests/seed/test_dmw_process_ontology_modules.py`: every term is in
-  exactly one module, the core's axioms name no platform term, and the released core alone is
-  consistent. The few-shot examples keep their results on the core and platform module together.
+  exactly one module, the core's axioms name no platform term, the main artefact holds every
+  term under one header, and the released core alone is consistent. The few-shot examples keep their results on the core and platform module together.
 
 **Reused vocabularies:**
 

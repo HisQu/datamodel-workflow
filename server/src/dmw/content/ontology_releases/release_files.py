@@ -2,12 +2,13 @@
 
 The artefacts follow the OBO Foundry's release conventions as the Ontology Development Kit
 builds them (`docs/components/ontology-releases.md`): **base**, byte for byte the module as the
-project holds it (the file the server ships for DMW's own ontologies, with all its parts); the
-**main** artefact, the core's authored axioms (`release_modules.py`; ODK's
-`primary_release: base`, package ontology-modules, built provisionally, awaiting acceptance),
-also in JSON-LD and RDF/XML so one IRI can serve each syntax a client asks for; **full**, the
-core with the OWL 2 RL closure of the checks written in as ordinary axioms; and each **module**
-on top of the core in the same three syntaxes, at paths with `{module}` for its name. Beside
+project holds it (the file the server ships for DMW's own ontologies); the **main** artefact,
+the same authored axioms in canonical form (ODK's `primary_release: base`; package
+ontology-modules, built provisionally, awaiting acceptance), also in JSON-LD and RDF/XML so one
+IRI can serve each syntax a client asks for; **full**, base with the OWL 2 RL closure of the
+checks written in as ordinary axioms; and for an ontology with modules, its core and each
+module (`release_modules.py`) in the same three syntaxes, at paths with `{module}` for the
+part's name. Beside
 them: the release's shapes, its competency questions with their results, the gate's report,
 and the documentation pages.
 
@@ -53,17 +54,17 @@ RepositoryPath = Annotated[str, AfterValidator(_repository_path)]
 
 class ReleaseArtefact(StrEnum):
     MAIN = "main"
-    """The core's authored axioms under the ontology's own name (ODK `primary_release: base`)."""
+    """The authored axioms under the ontology's own name (ODK `primary_release: base`)."""
     MAIN_JSONLD = "main_jsonld"
     """The main artefact's graph in JSON-LD, for content negotiation."""
     MAIN_RDFXML = "main_rdfxml"
     """The main artefact's graph in RDF/XML, for content negotiation."""
     BASE = "base"
-    """The module as the project holds it, with all its parts."""
+    """The module as the project holds it."""
     FULL = "full"
-    """The core with its OWL 2 RL closure."""
+    """Base with its OWL 2 RL closure."""
     MODULE = "module"
-    """Each module on top of the core, at paths with `{module}`."""
+    """For an ontology with modules: its core and each module, at paths with `{module}`."""
     MODULE_JSONLD = "module_jsonld"
     MODULE_RDFXML = "module_rdfxml"
     SHAPES = "shapes"
@@ -102,19 +103,20 @@ def release_files(
     target: PublicationTarget,
     version: str,
     artefacts: Mapping[ReleaseArtefact, bytes],
-    modules: Mapping[str, Mapping[ReleaseArtefact, bytes]],
+    parts: Mapping[str, Mapping[ReleaseArtefact, bytes]],
 ) -> tuple[ReleaseFile, ...]:
     """Every path the target names, with its artefact's bytes, in path order; a module
-    artefact's paths once for each of `modules` by name, so none for an ontology without
-    modules. A target that names an artefact the release does not have, one path twice, or no
-    `module` path for a release with modules, is refused: a module is never left out unseen."""
-    if modules and ReleaseArtefact.MODULE not in target.files:
-        named = ", ".join(sorted(modules))
-        message = f"The release has modules ({named}); the target names no module paths."
+    artefact's paths once for each of `parts` (the core and each module) by name, so none for an
+    ontology without modules. A target that names an artefact the release does not have, one
+    path twice, or no `module` path for a release with parts, is refused: a part is never left
+    out unseen."""
+    if parts and ReleaseArtefact.MODULE not in target.files:
+        named = ", ".join(sorted(parts))
+        message = f"The release has parts ({named}); the target names no module paths."
         raise ValueError(message)
     files: dict[str, ReleaseFile] = {}
     for artefact, paths in target.files.items():
-        for name, content in _contents(artefact, artefacts, modules):
+        for name, content in _contents(artefact, artefacts, parts):
             for template in paths:
                 path = template.replace(VERSION_PLACEHOLDER, version)
                 if name is not None:
@@ -134,10 +136,10 @@ _MODULE_ARTEFACTS: Final = frozenset(
 def _contents(
     artefact: ReleaseArtefact,
     artefacts: Mapping[ReleaseArtefact, bytes],
-    modules: Mapping[str, Mapping[ReleaseArtefact, bytes]],
+    parts: Mapping[str, Mapping[ReleaseArtefact, bytes]],
 ) -> list[tuple[str | None, bytes]]:
     if artefact in _MODULE_ARTEFACTS:
-        return [(name, parts[artefact]) for name, parts in sorted(modules.items())]
+        return [(name, written[artefact]) for name, written in sorted(parts.items())]
     content = artefacts.get(artefact)
     if content is None:
         message = f"The release has no {artefact.value} artefact for the target to publish."

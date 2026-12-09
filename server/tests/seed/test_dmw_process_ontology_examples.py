@@ -74,13 +74,9 @@ def _shipped_file() -> tuple[RdfGraphSource, ...]:
 
 
 def _released_modules() -> tuple[RdfGraphSource, ...]:
-    parts = released_parts()
     return tuple(
-        RdfGraphSource(name=name, turtle="\n".join(map(n_triples_line, triples)).encode())
-        for name, triples in (
-            ("core", parts.core),
-            *((module.name, module.triples) for module in parts.modules),
-        )
+        RdfGraphSource(name=part.name, turtle="\n".join(map(n_triples_line, part.triples)).encode())
+        for part in released_parts().written_parts
     )
 
 
