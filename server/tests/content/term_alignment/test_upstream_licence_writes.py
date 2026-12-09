@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.api.release_sources import ContentReleaseSources
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import (
@@ -39,6 +40,7 @@ from dmw.content.term_alignment.upstream_modules import (
 from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.rdf import Iri
 from tests.content.ontology_releases.test_prepare_release import RECORD, _merged
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
 from tests.content.term_alignment.upstream_follow_support import (
@@ -52,9 +54,11 @@ from tests.content.term_alignment.upstream_follow_support import (
 from tests.source_control.git_harness import GitUpstream
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from dmw.content import ContentModule
+    from dmw.data.knowledge.graphs.release_graphs import ModelModule
     from dmw.kernel.refs import CollectionVersionRef
 
 pytestmark = pytest.mark.asyncio
@@ -135,7 +139,7 @@ async def test_a_changed_no_derivatives_module_is_shown_changed_and_published_on
     (changed,) = await content.term_alignments.upstream_changes(edit.record.change_set_id)
     version = await content.project_content.latest_version(project)
     with pytest.raises(DmwError) as refused:
-        await content.term_alignments.require_shareable(version)
+        await _release_graphs(content, version)
 
     assert (changed.name, changed.pin.licence, changed.shareable) == (
         "Fictional core 0.2.0",
@@ -147,8 +151,16 @@ async def test_a_changed_no_derivatives_module_is_shown_changed_and_published_on
     assert (refused.value.details or {}).get("rule") == "no_derivatives"
 
     await _permitted(content, project, version)
-    await content.term_alignments.require_shareable(
-        await content.project_content.latest_version(project)
+    carried = await _release_graphs(content, await content.project_content.latest_version(project))
+    assert [str(graph.reference.item_id) for graph in carried] == [str(module)]
+
+
+async def _release_graphs(
+    content: ContentModule, version: CollectionVersionRef
+) -> Sequence[ModelModule]:
+    """The model graphs a dataset release, its package download or export carries."""
+    return await ContentReleaseSources(content).model_modules(
+        version, blank_node=lambda _reference, label: Iri(f"https://example.invalid/b/{label}")
     )
 
 

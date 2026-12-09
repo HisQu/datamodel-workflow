@@ -39,7 +39,10 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
-from dmw.content.services.project.term_alignments import bound_upstream_modules
+from dmw.content.services.project.term_alignments import (
+    bound_upstream_modules,
+    pinned_item_file,
+)
 from dmw.content.term_alignment.upstream_imports import (
     RequestedVersion,
     binding_of,
@@ -53,7 +56,7 @@ from dmw.content.term_alignment.upstream_imports import (
     planned_import,
     requested_version,
 )
-from dmw.content.term_alignment.upstream_items import PINNED_KINDS, imported_item
+from dmw.content.term_alignment.upstream_items import imported_item
 from dmw.content.term_alignment.upstream_licences import declared_licence
 from dmw.content.term_alignment.upstream_modules import UpstreamModules
 from dmw.content.term_alignment.upstream_skills import (
@@ -463,14 +466,13 @@ class UpstreamImports:
 
     def _item(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedItem:
         """The item a pin names, as stored at `version`. Synchronous."""
-        items = searched_modules(self._context, version)
-        reference = items.own_item(PINNED_KINDS, ItemId.parse(pin.module))
-        stored = None if reference is None else items.read_blob(reference.version)
-        if reference is None or stored is None:
+        found = pinned_item_file(searched_modules(self._context, version), pin.module)
+        if found is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 f"The pins name item {pin.module} for {pin.path}, which the project does not hold.",
             )
+        reference, stored = found
         return _PinnedItem(
             reference=reference,
             content=read_item_file(stored).content,

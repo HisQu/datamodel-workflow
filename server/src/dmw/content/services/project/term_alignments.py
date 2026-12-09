@@ -207,11 +207,18 @@ def _stored_items(
     items = searched_modules(context, version)
     stored: dict[str, tuple[str, bytes]] = {}
     for pin in pins.modules:
-        reference = items.own_item(PINNED_KINDS, ItemId.parse(pin.module))
-        blob = None if reference is None else items.read_blob(reference.version)
-        if blob is not None:
-            stored[pin.module] = (hashlib.sha256(blob).hexdigest(), blob)
+        found = pinned_item_file(items, pin.module)
+        if found is not None:
+            stored[pin.module] = (hashlib.sha256(found[1]).hexdigest(), found[1])
     return stored
+
+
+def pinned_item_file(items: SearchedModules, module: str) -> tuple[VersionRef, bytes] | None:
+    """The item a pin names (`module`) as `items` hold it, with its stored file; `None` if
+    they hold none."""
+    reference = items.own_item(PINNED_KINDS, ItemId.parse(module))
+    stored = None if reference is None else items.read_blob(reference.version)
+    return None if reference is None or stored is None else (reference, stored)
 
 
 def changed_upstream_items(
@@ -350,11 +357,14 @@ class TermAlignmentService:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(lambda: modified_upstream_items(self._context, version))
 
-    async def require_shareable(self, version: CollectionVersionRef) -> None:
-        """Refuse to make a version's items public while one is a pinned item changed in DMW
-        under a licence that forbids sharing derivatives (`require_shareable_items`)."""
+    async def require_shareable(
+        self, version: CollectionVersionRef, shared: Collection[ItemId] | None = None
+    ) -> None:
+        """Refuse to make `shared` of a version public (`None`: all its items) while one is a
+        pinned item changed in DMW under a licence that forbids sharing derivatives
+        (`require_shareable_items`)."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
-        await in_worker_thread(lambda: require_shareable_items(self._context, version))
+        await in_worker_thread(lambda: require_shareable_items(self._context, version, shared))
 
     async def upstream_changes(self, change_set_id: ChangeSetId) -> tuple[ChangedUpstreamItem, ...]:
         """The pinned items the change set changes away from their upstream file
