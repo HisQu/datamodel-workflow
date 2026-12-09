@@ -1,0 +1,39 @@
+# RG stack upgrade: a targeted seed (built provisionally, awaiting acceptance)
+
+Daniel Motz released FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1 (HisQu/Ontology-Development, branch
+`core`, release commit `d09c2c8a` for FCX 0.6.0; the six module files are identical at `core`'s
+head `a2a083d5`). Johannes, 9 Dec 15:07: "Pls get all of them addressed and done".
+
+This seed moves a project that holds the RG seed's items (FCO 0.8.1, FCX 0.3.0, RGO 0.11.0 at
+`core@7aeaad70`) to the new stack, and nothing else. Every item it holds is named in `seed.json`
+by the version (Git blob) the project must hold before it, so it never overwrites a version
+someone made on the server; it stops before writing anything if one differs. Its items are
+complete item files with the same IDs as the RG seed's.
+
+It is loaded as one change set. Its review shows the term changes as conflicts (terms removed,
+renamed and redefined that RG's items use), so the load leaves the change set open in Reviews,
+and a curator acknowledges them and merges it there. After a
+curator has merged it on a server, its items replace the RG seed's own (`../items`,
+`../../items`) and that merge is recorded in `../history`, as on 30 Nov for `rg-core-repin`;
+until then the RG seed stays at the 0.11.0 base, and this folder is the one place the upgrade
+lives.
+
+**Licence.** From these releases the modules declare CC BY-NC-ND 4.0 (FCO, FCX and RGO's
+`rgo_core.ttl`, whose licence covers RGO's three part files). Each pin records the licence its
+file declares. Whether that licence is intended is open with Daniel (orchestrator, 9 Dec); if it
+changes, only the pins' `licence` fields change.
+
+## What it moves
+
+1. **The six modules and their pins** (`items/ontology-modules`, `items/artifacts`), written as
+   DMW's import writes them (`with_upstream_file` and the canonical item codec): Daniel's
+   triples unchanged, stored as canonical Turtle. The pins name the release commit, each
+   file's SHA-256, each item's SHA-256 and the licence its file declares. The import does not
+   yet refresh licences and names (the sibling package `import-licence-checks` adds that), so
+   both are written here by hand: "FCO 0.12.1", "FCX 0.6.0" and "RGO 0.17.1: core".
+
+Load it into one project by its ID:
+
+```
+just deploy-load https://<domain> seed-rg-stack-upgrade <email> <RG project ID>
+```

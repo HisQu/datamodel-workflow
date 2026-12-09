@@ -1,0 +1,78 @@
+{
+  "content": {
+    "description": "Daniel Motz's ontology stack for the RG path: FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1, branch core of HisQu/Ontology-Development at Daniel's FCX 0.6.0 release commit, pinned by commit (core has no tag). RGO is one ontology in four files, pinned together at one commit; its three part files have no header of their own, so their licence is the one rgo_core.ttl declares for the ontology. Each pin's licence is the one its file declares. FCO imports PROV-O and Web Annotation, FCX imports FCO, PROV-O and HiCO, RGO imports FCO and FCX; upstream's catalog-v001.xml maps FCO, FCX and upstream's own pinned copies of PROV-O, Web Annotation and HiCO (src/ontology/imports), which DMW does not pin, as DMW does not follow owl:imports (content spec D-8). W3C OWL-Time is pinned beside them: FCX writes its date records in it (fcx:dateRecord, time:GeneralDateTimeDescription, time:hasTRS, time:year) without importing it, so without the module no extraction is offered those terms. Its pin is rdf/time.ttl of w3c/sdw-time at the commit whose file http://www.w3.org/2006/time serves (owl:versionIRI time#2016), not the editors' draft.",
+    "modules": [
+      {
+        "commit": "d09c2c8a2fcbda61e0b576bebf1e0fc79491af9b",
+        "item_sha256": "cc001ea90b5337fd480a54996372880fcda44b376982fa1e1bb593e71484f25a",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e982153b13b2",
+        "path": "src/ontology/fco.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "dfd41d042b7634ecc711e0d41bc59ef5b77cf077291d5689cad97fd60f5cefc1"
+      },
+      {
+        "commit": "d09c2c8a2fcbda61e0b576bebf1e0fc79491af9b",
+        "item_sha256": "e55e76cf56417f05403ae67e324cb0642a3d956c4c6e575be3210a17893def97",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e983d64b9d79",
+        "path": "src/ontology/fco_extraction.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "1e9cfb5a1c3886b468d9b9b7b8c99f1b2fd8aca89d3a3d14c89618cd946aa2c9"
+      },
+      {
+        "commit": "d09c2c8a2fcbda61e0b576bebf1e0fc79491af9b",
+        "item_sha256": "e08729bc0a88f7637a288d0ced64f0a89e4af9b75b6e142bf01c20874899d8e7",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e984ab34e57e",
+        "path": "src/ontology/rgo_core.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "731606b6ecb5340ce25cf595007f92f1a14fda573279c50c44fabe8a2aa49b99"
+      },
+      {
+        "commit": "d09c2c8a2fcbda61e0b576bebf1e0fc79491af9b",
+        "item_sha256": "495d8c30bcf66f4decf36c40459752d79e0d831271dad5b035ecdbcc80aa535d",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e9858a5a9c54",
+        "path": "src/ontology/rgo_bibliography.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "6e3d88bb8649ad0ec77293075248e7d049038c8028946a88fb8020d75fdc67dc"
+      },
+      {
+        "commit": "d09c2c8a2fcbda61e0b576bebf1e0fc79491af9b",
+        "item_sha256": "7565041be2d228913c5fe2843229b81fe8969e3c70575e13e66a17b23fd7ce92",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e98661b97914",
+        "path": "src/ontology/rgo_events.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "74e12f32e265957197252c91b75baf685d4dba5b0c75eacefd578795ddc4f0d4"
+      },
+      {
+        "commit": "d09c2c8a2fcbda61e0b576bebf1e0fc79491af9b",
+        "item_sha256": "593ce89a7a4a483f424ba10a96b12bb68cb8b2fa0c93dc79a043edf196219257",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e98739ed070e",
+        "path": "src/ontology/rgo_geo.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "9ebbc623731145be2344b1e53095a251bbd34e9a2597f22c206f01cd3b420f64"
+      },
+      {
+        "commit": "dfe369f0e5e513a7809bc7b97a7b43f6b6c468f0",
+        "item_sha256": "cee036141e94765da94ae969776545aa079a1b6eb55dec2334a4d5403843600f",
+        "licence": "CC BY 4.0",
+        "module": "01a1a1dd-fc0e-71bd-93de-1ac06cfe5641",
+        "path": "rdf/time.ttl",
+        "repository": "https://github.com/w3c/sdw-time",
+        "sha256": "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c"
+      }
+    ],
+    "transformation": "Each module item is its source file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1, content spec D-9): the same triples in other bytes. No triple is added, removed or changed."
+  },
+  "derived_from": [],
+  "description": "Where each upstream module file comes from, Daniel Motz's and W3C OWL-Time: repository, commit, path, SHA-256 and licence.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a15b45-dd91-7656-b182-e9889e3b91b3",
+  "media_type": "application/json",
+  "name": "Upstream ontology modules",
+  "schema": "dmw-upstream-modules/1"
+}

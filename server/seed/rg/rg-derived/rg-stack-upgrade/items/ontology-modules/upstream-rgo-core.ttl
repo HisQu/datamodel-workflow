@@ -1,0 +1,184 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e984ab34e57e
+# name: RGO 0.17.1: core
+
+@prefix : <https://hisqu.de/rgo#> .
+@prefix bibo: <http://purl.org/ontology/bibo/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix fcx: <https://hisqu.de/fcx#> .
+@prefix hico: <http://purl.org/emmedi/hico/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix oboInOwl: <http://www.geneontology.org/formats/oboInOwl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://hisqu.de/rgo> a owl:Ontology ;
+    dcterms:created "2026-05-17"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0009-0005-5380-5464> ;
+    dcterms:description "Die Kernontologie des Repertorium Germanicum modelliert die grundlegenden Strukturelemente\npäpstlicher Kanzleiregister des 14. und 15. Jahrhunderts: Strukturelemente, Faktoide, Personen,\nEreignisse, Beteiligungen, Quellennachweise, Datumsangaben und Fundstellen. Sie bildet die semantische \nGrundlage für die digitale Edition und maschinelle Erschließung der RG-Bände.\n\nZukünftige Versionen werden formale Alignments zu CIDOC-CRM, der NFDIcore-Ontologie oder der\nnfdi4culture-Ontologie enthalten."@de , "The core ontology of the Repertorium Germanicum models the fundamental structural elements\nof 14th- and 15th-century papal chancery registers: structural elements, factoids, persons,\nevents, participations, source references, dates, and locations in sources. It provides the semantic \nfoundation for the digital edition and computational indexing of the RG volumes.\n\nFuture versions will include formal alignments to CIDOC-CRM, the NFDIcore ontology, and the\nnfdi4culture ontology."@en ;
+    dcterms:language <http://id.loc.gov/vocabulary/iso639-1/de> , <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcterms:license <https://creativecommons.org/licenses/by-nc-nd/4.0/> ;
+    dcterms:modified "2026-12-05"^^xsd:date ;
+    dcterms:publisher <https://hisqu.de> ;
+    dcterms:title "Repertorium Germanicum - Core Ontology"@en , "Repertorium Germanicum - Kernontologie"@de ;
+    bibo:status "Ontology Specification Draft"@en ;
+    vann:preferredNamespacePrefix "rgo" ;
+    vann:preferredNamespaceUri "https://hisqu.de/rgo#" ;
+    doap:repository <https://github.com/HisQu/Ontology-Development> ;
+    rdfs:comment "Diese Ontologie befindet sich in aktiver Entwicklung. Alignments zu CIDOC-CRM, NFDIcore \nund nfdi4culture sind für eine spätere Version geplant. Die entsprechenden Mapping-Properties \n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) werden dann ergänzt."@de , "This ontology is under active development. Alignments to CIDOC-CRM, NFDIcore, and \nnfdi4culture are planned for a future release. The corresponding mapping properties \n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) will be added at that point."@en ;
+    rdfs:label "Repertorium Germanicum Core Ontology"@en , "Repertorium Germanicum Kernontologie"@de ;
+    owl:imports <https://hisqu.de/fco> , <https://hisqu.de/fcx> ;
+    owl:versionIRI <https://hisqu.de/rgo/0.17.1> ;
+    owl:versionInfo "0.17.1" .
+
+:Altar a owl:Class ;
+    obo:IAO_0000112 "\"vicar. ad alt. s. Juliane in colleg. eccl. b. Marie Erfforden.\" (RG V 01099)"@la ;
+    obo:IAO_0000115 "An altar in the institutional sense: an endowment with legal and\neconomic standing at a particular altar in a church, to which a benefice\n(vicarage, altar benefice) is attached; not the piece of furniture."@en , "Ein Altar im institutionellen Sinn: eine rechtlich und\nwirtschaftlich ausgestattete Stiftung an einem bestimmten Altar in einer\nKirche, an die eine Pfründe (Vikarie, Altarpfründe) gebunden ist; nicht das\nMöbel."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Altar (Institution)"@de , "altar (institution)"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Altar_Institution> ;
+    rdfs:subClassOf :EcclesiasticalInstitution ;
+    skos:altLabel "Altar"@de , "Altarstiftung"@de , "altar"@en , "altar foundation"@en , "altare"@la .
+
+:CathedralChapter a owl:Class ;
+    obo:IAO_0000112 "\"can. et maiore preb. eccl. Magdeburg.\" (RG III 01482)"@la ;
+    obo:IAO_0000115 "A chapter of canons at a bishop's cathedral church, as a corporate\nbody with canonries and prebends."@en , "Ein Stift von Kanonikern an der Kathedrale eines Bischofs, als\nKörperschaft mit Kanonikaten und Präbenden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Domstift"@de , "cathedral chapter"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Domstift> ;
+    rdfs:subClassOf :EcclesiasticalInstitution ;
+    skos:altLabel "ecclesia cathedralis"@la ;
+    skos:scopeNote "Das RG nennt eine Domkirche nur mit dem Adjektiv des Bischofssitzes,\nohne Patrozinium (\"eccl. Magdeburg.\", \"eccl. Zwerin.\") oder nur mit diesem\n(\"Nuemburg.\"); so die Historiker-Ontologie bei Domstift. Auch Domstifte von\nRegularkanonikern (\"eccl. Salzeburg. o. s. Aug.\", \"eccl. Razeburg. o.\nPrem.\") sind Domstifte, keine Klöster."@de , "The RG names a cathedral church only by the adjective of the see,\nwithout a patrocinium (\"eccl. Magdeburg.\", \"eccl. Zwerin.\"), or by that\nadjective alone (\"Nuemburg.\"); thus the historians' ontology at Domstift.\nCathedral chapters of canons regular (\"eccl. Salzeburg. o. s. Aug.\", \"eccl.\nRazeburg. o. Prem.\") are cathedral chapters too, not monasteries."@en .
+
+:CollegiateChurch a owl:Class ;
+    obo:IAO_0000112 "\"colleg. eccl. b. Marie Erfforden.\" (RG V 01099)"@la ;
+    obo:IAO_0000115 "A chapter of secular canons at a church that is not a cathedral,\nas a corporate body with canonries and prebends."@en , "Ein Stift von Weltgeistlichen (Kanonikern) an einer Kirche, die\nkeine Kathedrale ist, als Körperschaft mit Kanonikaten und Präbenden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kollegiatstift"@de , "collegiate chapter"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kollegiatstift> ;
+    rdfs:subClassOf :EcclesiasticalInstitution ;
+    skos:altLabel "collegiata ecclesia"@la , "collegiate church"@en ;
+    skos:scopeNote "\"colleg. eccl.\" bezeichnet das Stift selbst; eine eigene\nStiftskirche wird nicht modelliert. Ein quellennaher Proxy behauptet\ngenau eine Art (fco:claimedKind), eine kanonische Institution hat höchstens\neine; daher sind die Arten paarweise disjunkt. \"par. et colleg. eccl.\" nennt zwei Institutionen, die Pfarrkirche\nund das Stift an derselben Kirche: zwei Proxies, verknüpft durch\nrgo:atSameChurchAs (Leitfaden Regel 2.13). Wechsel der Art über die Zeit:\nOQ-6."@de , "\"colleg. eccl.\" denotes the chapter itself; a separate\ncollegiate church building is not modelled. A source-near proxy claims\nexactly one kind (fco:claimedKind) and a canonical institution has at most\none; hence the kinds are pairwise disjoint. \"par. et colleg. eccl.\" names two institutions, the\nparish church and the chapter at the same church: two proxies, linked by\nrgo:atSameChurchAs (guide Rule 2.13). Change of kind over time: OQ-6."@en , "Das RG schreibt oft nur \"eccl.\" (\"eccl. b. Marie Erfford.\", RG II\n01083); der Proxy behauptet eine Art nur, wenn die Quelle sie nennt."@de , "Der lokale Name CollegiateChurch gibt \"collegiata ecclesia\" wieder;\ngemeint ist das Stift, auch wo ein englisches Label \"collegiate church\"\nsagt."@de , "The RG often writes only \"eccl.\" (\"eccl. b. Marie Erfford.\", RG\nII 01083); a proxy claims a kind only where the source states it."@en , "The local name CollegiateChurch renders \"collegiata ecclesia\"; the\nchapter is meant, also where an English label says \"collegiate church\"."@en .
+
+:EcclesiasticalInstitution a owl:Class ;
+    obo:IAO_0000112 "Das Stift St. Severi in Erfurt, an das die Propstei\n\"prep. eccl. s. Severi Erford.\" gebunden ist (RG II 07996)."@de , "The collegiate chapter of St Severus, Erfurt, to which the provostship\n\"prep. eccl. s. Severi Erford.\" is attached (RG II 07996)."@en ;
+    obo:IAO_0000115 "An institution within the Christian church serving a spiritual\npurpose — e.g. a collegiate chapter, cathedral chapter, monastery, parish\nchurch or altar foundation — as an organisational unit constituted by law,\nnot a building, place or piece of furniture. As an fco:Institution it is an\nactor, even where it acts only through its office holders."@en , "Eine Institution innerhalb der christlichen Kirche, die einem\ngeistlichen Zweck dient — etwa Kollegiatstift, Domstift, Kloster, Pfarrkirche\noder Altarstiftung — als rechtlich verfasste Einrichtung, nicht als Gebäude,\nOrt oder Möbel. Als fco:Institution ist sie ein Akteur, auch wenn sie nur\ndurch ihre Amtsträger handelt."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kirchliche Institution"@de , "ecclesiastical institution"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kirchliche_Institution> ;
+    rdfs:subClassOf fco:Institution ;
+    skos:scopeNote "Die Arten (rgo:ParishChurch, rgo:CollegiateChurch,\nrgo:CathedralChapter, rgo:Monastery, rgo:Altar) decken die Klasse nicht ab:\nEine Institution, die die Quelle nur \"eccl.\" nennt, eine Kapelle, ein\nKanonissenstift oder ein Hospital trägt keine dieser Arten."@de , "Mirrors Kirchliche_Institution of the historians' ontology.\nhat_Patrozinium is adopted as rgo:hasPatrocinium (the patrocinium,\n\"s. Severi\", is an entity of its own, rgo:Patrocinium, not to be\nconflated with the institution), and hat_Ort as rgo:locatedIn\n(rgo_geo.ttl: Erfurt as place)."@en , "Spiegelt Kirchliche_Institution der Historiker-Ontologie.\nÜbernommen sind hat_Patrozinium als rgo:hasPatrocinium (das Patrozinium,\n\"s. Severi\", ist eine eigene Entität, rgo:Patrocinium, nicht mit der\nInstitution zu verwechseln) und hat_Ort als rgo:locatedIn (rgo_geo.ttl:\nErfurt als Ort)."@de , "The kinds (rgo:ParishChurch, rgo:CollegiateChurch,\nrgo:CathedralChapter, rgo:Monastery, rgo:Altar) do not cover the class: an\ninstitution the source calls only \"eccl.\", a chapel, a house of canonesses\nor a hospital carries none of them."@en .
+
+:Monastery a owl:Class ;
+    obo:IAO_0000112 "\"mon. monial. s. Michaelis in op. Jenis o. Cist.\" (RG V 04353)"@la ;
+    obo:IAO_0000115 "A religious community in which monks or nuns live together under a\nrule, as a corporate body."@en , "Eine religiöse Gemeinschaft, in der Mönche oder Nonnen nach einer\nRegel zusammenleben, als Körperschaft."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kloster"@de , "monastery"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kloster> ;
+    rdfs:subClassOf :EcclesiasticalInstitution ;
+    skos:altLabel "monasterium"@la .
+
+:ParishChurch a owl:Class ;
+    obo:IAO_0000112 "\"par. eccl. s. Andree Erfforden.\" (RG V 01099)"@la ;
+    obo:IAO_0000115 "Die Hauptkirche einer Pfarrei als kirchliche Institution (Körperschaft),\nnicht als Gebäude: der Sitz der Seelsorge eines Pfarrers, mit eigenen Pfründen\n(Pfarrpfründe, Vikarien, Altäre)."@de , "The main church of a parish as an ecclesiastical institution\n(corporate body), not as a building: the seat of a parish priest's cure of\nsouls, with benefices of its own (the parish benefice, vicarages, altars)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pfarrkirche"@de , "parish church"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Pfarrkirche> ;
+    rdfs:subClassOf :EcclesiasticalInstitution ;
+    skos:altLabel "parochialis ecclesia"@la .
+
+:Patrocinium a owl:Class ;
+    obo:IAO_0000112 "\"s. Juliane\", \"b. Marie\", \"s. Crucis\" (RG V 01099, 04353)"@la ;
+    obo:IAO_0000115 "Der Patron oder Titel (titulus), dem eine Kirche, ein Altar oder eine\nandere kirchliche Institution dauerhaft geweiht ist: meist einer oder mehrere\nHeilige (\"ss. Symonis et Jude\"), aber auch ein Glaubensgeheimnis oder ein\ntitulus wie das Heilige Kreuz (\"s. Crucis\") oder Allerheiligen\n(\"omn. SS.\")."@de , "The patron or title (titulus) to which a church, an altar or another\necclesiastical institution is lastingly dedicated: mostly one or more saints\n(\"ss. Symonis et Jude\"), but also a mystery of faith or a titulus such as\nthe Holy Cross (\"s. Crucis\") or All Saints (\"omn. SS.\")."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Patrozinium"@de , "patrocinium"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Patrozinium> ;
+    owl:disjointWith fco:EntityProxy ;
+    skos:altLabel "Kirchenpatron"@de , "Kirchentitel"@de , "dedication"@en , "titulus"@la ;
+    skos:scopeNote "An entity of its own, not text on the institution: the same\npatrocinium appears in variants (\"s. Juliani\"/\"s. Juliane\") and is a\nfeature in benefice identification. Like persons it is captured through\nmentions and entity attestations. Deliberately not a relation to a person\n(saint): \"s. Crucis\" is no saint, and a double dedication is one\npatrocinium."@en , "Eine eigene Entität, kein Text an der Institution: dasselbe\nPatrozinium erscheint in Varianten (\"s. Juliani\"/\"s. Juliane\") und dient\nbei der Pfründenidentifikation als Merkmal. Wie Personen wird es über\nErwähnungen und Entitätsattestationen erfasst. Bewusst keine Beziehung zu\neiner Person (Heiliger): \"s. Crucis\" ist kein Heiliger, und ein\nDoppelpatrozinium ist ein Patrozinium."@de , "Identity: the same patron or title, whatever the spelling (\"s.\nPetri\", \"Principis appl.\") and whichever institution. All institutions\ndedicated to it share one patrocinium: \"b. Marie\" of the chapter in Erfurt\n(RG V 01099) and \"b. Marie\" of the parish church in Wismar (RG III 01482)\nare one patrocinium once identified. The (lasting) dedication of a single\ninstitution is the rgo:hasPatrocinium link, not an individual of its own;\nonly together with place and kind does a patrocinium designate an\ninstitution. A double dedication (\"ss. Petri et Pauli\") is a patrocinium of\nits own, not \"s. Petri\"; a church the RG names by two patrons (\"s.\nGungolphi al. b. Marie\") has both."@en , "Identität: derselbe Patron oder Titel, gleich in welcher Schreibung\n(\"s. Petri\", \"Principis appl.\") und an welcher Institution. Alle\nInstitutionen, die ihm geweiht sind, teilen ein Patrozinium: \"b. Marie\" des\nStifts in Erfurt (RG V 01099) und \"b. Marie\" der Pfarrkirche in Wismar\n(RG III 01482) sind nach der Identifikation dasselbe Patrozinium. Die\n(dauerhafte) Weihe einer einzelnen Institution ist die Verknüpfung\nrgo:hasPatrocinium, kein eigenes Individuum; erst mit Ort und Art bezeichnet\ndas Patrozinium eine Institution. Ein Doppelpatrozinium (\"ss. Petri et\nPauli\") ist ein eigenes Patrozinium, nicht \"s. Petri\"; eine Kirche, die das\nRG mit zwei Patronen nennt (\"s. Gungolphi al. b. Marie\"), hat beide."@de .
+
+:atSameChurchAs a owl:ObjectProperty , owl:SymmetricProperty ;
+    obo:IAO_0000112 "\"rectorie colleg. et par. eccl. s. Petri Middelburgen.\" (RG IV\n05256): Pfarrkirche-Proxy rgo:atSameChurchAs Kollegiatstift-Proxy."@de , "\"rectorie colleg. et par. eccl. s. Petri Middelburgen.\" (RG IV\n05256): parish-church proxy rgo:atSameChurchAs collegiate-chapter proxy."@en ;
+    obo:IAO_0000115 "Links two ecclesiastical institutions that exist at the same church,\ne.g. the parish church and the chapter the RG names together as \"par. et\ncolleg. eccl.\"."@en , "Verknüpft zwei kirchliche Institutionen, die an derselben Kirche\nbestehen, etwa die Pfarrkirche und das Stift, die das RG mit \"par. et colleg.\neccl.\" in einem Namen nennt."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :EcclesiasticalInstitution fco:EntityProxy )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "an derselben Kirche wie"@de , "at the same church as"@en ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( :EcclesiasticalInstitution fco:EntityProxy )
+    ] ;
+    skos:scopeNote "Sagt nur, dass beide an einer Kirche bestehen. Ob die Pfarrei dem\nStift inkorporiert oder annektiert ist oder ob die Seelsorge mit einem\nKanonikat oder einer Dignität verbunden ist, ist von Kirche zu Kirche\nverschieden und wird nur erfasst, wo die Quelle es sagt (\"incorp.\",\n\"annexa\", \"c. can. et preb. annexis\"). Erfasst zwischen den quellennahen\nProxies (Konvention wie bei rgo:attachedToInstitution); bei der\nIdentifikation wird sie auf die kanonischen Institutionen übertragen\n(konsolidiertes Wissen)."@de , "Says only that both exist at one church. Whether the parish is\nincorporated into or annexed to the chapter, or its cure joined with a\ncanonry or a dignity, differs from church to church and is recorded only\nwhere the source says so (\"incorp.\", \"annexa\", \"c. can. et preb.\nannexis\"). Recorded between the source-near proxies (convention as for\nrgo:attachedToInstitution); identification carries it over to the canonical\ninstitutions (consolidated knowledge)."@en .
+
+:attachedToInstitution a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Benefice_ParEccl_Womszheim_att rgo:attachedToInstitution rgi:Inst_ParEccl_Womszheim_att . (\"par. eccl. in Womszheim\", RG VI 02029)"@de , "rgi:Benefice_ParEccl_Womszheim_att rgo:attachedToInstitution rgi:Inst_ParEccl_Womszheim_att . (\"par. eccl. in Womszheim\", RG VI 02029)"@en ;
+    obo:IAO_0000115 "Assigns to a benefice the ecclesiastical institution to which it\nis attached. Mirrors bezieht_sich_auf_kirchliche_Institution of the\nhistorians' ontology."@en , "Weist einer Pfründe die kirchliche Institution zu, an die sie\ngebunden ist. Spiegelt bezieht_sich_auf_kirchliche_Institution der\nHistoriker-Ontologie."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :Benefice fco:EntityProxy )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "attached to institution"@en , "gebunden an Institution"@de ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( :EcclesiasticalInstitution fco:EntityProxy )
+    ] ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/bezieht_sich_auf_kirchliche_Institution> ;
+    skos:scopeNote "Convention (also for rgo:locatedIn and rgo:inDiocese): the link is\nrecorded as the source states it, between the source-near proxies (e.g. the\nproxy benefice and proxy institution of the same vita). Through their entity\nattestations it stays attributable to that source, so differing assignments\nin different sources remain distinguishable (CQ F.31). A link between\ncanonical entities is consolidated knowledge (e.g. from the editors' additions\nor indexes, or an authority file); it may be added, but it does not replace the\nsource-level link and has no source of its own. Identification assertions\nare not owl:sameAs: a query lifts proxy links to canonical entities\nexplicitly and states which identification statuses it accepts. A\ncanonical link is therefore asserted only when something other than the proxy\nlinks states it, never as a copy of the lifted proxy links: such a copy would\nfix the status that the query is meant to choose. How the origin of a\ncanonical link is recorded stays open until the first authority import\n(Germania Sacra Klosterdatenbank, WIAG)."@en , "Konvention (auch für rgo:locatedIn und rgo:inDiocese): Die\nVerknüpfung wird so erfasst, wie die Quelle sie angibt, zwischen den\nquellennahen Proxies (z. B. Proxy-Pfründe und Proxy-Institution derselben\nVita). Über deren Entitätsattestationen bleibt sie dieser Quelle\nzuschreibbar, sodass abweichende Zuordnungen verschiedener Quellen\nunterscheidbar bleiben (CQ F.31). Eine Verknüpfung zwischen kanonischen\nEntitäten ist konsolidiertes Wissen (etwa aus Zusätzen oder Registern der\nBearbeiter oder aus einer Normdatei); sie darf ergänzt werden, ersetzt aber die\nquellennahe Verknüpfung nicht und hat keine eigene Quelle.\nIdentifikationsaussagen sind kein owl:sameAs: Eine Abfrage überträgt\nProxy-Verknüpfungen ausdrücklich auf kanonische Entitäten und legt dabei\nfest, welche Identifikationsstatus sie akzeptiert. Eine kanonische\nVerknüpfung wird daher nur erfasst, wenn etwas anderes als die\nProxy-Verknüpfungen sie angibt, nie als Kopie der übertragenen\nProxy-Verknüpfungen: Eine solche Kopie würde den Status festschreiben, den die\nAbfrage wählen soll. Wie die Herkunft einer kanonischen Verknüpfung erfasst\nwird, bleibt bis zum ersten Normdatenimport (Klosterdatenbank der Germania\nSacra, WIAG) offen."@de .
+
+:editorial-convention a hico:InterpretationCriterion , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Begründungstyp: Schluss aus den formelhaften Abkürzungs- und\nDarstellungskonventionen der Edition (im RG z. B.: \"ux.\" unmittelbar nach\nName und Konjunktion referiert auf die vorangehende männliche Person) —\ndie typische Begründung hermeneutisch fundierter Adjudikationen (CQ-H3)."@de , "Criterion: inference from the edition's formulaic abbreviation and\npresentation conventions (in the RG e.g.: \"ux.\" immediately after a name\nand conjunction refers to the preceding male person) — the typical grounds\nof hermeneutically founded adjudications (CQ-H3)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "editorial convention"@en , "editorische Konvention"@de ;
+    skos:inScheme fcx:interpretation-criteria .
+
+:editors-index a hico:InterpretationCriterion , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Begründungstyp: Übernahme einer Zuordnung aus den Registern und\nIndizes der RG-Herausgeber (CQ-H1: Identifikation qua editorischem\nIndex, unterschieden vom eigenen prosopographischen Schluss)."@de , "Criterion: adoption of an assignment from the RG editors'\nregisters and indices (CQ-H1: identification via the editorial index, as\ndistinct from one's own prosopographical inference)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Herausgeber-Index"@de , "editors' index"@en ;
+    skos:inScheme fcx:interpretation-criteria .
+
+:hasPatrocinium a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:TF_Inst_Alt_Juliane_01099 rgo:hasPatrocinium rgi:TF_Pat_Inst_Alt_Juliane_01099 . (\"alt. s. Juliane\", RG V 01099)"@en ;
+    obo:IAO_0000115 "Links an ecclesiastical institution (church, altar, monastery) to\nthe patrocinium it is dedicated to. Same convention as\nrgo:attachedToInstitution: recorded between source-near proxies."@en , "Verknüpft eine kirchliche Institution (Kirche, Altar, Kloster) mit\ndem Patrozinium, dem sie geweiht ist. Konvention wie bei\nrgo:attachedToInstitution: quellennah zwischen Proxies erfasst."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :EcclesiasticalInstitution fco:EntityProxy )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has patrocinium"@en , "hat Patrozinium"@de ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( :Patrocinium fco:EntityProxy )
+    ] ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Patrozinium> .
+
+:withinInstitution a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"vicar. ad alt. s. Juliane in colleg. eccl. b. Marie Erfforden.\" (RG V\n01099): rgi:TF_Inst_Alt_Juliane_01099 rgo:withinInstitution\nrgi:TF_Inst_CollEccl_BMarie_01099 ."@en ;
+    obo:IAO_0000115 "Links an ecclesiastical institution to the ecclesiastical institution\nwithin which it exists, e.g. an altar foundation (rgo:Altar) to the church or\nchapter at which the foundation exists."@en , "Verknüpft eine kirchliche Institution mit der kirchlichen\nInstitution, in der sie besteht, etwa eine Altarstiftung (rgo:Altar) mit der\nKirche oder dem Stift, an der oder dem die Altarstiftung besteht."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :EcclesiasticalInstitution fco:EntityProxy )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "liegt in der Institution"@de , "within institution"@en ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( :EcclesiasticalInstitution fco:EntityProxy )
+    ] ;
+    skos:scopeNote "This makes neither the altar foundation (historians' ontology:\nAltar_Institution) nor the church a part in the mereological sense; the link\nonly says where the foundation exists. It is recorded between the source-near\nproxies as the source names it (convention as for\nrgo:attachedToInstitution)."@en , "Weder die Altarstiftung (Historiker-Ontologie: Altar_Institution)\nnoch die Kirche wird dadurch zu einem Teil im Sinne der Mereologie; die\nVerknüpfung sagt nur, wo die Stiftung besteht. Erfasst wird sie zwischen den\nquellennahen Proxies, wie die Quelle sie nennt (Konvention wie bei\nrgo:attachedToInstitution)."@de .
+
+_:b1 a owl:AllDisjointClasses ;
+    owl:members ( :ParishChurch :CollegiateChurch :CathedralChapter :Monastery :Altar ) .
+
+_:b2 a owl:AllDifferent ;
+    owl:distinctMembers ( fcx:algorithmic-extraction fcx:prosopographical-inference :editors-index :editorial-convention fcx:contextual-inference ) .

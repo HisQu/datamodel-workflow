@@ -239,6 +239,10 @@ seed-rg-demo email project="RG" *flags:
 seed-rg-core-repin email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-core-repin {{flags}}
 
+# Move one RG project to Daniel Motz's FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1, and the RG items that use their terms, over exactly the versions the RG seed holds, and nothing else (seed/rg/rg-derived/rg-stack-upgrade); a curator acknowledges the term changes in its review: `just seed-rg-stack-upgrade <email> <RG project ID>`; asks for the password.
+seed-rg-stack-upgrade email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-stack-upgrade {{flags}}
+
 # Replace RG's view profile in one RG project, over exactly the version the deployed server holds, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
 seed-rg-view-profile email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}
