@@ -18,7 +18,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Self
 
 from dmw.accounts.domain.projects import ProjectRole
-from dmw.kernel.config import ChangeKind, SelfMerge
+from dmw.kernel.config import ROUTINE_CHANGE_KINDS, ChangeKind, SelfMerge
 
 if TYPE_CHECKING:
     from collections.abc import Container, Iterable, Mapping
@@ -187,10 +187,14 @@ def item_needs_second_reviewer(
     member_count: int,
     other_curator: bool,
 ) -> bool:
-    """Whether one author's own coverage of an item whose change is of class `kind` does not
-    count (ADR-0028-D1, D3; reviews.md R-2): that class's row, in the author's column,
-    project administrator or contributor; `other_curator`, whether someone besides the
-    author curates the item."""
+    """Whether one author's own curator coverage of an item whose change is of class `kind`
+    does not count (ADR-0028-D1, D3; reviews.md R-2): that class's row, in the author's
+    column, project administrator or contributor; `other_curator`, whether someone besides
+    the author curates the item. A routine class never restricts a curator: the `process`
+    row decides only work an author covers without curating it (`own_work_counts`; ADR-0028
+    amendment of 25 Nov)."""
+    if kind in ROUTINE_CHANGE_KINDS:
+        return False
     rule = settings.merge_rules[kind]
     value = rule.project_administrator if administrator else rule.contributor
     return not author_coverage_counts(value, member_count=member_count, other_curator=other_curator)

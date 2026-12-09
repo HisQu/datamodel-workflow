@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.content.conflicts.test_conflict_check import CORE, EX, MONK_QUERY
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -140,6 +140,7 @@ def test_a_reader_proposes_duplicates_and_a_scrapped_change_set_takes_no_more(
     has; once its change set is scrapped, proposals take no more decisions, as served."""
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
+    let_sole_curators_merge(client, administrator, project_id, "data_model")
     core: dict[str, object] = {"kind": "ontology_module", "name": "Fictional core", "turtle": CORE}
     proposals = f"/api/projects/{project_id}/content/change-sets"
     base = client.post(
@@ -182,6 +183,7 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
     curate_kind(client, administrator, project_id, administrator_id, "few_shot_example")
+    let_sole_curators_merge(client, administrator, project_id, "data_model")
     base = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,

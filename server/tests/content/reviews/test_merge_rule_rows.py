@@ -2,8 +2,10 @@
 Johannes on 26 Oct; reviews.md R-2). An author's own coverage of an item counts by the row of
 that item's class in the author's column: alone in the project it counts under
 `only_when_alone`, in a team it does not and the refusal names the class, a loosened row lets
-it count again, and a second curator's coverage always counts. Module A reads the row
-(`items_need_second_reviewer`), module B applies it per item (`review_restrictions`)."""
+it count again, and a second curator's coverage always counts. A routine class never restricts
+a curator: the `process` row decides only work an author doesn't curate (ADR-0028 amendment of
+25 Nov). Module A reads the row (`item_needs_second_reviewer`), module B applies it per item
+(`review_restrictions`)."""
 
 from __future__ import annotations
 
@@ -37,14 +39,10 @@ OTHER_CURATOR: Final = UserId.generate()
 ITEM: Final = ItemLocation(ProjectItemKind.ONTOLOGY_MODULE, ItemId.generate())
 HEAD: Final = GitObjectId.parse("a" * 40)
 LOOSE: Final = MergeRule(contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED)
-CLASSES: Final = (
-    ChangeKind.EDITORIAL,
-    ChangeKind.PROCESS,
-    ChangeKind.DATA_MODEL,
-    ChangeKind.EXECUTABLE,
-    ChangeKind.GOVERNANCE,
-)
-"""The classes module B gives a project change set's items (ADR-0028-D2)."""
+CLASSES: Final = (ChangeKind.DATA_MODEL, ChangeKind.EXECUTABLE, ChangeKind.GOVERNANCE)
+"""The classes module B gives a project change set's items (ADR-0028-D2) whose rows decide a
+curating author's own coverage."""
+ROUTINE: Final = (ChangeKind.EDITORIAL, ChangeKind.PROCESS)
 
 
 def _settings(tmp_path: Path, kind: ChangeKind, value: SelfMerge) -> ProjectSettings:
@@ -124,3 +122,10 @@ def test_only_the_items_own_class_row_decides(tmp_path: Path, kind: ChangeKind) 
     assert not counted_coverage(
         frozenset({ITEM}), AUTHOR, restrictions=_restrictions(others_loose, kind, 1)
     )
+
+
+@pytest.mark.parametrize("kind", ROUTINE)
+def test_a_routine_row_never_keeps_a_curators_own_item(tmp_path: Path, kind: ChangeKind) -> None:
+    restrictions = _restrictions(_settings(tmp_path, kind, SelfMerge.NEVER), kind, 2)
+
+    assert counted_coverage(frozenset({ITEM}), AUTHOR, restrictions=restrictions) == {ITEM}

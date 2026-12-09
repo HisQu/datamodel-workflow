@@ -50,14 +50,9 @@ EXECUTABLE = ChangeKind.EXECUTABLE
 TOOL = ItemKindName("tool")
 ITEM = ItemId.generate()
 """A tool nobody else curates, for the rule's per-item answer."""
-PROJECT_CHANGE_KINDS = (
-    ChangeKind.EDITORIAL,
-    ChangeKind.PROCESS,
-    ChangeKind.DATA_MODEL,
-    ChangeKind.EXECUTABLE,
-    ChangeKind.GOVERNANCE,
-)
-"""The classes module B gives a project change set's items (ADR-0028-D2)."""
+CURATOR_RESTRICTING_KINDS = (ChangeKind.DATA_MODEL, ChangeKind.EXECUTABLE, ChangeKind.GOVERNANCE)
+"""The classes module B gives a project change set's items (ADR-0028-D2) whose rows decide a
+curating author's own coverage; the routine ones never do (ADR-0028 amendment of 25 Nov)."""
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -136,7 +131,7 @@ def test_own_routine_work_counts_by_the_process_row_unless_an_item_curator_keeps
         (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, SelfMerge.ALLOWED, False, 2, False, False),
     ],
 )
-@pytest.mark.parametrize("kind", list(PROJECT_CHANGE_KINDS))
+@pytest.mark.parametrize("kind", list(CURATOR_RESTRICTING_KINDS))
 def test_each_class_row_decides_self_merge_by_the_authors_column(
     tmp_path: Path,
     kind: ChangeKind,
@@ -177,6 +172,18 @@ def test_each_class_row_decides_self_merge_by_the_authors_column(
         administrator=in_administrators,
         member_count=member_count,
         other_curator=other,
+    )
+
+
+@pytest.mark.parametrize("kind", [ChangeKind.EDITORIAL, ChangeKind.PROCESS])
+def test_a_routine_row_never_restricts_a_curator(tmp_path: Path, kind: ChangeKind) -> None:
+    """ADR-0028 amendment of 25 Nov: the `process` row decides only an author's own routine
+    work they don't curate (`own_work_counts`); a curator's own coverage of it still counts."""
+    settings = _with_executable(
+        _shipped_project_defaults(tmp_path), SelfMerge.NEVER, SelfMerge.NEVER, kind
+    )
+    assert not item_needs_second_reviewer(
+        settings, kind, administrator=False, member_count=3, other_curator=True
     )
 
 
