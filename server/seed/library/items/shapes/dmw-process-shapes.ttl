@@ -4,7 +4,7 @@
 # inference: owl_2_rl
 # graph: process
 
-# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-15). They
+# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-16). They
 # say what a team wants of its process items: conventions, reuse and lifecycle. What the
 # runner needs to run an item is a definition check in code and refuses a commit, so it is
 # not repeated here: formats, placeholders, interfaces, pins that resolve, no cycles,
@@ -514,6 +514,24 @@ dmwps:PS-15 a sh:NodeShape ;
                     ?main p-plan:isStepOfPlan $this ;
                         dmwp:stepRole dmwp:MainStep .
                 }
+            }
+        """ ;
+    ] .
+
+# PS-16 · A definition is no placement. An item version is never a step placed in a plan, so it
+# carries none of the properties of a P-Plan step. The DMW process ontology states item versions
+# disjoint with p-plan:Step, but that catches the mistake only where P-Plan's own domain axioms
+# are loaded; this shape catches it without them, on the closure with the DMW process ontology.
+dmwps:PS-16 a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-16: this item version carries {?path}, a property of a step placed in a plan: a definition was modelled as a placement. Place it with a workflow step that dmwp:usesDefinition it." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this ?path WHERE {
+                $this ?path ?value .
+                FILTER (?path IN (p-plan:hasInputVar, p-plan:hasOutputVar, p-plan:isStepOfPlan, p-plan:isPreceededBy))
             }
         """ ;
     ] .

@@ -23,7 +23,7 @@ from tests.accounts.support import (
     SETUP_TOKEN,
     accounts_test_settings,
 )
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -196,6 +196,7 @@ def test_a_past_approval_counts_after_its_curator_leaves_the_group(tmp_path: Pat
 
 def _past_approval_counts(client: TestClient) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     reader_id = _user_id(client, reader)
     curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
     questions = curate_kind(client, administrator, project_id, reader_id, "competency_question")

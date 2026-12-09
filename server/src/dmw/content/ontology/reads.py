@@ -16,7 +16,6 @@ through the model's schema graph, the one owner of ontology navigation.
 from __future__ import annotations
 
 import itertools
-from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
@@ -27,7 +26,8 @@ from dmw.content.ontology.schema_graph import (
     schema_graph,
 )
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
-from dmw.content.rdf.terms import BlankNode, Iri, RdfTriple
+from dmw.content.rdf.subject_closures import held_by, triples_by_subject
+from dmw.content.rdf.terms import Iri, RdfTriple
 from dmw.content.rdf.turtle_writer import turtle_text
 
 if TYPE_CHECKING:
@@ -35,7 +35,6 @@ if TYPE_CHECKING:
 
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
     from dmw.content.ontology.schema_graph import Edge, SchemaGraph
-    from dmw.content.rdf.terms import Subject
 
 _PROPERTY_ENDS: Final = frozenset({Relation.DOMAIN, Relation.RANGE})
 CONNECT_PATH_LENGTH: Final = 4
@@ -81,9 +80,7 @@ def ontology_slice(
 ) -> SliceContent:
     schema = graph if graph is not None else schema_graph(model)
     how = walk if walk is not None else SliceWalk()
-    by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
-    for triple in model.triples:
-        by_subject[triple.subject].append(triple)
+    by_subject = triples_by_subject(model.triples)
     included = dict.fromkeys(iris)
     frontier = set(included)
     for _ in range(depth):
@@ -95,7 +92,7 @@ def ontology_slice(
             included.update(dict.fromkeys((edge.source, edge.target)))
     triples: set[RdfTriple] = set()
     for iri in included:
-        triples.update(_with_blank_node_structures(by_subject, Iri(iri)))
+        triples.update(held_by(Iri(iri), by_subject))
     canonical = CanonicalGraph(frozenset(triples))
     included_iris = tuple(sorted(included))
     inside = set(included_iris)
@@ -138,21 +135,3 @@ def _connecting(graph: SchemaGraph, iris: Sequence[str]) -> tuple[tuple[Edge, ..
         if path:
             found.append(path)
     return tuple(found)
-
-
-def _with_blank_node_structures(
-    by_subject: defaultdict[Subject, list[RdfTriple]], subject: Subject
-) -> set[RdfTriple]:
-    collected: set[RdfTriple] = set()
-    pending: list[Subject] = [subject]
-    visited: set[Subject] = set()
-    while pending:
-        current = pending.pop()
-        if current in visited:
-            continue
-        visited.add(current)
-        for triple in by_subject.get(current, []):
-            collected.add(triple)
-            if isinstance(triple.object, BlankNode):
-                pending.append(triple.object)
-    return collected

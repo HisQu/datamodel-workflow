@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
+from tests.api.project_groups import let_sole_curators_merge
 from tests.api.test_pinned_library_reads import _merged
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _assert_problem, _project_with_reader
@@ -49,6 +50,7 @@ def test_a_reader_opens_the_item_a_role_binds_and_an_unbound_role_is_not_found(
     try:
         with TestClient(application.create_app(settings)) as client:
             project_id, administrator, administrator_id, reader = _project_with_reader(client)
+            let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
             profile = _created({"name": "View", "schema": "dmw-abox-view/1", "content": PROFILE})
             view = _merged(client, administrator, project_id, administrator_id, [profile])
             [reference] = [str(at(item, "new")) for item in each(view, "items")]

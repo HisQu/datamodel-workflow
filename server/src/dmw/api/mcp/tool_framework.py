@@ -22,6 +22,7 @@ __all__ = ["CallLine", "fill_call_line", "found_call_line"]
 
 if TYPE_CHECKING:
     from dmw.accounts import Action, Principal
+    from dmw.api.merge_rules import MergeRules
     from dmw.api.routes.content.dependencies import LibraryPins
     from dmw.content import ContentModule
     from dmw.kernel.config import McpEndpointSettings
@@ -59,6 +60,8 @@ class ToolContext:
     """The host: the agent acts with the host's rights (Q-42)."""
     pins: LibraryPins
     """Module A's admission of library pins, beyond the tool's project action (JD-2)."""
+    merge_rules: MergeRules
+    """Module A's self-merge fact for the project's reviews (ADR-0028-D1, D3)."""
     settings: McpEndpointSettings
 
 

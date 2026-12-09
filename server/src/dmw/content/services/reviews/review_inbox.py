@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.reviews.inbox import InboxInputs, ReviewInbox, review_inbox
 from dmw.content.reviews.model import ReviewListView
-from dmw.content.reviews.rules import every_author
 from dmw.content.services.reviews.merge_acknowledgements import open_candidate_count
 
 if TYPE_CHECKING:
@@ -55,7 +54,7 @@ class ReviewInboxService:
         caller: UserId,
         coverage_of: CoverageOf,
         limit: int,
-        second_reviewer_required: SecondReviewerRequired = every_author,
+        second_reviewer_required: SecondReviewerRequired,
     ) -> ReviewInbox:
         reviewed = await self._reviews.list_reviews(
             project_id,

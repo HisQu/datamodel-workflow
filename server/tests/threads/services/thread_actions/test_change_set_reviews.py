@@ -29,7 +29,7 @@ from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
-from tests.support import at
+from tests.support import at, decisions_of
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (
     TOOL_RUNS,
@@ -184,8 +184,7 @@ async def test_curators_decide_through_module_b_and_a_merge_request_settles_the_
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
 
     await _answer(world, loaded, request, ReviewDecisionKind.APPROVE, change_set.head, by=first)
-    review = await world.content.reviews.review_view(change_set_id, caller_covered=frozenset())
-    assert [d.reviewer for d in review.decisions] == [first]
+    assert [d.reviewer for d in await decisions_of(world.content, change_set_id)] == [first]
     waiting = await world.threads.runner.load(loaded.thread.thread_id)
     assert waiting.view.open_human_step is not None, "an approval leaves the step waiting"
 
@@ -260,8 +259,7 @@ async def test_the_merge_step_merges_as_the_curator_who_asked(world: World) -> N
     change_set_id = ChangeSetId.parse(change_set.change_set_id)
     record = await world.content.change_sets.change_set(change_set_id)
     assert record.state is ChangeSetState.MERGED
-    review = await world.content.reviews.review_view(change_set_id, caller_covered=frozenset())
-    merge = review.decisions[0]
+    merge = (await decisions_of(world.content, change_set_id))[0]
     assert merge.kind is ReviewDecisionKind.MERGE
     assert merge.reviewer == second, "the curator who asked, not the host"
     assert merge.comment == "Both of us looked."

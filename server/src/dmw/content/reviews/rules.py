@@ -24,7 +24,6 @@ from dmw.content.reviews.model import (
 )
 from dmw.content.reviews.shape_violations import broken_test_data, shape_violations
 from dmw.kernel.checks import CheckKind, CheckStatus
-from dmw.kernel.config import ROUTINE_CHANGE_KINDS
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -130,12 +129,6 @@ type SecondReviewerRequired = Callable[[UserId, ChangeKind, ItemLocation], bool]
 """Module A's self-merge answer per author and item (ADR-0028-D1, D3; accounts.md ST-2):
 whether their own coverage of an item of a change set they wrote, whose change is of that
 class, does not count (R-2)."""
-
-
-def every_author(_author: UserId, kind: ChangeKind, _item: ItemLocation) -> bool:
-    """The strictest answer module A can give, for a reader that did not ask it: every
-    author of every class whose row can restrict a curator (ROUTINE_CHANGE_KINDS never do)."""
-    return kind not in ROUTINE_CHANGE_KINDS
 
 
 def no_author(_author: UserId, _kind: ChangeKind, _item: ItemLocation) -> bool:

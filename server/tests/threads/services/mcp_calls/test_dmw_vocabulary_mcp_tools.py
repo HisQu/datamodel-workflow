@@ -19,7 +19,7 @@ from dmw.api.mcp.tools.dmw_vocabularies import (
 )
 from dmw.content.public.reviews import ReferenceTermKind
 from dmw.kernel.ids import TurnId
-from tests.support import FakePins
+from tests.support import FakeMergeRules, FakePins
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
@@ -72,6 +72,7 @@ def _tool_context(world: World) -> ToolContext:
         active=cast("ActiveTurn", _Active(_Turn(TurnId.generate()))),
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
         pins=FakePins(),
+        merge_rules=FakeMergeRules(),
         settings=world.threads.settings.mcp_endpoint,
     )
 

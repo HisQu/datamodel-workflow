@@ -2,7 +2,8 @@
 rewrites Daniel's whole file is unreviewable for him"; round 3: Daniel writes his Turtle by hand,
 so DMW places a change exactly or refuses it). A reviewed change reaches the upstream file
 operation by operation: every byte outside a statement it touches stays, a touched statement is
-re-laid alone and named, an operation upstream holds already is skipped, and a change that cannot
+re-laid alone and named, an added value is folded into its term's statement by insertion alone,
+in the file's layout, an operation upstream holds already is skipped, and a change that cannot
 be placed exactly is refused with the statement named. All names are fictional."""
 
 from __future__ import annotations
@@ -82,7 +83,7 @@ def test_a_changed_value_re_lays_its_statement_alone_and_names_it() -> None:
     assert patched.relaid == (f"{ONTO}Office (line 8)",)
 
 
-def test_a_value_added_to_a_term_is_a_new_statement_after_it_and_moves_nothing() -> None:
+def test_a_value_added_to_a_term_is_folded_into_its_statement_and_moves_nothing() -> None:
     head = UPSTREAM + 'ex:Benefice rdfs:comment "A living."@en .\n'
 
     patched = _patched(UPSTREAM, head)
@@ -90,9 +91,64 @@ def test_a_value_added_to_a_term_is_a_new_statement_after_it_and_moves_nothing()
     assert patched is not None
     assert _graph(patched.text) == _graph(head)
     assert not patched.relaid
-    kept = 'rdfs:label "Benefice"@en .   # kept as written\n'
-    assert patched.text.replace('\nex:Benefice rdfs:comment "A living."@en .\n', "", 1) == UPSTREAM
-    assert patched.text.index(kept) < patched.text.index("A living") < patched.text.index("Office")
+    folded = ' ;\n    rdfs:comment "A living."@en'
+    assert 'rdfs:label "Benefice"@en' + folded + " .   # kept as written\n" in patched.text
+    assert patched.text.replace(folded, "", 1) == UPSTREAM
+
+
+def test_a_value_of_the_predicate_ending_a_statement_joins_its_object_list() -> None:
+    head = _with(
+        UPSTREAM, old='"An office. Version 1.5 of ex:a.b." .', new='"An office." , "Ein Amt." .'
+    )
+    base = _with(UPSTREAM, old='"An office. Version 1.5 of ex:a.b." .', new='"An office." .')
+    upstream = _with(UPSTREAM, old='"An office. Version 1.5 of ex:a.b." .', new='"An office." .')
+
+    patched = _patched(base, head, upstream)
+
+    assert patched is not None
+    assert patched.text == _with(
+        upstream, old='"An office." .', new='"An office." ,\n        "Ein Amt." .'
+    )
+
+
+def test_a_long_object_list_is_written_one_value_per_line() -> None:
+    seen = [f"ex:SeeAlsoNumber{number}" for number in range(1, 7)]
+    head = UPSTREAM + f"ex:Expectancy rdfs:seeAlso {' , '.join(seen)} .\n"
+
+    patched = _patched(UPSTREAM, head)
+
+    assert patched is not None
+    assert _graph(patched.text) == _graph(head)
+    lines = " ,\n        ".join(seen)
+    assert f"ex:Expectancy a rdfs:Class ;\n    rdfs:seeAlso {lines} .\n" in patched.text
+    assert max(len(line) for line in patched.text.splitlines()) <= 100
+
+
+def test_a_long_literals_lines_do_not_set_the_indent() -> None:
+    upstream = _with(
+        UPSTREAM,
+        old='rdfs:label "Benefice"@en .',
+        new='rdfs:comment """A living,\nheld for life."""@en .',
+    )
+    head = upstream + 'ex:Benefice rdfs:label "Pfründe"@de .\n'
+
+    patched = _patched(upstream, head, upstream)
+
+    assert patched is not None
+    assert _graph(patched.text) == _graph(head)
+    assert 'held for life."""@en ;\n    rdfs:label "Pfründe"@de .' in patched.text
+
+
+def test_a_term_whose_statement_holds_a_comment_gets_a_new_statement_after_it() -> None:
+    upstream = _with(UPSTREAM, old="ex:Office a rdfs:Class ;", new="ex:Office a rdfs:Class ; # v1")
+    head = upstream + 'ex:Office rdfs:label "Amt"@de .\n'
+
+    patched = _patched(upstream, head, upstream)
+
+    assert patched is not None
+    assert _graph(patched.text) == _graph(head)
+    new = '\nex:Office rdfs:label "Amt"@de .\n'
+    assert patched.text.replace(new, "", 1) == upstream
 
 
 def test_a_removed_term_loses_its_statement_and_a_new_term_is_appended() -> None:

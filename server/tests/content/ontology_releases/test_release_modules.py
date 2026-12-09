@@ -27,7 +27,8 @@ SOURCE: Final = f"""
 <{ONTOLOGY}> a owl:Ontology ;
     owl:versionIRI <{ONTOLOGY}/2.1.0> ;
     owl:versionInfo "2.1.0" ;
-    skos:changeNote "2.1.0: a display module."@en .
+    skos:changeNote "2.1.0: a display module."@en ;
+    ex:lists ex:Monk .
 <{ONTOLOGY}/display> dcterms:isPartOf <{ONTOLOGY}> ; rdfs:label "Display module"@en .
 ex:Monk a owl:Class ; rdfs:label "Monk"@en ; rdfs:isDefinedBy <{ONTOLOGY}> ;
     ex:shownAs "monk" .
@@ -35,6 +36,7 @@ ex:Abbot a owl:Class ; rdfs:isDefinedBy <{ONTOLOGY}> ; rdfs:subClassOf ex:Monk .
 ex:Card a owl:Class ; rdfs:isDefinedBy <{ONTOLOGY}/display> ; rdfs:subClassOf
     [ a owl:Restriction ; owl:onProperty ex:shows ; owl:someValuesFrom ex:Monk ] .
 ex:shows a owl:ObjectProperty ; rdfs:isDefinedBy <{ONTOLOGY}> .
+ex:lists a owl:AnnotationProperty ; rdfs:isDefinedBy <{ONTOLOGY}> .
 ex:shownAs a owl:AnnotationProperty ; rdfs:isDefinedBy <{ONTOLOGY}/display> .
 """
 OWL: Final = "http://www.w3.org/2002/07/owl#"
@@ -63,8 +65,8 @@ def _headers(triples: tuple[RdfTriple, ...]) -> list[object]:
     return [t.subject for t in triples if t.object == Iri(f"{OWL}Ontology")]
 
 
-def _body(triples: tuple[RdfTriple, ...], header: str) -> list[str]:
-    return sorted(repr(t) for t in triples if t.subject != Iri(header))
+def _body(triples: tuple[RdfTriple, ...], *headers: str) -> list[str]:
+    return sorted(repr(t) for t in triples if t.subject not in {Iri(h) for h in headers})
 
 
 def test_main_holds_all_the_core_no_module_term_and_the_module_imports_the_core() -> None:
@@ -83,10 +85,14 @@ def test_main_holds_all_the_core_no_module_term_and_the_module_imports_the_core(
     assert _headers(display.triples) == [Iri(display.iri)]
     # The core carries the ontology's own metadata under its own name.
     assert any(t.subject == Iri(core.iri) and t.predicate == CHANGE_NOTE for t in core.triples)
+    # What the ontology states in one of its own core terms is content, not header: the core
+    # keeps the ontology's IRI on it, as the main artefact does (dmwp:literalType).
+    lists = Iri(f"{ONTOLOGY}#lists")
+    assert [t.subject for t in core.triples if t.predicate == lists] == [Iri(ONTOLOGY)]
     # Beside the headers, every statement is written once, in the core or in the module. The
     # core's statement annotated by a module term goes with the module; a blank node stays
     # with what names it, so the restriction travels whole.
-    written = sorted([*_body(core.triples, core.iri), *_body(display.triples[4:], "")])
+    written = sorted([*_body(core.triples, core.iri, ONTOLOGY), *_body(display.triples[4:])])
     assert written == _body(source, ONTOLOGY)
 
 

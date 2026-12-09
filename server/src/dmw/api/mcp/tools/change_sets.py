@@ -16,6 +16,7 @@ from dmw.api.mcp.tools.change_set_digest import (
     DigestPage,
     change_set_digest,
 )
+from dmw.api.merge_rules import second_reviewer_required
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
 from dmw.content.public.services import review_subjects
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -99,7 +100,13 @@ class ReadChangeSet(TypedTool[ReadChangeSetInput]):
         change_set_id = view.record.change_set_id
         content = context.content
         reads = ChangeSetReads(
-            review=await content.reviews.review_view(change_set_id, caller_covered=frozenset()),
+            review=await content.reviews.review_view(
+                change_set_id,
+                caller_covered=frozenset(),
+                second_reviewer_required=await second_reviewer_required(
+                    context.merge_rules, view.project_id
+                ),
+            ),
             units=await content.review_marks.units_and_marks(change_set_id),
             candidates=await content.candidates.list_candidates(change_set_id),
             discussion=await content.discussions.discussion_of(

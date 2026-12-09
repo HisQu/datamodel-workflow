@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
+from tests.api.project_groups import let_sole_curators_merge
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_role_item_reads import _created
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -100,6 +101,7 @@ def test_a_renamed_term_blocks_the_merge_until_the_view_is_repaired_in_the_same_
     client: TestClient,
 ) -> None:
     project_id, administrator, administrator_id, _reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     module: dict[str, JsonValue] = {
         "operation": "create",
         "content": {"kind": "ontology_module", "name": "Fictional", "turtle": _module("Person")},
@@ -149,6 +151,7 @@ def test_a_renamed_term_blocks_the_merge_until_the_view_is_repaired_in_the_same_
 
 def test_a_role_that_names_no_document_view_blocks_the_merge(client: TestClient) -> None:
     project_id, administrator, administrator_id, _reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     other = _created(
         {"name": "Glossary", "schema": "dmw-term-glossary/1", "content": {"terms": []}}
     )
@@ -173,6 +176,7 @@ def test_without_a_document_view_a_data_model_change_merges_as_before(
     client: TestClient,
 ) -> None:
     project_id, administrator, administrator_id, _reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     module: dict[str, JsonValue] = {
         "operation": "create",
         "content": {"kind": "ontology_module", "name": "Fictional", "turtle": _module("Person")},

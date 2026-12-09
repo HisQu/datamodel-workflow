@@ -19,6 +19,7 @@ from dmw.accounts import (
 )
 from dmw.api.content_negotiation import RequestLanguage, request_language
 from dmw.api.content_reads import ContentReads
+from dmw.api.merge_rules import second_reviewer_required
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
@@ -126,12 +127,9 @@ class ContentCaller(ContentReads):
         """Whether an author's own coverage of an item whose change is of a class needs a
         curator other than the change set's authors (reviews.md R-2; ADR-0028-D1, D3): module
         A answers per author and item from the project's merge rules, their column, the
-        member count and the item's other curators (ST-2). Module B names the item kinds;
-        module A only compares them. The caller has checked `read_project` in the project."""
-        rule = await self.accounts.project_settings.second_reviewer_rule(project_id)
-        return lambda author, kind, item: rule(
-            author, kind, ItemKindName(item.kind.value), item.item_id
-        )
+        member count and the item's other curators (ST-2). The caller has checked
+        `read_project` in the project."""
+        return await second_reviewer_required(self.accounts.project_settings, project_id)
 
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]

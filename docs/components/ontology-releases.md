@@ -47,8 +47,8 @@ behaviour, not a dependency: DMW's own engine does the work (`native-low-memory`
 | `main` | the same authored triples in canonical Turtle, every module's terms included, under the ontology's one header; no closure (ODK `primary_release: base`) | module B (`release_modules.py`) |
 | `main_jsonld`, `main_rdfxml` | `main`'s canonical triples, sorted, as JSON-LD and RDF/XML, for w3id to redirect the ontology's IRI to by the `Accept` header | module B, through the `RdfSyntax` port |
 | `full` | base plus its OWL 2 RL closure as ordinary triples; `rdf:type owl:Thing` and triples about the W3C vocabularies' own terms left out, as the checks leave them out | module D (`CheckEngine.materialise`, the same `CheckGraphs` the checks reason on) |
-| `module`, `module_jsonld`, `module_rdfxml` | for an ontology with modules, each part at the target's paths with `{module}` for its name. The **core** (`core`): every triple that names no module term, under a copy of the ontology's header named `<ontology IRI>/core`, with `owl:versionIRI <ontology IRI>/core/<version>` and no prior version. Each **module**: its triples and one `owl:Ontology` header with `owl:versionIRI <module IRI>/<version>` and `owl:imports` of the core's version IRI | module B (`release_modules.py`) |
-| `shapes` | the project's one shapes item, without DMW's item header | module B |
+| `module`, `module_jsonld`, `module_rdfxml` | for an ontology with modules, each part at the target's paths with `{module}` for its name. The **core** (`core`): every triple that names no module term, under a copy of the ontology's header named `<ontology IRI>/core`, with `owl:versionIRI <ontology IRI>/core/<version>` and no prior version; a statement about the ontology in one of the core's own terms (`dmwp:literalType`) is content, not header, and keeps the ontology's IRI. Each **module**: its triples and one `owl:Ontology` header with `owl:versionIRI <module IRI>/<version>` and `owl:imports` of the core's version IRI | module B (`release_modules.py`) |
+| `shapes` | the model version's shapes items as one file: a single item as stored, without DMW's item header; several as the union of their graphs in canonical Turtle, every triple kept, each item's blank nodes its own, ordered by item name, the header naming each item; a shape two items describe differently is refused, by name | module B (`release_shapes.py`) |
 | `questions` | `dmw-release-questions/1` JSON: each competency question's text, SPARQL, expected answer, inference mode and its result at this release | module B, from the gate's report |
 | `question_page` | the same as an HTML page | module B |
 | `report` | the gate's report in Markdown: reasoning (engine, versions, triple counts), then each kind of check with its results | module B |
@@ -133,10 +133,23 @@ accounts that may authorise core releases is not built.
 
 The target is the project's artifact bound to `publication_target`, schema
 `dmw-ontology-publication/1`: `repository` (`owner/name` on GitHub), `base_branch`, `branch`
-(with `{version}`), `dry_run`, and per artefact the paths, with `{version}`. Paths are relative
+(with `{version}`), `dry_run`, per artefact the paths, with `{version}`, and optionally
+`module`, the item ID of the one module the target lays out. Paths are relative
 and have no `.` or `..` part; a target naming one path twice, or an artefact the release lacks,
-is refused. The DMW process ontology's target is `HisQu/hisqu.github.io`, base `master`, in pull
-request #23's layout.
+is refused, and so is a target whose `module` is not the released module. The DMW process
+ontology's target is `HisQu/hisqu.github.io`, base `master`, in pull request #23's layout.
+
+**The second released vocabulary** (package terms-publication, 9 Dec 2026; built
+provisionally, awaiting acceptance). The project "DMW process ontology" also develops the DMW
+terms (`dmwt:`, `server/src/dmw/kernel/dmw-terms.ttl`), and releases them by the same Workflow
+to a target of their own, "DMW terms publication": `public/dmw/terms.{ttl,jsonld,rdf}` and
+`public/dmw/terms/<version>.{ttl,jsonld,rdf}`, with base, full, shapes, report and the
+documentation under `public/dmw/terms/`, so every `dmwt:` IRI resolves to `/terms`, which
+holds it. Each target names its module, and the project binds one pair at a time: the process
+ontology and its target. To release the terms, the release commit (W-12) also binds
+`released_module` to the terms and `publication_target` to their target, and a later change
+set binds the process pair back. A half-switched binding is refused when the publish step
+prepares the files, before any release file is made.
 
 - **Dry run** (`dry_run: true`): the step's output is the pull request's title, branch and
   description with every file's path, artefact, size and SHA-256. Nothing is written.

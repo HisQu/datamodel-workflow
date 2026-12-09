@@ -3,9 +3,8 @@ Johannes on 26 Oct; reviews.md R-2). An author's own coverage of an item counts 
 that item's class in the author's column: alone in the project it counts under
 `only_when_alone`, in a team it does not and the refusal names the class, a loosened row lets
 it count again, and a second curator's coverage always counts. A routine class never restricts
-a curator: the `process` row decides only work an author doesn't curate (ADR-0028 amendment of
-25 Nov). Module A reads the row (`item_needs_second_reviewer`), module B applies it per item
-(`review_restrictions`)."""
+a curator: the `process` row decides only work an author doesn't curate. Module A reads the
+row (`item_needs_second_reviewer`), module B applies it per item (`review_restrictions`)."""
 
 from __future__ import annotations
 
@@ -126,6 +125,8 @@ def test_only_the_items_own_class_row_decides(tmp_path: Path, kind: ChangeKind) 
 
 @pytest.mark.parametrize("kind", ROUTINE)
 def test_a_routine_row_never_keeps_a_curators_own_item(tmp_path: Path, kind: ChangeKind) -> None:
+    """Keeps the live behaviour of 25 Nov (ADR-0028 amendment, F-A test 53f5e1e42); the
+    reading of D3 against the amendment awaits Johannes."""
     restrictions = _restrictions(_settings(tmp_path, kind, SelfMerge.NEVER), kind, 2)
 
     assert counted_coverage(frozenset({ITEM}), AUTHOR, restrictions=restrictions) == {ITEM}

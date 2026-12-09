@@ -37,7 +37,7 @@ from tests.content.process.test_project_libraries import (
     pinning_project,
 )
 from tests.seeding.test_library_basis import older_core_turtle
-from tests.support import FakePins
+from tests.support import FakeMergeRules, FakePins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -125,6 +125,7 @@ def _tool_context(
         active=cast("ActiveTurn", SimpleNamespace(turn=SimpleNamespace(turn_id=TurnId.generate()))),
         principal=Principal(user_id=UserId.generate(), account_role=AccountRole.MEMBER),
         pins=FakePins(),
+        merge_rules=FakeMergeRules(),
         settings=settings.threads.mcp_endpoint,
     )
 

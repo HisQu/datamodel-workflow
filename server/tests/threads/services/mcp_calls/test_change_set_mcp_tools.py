@@ -39,7 +39,7 @@ from tests.content.process.test_project_libraries import (
     bindings_artifact,
     fictional_library,
 )
-from tests.support import FakePins, admit_any_pins, at
+from tests.support import FakeMergeRules, FakePins, admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 from tests.threads.waiting import wait_until
@@ -146,6 +146,7 @@ async def _context(world: World, kinds: tuple[str, ...] = ("ontology_module",)) 
         active=active,
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
         pins=FakePins(),
+        merge_rules=FakeMergeRules(),
         settings=world.threads.settings.mcp_endpoint,
     )
 

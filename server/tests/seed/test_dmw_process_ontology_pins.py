@@ -250,12 +250,30 @@ def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
     assert prepared.branch == f"dmw/change-set-{curated.change_set.change_set_id}"
     (file,) = prepared.files
     assert (file.path, file.moved, file.relaid) == (PROCESS_PATH, False, ())
-    original, patched = changed.decode().splitlines(), file.content.decode().splitlines()
+    _assert_folded_into_step_definition(changed.decode(), file.content.decode())
+
+
+def _assert_folded_into_step_definition(changed: str, patch: str) -> None:
+    """Folded into StepDefinition's own statement, no statement of its own: its subject lines
+    stay as many, and each changed line is its original with ` ;` (a new predicate) or ` ,`
+    (more objects) and the continuation inserted before its closing `.`, every byte kept."""
+    original, patched = changed.splitlines(), patch.splitlines()
     opcodes = difflib.SequenceMatcher(a=original, b=patched, autojunk=False).get_opcodes()
-    assert {tag for tag, *_ in opcodes} == {"equal", "insert"}
-    inserted = " ".join(
-        line for tag, _a, _b, b1, b2 in opcodes if tag == "insert" for line in patched[b1:b2]
-    )
-    assert "StepDefinition" in inserted
+    subject_lines = [
+        sum(line.startswith("dmwp:StepDefinition ") for line in text)
+        for text in (original, patched)
+    ]
+    assert subject_lines[0] == subject_lines[1]
+    changes = [opcode for opcode in opcodes if opcode[0] != "equal"]
+    assert changes
+    assert {tag for tag, *_ in changes} == {"replace"}
+    for _tag, a1, a2, b1, b2 in changes:
+        (closing,) = original[a1:a2]
+        before = closing.removesuffix(".").rstrip()
+        assert closing == f"{before} ."
+        folded = "\n".join(patched[b1:b2])
+        assert folded.startswith((f"{before} ;\n", f"{before} ,\n"))
+        assert folded.endswith(" .")
+    inserted = " ".join(line for _tag, _a1, _a2, b1, b2 in changes for line in patched[b1:b2])
     assert '"unit of work"@en' in inserted
     assert '"Arbeitseinheit"@de' in inserted

@@ -16,7 +16,7 @@ from dmw.content.process.artifacts import (
     ArtifactContent,
     ArtifactMediaType,
 )
-from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.process.steps import HumanStepDefinition, StepContent
 from dmw.content.process.tool_steps import ToolStepDefinition
@@ -240,6 +240,46 @@ async def test_ps15_warns_of_a_workflow_without_a_main_step(settings: DmwSetting
     assert findings_of(report, "PS-15", with_main) == []
     library_workflows = [v for v in library_versions() if v.kind is ProjectItemKind.WORKFLOW]
     assert all(findings_of(report, "PS-15", workflow) == [] for workflow in library_workflows)
+
+
+_EX, _PPLAN = "https://dmw.example.org/", "http://purl.org/net/p-plan#"
+PLACED_DEFINITIONS = "".join(
+    f"<{_EX}{subject}> {predicate} <{value}> .\n"
+    for subject, predicate, value in (
+        ("def1", RDF_TYPE, f"{PROCESS_NAMESPACE}AgentStepDefinition"),
+        ("def1", f"<{_PPLAN}hasInputVar>", f"{_EX}var1"),
+        ("def2", RDF_TYPE, f"{PROCESS_NAMESPACE}ToolStepDefinition"),
+        ("def2", f"<{_PPLAN}isStepOfPlan>", f"{_EX}wf1"),
+        ("def3", RDF_TYPE, f"{PROCESS_NAMESPACE}HumanStepDefinition"),
+        ("def3", f"<{_PPLAN}isPreceededBy>", f"{_EX}def1"),
+    )
+).encode()
+"""Three step definitions modelled as placements (ESWC review round 3, B1): one with a step's
+input variable, one as a step of a plan, one after another step (P-Plan spells it
+isPreceededBy)."""
+
+
+@pytest.mark.asyncio
+async def test_ps16_reports_a_definition_modelled_as_a_placement(settings: DmwSettings) -> None:
+    """The ontology's disjointness of item versions and p-plan:Step needs P-Plan's domain axioms,
+    which DMW's checks do not load; PS-16 catches the mistake without them, and the library's
+    real placements, which are workflow steps, break nothing."""
+    library = graph_of(library_versions())
+
+    clean = await report_on(settings, library)
+    broken = await report_on(settings, library + PLACED_DEFINITIONS)
+
+    assert findings_of(clean, "PS-16") == []
+    assert sorted(
+        (finding.focus, finding.severity.value)
+        for finding in result_of(broken, SHAPES_ID).findings
+        if finding.message.startswith("PS-16:")
+        and "a definition was modelled as a placement" in finding.message
+    ) == [
+        ("<https://dmw.example.org/def1>", "violation"),
+        ("<https://dmw.example.org/def2>", "violation"),
+        ("<https://dmw.example.org/def3>", "violation"),
+    ]
 
 
 @pytest.mark.asyncio

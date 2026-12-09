@@ -93,10 +93,12 @@ outputs, roles and bindings, governance. The **platform module** says how DMW's 
 runs, shows and stores workflows: entry points, start modes, selector kinds, agent sessions
 and LLM routes, built-in tools and the AI models tools use, tool data types, memories, the work board and search facets. Each `dmwp:` term
 names its module with `rdfs:isDefinedBy`: `https://w3id.org/hisqu/dmw/process` or
-`https://w3id.org/hisqu/dmw/process/platform`. The platform module may add statements about
-core terms (which data classes are base types, which are abstract) and about the core
-ontology itself (the literal types it lists, `dmwp:literalType`); no axiom of a core term
-names a platform term, and no equivalence or inverse ties a platform term to a core term. Term IRIs did not change, so stored data, shapes, competency questions
+`https://w3id.org/hisqu/dmw/process/platform`. The type system is core: `dmwp:BaseType`, which
+core data classes are base types, and the literal types the ontology lists (`dmwp:literalType`),
+so the core alone says which classes and datatypes may type an input (ESWC review round 3, B2).
+The platform module may add statements about core terms (which are abstract) and types its own
+data classes as base types; no axiom of a core term names a platform term, no core term is typed
+with a platform class (VS-30), and no equivalence or inverse ties a platform term to a core term. Term IRIs did not change, so stored data, shapes, competency questions
 and the server's reading of the file are as before.
 
 - *Why one namespace.* Moving the platform terms to `dmwt:` would change their IRIs, a major
@@ -523,6 +525,7 @@ lifecycle. No rule lives in both places.
 | PS-13 | Every use of a step that proposes new terms (`dmwp:OntologyModule`, with a required input) feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)); imports of pinned upstream modules are left out. | violation (touched); warning (untouched) |
 | PS-14 | An item that is a more specific kind of another (`kind_of`, [processes.md P-19](processes.md#p-19--an-item-is-a-more-specific-kind-of-another)) keeps the general item's contract: each required input and each output of the general item's version, by key. An input may become optional. No two items are kinds of each other. Built provisionally, awaiting acceptance (ADR-0038). | violation (either item touched); warning (untouched) |
 | PS-15 | A Workflow has a main step: its view draws the main pipeline, so one whose steps all prepare inputs shows none when it runs on its own; a parent may still place it as an input ([processes.md P-13](processes.md), DR-D-11). | warning |
+| PS-16 | A definition is no placement: no item version carries `p-plan:hasInputVar`, `p-plan:hasOutputVar`, `p-plan:isStepOfPlan` or `p-plan:isPreceededBy` (P-Plan's spelling). The ontology's disjointness of item versions and `p-plan:Step` catches this only with P-Plan's domain axioms loaded, which DMW's checks do not load (SH-3); the shape catches it without them, and CQ-01 checks only what the closure entails (ESWC review round 3, B1). | violation |
 
 **Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
 through review there. A project adds its own `graph: process` shapes items (stricter

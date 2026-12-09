@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -44,6 +44,7 @@ def test_import_requires_permission_proposes_then_skips_pending_and_merged_ids(
     client: TestClient,
 ) -> None:
     project, admin, admin_id, reader = _project_with_reader(client)
+    let_sole_curators_merge(client, admin, project, "data_model", "governance")
     route = f"/api/projects/{project}/content/competency-question-imports"
     body = {"csv": FIXTURE.read_text(encoding="utf-8"), "export_date": "2026-10-20"}
     assert client.post(route, headers=reader, json=body).status_code == 403

@@ -9,7 +9,7 @@ change states `owl:differentFrom` for each pair of values within each class that
 `rdfs:subClassOf skos:Concept`.
 
 a. the installation's administrator seeds the project "DMW process ontology" from the shipped
-   file as it was before this change (the file without its distinct-value statements); only
+   file as it was before this change (the file without its folded distinct values); only
    an administrator sees the DMW library the seed pins (F62), so curator-a and curator-b then
    join the project's contributors and curators;
 b. an agent's turn reads the controlled values through MCP and proposes the pairs with
@@ -29,7 +29,6 @@ f. DMW's own `patched_source` writes the merged delta into the file's bytes: the
 
 from __future__ import annotations
 
-import difflib
 import re
 from dataclasses import replace
 from functools import partial
@@ -97,9 +96,12 @@ MODULE_ID: Final = "01a1812f-c444-7725-a8a7-438cab785b4b"
 PUBLICATION_ID: Final = "01a1838a-3cdc-78ca-b16a-a4ece306571d"
 CURATOR_A: Final = "curator-a@example.invalid"
 CURATOR_B: Final = "curator-b@example.invalid"
-DISTINCT_STATEMENT: Final = re.compile(r"\r?\ndmwp:\w+ owl:differentFrom [^\r\n]+ \.\r?\n")
-"""A distinct-value statement as DMW's patcher inserts it after the value's last statement:
-a line break, the statement on one line, a line break (`upstream_patches._placed`)."""
+DISTINCT_VALUES: Final = re.compile(
+    r" ;\r?\n {4}owl:differentFrom dmwp:\w+(?:(?: ,\r?\n {8}| , )dmwp:\w+)*"
+)
+"""A value's distinct values as DMW's patcher folds them into its first statement: inserted
+before the closing `.`, a new predicate at the file's indent, a long object list one value
+per line (`upstream_patches._folded`)."""
 
 
 def test_the_dmw_process_ontology_improves_through_dmw(
@@ -107,7 +109,7 @@ def test_the_dmw_process_ontology_improves_through_dmw(
 ) -> None:
     shipped = released_ontology("dmw-process")
     shipped_text = shipped.turtle.decode()
-    before_text = DISTINCT_STATEMENT.sub("", shipped_text)
+    before_text = DISTINCT_VALUES.sub("", shipped_text)
     before = _graph(before_text)
     wanted = _distinct_value_pairs(before)
     assert len(wanted) >= 70, "the review counted 70 pairs; values were added since, none removed"
@@ -253,16 +255,15 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
     assert patched is not None
     assert patched.relaid == (), "no statement of the file was re-laid"
     assert _graph(patched.text).triples == before.triples | wanted
-    lines = difflib.SequenceMatcher(
-        None, before_text.splitlines(), patched.text.splitlines(), autojunk=False
+    folds = list(DISTINCT_VALUES.finditer(patched.text))
+    assert len(folds) == len({triple.subject for triple in wanted})
+    assert DISTINCT_VALUES.sub("", patched.text) == before_text, (
+        "only inserted: every byte of the file, comments and layout included, stays"
     )
-    changed = [op for op in lines.get_opcodes() if op[0] != "equal"]
-    assert {op[0] for op in changed} == {"insert"}, (
-        "every line of the file, comments included, stays"
-    )
+    assert all(len(line) <= 100 for fold in folds for line in fold.group().splitlines())
     assert patched.text == shipped_text, (
         "the shipped file is exactly what the walk wrote: a new controlled value needs its "
-        "distinct-value statement after it, as patched_source places it"
+        "distinct values folded into its block, as patched_source places them"
     )
 
 
@@ -405,6 +406,10 @@ def _assert_release_dry_run(
     (base,) = (f.content for f in prepared.files if f.path.endswith(f"{version}-base.ttl"))
     distinct = {t for t in head.triples if t.predicate == DIFFERENT_FROM}
     assert distinct <= _graph(base.decode()).triples
+    # The project holds two shapes items; the release publishes their union as one file.
+    (shapes,) = (f.content for f in prepared.files if f.path.endswith(f"{version}-shapes.ttl"))
+    assert "# The union of these shapes items:" in shapes.decode()
+    assert "# - DMW ontology quality shapes" in shapes.decode()
     assert f"public/dmw/process/{version}.ttl" in dry_run_text(prepared)
 
 

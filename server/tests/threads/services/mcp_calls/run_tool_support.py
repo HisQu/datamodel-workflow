@@ -10,7 +10,7 @@ from dmw.api.mcp.tool_framework import ToolContext
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnState
-from tests.support import FakePins, at
+from tests.support import FakeMergeRules, FakePins, at
 from tests.threads.process_support import Proposal, expand_tool, guideline_tool, use, workflow
 from tests.threads.tool_run_support import run_finished
 from tests.threads.waiting import turn_in_state
@@ -101,6 +101,7 @@ async def tool_context(world: World, loaded: LoadedThread, key: AgentSessionKey)
         active=await world.threads.tool_support.active_turn(thread_id, key),
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
         pins=FakePins(),
+        merge_rules=FakeMergeRules(),
         settings=world.threads.settings.mcp_endpoint,
     )
 
