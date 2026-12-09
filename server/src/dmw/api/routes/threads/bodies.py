@@ -241,6 +241,9 @@ class HumanInputBody(_Body):
     workspace_file: str | None = None
     """For a `workspace_file` response: the file's path in the host's workspace, with `/`.
     The server records it as the step's `result`."""
+    workspace_file_metadata: dict[str, str] | None = None
+    """For a `workspace_file` response: key-value facts the person gives about the file,
+    recorded with its path."""
     review: ReviewAnswerBody | None = None
     """For a `review_change_set` response: the curator's decision; `comment` is its reason."""
     memory: KeepMemoryBody | None = None

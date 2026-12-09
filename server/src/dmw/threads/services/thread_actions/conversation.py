@@ -34,7 +34,7 @@ from dmw.threads.services.thread_actions.agent_talks import checked_talk
 from dmw.threads.services.thread_actions.human_responses import (
     WORKSPACE_FILE_RESPONSE,
     check_response,
-    workspace_file_result,
+    workspace_file_answer,
 )
 from dmw.threads.services.thread_actions.memory_answers import KEEP_MEMORY_RESPONSE
 from dmw.threads.services.thread_actions.mentions import check_mentions
@@ -355,6 +355,7 @@ class Conversation:
         client_key: str,
         actor: UserId,
         workspace_file: str | None = None,
+        file_metadata: Mapping[str, str] | None = None,
         review: ReviewAnswer | None = None,
         memory: KeepMemoryAnswer | None = None,
         bulk: BulkMark | None = None,
@@ -364,8 +365,9 @@ class Conversation:
         `decide_results` step as one of several decided together (#100)."""
         context = self._context
         key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
+        names_file = workspace_file is not None or file_metadata is not None
         if review is not None:
-            if choice is not None or result is not None or workspace_file is not None:
+            if choice is not None or result is not None or names_file:
                 raise DmwError(
                     ErrorCode.OUTPUT_INVALID,
                     "A change set review is answered with a decision and a comment only.",
@@ -408,15 +410,9 @@ class Conversation:
                 require_not_closed(loaded.view)
             # Who may answer holds what the Run's Workflow needs, said after whose answer it is.
             await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
+            result = workspace_file_answer(request.payload, workspace_file, file_metadata, result)
             if response_kind == WORKSPACE_FILE_RESPONSE:
-                result = workspace_file_result(request.payload, workspace_file, result)
                 await require_workspace_open_to_tools(context.storage, loaded.view)
-            elif workspace_file is not None:
-                raise DmwError(
-                    ErrorCode.OUTPUT_INVALID,
-                    "Only a step that asks for a workspace file takes one.",
-                    details={"field": "workspace_file"},
-                )
             if response_kind == RELEASE_PART_RESPONSE:
                 result = release_part_result(request.payload, result)
                 await require_destination(

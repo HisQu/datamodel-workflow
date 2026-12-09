@@ -12,6 +12,8 @@ from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.turn_entries import ToolValueOutput
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
     from dmw.threads.domain.entries import HumanStepRequestedPayload
@@ -21,17 +23,23 @@ WORKSPACE_FILE_RESPONSE: Final = "workspace_file"
 
 
 def workspace_file_result(
-    request: HumanStepRequestedPayload, path: str | None, result: StructuredOutput | None
+    request: HumanStepRequestedPayload,
+    path: str | None,
+    result: StructuredOutput | None,
+    metadata: Mapping[str, str] | None = None,
 ) -> ToolValueOutput:
     """The `workspace_file` value of an answer: the path, checked against the step's
-    suffixes; the file itself is read on the host's PC by the tool step that uses it."""
+    suffixes, with the facts the person gives about the file; the file itself is read on
+    the host's PC by the tool step that uses it."""
     suffixes = request.response.get("suffixes")
     allowed = (
         tuple(suffix for suffix in suffixes if isinstance(suffix, str))
         if isinstance(suffixes, list)
         else ()
     )
-    value: JsonValue = {"path": path}
+    value: dict[str, JsonValue] = {"path": path}
+    if metadata:
+        value["metadata"] = dict(metadata)
     problems: list[JsonValue] = []
     if result is not None:
         problems.append("A workspace file is named by its path, not by a result.")
@@ -53,6 +61,25 @@ def workspace_file_result(
         value=value,
         digest=jcs_digest(value),
     )
+
+
+def workspace_file_answer(
+    request: HumanStepRequestedPayload,
+    path: str | None,
+    metadata: Mapping[str, str] | None,
+    result: StructuredOutput | None,
+) -> StructuredOutput | None:
+    """The answer's result once a named file is checked: a `workspace_file` step's value, or
+    `result` as given; a file named to any other step is refused."""
+    if request.response.get("kind") == WORKSPACE_FILE_RESPONSE:
+        return workspace_file_result(request, path, result, metadata)
+    if path is not None or metadata is not None:
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            "Only a step that asks for a workspace file takes one.",
+            details={"field": "workspace_file"},
+        )
+    return result
 
 
 def check_response(

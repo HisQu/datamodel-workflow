@@ -34,6 +34,7 @@ from pydantic import (
     ValidationError,
 )
 
+from dmw.content.corpus.source_scopes import MetadataText
 from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_values import DefinitionModel, VersionRefText
 from dmw.content.process.release_values import ReleaseRequestValue, ReleaseValue
@@ -239,8 +240,23 @@ WorkspacePath = Annotated[str, AfterValidator(_workspace_path)]
 inside the workspace, links included."""
 
 
+MAXIMUM_FILE_METADATA_ENTRIES: Final = 100
+
+
 class WorkspaceFileValue(DefinitionModel):
     path: WorkspacePath
+    metadata: dict[MetadataText, MetadataText] = Field(
+        default_factory=dict, max_length=MAXIMUM_FILE_METADATA_ENTRIES
+    )
+    """Key-value facts about the file, as a corpus document's metadata: what a person or a
+    start gives with it, or what a step read out of it. A step's output with the path of one
+    of its own `workspace_file` inputs describes that input (`described_file`)."""
+
+
+def described_file[T](path: str, inputs: Mapping[str, T], output: T) -> T:
+    """What a step's `workspace_file` output describes: the step's own input of that path,
+    which it read, or otherwise the output itself."""
+    return inputs.get(path, output)
 
 
 class UploadedFile(DefinitionModel):
