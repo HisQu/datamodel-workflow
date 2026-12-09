@@ -3,11 +3,10 @@ import type { ProjectSummary } from "../../../api/projectsApi";
 import type { ProjectRules } from "../../../api/settingsApi";
 import HoverHint from "../../../ui/feedback/HoverHint";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { ruleName } from "../settingsTexts";
+import { mergeRowName, ruleName } from "../settingsTexts";
 import LibraryPinningField from "./LibraryPinningField";
 import SecondCuratorRule from "./SecondCuratorRule";
-import { ENFORCED_CHANGE_KIND, OWN_WORK_CHANGE_KIND, RULES_TAB_RULES, type RulesTabRule } from "./shownRules";
-
+import { MERGE_RULE_ROWS, RULES_TAB_RULES, type RulesTabRule } from "./shownRules";
 
 interface ProjectRulesFieldsProps {
   rules: ProjectRules;
@@ -19,8 +18,8 @@ interface ProjectRulesFieldsProps {
 
 /**
  * A project's rules as far as they act today (accounts.md ST-1, redesign R3-2 "Project rules"):
- * whether tools and skills with code need a second curator and members' own routine process work a
- * curator (ADR-0028, F-A), publishing releases to
+ * per kind of change, whether an author's own change needs another curator (ADR-0028, F-A for
+ * routine process work), publishing releases to
  * the installation's ResearchSpace (F5), which projects may pin it as a library (JD-2) and
  * whether the installation merges its own system changes (MA-C1, built provisionally), in the
  * order of `RULES_TAB_RULES`. Rules that don't act yet stay hidden, their stored values untouched.
@@ -52,17 +51,13 @@ function RuleField({ rule, rules, pinningChoices, onChange }: ProjectRulesFields
   }
 }
 
-/** The own-change rows that act: tools and skills with code, and members' own routine process work. */
+/** One own-change row per kind of change a merge reads, each with what it covers on hover. */
 function MergeRuleFields({ rules, onChange }: Pick<ProjectRulesFieldsProps, "rules" | "onChange">) {
   const { t } = useTranslation();
-  const rows = [
-    [ENFORCED_CHANGE_KIND, ruleName(t, "merge_rules")],
-    [OWN_WORK_CHANGE_KIND, t("projects.settings.rules.ownRoutineWork")],
-  ] as const;
-  return rows.map(([kind, label]) => {
+  return MERGE_RULE_ROWS.map((kind) => {
     const rule = rules.mergeRules[kind];
     return rule === undefined ? null : (
-      <SecondCuratorRule key={kind} label={label} rule={rule}
+      <SecondCuratorRule key={kind} label={mergeRowName(t, kind)} explanation={t(`projects.settings.rules.mergeRowHints.${kind}`)} rule={rule}
         onChange={onChange && ((merge) => { onChange({ ...rules, mergeRules: { ...rules.mergeRules, [kind]: merge } }); })} />
     );
   });

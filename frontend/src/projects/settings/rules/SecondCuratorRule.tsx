@@ -8,6 +8,8 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 interface SecondCuratorRuleProps {
   /** What the rule asks, as the Rules tab names it. */
   label: string;
+  /** Which changes the row covers, on hover or focus beside its name. */
+  explanation: string;
   /** One own-change row of the merge rules. */
   rule: MergeRule;
   /** Omitted: shown read-only. */
@@ -15,18 +17,18 @@ interface SecondCuratorRuleProps {
 }
 
 /**
- * "Tools and skills with code need a second curator" (ADR-0028, the one enforced row). The
- * stored rule has a value for authors in the project's Administrators and one for every other
- * author: one choice sets both while they agree, and each shows on its own only when they
- * differ (revision 2's PV-1). Unequal values are never merged silently.
+ * One own-change row of the merge rules (ADR-0028-D3), such as "Tools and skills with code need a
+ * second curator". The stored rule has a value for authors in the project's Administrators and one
+ * for every other author: one choice sets both while they agree, and each shows on its own only
+ * when they differ (revision 2's PV-1). Unequal values are never merged silently.
  */
-export default function SecondCuratorRule({ label: name, rule, onChange }: SecondCuratorRuleProps) {
+export default function SecondCuratorRule({ label: name, explanation, rule, onChange }: SecondCuratorRuleProps) {
   const { t } = useTranslation();
   if (rule.contributor === rule.projectAdministrator) {
-    return <Choice label={name} value={rule.contributor} onChange={onChange && ((value) => { onChange({ contributor: value, projectAdministrator: value }); })} />;
+    return <Choice label={name} explanation={explanation} value={rule.contributor} onChange={onChange && ((value) => { onChange({ contributor: value, projectAdministrator: value }); })} />;
   }
   return (
-    <FieldGroup legend={name} className="space-y-1">
+    <FieldGroup legend={name} explanation={explanation} className="space-y-1">
       <Choice label={systemGroupName(t, "project_administrators")} value={rule.projectAdministrator}
         onChange={onChange && ((value) => { onChange({ ...rule, projectAdministrator: value }); })} />
       <Choice label={t("projects.settings.rules.otherAuthors")} value={rule.contributor}
@@ -35,11 +37,18 @@ export default function SecondCuratorRule({ label: name, rule, onChange }: Secon
   );
 }
 
-function Choice({ label, value, onChange }: { label: string; value: SelfMerge; onChange: ((value: SelfMerge) => void) | undefined }) {
+interface ChoiceProps {
+  label: string;
+  explanation?: string;
+  value: SelfMerge;
+  onChange: ((value: SelfMerge) => void) | undefined;
+}
+
+function Choice({ label, explanation, value, onChange }: ChoiceProps) {
   const { t } = useTranslation();
   const word = (choice: SelfMerge) => t(`projects.settings.secondCurator.${choice}`);
   return (
-    <Field label={label} layout="inline">
+    <Field label={label} explanation={explanation} layout="inline">
       {(control) =>
         onChange === undefined ? (
           <span id={control.id} className="font-semibold">{word(value)}</span>

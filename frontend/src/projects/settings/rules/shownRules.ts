@@ -1,4 +1,4 @@
-import type { ProjectRuleName } from "../../../api/settingsApi";
+import { CHANGE_KINDS, type ChangeKind, type ProjectRuleName } from "../../../api/settingsApi";
 
 /**
  * Which of a project's rules the screens show: those that act today. The others stay hidden,
@@ -7,7 +7,7 @@ import type { ProjectRuleName } from "../../../api/settingsApi";
  * 17 Nov: one selection for both).
  */
 
-/** The rules the Rules tab edits, in its order: the one enforced own-change row (ADR-0028),
+/** The rules the Rules tab edits, in its order: who may merge their own change (ADR-0028),
  * publishing to ResearchSpace (F5), the installation merging its own system changes (MA-C1)
  * and who may pin the project as a library (JD-2). */
 export const RULES_TAB_RULES = [
@@ -30,14 +30,9 @@ export function shownOf(rules: readonly ProjectRuleName[]): ShownRule[] {
   return SHOWN_RULES.filter((rule) => rules.includes(rule));
 }
 
-/**
- * The own-change row of tools and skills with code, of `merge_rules` (ADR-0028).
- */
-export const ENFORCED_CHANGE_KIND = "executable";
+/** Rows of `merge_rules` no merge reads yet: module B classes a change set's items into the other
+ * five kinds only (`change_class`), so these stay hidden, their stored values untouched. */
+const UNREAD_CHANGE_KINDS: ReadonlySet<ChangeKind> = new Set(["corpus", "knowledge_data"]);
 
-/**
- * The row that decides whether members merge their own routine process work without a curator
- * (Johannes, 25 Nov, F-A; built provisionally, awaiting acceptance). The other rows wait for
- * ADR-0026 slice 2 and stay hidden (redesign R3-2 "Own changes").
- */
-export const OWN_WORK_CHANGE_KIND = "process";
+/** The own-change rows of `merge_rules` the screens show, in the server's order (ADR-0028-D2, D3). */
+export const MERGE_RULE_ROWS: readonly ChangeKind[] = CHANGE_KINDS.filter((kind) => !UNREAD_CHANGE_KINDS.has(kind));

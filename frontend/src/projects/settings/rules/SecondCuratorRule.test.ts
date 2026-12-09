@@ -21,46 +21,53 @@ afterEach(async () => {
   container.remove();
 });
 
-const show = (rule: MergeRule, onChange = vi.fn()) => act(async () => { root.render(createElement(SecondCuratorRule, { label: i18n.t("projects.settings.rules.names.merge_rules"), rule, onChange })); await Promise.resolve(); });
+const rowName = (kind: string) => i18n.t(`projects.settings.rules.mergeRows.${kind}`);
+const show = (rule: MergeRule, onChange = vi.fn()) => act(async () => {
+  root.render(createElement(SecondCuratorRule, { label: rowName("executable"), explanation: "Fictional.", rule, onChange }));
+  await Promise.resolve();
+});
 const labels = () => [...container.querySelectorAll("label")].map((label) => label.textContent);
+const choose = async (label: string, value: string) => {
+  const id = [...container.querySelectorAll("label")].find((element) => element.textContent === label)?.htmlFor;
+  const control = id ? container.querySelector<HTMLSelectElement>(`#${CSS.escape(id)}`) : null;
+  await act(async () => {
+    if (control) { control.value = value; control.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+};
 
-// Spec: the Rules tab shows the own-change rows that act, "Tools and skills with code need a
-// second curator" and members' own routine process work (F-A); one choice while the stored
-// columns agree, two only when they differ (redesign R3-2 "Own changes", revision 2's PV-1).
-describe("the second-curator rule", () => {
+const STRICT: MergeRule = { contributor: "only_when_alone", projectAdministrator: "only_when_alone" };
+const ALLOWED: MergeRule = { contributor: "allowed", projectAdministrator: "allowed" };
+
+// Spec: ADR-0028-D3 gives each kind of change its own self-merge row, and every row a merge reads
+// applies (accounts.md ST-2), so the Rules tab offers each of them; rows no merge reads yet stay
+// hidden (IM-PROJECTS: a control that cannot work is not offered). One choice per row while the
+// stored columns agree, two only when they differ (redesign R3-2 "Own changes", revision 2's PV-1).
+describe("the own-change rows", () => {
+  it("offers every row a merge reads, in the server's order, and a choice changes only its row", async () => {
+    const mergeRules = { editorial: ALLOWED, process: ALLOWED, data_model: STRICT, executable: STRICT, governance: STRICT, corpus: ALLOWED, knowledge_data: STRICT };
+    const rules: ProjectRules = {
+      mergeRules, personalSkillsInSharedThreads: true, publishToResearchSpace: false, pinningProjects: null,
+      installationMergesSystemChanges: true, newMemberGroup: null,
+    };
+    const onChange = vi.fn();
+    await act(async () => { root.render(createElement(ProjectRulesFields, { rules, onChange })); await Promise.resolve(); });
+
+    const rows = ["editorial", "process", "data_model", "executable", "governance"].map(rowName);
+    expect(labels().filter((label) => rows.includes(label))).toEqual(rows);
+    // corpus and knowledge_data have no choice of their own: the five rows are the only ones.
+    expect(container.querySelectorAll("select")).toHaveLength(rows.length);
+
+    await choose(rowName("data_model"), "allowed");
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ mergeRules: { ...mergeRules, data_model: ALLOWED } }));
+  });
+
   it("is one choice while both authors' values agree, and the choice sets both", async () => {
     const onChange = vi.fn();
-    await show({ contributor: "only_when_alone", projectAdministrator: "only_when_alone" }, onChange);
-    expect(labels()).toEqual([i18n.t("projects.settings.rules.names.merge_rules")]);
-
-    const select = container.querySelector("select");
-    await act(async () => {
-      if (select) { select.value = "never"; select.dispatchEvent(new Event("change", { bubbles: true })); }
-      await Promise.resolve();
-    });
+    await show(STRICT, onChange);
+    expect(labels()).toEqual([rowName("executable")]);
+    await choose(rowName("executable"), "never");
     expect(onChange).toHaveBeenCalledWith({ contributor: "never", projectAdministrator: "never" });
-    // shows the routine-work row beside the tools row and changes only that row.
-    {
-      const strict: MergeRule = { contributor: "only_when_alone", projectAdministrator: "only_when_alone" };
-      const allowed: MergeRule = { contributor: "allowed", projectAdministrator: "allowed" };
-      const rules = {
-        mergeRules: { executable: strict, process: allowed }, personalSkillsInSharedThreads: true,
-        publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null,
-      } as unknown as ProjectRules;
-      const onChange = vi.fn();
-      await act(async () => { root.render(createElement(ProjectRulesFields, { rules, onChange })); await Promise.resolve(); });
-      const ownWork = i18n.t("projects.settings.rules.ownRoutineWork");
-      expect(labels()).toContain(ownWork);
-      const select = [...container.querySelectorAll("label")].find((label) => label.textContent === ownWork)?.htmlFor;
-      const control = select ? container.querySelector<HTMLSelectElement>(`#${CSS.escape(select)}`) : null;
-      await act(async () => {
-        if (control) { control.value = "never"; control.dispatchEvent(new Event("change", { bubbles: true })); }
-        await Promise.resolve();
-      });
-      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-        mergeRules: { executable: strict, process: { contributor: "never", projectAdministrator: "never" } },
-      }));
-    }
   });
 
   it("shows each value on its own when they differ, never merging them", async () => {

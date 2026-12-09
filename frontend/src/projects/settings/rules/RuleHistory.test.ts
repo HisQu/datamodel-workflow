@@ -66,7 +66,7 @@ it("lists a reasoned change on its own and the rules still at the installation's
   expect(shown).toHaveLength(2);
   expect(shown[0]).toContain("Publish data releases to ResearchSpace: off → on · changed by Ada Fiktiva");
   expect(shown[0]).toContain("Releases go out.");
-  expect(shown[1]).toMatch(/^The installation's defaults when the project was created \(.+\): Tools and skills with code need a second curator$/);
+  expect(shown[1]).toMatch(/^The installation's defaults when the project was created \(.+\): Merging one's own changes$/);
 });
 
 // Spec: the orchestrator, 18 Nov (walk 5, fault 8): History needs Manage people, so whoever may

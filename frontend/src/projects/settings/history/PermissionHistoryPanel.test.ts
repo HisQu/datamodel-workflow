@@ -123,6 +123,30 @@ it("names no value of a rule the Rules tab hides, and no change of hidden rules 
   await unmount();
 });
 
+// Spec: every own-change row the Rules tab offers is named by the history too (one selection for
+// both, `shownRules.ts`): a change of the merge rules names the rows it changed, each before and
+// after, and no row that stayed or that the Rules tab hides.
+it("names each changed own-change row before and after, and no unchanged or hidden row", async () => {
+  const before: ProjectRules = {
+    ...RULES,
+    mergeRules: {
+      ...RULES.mergeRules, data_model: { contributor: "only_when_alone", projectAdministrator: "only_when_alone" },
+      corpus: { contributor: "allowed", projectAdministrator: "allowed" },
+    },
+  };
+  const after: ProjectRules = {
+    ...before,
+    mergeRules: { ...before.mergeRules, data_model: { contributor: "allowed", projectAdministrator: "allowed" }, corpus: { contributor: "never", projectAdministrator: "never" } },
+  };
+  const { container, unmount } = await render([rulesEvent("merge", { changed: ["merge_rules"], reason: "Fictional.", before, after, groupNamesThen: new Map() })]);
+
+  const word = (value: string) => i18n.t(`projects.settings.secondCurator.${value}`);
+  expect([...container.querySelectorAll("ul > li")].map((line) => line.textContent)).toEqual([
+    i18n.t("permissionHistory.ruleChanged", { rule: i18n.t("projects.settings.rules.mergeRows.data_model"), from: word("only_when_alone"), to: word("allowed") }),
+  ]);
+  await unmount();
+});
+
 // Spec: walk 5 of 17 Nov, fault 7: a join through a link read "… through a join link · by Bruno",
 // crediting the link's maker with the join. The joiner is the subject; the maker is named as the
 // link's maker, and the line credits nobody else.

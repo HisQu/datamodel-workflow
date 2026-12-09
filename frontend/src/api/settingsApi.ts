@@ -18,7 +18,9 @@ export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
 const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true, reasoning_levels: true });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
-export type ChangeKind = string;
+export type ChangeKind = ApiSchema<"ChangeKind">;
+/** In the server's order, from the loosest class to the strictest. */
+export const CHANGE_KINDS = enumMembers<ChangeKind>({ editorial: true, process: true, data_model: true, executable: true, governance: true, corpus: true, knowledge_data: true });
 
 export interface MergeRule {
   readonly contributor: SelfMerge;
@@ -27,7 +29,7 @@ export interface MergeRule {
 
 export interface ProjectRules {
   /** One rule per kind of change, in the server's order. */
-  readonly mergeRules: Readonly<Record<ChangeKind, MergeRule>>;
+  readonly mergeRules: Readonly<Partial<Record<ChangeKind, MergeRule>>>;
   readonly personalSkillsInSharedThreads: boolean;
   /** F5: releases may go to the installation's ResearchSpace (knowledge-data.md K-13). */
   readonly publishToResearchSpace: boolean;

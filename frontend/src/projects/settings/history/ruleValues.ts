@@ -2,8 +2,8 @@ import type { TFunction } from "i18next";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import type { MergeRule, ProjectRules, RuleChangeValues } from "../../../api/settingsApi";
 import { groupNamer, newMemberGroupId, systemGroupName, type GroupNamer } from "../../../features/access";
-import { ENFORCED_CHANGE_KIND, OWN_WORK_CHANGE_KIND, type ShownRule } from "../rules/shownRules";
-import { ruleName } from "../settingsTexts";
+import { MERGE_RULE_ROWS, type ShownRule } from "../rules/shownRules";
+import { mergeRowName, ruleName } from "../settingsTexts";
 
 /** What naming a rule's value needs: the words, the project's groups and the projects' names. */
 export interface RuleValueWords {
@@ -36,20 +36,23 @@ export function ruleValueWords(t: TFunction, language: string | undefined, list:
  */
 export function ruleChangeText(rule: ShownRule, change: RuleChangeValues, words: Omit<RuleValueWords, "groupNamesThen">): string | null {
   const { t } = words;
+  if (change.after === null) return null;
+  if (rule === "merge_rules") return mergeChangeText(change.before, change.after, t);
   const named = { ...words, groupNamesThen: change.groupNamesThen };
-  const to = change.after === null ? null : ruleValue(rule, change.after, named);
-  if (to === null) return null;
+  const to = ruleValue(rule, change.after, named);
   const from = change.before === null ? null : ruleValue(rule, change.before, named);
-  const name = ruleName(t, rule);
-  return from === null || from === to ? t("permissionHistory.ruleSet", { rule: name, to }) : t("permissionHistory.ruleChanged", { rule: name, from, to });
+  return changeText(ruleName(t, rule), from, to, t);
+}
+
+function changeText(rule: string, from: string | null, to: string, t: TFunction): string {
+  return from === null || from === to ? t("permissionHistory.ruleSet", { rule, to }) : t("permissionHistory.ruleChanged", { rule, from, to });
 }
 
 /**
  * A rule's value as the history names it (walk 4 of 17 Nov: "from → to"), one formatter per kind
- * of value: a group by its name then, on or off, projects by name, the enforced merge row's
- * words; `null` for an own-change rule without the enforced row.
+ * of value: a group by its name then, on or off, projects by name.
  */
-export function ruleValue(rule: ShownRule, rules: ProjectRules, words: RuleValueWords): string | null {
+function ruleValue(rule: Exclude<ShownRule, "merge_rules">, rules: ProjectRules, words: RuleValueWords): string {
   const { t } = words;
   const onOff = (on: boolean) => t(on ? "permissionHistory.ruleOn" : "permissionHistory.ruleOff");
   switch (rule) {
@@ -61,12 +64,18 @@ export function ruleValue(rule: ShownRule, rules: ProjectRules, words: RuleValue
       return onOff(rules.installationMergesSystemChanges);
     case "pinning_projects":
       return projectsValue(rules.pinningProjects, words);
-    case "merge_rules": {
-      const ownWork = mergeValue(rules.mergeRules[OWN_WORK_CHANGE_KIND], t);
-      const executable = mergeValue(rules.mergeRules[ENFORCED_CHANGE_KIND], t);
-      return ownWork === null ? executable : `${executable ?? ""} · ${t("projects.settings.rules.ownRoutineWork")}: ${ownWork}`;
-    }
   }
+}
+
+/** The shown own-change rows a record set or changed, each "row: from → to" (or "row: value" where
+ * nothing was before); `null` where no shown row changed. */
+function mergeChangeText(before: ProjectRules | null, after: ProjectRules, t: TFunction): string | null {
+  const rows = MERGE_RULE_ROWS.flatMap((kind) => {
+    const to = mergeValue(after.mergeRules[kind], t);
+    const from = before === null ? null : mergeValue(before.mergeRules[kind], t);
+    return to === null || (before !== null && from === to) ? [] : [changeText(mergeRowName(t, kind), from, to, t)];
+  });
+  return rows.length === 0 ? null : rows.join("; ");
 }
 
 /** The group new members join: unset, the project's Readers; a group the history kept a name for
