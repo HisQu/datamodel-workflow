@@ -147,8 +147,9 @@ to a target of their own, "DMW terms publication": `public/dmw/terms.{ttl,jsonld
 documentation under `public/dmw/terms/`, so every `dmwt:` IRI resolves to `/terms`, which
 holds it. Each target names its module, and the project binds one pair at a time: the process
 ontology and its target. To release the terms, the release commit (W-12) also binds
-`released_module` to the terms and `publication_target` to their target; a half-switched
-binding is refused before anything is made.
+`released_module` to the terms and `publication_target` to their target, and a later change
+set binds the process pair back. A half-switched binding is refused when the publish step
+prepares the files, before any release file is made.
 
 - **Dry run** (`dry_run: true`): the step's output is the pull request's title, branch and
   description with every file's path, artefact, size and SHA-256. Nothing is written.

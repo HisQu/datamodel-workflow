@@ -41,16 +41,22 @@ AUTHOR: Final = UserId.generate()
 RECORD: Final = ReleaseRecord(thread_id="fictional-thread", model_version="fictional@version")
 
 
+SHIPPED: Final = released_ontology("dmw-terms").version
+"""The version the shipped file names: a development version between releases (W-12)."""
+VERSION: Final = SHIPPED.split("-", 1)[0]
+"""The release it becomes."""
+
+
 def _release_commit(turtle: str) -> str:
     """What the release commit does to the vocabulary's header (W-12): it names the release
-    by its version and gives it its version IRI. Nothing else changes."""
-    development = released_ontology("dmw-terms").version
-    released = development.removesuffix("-dev")
-    assert development != released, "the shipped vocabulary is a development version"
-    dev_line = f'owl:versionInfo "{development}" ;'
+    by its version and gives it its version IRI. Nothing else changes; a file that is
+    already a release is released as it is."""
+    if SHIPPED == VERSION:
+        return turtle
+    dev_line = f'owl:versionInfo "{SHIPPED}" ;'
     assert turtle.count(dev_line) == 1
     return turtle.replace(
-        dev_line, f'owl:versionIRI <{TERMS}/{released}> ;\n    owl:versionInfo "{released}" ;'
+        dev_line, f'owl:versionIRI <{TERMS}/{VERSION}> ;\n    owl:versionInfo "{VERSION}" ;'
     )
 
 
@@ -115,21 +121,21 @@ async def test_a_dry_run_release_puts_the_terms_at_public_dmw_terms(
     files = {file.path: file.content for file in release.files}
 
     assert release.target.dry_run
-    assert release.header.version_iri == f"{TERMS}/1.1.0"
-    assert release.branch == "dmw-release/terms-1.1.0"
+    assert release.header.version_iri == f"{TERMS}/{VERSION}"
+    assert release.branch == f"dmw-release/terms-{VERSION}"
     assert set(files) == {
         "public/dmw/terms.ttl",
         "public/dmw/terms.jsonld",
         "public/dmw/terms.rdf",
-        "public/dmw/terms/1.1.0.ttl",
-        "public/dmw/terms/1.1.0.jsonld",
-        "public/dmw/terms/1.1.0.rdf",
-        "public/dmw/terms/1.1.0-base.ttl",
-        "public/dmw/terms/1.1.0-full.ttl",
-        "public/dmw/terms/1.1.0-shapes.ttl",
-        "public/dmw/terms/1.1.0-report.md",
+        f"public/dmw/terms/{VERSION}.ttl",
+        f"public/dmw/terms/{VERSION}.jsonld",
+        f"public/dmw/terms/{VERSION}.rdf",
+        f"public/dmw/terms/{VERSION}-base.ttl",
+        f"public/dmw/terms/{VERSION}-full.ttl",
+        f"public/dmw/terms/{VERSION}-shapes.ttl",
+        f"public/dmw/terms/{VERSION}-report.md",
         "public/dmw/terms/index.html",
-        "public/dmw/terms/1.1.0.html",
+        f"public/dmw/terms/{VERSION}.html",
     }
     # Every term the vocabulary defines resolves to the namespace document, in each syntax.
     shipped = _graph(released_ontology("dmw-terms").turtle, "turtle")
@@ -139,7 +145,7 @@ async def test_a_dry_run_release_puts_the_terms_at_public_dmw_terms(
     assert terms <= set(main.subjects())
     for path, syntax in (("public/dmw/terms.jsonld", "json-ld"), ("public/dmw/terms.rdf", "xml")):
         assert isomorphic(_graph(files[path], syntax), main), path
-    assert files["public/dmw/terms/1.1.0.ttl"] == files["public/dmw/terms.ttl"]
+    assert files[f"public/dmw/terms/{VERSION}.ttl"] == files["public/dmw/terms.ttl"]
     # The process ontology, the project's other draft, stays out of the terms' document.
     process = "https://w3id.org/hisqu/dmw/process#"
     assert not any(str(subject).startswith(process) for subject in main.subjects())
