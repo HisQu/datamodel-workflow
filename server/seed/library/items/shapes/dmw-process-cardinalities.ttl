@@ -253,15 +253,15 @@ dmwpc:WorkflowDerivation a sh:NodeShape ;
 dmwpc:ToolCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Tool ;
     sh:property [ sh:path schema:runtimePlatform ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-        [ sh:path dmwp:modelUse ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+        [ sh:path dmwp:hasModelUse ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:ModelUse ] .
 
 dmwpc:BuiltInToolCardinality a sh:NodeShape ;
     sh:targetClass dmwp:BuiltInTool ;
     sh:property [ sh:path schema:name ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-        [ sh:path dmwp:modelUse ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+        [ sh:path dmwp:hasModelUse ; sh:maxCount 1 ; sh:class dmwp:ModelUse ] .
 
 dmwpc:DescribedBuiltInToolCardinality a sh:NodeShape ;
-    sh:targetSubjectsOf dmwp:modelUse ;
+    sh:targetSubjectsOf dmwp:hasModelUse ;
     sh:property [ sh:path schema:name ; sh:minCount 1 ;
         sh:message "A tool the graph describes has its name." ] .
 
@@ -281,11 +281,21 @@ dmwpc:ToolStepDefinitionTool a sh:NodeShape ;
 
 dmwpc:BindingCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Binding ;
-    sh:property [ sh:path dmwp:selectorKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-        [ sh:path dmwp:selectorVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
+    sh:property [ sh:path dmwp:hasSelectorKind ; sh:maxCount 1 ; sh:class dmwp:SelectorKind ] ,
+        [ sh:path dmwp:selectorVersion ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
         [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
         [ sh:path dmwp:bindsRole ; sh:class dmwp:Role ] ,
         [ sh:path dmwp:bindsItem ; sh:nodeKind sh:IRI ] .
+
+dmwpc:SelectorBindingCardinality a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:hasSelectorKind ;
+    sh:property [ sh:path dmwp:selectorVersion ; sh:minCount 1 ;
+        sh:message "An input source a selector fills names the selector's format version." ] .
+
+dmwpc:SelectorVersionCardinality a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:selectorVersion ;
+    sh:property [ sh:path dmwp:hasSelectorKind ; sh:minCount 1 ;
+        sh:message "Only an input source a selector fills names a selector format version, with its kind." ] .
 
 dmwpc:RoleBindingCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Bindings ;

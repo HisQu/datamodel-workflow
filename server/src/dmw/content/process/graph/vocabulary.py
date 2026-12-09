@@ -45,6 +45,10 @@ _RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 _VERSION_INFO: Final = "http://www.w3.org/2002/07/owl#versionInfo"
 _LITERAL_TYPE: Final = f"{PROCESS_NAMESPACE}literalType"
 _DEVELOPMENT_STAGE: Final = f"{PROCESS_NAMESPACE}developmentStage"
+_ABSTRACT: Final = f"{PROCESS_NAMESPACE}abstract"
+_DEPRECATED: Final = "http://www.w3.org/2002/07/owl#deprecated"
+_MARKS: Final = frozenset({_ABSTRACT, _DEPRECATED})
+"""Marks a term carries as `true`, as the file states them."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +61,9 @@ class ProcessVocabulary:
     """Local names of every `dmwp:` term the file types."""
     abstract: frozenset[str]
     """Terms the exporter never writes itself."""
+    deprecated: frozenset[str]
+    """Terms kept for what was written before (`owl:deprecated true`); the exporter writes
+    their replacements."""
     reserved: Mapping[str, str]
     """Terms whose format is not built yet → the work package that builds it."""
     literal_types: tuple[str, ...]
@@ -91,7 +98,7 @@ def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessV
     versions: list[str] = []
     literal_types: list[str] = []
     declared: set[str] = set()
-    abstract: set[str] = set()
+    marked: dict[str, set[str]] = {mark: set() for mark in _MARKS}
     reserved: dict[str, str] = {}
     development_stages: dict[str, int] = {}
     for triple in parsed.triples:
@@ -111,8 +118,8 @@ def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessV
         name = subject.value.removeprefix(PROCESS_NAMESPACE)
         if predicate == _RDF_TYPE and isinstance(object_, SyntaxIri):
             declared.add(name)
-        elif predicate == f"{PROCESS_NAMESPACE}abstract":
-            abstract.add(name)
+        elif predicate in _MARKS:
+            marked[predicate].add(name)
         elif predicate == f"{PROCESS_NAMESPACE}reservedFor" and isinstance(object_, SyntaxLiteral):
             reserved[name] = object_.lexical_form
         elif predicate == _DEVELOPMENT_STAGE and isinstance(object_, SyntaxLiteral):
@@ -124,7 +131,8 @@ def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessV
         turtle=turtle,
         version=versions[0],
         declared=frozenset(declared),
-        abstract=frozenset(abstract),
+        abstract=frozenset(marked[_ABSTRACT]),
+        deprecated=frozenset(marked[_DEPRECATED]),
         reserved=reserved,
         literal_types=tuple(sorted(literal_types)),
         development_stages=development_stages,

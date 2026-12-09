@@ -12,7 +12,8 @@ Both directions, as a ratchet:
 - Every `dmwp:` term has a meaning in code: server or web app code names it through
   `DMWP.term("X")`, `processTerm("X")` or the namespace, a mapping in `_PROJECTIONS` gives it
   to a value, or it is the class or the super-term of such a term. A quoted word alone is no
-  meaning (DR-B-09).
+  meaning (DR-B-09). A deprecated term is kept for what was written before, so it needs none,
+  and code names it nowhere: DMW writes only its replacement.
 
 Today's gaps are in `process_model_terms_baseline.toml`, each with a reason. A listed concept
 may not gain a value, and an entry that is closed or gone must be removed, so the list only
@@ -61,7 +62,9 @@ from dmw.content.process.graph.item_terms import (
     ANNOTATION_DESTINATION_CLASSES,
     IMPORT_MODES,
     MEDIA_TYPES,
+    MODEL_USES,
     RESPONSE_KINDS,
+    SELECTOR_KINDS,
     SESSION_MODES,
     START_MODES,
     STEP_ROLES,
@@ -70,9 +73,11 @@ from dmw.content.process.graph.outcome_triples import OUTCOME_CONDITION_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.requirements import CapabilityKey
+from dmw.content.process.selectors import Selector
 from dmw.content.process.step_responses import HumanResponse
 from dmw.content.process.steps import AnnotationDestination, SessionMode, StepDefinition
 from dmw.content.process.tool_steps import AnyProposalTarget
+from dmw.content.process.tools import ModelUse
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_outcomes import OutcomeCondition
@@ -153,6 +158,8 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(HumanResponse): _projection(RESPONSE_KINDS, "ResponseKind"),
     _name(OutcomeCondition): _projection(OUTCOME_CONDITION_CLASSES, "OutcomeCondition"),
     _name(ImportMode): _projection(IMPORT_MODES, "ImportMode"),
+    _name(Selector): _projection(SELECTOR_KINDS, "SelectorKind"),
+    _name(ModelUse): _projection(MODEL_USES, "ModelUse"),
     _name(AnnotationDestination): _projection(ANNOTATION_DESTINATION_CLASSES),
     _name(ArtifactMediaType): _projection(MEDIA_TYPES),
     _name(ModuleKind): _projection(MODULE_CLASSES, "Module"),
@@ -353,8 +360,9 @@ def test_every_term_has_a_meaning_in_code() -> None:
                 meant.add(parent)
                 pending.append(parent)
     listed = _baseline().terms
-    assert sorted(DMWP.declared - meant - listed) == []
+    assert sorted(DMWP.declared - meant - listed - DMWP.deprecated) == []
     assert sorted(listed & meant) == []
+    assert sorted(DMWP.deprecated & meant) == []
 
 
 def _named_in_code() -> Iterator[str]:

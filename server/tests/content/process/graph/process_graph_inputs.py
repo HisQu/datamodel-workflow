@@ -24,21 +24,12 @@ from dmw.content.process.graph.process_graph import (
 )
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
-from dmw.content.process.selectors import ItemValueSelector
+from dmw.content.process.selectors import (
+    ItemValueSelector,
+)
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.step_responses import (
-    ChoiceOption,
-    ChoiceResponse,
-    DecideResultsResponse,
-    KeepMemoryResponse,
-    ProposeChangeResponse,
-    ReleasePart,
-    ReleasePartResponse,
-    ReviewChangeSetResponse,
-    ReviewMemoryResponse,
     ReviewOutputResponse,
-    TextResponse,
-    WorkspaceFileResponse,
 )
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -48,7 +39,6 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
-from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA
 from dmw.content.process.work_items.modelling_issues import MODELLING_ISSUE_SCHEMA
 from dmw.content.process.workflow_outcomes import ChangeSetMerged, CheckPasses, ChoiceMade
@@ -61,6 +51,12 @@ from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.process.graph.abstract_step_graph_inputs import abstract_step_versions
+from tests.content.process.graph.value_graph_inputs import (
+    embedding_tool,
+    every_response,
+    every_selector,
+    every_work_area,
+)
 from tests.seed.seed_files import seed_items
 
 if TYPE_CHECKING:
@@ -105,18 +101,11 @@ def _not_yet_proven(seed: list[ProcessItemVersion]) -> ProcessContent:
     return workflow.model_copy(update={"proven": False})
 
 
-def _every_work_area(seed: list[ProcessItemVersion]) -> list[ProcessContent]:
-    workflow = next(
-        version.content for version in seed if isinstance(version.content, WorkflowContent)
-    )
-    return [workflow.model_copy(update={"theme": area}) for area in WorkArea]
-
-
 def fictional_versions() -> list[ProcessItemVersion]:
     """Seed items in every lifecycle state, a step that may propose every item kind, a corpus
-    import of each mode, a person step of each response kind, a Workflow of each work
-    area (P-20), one declaring an outcome of each kind of condition (W-22), and one not yet
-    proven (O4)."""
+    import of each mode, a person step of each response kind, a tool step reading each kind
+    of selector, an embedding tool, a Workflow of each work area (P-20), one declaring an
+    outcome of each kind of condition (W-22), and one not yet proven (O4)."""
     seed = seed_versions()
     replacement = str(seed[0].reference.item_id)
     states = [
@@ -195,12 +184,14 @@ def fictional_versions() -> list[ProcessItemVersion]:
         ("8", _instructed(proposing.content)),
         ("a", segment_typed),
         *(("9", corpus_import) for corpus_import in corpus_imports),
+        ("c", every_selector(importing.content)),
+        ("c", embedding_tool(seed)),
         ("e", _derived(seed)),
         ("e", _declared_outcome(seed)),
         ("f", _annotation_set()),
         ("f", fictional_board()),
-        *(("6", person_step) for person_step in _every_response(seed)),
-        *(("7", themed) for themed in _every_work_area(seed)),
+        *(("6", person_step) for person_step in every_response(seed)),
+        *(("7", themed) for themed in every_work_area(seed)),
         ("b", _not_yet_proven(seed)),
     ]
     versions.extend(
@@ -225,34 +216,6 @@ def _instructed(agent: StepContent) -> StepContent:
             "definition": agent.definition.model_copy(update={"agent_instructions": instructions})
         }
     )
-
-
-def _every_response(seed: list[ProcessItemVersion]) -> list[StepContent]:
-    """A seed person step asking for each kind of response but an input review, which the
-    seed's review steps ask for (W-11)."""
-    person = next(
-        version.content
-        for version in seed
-        if isinstance(version.content, StepContent)
-        and isinstance(version.content.definition, HumanStepDefinition)
-    )
-    responses = (
-        TextResponse(kind="text"),
-        ChoiceResponse(kind="choice", options=(ChoiceOption(key="keep", label="Keep"),)),
-        WorkspaceFileResponse(kind="workspace_file", suffixes=(".pdf",)),
-        ReviewChangeSetResponse(kind="review_change_set", input="change_set"),
-        DecideResultsResponse(kind="decide_results", input="result"),
-        ProposeChangeResponse(kind="propose_change"),
-        ReleasePartResponse(kind="release_part", part=ReleasePart.WHAT),
-        KeepMemoryResponse(kind="keep_memory"),
-        ReviewMemoryResponse(kind="review_memory", input="memory"),
-    )
-    return [
-        person.model_copy(
-            update={"definition": person.definition.model_copy(update={"response": response})}
-        )
-        for response in responses
-    ]
 
 
 def _talk(seed: list[ProcessItemVersion]) -> list[ProcessItemVersion]:

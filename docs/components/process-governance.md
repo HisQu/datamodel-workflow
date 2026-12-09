@@ -180,8 +180,12 @@ and the list only shrinks.
 or may give: an entity class reaching `dmwp:Data`, or a literal type the ontology lists with
 `dmwp:literalType`; ADR-0032's revision), `schema:valueRequired`, `schema:defaultValue` (an
 `rdf:JSON` literal), `schema:multipleValues`, `dmwp:segmentType` and, for a Workflow input,
-`dmwp:destination`. On a tool: `schema:runtimePlatform` and `dmwp:modelUse` (whether it calls
-an LLM). On a binding: `dmwp:selectorKind`, `dmwp:selectorVersion`. On an item version:
+`dmwp:destination`. On a tool: `schema:runtimePlatform` and `dmwp:hasModelUse` (the kind of AI
+model it calls itself, a `dmwp:ModelUse` term). On a binding a selector fills:
+`dmwp:hasSelectorKind` (a `dmwp:SelectorKind` term, one per kind in `selectors.py`) and
+`dmwp:selectorVersion`; a role binding and a skill's bundled artifact have neither. Since
+1.2.0-dev the text properties `dmwp:modelUse` and `dmwp:selectorKind` are deprecated and no
+longer written (Johannes, 8 Dec). On an item version:
 `dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
 D-4, for exact copies). On an item:
 `dmwp:lifecycleReason`, `dmwp:noReplacement`. A step definition's `dmwp:proposesOutput`
@@ -486,7 +490,7 @@ appears. The first set:
 | PCQ-4 | Which active items pin a deprecated item, and what replaces it? | none (the migration list, PG-6) |
 | PCQ-5 | Which roles do the project's pinned library Workflows need, and which are unbound? | no unbound roles |
 | PCQ-6 | Which Workflows read artifact A, directly or through a role? | none |
-| PCQ-7 | Which tools call an LLM (`dmwp:modelUse`), and which steps reach them? | none |
+| PCQ-7 | Which tools call an AI model (`dmwp:hasModelUse`), and which steps reach them? | none |
 | PCQ-8 | Which skills apply to LLM M? (needs `applies_to`, SK-3) | none; second set |
 | PCQ-10 | Which items are a more specific kind of another item, directly or through others (`rdfs:subClassOf` between items on the OWL 2 RL closure; P-19)? | none; asked on demand |
 
