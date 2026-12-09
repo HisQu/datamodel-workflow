@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.accounts.domain.project_settings import MergeRule, ProjectSettings
-from dmw.accounts.domain.project_settings import items_need_second_reviewer as row_says
+from dmw.accounts.domain.project_settings import item_needs_second_reviewer as row_says
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.content.reviews.rules import (
     approvals_missing,
@@ -59,8 +59,12 @@ def _restrictions(settings: ProjectSettings, kind: ChangeKind, members: int) -> 
     return review_restrictions(
         {AUTHOR},
         {ITEM: kind},
-        lambda _author, change: row_says(
-            settings, change, administrator=False, member_count=members
+        lambda _author, change, _item: row_says(
+            settings,
+            change,
+            administrator=False,
+            member_count=members,
+            other_curator=members > 1,
         ),
     )
 

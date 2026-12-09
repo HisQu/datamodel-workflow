@@ -170,9 +170,9 @@ class CuratorStanding:
     covered_items: frozenset[ItemLocation]
     grants: tuple[str, ...]
     """The curator assignments that cover them now, for the decision to keep (Q-67)."""
-    second_reviewer_required: Callable[[UserId, ChangeKind], bool]
-    """Whether an author's own coverage of items whose change is of a class needs a second
-    reviewer (R-2; ADR-0028-D1, D3): module A's answer per author and class (accounts.md
+    second_reviewer_required: Callable[[UserId, ChangeKind, ItemLocation], bool]
+    """Whether an author's own coverage of an item whose change is of a class needs a second
+    reviewer (R-2; ADR-0028-D1, D3): module A's answer per author and item (accounts.md
     ST-2)."""
 
 

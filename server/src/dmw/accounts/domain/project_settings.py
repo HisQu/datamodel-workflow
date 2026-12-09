@@ -179,20 +179,21 @@ def author_coverage_counts(value: SelfMerge, *, member_count: int, other_curator
             return not other_curator
 
 
-def items_need_second_reviewer(
-    settings: ProjectSettings, kind: ChangeKind, *, administrator: bool, member_count: int
+def item_needs_second_reviewer(
+    settings: ProjectSettings,
+    kind: ChangeKind,
+    *,
+    administrator: bool,
+    member_count: int,
+    other_curator: bool,
 ) -> bool:
-    """Whether one author's own coverage of the items whose change is of class `kind` does
-    not count (ADR-0028-D1, D3; reviews.md R-2): that class's row, in the author's column,
-    project administrator or contributor. `only_without_other_curator` is read as
-    `only_when_alone` here, which needs no per-item lookup and fails closed; the author who
-    does not curate a routine item has its exact reading (`own_work_counts`).
-    """
+    """Whether one author's own coverage of an item whose change is of class `kind` does not
+    count (ADR-0028-D1, D3; reviews.md R-2): that class's row, in the author's column,
+    project administrator or contributor; `other_curator`, whether someone besides the
+    author curates the item."""
     rule = settings.merge_rules[kind]
     value = rule.project_administrator if administrator else rule.contributor
-    return not author_coverage_counts(
-        value, member_count=member_count, other_curator=member_count > 1
-    )
+    return not author_coverage_counts(value, member_count=member_count, other_curator=other_curator)
 
 
 def own_work_counts(

@@ -9,6 +9,7 @@ holding the whole set afterwards; the newest record is in force.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from enum import Enum
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permission_sets import Grant, Permission, SystemGroup
@@ -17,7 +18,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
     ProjectSettings,
     ProjectSettingsChange,
-    items_need_second_reviewer,
+    item_needs_second_reviewer,
     new_members_join,
     own_work_counts,
 )
@@ -78,6 +79,9 @@ class ProjectRules:
 
 type OwnWorkRule = Callable[[UserId, ItemKindName, ItemId], bool]
 """Whether an author covers their own routine process work on one item (F-A)."""
+type SecondReviewerRule = Callable[[UserId, ChangeKind, ItemKindName, ItemId], bool]
+"""Whether an author's own coverage of one item, whose change is of a class, needs a second
+reviewer (ADR-0028-D1, D3)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -188,27 +192,29 @@ class ProjectSettingsService:
             if not await self._storage.permission_events.settings_records(project.id):
                 await self.record_new_project(project.id, actor=None)
 
-    async def second_reviewer_rule(
-        self, project_id: ProjectId
-    ) -> Callable[[UserId, ChangeKind], bool]:
-        """The self-merge fact for module B (ADR-0028-D1, D3; ST-2), per author and class of
-        change: whether their own coverage of items whose change is of that class needs a
-        second reviewer, from that class's row of the merge rules in their column. The
-        installation in its own project "DMW" needs no second reviewer: it
-        installs only the core a release ships, which was reviewed where DMW is built
-        (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project it is no
-        exception. The caller has checked access to the project. If the rule changed while
-        it was read, every author needs a second reviewer (fail closed)."""
-        facts = await self._review_facts(project_id)
+    async def second_reviewer_rule(self, project_id: ProjectId) -> SecondReviewerRule:
+        """The self-merge fact for module B (ADR-0028-D1, D3; ST-2), per author and item:
+        whether their own coverage of an item whose change is of a class needs a second
+        reviewer, from that class's row of the merge rules in their column and whether
+        someone else curates the item. The installation in its own project "DMW" needs no
+        second reviewer: it installs only the core a release ships, which was reviewed where
+        DMW is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project
+        it is no exception. The caller has checked access to the project. If the rule
+        changed while it was read, every author needs a second reviewer (fail closed)."""
+        facts = await self._review_facts(project_id, item_curations=True)
 
-        def second_reviewer_required(author: UserId, kind: ChangeKind) -> bool:
+        def second_reviewer_required(
+            author: UserId, kind: ChangeKind, item_kind: ItemKindName, item_id: ItemId
+        ) -> bool:
             return author != facts.exempt and (
                 not facts.settled
-                or items_need_second_reviewer(
+                or item_needs_second_reviewer(
                     facts.settings,
                     kind,
                     administrator=author in facts.administrators,
                     member_count=len(facts.members),
+                    other_curator=_others_curating(facts, project_id, author, item_kind, item_id)
+                    is not _OthersCurating.NOBODY,
                 )
             )
 
@@ -222,27 +228,15 @@ class ProjectSettingsService:
         that keeps it for them. The caller has checked that the author may propose changes
         in the project. If the rule changed while it was read, nobody's does (fail closed)."""
         facts = await self._review_facts(project_id, item_curations=True)
-        state = facts.state
 
         def counts(author: UserId, item_kind: ItemKindName, item_id: ItemId) -> bool:
-            others = facts.members - {author}
-            scopes = [
-                scope
-                for (project, person), held in state.item_curations.items()
-                if project == project_id and person in others
-                for scope in held
-                if scope.covers(item_kind, item_id)
-            ]
-            curate = Grant(Permission.CURATE, item_kind)
-            by_kind = any(
-                state.project_holdings(person, project_id).holders(curate) for person in others
-            )
+            others = _others_curating(facts, project_id, author, item_kind, item_id)
             return facts.settled and own_work_counts(
                 facts.settings,
                 administrator=author in facts.administrators,
                 member_count=len(facts.members),
-                other_curator=bool(scopes) or by_kind,
-                protected=any(scope.item_id == item_id for scope in scopes),
+                other_curator=others is not _OthersCurating.NOBODY,
+                protected=others is _OthersCurating.KEEP_IT,
             )
 
         return counts
@@ -389,3 +383,37 @@ class ProjectSettingsService:
                 group_removed=True,
             )
         return changes
+
+
+class _OthersCurating(Enum):
+    """Whether someone besides an author curates an item, and how."""
+
+    NOBODY = "nobody"
+    BY_KIND = "by_kind"
+    """By the item's kind, or by an item-specific assignment in a broader scope."""
+    KEEP_IT = "keep_it"
+    """By an assignment of this very item, which keeps it for them (F-A)."""
+
+
+def _others_curating(
+    facts: _ReviewFacts,
+    project_id: ProjectId,
+    author: UserId,
+    item_kind: ItemKindName,
+    item_id: ItemId,
+) -> _OthersCurating:
+    """Whether a member besides `author` curates the item; `facts` read item curations."""
+    others = facts.members - {author}
+    state = facts.state
+    scopes = [
+        scope
+        for (project, person), held in state.item_curations.items()
+        if project == project_id and person in others
+        for scope in held
+        if scope.covers(item_kind, item_id)
+    ]
+    if any(scope.item_id == item_id for scope in scopes):
+        return _OthersCurating.KEEP_IT
+    curate = Grant(Permission.CURATE, item_kind)
+    by_kind = any(state.project_holdings(person, project_id).holders(curate) for person in others)
+    return _OthersCurating.BY_KIND if scopes or by_kind else _OthersCurating.NOBODY

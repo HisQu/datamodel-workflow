@@ -683,12 +683,11 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
 - **Merge rules.** Every row of `merge_rules` is applied (ADR-0028-D1 to D3; built
   9 Dec 2026, which closed this seam; until then only the `executable` row was). Module B
   classes each touched item with `change_class` (ADR-0028-D2; both sides of the diff count).
-  A answers `second_reviewer_rule(project)`: for each author and class, whether their own
-  coverage of items of that class needs a second reviewer, from that class's row in their
-  column. A member of the project's Administrators group is in the project administrator
-  column, everyone else in the contributor one (ADR-0028-D3). `only_without_other_curator`
-  reads as `only_when_alone`, which counts the people with View in the project and needs no
-  per-item lookup (it fails closed). Since 25 Nov the `process` row also decides own work
+  A answers `second_reviewer_rule(project)`: for each author and item, whether their own
+  coverage of that item needs a second reviewer, from its class's row in their column. A member of the project's Administrators group is in the project administrator
+  column, everyone else in the contributor one (ADR-0028-D3). `only_when_alone` counts the
+  people with View in the project; `only_without_other_curator` asks per item whether
+  another member curates it, as the own-work rule does. Since 25 Nov the `process` row also decides own work
   (ADR-0028 amendment of 25 Nov, F-A, built provisionally): A answers
   `own_work_rule(project)` per author and item, from that row in the author's column and
   whether someone else curates the item; an item-specific curator assignment held by someone

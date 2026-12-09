@@ -155,22 +155,15 @@ def change_class(
     kind: ProjectItemKind, base: bytes | None, head: bytes | None, *, rdf: RdfItemCodec
 ) -> ChangeKind:
     """ADR-0028-D2's class of one touched item. An added or removed item is never
-    editorial."""
-    content = head if head is not None else base
-    kind_class = _kind_class(kind, content)
+    editorial. The kind's class is read from both sides, so a skill that stops being
+    executable or an artifact that stops being a bindings item keeps that class; an
+    editorial change of an ontology or process item stays editorial."""
+    kind_class = highest_change_class(
+        *(_kind_class(kind, side) for side in (base, head) if side is not None)
+    )
     if base is None or head is None:
         return kind_class
     return _class_of(kind_class, change_reasons(kind, base, head, rdf=rdf))
-
-
-def item_change_class(
-    kind: ProjectItemKind, base: bytes | None, head: bytes | None, *, rdf: RdfItemCodec
-) -> ChangeKind:
-    """The class of a touched item's change with each side's own class: `change_class` reads
-    an item's kind from its head alone, so a skill or artifact that stops being executable
-    or a bindings item keeps that class (ADR-0028-D2: the highest that applies)."""
-    sides = (change_class(kind, None, side, rdf=rdf) for side in (base, head) if side)
-    return highest_change_class(change_class(kind, base, head, rdf=rdf), *sides)
 
 
 def highest_change_class(first: ChangeKind, *more: ChangeKind) -> ChangeKind:
@@ -222,7 +215,7 @@ def _kind_class(kind: ProjectItemKind, content: bytes | None) -> ChangeKind:
     if kind is ProjectItemKind.SKILL and content is not None:
         skill = parse_definition(content).content
         if isinstance(skill, SkillContent) and any(
-            not str(bundled.path).endswith(".md") for bundled in skill.files
+            not str(bundled.path).lower().endswith((".md", ".markdown")) for bundled in skill.files
         ):
             return ChangeKind.EXECUTABLE
     if kind in {

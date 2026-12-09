@@ -9,7 +9,7 @@ from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_pat
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.content.versioning.ports import FileChangeKind
-from dmw.content.versions.item_changes import highest_change_class, item_change_class
+from dmw.content.versions.item_changes import change_class, highest_change_class
 from dmw.kernel.config import ChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -112,7 +112,7 @@ def _item_class(
     try:
         base = required_blob(store, old) if old is not None else None
         head = required_blob(store, new) if new is not None else None
-        return item_change_class(kind, base, head, rdf=codec.rdf)
+        return change_class(kind, base, head, rdf=codec.rdf)
     except DmwError:
         return ChangeKind.GOVERNANCE
 

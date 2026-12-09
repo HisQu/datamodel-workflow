@@ -125,18 +125,18 @@ def _process_results(run: CheckRun | None) -> tuple[CheckResult, ...]:
     return report.results if report is not None else ()
 
 
-type SecondReviewerRequired = Callable[[UserId, ChangeKind], bool]
-"""Module A's self-merge answer per author and class of change (ADR-0028-D1, D3; accounts.md
-ST-2): whether their own coverage of the items of a change set they wrote, whose change is of
-that class, does not count (R-2)."""
+type SecondReviewerRequired = Callable[[UserId, ChangeKind, ItemLocation], bool]
+"""Module A's self-merge answer per author and item (ADR-0028-D1, D3; accounts.md ST-2):
+whether their own coverage of an item of a change set they wrote, whose change is of that
+class, does not count (R-2)."""
 
 
-def every_author(_author: UserId, _kind: ChangeKind) -> bool:
+def every_author(_author: UserId, _kind: ChangeKind, _item: ItemLocation) -> bool:
     """The strict answer, for a reader that did not ask module A."""
     return True
 
 
-def no_author(_author: UserId, _kind: ChangeKind) -> bool:
+def no_author(_author: UserId, _kind: ChangeKind, _item: ItemLocation) -> bool:
     """No author needs a second reviewer: a system change (MA-C1)."""
     return False
 
@@ -164,7 +164,7 @@ def review_restrictions(
     project's rules keep from them (ADR-0028-D1)."""
     kept = {
         author: frozenset(
-            item for item, kind in classes.items() if second_reviewer_required(author, kind)
+            item for item, kind in classes.items() if second_reviewer_required(author, kind, item)
         )
         for author in authors
     }
