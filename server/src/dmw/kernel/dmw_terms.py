@@ -37,8 +37,6 @@ NEW_TERM: Final = _term("NewTerm")
 TRIGGER_PROPERTY: Final = _term("TriggerProperty")
 """In a context graph: a property whose values are a term's trigger forms."""
 
-RUN: Final = _term("Run")
-STEP_RUN: Final = _term("StepRun")
 AGENT_TURN: Final = _term("AgentTurn")
 HUMAN_REVIEW: Final = _term("HumanReview")
 CARRY_FORWARD: Final = _term("CarryForward")

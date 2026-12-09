@@ -147,12 +147,13 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
 - a **human review** is a `prov:Activity` (`dcterms:type dmwt:HumanReview`) associated with
   the reviewer, `prov:used` the reviewed output, and the result `prov:wasRevisionOf` the
   reviewed result's assertion graph;
-- either activity is `dcterms:isPartOf` its **step run** (`dcterms:type dmwt:StepRun`), a
-  `p-plan:Activity` that `p-plan:correspondsToStep` the placed workflow step and is
-  `dcterms:isPartOf` the Thread, the **run** (`dcterms:type dmwt:Run`). Both concepts carry
+- either activity is `dcterms:isPartOf` its **step run**, a `p-plan:Activity` that
+  `p-plan:correspondsToStep` the placed workflow step and is `dcterms:isPartOf` the Thread,
+  the **run**. dmw-terms declares both as activity types (`dmwt:StepRun`, `dmwt:Run`), with
   the words of neighbouring fields (workflow run, DAG run, task instance, step execution…) as
-  `skos:altLabel`, so the runs stay plain PROV-O and P-Plan activities and no run class is
-  added.
+  `skos:altLabel`, and no run class. No graph states them yet: a stored result keeps its
+  provenance digest, so the writer can add the types only once a record names the writer
+  version it was encoded with.
 
 **Runs in standard terms (V6, decided 28 Oct; built only as far as the provenance graph above).** A Thread is one `prov:Activity`
 that follows its Workflow version (`prov:hadPlan`). Each step run, attempt, agent turn,

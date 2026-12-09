@@ -16,6 +16,6 @@
   "inference": "owl_2_rl",
   "item_id": "01a18132-adbb-7773-8b3c-e6aa2a284313",
   "question": "CQ-11: Which step runs of which run correspond to which workflow step, and which plan did the run follow?",
-  "sparql": "PREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT ?run ?plan ?stepRun ?key WHERE {\n    ?run dcterms:type dmwt:Run .\n    ?stepRun dcterms:type dmwt:StepRun ; dcterms:isPartOf ?run ;\n        p-plan:correspondsToStep ?step .\n    ?step p-plan:isStepOfPlan ?plan ; dmwp:key ?key .\n    ?plan a dmwp:Workflow .\n}\n",
+  "sparql": "PREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT ?run ?plan ?stepRun ?key WHERE {\n    ?stepRun a p-plan:Activity ; dcterms:isPartOf ?run ;\n        p-plan:correspondsToStep ?step .\n    ?step p-plan:isStepOfPlan ?plan ; dmwp:key ?key .\n    ?plan a dmwp:Workflow .\n}\n",
   "tags": ["ontology-development"]
 }

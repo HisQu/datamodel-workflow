@@ -27,13 +27,7 @@ from dmw.data.knowledge.graphs.packages import (
     version_metadata_quads,
 )
 from dmw.data.knowledge.graphs.release_graphs import source_graph_quads
-from dmw.kernel.dmw_terms import (
-    DMW_TERMS_TURTLE,
-    DMWT_NAMESPACE,
-    RUN,
-    STEP_RUN,
-    ProvenanceRole,
-)
+from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMWT_NAMESPACE, ProvenanceRole
 from dmw.kernel.ids import ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
 from dmw.kernel.rdf_vocabularies import (
@@ -119,9 +113,7 @@ def test_provenance_names_versions_model_host_and_never_copies_model_text() -> N
 
 
 def test_a_turn_is_part_of_its_step_run_which_corresponds_to_its_workflow_step() -> None:
-    """W-13, DR-B-03: the process graph and the provenance join, on the kernel's IRIs. The
-    step run and the Thread, the run, state their activity types as an agent turn does
-    (Johannes, 8 Dec: runs "should stilll be used and have alt labels")."""
+    """W-13, DR-B-03: the process graph and the provenance join, on the kernel's IRIs."""
     facts = fictional.agent_facts()
     provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
     thread = ThreadId.parse(fictional.THREAD)
@@ -132,8 +124,6 @@ def test_a_turn_is_part_of_its_step_run_which_corresponds_to_its_workflow_step()
     assert _objects(provenance, IRIS.extraction(facts.source), PROV["wasGeneratedBy"]) == {turn}
     assert _objects(provenance, turn, DCTERMS["isPartOf"]) == {run}
     assert _objects(provenance, run, DCTERMS["isPartOf"]) == {IRIS.thread(thread)}
-    assert _objects(provenance, run, DCTERMS["type"]) == {STEP_RUN}
-    assert _objects(provenance, IRIS.thread(thread), DCTERMS["type"]) == {RUN}
     assert _objects(provenance, run, P_PLAN["correspondsToStep"]) == {
         IRIS.workflow_step(VersionRef.parse(fictional.WORKFLOW), "annotate")
     }
@@ -216,7 +206,6 @@ def test_a_persons_answer_is_part_of_its_step_run_too() -> None:
     run = IRIS.step_run(ThreadEntryRef(thread, facts.output_entry - 1), "review")
 
     assert _objects(provenance, IRIS.answer(facts.source), DCTERMS["isPartOf"]) == {run}
-    assert _objects(provenance, run, DCTERMS["type"]) == {STEP_RUN}
     assert _objects(provenance, run, P_PLAN["correspondsToStep"]) == {
         IRIS.workflow_step(VersionRef.parse(fictional.WORKFLOW), "review")
     }

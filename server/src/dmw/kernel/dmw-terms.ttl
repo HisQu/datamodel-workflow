@@ -94,6 +94,7 @@ skos:inScheme a owl:ObjectProperty ; rdfs:label "is in scheme (SKOS)"@en ; rdfs:
 skos:scopeNote a owl:AnnotationProperty ; rdfs:label "scope note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 skos:altLabel a owl:AnnotationProperty ; rdfs:label "alternative label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 skos:hiddenLabel a owl:AnnotationProperty ; rdfs:label "hidden label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:editorialNote a owl:AnnotationProperty ; rdfs:label "editorial note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 prov:Role a owl:Class ; rdfs:label "Role (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
 prov:Entity a owl:Class ; rdfs:label "Entity (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
 
@@ -115,8 +116,9 @@ dmwt:Run a skos:Concept ;
         "Das Ausführen einer Workflow-Version in einem Thread, Schritt für Schritt: die Tätigkeit, zu der jeder seiner Schrittdurchläufe gehört."@de ;
     obo:IAO_0000112 "ex:threads/t5 dcterms:type dmwt:Run . The run of \"Tag place names\" on letter 3."@en ,
         "ex:threads/t5 dcterms:type dmwt:Run . Der Durchlauf von „Ortsnamen markieren“ zu Brief 3."@de ;
-    skos:scopeNote "The Thread itself is the run, a prov:Activity; its step runs are dcterms:isPartOf it. Not a check run, which runs a version's checks."@en ,
-        "Der Thread selbst ist der Durchlauf, eine prov:Activity; seine Schrittdurchläufe sind dcterms:isPartOf von ihm. Kein Prüflauf, der die Prüfungen einer Version ausführt."@de ;
+    skos:scopeNote "The Thread itself is the run, a prov:Activity; its step runs are dcterms:isPartOf it. Not a check run, which runs a version's checks. No DMW writer states this type yet."@en ,
+        "Der Thread selbst ist der Durchlauf, eine prov:Activity; seine Schrittdurchläufe sind dcterms:isPartOf von ihm. Kein Prüflauf, der die Prüfungen einer Version ausführt. Noch kein Schreiber von DMW gibt diese Art an."@de ;
+    skos:editorialNote "Not yet written into provenance graphs: a stored result keeps its provenance graph's digest, and a graph rebuilt with an added type no longer matches it, so earlier results and dataset versions would stop resolving. The writer states it once a record names the writer version it was encoded with."@en ;
     skos:altLabel "workflow run"@en , "pipeline run"@en , "DAG run"@en , "workflow execution"@en , "workflow invocation"@en , "process instance"@en , "Workflow-Ausführung"@de , "Prozessinstanz"@de ;
     rdfs:comment "Other fields' words after GitHub Actions (workflow run), CWLProv (wfprov:WorkflowRun), Tekton (PipelineRun), Airflow (Dag Run), Temporal (Workflow Execution), Galaxy (workflow invocation), BPMN 2.0.2 and Camunda (process instance)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
@@ -128,8 +130,9 @@ dmwt:StepRun a skos:Concept ;
         "Ein Durchlauf eines platzierten Workflow-Schritts innerhalb eines Durchlaufs, ab dem Thread-Eintrag, der ihn angefordert hat; jeder Versuch eines Schritts ist ein eigener Schrittdurchlauf."@de ;
     obo:IAO_0000112 "ex:threads/t5/steps/tag/runs/5 dcterms:type dmwt:StepRun . The step \"tag\", as entry 5 requested it."@en ,
         "ex:threads/t5/steps/tag/runs/5 dcterms:type dmwt:StepRun . Der Schritt „tag“, wie Eintrag 5 ihn angefordert hat."@de ;
-    skos:scopeNote "A p-plan:Activity, dcterms:isPartOf its run, that p-plan:correspondsToStep the dmwp:WorkflowStep the run recorded as its placement; the agent turns and answers of the step are dcterms:isPartOf it."@en ,
-        "Eine p-plan:Activity, dcterms:isPartOf ihres Durchlaufs, die p-plan:correspondsToStep dem dmwp:WorkflowStep entspricht, den der Durchlauf als ihre Platzierung festgehalten hat; die Züge der Agenten und die Antworten des Schritts sind dcterms:isPartOf von ihr."@de ;
+    skos:scopeNote "A p-plan:Activity, dcterms:isPartOf its run, that p-plan:correspondsToStep the dmwp:WorkflowStep the run recorded as its placement; the agent turns and answers of the step are dcterms:isPartOf it. No DMW writer states this type yet."@en ,
+        "Eine p-plan:Activity, dcterms:isPartOf ihres Durchlaufs, die p-plan:correspondsToStep dem dmwp:WorkflowStep entspricht, den der Durchlauf als ihre Platzierung festgehalten hat; die Züge der Agenten und die Antworten des Schritts sind dcterms:isPartOf von ihr. Noch kein Schreiber von DMW gibt diese Art an."@de ;
+    skos:editorialNote "Not yet written, for the reason given at dmwt:Run."@en ;
     skos:altLabel "step execution"@en , "task instance"@en , "activity execution"@en , "activity instance"@en , "invocation step"@en , "Schrittausführung"@de ;
     skos:hiddenLabel "job"@en , "process run"@en ;
     rdfs:comment "Other fields' words after Spring Batch (StepExecution), Airflow (task instance), Temporal (Activity Execution), BPMN 2.0.2 and Camunda (activity instance), Galaxy (workflow invocation step), GitHub Actions and Galaxy (job, a set of steps on one runner or one tool execution), CWLProv (wfprov:ProcessRun, which also covers a whole workflow run). Airflow's task instance and Temporal's Activity Execution include their retries; a step run, like Spring Batch's StepExecution, is one attempt."@en ;
