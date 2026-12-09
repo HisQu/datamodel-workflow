@@ -5,12 +5,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.skills import parse_skill
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.content.versioning.ports import FileChangeKind
-from dmw.content.versions.item_changes import change_class
+from dmw.content.versions.item_changes import highest_change_class, item_change_class
 from dmw.kernel.config import ChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -41,24 +40,21 @@ def diff_base(
     return store.merge_base(target, head) or record.base_commit
 
 
-def executable_skills_between(
-    store: VersionStore, base: GitObjectId, head: GitObjectId
-) -> frozenset[ItemLocation]:
-    """Skills with any non-Markdown bundle file, at either side of the diff."""
-    executable: set[ItemLocation] = set()
+def change_classes_between(
+    store: VersionStore, base: GitObjectId, head: GitObjectId, codec: ItemFileCodec
+) -> dict[ItemLocation, ChangeKind]:
+    """Each touched item's class of change (ADR-0028-D2), the highest of its changed files;
+    a file that does not parse as the item's definition is classed as governance, as
+    anything not recognised is."""
+    classes: dict[ItemLocation, ChangeKind] = {}
     for change in store.changed_files(base, head):
         item = item_location_of_path(change.path)
-        if item is None or item.kind is not ProjectItemKind.SKILL:
+        if item is None:
             continue
-        for revision in (base, head):
-            stored = store.read_file(revision, change.path)
-            if stored is not None:
-                skill = parse_skill(required_blob(store, stored.blob)).content
-                if any(
-                    not file.path.lower().endswith((".md", ".markdown")) for file in skill.files
-                ):
-                    executable.add(item)
-    return frozenset(executable)
+        found = _item_class(store, item.kind, change.old_blob, change.new_blob, codec)
+        known = classes.get(item)
+        classes[item] = found if known is None else highest_change_class(known, found)
+    return classes
 
 
 ROUTINE_CHANGE_KINDS: Final = frozenset({ChangeKind.EDITORIAL, ChangeKind.PROCESS})
@@ -103,16 +99,22 @@ def _is_routine(
     new: GitObjectId | None,
     codec: ItemFileCodec,
 ) -> bool:
+    return _item_class(store, kind, old, new, codec) in ROUTINE_CHANGE_KINDS
+
+
+def _item_class(
+    store: VersionStore,
+    kind: ProjectItemKind,
+    old: GitObjectId | None,
+    new: GitObjectId | None,
+    codec: ItemFileCodec,
+) -> ChangeKind:
     try:
         base = required_blob(store, old) if old is not None else None
         head = required_blob(store, new) if new is not None else None
-        # Each side's own class too: `change_class` reads an item's kind from its head alone.
-        classes = {change_class(kind, base, head, rdf=codec.rdf)} | {
-            change_class(kind, None, side, rdf=codec.rdf) for side in (base, head) if side
-        }
+        return item_change_class(kind, base, head, rdf=codec.rdf)
     except DmwError:
-        return False
-    return classes <= ROUTINE_CHANGE_KINDS
+        return ChangeKind.GOVERNANCE
 
 
 def authors_until(

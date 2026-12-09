@@ -123,11 +123,11 @@ class ContentCaller(ContentReads):
         )
 
     async def second_reviewer_required(self, project_id: ProjectId) -> SecondReviewerRequired:
-        """Whether an author's own coverage of executable items needs a curator other than
-        the change set's authors (reviews.md R-2): module A answers per author from the
-        project's rule, their column and the member count (ST-2). The caller has checked
-        `read_project` in the project."""
-        return await self.accounts.project_settings.executable_review_rule(project_id)
+        """Whether an author's own coverage of items whose change is of a class needs a curator
+        other than the change set's authors (reviews.md R-2; ADR-0028-D1, D3): module A
+        answers per author and class from the project's merge rules, their column and the
+        member count (ST-2). The caller has checked `read_project` in the project."""
+        return await self.accounts.project_settings.second_reviewer_rule(project_id)
 
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]

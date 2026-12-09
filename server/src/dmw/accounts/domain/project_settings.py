@@ -179,15 +179,16 @@ def author_coverage_counts(value: SelfMerge, *, member_count: int, other_curator
             return not other_curator
 
 
-def executable_items_need_second_reviewer(
-    settings: ProjectSettings, *, administrator: bool, member_count: int
+def items_need_second_reviewer(
+    settings: ProjectSettings, kind: ChangeKind, *, administrator: bool, member_count: int
 ) -> bool:
-    """Whether one author's own coverage of executable items does not count (reviews.md
-    R-2): the `executable` row's value for their column, project administrator or
-    contributor (ADR-0028-D3). `only_without_other_curator` is read as `only_when_alone`
-    there, which needs no per-item lookup.
+    """Whether one author's own coverage of the items whose change is of class `kind` does
+    not count (ADR-0028-D1, D3; reviews.md R-2): that class's row, in the author's column,
+    project administrator or contributor. `only_without_other_curator` is read as
+    `only_when_alone` here, which needs no per-item lookup and fails closed; the author who
+    does not curate a routine item has its exact reading (`own_work_counts`).
     """
-    rule = settings.merge_rules[ChangeKind.EXECUTABLE]
+    rule = settings.merge_rules[kind]
     value = rule.project_administrator if administrator else rule.contributor
     return not author_coverage_counts(
         value, member_count=member_count, other_curator=member_count > 1

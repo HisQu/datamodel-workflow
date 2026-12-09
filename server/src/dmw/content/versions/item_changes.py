@@ -163,6 +163,21 @@ def change_class(
     return _class_of(kind_class, change_reasons(kind, base, head, rdf=rdf))
 
 
+def item_change_class(
+    kind: ProjectItemKind, base: bytes | None, head: bytes | None, *, rdf: RdfItemCodec
+) -> ChangeKind:
+    """The class of a touched item's change with each side's own class: `change_class` reads
+    an item's kind from its head alone, so a skill or artifact that stops being executable
+    or a bindings item keeps that class (ADR-0028-D2: the highest that applies)."""
+    sides = (change_class(kind, None, side, rdf=rdf) for side in (base, head) if side)
+    return highest_change_class(change_class(kind, base, head, rdf=rdf), *sides)
+
+
+def highest_change_class(first: ChangeKind, *more: ChangeKind) -> ChangeKind:
+    """ADR-0028-D2: of several classes that apply, the highest."""
+    return max((first, *more), key=_CLASS_ORDER.index)
+
+
 def version_bump(
     kind: ProjectItemKind, base: bytes, head: bytes, *, rdf: RdfItemCodec
 ) -> BumpProposal:
@@ -193,7 +208,7 @@ def _class_of(kind_class: ChangeKind, reasons: frozenset[ChangeReason]) -> Chang
         classes.add(ChangeKind.DATA_MODEL)
     if reasons & {ChangeReason.LIFECYCLE_CHANGED, ChangeReason.RETIRED}:
         classes.add(ChangeKind.GOVERNANCE)
-    return max(classes, key=_CLASS_ORDER.index)
+    return highest_change_class(*classes)
 
 
 def _kind_class(kind: ProjectItemKind, content: bytes | None) -> ChangeKind:

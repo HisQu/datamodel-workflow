@@ -1,6 +1,6 @@
 """A project's rules (accounts.md ST-1): read them, change them with a reason, record a new
 project's first rules from the installation's defaults, answer the fact module B needs
-for four eyes on executable items (ST-2), and admit library pins (JD-2).
+for whose own coverage counts in a merge (ADR-0028-D3, ST-2), and admit library pins (JD-2).
 
 Every change is an immutable `project_settings_changed` record in the permission history
 holding the whole set afterwards; the newest record is in force.
@@ -17,7 +17,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
     ProjectSettings,
     ProjectSettingsChange,
-    executable_items_need_second_reviewer,
+    items_need_second_reviewer,
     new_members_join,
     own_work_counts,
 )
@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.rules_in_force import RulesInForce
+    from dmw.kernel.config import ChangeKind
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ItemId, ProjectId, UserId
 
@@ -187,21 +188,25 @@ class ProjectSettingsService:
             if not await self._storage.permission_events.settings_records(project.id):
                 await self.record_new_project(project.id, actor=None)
 
-    async def executable_review_rule(self, project_id: ProjectId) -> Callable[[UserId], bool]:
-        """The four-eyes fact for module B (ST-2), per author: whether their own coverage of
-        executable items needs a second reviewer, from the merge rules' `executable` row in
-        their column. The installation in its own project "DMW" needs no second reviewer: it
+    async def second_reviewer_rule(
+        self, project_id: ProjectId
+    ) -> Callable[[UserId, ChangeKind], bool]:
+        """The self-merge fact for module B (ADR-0028-D1, D3; ST-2), per author and class of
+        change: whether their own coverage of items whose change is of that class needs a
+        second reviewer, from that class's row of the merge rules in their column. The
+        installation in its own project "DMW" needs no second reviewer: it
         installs only the core a release ships, which was reviewed where DMW is built
         (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project it is no
         exception. The caller has checked access to the project. If the rule changed while
         it was read, every author needs a second reviewer (fail closed)."""
         facts = await self._review_facts(project_id)
 
-        def second_reviewer_required(author: UserId) -> bool:
+        def second_reviewer_required(author: UserId, kind: ChangeKind) -> bool:
             return author != facts.exempt and (
                 not facts.settled
-                or executable_items_need_second_reviewer(
+                or items_need_second_reviewer(
                     facts.settings,
+                    kind,
                     administrator=author in facts.administrators,
                     member_count=len(facts.members),
                 )
