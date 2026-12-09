@@ -142,7 +142,7 @@ def _fork(world: ApiWorld, headers: dict[str, str], title: str, parent: str) -> 
             "bindings": None,
             "workflow": None,
             "continue_with_step": None,
-            "client_request_id": f"fork-{title}",
+            "client_request_id": f"fork-{title.replace(' ', '-')}",
         },
         headers=headers,
     )
