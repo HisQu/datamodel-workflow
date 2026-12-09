@@ -24,10 +24,13 @@ description). So the next import, run by a curator in DMW (below), moves all of 
    `src/ontology/mockup/dmw/RG_II_07996.ttl`, `RG_V_01099.ttl` and `RG_V_01928.ttl` (the
    corrected `.ttl`, not `.original.ttl`, as his README there says), each a pinned few-shot
    example. Its output is the file unchanged; its input is the head and the regests the run read,
-   verbatim as the file quotes them (`c4o:hasContent`), which is the DMW corpus's text: for
-   RG V 01928 only the head and regest 9, which is what that run read. Each names its entry as
-   its source (`document-records.json`, with the corpus's text); a load maps it to RG's
-   document of that entry. Each is tagged `upstream:github.com/hisqu/ontology-development`, as
+   verbatim as the file quotes them (`c4o:hasContent`). That is the DMW corpus's text, with two
+   exceptions: RG V 01928 holds only the head and regest 9, which is what that run read, and
+   RG V 01099's file writes the corpus's "Bonifatii [IX.]" as "Bonifatii IX.". Each names its
+   entry as its source (`document-records.json`: the digest of the corpus's whole entry, from the
+   RG_data commit `source_commit` names, renewed by `seed/rg/document_records.py --records`).
+   This seed loads no corpus, so the load maps each record onto RG's corpus on the server, by
+   key and that digest, and fails naming the key if the corpus lacks that text. Each is tagged `upstream:github.com/hisqu/ontology-development`, as
    an import tags every example it pins from his repository. The three Workflows that use
    worked vitae first run **Select similar worked vitae**: the library's "Select similar
    examples", with its eligible step narrowed to that tag and its rank step keeping two. Their

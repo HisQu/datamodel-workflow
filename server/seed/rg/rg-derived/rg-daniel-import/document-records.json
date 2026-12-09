@@ -1,5 +1,5 @@
 {
-  "description": "The RG entries Daniel Motz's corrected DMW runs read, which the worked vitae name as their source. Each version is minted for this seed (a new document ID and the Git blob ID of the text), so that a load names the loaded version in its place where the loaded corpus holds the entry with this text (document_versions.py). The digest is the RG converter's text from the commit corpus/source.json pins, which is the corpus's: so each vita's source is its entry's document, which a ranking leaves out for that entry.",
+  "description": "The RG entries Daniel Motz's corrected DMW runs read, which the worked vitae name as their source. Each version is minted for this seed (a new document ID and the Git blob ID of the text), so that a load names the loaded version in its place where the loaded corpus holds the entry with this text (document_versions.py). This seed loads no corpus, so the load maps them onto RG's corpus on the server. The digest is the RG converter's text from the commit the RG seed's corpus/source.json pins (source_commit; seed/rg/document_records.py renews it): so each vita's source is its entry's document, which a ranking leaves out for that entry.",
   "documents": [
     {
       "key": "10207996",
@@ -17,5 +17,6 @@
       "version": "01a25b79-5fc1-7732-9737-569dc1a43b11@2f68a36f8f2c56aa41aeb149f78b6d3f646dd49e"
     }
   ],
-  "format": "dmw-seed-document-records/1"
+  "format": "dmw-seed-document-records/1",
+  "source_commit": "7683ba6d30de572ce42c0a356a5704b8fcc2f8ba"
 }

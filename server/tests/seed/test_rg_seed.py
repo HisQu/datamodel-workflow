@@ -376,11 +376,17 @@ def test_the_seed_retires_every_recording_it_shipped_as_a_saved_run(seed: Proces
 def test_the_document_records_are_of_the_corpus_commit_the_seed_pins() -> None:
     """F158 (the orchestrator, 3 Nov): the examples' document records hold the texts' digests
     as the converter makes them from the RG_data commit corpus/source.json pins, so a load maps
-    the sources; a repin without `seed/rg/document_records.py` would leave every one unmapped."""
+    the sources; a repin without `seed/rg/document_records.py` would leave every one unmapped.
+    The targeted seeds' records too, which a load maps onto RG's corpus on the server
+    (rg-daniel-import review round 4, R4-4)."""
     pinned = json.loads((SEED_DIRECTORY / "corpus" / "source.json").read_bytes())["commit"]
-    records = json.loads((SEED_DIRECTORY / "document-records.json").read_bytes())
+    commits = {
+        str(path.relative_to(SEED_DIRECTORY)): json.loads(path.read_bytes()).get("source_commit")
+        for path in SEED_DIRECTORY.rglob("document-records.json")
+    }
 
-    assert records["source_commit"] == pinned
+    assert "document-records.json" in commits
+    assert commits == dict.fromkeys(commits, pinned)
 
 
 def test_the_instance_data_pool_holds_daniels_mockup_vitae_each_on_its_rg_document(

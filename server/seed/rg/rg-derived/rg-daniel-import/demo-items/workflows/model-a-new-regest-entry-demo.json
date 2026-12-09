@@ -39,7 +39,7 @@
     {
       "key": "examples",
       "role": "input",
-      "workflow": "01a25be7-4f6d-7674-a6e2-e476d4619cdd@100e835eff4f5d5653d010f79b525ede44e35a59"
+      "workflow": "01a25be7-4f6d-7674-a6e2-e476d4619cdd@175e23cb9574ccf80bfe37b5e6d16cbcf12c0c1e"
     },
     {
       "input_bindings": {},
@@ -104,7 +104,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2@05b7165ce17b84593c170e4d6784a030ac853791"
+      "step": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2@30e5db43592bae4515b05a83c5b07ce65819d304"
     },
     {
       "input_bindings": {

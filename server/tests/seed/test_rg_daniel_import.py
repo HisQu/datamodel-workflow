@@ -165,8 +165,9 @@ def test_each_worked_vita_is_its_own_entrys_document_so_a_ranking_leaves_it_out(
     """A Run on one of the vitae's own entries never gets that vita as its example: a
     ranking leaves out a candidate whose source is the entry's document
     (`frozen_scopes/records.py`, `same_document`). So each vita names the document record of
-    its own entry, and the record holds the corpus's text (the RG converter's), which a load
-    maps to RG's document of that key (`document_versions.py`)."""
+    its own entry, and the record holds the corpus's text (the RG converter's). This seed
+    loads no corpus, so a load maps the record onto the corpus RG holds on the server, by key
+    and digest (`document_versions.py`; tests/seeding/test_targeted_seed_documents.py)."""
     records = json.loads((IMPORT / "document-records.json").read_text(encoding="utf-8"))
     key_of = {record["version"]: record["key"] for record in records["documents"]}
     for item in imported.values():

@@ -161,7 +161,9 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     require_replaced_versions(api, project_id, seed)  # a targeted seed, before any write
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = None if seed.corpus is None else import_corpus(api, project_id, seed.corpus)
-    seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
+    seed, loaded = loaded_seed(
+        api, seed, None if corpus is None else corpus.corpus_version, project_id=project_id
+    )
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
     pins = _project_pins(seed)

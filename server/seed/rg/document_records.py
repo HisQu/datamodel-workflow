@@ -1,13 +1,16 @@
 """Keep the RG seed's document records (`document-records.json`) on the corpus its
-`corpus/source.json` pins: each record's text digest is that of the entry as the RG converter
-makes it from that RG_data commit, so a load maps the mockup examples' sources to the loaded
-documents (F158; seeding/document_versions.py). Run after every repin of `corpus/source.json`;
-tests/seed/test_rg_seed.py fails while the records name another commit. Each record's version
-stays as minted: the examples name it as their `source`, and a load replaces it whole.
+`corpus/source.json` pins, and a targeted seed's (`--records`): each record's text digest is
+that of the entry as the RG converter makes it from that RG_data commit, so a load maps the
+examples' sources to RG's documents (F158; seeding/document_versions.py). Run after every
+repin of `corpus/source.json`, once per records file; tests/seed/test_rg_seed.py fails while
+any names another commit. Each record's version stays as minted: the examples name it as their
+`source`, and a load replaces it whole.
 
 Run from `server/`:
 
     uv run python seed/rg/document_records.py --rg-data ../../components/RG_data
+    uv run python seed/rg/document_records.py --rg-data ../../components/RG_data \\
+        --records seed/rg/rg-derived/rg-daniel-import/document-records.json
 
 It reads the RG_data clone only as an object source, in a disposable checkout of the pinned
 commit (dmw_rg.recorded_source), converts only the volumes the records name, and rewrites the
@@ -51,8 +54,9 @@ def converted_texts(rg_json: Path, keys: set[str]) -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rg-data", type=Path, required=True, help="a clone of HisQu/RG_data")
+    parser.add_argument("--records", type=Path, default=RECORDS, help="the records to renew")
     options = parser.parse_args()
-    records = json.loads(RECORDS.read_text(encoding="utf-8"))
+    records = json.loads(options.records.read_text(encoding="utf-8"))
     commit = json.loads(SOURCE.read_text(encoding="utf-8"))["commit"]
     keys = {record["key"] for record in records["documents"]}
     with recorded_checkout(options.rg_data, SOURCE) as checkout:
@@ -65,8 +69,8 @@ def main() -> int:
         text = texts[record["key"]]
         record["text_sha256"] = "sha256:" + hashlib.sha256(text.encode()).hexdigest()
     records["source_commit"] = commit
-    RECORDS.write_bytes(readable_json_bytes(records))
-    sys.stdout.write(f"{RECORDS.name}: {len(keys)} records on RG_data {commit}\n")
+    options.records.write_bytes(readable_json_bytes(records))
+    sys.stdout.write(f"{options.records}: {len(keys)} records on RG_data {commit}\n")
     return 0
 
 
