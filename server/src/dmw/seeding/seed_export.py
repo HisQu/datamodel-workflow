@@ -59,8 +59,8 @@ from dmw.seeding.process_seed import (
     SEED_MANIFEST_FILE,
     git_blob_id,
     read_seed_manifest,
-    saved_run_heads,
 )
+from dmw.seeding.seed_run_files import saved_run_heads
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
