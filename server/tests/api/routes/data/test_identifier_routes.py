@@ -13,6 +13,7 @@ from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
 from dmw.kernel.dmw_terms import MERGE
 from tests.api.browser_tab import expire_every_session
+from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.api.routes.data.knowledge_world import annotated, curated, member, ok
 from tests.api.threads_setup import EMAIL, PASSWORD
 from tests.support import at
@@ -243,6 +244,12 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
     project; a caller outside it gets not-found, as for an ID no change set has."""
     world = api_world
     client = world.client
+    # Curators are assigned explicitly in this world: the administrator curates prompts.
+    administrator = str(
+        at(ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
+    )
+    curate_kind(client, world.headers, world.project_id, administrator, "prompt")
+    let_sole_curators_merge(client, world.headers, world.project_id, "process", "editorial")
     proposed = client.post(
         f"/api/projects/{world.project_id}/content/change-sets",
         json={
