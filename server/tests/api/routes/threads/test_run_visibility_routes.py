@@ -7,6 +7,7 @@ Fictional people and data only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -22,10 +23,12 @@ from tests.api.threads_setup import (
     SERVER_ORIGIN,
     ApiWorld,
     build_api_world,
+    connected_connector,
+    pair_connector,
     receive_until,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
-from tests.support import at, each
+from tests.support import at, each, through_entry
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -102,7 +105,7 @@ class _Member:
         client.cookies.clear()
 
 
-def _fork(world: ApiWorld, member: _Member, title: str) -> str:
+def _fork(world: ApiWorld, headers: dict[str, str], title: str) -> str:
     forked = world.client.post(
         f"/api/threads/{world.thread_id}/fork",
         json={
@@ -111,12 +114,34 @@ def _fork(world: ApiWorld, member: _Member, title: str) -> str:
             "bindings": None,
             "workflow": None,
             "continue_with_step": None,
-            "client_request_id": f"fork-{member.user_id}",
+            "client_request_id": f"fork-{title}",
         },
-        headers=member.headers,
+        headers=headers,
     )
     assert forked.status_code == 201, forked.text
     return str(forked.json()["thread_id"])
+
+
+def _hand_over(world: ApiWorld, thread_id: str, member: _Member) -> None:
+    """The host hands the Run to the member at their request: the hand-off's entry is the
+    host's, so the member hosts it without having written in it."""
+    client = world.client
+    connector_id, private_key = pair_connector(client, member.headers)
+    online = replace(world, connector_id=connector_id, private_key=private_key)
+    with connected_connector(online):
+        asked = client.post(
+            f"/api/threads/{thread_id}/host-requests",
+            json={"connector_id": connector_id},
+            headers=member.headers,
+        )
+        assert asked.status_code == 201, asked.text
+        thread = client.get(f"/api/threads/{thread_id}", headers=world.headers).json()
+        approved = client.post(
+            f"/api/host-offers/{asked.json()['offer_id']}/approve",
+            json={"expected_last_entry_number": through_entry(thread)},
+            headers=world.headers,
+        )
+        assert approved.status_code == 200, approved.text
 
 
 def _listed(world: ApiWorld, member: _Member) -> set[str]:
@@ -161,24 +186,28 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
         headers=bea.headers,
     )
     assert wrote.status_code == 201, wrote.text
-    beas = _fork(world, bea, "Fictional heron notes")
-    cleos = _fork(world, cleo, "Fictional heron survey")
-    every = {world.thread_id, beas, cleos}
+    beas = _fork(world, bea.headers, "Fictional heron notes")
+    cleos = _fork(world, cleo.headers, "Fictional heron survey")
+    hosted = _fork(world, world.headers, "Fictional pond notes")
+    _hand_over(world, hosted, bea)
+    every = {world.thread_id, beas, cleos, hosted}
     # Nothing switched off: everyone reads every Run, as before.
     assert _listed(world, bea) >= every
     assert _found(world, bea, "heron") == {beas, cleos}
 
     _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     _switch_off(world, SystemGroup.READERS, "view")
-    # Bea lists the Run she wrote in and her own, never Cleo's, and finds only hers.
-    assert _listed(world, bea) == {world.thread_id, beas}
+    # Bea lists the Run she wrote in, the one she hosts and her own, never Cleo's, and finds
+    # only hers.
+    assert _listed(world, bea) == {world.thread_id, beas, hosted}
+    assert client.get(f"/api/threads/{hosted}", headers=bea.headers).status_code == 200
     assert _found(world, bea, "heron") == {beas}
     for path in (f"/api/threads/{cleos}", f"/api/threads/{cleos}/entries"):
         refused = client.get(path, headers=bea.headers)
         assert refused.status_code == 404, refused.text
         assert refused.json()["code"] == "resource_not_found"
     forks = client.get(f"/api/threads/{world.thread_id}/forks", headers=bea.headers)
-    assert {str(at(line, "thread_id")) for line in each(forks.json())} == {beas}
+    assert {str(at(line, "thread_id")) for line in each(forks.json())} == {beas, hosted}
     # A curator and the project's administrators still see every Run.
     assert _listed(world, dan) >= every
     assert _found(world, dan, "heron") == {beas, cleos}
@@ -190,7 +219,7 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
         assert at(problem, "code") == "resource_not_found"
         live.send_json({"type": "subscribe_project", "project_id": world.project_id, "limit": 20})
         lines = each(receive_until(live, "thread_list"), "threads")
-        assert {str(at(line, "thread_id")) for line in lines} == {world.thread_id, beas}
+        assert {str(at(line, "thread_id")) for line in lines} == {world.thread_id, beas, hosted}
 
 
 def test_a_live_list_closes_once_its_reader_stops_seeing_others_runs(world: ApiWorld) -> None:
