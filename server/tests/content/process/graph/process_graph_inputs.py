@@ -14,7 +14,7 @@ from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration
-from dmw.content.process.definition_values import FloatingItemSelector, RoleItemSelector
+from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
     LibraryGraphInput,
@@ -25,32 +25,11 @@ from dmw.content.process.graph.process_graph import (
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.process.selectors import (
-    AcceptedInstanceDataSelector,
-    CorpusDocumentsSelector,
-    DerivedRecordsSelector,
-    EarlierResultsSelector,
-    FewShotExamplesSelector,
     ItemValueSelector,
-    PinnedExamples,
-    ReferenceVocabulariesSelector,
-    Selector,
-    SourceScopeSelector,
-    SourceVersionSelector,
 )
-from dmw.content.process.step_inputs import PlaceholderSource, SelectorSource
+from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.step_responses import (
-    ChoiceOption,
-    ChoiceResponse,
-    DecideResultsResponse,
-    KeepMemoryResponse,
-    ProposeChangeResponse,
-    ReleasePart,
-    ReleasePartResponse,
-    ReviewChangeSetResponse,
-    ReviewMemoryResponse,
     ReviewOutputResponse,
-    TextResponse,
-    WorkspaceFileResponse,
 )
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -60,8 +39,6 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
-from dmw.content.process.tools import ModelLocation, ModelUse, ToolContent, ToolModel
-from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA
 from dmw.content.process.work_items.modelling_issues import MODELLING_ISSUE_SCHEMA
 from dmw.content.process.workflow_outcomes import ChangeSetMerged, CheckPasses, ChoiceMade
@@ -74,6 +51,12 @@ from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.process.graph.abstract_step_graph_inputs import abstract_step_versions
+from tests.content.process.graph.value_graph_inputs import (
+    embedding_tool,
+    every_response,
+    every_selector,
+    every_work_area,
+)
 from tests.seed.seed_files import seed_items
 
 if TYPE_CHECKING:
@@ -116,13 +99,6 @@ def _not_yet_proven(seed: list[ProcessItemVersion]) -> ProcessContent:
         version.content for version in seed if isinstance(version.content, WorkflowContent)
     )
     return workflow.model_copy(update={"proven": False})
-
-
-def _every_work_area(seed: list[ProcessItemVersion]) -> list[ProcessContent]:
-    workflow = next(
-        version.content for version in seed if isinstance(version.content, WorkflowContent)
-    )
-    return [workflow.model_copy(update={"theme": area}) for area in WorkArea]
 
 
 def fictional_versions() -> list[ProcessItemVersion]:
@@ -208,14 +184,14 @@ def fictional_versions() -> list[ProcessItemVersion]:
         ("8", _instructed(proposing.content)),
         ("a", segment_typed),
         *(("9", corpus_import) for corpus_import in corpus_imports),
-        ("c", _every_selector(importing.content)),
-        ("c", _embedding_tool(seed)),
+        ("c", every_selector(importing.content)),
+        ("c", embedding_tool(seed)),
         ("e", _derived(seed)),
         ("e", _declared_outcome(seed)),
         ("f", _annotation_set()),
         ("f", fictional_board()),
-        *(("6", person_step) for person_step in _every_response(seed)),
-        *(("7", themed) for themed in _every_work_area(seed)),
+        *(("6", person_step) for person_step in every_response(seed)),
+        *(("7", themed) for themed in every_work_area(seed)),
         ("b", _not_yet_proven(seed)),
     ]
     versions.extend(
@@ -240,77 +216,6 @@ def _instructed(agent: StepContent) -> StepContent:
             "definition": agent.definition.model_copy(update={"agent_instructions": instructions})
         }
     )
-
-
-def _every_response(seed: list[ProcessItemVersion]) -> list[StepContent]:
-    """A seed person step asking for each kind of response but an input review, which the
-    seed's review steps ask for (W-11)."""
-    person = next(
-        version.content
-        for version in seed
-        if isinstance(version.content, StepContent)
-        and isinstance(version.content.definition, HumanStepDefinition)
-    )
-    responses = (
-        TextResponse(kind="text"),
-        ChoiceResponse(kind="choice", options=(ChoiceOption(key="keep", label="Keep"),)),
-        WorkspaceFileResponse(kind="workspace_file", suffixes=(".pdf",)),
-        ReviewChangeSetResponse(kind="review_change_set", input="change_set"),
-        DecideResultsResponse(kind="decide_results", input="result"),
-        ProposeChangeResponse(kind="propose_change"),
-        ReleasePartResponse(kind="release_part", part=ReleasePart.WHAT),
-        KeepMemoryResponse(kind="keep_memory"),
-        ReviewMemoryResponse(kind="review_memory", input="memory"),
-    )
-    return [
-        person.model_copy(
-            update={"definition": person.definition.model_copy(update={"response": response})}
-        )
-        for response in responses
-    ]
-
-
-def _every_selector(tool_step: StepContent) -> StepContent:
-    """A seed tool step whose inputs also read each kind of selector the seed's steps do not
-    (W-4)."""
-    assert isinstance(tool_step.definition, ToolStepDefinition)
-    example = FloatingItemSelector(item=str(ItemId.generate()))
-    selectors: tuple[Selector, ...] = (
-        SourceVersionSelector(kind="source_version", version=1),
-        EarlierResultsSelector(kind="earlier_results", version=1),
-        AcceptedInstanceDataSelector(kind="accepted_instance_data", version=1),
-        ReferenceVocabulariesSelector(kind="reference_vocabularies", version=1),
-        CorpusDocumentsSelector(kind="corpus_documents", version=1),
-        FewShotExamplesSelector(
-            kind="few_shot_examples",
-            version=1,
-            examples=PinnedExamples(source="items", items=(example,)),
-            maximum_examples=1,
-            include_notes=False,
-        ),
-        SourceScopeSelector.for_documents(("fictional-1",)),
-        DerivedRecordsSelector(
-            kind="derived_records", version=1, record_kind="embedding/1", documents_of="examples"
-        ),
-    )
-    inputs: dict[str, PlaceholderSource] = {
-        **tool_step.definition.inputs,
-        **{
-            selector.kind: SelectorSource(source="selector", selector=selector)
-            for selector in selectors
-        },
-    }
-    definition = tool_step.definition.model_copy(update={"inputs": inputs})
-    return tool_step.model_copy(update={"definition": definition})
-
-
-def _embedding_tool(seed: list[ProcessItemVersion]) -> ToolContent:
-    """A seed tool that embeds text with a fictional local model."""
-    tool = next(version.content for version in seed if isinstance(version.content, ToolContent))
-    model = ToolModel(
-        location=ModelLocation.LOCAL, id="fictional-embedder", revision="0" * 40, dimension=8
-    )
-    return tool.model_copy(update={"model_use": ModelUse.EMBEDDING, "model": model})
 
 
 def _talk(seed: list[ProcessItemVersion]) -> list[ProcessItemVersion]:
