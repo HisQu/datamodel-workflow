@@ -1,8 +1,9 @@
 {
   "document_records": "document-records.json",
   "format": "dmw-seed/2",
-  "items": ["items"],
+  "items": ["items", "demo-items"],
   "replaces": {
+    "01a15806-d722-75c5-a78e-28c8d9a4f8ba": "0432577b7aeff99ef3ad381ff2cc2d116640e9af",
     "01a159cd-064d-702c-94da-f28cd0a4cc88": "b06870fc256b9f775a5cbf95ce0e6ca71547730b",
     "01a15b45-dd91-7656-b182-e9889e3b91b3": "796d4de92bbf2285ab2868c22316fef548b16674",
     "01a1a183-07d5-712c-83c5-d3fc2fb8093b": "98b45aea47c1abbb26773408b53c52066b7375df",

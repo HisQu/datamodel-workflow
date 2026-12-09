@@ -144,3 +144,16 @@ def test_the_extraction_shapes_see_the_closure_and_judge_the_status_as_recorded(
     )
     assert shapes.inference is InferenceMode.OWL_2_RL
     assert shapes.recorded_shapes == (STATUS_IS_DERIVED,)
+
+
+def test_rgs_conventions_ask_for_nothing_the_extraction_shapes_refuse(
+    imported: dict[str, SeedItem],
+) -> None:
+    """A run that follows the conventions must pass es:StatusIsDerived (no recorded status)
+    and es:ClaimSlotIsMention (a claim names mentions): the profile's rules 2.17 and 5.10."""
+    conventions = imported["01a15806-d722-75c5-a78e-28c8d9a4f8ba"].file.content
+    assert isinstance(conventions, ArtifactContent)
+    text = str(conventions.content)
+    assert "Write no `fcx:hasStatus`" in text
+    assert "fcx:hasStatus fcx:candidate" not in text
+    assert "the mention it is read from" in text
