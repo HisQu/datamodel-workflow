@@ -16,7 +16,8 @@ b. an agent's turn reads the controlled values through MCP and proposes the pair
    `propose_change_set` (`patch_rdf`); no LLM, the test is the agent;
 c. the change set's checks pass: the OWL 2 RL closure without `owl:Nothing`, the development
    shapes and the design competency questions;
-d. curator-a alone cannot merge it in a team (ADR-0028: a data model change); curator-b merges;
+d. curator-a alone may not merge it in a team (ADR-0028 D3: a data model change), and the
+   refusal says why; curator-b merges;
 e. after a version stamp, module B prepares the release as a dry run, with the publish step's
    own dry-run text. Not run: the documentation page (pyLODE runs on a connector, OR-4), the
    person's review step and `make_release` (OR-5), so not the Thread "Release an ontology
@@ -133,7 +134,7 @@ def test_the_dmw_process_ontology_improves_through_dmw(
         release_test_database(settings)
 
 
-def _walk(
+def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lists them
     client: TestClient,
     before_text: str,
     before: CanonicalGraph,
@@ -218,11 +219,16 @@ def _walk(
     view = _get(client, curator_b, change_set)
     _assert_checks_pass(view)
 
-    # (d) A data model change in a team: the proposer's own coverage does not count.
+    # (d) A data model change in a team: the proposer's own coverage does not count (ADR-0028
+    # D3); the other curator's does.
+    own = _get(client, curator_a, f"{change_set}/review")
+    assert at(own, "summary", "caller_can_merge") is False
+    assert at(_get(client, curator_b, f"{change_set}/review"), "summary", "caller_can_merge")
     merge: dict[str, JsonValue] = {"reviewed_head": view["head"], "reason": "As reviewed."}
     refused = client.post(f"{change_set}/merge", json=merge, headers=curator_a)
     assert refused.status_code == 409, refused.text
     assert refused.json()["code"] == "review_approvals_missing"
+    assert "a data_model change" in refused.json()["detail"]
     merged = client.post(f"{change_set}/merge", json=merge, headers=curator_b)
     assert merged.status_code == 200, merged.text
     assert at(merged.json(), "review", "change_set", "state") == "merged"
