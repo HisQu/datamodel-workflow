@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from pydantic import ValidationError
+
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     ReadingRound,
@@ -94,21 +96,28 @@ class ReadingRounds:
         self._accepted_data = accepted_data
 
     async def open(self, project_id: str, lead: str, opening: RoundOpening) -> ReadingRound:
-        items = tuple([await self._item(project_id, request) for request in opening.items])
-        reading_round = ReadingRound(
-            round_id=str(ReadingRoundId.generate()),
-            project_id=project_id,
-            title=opening.title,
-            lead=lead,
-            annotators=opening.annotators,
-            items=items,
-            error_types=opening.error_types,
-            comment_required_for=opening.comment_required_for,
-            slot_types=opening.slot_types,
-            blind=opening.blind,
-            state=RoundState.OPEN,
-            opened_at=self._context.now(),
-        )
+        """A new open round; one that breaks a round's rules is `invalid_value`, with why."""
+        try:
+            items = tuple([await self._item(project_id, request) for request in opening.items])
+            reading_round = ReadingRound(
+                round_id=str(ReadingRoundId.generate()),
+                project_id=project_id,
+                title=opening.title,
+                lead=lead,
+                annotators=opening.annotators,
+                items=items,
+                error_types=opening.error_types,
+                comment_required_for=opening.comment_required_for,
+                slot_types=opening.slot_types,
+                blind=opening.blind,
+                state=RoundState.OPEN,
+                opened_at=self._context.now(),
+            )
+        except ValidationError as refused:
+            problems = "; ".join(str(problem["msg"]) for problem in refused.errors())
+            raise DmwError(
+                ErrorCode.INVALID_VALUE, f"The round is not valid: {problems}"
+            ) from refused
         for item in items:
             await self._digests(project_id, item)
         await self._context.records.reading_rounds.insert(reading_round)

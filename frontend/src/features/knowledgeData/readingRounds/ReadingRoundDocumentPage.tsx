@@ -8,7 +8,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { selectedRangeIn } from "../../../shared/selection/selectedRange";
 import { useSubmission } from "../../../shared/state/useSubmission";
-import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
+import { useTabTitle, useWorkspace, WorkspaceLink } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
@@ -18,7 +18,7 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useLabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import VerdictControl from "./VerdictControl";
-import { useVisibleSeconds } from "./visibleSeconds";
+import { useShownSeconds } from "./visibleSeconds";
 
 /**
  * One document of a reading round, read as the regest view shows it: under each statement the
@@ -109,15 +109,15 @@ function MissingItems({ round, item, slots, own, others, annotatorName, selected
   const [quote, setQuote] = useState("");
   const [slotType, setSlotType] = useState("");
   const submission = useSubmission();
-  const takeSeconds = useVisibleSeconds();
   const latest = useRef(items);
   useEffect(() => { latest.current = items; }, [items]);
   const writes = own !== null;
-  // Leaving the document adds the time it was shown, with the list as it is.
-  useEffect(() => () => { if (writes) void putReading(round.roundId, item, latest.current, takeSeconds()).catch(() => undefined); }, [writes, round.roundId, item, takeSeconds]);
+  // The time shown is added, with the list as it is, whenever the person stops seeing the document.
+  const saveSeconds = useCallback((seconds: number) => { void putReading(round.roundId, item, latest.current, seconds).catch(() => undefined); }, [round.roundId, item]);
+  useShownSeconds(useWorkspace().isActive && writes, saveSeconds);
   const save = (next: readonly MissingItem[]) => {
     setItems(next);
-    submission.submit(() => putReading(round.roundId, item, next, takeSeconds()));
+    submission.submit(() => putReading(round.roundId, item, next, 0));
   };
   return (
     <Section title={t("data.readingRounds.missingTitle")} hint={writes ? t("data.readingRounds.missingHint") : undefined}>

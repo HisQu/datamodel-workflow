@@ -74,6 +74,7 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     client.portal.call(partial(resources.knowledge.extractions.record, facts))
     ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
     bo, bo_id = member(api_world, "bo.reader@example.invalid", SystemGroup.READERS)
+    cy, _ = member(api_world, "cy.reader@example.invalid", SystemGroup.READERS)
     opening = {
         "title": "Fictional round",
         "annotators": [ada_id, bo_id],
@@ -85,6 +86,9 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     # A Reader may judge in a round, not open one.
     assert client.post(rounds, headers=ada, json=opening).status_code == 403
     curate_kind(client, lead, project, lead_id, KNOWLEDGE_DATA_CURATION_KIND)
+    # The lead reads every verdict, so the lead is no blind annotator: refused with why.
+    leading = {**opening, "annotators": [ada_id, lead_id]}
+    assert client.post(rounds, headers=lead, json=leading).status_code == 422
     opened = ok(client.post(rounds, headers=lead, json=opening), 201)
     path = f"/api/knowledge-data/reading-rounds/{at(opened, 'round_id')}"
     for headers, number in ((ada, 1), (bo, 2)):
@@ -99,6 +103,9 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     assert _verdicts(api_world, path, ada) == [(ada_id, 1)]
     assert _verdicts(api_world, path, bo) == [(bo_id, 2)]
     assert _verdicts(api_world, path, lead) == sorted([(ada_id, 1), (bo_id, 2)])
+    assert at(ok(client.get(path, headers=ada)), "judged") == [1], "counts are blind too"
+    assert at(ok(client.get(path, headers=lead)), "judged") == [2]
+    assert client.get(path, headers=cy).status_code == 404, "a reader outside the round"
     assert client.get(f"{path}/export", headers=ada).status_code == 403
     assert client.post(f"{path}/close", headers=ada).status_code == 403
 

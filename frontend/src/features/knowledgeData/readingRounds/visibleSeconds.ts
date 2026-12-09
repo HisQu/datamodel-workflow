@@ -1,32 +1,34 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 /**
- * The time a page is shown, for a study's "time on each document": counted while the browser
- * tab is visible, from the page's opening. `take` gives the whole seconds since the last take
- * and keeps the remainder, so no time is counted twice or lost.
+ * The time a page is shown, for a study's "time on each document": counted while its work tab
+ * is the active one (`active`) and the browser tab is visible. Whenever counting stops (the tab
+ * is hidden or left, the page closes) the whole seconds counted go to `save`; a remainder under
+ * a second waits for the next stop, so no time is counted twice or lost.
  */
-export function useVisibleSeconds(): () => number {
+export function useShownSeconds(active: boolean, save: (seconds: number) => void): void {
   const counted = useRef(0);
-  const visibleSince = useRef<number | null>(null);
+  const shownSince = useRef<number | null>(null);
+  const latestSave = useRef(save);
+  useEffect(() => { latestSave.current = save; }, [save]);
   useEffect(() => {
+    const stop = () => {
+      if (shownSince.current !== null) counted.current += performance.now() - shownSince.current;
+      shownSince.current = null;
+      const seconds = Math.min(3600, Math.floor(counted.current / 1000));
+      if (seconds === 0) return;
+      counted.current -= seconds * 1000;
+      latestSave.current(seconds);
+    };
     const changed = () => {
-      if (document.visibilityState === "visible") {
-        visibleSince.current ??= performance.now();
-      } else if (visibleSince.current !== null) {
-        counted.current += performance.now() - visibleSince.current;
-        visibleSince.current = null;
-      }
+      if (active && document.visibilityState === "visible") shownSince.current ??= performance.now();
+      else stop();
     };
     changed();
     document.addEventListener("visibilitychange", changed);
-    return () => { document.removeEventListener("visibilitychange", changed); };
-  }, []);
-  return useCallback(() => {
-    const now = performance.now();
-    const total = counted.current + (visibleSince.current === null ? 0 : now - visibleSince.current);
-    const seconds = Math.min(3600, Math.floor(total / 1000));
-    counted.current = total - seconds * 1000;
-    if (visibleSince.current !== null) visibleSince.current = now;
-    return seconds;
-  }, []);
+    return () => {
+      document.removeEventListener("visibilitychange", changed);
+      stop();
+    };
+  }, [active]);
 }

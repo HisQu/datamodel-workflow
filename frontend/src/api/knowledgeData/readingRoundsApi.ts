@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { apiUrl } from "../http/apiConfiguration";
+import { browserApiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 
@@ -130,7 +130,7 @@ export function closeReadingRound(roundId: string): Promise<ReadingRound> {
   return requestJson({ method: "POST", path: `${rounds}/${encodeURIComponent(roundId)}/close`, decodeResponse: readRoundBody });
 }
 
-/** The CSV download of one table: a row per statement and annotator, or per missing item. */
+/** The CSV download of one table (a row per statement and annotator, or per missing item), with the tab's session. */
 export function readingRoundExportUrl(roundId: string, table: "statements" | "missing_items"): string {
-  return apiUrl(withQuery(`${rounds}/${encodeURIComponent(roundId)}/export`, { table }));
+  return browserApiUrl(withQuery(`${rounds}/${encodeURIComponent(roundId)}/export`, { table }));
 }

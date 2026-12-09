@@ -33,13 +33,15 @@ export default function VerdictControl({ round, item, number, own, errorNames, o
   const submission = useSubmission();
   const save = (chosen: Verdict) => {
     submission.submit(async () => {
-      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment }));
+      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment }));
     });
   };
   const choose = (chosen: Verdict) => {
     setVerdict(chosen);
-    submission.reset();
-    if (chosen === "accept") save(chosen);
+    if (chosen === "accept") {
+      setComment("");
+      save(chosen);
+    }
   };
   const needsComment = verdict === "cannot_judge" || (verdict === "refuse" && round.commentRequiredFor.includes(errorType));
   const complete = verdict !== null && (verdict !== "refuse" || errorType !== "") && (!needsComment || comment.trim() !== "");
