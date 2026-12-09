@@ -187,6 +187,7 @@ wfdesc:hasOutput a owl:ObjectProperty ; rdfs:label "has output (wfdesc)"@en ; rd
 wfdesc:hasSource a owl:ObjectProperty ; rdfs:label "has source (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
 wfdesc:hasSink a owl:ObjectProperty ; rdfs:label "has sink (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
 oa:Annotation a owl:Class ; rdfs:label "Annotation (Web Annotation)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/oa#> .
+oa:hasTarget a owl:ObjectProperty ; rdfs:label "has target (Web Annotation)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/oa#> .
 dcat:Dataset a owl:Class ; rdfs:label "Dataset (DCAT)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/dcat#> .
 dcat:theme a owl:ObjectProperty ; rdfs:label "theme (DCAT)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/dcat#> .
 skos:Concept a owl:Class ; rdfs:label "Concept (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
@@ -491,8 +492,8 @@ dmwp:ShapesGraph a owl:Class ;
 dmwp:CompetencyQuestion a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion ;
     rdfs:label "competency question"@en , "Kompetenzfrage"@de ;
-    obo:IAO_0000115 "One version of a competency question: a SPARQL query with its expected answer, run as a check."@en ,
-        "Eine Version einer Kompetenzfrage: eine SPARQL-Abfrage mit erwarteter Antwort, die als Prüfung läuft."@de ;
+    obo:IAO_0000115 "One version of a competency question: a SPARQL query, with its expected answer where it has a fixed one, run as a check or asked on demand."@en ,
+        "Eine Version einer Kompetenzfrage: eine SPARQL-Abfrage, mit erwarteter Antwort, wo sie eine feste hat, die als Prüfung läuft oder bei Bedarf gestellt wird."@de ;
     obo:IAO_0000112 "ex:items/cq-unnamed-places/v1 a dmwp:CompetencyQuestion . \"Which places lack a name?\" expects none."@en ,
         "ex:items/cq-unnamed-places/v1 a dmwp:CompetencyQuestion . „Welche Orte haben keinen Namen?“ erwartet keine."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -1000,10 +1001,10 @@ dmwp:Memory a owl:Class , dmwp:BaseType ;
     rdfs:label "memory"@en , "Erinnerung"@de ;
     obo:IAO_0000115 "A note with one to five exact run passages it rests on, kept for its owner and their agents to read later."@en ,
         "Eine Notiz mit ein bis fünf genauen Durchlauf-Passagen, auf die sie sich stützt, aufbewahrt, damit ihre Besitzerin oder ihr Besitzer und deren Agenten sie später lesen."@de ;
-    obo:IAO_0000112 "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . \"Anna dates letters by saints' days\", resting on a passage of run 5."@en ,
-        "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . „Anna datiert nach Heiligentagen“, gestützt auf eine Passage aus Durchlauf 5."@de ;
-    skos:scopeNote "A memory records the run entries it rests on; no export writes memories as RDF yet. Not a skill: a skill says how to do something, a memory records what was found. A note in a prompt quotes no passage and is no memory."@en ,
-        "Eine Erinnerung hält die Durchlauf-Einträge fest, auf die sie sich stützt; noch schreibt kein Export Erinnerungen als RDF. Kein Skill: Ein Skill sagt, wie man etwas tut, eine Erinnerung hält fest, was gefunden wurde. Eine Notiz in einem Prompt zitiert keine Passage und ist keine Erinnerung."@de ;
+    obo:IAO_0000112 "ex:memories/m3 oa:hasTarget ex:threads/t5/entries/12 . \"Anna dates letters by saints' days\", resting on a passage of run 5."@en ,
+        "ex:memories/m3 oa:hasTarget ex:threads/t5/entries/12 . „Anna datiert nach Heiligentagen“, gestützt auf eine Passage aus Durchlauf 5."@de ;
+    skos:scopeNote "The run entries a memory rests on are its targets (oa:hasTarget), as the Web Annotation model requires of an annotation; no export writes memories as RDF yet. Not a skill: a skill says how to do something, a memory records what was found. A note in a prompt quotes no passage and is no memory."@en ,
+        "Die Durchlauf-Einträge, auf die sich eine Erinnerung stützt, sind ihre Ziele (oa:hasTarget), wie das Web-Annotation-Modell es von einer Annotation verlangt; noch schreibt kein Export Erinnerungen als RDF. Kein Skill: Ein Skill sagt, wie man etwas tut, eine Erinnerung hält fest, was gefunden wurde. Eine Notiz in einem Prompt zitiert keine Passage und ist keine Erinnerung."@de ;
     skos:editorialNote "MEM-1, ADR-0031 D5, F23. Also: V7."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -1599,8 +1600,8 @@ dmwp:toolParameter a owl:ObjectProperty ;
         "Verknüpft ein Werkzeug mit dem Vertrag eines seiner Parameter, oder eine Eingabe mit dem Vertrag des Werkzeugparameters, den sie füllt: Typ, Grenzen, Muster, Auswahl, Standardwert, Bezeichnung und Beschreibung."@de ;
     obo:IAO_0000112 "ex:items/step-split/v1/inputs/limit dmwp:toolParameter ex:items/step-split/v1/inputs/limit/parameter . ex:items/step-split/v1/inputs/limit/parameter schema:maxValue 50 . The form offers at most 50."@en ,
         "ex:items/step-split/v1/inputs/limit dmwp:toolParameter ex:items/step-split/v1/inputs/limit/parameter . ex:items/step-split/v1/inputs/limit/parameter schema:maxValue 50 . Das Formular bietet höchstens 50 an."@de ;
-    skos:scopeNote "The contract is a schema:PropertyValueSpecification with schema:minValue, schema:maxValue, schema:valuePattern (matched whole, as in HTML), schema:defaultValue, schema:name (its label, where the tool gives one) and schema:description; sh:datatype names its type and sh:in its choices, in order, as an RDF list. No rdfs:domain: tools and inputs share no class but owl:Thing."@en ,
-        "Der Vertrag ist eine schema:PropertyValueSpecification mit schema:minValue, schema:maxValue, schema:valuePattern (ganz abgeglichen, wie in HTML), schema:defaultValue, schema:name (seine Bezeichnung, wo das Werkzeug eine gibt) und schema:description; sh:datatype nennt seinen Typ und sh:in seine Auswahl, geordnet, als RDF-Liste. Kein rdfs:domain: Werkzeuge und Eingaben haben keine gemeinsame Klasse außer owl:Thing."@de ;
+    skos:scopeNote "The contract is a schema:PropertyValueSpecification with schema:minValue, schema:maxValue, schema:valuePattern (matched whole, as in HTML), schema:defaultValue, schema:name (its label, where the tool gives one) and schema:description; sh:datatype names its type and sh:in its choices, in order, as an RDF list with named cells. schema.org has no terms for type and choices, so the contract also reads as a SHACL property shape; SHACL gives the two no OWL type, so the file declares them annotation properties. No rdfs:domain: tools and inputs share no class but owl:Thing."@en ,
+        "Der Vertrag ist eine schema:PropertyValueSpecification mit schema:minValue, schema:maxValue, schema:valuePattern (ganz abgeglichen, wie in HTML), schema:defaultValue, schema:name (seine Bezeichnung, wo das Werkzeug eine gibt) und schema:description; sh:datatype nennt seinen Typ und sh:in seine Auswahl, geordnet, als RDF-Liste mit benannten Zellen. schema.org hat keine Begriffe für Typ und Auswahl, darum liest sich der Vertrag auch als SHACL-Eigenschaftsshape; SHACL gibt den beiden keinen OWL-Typ, darum deklariert die Datei sie als Annotationseigenschaften. Kein rdfs:domain: Werkzeuge und Eingaben haben keine gemeinsame Klasse außer owl:Thing."@de ;
     skos:editorialNote "V22 (AR-06); processes.md P-2."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -1675,8 +1676,8 @@ dmwp:lifecycle a owl:ObjectProperty ;
         "Verknüpft ein Element mit seinem Lebenszyklusstatus zur Inhaltsversion."@de ;
     obo:IAO_0000112 "ex:items/wf-tag-places dmwp:lifecycle dmwp:Active ."@en ,
         "ex:items/wf-tag-places dmwp:lifecycle dmwp:Active ."@de ;
-    skos:scopeNote "Not functional: under OWL 2 RL two states would become owl:sameAs instead of an error. SHACL states exactly one."@en ,
-        "Nicht funktional: Unter OWL 2 RL würden zwei Status owl:sameAs statt eines Fehlers. SHACL verlangt genau einen."@de ;
+    skos:scopeNote "Not functional: under OWL 2 RL two states would become owl:sameAs instead of an error. SHACL states exactly one. schema:creativeWorkStatus allows text too; its value here is a term, so the file declares it an object property, as OWL 2 DL needs."@en ,
+        "Nicht funktional: Unter OWL 2 RL würden zwei Status owl:sameAs statt eines Fehlers. SHACL verlangt genau einen. schema:creativeWorkStatus erlaubt auch Text; hier ist sein Wert ein Begriff, darum deklariert die Datei es als Objekteigenschaft, wie OWL 2 DL es braucht."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- annotation property for value types
