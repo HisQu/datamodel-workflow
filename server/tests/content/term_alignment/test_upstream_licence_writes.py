@@ -9,7 +9,7 @@ legal code that day):
   the licensor's permission covers publishing changes; an unchanged one is published as its
   owners published it;
 - an import is checked against the whole project, so a new file that makes a project's worked
-  example contradictory is refused at merge like any other change.
+  example contradictory fails the import's own check, as any other change would.
 
 All data is fictional; the upstream is a local repository."""
 
@@ -42,7 +42,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.rdf import Iri
 from tests.content.ontology_releases.test_prepare_release import RECORD, _merged
-from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
+from tests.content.process.test_project_libraries import bindings_artifact, merged
 from tests.content.term_alignment.upstream_follow_support import (
     PATH,
     _followed,
@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content import ContentModule
+    from dmw.content.public.project import CheckRun
     from dmw.data.knowledge.graphs.release_graphs import ModelModule
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -243,36 +244,36 @@ async def test_an_ontology_release_never_carries_a_changed_no_derivatives_module
     assert (refused.value.details or {}).get("rule") == "no_derivatives"
 
 
-async def test_an_import_that_makes_project_data_contradictory_fails_its_check_and_merge(
+async def test_an_import_that_makes_project_data_contradictory_fails_its_own_check(
     content_module: ContentModule, tmp_path: Path
 ) -> None:
     """The import is checked as every change set is: the whole model with the project's
-    worked examples as data, so a new file that makes one contradictory is refused at merge."""
+    worked examples as data, so a new file that makes one contradictory fails the import's own
+    consistency check, which blocks a merge outright (Q-40; `test_reviews`)."""
     content = content_module
     upstream = GitUpstream(tmp_path / "upstream")
     project, _ = await _pinned_project(content, upstream, text=_file("0.1.0", BY))
-    await merged(content, project, [CreateItem(_vita())])
+    before = await merged(content, project, [CreateItem(_vita())])
     disjoint = f"<{CORE}Office> owl:disjointWith <{CORE}Feast> .\n"
     upstream.commit("main", {PATH: _file("0.2.0", BY, disjoint).encode()})
 
     proposal = await _followed(content, project)
+
     assert proposal is not None
     assert proposal.check_run is not None
-    consistency = [
-        result
-        for result in proposal.check_run.results
+    assert before.check_run is not None
+    assert _failed_consistency(before.check_run) == [], "release 0.1.0 holds the vita"
+    assert _failed_consistency(proposal.check_run) != [], (
+        "the worked example is data of the import's own check"
+    )
+
+
+def _failed_consistency(run: CheckRun) -> list[str]:
+    return [
+        result.check_id
+        for result in run.results
         if result.kind is CheckKind.CONSISTENCY and result.status is CheckStatus.FAILED
     ]
-    with pytest.raises(DmwError) as refused:
-        await content.change_sets.merge_change_set(
-            proposal.record.change_set_id,
-            reviewed_head=proposal.diff.head,
-            actor=AUTHOR,
-            reason="Fictional.",
-        )
-
-    assert consistency, "the worked example is data of the import's own check"
-    assert refused.value.code is ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY
 
 
 def _vita() -> FewShotExampleContent:

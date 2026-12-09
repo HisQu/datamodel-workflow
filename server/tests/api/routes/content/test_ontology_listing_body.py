@@ -73,6 +73,9 @@ def test_each_module_names_its_own_release_and_the_upstream_file_it_is_pinned_to
             "commit": "1" * 40,
             "path": "src/harbour.ttl",
             "licence": "CC0 1.0",
+            "modified": False,
+            "shareable": True,
+            "permission": None,
         },
     )
     assert (own["release"], own["upstream"]) == (None, None)
