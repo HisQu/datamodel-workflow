@@ -12,11 +12,13 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from dmw.accounts import build_accounts_module
+from dmw.accounts.domain.groups import GroupName
 from dmw.accounts.domain.identifiers import GroupId
 from dmw.accounts.domain.permission_history import PermissionChange
-from dmw.accounts.domain.permission_sets import Permission, SystemGroup, grants_of
+from dmw.accounts.domain.permission_sets import Grant, Override, Permission, SystemGroup, grants_of
 from dmw.accounts.domain.see_others_runs_update import MIGRATION_NAME, REASON
 from dmw.accounts.persistence.permission_groups import (
+    GROUP_INCLUSIONS_COLLECTION_NAME,
     GROUP_PERMISSIONS_COLLECTION_NAME,
     PERMISSION_MIGRATIONS_COLLECTION_NAME,
 )
@@ -88,6 +90,17 @@ async def test_a_later_start_gives_every_viewing_group_see_others_runs_once(
         administrator = await set_up_administrator(before)
         principal = principal_of(administrator)
         project = await create_project(before, administrator, "Fictional registers")
+        # An installation group the project includes, switching View on there.
+        staff = await before.groups.create(
+            principal,
+            GroupName.parse("Fictional staff"),
+            project_id=None,
+            parent_id=None,
+            grants=frozenset(),
+        )
+        await before.group_lists.include(
+            principal, project.id, staff.id, {Grant(Permission.VIEW): Override.ON}, reason=None
+        )
         # The live database never saw this release: no group holds the grant, and no mark.
         stored = connection.document_collection(GROUP_PERMISSIONS_COLLECTION_NAME)
         await stored.update_many({}, {"$pull": {"grants": SEE}})
@@ -116,6 +129,12 @@ async def test_a_later_start_gives_every_viewing_group_see_others_runs_once(
             and event.actor not in {None, administrator.id}
         }
         assert recorded == viewing
+        # The inclusion that switches View on switches See others' Runs on too.
+        inclusions = connection.document_collection(GROUP_INCLUSIONS_COLLECTION_NAME)
+        (included,) = await inclusions.find_many(
+            {"group_id": staff.id.value}, sort=[("_id", SortDirection.ASCENDING)], limit=None
+        )
+        assert included["overrides"] == {Permission.VIEW.value: "on", SEE: "on"}
 
         # A project switches it off for its Readers; a later start keeps it off and writes
         # nothing.

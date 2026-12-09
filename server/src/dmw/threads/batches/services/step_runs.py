@@ -281,7 +281,7 @@ class PlanUnitRuns:
                 details={"field": "plan", "status": gate.status.value},
             )
         for earlier in await batches.storage.batches.list_of_project(
-            project_id, limit=_PILOT_SEARCH
+            project_id, started_by=None, limit=_PILOT_SEARCH
         ):
             if (
                 earlier.parent is not None

@@ -28,7 +28,7 @@ from tests.api.threads_setup import (
     receive_until,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
-from tests.support import at, each, through_entry
+from tests.support import at, each, facts_of, through_entry, workflow_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -144,6 +144,50 @@ def _hand_over(world: ApiWorld, thread_id: str, member: _Member) -> None:
         assert approved.status_code == 200, approved.text
 
 
+def _say(world: ApiWorld, member: _Member, thread_id: str, text: str) -> None:
+    said = world.client.post(
+        f"/api/threads/{thread_id}/messages",
+        json={"text": text, "client_message_id": f"{member.user_id}-{text}"},
+        headers=member.headers,
+    )
+    assert said.status_code == 201, said.text
+
+
+def _planned_batch(world: ApiWorld) -> str:
+    """A batch the administrator planned over the bound corpus; it lists its Runs."""
+    facts = facts_of(world.thread_body)
+    bindings = facts["bindings"]
+    assert isinstance(bindings, dict)
+    with connected_connector(world):
+        planned = world.client.post(
+            f"/api/projects/{world.project_id}/batches",
+            headers=world.headers,
+            json={
+                "title": "Fictional batch",
+                "workflow": workflow_of(world.thread_body),
+                "content_version": bindings["content_version"],
+                "corpus_version": bindings["corpus_version"],
+                "scope": {"corpus": "bound"},
+                "settings": {
+                    "concurrency": 1,
+                    "human_steps": "queue",
+                    "change_sets": {"mode": "per_item"},
+                },
+                "thread_settings": facts["settings"],
+                "connector_id": world.connector_id,
+                "client_request_id": "fictional-batch",
+            },
+        )
+    assert planned.status_code == 201, planned.text
+    return str(at(planned.json(), "batch_id"))
+
+
+def _batches(world: ApiWorld, member: _Member) -> set[str]:
+    listed = world.client.get(f"/api/projects/{world.project_id}/batches", headers=member.headers)
+    assert listed.status_code == 200, listed.text
+    return {str(at(line, "batch_id")) for line in each(listed.json())}
+
+
 def _listed(world: ApiWorld, member: _Member) -> set[str]:
     listed = world.client.get(f"/api/projects/{world.project_id}/threads", headers=member.headers)
     assert listed.status_code == 200, listed.text
@@ -180,20 +224,18 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
     bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
     cleo = _Member(world, "Cleo", SystemGroup.CONTRIBUTORS)
     dan = _Member(world, "Dan", SystemGroup.READERS, SystemGroup.CURATORS)
-    wrote = client.post(
-        f"/api/threads/{world.thread_id}/messages",
-        json={"text": "A fictional remark", "client_message_id": "bea-remark"},
-        headers=bea.headers,
-    )
-    assert wrote.status_code == 201, wrote.text
+    _say(world, bea, world.thread_id, "A fictional remark")
     beas = _fork(world, bea.headers, "Fictional heron notes")
     cleos = _fork(world, cleo.headers, "Fictional heron survey")
+    _say(world, cleo, cleos, "A fictional egret")
+    batch = _planned_batch(world)
     hosted = _fork(world, world.headers, "Fictional pond notes")
     _hand_over(world, hosted, bea)
     every = {world.thread_id, beas, cleos, hosted}
     # Nothing switched off: everyone reads every Run, as before.
     assert _listed(world, bea) >= every
     assert _found(world, bea, "heron") == {beas, cleos}
+    assert _batches(world, bea) == {batch}
 
     _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     _switch_off(world, SystemGroup.READERS, "view")
@@ -202,6 +244,9 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
     assert _listed(world, bea) == {world.thread_id, beas, hosted}
     assert client.get(f"/api/threads/{hosted}", headers=bea.headers).status_code == 200
     assert _found(world, bea, "heron") == {beas}
+    assert _found(world, bea, "egret") == set(), "nor in the entries of others' Runs"
+    assert _batches(world, bea) == set(), "a batch lists its Runs"
+    assert client.get(f"/api/batches/{batch}/items", headers=bea.headers).status_code == 404
     for path in (f"/api/threads/{cleos}", f"/api/threads/{cleos}/entries"):
         refused = client.get(path, headers=bea.headers)
         assert refused.status_code == 404, refused.text
@@ -211,6 +256,8 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
     # A curator and the project's administrators still see every Run.
     assert _listed(world, dan) >= every
     assert _found(world, dan, "heron") == {beas, cleos}
+    assert _found(world, dan, "egret") == {cleos}
+    assert _batches(world, dan) == {batch}
     assert client.get(f"/api/threads/{cleos}", headers=world.headers).status_code == 200
 
     with _live(world, bea) as live:
@@ -220,6 +267,14 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
         live.send_json({"type": "subscribe_project", "project_id": world.project_id, "limit": 20})
         lines = each(receive_until(live, "thread_list"), "threads")
         assert {str(at(line, "thread_id")) for line in lines} == {world.thread_id, beas, hosted}
+        # A new line of Cleo's Run never reaches Bea; her own comes after it.
+        cleos_new = _fork(world, cleo.headers, "Fictional heron recount")
+        _say(world, bea, beas, "A fictional reply")
+        while True:
+            listed = str(at(receive_until(live, "thread_listed"), "thread", "thread_id"))
+            assert listed not in {cleos, cleos_new}
+            if listed == beas:
+                break
 
 
 def test_a_live_list_closes_once_its_reader_stops_seeing_others_runs(world: ApiWorld) -> None:

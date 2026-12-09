@@ -40,7 +40,9 @@ async def _batch(caller: Caller, batch_id: str, action: Action) -> BatchRecord:
     not read is reported as not found."""
     batch = await caller.threads.batches.reads.batch(BatchId.parse(batch_id))
     resource = ProjectResource(batch.project_id)
-    if not await caller.accounts.access.can(caller.principal, Action.READ_PROJECT, resource):
+    if not await caller.accounts.access.can(
+        caller.principal, Action.READ_PROJECT, resource
+    ) or not await _reads_batch(caller, batch):
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "No batch has this ID.",
@@ -48,6 +50,15 @@ async def _batch(caller: Caller, batch_id: str, action: Action) -> BatchRecord:
         )
     await caller.require(action, batch.project_id)
     return batch
+
+
+async def _reads_batch(caller: Caller, batch: BatchRecord) -> bool:
+    """A batch lists its Runs: the caller reads it if they started it or read every Run of
+    the project (See others' Runs)."""
+    reader = caller.principal.user_id
+    return batch.created_by == reader or await caller.threads.reads.visibility.sees_all(
+        reader, batch.project_id
+    )
 
 
 async def _view(caller: Caller, batch: BatchRecord) -> BatchBody:
@@ -120,7 +131,11 @@ async def list_batches(
 ) -> list[BatchListingBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    listings = await caller.threads.batches.reads.list_of_project(project, limit=limit)
+    reader = caller.principal.user_id
+    sees_all = await caller.threads.reads.visibility.sees_all(reader, project)
+    listings = await caller.threads.batches.reads.list_of_project(
+        project, started_by=None if sees_all else reader, limit=limit
+    )
     return [BatchListingBody.of(listing) for listing in listings]
 
 

@@ -179,9 +179,7 @@ async def _data(source: ResultKey, document: VersionRef, caller: DataCaller) -> 
             raise
     else:
         return _recorded(record, document, caller)
-    thread = await caller.threads.reads.record(source.thread_id)
-    if not await caller.may(Action.READ_PROJECT, thread.project_id):
-        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No Run entry has this reference.")
+    thread = await caller.run(source.thread_id)
     instance = await caller.threads.knowledge.handoff.instance_data_at(
         source.thread_id, source.entry_number
     )

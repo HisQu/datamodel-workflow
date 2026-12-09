@@ -33,7 +33,7 @@ class RunVisibility:
         whole: set[ProjectId] = set()
         partial: list[ProjectId] = []
         for project_id in project_ids:
-            if await self._sees_all(reader, project_id):
+            if await self.sees_all(reader, project_id):
                 whole.add(project_id)
             else:
                 partial.append(project_id)
@@ -50,11 +50,12 @@ class RunVisibility:
         """Whether the reader reads this Run."""
         return (
             reader in (record.created_by, record.host)
-            or await self._sees_all(reader, record.project_id)
+            or await self.sees_all(reader, record.project_id)
             or await self._storage.entries.wrote_in(record.thread_id, record.project_id, reader)
         )
 
-    async def _sees_all(self, reader: UserId, project_id: ProjectId) -> bool:
+    async def sees_all(self, reader: UserId, project_id: ProjectId) -> bool:
+        """Whether the reader reads every Run in the project, and every batch."""
         return self._people is None or reader in await self._people.see_others_runs(
             project_id, (reader,)
         )
