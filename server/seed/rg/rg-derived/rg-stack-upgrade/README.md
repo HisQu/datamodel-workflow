@@ -50,6 +50,27 @@ changes, only the pins' `licence` fields change.
    fictional test data carry their dates on citations (the eight expected violations are
    unchanged); the question "Which notice claims carry a dating fragment…" follows
    `fco:hasSource/rgo:hasSourceCitation/fcx:dateRecord`, with the same expected rows.
+4. **The worked vitae** (Daniel's D-8, D-12 to D-14, D-17, D-31, D-33). RG III 01482 and
+   RG VI 02029 take Daniel's migrated files (`src/ontology/mockup/rgi_RG_III_01482.ttl`,
+   `rgi_RG_VI_02029.ttl`), triples unchanged, each with its pin moved; their inputs are
+   unchanged, as every input line is still one of the file's fragment texts. RG IX 00109 and
+   RG IV 06680 leave the instance-data pool (`retired`): upstream has no migrated file for
+   them, only the constructed illustrations of `rgi_constructed.ttl`, whose header says "not
+   extraction results … Do not cite anything in this file as a finding", and regest IX 00109/2
+   was invented (orchestrator, 9 Dec: option A). Their versions stay in the project's history.
+
+## RG's checks before and after
+
+DMW's own model checks, as a change set runs them (`tests/seed/seed_checks.py`, with this
+seed's items in place and its retired items gone):
+
+| | Base (RGO 0.11.0) | Modules only (step 1) | This seed |
+|---|---|---|---|
+| Consistency (OWL 2 RL) | pass | fail, 50 contradictions (the four vitae: 27, 4, 4, 15) | pass |
+| Unsatisfiable classes | pass | pass | pass |
+| RG claims and provisions | pass, 3 warnings | pass | pass, 1 warning (RG III 01482's provision names no petitioner) |
+| RG date records | pass | pass | pass |
+| Runnable questions (2), test data (3) | pass | pass | pass |
 
 Load it into one project by its ID:
 
