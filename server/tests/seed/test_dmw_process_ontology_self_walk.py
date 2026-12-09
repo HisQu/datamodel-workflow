@@ -405,6 +405,10 @@ def _assert_release_dry_run(
     (base,) = (f.content for f in prepared.files if f.path.endswith(f"{version}-base.ttl"))
     distinct = {t for t in head.triples if t.predicate == DIFFERENT_FROM}
     assert distinct <= _graph(base.decode()).triples
+    # The project holds two shapes items; the release publishes their union as one file.
+    (shapes,) = (f.content for f in prepared.files if f.path.endswith(f"{version}-shapes.ttl"))
+    assert "# The union of these shapes items:" in shapes.decode()
+    assert "# - DMW ontology quality shapes" in shapes.decode()
     assert f"public/dmw/process/{version}.ttl" in dry_run_text(prepared)
 
 

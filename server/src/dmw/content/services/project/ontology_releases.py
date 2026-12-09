@@ -35,6 +35,7 @@ from dmw.content.ontology_releases.release_files import (
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader, release_header
 from dmw.content.ontology_releases.release_modules import ReleaseParts, release_parts
+from dmw.content.ontology_releases.release_shapes import ReleaseShapes, release_shapes
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.check_requests import checks_for
 from dmw.content.project.item_contents import CheckedGraph
@@ -204,15 +205,20 @@ class OntologyReleaseService:
             ReleaseArtefact.REPORT: release_report(header, gate, full, record),
             ReleaseArtefact.DOCUMENTATION: documentation,
         }
-        if len(checks.shapes_checks) == 1:
-            artefacts[ReleaseArtefact.SHAPES] = rdf_item_body(checks.shapes_checks[0].shapes.turtle)
-        elif checks.shapes_checks:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                f"The model version holds {len(checks.shapes_checks)} shapes items; a release "
-                "publishes one shapes file.",
-                details={"field": "shapes"},
-            )
+        shapes = release_shapes(
+            [
+                ReleaseShapes(
+                    name=check.title or check.check_id,
+                    reference=check.check_id,
+                    turtle=check.shapes.turtle,
+                )
+                for check in checks.shapes_checks
+            ],
+            OxigraphRdfSyntax(),
+            maximum_triples=_MAXIMUM_TRIPLES,
+        )
+        if shapes is not None:
+            artefacts[ReleaseArtefact.SHAPES] = shapes
         return artefacts
 
     async def _module_turtle(self, module: VersionRef) -> bytes:
