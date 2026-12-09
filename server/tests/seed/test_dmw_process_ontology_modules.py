@@ -17,7 +17,7 @@ from rdflib import RDF, Graph, URIRef
 from rdflib.namespace import OWL, RDFS
 
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
-from dmw.content.rdf.terms import Iri, RdfTriple, n_triples_line
+from dmw.content.rdf.terms import RDF_TYPE, Iri, RdfTriple, n_triples_line
 from dmw.data.module import build_check_engine
 from dmw.kernel.checks import CheckKind, CheckRequest, CheckStatus, RdfGraphSource
 from dmw.kernel.config import load_settings
@@ -76,6 +76,31 @@ def test_the_released_core_names_no_platform_term() -> None:
     assert [module.iri for module in parts.modules] == [str(PLATFORM)]
     assert _headers(parts.core.triples) == [f"{PROCESS_ONTOLOGY}/core"]
     assert [t for t in parts.core.triples if {t.subject, t.predicate, t.object} & platform] == []
+
+
+def test_the_released_core_carries_the_type_system() -> None:
+    """A reader of the core alone can tell which classes and datatypes may type an input or
+    output (ESWC review round 3, B2): the core defines dmwp:BaseType and dmwp:literalType,
+    types each of its own base types and lists the literal types."""
+    graph = _graph()
+    base_type, literal_type = (
+        Iri(f"{PROCESS_NAMESPACE}BaseType"),
+        Iri(f"{PROCESS_NAMESPACE}literalType"),
+    )
+    core_terms = {Iri(str(term)) for term, parts in _terms(graph).items() if parts == {CORE}}
+    released_core = released_parts().core
+    assert released_core is not None
+    core = released_core.triples
+
+    assert {base_type, literal_type} <= core_terms
+    typed_in_file = {
+        Iri(str(term)) for term in graph.subjects(RDF.type, URIRef(base_type.value))
+    } & core_terms
+    typed_in_core = {t.subject for t in core if t.predicate == RDF_TYPE and t.object == base_type}
+    assert typed_in_file
+    assert typed_in_core == typed_in_file
+    listed = {t.object for t in core if t.predicate == literal_type}
+    assert listed == {Iri(datatype) for datatype in DMWP.literal_types}
 
 
 @pytest.mark.asyncio

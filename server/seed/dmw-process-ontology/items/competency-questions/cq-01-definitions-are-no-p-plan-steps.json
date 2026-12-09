@@ -4,7 +4,7 @@
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a18132-adb5-741a-96a3-f58516061375",
-  "question": "CQ-01: Is any step definition, tool or other item version inferred to be a p-plan:Step?",
+  "question": "CQ-01: Is any step definition, tool or other item version typed p-plan:Step, as stated or as the OWL 2 RL closure with the DMW process ontology infers? The closure holds no P-Plan axioms, so a step's properties on an item version do not make it a p-plan:Step here: process shape PS-16 reports those.",
   "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nASK { ?version a dmwp:ItemVersion , p-plan:Step }\n",
   "tags": ["ontology-development"]
 }

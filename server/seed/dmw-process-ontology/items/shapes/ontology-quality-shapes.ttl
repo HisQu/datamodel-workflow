@@ -149,9 +149,9 @@ vs:VS-27-P22-NamingConvention a sh:NodeShape ;
             }""" ] .
 
 vs:VS-30-CoreNamesNoModuleTerm a sh:NodeShape ;
-    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
     sh:sparql [
-        sh:message "VS-30: the core of an ontology never needs one of its modules: no axiom of a core term (rdfs:isDefinedBy the ontology) names a term of a module (rdfs:isDefinedBy a part, dcterms:isPartOf the ontology); an equivalence, inverse or disjointness is read both ways." ;
+        sh:message "VS-30: the core of an ontology never needs one of its modules: no axiom of a core term (rdfs:isDefinedBy the ontology) names a term of a module (rdfs:isDefinedBy a part, dcterms:isPartOf the ontology), and no core term is typed with a module's class; an equivalence, inverse or disjointness is read both ways." ;
         sh:prefixes vs:QualityPrefixes ;
         sh:select """
             SELECT DISTINCT $this ?path ?value WHERE {
@@ -159,7 +159,7 @@ vs:VS-30-CoreNamesNoModuleTerm a sh:NodeShape ;
                 $this rdfs:isDefinedBy ?ontology .
                 FILTER (STR(?ontology) = STRBEFORE(STR($this), "#"))
                 { $this ?path ?value .
-                  FILTER (?path IN (rdfs:subClassOf, rdfs:subPropertyOf, rdfs:domain, rdfs:range, owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
+                  FILTER (?path IN (rdf:type, rdfs:subClassOf, rdfs:subPropertyOf, rdfs:domain, rdfs:range, owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
                 UNION
                 { ?value ?path $this .
                   FILTER (?path IN (owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
