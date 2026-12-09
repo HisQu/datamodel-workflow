@@ -430,7 +430,7 @@ async def test_ps13_an_ontology_proposal_takes_term_candidates(settings: DmwSett
     assert findings_of(report, "PS-13", modelling) == []
     # Reference vocabularies are reference for new terms only (TA-5): importing pinned
     # upstream modules, and a process change, which proposes no ontology module, are left out.
-    for name in ("Import pinned ontology modules", "Improve this process"):
+    for name in ("Import pinned upstream files", "Improve this process"):
         workflow = next(
             version
             for version in library

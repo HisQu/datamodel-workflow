@@ -6,7 +6,7 @@ review in plain words (3 Dec, IM-DATA-MODEL; scripts/sandbox_runner/walks/import
 The project pins a fictional offices module to `main` of a fictional upstream repository on
 disk. A canonry is a benefice whose office is a canon; an accepted result says one. Upstream
 then widens the canonry twice, each release naming itself in its file:
-- `merged`: the library's "Import pinned ontology modules" Run that took 0.12.0 (a canon or a
+- `merged`: the library's "Import pinned upstream files" Run that took 0.12.0 (a canon or a
   senior canon), its review merged in the Run;
 - `review`: the Run that imports 0.13.0 (a regular canon too), waiting at its review;
 - `older`: the overview of the content version before both, which a newer one now follows.
@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from tests.e2e.library_project import PinnedProject
 
 IMPORT: Final = "01a15b43-5293-75c7-aaba-5d84084f72a8"
-"""The library's "Import pinned ontology modules"."""
+"""The library's "Import pinned upstream files"."""
 OFFICES: Final = "019a0000-0000-7000-8000-000000000311"
 PINS: Final = "019a0000-0000-7000-8000-000000000312"
 PATH: Final = "src/offices.ttl"

@@ -18,6 +18,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NoReturn
 
+from dmw.content.term_alignment.upstream_changes import NO_PIN_CHANGES, PinChanges
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.term_alignment.upstream_changes import AddedFile
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
 
 
@@ -59,8 +61,12 @@ class ModuleSource:
 @dataclass(frozen=True, slots=True)
 class PlannedImport:
     pins: UpstreamModules
+    """Moved to the commit, without the retired items' pins; the added files' pins are the
+    caller's to append, as only it makes their items."""
     changed: tuple[ModuleSource, ...]
     """The items whose source file changed, in the pins' order."""
+    added: tuple[tuple[AddedFile, str], ...] = ()
+    """Each file to pin anew with its text (`source_text`), in the order named."""
 
 
 def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
@@ -97,24 +103,31 @@ def source_text(raw: bytes, path: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def planned_import(
+def planned_import(  # noqa: PLR0913 - one read, by keyword
     pins: UpstreamModules,
     *,
     version: RequestedVersion,
     commit: str,
     files: Mapping[str, bytes],
     item_sha256: Callable[[UpstreamModule, str], str],
+    changes: PinChanges = NO_PIN_CHANGES,
 ) -> PlannedImport:
     """The pins and changed modules after reading `files` of `version` at `commit`.
     `item_sha256` gives the stored item file's hash for a module's new source text. Every
     pin of the repository names `commit`; the `ref` it follows becomes the named branch or
-    tag, and stays as it was for a named commit. `INVALID_VALUE` when the pins already name
-    this version."""
+    tag, and stays as it was for a named commit. The retired items' pins go unread
+    (`changes`); each added file is read too, and refused if a kept pin follows it already.
+    `INVALID_VALUE` when the pins already name this version and nothing is added or
+    retired."""
     follows = None if is_commit(version.ref) else version.ref
     modules: list[UpstreamModule] = []
     changed: list[ModuleSource] = []
-    imported = pins_of(pins, version.repository)
-    for pin in pins.modules:
+    retired = {str(item) for item in changes.retired}
+    kept = pins.model_copy(
+        update={"modules": tuple(pin for pin in pins.modules if pin.module not in retired)}
+    )
+    imported = pins_of(kept, version.repository)
+    for pin in kept.modules:
         if pin not in imported:
             modules.append(pin)
             continue
@@ -131,9 +144,18 @@ def planned_import(
             moved = moved.model_copy(update={"item_sha256": item_sha256(pin, text)})
         modules.append(moved)
     updated = pins.model_copy(update={"modules": tuple(modules)})
-    if updated == pins:
+    if updated == pins and not changes:
         _refuse(f"The pins already name {shown_remote(version.repository)} at {commit}.")
-    return PlannedImport(pins=updated, changed=tuple(changed))
+    followed = set(pinned_paths(kept, version.repository))
+    added: list[tuple[AddedFile, str]] = []
+    for file in changes.added:
+        raw = files.get(file.path)
+        if file.path in followed:
+            _refuse(f"The pins follow {file.path} already: an import moves it.")
+        if raw is None:
+            _refuse(f"{file.path} is not in {shown_remote(version.repository)} at {version.ref}.")
+        added.append((file, source_text(raw, file.path)))
+    return PlannedImport(pins=updated, changed=tuple(changed), added=tuple(added))
 
 
 def pinned_repositories(pins: UpstreamModules) -> tuple[PinnedRepository, ...]:
@@ -149,7 +171,12 @@ def pinned_repositories(pins: UpstreamModules) -> tuple[PinnedRepository, ...]:
     return tuple(repositories)
 
 
-def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) -> str:
+def follow_key(
+    pins: UpstreamModules,
+    version: RequestedVersion,
+    commit: str,
+    changes: PinChanges = NO_PIN_CHANGES,
+) -> str:
     """The key module B proposes `commit` of `version`'s repository under, shared by whoever
     asks (`ProjectChangeSetService.propose`'s `key_shared`, which no caller can set): one change
     set per repository and commit, however the pins write its address. A
@@ -157,13 +184,17 @@ def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
     key names it too, and a change set of that commit made before does not stand for it. So
     does the repository's binding (`binding_of`; built provisionally 2026-12-03): a file
     bound to its item later proposes something no earlier change set of that commit held,
-    while pins moved to other commits keep their key. Canonical JSON (RFC 8785), hashed whole,
-    so no two bindings share a key whatever their paths hold."""
-    identity: JsonValue = {
+    while pins moved to other commits keep their key. Files added or items retired with it
+    (`changes`) make it another change set too; an import without them keeps the key it had.
+    Canonical JSON (RFC 8785), hashed whole, so no two bindings share a key whatever their
+    paths hold."""
+    identity: dict[str, JsonValue] = {
         "repository": remote_identity(version.repository),
         "ref": version.ref if switches_ref(pins, version) else None,
         "binding": [list(pair) for pair in binding_of(pins, version.repository)],
     }
+    if changes:
+        identity["changes"] = changes.key_part()
     digest = hashlib.sha256(jcs_text(identity).encode()).hexdigest()
     return f"upstream-follow:{digest}:{commit}"
 

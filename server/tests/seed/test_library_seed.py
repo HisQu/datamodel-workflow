@@ -87,7 +87,7 @@ ENTRY_POINTS: Final = {
     **BASICS,
     "draft_questions": "Draft competency questions",
     "change_process": "Improve this process",
-    "import_upstream": "Import pinned ontology modules",
+    "import_upstream": "Import pinned upstream files",
 }
 """Every Workflow the web app finds by its purpose: the basics, the one a modelling Thread
 forks into at its reviewed annotations (D-05), the one "Ask the agent" starts (F37), and the

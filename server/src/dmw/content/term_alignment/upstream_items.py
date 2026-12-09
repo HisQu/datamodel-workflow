@@ -20,10 +20,12 @@ An item of any other kind takes no file. Pure.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
 
+from dmw.content.domain.item_values import fitted_name
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.skill_rendering import read_skill_file
 from dmw.content.process.skills import SkillContent
@@ -63,7 +65,8 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
         case OntologyModuleContent() | ShapesContent():
             return content.model_copy(update={"turtle": text})
         case DerivationRuleContent():
-            return content.model_copy(update={"sparql": text})
+            # Validated, not copied: the rule's SPARQL is stored with its line ends normalised.
+            return DerivationRuleContent.model_validate({**content.model_dump(), "sparql": text})
         case FewShotExampleContent():
             return content.model_copy(update={"output_turtle": text})
         case ArtifactContent(media_type=ArtifactMediaType.MARKDOWN):
@@ -78,6 +81,63 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
                 "example or a skill follows an upstream file.",
                 details={"rule": "pinned_kind", "item": item_id},
             )
+
+
+@dataclass(frozen=True, slots=True)
+class EntryInput:
+    """A corpus entry as a new example's input: its text and its document version."""
+
+    text: str
+    source: str
+    """The document's `VersionRef`."""
+
+
+def new_pinned_item(
+    kind: ProjectItemKind, path: str, text: str, *, source: str, entry: EntryInput | None = None
+) -> AnyItemContent:
+    """A new item of `kind` holding the upstream file `text` at `path` of the repository
+    `source` names, as an import adds it (`upstream_changes`), named by its file name: a
+    module, shapes graph (inference none, which its curators may change), derivation rule,
+    Markdown guide, or few-shot example whose input is `entry`. Anything the file doesn't
+    hold starts empty, and later imports keep what the curators set (`with_upstream_file`)."""
+    name = fitted_name(path.rsplit("/", 1)[-1])
+    shell: AnyItemContent
+    match kind:
+        case ProjectItemKind.ONTOLOGY_MODULE:
+            shell = OntologyModuleContent(kind="ontology_module", name=name, turtle="")
+        case ProjectItemKind.SHAPES:
+            shell = ShapesContent(kind="shapes", name=name, turtle="")
+        case ProjectItemKind.DERIVATION_RULE:
+            shell = DerivationRuleContent(kind="derivation_rule", name=name, sparql=text)
+        case ProjectItemKind.ARTIFACT:
+            shell = ArtifactContent.model_validate(
+                {
+                    "kind": "artifact",
+                    "name": name,
+                    "description": fitted_name(f"{path} from {source}.", 1000),
+                    "media_type": "text/markdown",
+                    "schema": "markdown",
+                    "derived_from": [],
+                    "content": "",
+                }
+            )
+        case ProjectItemKind.FEW_SHOT_EXAMPLE if entry is not None:
+            shell = FewShotExampleContent(
+                kind="few_shot_example",
+                name=name,
+                input_text=entry.text,
+                source=entry.source,
+                output_turtle="",
+                notes=f"{path} from {source}; the pins name its commit.",
+                tags=(),
+            )
+        case _:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"An import pins no new {kind.value} ({path}).",
+                details={"rule": "pinned_kind", "path": path},
+            )
+    return with_upstream_file(path, shell, text)
 
 
 def derived_item_sha256(

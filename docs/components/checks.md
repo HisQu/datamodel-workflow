@@ -333,6 +333,21 @@ repository's pins follow is refused, naming the cause. A project that binds no
 `upstream_modules` artifact is refused too; it binds one first. Keyed by repository, folder
 and commit, so one commit opens one change set.
 
+**Pinning new files and retiring replaced items** (built provisionally 2026-12-09, awaiting
+Johannes; Daniel's self-service import, Johannes 9 Dec 16:40). An import names, besides the
+version, files of that version to pin as new items (`add`, one per line: `<path> as <kind>`,
+the kind `module`, `shapes`, `rule`, `guide` or `example`; an example names the corpus entry
+that is its input, `<path> as example for <entry key>`, read from the Run's corpus) and items
+to retire (`retire`, one item ID per line: a few-shot example, module, shapes graph or
+derivation rule; a guide or a skill is retired through its lifecycle). The one change set moves
+the pins, creates each new item from its file (`upstream_items.new_pinned_item`, named by its
+file name; a new shapes graph checks without inference until its curators set it) with a pin of
+its own, and removes each retired item with its pin, which the import then no longer reads.
+An added path the kept pins follow already, a file the commit lacks, an entry the corpus lacks
+and an item the project lacks are refused, naming the cause (`upstream_changes.py`). With
+either input set the import is keyed by them too, so it never resumes a plain import's change
+set; without them its key is the one it had.
+
 **Following an upstream branch** (built provisionally 2026-11-30, awaiting Johannes; design
 "Daniel's ontology loop", gap 4). A repository whose pins all follow one branch or tag (`ref`;
 a person's import naming a branch sets it) is read every `[content.hosting]
@@ -461,7 +476,7 @@ process check **PS-13** keeps it so for every step that proposes new terms:
 
 The reference vocabularies are reference for proposing new terms only
 ([Johannes, 2026-10-21](../sources/johannes-intent-2026-10-21.md), "On PS-13"). Importing or
-repinning pinned upstream modules proposes no new terms: "Import pinned ontology modules"
+repinning pinned upstream modules proposes no new terms: "Import pinned upstream files"
 reads the files with a tool that runs no LLM and proposes them unchanged, and their terms
 are left out of the alignment rules (TA-2). The rule is about what a Workflow feeds a step,
 so a step with no required input, such as "Talk to the process assistant", is left out too:
