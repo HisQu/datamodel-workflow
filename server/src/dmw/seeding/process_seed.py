@@ -40,6 +40,7 @@ from dmw.content.public.project import (
     ITEM_KIND_LAYOUTS,
     CheckedGraph,
     ProjectItemKind,
+    ShapesContent,
     read_item_file,
 )
 from dmw.kernel.errors import DmwError
@@ -64,7 +65,7 @@ from dmw.seeding.source_provenance import corpus_source
 from dmw.seeding.targeted_seed import ReplacedVersions, only_replaced
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from dmw.content.public.project import ItemFile
 
@@ -251,8 +252,10 @@ class ProcessSeed:
     to the loaded corpus (document_versions.py)."""
     core: tuple[SeedItem, ...] = ()
     """The DMW process ontology it ships as its project's core: its released modules of graph
-    `process`, also in `items/`. A load brings the one a project holds to the release before
-    anything else, since every change set's checks read it (M-4)."""
+    `process`, also in `items/`, with its shapes of graph `process`, which check what this
+    server's process graph writer writes. A load brings the ones a project holds to the
+    release before anything else, since every change set's checks read them (M-4): an older
+    release's shapes ask for terms this server no longer writes."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -330,8 +333,25 @@ def read_process_seed(
             *recorded_documents(run_files.values()),
             *_document_records(directory, manifest),
         ),
-        core=tuple(item for module, item in released if module.graph is CheckedGraph.PROCESS),
+        core=_core(released, layers[0]),
     )
+
+
+def _core(
+    released: Sequence[tuple[ReleasedModuleSeed, SeedItem]], items: SeedLayer
+) -> tuple[SeedItem, ...]:
+    """`ProcessSeed.core`: the released modules of graph `process`, and, if there are any,
+    the seed's shapes of that graph."""
+    modules = tuple(item for module, item in released if module.graph is CheckedGraph.PROCESS)
+    if not modules:
+        return ()
+    shapes = tuple(
+        item
+        for item in items.items
+        if isinstance(item.file.content, ShapesContent)
+        and item.file.content.graph is CheckedGraph.PROCESS
+    )
+    return (*modules, *shapes)
 
 
 def read_seed_manifest(directory: Path) -> SeedManifest:
