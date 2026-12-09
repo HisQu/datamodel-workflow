@@ -45,6 +45,7 @@ from dmw.kernel.checks import (
     CannotRunReason,
     CheckKind,
     CheckReport,
+    DerivedGraph,
     MaterialisedGraph,
     ReasoningProfile,
 )
@@ -57,7 +58,7 @@ if TYPE_CHECKING:
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.data.native_workers import NativeThreadsState
-    from dmw.kernel.checks import CheckRequest, CheckResult, RdfGraphSource
+    from dmw.kernel.checks import CheckRequest, CheckResult, DerivationRule, RdfGraphSource
     from dmw.kernel.config import ShaclEngineName
 
 ENGINE_FORMAT: Final = "dmw-embedded-checks/2"
@@ -174,7 +175,11 @@ class EmbeddedCheckEngine:
             )
         try:
             graphs = CheckGraphs(
-                (*request.model, *request.data), self._limits, budget, request.context_graphs
+                (*request.model, *request.data),
+                self._limits,
+                budget,
+                request.context_graphs,
+                request.derivation_rules,
             )
         except CheckCannotRun as failure:
             results = tuple(
@@ -221,6 +226,32 @@ class EmbeddedCheckEngine:
                 failure.message,
                 details={"reason": failure.reason.value, "graph": source.name},
             ) from None
+
+    async def derive(
+        self,
+        model: tuple[RdfGraphSource, ...],
+        data: tuple[RdfGraphSource, ...],
+        rules: tuple[DerivationRule, ...],
+    ) -> DerivedGraph:
+        """`NativeComponentUnavailableError` unless the engine is running."""
+        return await self._threads.run(partial(self._derive_on_engine_thread, model, data, rules))
+
+    def _derive_on_engine_thread(
+        self,
+        model: tuple[RdfGraphSource, ...],
+        data: tuple[RdfGraphSource, ...],
+        rules: tuple[DerivationRule, ...],
+    ) -> DerivedGraph:
+        budget = RunBudget(
+            deadline=self._clock() + self._limits.maximum_run_seconds,
+            clock=self._clock,
+            maximum_run_seconds=self._limits.maximum_run_seconds,
+        )
+        try:
+            with CheckGraphs((*model, *data), self._limits, budget, (), rules) as graphs:
+                return DerivedGraph(n_triples=graphs.derived_n_triples(data))
+        except CheckCannotRun as failure:
+            return DerivedGraph(n_triples=b"", problem=failure.message)
 
     def _too_many(self, requested: int) -> CheckResult:
         """One compact result, never a partial run: none of the requested checks ran."""
@@ -340,6 +371,7 @@ class _TestDataGraphs:
             self._limits,
             self._budget,
             self._request.context_graphs,
+            self._request.derivation_rules,
         )
         self._built[check_id] = built
         return built

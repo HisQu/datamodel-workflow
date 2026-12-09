@@ -7,6 +7,9 @@ it, and the rest of the item stays as the project wrote it:
 - an ontology module: the file is its Turtle;
 - a Markdown artifact (a guide, a profile): the file is its text;
 - a few-shot example (a worked example): the file is its expected output, as Turtle;
+- a shapes graph: the file is its Turtle; its header (inference, the shapes that judge the
+  recorded graph) stays the project's (checks.md DR-3);
+- a derivation rule: the file is its SPARQL (checks.md DR-1);
 - a skill: the file is an Agent Skills `SKILL.md`, whose frontmatter gives the skill's name
   and description and whose body its instructions (`read_skill_file`); its bundled files
   stay as the project bound them (built provisionally 2026-12-07, awaiting Johannes).
@@ -24,7 +27,12 @@ from pydantic import ValidationError
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.skill_rendering import read_skill_file
 from dmw.content.process.skills import SkillContent
-from dmw.content.project.item_contents import FewShotExampleContent, OntologyModuleContent
+from dmw.content.project.item_contents import (
+    DerivationRuleContent,
+    FewShotExampleContent,
+    OntologyModuleContent,
+    ShapesContent,
+)
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -42,6 +50,8 @@ PINNED_KINDS: Final = (
     ProjectItemKind.ARTIFACT,
     ProjectItemKind.FEW_SHOT_EXAMPLE,
     ProjectItemKind.SKILL,
+    ProjectItemKind.SHAPES,
+    ProjectItemKind.DERIVATION_RULE,
 )
 """The kinds of item a pin may bind a file to."""
 
@@ -50,8 +60,10 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
     """`content` holding the upstream file `text` where its kind keeps it; `INVALID_VALUE`
     naming the item when its kind takes no file."""
     match content:
-        case OntologyModuleContent():
+        case OntologyModuleContent() | ShapesContent():
             return content.model_copy(update={"turtle": text})
+        case DerivationRuleContent():
+            return content.model_copy(update={"sparql": text})
         case FewShotExampleContent():
             return content.model_copy(update={"output_turtle": text})
         case ArtifactContent(media_type=ArtifactMediaType.MARKDOWN):
@@ -62,8 +74,8 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 f"The pins bind a file to item {item_id}, which takes none: only an ontology "
-                "module, a Markdown artifact, a few-shot example or a skill follows an "
-                "upstream file.",
+                "module, a shapes graph, a derivation rule, a Markdown artifact, a few-shot "
+                "example or a skill follows an upstream file.",
                 details={"rule": "pinned_kind", "item": item_id},
             )
 

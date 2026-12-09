@@ -9895,6 +9895,24 @@ export interface components {
             term_change_kinds: components["schemas"]["TermChangeKind"][];
         };
         /**
+         * DerivationRuleContent
+         * @description A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check
+         *     (checks.md DR-1): the derived graph is rebuilt from it, never stored.
+         */
+        DerivationRuleContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "derivation_rule";
+            name: components["schemas"]["ItemName"];
+            /**
+             * Sparql
+             * @description A SPARQL 1.1 CONSTRUCT query whose template has no blank nodes; checked by the check engine. Rules run in the order of their names.
+             */
+            sparql: string;
+        };
+        /**
          * DeriveItemBody
          * @description A changed copy of an item version this project runs but does not hold, such as a
          *     library's: DMW makes the copy and moves each Workflow on the way to `within` to it, and
@@ -12725,7 +12743,7 @@ export interface components {
              */
             secret: string;
         };
-        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
+        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["DerivationRuleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
         /** ItemCoverageBody */
         ItemCoverageBody: {
             /** Approved By */
@@ -12951,6 +12969,8 @@ export interface components {
             competency_question: components["schemas"]["CompetencyQuestionContent"] | null;
             /** @description Set for prompts, label lists, steps, Workflows, tools, skills and artifacts. */
             definition: components["schemas"]["ProcessDefinitionBody"] | null;
+            /** @description Set for derivation rules: the query as written (DR-1). */
+            derivation_rule?: components["schemas"]["DerivationRuleContent"] | null;
             /**
              * Description
              * @description A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.
@@ -15667,7 +15687,7 @@ export interface components {
          * ProjectItemKind
          * @enum {string}
          */
-        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "few_shot_example" | "prompt" | "label_list" | "step" | "workflow" | "tool" | "skill" | "artifact" | "capability_overrides";
+        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "few_shot_example" | "prompt" | "label_list" | "step" | "workflow" | "tool" | "skill" | "artifact" | "capability_overrides" | "derivation_rule";
         /** ProjectItemListingBody */
         ProjectItemListingBody: {
             /** Items */
@@ -16796,6 +16816,13 @@ export interface components {
         };
         /** RegestResult */
         RegestResult: {
+            /**
+             * Derived
+             * @default []
+             */
+            derived: components["schemas"]["RegestRow"][];
+            /** Derived Problem */
+            derived_problem?: string | null;
             /** Model */
             model: string;
             /** Revision */
@@ -18707,6 +18734,12 @@ export interface components {
              */
             kind: "shapes";
             name: components["schemas"]["ItemName"];
+            /**
+             * Recorded Shapes
+             * @description Node shapes of this graph that judge the data as recorded, without reasoning or derivation rules, whatever `inference` says (checks.md DR-3).
+             * @default []
+             */
+            recorded_shapes: string[];
             /**
              * Turtle
              * @description The SHACL shapes graph as Turtle; stored in canonical form.

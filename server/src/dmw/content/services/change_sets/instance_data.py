@@ -47,6 +47,7 @@ from dmw.kernel.checks import (
     CheckRequest,
     CheckStatus,
     ClaimKind,
+    DerivedGraph,
     FindingSeverity,
     InferenceMode,
     QuestionAnswer,
@@ -244,6 +245,46 @@ class InstanceDataService:
         model gives alone, a readiness rehearsal's control (ADR-0045 D3)."""
         return await self._run(content_version, b"", kind="model-alone", questions=questions)
 
+    async def derived(
+        self, content_version: CollectionVersionRef, graphs: Sequence[bytes]
+    ) -> tuple[DerivedGraph, ...]:
+        """What follows from each of `graphs` alone under the version's model and derivation
+        rules, its libraries' included (checks.md DR-2): rebuilt on every call, never stored.
+        The version is read once for all of them. A run that cannot build one says why in its
+        `problem`. A version without rules reasons for nothing a reader is shown, so it skips
+        the engine and derives nothing."""
+        request, _ = await in_worker_thread(
+            lambda: self._version_request(content_version, context_graphs=False)
+        )
+        if not request.derivation_rules:
+            return tuple(DerivedGraph(n_triples=b"") for _ in graphs)
+        return tuple(
+            [
+                await self._context.check_engine.derive(
+                    request.model,
+                    (RdfGraphSource(name="instance data", turtle=graph),),
+                    request.derivation_rules,
+                )
+                for graph in graphs
+            ]
+        )
+
+    def _version_request(
+        self, content_version: CollectionVersionRef, *, context_graphs: bool
+    ) -> tuple[CheckRequest, tuple[str, ...]]:
+        """The version's model request with its libraries' checks, and the libraries' pins."""
+        context = self._context
+        libraries = library_closure(context, content_version)
+        request = check_request_for(
+            context.open_store(content_version.collection_id),
+            content_version.commit,
+            library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
+            context_graphs=(
+                model_context_graphs(context, content_version, None) if context_graphs else ()
+            ),
+        )
+        return request, tuple(str(library.version) for library in libraries)
+
     async def _run(  # noqa: PLR0913 - the graph and how the run checks it
         self,
         content_version: CollectionVersionRef,
@@ -270,16 +311,7 @@ class InstanceDataService:
         asks = bool(questions) or version_questions
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
-            store = context.open_store(content_version.collection_id)
-            libraries = library_closure(context, content_version)
-            request = check_request_for(
-                store,
-                content_version.commit,
-                library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
-                context_graphs=(
-                    model_context_graphs(context, content_version, None) if asks else ()
-                ),
-            )
+            request, pins = self._version_request(content_version, context_graphs=asks)
             shapes = () if version_questions else request.shapes_checks
             if shapes_on_closure:
                 shapes = tuple(replace(check, inference=InferenceMode.OWL_2_RL) for check in shapes)
@@ -303,7 +335,7 @@ class InstanceDataService:
                     run_consistency_checks=not version_questions,
                     reasoning_profile=reasoning_profile,
                 ),
-                tuple(str(library.version) for library in libraries),
+                pins,
             )
 
         request, pins = await in_worker_thread(build)

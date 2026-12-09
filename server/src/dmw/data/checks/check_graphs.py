@@ -2,9 +2,11 @@
 
 - **asserted:** every model and data graph, parsed with rdflib and merged (blank nodes of
   different sources stay apart).
-- **closure:** the asserted graph with its OWL 2 RL closure, materialised by `reasonable`.
-  Two kinds of bookkeeping triples are dropped, because they hold for everything and would
-  trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C vocabularies' own terms.
+- **closure:** the asserted graph with its OWL 2 RL closure, materialised by `reasonable`,
+  and with what the run's derivation rules add, reasoned on again until nothing is new
+  (`derivation.py`, DR-1). Two kinds of bookkeeping triples are dropped, because they hold
+  for everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
+  vocabularies' own terms.
 - **SPARQL store:** an in-memory Oxigraph store with the asserted graph and the closure as
   two named graphs. A query picks its default graph by inference mode, and a finding can
   tell whether a triple was asserted.
@@ -29,8 +31,9 @@ from typing import TYPE_CHECKING, Final, Self
 
 import pyoxigraph
 import reasonable
-from rdflib import OWL, RDF, Dataset, Graph, URIRef
+from rdflib import OWL, RDF, BNode, Dataset, Graph, URIRef
 
+from dmw.data.checks.derivation import MAXIMUM_DERIVATION_ROUNDS, no_fixpoint, rule_triples
 from dmw.data.checks.outcomes import CheckCannotRun
 from dmw.data.checks.shacl.oxigraph_dataset import checked_oxigraph_dataset
 from dmw.kernel.checks import CannotRunReason, InferenceMode
@@ -42,7 +45,7 @@ if TYPE_CHECKING:
     from rdflib.term import Node
 
     from dmw.data.checks.outcomes import CheckLimits, RunBudget
-    from dmw.kernel.checks import ContextGraph, RdfGraphSource
+    from dmw.kernel.checks import ContextGraph, DerivationRule, RdfGraphSource
 
 type QueryGraph = pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.DefaultGraph
 """A graph a query may read as part of its default graph."""
@@ -116,9 +119,11 @@ class CheckGraphs:
         limits: CheckLimits,
         budget: RunBudget,
         context_graphs: Sequence[ContextGraph] = (),
+        derivation_rules: Sequence[DerivationRule] = (),
     ) -> None:
         self._limits = limits
         self._budget = budget
+        self._derivation_rules = tuple(derivation_rules)
         self.asserted = Graph(bind_namespaces="none")
         for source in sources:
             parse_turtle_graph(source, into=self.asserted)
@@ -231,6 +236,29 @@ class CheckGraphs:
             closure.bind(prefix, namespace, override=True)
         return closure.serialize(format="turtle", encoding="utf-8")
 
+    def derived_n_triples(self, data: Sequence[RdfGraphSource]) -> bytes:
+        """The derived graph of `data` (DR-2): the closure's triples that are not asserted,
+        about an IRI that `data` describes or only a rule names, never about a term the data
+        model describes; as sorted N-Triples, so equal inputs give equal bytes. A triple with
+        a blank node is left out: its label changes with every parse, and outside this run
+        nothing names it (extraction data has none, K-9; the data model's restrictions do)."""
+        described = Graph(bind_namespaces="none")
+        for source in data:
+            parse_turtle_graph(source, into=described)
+        modelled = set(self.asserted.subjects()) - set(described.subjects())
+        derived = Graph(bind_namespaces="none")
+        for triple in self.closure():
+            subject, _, object_ = triple
+            if (
+                isinstance(subject, URIRef)
+                and not isinstance(object_, BNode)
+                and subject not in modelled
+                and triple not in self.asserted
+            ):
+                derived.add(triple)
+        lines = derived.serialize(format="nt", encoding="utf-8").splitlines(keepends=True)
+        return b"".join(sorted(line for line in lines if line.strip()))
+
     def sparql_graphs(self, inference: InferenceMode) -> list[QueryGraph]:
         """The named graphs a query in this mode reads, loaded into the store if needed."""
         store = self.sparql_store()
@@ -270,16 +298,35 @@ class CheckGraphs:
         )
 
     def _materialised_closure(self) -> Graph:
-        triples = _owl_2_rl_triples(self.asserted)
-        if len(triples) > self._limits.maximum_inferred_triples:
+        """The OWL 2 RL closure, with the derivation rules' triples and their consequences
+        when the run has rules (DR-1)."""
+        reasoned = self.asserted
+        for _ in range(MAXIMUM_DERIVATION_ROUNDS):
+            closure = self._owl_2_rl_closure(reasoned)
+            if not self._derivation_rules:
+                return closure
+            added = rule_triples(closure, self._derivation_rules, self._budget) - closure
+            if not added:
+                return closure
+            self._require_within_inferred_limit(len(closure) + len(added))
+            self._budget.require_time()
+            reasoned = closure + added
+        raise no_fixpoint(MAXIMUM_DERIVATION_ROUNDS)
+
+    def _require_within_inferred_limit(self, triple_count: int) -> None:
+        if triple_count > self._limits.maximum_inferred_triples:
             raise CheckCannotRun(
                 CannotRunReason.INFERENCE_TOO_LARGE,
                 f"The OWL 2 RL closure holds more than {self._limits.maximum_inferred_triples} "
                 "triples (data.checks.maximum_inferred_triples).",
             )
+
+    def _owl_2_rl_closure(self, graph: Graph) -> Graph:
+        triples = _owl_2_rl_triples(graph)
+        self._require_within_inferred_limit(len(triples))
         closure = Graph(bind_namespaces="none")
         for triple in triples:
-            if triple in self.asserted or not _is_bookkeeping(triple):
+            if triple in graph or not _is_bookkeeping(triple):
                 closure.add(triple)
         return closure
 

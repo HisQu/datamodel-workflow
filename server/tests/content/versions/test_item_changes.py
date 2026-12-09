@@ -11,6 +11,7 @@ from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import Label, SkillContent, StepContent, WorkflowContent
 from dmw.content.public.project import (
     CheckedGraph,
+    DerivationRuleContent,
     OntologyModuleContent,
     ProjectItemKind,
     ShapesContent,
@@ -22,7 +23,7 @@ from dmw.kernel.config import ChangeKind
 from dmw.kernel.ids import ItemId
 from tests.content.fictional_definitions import ANNOTATION_PROMPT, LABELS, annotation_step, workflow
 from tests.content.process.test_process_item_formats import TOOL_FILE
-from tests.fictional_ontologies import PREFIXES
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.seed.seed_files import item_file_codec
 
 if TYPE_CHECKING:
@@ -295,13 +296,39 @@ def test_only_display_hints_make_a_shapes_change_editorial(
 
 
 @pytest.mark.parametrize(
-    "headers", [{"inference": "owl_2_rl"}, {"graph": "process"}], ids=["inference", "graph"]
+    "headers",
+    [
+        {"inference": "owl_2_rl"},
+        {"graph": "process"},
+        {"recorded_shapes": (f"{FICTIONAL_NAMESPACE}PersonShape",)},
+    ],
+    ids=["inference", "graph", "recorded_shapes"],
 )
 @pytest.mark.parametrize("added", ["", "ex:PersonName sh:order 1 .\n"], ids=["alone", "with_hint"])
-def test_what_shapes_check_is_never_editorial(headers: dict[str, str], added: str) -> None:
+def test_what_shapes_check_is_never_editorial(headers: dict[str, object], added: str) -> None:
     after = _shapes(BASE_SHAPES + added, **headers)
     assert _class(ProjectItemKind.SHAPES, _shapes(BASE_SHAPES), after) is ChangeKind.DATA_MODEL
     assert _bump(ProjectItemKind.SHAPES, _shapes(BASE_SHAPES), after)[0] is VersionBump.MAJOR
+
+
+RULE: Final = DerivationRuleContent(
+    kind="derivation_rule",
+    name="Fictional residence",
+    sparql=f"PREFIX ex: <{FICTIONAL_NAMESPACE}>\n"
+    "CONSTRUCT { ?person ex:resident true } WHERE { ?person ex:livesIn ?place }",
+)
+
+
+def test_a_derivation_rule_is_part_of_the_data_model() -> None:
+    # Spec: ADR-0048 (built provisionally): a rule decides what the data model derives, so
+    # adding or rewriting one is a data-model change; renaming it alone is editorial.
+    kind = ProjectItemKind.DERIVATION_RULE
+    rewritten = RULE.model_copy(update={"sparql": RULE.sparql.replace("true", "false")})
+    renamed = RULE.model_copy(update={"name": "Fictional residents"})
+    assert change_class(kind, None, _bytes(RULE), rdf=CODEC.rdf) is ChangeKind.DATA_MODEL
+    assert _class(kind, RULE, rewritten) is ChangeKind.DATA_MODEL
+    assert ChangeReason.CONTENT_CHANGED in _bump(kind, RULE, rewritten)[1]
+    assert _class(kind, RULE, renamed) is ChangeKind.EDITORIAL
 
 
 def test_an_added_or_removed_item_is_never_editorial() -> None:

@@ -204,6 +204,11 @@ class KnowledgeIris(InstanceIris):
         """The version, which is also the name of its metadata graph."""
         return self.dataset(dataset_id).child("versions", str(number))
 
+    def derived_graph(self, dataset_id: DatasetId, number: int) -> Iri:
+        """The graph of what follows from the version's members (checks.md DR-2), exported
+        beside them, rebuilt with every export and never part of the package's digest."""
+        return self.dataset_version(dataset_id, number).child("derived")
+
     def curation_decision(self, decision_id: CurationDecisionId) -> Iri:
         return self._base.child("curation-decisions", str(decision_id))
 
@@ -282,7 +287,9 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _extraction(ThreadEntryRef.parse(f"{thread}#{entry}"), tuple(rest))
         case ("datasets", dataset):
             return DatasetIri(DatasetId.parse(dataset), None)
-        case ("datasets", dataset, "versions", number) if number.isdecimal() and int(number) >= 1:
+        case ("datasets", dataset, "versions", number, *rest) if (
+            number.isdecimal() and int(number) >= 1 and rest in ([], ["derived"])
+        ):
             return DatasetIri(DatasetId.parse(dataset), int(number))
         case ("curation-decisions", decision) | (
             "curation-decisions",

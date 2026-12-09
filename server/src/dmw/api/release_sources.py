@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.corpus import Segment
-    from dmw.kernel.checks import CheckReport, ClaimKind, ReasoningProfile
+    from dmw.kernel.checks import CheckReport, ClaimKind, DerivedGraph, ReasoningProfile
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -64,6 +64,10 @@ class ContentReleaseSources:
         self, content_version: CollectionVersionRef, graph: bytes
     ) -> CheckReport:
         return await self._content.instance_data.check_published(content_version, graph)
+
+    async def derived(self, content_version: CollectionVersionRef, graph: bytes) -> DerivedGraph:
+        (derived,) = await self._content.instance_data.derived(content_version, (graph,))
+        return derived
 
     async def check_instance_data(
         self,

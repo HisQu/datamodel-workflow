@@ -16,8 +16,7 @@ from dmw.content.conflicts.term_changes import module_term_changes
 from dmw.content.domain.project_items import FieldDiff, ItemDiff, ListedTripleDiff
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.steps import StepContent
-from dmw.content.project.competency_question_files import parse_competency_question
-from dmw.content.project.few_shot_example_files import parse_few_shot_example
+from dmw.content.project.item_files import read_item_file
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.project.library_edits import library_edits
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
@@ -153,13 +152,7 @@ def _rdf_item_diff(
 def _field_diff(
     old: bytes | None, new: bytes | None, *, kind: ProjectItemKind
 ) -> tuple[str, FieldDiff]:
-    fields_of = (
-        _definition_fields
-        if kind.is_process_definition
-        else _example_fields
-        if kind is ProjectItemKind.FEW_SHOT_EXAMPLE
-        else _question_fields
-    )
+    fields_of = _definition_fields if kind.is_process_definition else _content_fields
     old_fields = fields_of(old)
     new_fields = fields_of(new)
     named = new_fields or old_fields
@@ -172,16 +165,11 @@ def _field_diff(
     return str(named[name_field]), FieldDiff(changed_fields=tuple(changed))
 
 
-def _question_fields(content: bytes | None) -> dict[str, object]:
+def _content_fields(content: bytes | None) -> dict[str, object]:
+    """A question's, an example's or a derivation rule's fields, its file telling which."""
     if content is None:
         return {}
-    return parse_competency_question(content).content.model_dump(exclude={"kind"})
-
-
-def _example_fields(content: bytes | None) -> dict[str, object]:
-    if content is None:
-        return {}
-    return parse_few_shot_example(content).content.model_dump(exclude={"kind"})
+    return read_item_file(content).content.model_dump(exclude={"kind"})
 
 
 def _definition_fields(content: bytes | None) -> dict[str, object]:

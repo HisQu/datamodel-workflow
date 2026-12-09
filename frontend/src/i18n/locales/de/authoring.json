@@ -153,6 +153,7 @@
       "artifact": "Artefakt",
       "capability_overrides": "Fähigkeitskorrekturen",
       "competency_question": "Kompetenzfrage",
+      "derivation_rule": "Ableitungsregel",
       "few_shot_example": "Few-Shot-Beispiel",
       "label_list": "Labelliste",
       "ontology_module": "Ontologiemodul",

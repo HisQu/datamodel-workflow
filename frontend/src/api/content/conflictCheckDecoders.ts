@@ -17,6 +17,7 @@ export const ITEM_KINDS = enumMembers<ItemKind>({
   few_shot_example: true,
   competency_question: true,
   shapes: true,
+  derivation_rule: true,
   label_list: true,
   ontology_module: true,
   prompt: true,

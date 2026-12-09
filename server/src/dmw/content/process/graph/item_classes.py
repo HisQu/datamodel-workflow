@@ -49,6 +49,7 @@ KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.SHAPES: DMWP.term("ShapesGraph"),
     ProjectItemKind.COMPETENCY_QUESTION: DMWP.term("CompetencyQuestion"),
     ProjectItemKind.FEW_SHOT_EXAMPLE: DMWP.term("FewShotExample"),
+    ProjectItemKind.DERIVATION_RULE: DMWP.term("DerivationRule"),
     ProjectItemKind.CAPABILITY_OVERRIDES: DMWP.term("CapabilityOverrides"),
 }
 """The class of each item kind, as the object of `dmwp:proposes`. A step version is typed by

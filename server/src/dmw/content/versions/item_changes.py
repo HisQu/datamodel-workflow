@@ -28,6 +28,7 @@ from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.skills import SkillContent
 from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
+from dmw.content.project.derivation_rule_files import parse_derivation_rule
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
@@ -148,6 +149,11 @@ def change_reasons(
             parse_few_shot_example(base).content.model_dump(),
             parse_few_shot_example(head).content.model_dump(),
         )
+    if kind is ProjectItemKind.DERIVATION_RULE:
+        return _field_reasons(
+            parse_derivation_rule(base).content.model_dump(),
+            parse_derivation_rule(head).content.model_dump(),
+        )
     return _definition_reasons(parse_definition(base).content, parse_definition(head).content)
 
 
@@ -222,6 +228,7 @@ def _kind_class(kind: ProjectItemKind, content: bytes | None) -> ChangeKind:
         ProjectItemKind.ONTOLOGY_MODULE,
         ProjectItemKind.SHAPES,
         ProjectItemKind.COMPETENCY_QUESTION,
+        ProjectItemKind.DERIVATION_RULE,
     }:
         return ChangeKind.DATA_MODEL
     return ChangeKind.PROCESS
@@ -230,10 +237,11 @@ def _kind_class(kind: ProjectItemKind, content: bytes | None) -> ChangeKind:
 def _rdf_reasons(
     kind: ProjectItemKind, base: StoredRdfItem, head: StoredRdfItem, syntax: RdfSyntax
 ) -> frozenset[ChangeReason]:
-    if kind is ProjectItemKind.SHAPES and (base.header.inference, base.header.graph) != (
-        head.header.inference,
-        head.header.graph,
-    ):
+    if kind is ProjectItemKind.SHAPES and (
+        base.header.inference,
+        base.header.graph,
+        base.header.recorded_shapes,
+    ) != (head.header.inference, head.header.graph, head.header.recorded_shapes):
         # A shapes item's headers decide what it checks, as its triples do.
         return frozenset({ChangeReason.SHAPES_CHANGED})
     reasons = _triple_reasons(kind, base, head, syntax)

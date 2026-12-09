@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from dmw.content.conflicts.model import FindingItem
 from dmw.content.domain.project_items import (
     CompetencyQuestionVersion,
+    DerivationRuleVersion,
     FewShotExampleVersion,
     ProcessItemVersion,
     RdfItemVersion,
@@ -118,6 +119,8 @@ class _PinnedReader:
                 return _graph_iris(self._codec.rdf.graph_of_turtle(example.output_turtle)), {}
             case CompetencyQuestionVersion(content=question):
                 return (sparql_terms(question.sparql) if question.sparql else frozenset()), {}
+            case DerivationRuleVersion(content=rule):
+                return sparql_terms(rule.sparql), {}
             case ProcessItemVersion(content=content):
                 return self._process_terms(content)
 
@@ -201,7 +204,11 @@ def finding_item_of(version: ProjectItemVersion) -> FindingItem:
             display_name = name
         case CompetencyQuestionVersion(content=question):
             display_name = question.question
-        case FewShotExampleVersion(content=example) | ProcessItemVersion(content=example):
+        case (
+            FewShotExampleVersion(content=example)
+            | DerivationRuleVersion(content=example)
+            | ProcessItemVersion(content=example)
+        ):
             display_name = example.name
     return FindingItem(
         kind=version.kind,

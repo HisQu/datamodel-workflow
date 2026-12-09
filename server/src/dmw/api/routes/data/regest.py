@@ -3,6 +3,7 @@ Run's draft output alike, for a vita assembled from its parts, and for a worked 
 body is a pure function of what it names, so it carries a strong ETag; mutable facts (curation
 state) stay with their records."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Annotated
 
@@ -46,6 +47,7 @@ from dmw.data import (
     source_graph_quads,
     source_segment_paths,
 )
+from dmw.kernel.checks import DerivedGraph
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.rdf import Quad, canonical_n_triples
@@ -124,18 +126,26 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
         data = [_assembled(data, reference, caller)]
     assertion_class = knowledge.extractions.statement_class(project_id)
     models: dict[str, tuple[ModelGraph, str | None, AboxView]] = {}
+    for model in dict.fromkeys(item.instance.model for item in data):
+        models[model] = await _model(content, project, model, assertion_class)
     graphs: list[RegestResultGraph] = []
-    for item in data:
+    for item, derived in zip(data, await _derived(content, data), strict=True):
         model = item.instance.model
-        if model not in models:
-            models[model] = await _model(content, project, model, assertion_class)
         _, view, profile = models[model]
         graph = _graph(canonical_n_triples([*source_quads, *item.quads]))
         statements = numbered_statements(graph, knowledge.iris, item.source, item.instance)
         notes = profile.name_notes or ()
         graphs.append(
             RegestResultGraph(
-                str(item.source), item.revision, model, view, graph, statements, notes
+                str(item.source),
+                item.revision,
+                model,
+                view,
+                graph,
+                statements,
+                notes,
+                derived=_graph(derived.n_triples) if derived.n_triples else None,
+                derived_problem=derived.problem,
             )
         )
     tboxes = {model: graph for model, (graph, _, _) in models.items()}
@@ -188,6 +198,22 @@ async def _data(source: ResultKey, document: VersionRef, caller: DataCaller) -> 
     project = str(thread.project_id)
     quads = caller.knowledge.accepted_data.draft_on_document(project, source, instance, document)
     return _Data(source, str(source), project, instance, quads)
+
+
+async def _derived(content: ContentReads, data: Sequence[_Data]) -> list[DerivedGraph]:
+    """What the rules derive from each result alone, in `data`'s order (checks.md DR-2),
+    each data-model version read once for all its results."""
+    positions: dict[str, list[int]] = {}
+    for position, item in enumerate(data):
+        positions.setdefault(item.instance.model, []).append(position)
+    found: dict[int, DerivedGraph] = {}
+    for model, members in positions.items():
+        derived = await content.content.instance_data.derived(
+            CollectionVersionRef.parse(model),
+            tuple(canonical_n_triples(data[position].quads) for position in members),
+        )
+        found.update(zip(members, derived, strict=True))
+    return [found[position] for position in range(len(data))]
 
 
 async def _model(

@@ -38,6 +38,7 @@ _ITEM_KIND_ORDER: Final = (
     ProjectItemKind.FEW_SHOT_EXAMPLE,
     ProjectItemKind.COMPETENCY_QUESTION,
     ProjectItemKind.SHAPES,
+    ProjectItemKind.DERIVATION_RULE,
     ProjectItemKind.LABEL_LIST,
     ProjectItemKind.ONTOLOGY_MODULE,
     ProjectItemKind.PROMPT,

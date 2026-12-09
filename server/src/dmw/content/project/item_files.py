@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.domain.project_items import (
     CompetencyQuestionVersion,
+    DerivationRuleVersion,
     FewShotExampleVersion,
     ProcessItemVersion,
     RdfItemVersion,
@@ -30,6 +31,11 @@ from dmw.content.project.competency_question_files import (
     parse_competency_question,
     serialise_competency_question,
 )
+from dmw.content.project.derivation_rule_files import (
+    is_derivation_rule_file,
+    parse_derivation_rule,
+    serialise_derivation_rule,
+)
 from dmw.content.project.few_shot_example_files import (
     is_few_shot_example_file,
     parse_few_shot_example,
@@ -38,6 +44,7 @@ from dmw.content.project.few_shot_example_files import (
 from dmw.content.project.item_contents import (
     CheckedGraph,
     CompetencyQuestionContent,
+    DerivationRuleContent,
     FewShotExampleContent,
     OntologyModuleContent,
     ShapesContent,
@@ -76,12 +83,15 @@ class ItemFileCodec:
         """The canonical file of `content` for item `item_id`, within the limits."""
         if isinstance(content, OntologyModuleContent | ShapesContent):
             return self.rdf.serialise(item_id, content).content
-        if isinstance(content, CompetencyQuestionContent | FewShotExampleContent):
-            file_content = (
-                serialise_competency_question(item_id, content)
-                if isinstance(content, CompetencyQuestionContent)
-                else serialise_few_shot_example(item_id, content, self.rdf)
-            )
+        if isinstance(
+            content, CompetencyQuestionContent | FewShotExampleContent | DerivationRuleContent
+        ):
+            if isinstance(content, CompetencyQuestionContent):
+                file_content = serialise_competency_question(item_id, content)
+            elif isinstance(content, DerivationRuleContent):
+                file_content = serialise_derivation_rule(item_id, content)
+            else:
+                file_content = serialise_few_shot_example(item_id, content, self.rdf)
             maximum = self.rdf.limits.maximum_item_bytes
             if len(file_content) > maximum:
                 message = f"An item may have at most {maximum} bytes."
@@ -115,6 +125,10 @@ class ItemFileCodec:
             stored_example = parse_few_shot_example(content)
             _require_same_item(stored_example.item_id, reference)
             return FewShotExampleVersion(reference=reference, content=stored_example.content)
+        if is_derivation_rule_file(content):
+            stored_rule = parse_derivation_rule(content)
+            _require_same_item(stored_rule.item_id, reference)
+            return DerivationRuleVersion(reference=reference, content=stored_rule.content)
         if content.startswith(_JSON_OBJECT_START):
             stored_question = parse_competency_question(content)
             _require_same_item(stored_question.item_id, reference)
@@ -150,6 +164,9 @@ def read_item_file(content: bytes) -> ItemFile:
     if is_few_shot_example_file(content):
         example = parse_few_shot_example(content)
         return ItemFile(item_id=example.item_id, content=example.content)
+    if is_derivation_rule_file(content):
+        rule = parse_derivation_rule(content)
+        return ItemFile(item_id=rule.item_id, content=rule.content)
     if content.startswith(_JSON_OBJECT_START):
         question = parse_competency_question(content)
         return ItemFile(item_id=question.item_id, content=question.content)
@@ -162,6 +179,7 @@ def read_item_file(content: bytes) -> ItemFile:
             turtle=turtle,
             inference=header.inference or InferenceMode.NONE,
             graph=header.graph or CheckedGraph.MODEL,
+            recorded_shapes=header.recorded_shapes,
         )
         return ItemFile(item_id=header.item_id, content=shapes)
     module = OntologyModuleContent(
@@ -173,7 +191,7 @@ def read_item_file(content: bytes) -> ItemFile:
     return ItemFile(item_id=header.item_id, content=module)
 
 
-def display_name(kind: ProjectItemKind, content: bytes, language: str | None) -> str:
+def display_name(kind: ProjectItemKind, content: bytes, language: str | None) -> str:  # noqa: PLR0911 - one case per format
     """An item's name for listings, read as cheaply as its format allows, as its item page names
     it (`ItemVersionBody`): a Workflow's, step's or tool's in `language` where it has one
     (processes.md P-21; `None` for its own words), a skill's by its title, never by the key an
@@ -182,6 +200,8 @@ def display_name(kind: ProjectItemKind, content: bytes, language: str | None) ->
         return parse_competency_question(content).content.question
     if kind is ProjectItemKind.FEW_SHOT_EXAMPLE:
         return parse_few_shot_example(content).content.name
+    if kind is ProjectItemKind.DERIVATION_RULE:
+        return parse_derivation_rule(content).content.name
     if kind.is_process_definition:
         definition = parse_definition(content).content
         if isinstance(definition, (WorkflowContent, StepContent, ToolContent)):

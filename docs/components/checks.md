@@ -585,6 +585,61 @@ consistency on for every process check, in a profile the user configures, is
 [F72](../decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions)'s
 package, not built here.
 
+## Derivation rules and the derived graph (DR)
+
+Built provisionally, awaiting acceptance ([ADR-0048](../adr/0048-derivation-rules.md),
+Proposed). Some data models state a value that follows from other data by a rule that OWL 2 RL
+cannot express. FCX 0.6.0's review status is one: it follows from the latest decision of each
+reader. Such a value is derived, never recorded. Without the rule, a shape that asks for it can
+never pass.
+
+### DR-1 · A project binds derivation rules as items
+
+- **The item.** A `derivation_rule` item is a SPARQL CONSTRUCT query, stored as
+  `derivation-rules/<shard>/<id>.rq`, format `dmw-derivation-rule/1`. The header is `#`
+  comment lines, so the file is plain SPARQL.
+- **Order and scope.** A version's rules, and its pinned libraries' after them, run on every
+  closure of its model checks, test data included. They run in the order of their names, each
+  rule reading what the ones before it gave.
+- **The loop.** OWL 2 RL reasoning, then the rules, then the reasoning again, until a round
+  adds nothing. This is FCX's `closure.py` loop on DMW's one reasoner.
+- **What a rule may do.** A rule only adds. It is refused as a check result in these cases:
+  it is an update or another query form, it makes blank nodes (it could never settle), it
+  calls another server (`SERVICE`), or it has not settled after eight rounds. Every check that
+  reads the closure is then `cannot_run`, naming the rule. Checks on the recorded graph still
+  run.
+- **Cost.** It is bounded by the run's limits on inferred triples and time.
+- **Pins.** An upstream pin may bind a rule file. The file fills the query, and the item's name
+  stays the project's.
+
+### DR-2 · The derived graph
+
+- **Definition.** The derived graph of some data is what the closure holds beyond the recorded
+  triples. It covers the IRIs the data describe or that only a rule names, and never a term
+  the data model describes.
+- **Lifetime.** It is rebuilt on every use and never stored. Equal inputs give equal, sorted
+  N-Triples.
+- **Who reads it:**
+  - **Checks.** Shapes and questions on the closure (`owl_2_rl`, and extraction's shapes on
+    the closure) see it. Shapes and questions on the recorded graph (`none`) do not.
+  - **The regest view.** Each result carries `derived`, the derived graph's rows (classes and
+    names left out, as in statements). If the rules could not run, it carries
+    `derived_problem` instead. A version without rules derives nothing and skips the engine.
+  - **Exports.** A dataset version's export carries the members' derived graph as its own
+    named graph, `<dataset version>/derived`. It is rebuilt with the model version the release
+    was checked against. The package download, and its digest, stay the recorded quads.
+
+### DR-3 · Shapes that judge the recorded graph
+
+- **Header key.** A shapes item may name node shapes, in its header line `# recorded_shapes:
+  <iri> …`, that always validate the recorded graph, whatever its inference and extraction's
+  closure say. Example: "data never record a status", which on the closure would refuse every
+  derived status. FCX's own runner hard-codes the same split for `es:StatusIsDerived`.
+- **Errors.** A name the shapes graph does not declare as a node shape makes the check
+  `cannot_run`.
+- **Pins.** The key is the item's own header, so a pinned upstream shapes file stays as
+  upstream wrote it, and the pin's `sha256` hashes that file alone.
+
 ## Open points
 
 Q-79's [real-engine acceptance](../demo/2026-10-21/exchange.md) verified NRESE's

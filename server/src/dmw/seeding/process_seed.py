@@ -36,7 +36,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dmw.content.public.corpus import SeedSource, SegmentationConfiguration
 from dmw.content.public.process import released_ontology
-from dmw.content.public.project import CheckedGraph, ProjectItemKind, read_item_file
+from dmw.content.public.project import (
+    ITEM_KIND_LAYOUTS,
+    CheckedGraph,
+    ProjectItemKind,
+    read_item_file,
+)
 from dmw.kernel.errors import DmwError
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.change_set_history import (
@@ -64,20 +69,9 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemFile
 
 ITEM_DIRECTORY_KINDS: Final = {
-    "ontology-modules": ProjectItemKind.ONTOLOGY_MODULE,
-    "shapes": ProjectItemKind.SHAPES,
-    "competency-questions": ProjectItemKind.COMPETENCY_QUESTION,
-    "few-shot-examples": ProjectItemKind.FEW_SHOT_EXAMPLE,
-    "label-lists": ProjectItemKind.LABEL_LIST,
-    "prompts": ProjectItemKind.PROMPT,
-    "steps": ProjectItemKind.STEP,
-    "workflows": ProjectItemKind.WORKFLOW,
-    "tools": ProjectItemKind.TOOL,
-    "skills": ProjectItemKind.SKILL,
-    "artifacts": ProjectItemKind.ARTIFACT,
-    "capability-overrides": ProjectItemKind.CAPABILITY_OVERRIDES,
+    layout.directory.text: kind for kind, layout in ITEM_KIND_LAYOUTS.items()
 }
-"""The folders under `items/` and the kind of item each holds."""
+"""The folders under `items/` and the kind of item each holds: a content tree's own."""
 ITEMS_DIRECTORY: Final = "items"
 PREPARED_DIRECTORY: Final = "prepared"
 CORPUS_DIRECTORY: Final = "corpus"

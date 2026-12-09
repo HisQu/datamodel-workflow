@@ -82,6 +82,9 @@ class RegestResultGraph:
     statements: tuple[NumberedStatement, ...]
     name_notes: tuple[str, ...] = ()
     """The view's words that mark a name's closing parenthesis as bookkeeping."""
+    derived: CanonicalGraph | None = None
+    """What follows from `graph` under the model's derivation rules (DR-2); `None`: nothing."""
+    derived_problem: str | None = None
 
 
 def preferred_text(texts: Iterable[RdfLiteral], language: str) -> RdfLiteral | None:
@@ -235,6 +238,8 @@ def project_regest(
             item.result.model,
             item.result.view,
             tuple(item.statement(s, pools[item.result.view], language) for s in item.statements),
+            item.derived_rows(pools[item.result.view]),
+            item.result.derived_problem,
         )
         for item in read
     )
@@ -316,6 +321,20 @@ class _ReadResult:
             said.anchors,
             tuple(n_triples_line(t) for t in said.triples),
         )
+
+    def derived_rows(self, pool: _Pool) -> tuple[RegestRow, ...]:
+        derived = self.result.derived
+        if derived is None:
+            return ()
+        rows = (
+            RegestRow(
+                self.key(triple.subject), triple.predicate.value, self._value(triple.object, pool)
+            )
+            for triple in derived.triples
+            if triple.predicate.value != RDF_TYPE.value
+            and triple.predicate.value not in NAME_PREDICATES
+        )
+        return tuple(sorted(rows, key=lambda row: (row.subject, row.predicate, str(row.value))))
 
     def _value(self, value: RdfIri | BlankNode | RdfLiteral, pool: _Pool) -> RegestValue:
         if isinstance(value, RdfLiteral):

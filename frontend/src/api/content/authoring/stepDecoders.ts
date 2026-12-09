@@ -13,6 +13,7 @@ import {
 import { decodeInputSlot, decodeItemSelector, decodePlaceholderSource, decodeRecord, oneOf, readStrings } from "./selectorDecoders";
 import { decodeTranslations, keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
 import { decodeInputDeclaration, decodeOutputDeclaration } from "./declarationDecoders";
+import { ITEM_KINDS } from "../conflictCheckDecoders";
 
 /**
  * Step definitions (`dmw-step/2`, processes.md P-1, W-3), decoded whole so the step form
@@ -26,20 +27,6 @@ export type HumanStepDefinition = ApiSchema<"HumanStepDefinition">;
 export type ToolStepDefinition = ApiSchema<"ToolStepDefinition">;
 export type TalkStepDefinition = ApiSchema<"TalkStepDefinition">;
 
-const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
-  ontology_module: true,
-  shapes: true,
-  competency_question: true,
-  few_shot_example: true,
-  prompt: true,
-  label_list: true,
-  step: true,
-  workflow: true,
-  tool: true,
-  skill: true,
-  artifact: true,
-  capability_overrides: true,
-});
 const SESSION_MODES = enumMembers<ApiSchema<"SessionMode">>({ thread: true, isolated: true });
 export function decodeProjectItemKind(value: unknown): ApiSchema<"ProjectItemKind"> { return oneOf(value, ITEM_KINDS, "item kind"); }
 const SKILL_USES = enumMembers<ApiSchema<"SkillUseMode">>({ offered: true, requested: true });
