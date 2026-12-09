@@ -259,6 +259,9 @@ class InMemoryCheckRunRecords:
         ]
         return matching[-1] if matching else None
 
+    async def list_for_change_set(self, change_set_id: ChangeSetId) -> list[CheckRun]:
+        return [run for run in self.runs if run.change_set_id == change_set_id]
+
 
 class InMemoryConflictCheckRecords:
     def __init__(self) -> None:

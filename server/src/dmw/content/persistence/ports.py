@@ -164,6 +164,11 @@ class CheckRunRecords(Protocol):
         """The newest run on exactly this head of the change set."""
         ...
 
+    async def list_for_change_set(self, change_set_id: ChangeSetId) -> list[CheckRun]:
+        """Every run stored for the change set, oldest first: on its heads, and on its base
+        where a review asked for the base's checks."""
+        ...
+
 
 class ConflictCheckRecords(Protocol):
     async def insert(self, run: ConflictCheckRun) -> None: ...
