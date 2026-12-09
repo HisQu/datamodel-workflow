@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
     from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
@@ -190,6 +191,15 @@ class ProjectChangeSetReads:
             )
 
         return await in_worker_thread(read_in_store)
+
+    async def merged_head_check_run(self, record: ChangeSetRecord) -> CheckRun | None:
+        """The latest check run of the head a merged change set merged; `None` before its
+        merge or if that head was never checked. Reads no diff."""
+        if record.merge is None:
+            return None
+        return await self._context.records.check_runs.latest_for(
+            record.change_set_id, record.merge.change_set_head
+        )
 
     async def project_change_set(
         self, change_set_id: ChangeSetId

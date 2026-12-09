@@ -30,13 +30,14 @@ from dmw.api.routes.accounts.dependencies import (
     CurrentPrincipal,
 )
 from dmw.content import ContentModule
-from dmw.content.public.project import ChangeSetView
+from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState
 from dmw.data import (
     KNOWLEDGE_DATA_CURATION_KIND,
     DatasetId,
     DatasetRecord,
     ExtractionRecord,
     KnowledgeData,
+    MergeFacts,
     ResultReference,
     RunFacts,
 )
@@ -115,16 +116,27 @@ class DataCaller:
             raise thread_not_found(str(thread_id))
         return await self.threads.knowledge.handoff.run_facts(thread_id)
 
-    async def change_set_view(self, change_set_id: ChangeSetId) -> ChangeSetView:
-        """The change set with its head's checks, if the caller may read its project."""
-        view = await self.content.project_change_sets.change_set_view(change_set_id)
-        if not await self.may(Action.READ_PROJECT, view.project_id):
+    async def change_set(self, change_set_id: ChangeSetId) -> tuple[ChangeSetRecord, ProjectId]:
+        """The change set's record and project, if the caller may read that project; access
+        is checked on the record alone, before anything else is read."""
+        reads = self.content.project_change_sets
+        record, collection = await reads.project_change_set(change_set_id)
+        if not await self.may(Action.READ_PROJECT, collection.project_id):
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No change set has this ID.",
                 details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
             )
-        return view
+        return record, collection.project_id
+
+    async def merge_facts(self, change_set_id: ChangeSetId) -> MergeFacts | None:
+        """The facts of the change set's merge, if the caller may read its project; `None`
+        while it is not merged."""
+        record, project_id = await self.change_set(change_set_id)
+        if record.state is not ChangeSetState.MERGED:
+            return None
+        check_run = await self.content.project_change_sets.merged_head_check_run(record)
+        return MergeFacts.of(record, project_id, check_run)
 
     async def curates(self, record: ExtractionRecord) -> bool:
         return await principal_curates(self.accounts, self.principal, record)

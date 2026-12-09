@@ -156,14 +156,16 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
 
 **Run and merge graphs (built provisionally, awaiting acceptance, ADR-0013 extension,
 9 Dec 2026).** Two more named graphs, computed on read and never stored. Each is a pure
-function of recorded facts, a mapping version of its own (`dmw-run-provenance@1`,
-`dmwt:provenanceMapping` on the graph) and the IRI base
+function of recorded facts, one mapping version for both (`dmw-run-provenance@1`,
+`dmwt:provenanceMapping` on each graph) and the IRI base
 (`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
 
 - `<…/threads/{thread}/provenance>`: the Thread is the run, a `prov:Activity` with
   `dcterms:type dmwt:Run`. Each step run of its path (agent, tool or person) has
   `dcterms:type dmwt:StepRun`, `p-plan:correspondsToStep` its placement, and
-  `prov:hadPlan` the Workflow version in its qualified associations. `dmwp:ranDefinition`
+  `prov:hadPlan` the Workflow version in its qualified associations; it ran for the host at
+  its request, and the run names everyone who hosted it. A fork is a run of its own, hosted
+  by whoever forked; the parent's step runs stay the parent's. `dmwp:ranDefinition`
   names the step version it ran. A step run `prov:used` the versions it named and its inputs:
   an entry DMW issued, or `…/steps/{key}/runs/{entry}/inputs/{name}` for a value the start
   gave. It `prov:generated` its output entries, each `p-plan:correspondsToVariable` its
@@ -174,7 +176,7 @@ function of recorded facts, a mapping version of its own (`dmw-run-provenance@1`
 - `<…/change-sets/{id}/provenance>`, once merged: the merge (`dcterms:type dmwt:Merge`)
   `prov:used` the change set, the base, the merged head and the check report of that head.
   It `prov:generated` the merge commit's content version, and the curator is associated in
-  the role `dmwt:Curator`. Each check result states its `dmwp:checkOutcome`, a closed list
+  the role `dmwt:CuratorRole`. Each check result states its `dmwp:checkOutcome`, a closed list
   that maps the check engine's statuses. No `prov:wasRevisionOf` is stated, because the
   target head the merge built on is not recorded.
 

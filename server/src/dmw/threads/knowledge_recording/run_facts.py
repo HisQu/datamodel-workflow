@@ -3,12 +3,15 @@ provisionally, awaiting acceptance). Pure: entries in, facts out; no model text 
 
 Each step run is one request on the path that names a step: an agent turn, a tool turn, or
 a request to a person, with the entry that ended it. A run without a step (a chat turn, an
-agent's own `run_tool` call) is part of no step and is left out. Entry numbers are read on
-the path, so a fork's run names its parent's entries in the parent Thread.
+agent's own `run_tool` call) is part of no step and is left out, and so is a request to a
+person that a later request withdrew (`supersedes`). Entry numbers are read on the path, so
+a fork's run names its parent's entries in the parent Thread; the parent's step runs before
+the fork are the parent's run, not the fork's. Each step run names the host at its request.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
@@ -69,42 +72,49 @@ def run_facts(
     """The run of the Thread `thread_id`, whose path (its own entries after its parent's) is
     `path`. A tool turn's request records no placement, so `tool_placements` gives it by the
     request (`<thread>#<entry>`), from the Workflow version's flattened plan."""
-    by_number = {entry.number: entry for entry in path}
+    index = _PathIndex.of(path)
     start: ThreadEntry | None = None
     project_id: str | None = None
     workflow: str | None = None
-    host: str | None = None
+    host: str | None = None  # the host now
+    first_host: str | None = None  # the host at the run's start
     started_by: str | None = None
     step_runs: list[StepRunFacts] = []
     for entry in path:
         match entry.payload:
             case ThreadStartedPayload() as started:
                 start, workflow, host = entry, started.workflow, started.host
+                first_host = host
                 project_id = started.project_id
                 started_by = _user(entry) or started.host
             case ForkOriginPayload() as fork:
-                start, workflow, started_by = entry, fork.workflow, fork.by
+                # The fork is a run of its own, hosted by whoever forked; the parent's step
+                # runs are the parent's run.
+                start, workflow, started_by, host = entry, fork.workflow, fork.by, fork.by
+                first_host = host
                 project_id = fork.project_id
-                host = host or fork.by
+                step_runs.clear()
             case WorkflowEventPayload(event=WorkflowEventKind.STARTED, workflow=str() as chosen):
                 workflow = chosen
             case HostChangedPayload(to_user=to_user):
                 host = to_user
-            case TurnRequestedPayload(step_key=str()) as requested:
-                step_runs.append(_agent_step(entry, requested, path, by_number))
-            case ToolTurnRequestedPayload(step_key=str()) as requested:
+            case TurnRequestedPayload(step_key=str()) as requested if host is not None:
+                step_runs.append(_agent_step(entry, requested, host, index))
+            case ToolTurnRequestedPayload(step_key=str()) as requested if host is not None:
                 placement = tool_placements.get(_text(entry))
-                step_runs.append(_tool_step(entry, requested, placement, path, by_number))
-            case HumanStepRequestedPayload() as requested:
-                step_runs.append(_person_step(entry, requested, path, by_number))
+                step_runs.append(_tool_step(entry, requested, placement, host, index))
+            case HumanStepRequestedPayload() as requested if (
+                host is not None and entry.number not in index.superseded
+            ):
+                step_runs.append(_person_step(entry, requested, host, index))
             case _:
                 pass
-    if start is None or project_id is None or host is None or started_by is None:
+    if start is None or project_id is None or first_host is None or started_by is None:
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, "The Thread's path has no start.")
     return RunFacts(
         project_id=project_id,
         thread_id=thread_id,
-        host=host,
+        host=first_host,
         started_by=started_by,
         started_at=start.at,
         workflow=workflow,
@@ -112,21 +122,67 @@ def run_facts(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _PathIndex:
+    """The path read once: entries by number, each turn's end, what an agent turn's tool
+    calls read, each request's last answer, and the requests withdrawn."""
+
+    by_number: Mapping[int, ThreadEntry]
+    ended: Mapping[str, ThreadEntry]
+    read: Mapping[str, frozenset[str]]
+    answers: Mapping[int, ThreadEntry]
+    superseded: frozenset[int]
+
+    @classmethod
+    def of(cls, path: Sequence[ThreadEntry]) -> _PathIndex:
+        ended: dict[str, ThreadEntry] = {}
+        read: dict[str, set[str]] = {}
+        answers: dict[int, ThreadEntry] = {}
+        superseded: set[int] = set()
+        for entry in path:
+            match entry.payload:
+                case TurnFinishedPayload(turn_id=turn) | ToolTurnFinishedPayload(turn_id=turn):
+                    ended.setdefault(turn, entry)
+                case ToolCallPayload(turn_id=turn, references_read=references):
+                    read.setdefault(turn, set()).update(references)
+                case HumanInputPayload(answers_entry=number):
+                    answers[number] = entry
+                case _:
+                    pass
+            match entry.payload:
+                case (
+                    TurnRequestedPayload(supersedes=int() as withdrawn)
+                    | ToolTurnRequestedPayload(supersedes=int() as withdrawn)
+                    | WorkflowEventPayload(supersedes=int() as withdrawn)
+                ):
+                    superseded.add(withdrawn)
+                case _:
+                    pass
+        return cls(
+            by_number={entry.number: entry for entry in path},
+            ended=ended,
+            read={turn: frozenset(references) for turn, references in read.items()},
+            answers=answers,
+            superseded=frozenset(superseded),
+        )
+
+    def end[Payload: TurnFinishedPayload | ToolTurnFinishedPayload](
+        self, turn_id: str, kind: type[Payload]
+    ) -> tuple[ThreadEntry, Payload] | tuple[None, None]:
+        """The entry that ended the turn, with its payload."""
+        entry = self.ended.get(turn_id)
+        if entry is not None and isinstance(entry.payload, kind):
+            return entry, entry.payload
+        return None, None
+
+
 def _agent_step(
-    request: ThreadEntry,
-    requested: TurnRequestedPayload,
-    path: Sequence[ThreadEntry],
-    by_number: Mapping[int, ThreadEntry],
+    request: ThreadEntry, requested: TurnRequestedPayload, host: str, index: _PathIndex
 ) -> StepRunFacts:
-    ended = _ended(path, requested.turn_id, TurnFinishedPayload)
-    finished, result = ended if ended is not None else (None, None)
+    by_number = index.by_number
+    finished, result = index.end(requested.turn_id, TurnFinishedPayload)
     versions = requested.versions_used
-    read = {
-        reference
-        for entry in path
-        if isinstance(entry.payload, ToolCallPayload) and entry.payload.turn_id == requested.turn_id
-        for reference in entry.payload.references_read
-    }
+    read = index.read.get(requested.turn_id, frozenset())
     used = [
         UsedValue(
             input=use.placeholder,
@@ -173,6 +229,7 @@ def _agent_step(
         ran=recorded_agent(result) if result is not None else None,
         connector_id=result.connector_id if result is not None else None,
         requested_by=requested.requested_by,
+        host=host,
         requested_at=request.at,
         started_at=_time(result.started_at) if result is not None else None,
         ended_at=_time(result.finished_at) if result is not None else None,
@@ -183,11 +240,11 @@ def _tool_step(
     request: ThreadEntry,
     requested: ToolTurnRequestedPayload,
     placement: RecordedPlacement | None,
-    path: Sequence[ThreadEntry],
-    by_number: Mapping[int, ThreadEntry],
+    host: str,
+    index: _PathIndex,
 ) -> StepRunFacts:
-    ended = _ended(path, requested.turn_id, ToolTurnFinishedPayload)
-    finished, result = ended if ended is not None else (None, None)
+    by_number = index.by_number
+    finished, result = index.end(requested.turn_id, ToolTurnFinishedPayload)
     versions = requested.versions_used
     read = result.input_files if result is not None else {}
     used = tuple(
@@ -224,6 +281,7 @@ def _tool_step(
         generated=_outputs(outputs),
         connector_id=result.connector_id if result is not None else None,
         requested_by=requested.requested_by,
+        host=host,
         requested_at=request.at,
         started_at=_time(result.started_at) if result is not None else None,
         ended_at=_time(result.finished_at) if result is not None else None,
@@ -233,19 +291,16 @@ def _tool_step(
 def _person_step(
     request: ThreadEntry,
     requested: HumanStepRequestedPayload,
-    path: Sequence[ThreadEntry],
-    by_number: Mapping[int, ThreadEntry],
+    host: str,
+    index: _PathIndex,
 ) -> StepRunFacts:
-    found = next(
-        (
-            (entry, entry.payload)
-            for entry in reversed(path)
-            if isinstance(entry.payload, HumanInputPayload)
-            and entry.payload.answers_entry == request.number
-        ),
-        None,
+    by_number = index.by_number
+    answer = index.answers.get(request.number)
+    answered = (
+        answer.payload
+        if answer is not None and isinstance(answer.payload, HumanInputPayload)
+        else None
     )
-    answer, answered = found if found is not None else (None, None)
     generated: tuple[GeneratedValue, ...] = ()
     if answer is not None and answered is not None:
         part = (
@@ -272,6 +327,7 @@ def _person_step(
         ),
         generated=generated,
         performed_by=_user(answer) if answer is not None else None,
+        host=host,
         requested_at=request.at,
         ended_at=answer.at if answer is not None else None,
     )
@@ -337,17 +393,6 @@ def _entry_file(by_number: Mapping[int, ThreadEntry], number: int | None) -> Rec
             return _output_file(output)
         case _:
             return None
-
-
-def _ended[Payload: TurnFinishedPayload | ToolTurnFinishedPayload](
-    path: Sequence[ThreadEntry], turn_id: str, kind: type[Payload]
-) -> tuple[ThreadEntry, Payload] | None:
-    """The entry that ended the turn, with its payload."""
-    for entry in path:
-        payload = entry.payload
-        if isinstance(payload, kind) and payload.turn_id == turn_id:
-            return entry, payload
-    return None
 
 
 def _versions(*references: str | None) -> tuple[str, ...]:

@@ -12,7 +12,7 @@ import pytest
 from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
 from tests.api.browser_tab import expire_every_session
-from tests.api.routes.data.knowledge_world import annotated, curated, ok
+from tests.api.routes.data.knowledge_world import annotated, curated, member, ok
 from tests.api.threads_setup import EMAIL, PASSWORD
 from tests.support import at
 
@@ -201,3 +201,35 @@ def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld
         "application/trig",
         "application/json",
     ]
+
+
+def test_run_and_change_set_iris_answer_project_readers_only(api_world: ApiWorld) -> None:
+    """Review P2 (9 Dec): the run graph answers whoever may read the project; a caller
+    outside it gets not-found for the Thread and the change set alike, and a change set not
+    merged has no merge."""
+    world = api_world
+    client = world.client
+    run = client.get(
+        f"/id/threads/{world.thread_id}",
+        headers={**world.headers, "Accept": "application/n-quads"},
+    )
+    assert run.status_code == 200, run.text
+    assert "dmw-run-provenance@1" in run.text
+    listing = client.get(
+        f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers
+    ).json()
+    change_set = str(listing[0]["change_set_id"])
+    as_json = {**world.headers, "Accept": "application/json"}
+    opened = client.get(f"/id/change-sets/{change_set}", headers=as_json)
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["kind"] == "change_set"
+    assert client.get(f"/id/change-sets/{change_set}/merge", headers=as_json).status_code == 404
+
+    outsider, _ = member(world, "cy.outsider@example.invalid", None)
+    for path, accept in (
+        (f"/id/threads/{world.thread_id}", "application/n-quads"),
+        (f"/id/change-sets/{change_set}", "application/json"),
+        (f"/id/change-sets/{change_set}/provenance", "application/n-quads"),
+    ):
+        refused = client.get(path, headers={**outsider, "Accept": accept})
+        assert refused.status_code == 404, (path, refused.text)

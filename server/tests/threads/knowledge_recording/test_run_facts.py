@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import ValueKind
 from dmw.data import GeneratedValue, RecordedFile, RecordedPlacement
-from dmw.kernel.ids import TurnId
+from dmw.kernel.ids import ConnectorId, HostOfferId, TurnId, UserId
 from dmw.kernel.json_forms import jcs_digest
+from dmw.threads.domain.entries import HostChangedPayload
 from dmw.threads.domain.tool_turn_entries import (
     ToolInputFile,
     ToolInputUse,
@@ -19,7 +20,7 @@ from dmw.threads.domain.tool_turn_entries import (
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.knowledge_recording.run_facts import run_facts
 from dmw.threads.protocol.turns import AgentRan
-from tests.threads.log_builder import HOST, WORKFLOW, LogBuilder
+from tests.threads.log_builder import HOST, OTHER, WORKFLOW, LogBuilder
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
@@ -124,3 +125,72 @@ def test_an_agent_step_records_the_llm_that_ran_and_a_chat_turn_is_no_step_run()
     assert step_run.ran.model == "fictional-llm-2"
     assert step_run.result == f"{log.thread_id}#{finished}"
     assert [value.entry for value in step_run.generated] == [f"{log.thread_id}#{output}"]
+
+
+def _handed_off(log: LogBuilder, to: UserId) -> None:
+    log.appended(
+        HostChangedPayload(
+            kind="host_changed",
+            from_user=str(HOST),
+            to_user=str(to),
+            connector_id=str(ConnectorId.generate()),
+            offer_id=str(HostOfferId.generate()),
+        )
+    )
+
+
+def _tool_run(log: LogBuilder, key: str, use: ToolInputUse) -> int:
+    turn = TurnId.generate()
+    request = log.appended(_tool_request(turn, key, len(log.entries), use), by_system=True)
+    log.appended(tool_turn_finished(turn, request), by_system=True)
+    return request
+
+
+def test_each_step_run_names_the_host_it_ran_for() -> None:
+    """Review P1 (9 Dec): a hand-off changes the host from then on, not of earlier runs."""
+    log = LogBuilder().started(workflow=True)
+    _tool_run(log, "align", _use("image", None))
+    _handed_off(log, OTHER)
+    _tool_run(log, "reslice", _use("image", None))
+
+    facts = run_facts(log.entries, str(log.thread_id), {})
+
+    assert [step_run.host for step_run in facts.step_runs] == [str(HOST), str(OTHER)]
+    assert facts.host == str(HOST)
+
+
+def test_a_fork_is_a_run_of_its_own_hosted_by_whoever_forked() -> None:
+    """Review P1 (9 Dec): the parent's step runs are the parent's run, not the fork's."""
+    parent = LogBuilder().started(workflow=True)
+    aligned = _tool_run(parent, "align", _use("image", None))
+    fork = LogBuilder(first=len(parent.entries) + 1).forked(
+        f"{parent.thread_id}#{len(parent.entries)}", by=OTHER
+    )
+    resliced = _tool_run(fork, "reslice", _use("warp", aligned))
+
+    facts = run_facts([*parent.entries, *fork.entries], str(fork.thread_id), {})
+
+    assert (facts.host, facts.started_by) == (str(OTHER), str(OTHER))
+    (step_run,) = facts.step_runs
+    assert (step_run.request, step_run.host) == (f"{fork.thread_id}#{resliced}", str(OTHER))
+    # What it used from before the fork is named in the parent Thread.
+    assert step_run.used[0].entry == f"{parent.thread_id}#{aligned}"
+
+
+def test_a_persons_answer_ends_their_step_run_and_a_withdrawn_request_is_none() -> None:
+    log = LogBuilder().started(workflow=True)
+    withdrawn = log.human_step("review")
+    turn = TurnId.generate()
+    rerun = _tool_request(turn, "align", withdrawn, _use("image", None))
+    log.appended(rerun.model_copy(update={"supersedes": withdrawn}), by_system=True)
+    asked = log.human_step("review")
+    answer = log.answered(asked)
+
+    facts = run_facts(log.entries, str(log.thread_id), {})
+
+    thread = log.thread_id
+    people = [step_run for step_run in facts.step_runs if step_run.kind == "person"]
+    assert [(p.request, p.result, p.outcome, p.performed_by) for p in people] == [
+        (f"{thread}#{asked}", f"{thread}#{answer}", "answered", str(HOST))
+    ]
+    assert [value.entry for value in people[0].generated] == [f"{thread}#{answer}"]

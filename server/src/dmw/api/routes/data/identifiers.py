@@ -37,7 +37,6 @@ from dmw.data import (
     ExtractionIri,
     ItemVersionIri,
     LlmRouteIri,
-    MergeFacts,
     PackageFormat,
     ProjectIri,
     ResolvedIri,
@@ -47,6 +46,7 @@ from dmw.data import (
     run_provenance_quads,
     serialise_package,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Quad
 from dmw.kernel.refs import ThreadEntryRef
 
@@ -128,10 +128,10 @@ async def _rdf(
             facts = await caller.run_facts(thread_id)
             return _graph(run_provenance_quads(facts, iris), package_format)
         case ChangeSetIri(change_set_id=change_set_id):
-            view = await caller.change_set_view(change_set_id)
-            if view.record.state is not ChangeSetState.MERGED:
+            merge = await caller.merge_facts(change_set_id)
+            if merge is None:
                 return None
-            return _graph(merge_provenance_quads(MergeFacts.of(view), iris), package_format)
+            return _graph(merge_provenance_quads(merge, iris), package_format)
         case _:
             return None
 
@@ -196,11 +196,18 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
                 iri, str(thread_id), entry, str(turn_id) if turn_id else None
             )
         case ChangeSetIri(change_set_id=change_set_id, part=part):
-            view = await caller.change_set_view(change_set_id)
-            merged = view.record.state is ChangeSetState.MERGED
+            change_set, project_id = await caller.change_set(change_set_id)
+            merged = change_set.state is ChangeSetState.MERGED
+            if part != "change_set" and not merged:
+                # Before its merge a change set has no merge and no merge provenance.
+                raise DmwError(
+                    ErrorCode.RESOURCE_NOT_FOUND,
+                    "This change set is not merged, so it has no merge.",
+                    details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
+                )
             path = f"/content/change-sets/{change_set_id}"
             kind = "change_set" if part == "change_set" else f"change_set_{part}"
-            return _described(iri, kind, str(change_set_id), str(view.project_id), path, rdf=merged)
+            return _described(iri, kind, str(change_set_id), str(project_id), path, rdf=merged)
         case CheckRunIri(check_run_id=check_run_id):
             return _described(iri, "check_run", check_run_id, None, None)
         case AgentIri(kind=kind, identity=identity):

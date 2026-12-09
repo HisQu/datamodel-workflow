@@ -39,7 +39,9 @@ from dmw.kernel.reference_texts import (
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from dmw.content.public.project import ChangeSetView, CheckRun
+    from dmw.content.public.project import CheckRun
+    from dmw.content.public.versioning import ChangeSetRecord
+    from dmw.kernel.ids import ProjectId
 
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
@@ -106,19 +108,21 @@ class StepRunFacts(KnowledgeModel):
     performed_by: UserIdText | None = None
     """The person who answered a request."""
     requested_by: UserIdText | None = None
+    host: UserIdText
+    """The host when the run was requested: on whose behalf it ran."""
     requested_at: datetime
     started_at: datetime | None = None
     ended_at: datetime | None = None
 
 
 class RunFacts(KnowledgeModel):
-    """A Thread as a run: who hosts it, the Workflow version it follows, and each step run
-    on its path, in order."""
+    """A Thread as a run: who hosts it, the Workflow version it follows, and each of its own
+    step runs, in order (a fork's run starts at its fork)."""
 
     project_id: ProjectIdText
     thread_id: ThreadIdText
     host: UserIdText
-    """The host at the run's start."""
+    """The host at the run's start (a fork's: whoever forked); each step run names its own."""
     started_by: UserIdText
     started_at: datetime
     workflow: VersionRefText | None
@@ -161,11 +165,10 @@ class MergeFacts(KnowledgeModel):
     check_runs: tuple[RecordedCheckRun, ...]
 
     @classmethod
-    def of(cls, view: ChangeSetView) -> Self:
-        """The facts of a merged change set as module B records it, with the check run of the
-        head that was merged, if that head was checked; `illegal_state_transition` for a change
-        set that is not merged."""
-        record = view.record
+    def of(cls, record: ChangeSetRecord, project_id: ProjectId, check_run: CheckRun | None) -> Self:
+        """The facts of a merged change set as module B records it, in the project
+        `project_id`, with `check_run` if it checked the head that was merged;
+        `illegal_state_transition` for a change set that is not merged."""
         merged = next(
             (entry for entry in reversed(record.history) if entry.event is ChangeSetEvent.MERGE),
             None,
@@ -178,9 +181,8 @@ class MergeFacts(KnowledgeModel):
             )
         collection = record.collection_id
         head = record.merge.change_set_head
-        check_run = view.check_run
         return cls(
-            project_id=str(view.project_id),
+            project_id=str(project_id),
             change_set_id=str(record.change_set_id),
             base=str(CollectionVersionRef(collection, record.base_commit)),
             head=str(CollectionVersionRef(collection, head)),

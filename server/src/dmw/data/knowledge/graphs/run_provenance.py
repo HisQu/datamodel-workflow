@@ -41,7 +41,14 @@ from dmw.kernel.dmw_terms import (
 )
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
 from dmw.kernel.rdf import Iri, Literal
-from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV, RDF_TYPE, date_time_literal
+from dmw.kernel.rdf_vocabularies import (
+    DCTERMS,
+    P_PLAN,
+    PROV,
+    RDF_TYPE,
+    SCHEMA,
+    date_time_literal,
+)
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
@@ -53,7 +60,6 @@ if TYPE_CHECKING:
 
 RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@1"
 """The version of what this module writes; a change to it is a new version."""
-_SCHEMA: Final = "https://schema.org/"
 
 
 def run_provenance_quads(facts: RunFacts, iris: KnowledgeIris) -> list[Quad]:
@@ -76,20 +82,24 @@ class _RunWriter(ProvenanceGraphWriter):
         self.add(run, DCTERMS["isPartOf"], iris.project(ProjectId.parse(facts.project_id)))
         self.add(run, PROV["startedAtTime"], date_time_literal(facts.started_at))
         plan = self._plan(facts.workflow)
-        host = self.person(iris.user(UserId.parse(facts.host)))
-        self.associate(run, ProvenanceRole.HOST, host, plan=plan)
+        # Everyone who hosted the run, from its start; each step run names the one it ran for.
+        for host in dict.fromkeys((facts.host, *(step.host for step in facts.step_runs))):
+            self.associate(run, ProvenanceRole.HOST, self._user(host), plan=plan)
         if facts.started_by != facts.host:
-            starter = self.person(iris.user(UserId.parse(facts.started_by)))
+            starter = self._user(facts.started_by)
             self.associate(run, ProvenanceRole.REQUESTER, starter, plan=None)
         for step_run in facts.step_runs:
-            self._step_run(step_run, run, host)
+            self._step_run(step_run, run)
+
+    def _user(self, user_id: str) -> Iri:
+        return self.person(self._iris.user(UserId.parse(user_id)))
 
     def _plan(self, workflow: str | None) -> Iri | None:
         if workflow is None:
             return None
         return self.entity(self._iris.item_version(VersionRef.parse(workflow)))
 
-    def _step_run(self, facts: StepRunFacts, run: Iri, host: Iri) -> None:
+    def _step_run(self, facts: StepRunFacts, run: Iri) -> None:
         iris = self._iris
         request = ThreadEntryRef.parse(facts.request)
         activity = self.step_run(request, facts.step_key, facts.placement)
@@ -110,7 +120,7 @@ class _RunWriter(ProvenanceGraphWriter):
             if (version := read_version_iri(iris, text)) is not None:
                 self.add(activity, PROV["used"], self.entity(version))
         plan = self._plan(facts.placement.workflow if facts.placement else None)
-        self._carried_out_by(activity, facts, host, plan)
+        self._carried_out_by(activity, facts, self._user(facts.host), plan)
         files: dict[str, Iri] = {}
         for value in facts.used:
             used = self._used(activity, request, facts.step_key, value, run)
@@ -164,7 +174,7 @@ class _RunWriter(ProvenanceGraphWriter):
                 if connector is not None:
                     self.associate(activity, ProvenanceRole.CONNECTOR, connector, plan=None)
             case "person" if facts.performed_by is not None:
-                person = self.person(iris.user(UserId.parse(facts.performed_by)))
+                person = self._user(facts.performed_by)
                 self.associate(activity, ProvenanceRole.REVIEWER, person, plan=plan)
             case _ if connector is not None:
                 self.associate(activity, ProvenanceRole.CONNECTOR, connector, plan=plan)
@@ -173,7 +183,7 @@ class _RunWriter(ProvenanceGraphWriter):
         if facts.kind != "person":
             self.associate(activity, ProvenanceRole.HOST, host, plan=None)
         if facts.requested_by is not None:
-            requester = self.person(iris.user(UserId.parse(facts.requested_by)))
+            requester = self._user(facts.requested_by)
             self.associate(activity, ProvenanceRole.REQUESTER, requester, plan=None)
 
     def _used(
@@ -193,7 +203,7 @@ class _RunWriter(ProvenanceGraphWriter):
         if value.file is not None:
             self._file(used, value.file.path)
             if value.file.sha256 is not None:
-                self.add(used, Iri(f"{_SCHEMA}sha256"), Literal(value.file.sha256))
+                self.add(used, SCHEMA["sha256"], Literal(value.file.sha256))
             if value.entry is None:
                 self._metadata(used, run, value.file.metadata, used)
         return used
@@ -201,7 +211,7 @@ class _RunWriter(ProvenanceGraphWriter):
     def _file(self, value: Iri, path: str) -> None:
         """A workspace file: its path in the host's workspace."""
         self.add(value, RDF_TYPE, DMWP.term("WorkspaceFile"))
-        self.add(value, Iri(f"{_SCHEMA}name"), Literal(path))
+        self.add(value, SCHEMA["name"], Literal(path))
 
     def _metadata(
         self, value: Iri, activity: Iri, metadata: Mapping[str, str], describes: Iri

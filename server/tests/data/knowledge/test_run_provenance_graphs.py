@@ -105,6 +105,7 @@ def _run() -> RunFacts:
             ),
         ),
         connector_id=fictional.CONNECTOR,
+        host=fictional.HOST,
         requested_at=fictional.AT,
         ended_at=fictional.AT + timedelta(minutes=2),
     )
@@ -132,6 +133,7 @@ def _run() -> RunFacts:
         route=RecordedRoute(kind="agent", name="fictional-agent", requested_model=None),
         ran=RecordedAgent(name="Fictional agent", version="1.0", model="fictional-llm-2"),
         connector_id=fictional.CONNECTOR,
+        host=fictional.HOST,
         requested_at=fictional.AT,
     )
     return RunFacts(
@@ -232,6 +234,48 @@ def test_each_step_run_is_part_of_the_run_and_follows_the_workflow_version() -> 
     step = IRIS.item_version(VersionRef.parse(fictional.STEP))
     assert _objects(quads, align, DMWP.term("ranDefinition")) == {step}
     assert IRIS.item_version(VersionRef.parse(TOOL)) in _objects(quads, align, PROV["used"])
+
+
+def _hosts(quads: list[Quad], activity: Iri) -> set[Term]:
+    return {
+        agent
+        for association in _objects(quads, activity, PROV["qualifiedAssociation"])
+        if ProvenanceRole.HOST.iri in _objects(quads, association, PROV["hadRole"])
+        for agent in _objects(quads, association, PROV["agent"])
+    }
+
+
+def test_a_step_run_ran_for_the_host_at_its_request() -> None:
+    """Review P1 (9 Dec): a hand-off changes the host of the step runs after it, not before;
+    the run names everyone who hosted it."""
+    run = _run()
+    align, reslice, describe = run.step_runs
+    handed_off = run.model_copy(
+        update={
+            "step_runs": (
+                align,
+                reslice.model_copy(update={"host": fictional.REVIEWER}),
+                describe.model_copy(update={"host": fictional.REVIEWER}),
+            )
+        }
+    )
+    quads = run_provenance_quads(handed_off, IRIS)
+    first, second = (IRIS.user(UserId.parse(user)) for user in (fictional.HOST, fictional.REVIEWER))
+    assert _hosts(quads, _step_run("align", 2)) == {first}
+    assert _hosts(quads, _step_run("reslice", 5)) == {second}
+    assert _hosts(quads, IRIS.thread(THREAD)) == {first, second}
+    # The software agent of the later agent step acts for the later host.
+    describe_agents = {
+        agent
+        for association in _objects(quads, _step_run("describe", 8), PROV["qualifiedAssociation"])
+        if ProvenanceRole.AGENT.iri in _objects(quads, association, PROV["hadRole"])
+        for agent in _objects(quads, association, PROV["agent"])
+    }
+    assert {
+        principal
+        for agent in describe_agents
+        for principal in _objects(quads, agent, PROV["actedOnBehalfOf"])
+    } == {second}
 
 
 def test_an_agent_step_run_states_the_llm_that_actually_ran() -> None:
