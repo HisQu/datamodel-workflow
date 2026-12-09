@@ -11,7 +11,6 @@ import pytest
 
 from dmw.kernel.config import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.read_only import ReadOnlyDocumentCollection
 from dmw.usage_counts.command import main
 
@@ -51,10 +50,7 @@ WRITES: list[tuple[str, tuple[object, ...]]] = [
     ("find_one_and_update", (DOCUMENT, {"$set": {"a": 1}})),
     ("delete_one", (DOCUMENT,)),
     ("delete_many", (DOCUMENT,)),
-    (
-        "ensure_indexes",
-        ([IndexDefinition(name="fictional", keys=(("a", SortDirection.ASCENDING),))],),
-    ),
+    ("ensure_indexes", ([],)),
 ]
 
 

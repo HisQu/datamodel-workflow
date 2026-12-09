@@ -226,8 +226,8 @@ def _own_items() -> list[WriteFile]:
         for key, reference in (
             ("own", str(step.reference)),
             ("library", library_step),
-            ("library-again", library_step),
-            ("other-library", other_library_step),
+            ("library_again", library_step),
+            ("other_library", other_library_step),
         )
     ]
     workflow = WorkflowContent(
