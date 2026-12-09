@@ -154,10 +154,10 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
   `skos:altLabel`, so the runs stay plain PROV-O and P-Plan activities and no run class is
   added.
 
-**Runs in standard terms (V6, decided 28 Oct; not built).** A Thread is one `prov:Activity`
-that follows its Workflow version (`prov:hadPlan`). Each step execution, attempt, agent turn,
+**Runs in standard terms (V6, decided 28 Oct; built only as far as the provenance graph above).** A Thread is one `prov:Activity`
+that follows its Workflow version (`prov:hadPlan`). Each step run, attempt, agent turn,
 tool call and person's answer is an activity of its own, with what it used and generated and
-who did it; a step execution `p-plan:correspondsToStep` its `dmwp:WorkflowStep`, and wfprov
+who did it; a step run `p-plan:correspondsToStep` its `dmwp:WorkflowStep`, and wfprov
 makes each part of the Thread. Status in an export is schema.org action status; the run is
 shared as a Workflow Run RO-Crate. The DMW process ontology (`dmw-process` 1.0.0,
 [process-governance.md PG-1](process-governance.md#pg-1--an-explicit-meta-model-the-dmw-process-ontology))
