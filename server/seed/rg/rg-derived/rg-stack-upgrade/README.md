@@ -9,7 +9,11 @@ This seed moves a project that holds the RG seed's items (FCO 0.8.1, FCX 0.3.0, 
 nothing else. Every item it holds is named in `seed.json`
 by the version (Git blob) the project must hold before it, so it never overwrites a version
 someone made on the server; it stops before writing anything if one differs. Its items are
-complete item files with the same IDs as the RG seed's.
+complete item files with the same IDs as the RG seed's. The two items it retires are removed at
+whatever version the project holds (the loader checks versions only of the items it moves, as
+for `../../render-retirement`); the removal goes through the same review. RG's view profile is
+moved over the version `../../view-profile` brings, so load that one first where it has not been
+loaded.
 
 It is loaded as one change set. Its review shows the term changes as conflicts (terms removed,
 renamed and redefined that RG's items use), so the load leaves the change set open in Reviews,
@@ -72,7 +76,25 @@ Daniel's six pins takes it once that lands on `origin/v2`.
    rule from the profile (rule 2.9) instead of restating it (D-8), says that a claim's
    participants are mentions (rule 5.10), and names the petitioner as the profile does
    (rules 4.9, 6.1, 6.8): its old point 7, "a papal mandate … names none", contradicted
-   Daniel's IX 00185, where both persons of the head petition.
+   Daniel's IX 00185, where both persons of the head petition. The skill states these rules
+   itself, without the profile's rule numbers: the project's profile is still the older one
+   (see "Not moved yet"). The three steps that pin the skill and the three Workflows that pin
+   those steps move with it, only their pins changed, as `../rg-extraction-draft` moved them
+   (review round 1, P2-1).
+
+## Not moved yet
+
+The extraction profile ("Extraction profile for the Repertorium Germanicum", HisQu/Ontology-
+Development `core@5fbe063`, `src/guide/extraction.md`) and the skill `rg-extraction-profile`
+that reads it stay as `../rg-demo-examples` holds them. That profile is older than this stack:
+its rule 2.9 puts a date on the Fundstelle, where the conventions and the shape moved here put
+it on the source citation, and it names terms the new modules no longer define
+(`fcx:statedDate`, `rgo:maritalStatus`, `rgo:holyOrder`, `rgo:ecclesiasticalStatus`,
+`rgo:statusHolder`, and three interpretation types now in `fcx:`). The skill asks for
+`fco:hasCoherenceContext`, which profile rule 1.5 now says is derived, not written. Both move
+with step 4 (Daniel's D-5: bind his profile as RG's guideline rather than keep a copy), which
+also takes the conventions' other rules that his profile changed (mentions in a claim's slots,
+`rgo:concernsBenefice`, a lawsuit as a state, no recorded `fcx:hasStatus`).
 6. **The competency questions on the mention pattern** (Daniel's D-33: a claim's participants
    and benefices are mentions; D-14: the person takes part as `rgo:grantee`, the event names its
    benefice by `rgo:concernsBenefice`). "Which petitions were made on behalf of someone other
