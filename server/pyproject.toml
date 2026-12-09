@@ -36,6 +36,7 @@ dmw-saved-run-export = "dmw.seeding.saved_run_command:main"
 dmw-seed-export = "dmw.seeding.export_command:main"
 dmw-seed-history = "dmw.seeding.history_command:main"
 dmw-seed-repin = "dmw.seeding.seed_repin:main"
+dmw-usage-counts = "dmw.usage_counts.command:main"
 
 [dependency-groups]
 dev = [
@@ -281,6 +282,13 @@ source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "d
 forbidden_modules = ["dmw.seeding"]
 
 [[tool.importlinter.contracts]]
+id = "nothing-imports-usage-counts"
+name = "No module and not the API imports the usage counts; it is a composition root of its own"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.seeding"]
+forbidden_modules = ["dmw.usage_counts"]
+
+[[tool.importlinter.contracts]]
 id = "accounts-internals-private"
 name = "Accounts and projects (A): other code imports only the package itself, never its submodules"
 type = "protected"
@@ -303,7 +311,7 @@ id = "content-public-only-outside"
 name = "Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132)"
 type = "protected"
 protected_modules = ["dmw.content.public.*"]
-allowed_importers = ["dmw.accounts", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+allowed_importers = ["dmw.accounts", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding", "dmw.usage_counts"]
 broken_contract_guidance = "Inside dmw.content, import the defining submodule, never dmw.content.public."
 
 [[tool.importlinter.contracts]]
@@ -540,6 +548,7 @@ ignore_imports = [
     # Composition roots: they build the adapters from the connection.
     "dmw.accounts.services.module -> dmw.kernel.persistence.ports",
     "dmw.content.services.module -> dmw.kernel.persistence.ports",
+    "dmw.content.services.project.project_counts -> dmw.kernel.persistence.ports",
     "dmw.data.module -> dmw.kernel.persistence.ports",
     "dmw.data.knowledge.module -> dmw.kernel.persistence.ports",
     "dmw.threads.module.composition -> dmw.kernel.persistence.ports",

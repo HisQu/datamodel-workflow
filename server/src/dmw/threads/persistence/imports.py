@@ -100,3 +100,11 @@ class ImportRepository:
             {"project_id": project_id.value, "recording_sha256": recording_sha256}
         )
         return StoredImport.from_document(found).thread_id if found is not None else None
+
+    async def imported_thread_ids(self, project_id: ProjectId) -> list[uuid.UUID]:
+        """Every Thread an import made in the project: imported recordings, the seeds'
+        example Runs among them."""
+        found = await self._collection.find_many(
+            {"project_id": project_id.value}, sort=[("_id", SortDirection.ASCENDING)], limit=None
+        )
+        return [StoredImport.from_document(document).thread_id for document in found]

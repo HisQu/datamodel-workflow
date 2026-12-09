@@ -128,7 +128,7 @@ from dmw.data.knowledge.graphs.release_graphs import (
     source_graph_quads,
     source_segment_paths,
 )
-from dmw.data.knowledge.module import KnowledgeData
+from dmw.data.knowledge.module import KnowledgeData, build_knowledge_data
 from dmw.data.knowledge.researchspace.domain import Publication, PublicationState
 from dmw.data.knowledge.researchspace.ports import (
     Configuration,
@@ -147,6 +147,10 @@ from dmw.data.knowledge.services.extractions import (
 )
 from dmw.data.knowledge.services.release_sources import InstanceDataCheck
 from dmw.data.knowledge.services.releases import ReleaseView
+from dmw.data.knowledge.services.result_counts import (
+    AcceptedResultCounts,
+    accepted_result_counts,
+)
 from dmw.data.knowledge.services.result_erasure import RunResults
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
@@ -159,6 +163,7 @@ __all__ = [
     "KNOWLEDGE_DATA_CURATION_KIND",
     "AcceptanceSubject",
     "AcceptedInstanceData",
+    "AcceptedResultCounts",
     "AcceptedStatement",
     "Admission",
     "AdmissionState",
@@ -257,8 +262,10 @@ __all__ = [
     "ThreadIri",
     "VersionRequest",
     "VitaPart",
+    "accepted_result_counts",
     "assemble_vita",
     "build_check_engine",
+    "build_knowledge_data",
     "bulk_refusal",
     "checks_refusal",
     "evidence_spans",
