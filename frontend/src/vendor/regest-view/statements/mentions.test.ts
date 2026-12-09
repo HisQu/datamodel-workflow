@@ -22,6 +22,7 @@ const PROFILE = viewProfileOf({ schema: "dmw-abox-view/1", content: {
   evidence: { classes: [m("Mention"), m("Attestation")], properties: [m("hasStatus")] },
   mentions: [m("Mention")],
   mention_path: [m("refersTo"), m("attests")],
+  mention_successor: m("supersededBy"),
   entity_links: [m("attests")],
   word_links: [m("attests")],
   entities: [{ classes: [m("Person")] }, { classes: [m("Benefice")] }],
@@ -86,6 +87,19 @@ describe("a claim names the mention it hangs on, and the view reads the entity t
     expect(entityOf.get(e("m1"))).toBe(e("ortwin"));
   });
 
+  it("reads a mention given to another entity at its last successor", () => {
+    // Spec: Daniel's viewer on main (`current`, `entity_of`; its test of a superseded mention): a claim keeps the mention
+    // it hangs on, and a correction that gives the words to another entity supersedes the mention, so the claim reads
+    // the successor's entity; a cycle ends the walk.
+    const corrected = servedRegest([{ source: "t1#4", statements: [at(1, [
+      line("m7", "refersTo", "att1"), line("m7", "supersededBy", "m8"), line("m8", "refersTo", "att2"), line("m8", "supersededBy", "m7"),
+      line("att1", "attests", "ortwin"), line("att2", "attests", "vic"),
+    ], 0, "Ortwinus")] }]).results[0]?.statements ?? [];
+    expect(mentionEntities(corrected, PROFILE.mentionPath ?? [], PROFILE.mentionSuccessor).get(e("m7"))).toBe(e("vic"));
+    // A view that names no successor reads each mention as written.
+    expect(mentionEntities(corrected, PROFILE.mentionPath ?? []).get(e("m7"))).toBe(e("ortwin"));
+  });
+
   it("lists a claim on the cards of the entities its mentions stand for, in either version", () => {
     // Spec: Daniel's `involved` follows the slot's mention to its entity; the person's card lists the claims about them.
     const placement = regestParts([{ segmentPath: "entry", segmentType: "entry", text: TEXT, start: 0, end: TEXT.length }], body.results.map((result) => ({ ...result, accepted: true })));
@@ -110,5 +124,8 @@ describe("a statement's review status heads its card where the data gives one", 
     // Without a status in the data, as before a derived graph is served, the card shows none and keeps every row.
     const unstated = layOutStatement(describeStatement({ ...served(5), rows: served(5).rows.filter((row) => row.predicate !== m("hasStatus")) }, individuals, entityOf), PROFILE, parentsOf);
     expect(statementStatus(unstated, PROFILE.statements)).toEqual({ status: null, layout: unstated });
+    // A statement that reads as no card (its content is described elsewhere) keeps its status among its rows.
+    const bare = layOutStatement(describeStatement({ ...served(5), subjects: [e("f5")], rows: served(5).rows.filter((row) => row.subject === e("f5")) }, individuals, entityOf), PROFILE, parentsOf);
+    expect(statementStatus(bare, PROFILE.statements)).toEqual({ status: null, layout: bare });
   });
 });

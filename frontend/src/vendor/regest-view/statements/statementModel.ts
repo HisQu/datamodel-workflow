@@ -61,21 +61,33 @@ const NO_MENTIONS: ReadonlyMap<string, string> = new Map();
  * The entity each mention stands for, by its key: the end of the view's `mentionPath` from it (Daniel's mention →
  * attestation → entity), over the rows of every statement given, which may say each step in a statement of its own.
  * A mention whose path ends nowhere, or at more than one individual, stands for none, so data of an older shape, whose
- * claims name the entity itself, reads as written.
+ * claims name the entity itself, reads as written. A mention given to another entity is read at its last successor by
+ * the view's `successor` property, as Daniel's `current` reads it (a cycle ends the walk).
  */
-export function mentionEntities(statements: readonly ServedStatement[], path: readonly string[]): Map<string, string> {
-  const steps = new Map(path.map((property) => [property, new Map<string, Set<string>>()] as const));
+export function mentionEntities(statements: readonly ServedStatement[], path: readonly string[], successor?: string): Map<string, string> {
+  const properties = successor === undefined ? path : [...path, successor];
+  const steps = new Map(properties.map((property) => [property, new Map<string, Set<string>>()] as const));
   for (const { subject, predicate, value } of statements.flatMap((statement) => statement.rows)) {
     const step = steps.get(predicate);
     if (step !== undefined && "individual" in value) step.set(subject, new Set([...(step.get(subject) ?? []), value.individual]));
   }
-  const entities = new Map<string, string>();
-  for (const mention of steps.get(path[0] ?? "")?.keys() ?? []) {
-    let reached: string | undefined = mention;
-    for (const property of path) {
-      const next: ReadonlySet<string> | undefined = reached === undefined ? undefined : steps.get(property)?.get(reached);
-      reached = next?.size === 1 ? [...next][0] : undefined;
+  const one = (property: string, from: string): string | undefined => {
+    const next = steps.get(property)?.get(from);
+    return next?.size === 1 ? [...next][0] : undefined;
+  };
+  const current = (mention: string): string => {
+    const seen = new Set<string>();
+    let at = mention;
+    for (let next: string | undefined = mention; next !== undefined && !seen.has(next); next = successor === undefined ? undefined : one(successor, next)) {
+      seen.add(next);
+      at = next;
     }
+    return at;
+  };
+  const entities = new Map<string, string>();
+  for (const mention of new Set([...(steps.get(path[0] ?? "")?.keys() ?? []), ...(steps.get(successor ?? "")?.keys() ?? [])])) {
+    let reached: string | undefined = current(mention);
+    for (const property of path) reached = reached === undefined ? undefined : one(property, reached);
     if (reached !== undefined) entities.set(mention, reached);
   }
   return entities;
@@ -107,6 +119,8 @@ export interface AboxViewProfile {
   readonly mentions?: readonly string[];
   /** The properties from a mention a claim names to the entity it stands for, in order (`mentionEntities`); absent: a claim's values read as written. */
   readonly mentionPath?: readonly string[];
+  /** The property by which a mention given to another entity names its successor, read in its place; absent: none followed. */
+  readonly mentionSuccessor?: string;
   /** Of `entityLinks`, those that say whose words a record carries (an attestation's entity), not those that only tie
    * evidence to a claim; absent: a record of evidence alone gives no words. */
   readonly wordLinks?: ReadonlySet<string>;
@@ -210,6 +224,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | 
     // Fields added after the first release are read only where an item gives them (document-view.md DV-3).
     ...(Array.isArray(content["mentions"]) ? { mentions: [...iris(content["mentions"])] } : {}),
     ...(Array.isArray(content["mention_path"]) ? { mentionPath: content["mention_path"].filter((iri): iri is string => typeof iri === "string") } : {}),
+    ...(typeof content["mention_successor"] === "string" ? { mentionSuccessor: content["mention_successor"] } : {}),
     ...(Array.isArray(content["word_links"]) ? { wordLinks: iris(content["word_links"]) } : {}),
     ...(Array.isArray(content["entity_layer"]) ? { entityLayer: titlesOf(content["entity_layer"]) } : {}),
     ...(Array.isArray(content["name_notes"]) ? { nameNotes: content["name_notes"].filter((note): note is string => typeof note === "string" && note !== "") } : {}),

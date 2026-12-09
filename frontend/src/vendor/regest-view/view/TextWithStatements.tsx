@@ -119,7 +119,8 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     const statements = grouped(results, (result) => groupOf(commitOf(result.model)));
     return new Map(statements.map((own) => {
       const commit = commitOf(own[0]?.model ?? "");
-      return [groupOf(commit), mentionEntities(own.flatMap((result) => result.statements), profileOf(views.get(commit)).mentionPath ?? [])] as const;
+      const view = profileOf(views.get(commit));
+      return [groupOf(commit), mentionEntities(own.flatMap((result) => result.statements), view.mentionPath ?? [], view.mentionSuccessor)] as const;
     }));
   }, [results, groupOf, views]);
   const { byPart, unplaced } = useMemo(() => {

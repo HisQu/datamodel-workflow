@@ -278,6 +278,9 @@ class AboxView(DefinitionModel):
     """The properties from a mention a claim names to the entity it stands for, in order (a
     mention's attestation, then the attestation's entity): a claim's value with that path reads as
     the entity; without, a claim's values read as written."""
+    mention_successor: AbsoluteIri | None = Field(default=None, exclude_if=is_unset)
+    """The property by which a mention given to another entity names its successor: a claim's
+    mention is read at its last successor; without, each mention is read as written."""
     word_links: tuple[AbsoluteIri, ...] | None = Field(
         default=None, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
     )
@@ -371,6 +374,8 @@ class AboxView(DefinitionModel):
         listed("entity_links", "property", self.entity_links)
         listed("mentions", "class", self.mentions or ())
         listed("mention_path", "property", self.mention_path or ())
+        successor = self.mention_successor
+        listed("mention_successor", "property", () if successor is None else (successor,))
         listed("word_links", "property", self.word_links or ())
         if self.conclusions is not None:
             single("conclusions", "property", premises=self.conclusions.premises)

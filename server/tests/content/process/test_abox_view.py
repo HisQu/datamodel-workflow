@@ -300,6 +300,7 @@ def test_a_view_names_the_path_from_a_mention_to_its_entity_and_its_status_prope
     # gives; the data model must declare the properties they name; an older item reads without.
     refers_to = "http://example.invalid/fictional#refersTo"
     candidate = "http://example.invalid/fictional#candidate"
+    superseded_by = "http://example.invalid/fictional#supersededBy"
     written: JsonValue = {
         "evidence": {"classes": [MENTION]},
         "statements": {
@@ -307,6 +308,7 @@ def test_a_view_names_the_path_from_a_mention_to_its_entity_and_its_status_prope
             "status": {"property": STATUS, "unmarked": [candidate]},
         },
         "mention_path": [refers_to, ATTESTS],
+        "mention_successor": superseded_by,
     }
     profile = artifact_content_as(_artifact(written), ABOX_VIEW_SCHEMA, AboxView)
 
@@ -315,6 +317,7 @@ def test_a_view_names_the_path_from_a_mention_to_its_entity_and_its_status_prope
     assert {
         ("mention_path", refers_to, "property"),
         ("mention_path", ATTESTS, "property"),
+        ("mention_successor", superseded_by, "property"),
         ("statements.status.property", STATUS, "property"),
     } <= named
     with pytest.raises(ValidationError):

@@ -66,7 +66,10 @@ export function statementCard(main: NestedDescription | undefined, shape: Statem
  */
 export function statementStatus(layout: StatementLayout, shape: StatementCardShape | null): { readonly status: string | null; readonly layout: StatementLayout } {
   const status = shape?.status;
-  const subject = layout.said.find((description) => description.rows.some((row) => shape?.content.has(row.property)))?.individual.iri;
+  // Only a statement that reads as a card, whose content it describes (`statementCard`), shows its status at the head.
+  const described = new Set(layout.said.map((description) => description.individual.iri));
+  const subject = layout.said.find((description) => description.rows.some((row) => shape?.content.has(row.property)
+    && row.values.some((value) => value.kind === "individual" && described.has(value.individual.iri))))?.individual.iri;
   if (status === undefined || subject === undefined) return { status: null, layout };
   const isStatus = (description: StatementDescription, row: StatementDescription["rows"][number]) => description.individual.iri === subject && row.property === status.property;
   const values = [...layout.said, ...layout.evidence].flatMap((description) => description.rows.filter((row) => isStatus(description, row)).flatMap((row) => row.values));

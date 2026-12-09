@@ -3,7 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { servedRegest, type FixtureStatement, type Said } from "../../../../vendor/regest-view/testing/servedRegest";
+import { LABEL, servedRegest, text, type FixtureStatement, type Said } from "../../../../vendor/regest-view/testing/servedRegest";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
@@ -116,6 +116,30 @@ it("marks entities part by part, and the row's box ticks all parts, shows a mixe
     await click(master());
     expect(entityBars()).toEqual([]);
     expect(master()?.checked).toBe(false);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("names a claim's participant by the person its mention stands for, and lists the claim on that person's card", async () => {
+  // Spec: the regest-view-mentions brief (9 Dec): where the data model has a claim name the mention it hangs on, the page
+  // shows the person, not the mention record; the view's `mention_path` names the way, over all the page's statements.
+  await i18n.changeLanguage("en");
+  profile({
+    evidence: { classes: [`${MODEL}Attestation`, `${MODEL}Mention`] }, mentions: [`${MODEL}Mention`], entity_links: [`${MODEL}attests`],
+    mention_path: [`${MODEL}refersTo`, `${MODEL}attests`], entities: [{ classes: [`${MODEL}Person`] }],
+    statements: { content: [`${MODEL}asserts`], participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` } },
+  });
+  const claim = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Petition`),
+    triple("e1", `${MODEL}participation`, `${ENTITY}p1`), triple("p1", `${MODEL}actor`, `${ENTITY}m1`)], at(0, 14));
+  const mention = statement(2, [triple("m1", TYPE, `${MODEL}Mention`), triple("m1", `${MODEL}refersTo`, `${ENTITY}a1`)], at(0, 3));
+  const person = statement(3, [triple("a1", TYPE, `${MODEL}Attestation`), triple("a1", `${MODEL}attests`, `${ENTITY}ada`), triple("ada", TYPE, `${MODEL}Person`), triple("ada", LABEL, text("Ada Fictional"))], at(0, 3));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await shown(root, "project-m", [claim, mention, person]);
+    expect(container.querySelector('li[data-statements~="result-r#1"]')?.textContent).toContain("Ada Fictional");
+    expect(container.querySelector(`li[data-entity="${ENTITY}ada"]`)?.textContent).toContain("#1");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

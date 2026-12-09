@@ -246,10 +246,12 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   then `fco:attestsEntity`), over every statement of the results that read with that view. A claim's value with
   that path reads as the entity: the card names the person, place or benefice, the Technical level shows the
   mention's words beside it, and the entity's card lists the claim. A value without the path, as in results written
-  against an older version, reads as written; a path that ends at two entities is not followed
+  against an older version, reads as written; a path that ends at two entities is not followed. `mention_successor`
+  (RG: `fcx:supersededBy`) reads a mention given to another entity at its last successor, as Daniel's viewer does
   (`mentionEntities`).
 - **Review status on the card.** `statements.status` names the property of a statement's status and the statuses
-  left unmarked (RG: `fcx:hasStatus`, `fcx:candidate`). The card's head shows any other status the data gives, once.
+  left unmarked (RG: `fcx:hasStatus`, `fcx:candidate`). The head of a statement that reads as a card shows any other
+  status the data gives, once; one without a card keeps it among its rows.
   The view derives none: it shows what D serves, so a derived status shows once D serves the project's derived
   graph (`statementStatus`, `StatusMark`).
 
