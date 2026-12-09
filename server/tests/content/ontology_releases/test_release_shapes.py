@@ -116,3 +116,16 @@ def test_items_that_bind_one_prefix_to_different_namespaces_keep_their_own_iris(
         Iri("http://example.invalid/fictional#PersonShape"),
         Iri("http://example.invalid/elsewhere#LabelShape"),
     }
+
+
+def test_a_prefix_declaration_two_items_make_differently_is_no_shape() -> None:
+    declares = '<http://example.invalid/fictional> sh:declare [ sh:prefix "{prefix}" ] .\n'
+    items = (
+        _item("Persons have names", NAMES + declares.format(prefix="ex"), "01a1@aaaa"),
+        _item("Labels", QUALITY + declares.format(prefix="exq"), "01a2@bbbb"),
+    )
+
+    published = release_shapes(items, SYNTAX, maximum_triples=LIMIT)
+
+    assert published is not None
+    assert published.decode().count("sh:prefix") == 2

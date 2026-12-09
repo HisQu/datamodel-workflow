@@ -124,6 +124,21 @@ def test_a_long_object_list_is_written_one_value_per_line() -> None:
     assert max(len(line) for line in patched.text.splitlines()) <= 100
 
 
+def test_a_long_literals_lines_do_not_set_the_indent() -> None:
+    upstream = _with(
+        UPSTREAM,
+        old='rdfs:label "Benefice"@en .',
+        new='rdfs:comment """A living,\nheld for life."""@en .',
+    )
+    head = upstream + 'ex:Benefice rdfs:label "Pfründe"@de .\n'
+
+    patched = _patched(upstream, head, upstream)
+
+    assert patched is not None
+    assert _graph(patched.text) == _graph(head)
+    assert 'held for life."""@en ;\n    rdfs:label "Pfründe"@de .' in patched.text
+
+
 def test_a_term_whose_statement_holds_a_comment_gets_a_new_statement_after_it() -> None:
     upstream = _with(UPSTREAM, old="ex:Office a rdfs:Class ;", new="ex:Office a rdfs:Class ; # v1")
     head = upstream + 'ex:Office rdfs:label "Amt"@de .\n'

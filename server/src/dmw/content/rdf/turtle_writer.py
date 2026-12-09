@@ -157,10 +157,15 @@ class _TurtleWriter:
         column = first_column
         for predicate, objects in self._properties.get(subject, []):
             head = f"{self._predicate(predicate)} "
+            written, labels = set(self._written), dict(self._labels)
             texts = [self._object(object_, indent) for object_ in objects]
             part = head + " , ".join(texts)
             if self._wraps(part, column, len(texts)):
-                part = head + f" ,\n{indent}{INDENT}".join(texts)
+                # Again at the wrapped objects' own indent, so an inline `[ … ]` closes there.
+                self._written, self._labels = written, labels
+                wrapped = indent + INDENT
+                texts = [self._object(object_, wrapped) for object_ in objects]
+                part = head + f" ,\n{wrapped}".join(texts)
             parts.append(part)
             column = len(indent)
         return f" ;\n{indent}".join(parts)

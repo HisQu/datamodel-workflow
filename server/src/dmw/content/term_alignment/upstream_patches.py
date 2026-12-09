@@ -32,13 +32,14 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
+from dmw.content.rdf.subject_closures import held_by, triples_by_subject
 from dmw.content.rdf.terms import BlankNode, Iri, RdfTriple
 from dmw.content.rdf.turtle_statements import UnsplittableTurtleError, turtle_statements
 from dmw.content.rdf.turtle_writer import INDENT, property_list, subject_blocks
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Mapping, Sequence
 
     from dmw.content.rdf.ports import RdfSyntax
     from dmw.content.rdf.terms import Subject, Term
@@ -322,17 +323,57 @@ def _closing(source: str, statement: TurtleStatement) -> int:
 
 
 def _indent(source: str, entry: _Held) -> str:
-    """The statement's predicate indent: its least indented later line; INDENT for one line."""
-    lines = _span(source, entry).replace("\r\n", "\n").split("\n")[1:]
+    """The statement's predicate indent: its least indented later line, not counting lines
+    inside a long (triple-quoted) literal; INDENT for one line."""
+    lines = _code_lines(_span(source, entry).replace("\r\n", "\n"))[1:]
     indents = [line[: len(line) - len(line.lstrip())] for line in lines if line.strip()]
     return min(indents, key=len) if indents else INDENT
 
 
+def _code_lines(text: str) -> list[str]:
+    """The lines of Turtle `text` that start outside a long literal."""
+    kept: list[str] = []
+    line_start, inside, position = 0, False, 0
+    long_quote: str | None = None
+    while position <= len(text):
+        if position == len(text) or text[position] == "\n":
+            if not inside:
+                kept.append(text[line_start:position])
+            line_start, inside, position = position + 1, long_quote is not None, position + 1
+            continue
+        if long_quote is not None:
+            if text[position] == "\\":
+                position += 2
+            elif text.startswith(long_quote, position):
+                long_quote, position = None, position + 3
+            else:
+                position += 1
+            continue
+        position, long_quote = _past_token(text, position)
+    return kept
+
+
+def _past_token(text: str, position: int) -> tuple[int, str | None]:
+    """Past what starts at `position` outside a long literal, and the quote of a long literal
+    it opens: a short string or an IRI to its close on its line, a comment to its line end."""
+    char = text[position]
+    if text.startswith(('"""', "'''"), position):
+        return position + 3, text[position : position + 3]
+    closing = {'"': '"', "'": "'", "<": ">"}.get(char)
+    if closing is not None:
+        end = position + 1
+        while end < len(text) and text[end] not in (closing, "\n"):
+            end += 2 if text[end] == "\\" else 1
+        return (end + 1 if end < len(text) and text[end] == closing else end), None
+    if char == "#":
+        newline = text.find("\n", position)
+        return (len(text) if newline < 0 else newline), None
+    return position + 1, None
+
+
 def _slots(graph: CanonicalGraph) -> _Slots:
     """The graph's values by slot: each named subject's objects, a blank node as all it holds."""
-    by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
-    for triple in graph.triples:
-        by_subject[triple.subject].append(triple)
+    by_subject = triples_by_subject(graph.triples)
     slots: _Slots = defaultdict(set)
     for triple in graph.triples:
         if isinstance(triple.subject, Iri):
@@ -340,20 +381,10 @@ def _slots(graph: CanonicalGraph) -> _Slots:
     return slots
 
 
-def _value(triple: RdfTriple, by_subject: Mapping[Subject, list[RdfTriple]]) -> _Value:
+def _value(triple: RdfTriple, by_subject: Mapping[Subject, Sequence[RdfTriple]]) -> _Value:
     if not isinstance(triple.object, BlankNode):
         return triple.object
-    held = {triple}
-    pending: list[Subject] = [triple.object]
-    seen: set[Subject] = set()
-    while pending:
-        if (node := pending.pop()) not in seen:
-            seen.add(node)
-            for inner in by_subject.get(node, ()):
-                held.add(inner)
-                if isinstance(inner.object, BlankNode):
-                    pending.append(inner.object)
-    return frozenset(held)
+    return frozenset({triple}) | held_by(triple.object, by_subject)
 
 
 def _triples(slots: Mapping[_Slot, Iterable[_Value]]) -> frozenset[RdfTriple]:

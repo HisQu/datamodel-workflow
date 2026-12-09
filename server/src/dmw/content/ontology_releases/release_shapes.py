@@ -14,13 +14,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from pydantic import JsonValue
 
 from dmw.content.project.rdf_item_files import rdf_item_body
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
-from dmw.content.rdf.terms import SHACL_NAMESPACE, BlankNode, Iri, RdfTriple
+from dmw.content.rdf.subject_closures import held_by, triples_by_subject
+from dmw.content.rdf.terms import RDF_TYPE, SHACL_NAMESPACE, BlankNode, Iri, RdfTriple
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -28,7 +29,26 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.rdf.ports import RdfSyntax
-    from dmw.content.rdf.terms import Subject
+
+_SHAPE_TYPES: Final = frozenset(
+    {Iri(f"{SHACL_NAMESPACE}NodeShape"), Iri(f"{SHACL_NAMESPACE}PropertyShape")}
+)
+_SHAPE_SUBJECT_PREDICATES: Final = frozenset(
+    Iri(f"{SHACL_NAMESPACE}{name}")
+    for name in (
+        "path",
+        "target",
+        "targetClass",
+        "targetNode",
+        "targetObjectsOf",
+        "targetSubjectsOf",
+    )
+)
+"""A subject of one of these is a shape (SHACL 2.1.3, 2.3.1)."""
+_SHAPE_VALUED_PARAMETERS: Final = frozenset(
+    Iri(f"{SHACL_NAMESPACE}{name}") for name in ("node", "property", "qualifiedValueShape", "not")
+)
+"""Parameters whose value is a shape (SHACL 2.1)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,31 +89,30 @@ def release_shapes(
 
 
 def _shapes(triples: Sequence[RdfTriple], syntax: RdfSyntax) -> dict[Iri, CanonicalGraph]:
-    """Each named subject with a SHACL predicate, as all it holds, blank nodes included."""
-    by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
-    for triple in triples:
-        by_subject[triple.subject].append(triple)
-    shapes: dict[Iri, CanonicalGraph] = {}
-    for subject, own in by_subject.items():
-        if isinstance(subject, Iri) and any(
-            triple.predicate.value.startswith(SHACL_NAMESPACE) for triple in own
-        ):
-            shapes[subject] = canonical_graph(_held(subject, by_subject), syntax)
-    return shapes
-
-
-def _held(subject: Subject, by_subject: dict[Subject, list[RdfTriple]]) -> list[RdfTriple]:
-    held: list[RdfTriple] = []
-    pending: list[Subject] = [subject]
-    seen: set[Subject] = set()
-    while pending:
-        if (node := pending.pop()) not in seen:
-            seen.add(node)
-            for triple in by_subject.get(node, ()):
-                held.append(triple)
-                if isinstance(triple.object, BlankNode):
-                    pending.append(triple.object)
-    return held
+    """Each named shape, as all it holds, blank nodes included. A shape as SHACL 2.1 tells
+    them (without its constraint parameters, which a named shape here always pairs with a
+    type, a target or a path): typed `sh:NodeShape` or `sh:PropertyShape`, the subject of a
+    target or of `sh:path`, or the value of a shape-expecting parameter. Other nodes with SHACL
+    predicates, such as a `sh:declare` of prefixes, are no shape."""
+    by_subject = triples_by_subject(triples)
+    named = {
+        triple.subject
+        for triple in triples
+        if isinstance(triple.subject, Iri)
+        and (
+            (triple.predicate == RDF_TYPE and triple.object in _SHAPE_TYPES)
+            or triple.predicate in _SHAPE_SUBJECT_PREDICATES
+        )
+    } | {
+        triple.object
+        for triple in triples
+        if triple.predicate in _SHAPE_VALUED_PARAMETERS and isinstance(triple.object, Iri)
+    }
+    return {
+        shape: canonical_graph(held_by(shape, by_subject), syntax)
+        for shape in named
+        if shape in by_subject
+    }
 
 
 def _refuse_differing(described: dict[Iri, dict[CanonicalGraph, str]]) -> None:
