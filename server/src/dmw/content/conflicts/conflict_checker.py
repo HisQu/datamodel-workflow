@@ -16,12 +16,14 @@ from dmw.content.conflicts.findings import check_regressions, conflict_outcome
 from dmw.content.conflicts.item_usage import connected_item_usages, finding_item_of
 from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun
 from dmw.content.conflicts.term_changes import module_term_changes, term_changes
+from dmw.content.ontology.model_graph import own_model
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.services.change_sets.check_runs import base_check_run
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
+from dmw.content.services.project.upstream_pins import pinned_repositories
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -68,19 +70,28 @@ class ConflictChecker:
         touched: Sequence[ItemLocation],
         head_check_run: CheckRun | None,
     ) -> ConflictCheckRun:
-        base_model = await self._ontology.model_graph(
+        base_graph = await self._ontology.model_graph(
             CollectionVersionRef(collection_id=collection_id, commit=base)
         )
-        head_model = await self._ontology.model_graph(
+        head_graph = await self._ontology.model_graph(
             CollectionVersionRef(collection_id=collection_id, commit=head)
+        )
+        context = self._context
+        at_base = CollectionVersionRef(collection_id=collection_id, commit=base)
+        at_head = CollectionVersionRef(collection_id=collection_id, commit=head)
+        # A vocabulary the model holds because a module imports it from another repository is
+        # never the project's change (package held-imports, built provisionally, awaiting
+        # acceptance): its terms change with their owner, as its checks never judge it.
+        base_model, head_model = await in_worker_thread(
+            lambda: (
+                own_model(base_graph, pinned_repositories(context, at_base)),
+                own_model(head_graph, pinned_repositories(context, at_head)),
+            )
         )
         changes = term_changes(base_model, head_model)
         changed_terms = frozenset(change.iri for change in changes)
         own_changes = _own_changes(base_model, head_model)
-        context = self._context
         store = context.open_store(collection_id)
-        at_base = CollectionVersionRef(collection_id=collection_id, commit=base)
-        at_head = CollectionVersionRef(collection_id=collection_id, commit=head)
         usages = await in_worker_thread(
             lambda: connected_item_usages(
                 store,

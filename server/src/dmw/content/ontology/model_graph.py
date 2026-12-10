@@ -210,6 +210,20 @@ def held_modules(
     return frozenset(held)
 
 
+def own_model(model: ModelGraph, repositories: Mapping[str, str]) -> ModelGraph:
+    """`model` without the modules it holds (`held_modules`): what the project's own change
+    can change. Pure."""
+    if not repositories:
+        return model
+    held = held_modules(
+        {str(module.reference.item_id): module.graph.triples for module in model.modules},
+        repositories,
+    )
+    if not held:
+        return model
+    return model_graph(m for m in model.modules if str(m.reference.item_id) not in held)
+
+
 def ontology_names(triples: Iterable[RdfTriple]) -> frozenset[str]:
     """The IRIs and version IRIs of the ontologies `triples` declare: the names an
     `owl:imports` may use (OWL 2 Structural Specification, section 3.4)."""
