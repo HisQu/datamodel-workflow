@@ -23,3 +23,13 @@ Answering the briefing's line "Every workflow, step definition, prompt, skill, t
 > i thought we have these all under the artefact subclass? can you explain to me the hierarchy how thigns are modelled because i don'T want wildwuchs and want to make sure reasoning over the stuff is actually possible by unified properties where it makes sense
 
 > ok becuase in the graphic i did not see Artifact
+
+## Imported ontologies in the data model view (11:11)
+
+Looking at the process ontology project's data model on live:
+
+> in the DMW i don'T see the used ontologies like prov-o and p-plan? is that a bug?
+
+## The top of the class hierarchy and where its reasoning lives (11:14)
+
+> weird that so many classes sit right under entity that is good design? Like where do i have the reasonign for how its designed, can you give me a rundown i can defend or tear apart, because i don'T see item here either and waht is an item thats not owl:entity
