@@ -258,6 +258,11 @@ def _version_iri(base: str, reference: str) -> str:
     return f"{base}/items/{item}/versions/{version}"
 
 
+def _collection_version_iri(base: str, reference: str) -> str:
+    collection, commit = reference.split("@")
+    return f"{base}/collections/{collection}/versions/{commit}"
+
+
 def _library_pins(base: str) -> dict[str, str]:
     """What the repository's library files pin: the unit Workflow's extract step, that
     step's prompt, and the tool of its eligible-examples step."""
@@ -297,8 +302,7 @@ def _results(base: str, accepted: list[dict[str, JsonValue]]) -> dict[str, str]:
             f"{name}_turn": f"{runs}/turns/{at(generation, 'turn_id')}",
             f"{name}_document": document,
             f"{name}_segment": f"{document}/segments/head",
-            f"{name}_corpus": _version_iri(base, str(at(generation, "corpus_version"))),
-            f"{name}_content": _version_iri(base, str(at(generation, "content_version"))),
+            f"{name}_corpus": _collection_version_iri(base, str(at(generation, "corpus_version"))),
         }
     assert {"ortwin", "balduin"} <= values.keys(), values
     return values
