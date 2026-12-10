@@ -25,7 +25,12 @@ from dmw.api.routes.data.dependencies import (
     Caller,
     DataCaller,
 )
-from dmw.api.routes.data.package_responses import RELEASE_CHECKS_HEADER, package_response
+from dmw.api.routes.data.package_responses import (
+    LEFT_OUT_HEADER,
+    RELEASE_CHECKS_HEADER,
+    nanopublications_response,
+    package_response,
+)
 from dmw.data import (
     DatasetId,
     DatasetMetadata,
@@ -72,8 +77,9 @@ async def read_dataset(dataset_id: str, caller: Caller) -> DatasetBody:
         **DATA_READ_RESPONSES,
         200: {
             "description": "Computed from the versions' records on each read: each version's "
-            "number, its direct predecessor, and its package with the package's digest as "
-            "checksum. No package changes. `ETag` is the digest of these bytes.",
+            "number, its direct predecessor, its package with the package's digest as "
+            "checksum, and its nanopublication export with that file's digest. No package "
+            "changes. `ETag` is the digest of these bytes.",
             "content": {"application/n-quads": {}, "application/trig": {}},
         },
     },
@@ -86,7 +92,7 @@ async def read_catalogue(
 ) -> Response:
     identifier = DatasetId.parse(dataset_id)
     await caller.dataset(identifier, Action.READ_PROJECT)
-    content = await caller.knowledge.datasets.catalogue(identifier, package_format)
+    content = await caller.knowledge.publications.catalogue(identifier, package_format)
     return Response(
         content=content,
         media_type=package_format.media_type,
@@ -134,6 +140,33 @@ async def download_package(
     version = await version_of(dataset_id, number, caller, Action.READ_PROJECT)
     content = await caller.knowledge.datasets.package(version, package_format)
     return package_response(version, package_format, content)
+
+
+@datasets_router.get(
+    "/datasets/{dataset_id}/versions/{number}/nanopublications",
+    summary="The version's accepted results as nanopublications with their index, as TriG",
+    responses={
+        **DATA_READ_RESPONSES,
+        200: {
+            "description": "One unsigned nanopublication per accepted member with statements, "
+            "and the index of exactly those; the same bytes every time. `ETag` is their "
+            f"digest; `{LEFT_OUT_HEADER}` counts the accepted members left out for having no "
+            "statements.",
+            "headers": {
+                LEFT_OUT_HEADER: {
+                    "description": "Accepted members without statements, not exported.",
+                    "schema": {"type": "integer"},
+                }
+            },
+            "content": {"application/trig": {}},
+        },
+    },
+    response_class=Response,
+)
+async def download_nanopublications(dataset_id: str, number: int, caller: Caller) -> Response:
+    version = await version_of(dataset_id, number, caller, Action.READ_PROJECT)
+    export = await caller.knowledge.publications.nanopublications(version)
+    return nanopublications_response(version, export)
 
 
 @datasets_router.post(

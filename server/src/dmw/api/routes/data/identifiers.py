@@ -24,7 +24,7 @@ from dmw.api.paths import api_path
 from dmw.api.routes.data.bodies import IriDescriptionBody
 from dmw.api.routes.data.browser_identifiers import browser_destination, prefers_html
 from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, DataCaller
-from dmw.api.routes.data.package_responses import package_response
+from dmw.api.routes.data.package_responses import nanopublications_response, package_response
 from dmw.api.routes.data.resolver_dependencies import ResolverCaller
 from dmw.content.public.versioning import ChangeSetState
 from dmw.data import (
@@ -110,7 +110,8 @@ async def _rdf(  # noqa: PLR0911 - one case per IRI form
 ) -> Response | None:
     """The RDF an IRI names. A dataset version's package is the download route's own
     response (`package_response`): its file name and release-check label too (D4); a
-    dataset, and its catalogue graph, answer with that catalogue. A Thread
+    dataset, and its catalogue graph, answer with that catalogue; a version's
+    nanopublication export with its TriG file, whichever RDF format is asked for. A Thread
     answers with its run's provenance, a merged change set with its merge's."""
     iris = caller.knowledge.iris
     match resolved:
@@ -120,6 +121,11 @@ async def _rdf(  # noqa: PLR0911 - one case per IRI form
             return Response(
                 content=content, media_type=package_format.media_type, headers={"Vary": "Accept"}
             )
+        case DatasetIri(dataset_id=dataset_id, version=int() as number, part="nanopublications"):
+            await caller.dataset(dataset_id, Action.READ_PROJECT)
+            version = await caller.knowledge.datasets.version(dataset_id, number)
+            export = await caller.knowledge.publications.nanopublications(version)
+            return nanopublications_response(version, export, headers={"Vary": "Accept"})
         case DatasetIri(dataset_id=dataset_id, version=number) if number is not None:
             await caller.dataset(dataset_id, Action.READ_PROJECT)
             version = await caller.knowledge.datasets.version(dataset_id, number)
@@ -127,7 +133,7 @@ async def _rdf(  # noqa: PLR0911 - one case per IRI form
             return package_response(version, package_format, content, headers={"Vary": "Accept"})
         case DatasetIri(dataset_id=dataset_id, version=None):
             await caller.dataset(dataset_id, Action.READ_PROJECT)
-            content = await caller.knowledge.datasets.catalogue(dataset_id, package_format)
+            content = await caller.knowledge.publications.catalogue(dataset_id, package_format)
             return Response(
                 content=content, media_type=package_format.media_type, headers={"Vary": "Accept"}
             )

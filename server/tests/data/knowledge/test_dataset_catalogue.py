@@ -88,7 +88,7 @@ def test_the_checksum_is_the_stored_package_digest_and_the_package_keeps_its_byt
         package_quads=len(set(quads)),
     )
     answer = _select(
-        catalogue_quads([CataloguedVersion.of(version)]),
+        catalogue_quads([CataloguedVersion.of(version, None)]),
         "SELECT ?value WHERE { ?v dcat:distribution/spdx:checksum/spdx:checksumValue ?value }",
     )
     assert answer == [PACKAGE_SHA256]

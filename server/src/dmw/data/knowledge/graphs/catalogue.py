@@ -10,7 +10,9 @@ packages, whose bytes and stored digests stay as they are. As DCAT 3 does (secti
   direct predecessor); DCAT 3 declares both version relations equivalent to PAV's;
 - each version's package is its `dcat:Distribution`, canonical N-Quads, reached at the
   version's IRI, with the package's digest as its `spdx:checksum` (the SPDX terms DCAT 3
-  reuses), so a reader can tie the description to the immutable bytes.
+  reuses), so a reader can tie the description to the immutable bytes;
+- its accepted results as nanopublications (`nanopublications.py`) are a second
+  distribution, TriG, with its own checksum, which `dcterms:hasPart` the root index.
 
 No `dcat:hasCurrentVersion` (audit Q12): which version is current depends on when you ask.
 Each version is named under its own IRI base, as its package names it. The graph states its
@@ -26,7 +28,7 @@ from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.kernel.dmw_terms import PROVENANCE_MAPPING
 from dmw.kernel.rdf import Iri, Literal, Quad
-from dmw.kernel.rdf_vocabularies import DCAT, RDF_TYPE, SPDX, XSD
+from dmw.kernel.rdf_vocabularies import DCAT, DCTERMS, RDF_TYPE, SPDX, XSD
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -36,7 +38,17 @@ if TYPE_CHECKING:
 CATALOGUE_MAPPING: Final = "dmw-dataset-catalogue@1"
 N_QUADS_MEDIA_TYPE: Final = Iri("http://www.iana.org/assignments/media-types/application/n-quads")
 """IANA's media type IRI, as DCAT 3's examples name media types."""
+TRIG_MEDIA_TYPE: Final = Iri("http://www.iana.org/assignments/media-types/application/trig")
 _SHA256_PREFIX: Final = "sha256:"
+
+
+@dataclass(frozen=True, slots=True)
+class NanopublicationDistribution:
+    """A version's nanopublication export, computed from its records."""
+
+    digest: str
+    """`sha256:<hex>` of the export's canonical TriG."""
+    root_index: Iri
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,15 +60,20 @@ class CataloguedVersion:
     iri_base: str
     package_digest: str
     """`sha256:<hex>` of the version's canonical N-Quads package."""
+    nanopublications: NanopublicationDistribution | None = None
+    """`None` if no member has statements to publish."""
 
     @classmethod
-    def of(cls, version: DatasetVersion) -> CataloguedVersion:
+    def of(
+        cls, version: DatasetVersion, nanopublications: NanopublicationDistribution | None
+    ) -> CataloguedVersion:
         release = version.release
         return cls(
             dataset_id=DatasetId.parse(release.dataset_id),
             number=release.number,
             iri_base=release.iri_base,
             package_digest=version.package_digest,
+            nanopublications=nanopublications,
         )
 
     @property
@@ -91,24 +108,38 @@ def catalogue_quads(versions: Iterable[CataloguedVersion]) -> list[Quad]:
         previous = by_number.get(version.number - 1)
         if previous is not None:
             add(version.iri, DCAT["previousVersion"], previous.iri)
-        for subject, predicate, value in _package_distribution(version):
+        iris = KnowledgeIris(version.iri_base)
+        package = iris.dataset_package(version.dataset_id, version.number)
+        triples = _distribution(
+            version.iri, package, N_QUADS_MEDIA_TYPE, version.iri, version.package_digest
+        )
+        if version.nanopublications is not None:
+            export = iris.dataset_nanopublications(version.dataset_id, version.number)
+            triples += _distribution(
+                version.iri, export, TRIG_MEDIA_TYPE, export, version.nanopublications.digest
+            )
+            triples.append((export, DCTERMS["hasPart"], version.nanopublications.root_index))
+        for subject, predicate, value in triples:
             add(subject, predicate, value)
     return quads
 
 
-def _package_distribution(version: CataloguedVersion) -> list[tuple[Iri, Iri, Iri | Literal]]:
-    """The version's package as its distribution, with the stored digest as its checksum."""
-    iris = KnowledgeIris(version.iri_base)
-    package = iris.dataset_package(version.dataset_id, version.number)
-    checksum = package.child("checksum")
-    hex_digest = version.package_digest.removeprefix(_SHA256_PREFIX)
+def _distribution(
+    version: Iri, distribution: Iri, media_type: Iri, access: Iri, digest: str
+) -> list[tuple[Iri, Iri, Iri | Literal]]:
+    """A distribution of the version, reached at `access`, with its digest as checksum."""
+    checksum = distribution.child("checksum")
     return [
-        (version.iri, DCAT["distribution"], package),
-        (package, RDF_TYPE, DCAT["Distribution"]),
-        (package, DCAT["mediaType"], N_QUADS_MEDIA_TYPE),
-        (package, DCAT["accessURL"], version.iri),
-        (package, SPDX["checksum"], checksum),
+        (version, DCAT["distribution"], distribution),
+        (distribution, RDF_TYPE, DCAT["Distribution"]),
+        (distribution, DCAT["mediaType"], media_type),
+        (distribution, DCAT["accessURL"], access),
+        (distribution, SPDX["checksum"], checksum),
         (checksum, RDF_TYPE, SPDX["Checksum"]),
         (checksum, SPDX["algorithm"], SPDX["checksumAlgorithm_sha256"]),
-        (checksum, SPDX["checksumValue"], Literal(hex_digest, XSD["hexBinary"])),
+        (
+            checksum,
+            SPDX["checksumValue"],
+            Literal(digest.removeprefix(_SHA256_PREFIX), XSD["hexBinary"]),
+        ),
     ]
