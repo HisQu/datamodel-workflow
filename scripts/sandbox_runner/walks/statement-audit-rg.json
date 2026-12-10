@@ -7,8 +7,7 @@
     {
       "actions": [
         {"goto": "/threads", "wait": 2000},
-        {"click": "/^Project/", "role": "button", "wait": 800},
-        {"click": "RG", "exact": true, "role": "menuitem", "wait": 2500},
+        {"hover": "Project: RG", "role": "button"},
         {"goto": "/workflows", "wait": 4000},
         {
           "click": "Extract a regest's instance data with the extraction profile",
