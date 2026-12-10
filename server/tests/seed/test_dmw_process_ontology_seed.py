@@ -127,12 +127,17 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(
     for shapes in (DEVELOPMENT_SHAPES_ID, QUALITY_SHAPES_ID):
         assert any(check.startswith(f"{shapes}@") for check in checked)
     kinds = [result["kind"] for result in _list(checks, "results")]
-    assert kinds.count("competency_question") == 22
+    assert kinds.count("competency_question") == 23
 
     own = _modules(client, headers, development)
     assert {(module["name"], module["graph"], module["library"] is None) for module in own} == {
         (PROCESS_MODULE, "model", True),
         (TERMS_MODULE, "model", True),
+        # Held because the process ontology imports them (package held-imports): shown on
+        # the page with their own terms, never checked.
+        ("PROV-O 2013-04-30", "model", True),
+        ("P-Plan 1.3", "model", True),
+        ("SKOS 2009-08-18", "model", True),
         (PROCESS_MODULE, "process", False),
         (TERMS_MODULE, "model", False),
     }

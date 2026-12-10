@@ -42,6 +42,7 @@ from dmw.content.services.change_sets.check_runs import library_checks
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.project.term_alignments import model_context_graphs
+from dmw.content.services.project.upstream_pins import pinned_repositories
 from dmw.kernel.checks import (
     CheckKind,
     CheckRequest,
@@ -261,7 +262,7 @@ class InstanceDataService:
         return tuple(
             [
                 await self._context.check_engine.derive(
-                    request.model,
+                    (*request.model, *request.held),
                     (RdfGraphSource(name="instance data", turtle=graph),),
                     request.derivation_rules,
                 )
@@ -282,6 +283,7 @@ class InstanceDataService:
             context_graphs=(
                 model_context_graphs(context, content_version, None) if context_graphs else ()
             ),
+            repositories=pinned_repositories(context, content_version),
         )
         return request, tuple(str(library.version) for library in libraries)
 

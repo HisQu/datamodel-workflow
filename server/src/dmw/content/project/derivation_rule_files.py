@@ -63,6 +63,15 @@ def parse_derivation_rule(content: bytes) -> StoredDerivationRule:
         raise _stored_invalid(cause=error) from error
 
 
+def derivation_rule_body(content: bytes) -> bytes:
+    """The stored rule's SPARQL without its comment header, as stored; `STORED_CONTENT_INVALID`
+    if it is not a stored rule."""
+    header = _HEADER.match(content.decode(errors="replace"))
+    if header is None:
+        raise _stored_invalid()
+    return content[len(header.group(0).encode()) :]
+
+
 def _stored_invalid(*, cause: BaseException | None = None) -> DmwError:
     return DmwError(
         ErrorCode.STORED_CONTENT_INVALID,

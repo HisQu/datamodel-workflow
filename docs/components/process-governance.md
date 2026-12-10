@@ -211,7 +211,7 @@ and the list only shrinks.
 | `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
 | `dmwp:inModule` | process item → module | exactly 1 | ⊑ `dmwp:isPartOf`; the items of ontology modules, shapes graphs, questions, examples and derivation rules state `dmwp:isPartOf` their module instead (Q08) |
 | `dmwp:offersOption` | person step definition → `dmwp:ChoiceOption` (key `dmwp:key`, label `schema:name`) | 0..n | ⊑ `dmwp:hasPart` (F23) |
-| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
+| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input whose pins resolve; the shape checks at most 1 (a pin that does not resolve is the definition check's) | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
 | `dmwp:proposesParameter` | tool step definition → the output it proposes | 0..1 | the link form of `dmwp:proposesOutput` (F26) |
 | `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf`; its inverse `dmwp:hasVersion` ⊑ `pav:hasVersion`, `dcat:hasVersion`. No version is an item's current one: a content version selects which one a context uses |
 | `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dmwp:usesDirectly`; like `owl:imports` of a version IRI |
@@ -389,7 +389,9 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
   describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
   their results. Their digest is `dmwp:fileDigest` and their module `dmwp:isPartOf`, which the shapes do not take as
-  those marks. A version an item pins
+  those marks. Only readers see them (the route, its variants, a Workflow crate): the graph the process checks read
+  leaves them out (`GraphUse.CHECKS`), as the library's recorded process shapes and a project's own may target
+  `dmwp:Item` or `dmwp:ItemVersion` by class and would judge them too. A version an item pins
   that no tree holds, such as an older step, gives what its pinners follow (its pins and the
   roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
@@ -482,13 +484,16 @@ acceptance).**
   DMW terms checks that draft, without the release the server otherwise adds to every model
   request, so the release can't mask it (Sol r1).
 - The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
-  one shapes item, CQ-01 and CQ-04 to CQ-25 but CQ-12, and two fictional test graphs as
+  one shapes item, CQ-01 and CQ-04 to CQ-26 but CQ-12, and two fictional test graphs as
   few-shot examples. A shape about terms targets the terms, so each finding names its term
   and the Data model page marks it. They run as the project's model checks, on every change set and as the
   version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,
   which holds the model and its examples together: CQ-05 and CQ-06 ask about DMW's ontology
-  terms only, CQ-06 lets a standard term carry a definition (light MIREOT, V23's literal
-  types), and VS-08 accepts the reason anywhere in the scope note. VS-15 and CQ-12 wait for
+  terms only, CQ-06 lets a standard term carry DMW's words only for V23's literal types and
+  also reads the declarations of the vocabularies the project holds, VS-08 accepts the reason
+  anywhere in the scope note, and VS-01 counts no term's skos:prefLabel, altLabel or
+  hiddenLabel as a second label, since SKOS, which the project holds, makes each a kind of
+  rdfs:label. VS-15 and CQ-12 wait for
   PROV-O and P-Plan in the closure (X-03, modules-and-pins' M-5); CQ-02 and the shapes' failing
   fixtures wait for test data that must fail (X-05). CQ-03 is VS-02's German half, so the
   shape keeps it. `run-checks.py` is retired by these items.

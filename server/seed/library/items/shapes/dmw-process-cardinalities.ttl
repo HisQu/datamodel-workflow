@@ -263,6 +263,7 @@ dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:ToolStepDefinition ;
     sh:property [ sh:path dmwp:usesTool ; sh:maxCount 1 ] ,
         [ sh:path dmwp:proposesOutput ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:proposesParameter ; sh:maxCount 1 ] ,
         [ sh:path dmwp:importMode ; sh:maxCount 1 ; sh:in ( dmwp:ReplaceAllImport dmwp:UpsertImport ) ] ;
     sh:sparql [
         sh:message "A tool step that proposes a corpus import says how it is applied (D-7)." ;
@@ -271,6 +272,14 @@ dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
             SELECT $this WHERE {
                 $this dmwp:proposes dmwp:CorpusImport .
                 FILTER NOT EXISTS { $this dmwp:importMode ?mode }
+            }""" ] ;
+    sh:sparql [
+        sh:message "A tool step that proposes content links the output it proposes, the one its key names (F26)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:proposesOutput ?key .
+                FILTER NOT EXISTS { $this dmwp:proposesParameter/dmwp:key ?key }
             }""" ] .
 
 dmwpc:ArtifactCardinality a sh:NodeShape ;
@@ -450,7 +459,26 @@ dmwpc:ChoiceMadeEvidence a sh:NodeShape ;
                 FILTER NOT EXISTS { ?value a dmwp:Workflow }
                 FILTER (NOT EXISTS { ?value a dmwp:HumanStepDefinition }
                     || NOT EXISTS { ?output dmwp:key "choice" })
+            }""" ] ;
+    # F23: the option it expects is one the person step offers. A choice a sub-workflow exports
+    # is the nested Workflow's own condition's to check; its definition offers no option here.
+    sh:sparql [
+        sh:message "A choice condition expects an option the person step it reads offers (F23)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:expectedChoice ?value ;
+                    dmwp:readsOutput/p-plan:isOutputVarOf/dmwp:usesDefinition ?step .
+                ?step dmwp:offersOption ?offered .
+                FILTER NOT EXISTS { ?step dmwp:offersOption/dmwp:key ?value }
             }""" ] .
+
+dmwpc:ChoiceOptionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:ChoiceOption ;
+    sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+            sh:message "A choice option has one key and its place among the step's options (F23)." ] ,
+        [ sh:path schema:position ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+            sh:message "A choice option has one key and its place among the step's options (F23)." ] .
 
 # ---------------------------------------------------------------- bindings and roles
 
@@ -522,7 +550,9 @@ dmwpc:ParameterCardinality a sh:NodeShape ;
         [ sh:path schema:defaultValue ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ,
         [ sh:path dmwp:typeAlternative ; sh:class dmwp:TypeAlternative ] ,
         [ sh:path dmwp:toolParameter ; sh:maxCount 1 ; sh:class schema:PropertyValueSpecification ] ,
-        [ sh:path dmwp:destination ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+        [ sh:path dmwp:destination ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:fillsInput ; sh:maxCount 1 ;
+            sh:message "A Workflow input fills at most one input, the one its destination names (F26)." ] .
 
 dmwpc:TypeAlternativeCardinality a sh:NodeShape ;
     sh:targetClass dmwp:TypeAlternative ;

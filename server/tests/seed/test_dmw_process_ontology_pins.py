@@ -29,6 +29,7 @@ import pytest
 
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.api.upstream_follows import follow_upstream_modules
+from dmw.content.public.process import ArtifactContent, ProjectBindings
 from dmw.content.public.project import read_item_file
 from dmw.content.public.reviews import UpstreamModules
 from dmw.kernel.ids import ChangeSetId, ProjectId
@@ -61,12 +62,22 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.xdist_group(SHIPPED_LIB
 SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-process-ontology"
 PINS_FILE: Final = Path("items") / "artifacts" / "dmw-process-ontology-upstream-modules.json"
 BINDINGS_FILE: Final = Path("items") / "artifacts" / "dmw-process-ontology-bindings.json"
+HELD_FILES: Final = tuple(
+    Path("items") / "ontology-modules" / name for name in ("prov-o.ttl", "p-plan.ttl", "skos.ttl")
+)
 DMW_REPOSITORY: Final = "https://github.com/HisQu/datamodel-workflow"
 PROCESS_PATH: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
 TERMS_PATH: Final = "server/src/dmw/kernel/dmw-terms.ttl"
 PROCESS_DRAFT: Final = "01a1812f-c444-7725-a8a7-438cab785b4b"
 TERMS_DRAFT: Final = "01a1812f-c444-7725-a8a7-438d52a62dd8"
+HELD_IMPORTS: Final = {
+    "01a25f84-69e7-727a-b1ca-c7736ef0bca6": ("namespace/prov-o.ttl", None),
+    "01a25f84-69e8-7672-a95f-052c1a9e9af2": ("P-PLAN/p-plan.owl", None),
+}
+"""PROV-O and P-Plan, which the process ontology imports: held unchanged at their published
+files and followed on no branch, so the background check never reads their repositories."""
 PINS: Final = "01a25845-275d-7201-a033-e0003365f2f8"
+BINDINGS: Final = "01a18133-0fa7-74d5-8adb-33191a40d0a9"
 PROJECT: Final = "DMW process ontology"
 UPSTREAM_CHANGE: Final = b'\ndmwp:Workflow skos:altLabel "plan of steps"@en , "Schrittplan"@de .\n'
 """A change made in the repository, as a coder writes it."""
@@ -79,12 +90,15 @@ DMW_CHANGE: Final = (
 
 def _seed_copy(directory: Path, repository: str, *, pinned: bool) -> Path:
     """The seed with `repository` for DMW's own; without its pins (`pinned` false), as an
-    installation loaded it before them."""
+    installation loaded it before them, and so without the vocabularies the pins bring, which
+    only the pins make held (package held-imports)."""
     seed = directory / ("pinned" if pinned else "before-pins") / SEED.name
     shutil.copytree(SEED, seed)
     pins = seed / PINS_FILE
     if not pinned:
         pins.unlink()
+        for held in HELD_FILES:
+            (seed / held).unlink()
         bindings = json.loads((seed / BINDINGS_FILE).read_bytes())
         del bindings["content"]["roles"]["upstream_modules"]
         (seed / BINDINGS_FILE).write_bytes(readable_json_bytes(bindings))
@@ -105,6 +119,12 @@ def _resources(client: TestClient) -> ApplicationResources:
     resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
     assert isinstance(resources, ApplicationResources)
     return resources
+
+
+def _reference(api: DmwApiClient, project_id: str, item_id: str) -> str:
+    reference = api.item_reference(project_id, item_id)
+    assert reference is not None
+    return reference
 
 
 def _pins(api: DmwApiClient, project_id: str) -> UpstreamModules:
@@ -136,7 +156,9 @@ def _pinned_on_reload(
     api: DmwApiClient, user: SignedInUser, tmp_path: Path, repository: str
 ) -> str:
     """An installation seeded before the pins loads the seed again: each pin names its draft as
-    the project holds it, and the bindings bind the pins; a further load changes nothing."""
+    the project holds it, and the bindings bind the pins in the change set that adds them with
+    the vocabularies they make held (package held-imports), so its checks never judge those;
+    a further load changes nothing."""
     before = read_process_seed(_seed_copy(tmp_path, repository, pinned=False))
     project_id = seed_processes(api, before, project_name=PROJECT, user=user).project_id
     assert api.item_reference(project_id, PINS) is None
@@ -146,12 +168,16 @@ def _pinned_on_reload(
     assert (set(report.recorded), report.edited, report.bound) == (
         {PROCESS_DRAFT, TERMS_DRAFT},
         (),
-        True,
+        False,
     )
+    bindings = read_item_file(api.item_file(_reference(api, project_id, BINDINGS))).content
+    assert isinstance(bindings, ArtifactContent)
+    assert ProjectBindings.model_validate(bindings.content).roles["upstream_modules"] == PINS
     pins = _pins(api, project_id)
-    assert {(p.module, p.path, p.ref) for p in pins.modules} == {
-        (PROCESS_DRAFT, PROCESS_PATH, "v2"),
-        (TERMS_DRAFT, TERMS_PATH, "v2"),
+    assert {p.module: (p.path, p.ref) for p in pins.modules} == {
+        PROCESS_DRAFT: (PROCESS_PATH, "v2"),
+        TERMS_DRAFT: (TERMS_PATH, "v2"),
+        **HELD_IMPORTS,
     }
     assert all(p.item_sha256 is not None for p in pins.modules)
     again = seed_processes(api, pinned, project_name=PROJECT, user=user).draft_pins
@@ -221,7 +247,7 @@ def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
             first = upstream.commit("v2", {PROCESS_PATH: process, TERMS_PATH: terms})
             caught_up = _ours(_followed(client), project_id)
             merge_loader_change_set(api, str(caught_up.record.change_set_id), "Fictional.")
-            aligned = _pins(api, project_id).modules
+            aligned = [p for p in _pins(api, project_id).modules if p.ref == "v2"]
             assert {p.commit for p in aligned} == {str(first)}
             assert {p.module: p.item_sha256 for p in aligned} == {
                 draft: _stored_sha256(api, project_id, draft)

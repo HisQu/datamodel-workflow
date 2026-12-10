@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Final, Self, final
 from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
+from dmw.data.checks.held_graphs import HeldVocabularyCache
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
 from dmw.data.checks.shacl.validators import library_versions, shacl_validator
 from dmw.data.checks.shapes import run_shapes_check
@@ -55,6 +56,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from dmw.data.checks.check_graphs import HeldVocabularies
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.data.native_workers import NativeThreadsState
@@ -82,7 +84,14 @@ class _PlannedCheck:
 
 @final
 class EmbeddedCheckEngine:
-    __slots__ = ("_clock", "_limits", "_reasoning_profile", "_threads", "_validator")
+    __slots__ = (
+        "_clock",
+        "_held_vocabularies",
+        "_limits",
+        "_reasoning_profile",
+        "_threads",
+        "_validator",
+    )
 
     def __init__(
         self,
@@ -101,6 +110,7 @@ class EmbeddedCheckEngine:
             )
         self._limits = limits
         self._validator = shacl_validator(shacl_engine)
+        self._held_vocabularies = HeldVocabularyCache()
         self._reasoning_profile = reasoning_profile
         self._clock = clock
         self._threads = NativeThreads(maximum_concurrent_runs, component=CHECK_ENGINE_COMPONENT)
@@ -174,12 +184,16 @@ class EmbeddedCheckEngine:
                 ),
             )
         try:
+            held = self._held_vocabularies.of(
+                request.held, request.derivation_rules, self._limits, budget
+            )
             graphs = CheckGraphs(
                 (*request.model, *request.data),
                 self._limits,
                 budget,
                 request.context_graphs,
                 request.derivation_rules,
+                held=held,
             )
         except CheckCannotRun as failure:
             results = tuple(
@@ -190,7 +204,7 @@ class EmbeddedCheckEngine:
                 for check in planned
             )
             return CheckReport(self.description, 0, None, results)
-        with graphs, _TestDataGraphs(request, self._limits, budget) as test_graphs:
+        with graphs, _TestDataGraphs(request, self._limits, budget, held) as test_graphs:
             results = tuple(_run_one(check, graphs, test_graphs, budget) for check in planned)
             return CheckReport(
                 engine=self.description,
@@ -339,12 +353,19 @@ class _TestDataGraphs:
     """The graphs of each test data, the model plus that data, built on first use and closed
     with the run."""
 
-    __slots__ = ("_budget", "_built", "_limits", "_request", "_sources")
+    __slots__ = ("_budget", "_built", "_held", "_limits", "_request", "_sources")
 
-    def __init__(self, request: CheckRequest, limits: CheckLimits, budget: RunBudget) -> None:
+    def __init__(
+        self,
+        request: CheckRequest,
+        limits: CheckLimits,
+        budget: RunBudget,
+        held: HeldVocabularies | None,
+    ) -> None:
         self._request = request
         self._limits = limits
         self._budget = budget
+        self._held = held
         self._sources = {check.check_id: check.data for check in request.test_data_checks}
         self._built: dict[str, CheckGraphs] = {}
 
@@ -372,6 +393,7 @@ class _TestDataGraphs:
             self._budget,
             self._request.context_graphs,
             self._request.derivation_rules,
+            held=self._held,
         )
         self._built[check_id] = built
         return built

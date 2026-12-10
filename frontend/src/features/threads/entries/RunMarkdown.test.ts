@@ -9,7 +9,7 @@ import RunMarkdown from "./RunMarkdown";
 
 const NS = "https://example.invalid/fictional-model#";
 const COMMIT = "c".repeat(40);
-const card: TermCard = { iri: `${NS}Person`, kind: "class", labels: [{ text: "Fictional person", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "core@a", deprecated: false, replacedBy: [] };
+const card: TermCard = { iri: `${NS}Person`, kind: "class", labels: [{ text: "Fictional person", language: "en" }], definitions: [], parents: [], domain: [], range: [], module: "core@a", deprecated: false, replacedBy: [] };
 const founding: TermCard = { ...card, iri: `${NS}Gründung`, labels: [{ text: "Fictional founding", language: "en" }] };
 /** What the term-card lookup gives for the Run's version: its cards, `null` where they can't be read, absent while loading. */
 const lookup: { state: "loaded" | "loading" | "failed" } = vi.hoisted(() => ({ state: "loaded" }));

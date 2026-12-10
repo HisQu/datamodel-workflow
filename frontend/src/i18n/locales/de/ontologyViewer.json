@@ -5,10 +5,12 @@
       "fail_other": "Prüfungen: {{count}} schlagen fehl",
       "failed": "Prüfungen: nicht ladbar",
       "hint": "Schlussfolgern, Konsistenz, Shapes und Kompetenzfragen, auf dieser Version ausgeführt",
-      "notChecked_one": "Prüfungen: {{count}} nicht geprüft",
-      "notChecked_other": "Prüfungen: {{count}} nicht geprüft",
       "notRun": "Prüfungen: nicht gelaufen",
       "pass": "Prüfungen: alle bestanden",
+      "passWithQuestions_one": "Prüfungen: bestanden · {{count}} Frage ohne erwartete Antwort",
+      "passWithQuestions_other": "Prüfungen: bestanden · {{count}} Fragen ohne erwartete Antwort",
+      "questions_one": "Prüfungen: {{count}} Frage ohne erwartete Antwort",
+      "questions_other": "Prüfungen: {{count}} Fragen ohne erwartete Antwort",
       "running": "Prüfungen: laufen…"
     },
     "close": "Prüfungen schließen",
@@ -70,6 +72,12 @@
     "all": "Alle ({{count}})",
     "allHint": "Die Begriffe der eigenen Ontologiemodule des Projekts zeigen",
     "dmwBasis": "DMW-Basis",
+    "header": {
+      "imports": "Importiert",
+      "label": "Kopfdaten der Ontologie {{name}}",
+      "licence": "Lizenz",
+      "versionIri": "Versions-IRI"
+    },
     "library": "Festgelegte Bibliothek",
     "missingImportsOf": "{{name}} importiert",
     "missingImportsTitle": "Importierte Ontologien, die dieses Projekt nicht enthält",

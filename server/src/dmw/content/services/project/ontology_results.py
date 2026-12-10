@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.conflicts.item_usage import ItemUsage
-    from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
+    from dmw.content.ontology.model_graph import ModelGraph, OntologyHeader, OntologyTerm
     from dmw.content.ontology.reads import SliceContent
     from dmw.content.ontology.slice.model import SelectedSlice
     from dmw.content.ontology.term_cards import TermRelations
@@ -61,6 +61,10 @@ class OntologyModuleSummary:
     """The release the module names for itself (`model_graph.module_release`)."""
     missing_imports: tuple[str, ...] = ()
     """Its `owl:imports` targets no module of the view holds (`model_graph.missing_imports`)."""
+    header: OntologyHeader | None = None
+    """What its one ontology says of itself (`model_graph.ontology_header`)."""
+    licence: str | None = None
+    """The licence its header declares, by name (`upstream_licences.declared_licence`)."""
 
 
 @dataclass(frozen=True, slots=True)

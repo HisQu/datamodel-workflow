@@ -1,0 +1,14 @@
+{
+  "example_answer": "None in the example: no Workflow in it fills an abstract step with a sub-workflow. Each row is a definition binding, an input of the version it fills the step with that it wires, and the earlier output wired into it; none for an input wired to the fork point.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [],
+    "variables": ["binding", "input", "source"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a26071-f80b-708d-ae51-69da8478e106",
+  "question": "CQ-26: Which inputs does each definition binding wire, and from which output?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX wfdesc: <http://purl.org/wf4ever/wfdesc#>\nSELECT ?binding ?input ?source WHERE {\n    ?step dmwp:hasDefinitionBinding ?binding .\n    ?binding dmwp:hasBindingInput ?input .\n    OPTIONAL { ?link wfdesc:hasSink ?input ; wfdesc:hasSource ?source . }\n}\n",
+  "tags": ["ontology-development"]
+}

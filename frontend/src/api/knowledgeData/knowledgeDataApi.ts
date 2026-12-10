@@ -108,6 +108,11 @@ export function getDatasetVersion(datasetId: string, number: number, signal?: Ab
   return requestJson({ method: "GET", path: version(datasetId, number), signal, decodeResponse: readDatasetVersion });
 }
 
+/** The address of a version's accepted results as nanopublications (TriG), downloaded the same way. */
+export function nanopublicationsUrl(datasetId: string, number: number): string {
+  return browserApiUrl(`${version(datasetId, number)}/nanopublications`);
+}
+
 /** The address of a version's package; the browser downloads it with the session cookie. */
 export function packageUrl(datasetId: string, number: number, format: PackageFormat): string {
   return browserApiUrl(withQuery(`${version(datasetId, number)}/package`, { format }));

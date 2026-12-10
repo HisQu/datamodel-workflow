@@ -14,6 +14,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.graph import renamed_classes
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.kernel.rdf_vocabularies import PROV, SCHEMA, XSD
 
@@ -58,6 +59,14 @@ RELEASE_2_TERMS: Final[Mapping[str, str]] = MappingProxyType(
     {f"{PROCESS_NAMESPACE}{name}": iri.value for name, iri in _RENAMED.items()}
 )
 """Each release 2 IRI that 1.0.0 renamed or replaced → its replacement."""
+
+
+def old_terms() -> Mapping[str, str]:
+    """Every old IRI the upgrade rewrites → its replacement: release 2's terms, and the
+    classes the ontology renamed since (`renamed_classes.RENAMED_CLASSES`), whose stored type
+    references are read as their replacements and whose text is rewritten here."""
+    return {**RELEASE_2_TERMS, **renamed_classes.RENAMED_CLASSES}
+
 
 LITERAL_TYPES: Final = frozenset(
     f"{PROCESS_NAMESPACE}{name}" for name in ("Text", "Choice", "Number", "Integer", "Boolean")

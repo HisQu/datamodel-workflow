@@ -97,7 +97,7 @@ vs:VS-23-P34-UsedClassIsDeclared a sh:NodeShape ;
 vs:VS-24-P35-UsedPropertyIsDeclared a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual , skos:Concept , skos:ConceptScheme , owl:Ontology ;
     sh:sparql [
-        sh:message "VS-24 (OOPS! P35): every property a term or ontology header of DMW's ontologies uses is declared in them, an owl:ObjectProperty, owl:DatatypeProperty or owl:AnnotationProperty; RDF, RDFS and OWL's own are exempt." ;
+        sh:message "VS-24 (OOPS! P35): every property a term or ontology header of DMW's ontologies uses is declared in them or in a vocabulary the project holds, an owl:ObjectProperty, owl:DatatypeProperty or owl:AnnotationProperty; RDF, RDFS and OWL's own are exempt." ;
         sh:prefixes vs:QualityPrefixes ;
         sh:select """
             SELECT DISTINCT $this ?path WHERE {
@@ -106,7 +106,10 @@ vs:VS-24-P35-UsedPropertyIsDeclared a sh:NodeShape ;
                 FILTER (!STRSTARTS(STR(?path), "http://www.w3.org/1999/02/22-rdf-syntax-ns#")
                     && !STRSTARTS(STR(?path), "http://www.w3.org/2000/01/rdf-schema#")
                     && !STRSTARTS(STR(?path), "http://www.w3.org/2002/07/owl#"))
-                FILTER NOT EXISTS { ?path a ?kind . FILTER (?kind IN (owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty)) }
+                FILTER NOT EXISTS {
+                    { ?path a ?kind } UNION { GRAPH <urn:dmw:check-run:held> { ?path a ?kind } }
+                    FILTER (?kind IN (owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty))
+                }
             }""" ] .
 
 # ---------------------------------------------------------------- hierarchy and properties (OOPS!)

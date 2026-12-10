@@ -14,11 +14,13 @@ from typing import Final
 
 from fastapi import Response
 
-from dmw.data import DatasetVersion, PackageFormat
+from dmw.data import DatasetVersion, NanopublicationExport, PackageFormat
 from dmw.kernel.digests import sha256_digest
 
 RELEASE_CHECKS_HEADER: Final = "DMW-Release-Checks"
 """`pass`, or `unchecked` for a version made before the release checks."""
+LEFT_OUT_HEADER: Final = "DMW-Left-Out-Without-Statements"
+"""How many accepted members a nanopublication export left out for having no statements."""
 
 
 def package_response(
@@ -45,5 +47,25 @@ def package_response(
             "Cache-Control": "private, no-cache",
             "ETag": f'"{sha256_digest(content)}"',
             RELEASE_CHECKS_HEADER: label,
+        },
+    )
+
+
+def nanopublications_response(
+    version: DatasetVersion, export: NanopublicationExport, *, headers: dict[str, str] | None = None
+) -> Response:
+    """The version's nanopublication export (`graphs/nanopublications.py`), as TriG, with its
+    file name, digest and how many members it left out, whichever route serves it."""
+    release = version.release
+    file_name = f"{release.dataset_id}-v{release.number}-nanopublications.trig"
+    return Response(
+        content=export.content,
+        media_type=PackageFormat.TRIG.media_type,
+        headers={
+            **(headers or {}),
+            "Content-Disposition": f'attachment; filename="{file_name}"',
+            "Cache-Control": "private, no-cache",
+            "ETag": f'"{export.digest}"',
+            LEFT_OUT_HEADER: str(export.left_out_without_statements),
         },
     )

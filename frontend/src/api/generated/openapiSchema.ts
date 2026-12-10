@@ -2574,6 +2574,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/{dataset_id}/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The dataset's catalogue: its versions and how they relate, in DCAT 3's terms */
+        get: operations["read_catalogue_api_datasets__dataset_id__catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/datasets/{dataset_id}/versions/{number}": {
         parameters: {
             query?: never;
@@ -2603,6 +2620,23 @@ export interface paths {
         put?: never;
         /** Export the version to a target; the record says whether every graph arrived */
         post: operations["export_dataset_version_api_datasets__dataset_id__versions__number__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{dataset_id}/versions/{number}/nanopublications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The version's accepted results as nanopublications with their index, as TriG */
+        get: operations["download_nanopublications_api_datasets__dataset_id__versions__number__nanopublications_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14473,6 +14507,36 @@ export interface components {
             /** Model Id */
             model_id: string;
         };
+        /**
+         * OntologyHeaderBody
+         * @description What a module's one owl:Ontology says of itself.
+         */
+        OntologyHeaderBody: {
+            /**
+             * Descriptions
+             * @description dcterms:description, dc:description, else rdfs:comment.
+             */
+            descriptions: components["schemas"]["TermLabelBody"][];
+            /**
+             * Imports
+             * @description Its owl:imports targets, by IRI.
+             */
+            imports: string[];
+            /** Iri */
+            iri: string;
+            /**
+             * Licence
+             * @description The licence it declares, by name; null for none.
+             */
+            licence: string | null;
+            /**
+             * Titles
+             * @description dcterms:title, dc:title, else rdfs:label.
+             */
+            titles: components["schemas"]["TermLabelBody"][];
+            /** Version Iri */
+            version_iri: string | null;
+        };
         /** OntologyModuleBody */
         OntologyModuleBody: {
             /**
@@ -14482,6 +14546,8 @@ export interface components {
             core: boolean;
             /** @description What it extends: the domain model, or the DMW process ontology. */
             graph: components["schemas"]["CheckedGraph"];
+            /** @description Its ontology header; null where it declares no single owl:Ontology. */
+            header: components["schemas"]["OntologyHeaderBody"] | null;
             /** Item Id */
             item_id: string;
             /** @description The pinned library it comes from; null for the project's own. */
@@ -20148,8 +20214,16 @@ export interface components {
         };
         /** TermCardBody */
         TermCardBody: {
-            /** Definition */
+            /**
+             * Definition
+             * @description Untagged or English first, for agents.
+             */
             definition: string | null;
+            /**
+             * Definitions
+             * @description The definition in every language its modules give.
+             */
+            definitions: components["schemas"]["TermLabelBody"][];
             /**
              * Deprecated
              * @description owl:deprecated true in some module: retired.
@@ -35675,6 +35749,90 @@ export interface operations {
             };
         };
     };
+    read_catalogue_api_datasets__dataset_id__catalogue_get: {
+        parameters: {
+            query?: {
+                format?: components["schemas"]["PackageFormat"];
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Computed from the versions' records on each read: each version's number, its direct predecessor, its package with the package's digest as checksum, and its nanopublication export with that file's digest. No package changes. `ETag` is the digest of these bytes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/n-quads": unknown;
+                    "application/trig": unknown;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_dataset_version_api_datasets__dataset_id__versions__number__get: {
         parameters: {
             query?: never;
@@ -35932,6 +36090,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    download_nanopublications_api_datasets__dataset_id__versions__number__nanopublications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One unsigned nanopublication per accepted member with statements, and the index of exactly those; the same bytes every time. `ETag` is their digest; `DMW-Left-Out-Without-Statements` counts the accepted members left out for having no statements. */
+            200: {
+                headers: {
+                    /** @description Accepted members without statements, not exported. */
+                    "DMW-Left-Out-Without-Statements"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/trig": unknown;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

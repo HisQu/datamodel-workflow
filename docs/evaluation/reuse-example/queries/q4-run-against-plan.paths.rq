@@ -1,0 +1,16 @@
+# Q4 without a reasoner: every core sub-property of dmwp:pins spelled out.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX p-plan: <http://purl.org/net/p-plan#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?stepRun ?pinned ?used WHERE {
+  {
+    ?stepRun p-plan:correspondsToStep/dmwp:usesDefinition ?pinned ;
+      dmwp:ranDefinition ?used .
+  } UNION {
+    ?stepRun p-plan:correspondsToStep/dmwp:usesDefinition/(dmwp:pins|dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesTool|dmwp:usesSkill|dmwp:usesDefaultValue|dmwp:bindsDefinition|dmwp:bindsVersion|dmwp:builtWith|dmwp:proposesSuccessorOf|dmwp:offersTalk) ?pinned .
+    ?pinned dmwp:versionOf ?item .
+    OPTIONAL { ?stepRun prov:used ?used . ?used dmwp:versionOf ?item . }
+  }
+}

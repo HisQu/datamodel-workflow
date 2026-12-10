@@ -13930,6 +13930,49 @@
         "title": "OfferedModel",
         "type": "object"
       },
+      "OntologyHeaderBody": {
+        "additionalProperties": false,
+        "description": "What a module's one owl:Ontology says of itself.",
+        "properties": {
+          "descriptions": {
+            "description": "dcterms:description, dc:description, else rdfs:comment.",
+            "items": {"$ref": "#/components/schemas/TermLabelBody"},
+            "title": "Descriptions",
+            "type": "array"
+          },
+          "imports": {
+            "description": "Its owl:imports targets, by IRI.",
+            "items": {"type": "string"},
+            "title": "Imports",
+            "type": "array"
+          },
+          "iri": {"title": "Iri", "type": "string"},
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The licence it declares, by name; null for none.",
+            "title": "Licence"
+          },
+          "titles": {
+            "description": "dcterms:title, dc:title, else rdfs:label.",
+            "items": {"$ref": "#/components/schemas/TermLabelBody"},
+            "title": "Titles",
+            "type": "array"
+          },
+          "version_iri": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Version Iri"
+          }
+        },
+        "required": ["iri", "version_iri", "titles", "descriptions", "imports", "licence"],
+        "title": "OntologyHeaderBody",
+        "type": "object"
+      },
       "OntologyModuleBody": {
         "additionalProperties": false,
         "properties": {
@@ -13941,6 +13984,13 @@
           "graph": {
             "$ref": "#/components/schemas/CheckedGraph",
             "description": "What it extends: the domain model, or the DMW process ontology."
+          },
+          "header": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OntologyHeaderBody"},
+              {"type": "null"}
+            ],
+            "description": "Its ontology header; null where it declares no single owl:Ontology."
           },
           "item_id": {"title": "Item Id", "type": "string"},
           "library": {
@@ -13983,7 +14033,8 @@
           "core",
           "release",
           "upstream",
-          "missing_imports"
+          "missing_imports",
+          "header"
         ],
         "title": "OntologyModuleBody",
         "type": "object"
@@ -23093,7 +23144,14 @@
               {"type": "string"},
               {"type": "null"}
             ],
+            "description": "Untagged or English first, for agents.",
             "title": "Definition"
+          },
+          "definitions": {
+            "description": "The definition in every language its modules give.",
+            "items": {"$ref": "#/components/schemas/TermLabelBody"},
+            "title": "Definitions",
+            "type": "array"
           },
           "deprecated": {
             "description": "owl:deprecated true in some module: retired.",
@@ -23140,6 +23198,7 @@
           "kind",
           "labels",
           "definition",
+          "definitions",
           "parents",
           "domain",
           "range",
@@ -40997,6 +41056,89 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/datasets/{dataset_id}/catalogue": {
+      "get": {
+        "operationId": "read_catalogue_api_datasets__dataset_id__catalogue_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {"title": "Dataset Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {"$ref": "#/components/schemas/PackageFormat", "default": "nquads"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/n-quads": {},
+              "application/trig": {}
+            },
+            "description": "Computed from the versions' records on each read: each version's number, its direct predecessor, its package with the package's digest as checksum, and its nanopublication export with that file's digest. No package changes. `ETag` is the digest of these bytes."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The dataset's catalogue: its versions and how they relate, in DCAT 3's terms",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/datasets/{dataset_id}/versions/{number}": {
       "get": {
         "operationId": "read_dataset_version_api_datasets__dataset_id__versions__number__get",
@@ -41271,6 +41413,94 @@
           }
         },
         "summary": "Export the version to a target; the record says whether every graph arrived",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/datasets/{dataset_id}/versions/{number}/nanopublications": {
+      "get": {
+        "operationId": "download_nanopublications_api_datasets__dataset_id__versions__number__nanopublications_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {"title": "Dataset Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {"title": "Number", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/trig": {}
+            },
+            "description": "One unsigned nanopublication per accepted member with statements, and the index of exactly those; the same bytes every time. `ETag` is their digest; `DMW-Left-Out-Without-Statements` counts the accepted members left out for having no statements.",
+            "headers": {
+              "DMW-Left-Out-Without-Statements": {
+                "description": "Accepted members without statements, not exported.",
+                "schema": {"type": "integer"}
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The version's accepted results as nanopublications with their index, as TriG",
         "tags": ["knowledge data"]
       }
     },

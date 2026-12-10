@@ -15,12 +15,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, Final, Self
 
-from pydantic import Field, JsonValue, StringConstraints, model_validator
+from pydantic import BeforeValidator, Field, JsonValue, StringConstraints, model_validator
 
 from dmw.content.corpus.source_scopes import SegmentType
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS, BaseType, stored_type
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_values import DefinitionModel, is_unset
+from dmw.content.process.graph.renamed_classes import current_class_iri
 
 if TYPE_CHECKING:
     from dmw.content.process.value_kinds import ValueKind
@@ -29,10 +30,18 @@ MAXIMUM_HELD_CLASSES: Final = 20
 MAXIMUM_GIVEN_CLASSES: Final = 21
 """An item version's kind class and its at most 20 P-18 `types`."""
 
+
+def _current_class(value: object) -> object:
+    return current_class_iri(value) if isinstance(value, str) else value
+
+
 TypeIri = Annotated[
-    str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$", max_length=2000)
+    str,
+    StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$", max_length=2000),
+    BeforeValidator(_current_class),
 ]
-"""An absolute IRI: a class of the core vocabulary or of an ontology module."""
+"""An absolute IRI: a class of the core vocabulary or of an ontology module. A renamed
+class's old IRI is read as its replacement (`renamed_classes.py`)."""
 
 
 def _not_many(value: bool) -> bool:  # noqa: FBT001 - a field's exclusion test

@@ -1,7 +1,8 @@
 """The quality shapes of the project "DMW process ontology" (VS-20 to VS-30, SH-8): the
 audit's and the OOPS! pitfall checks as data, run by DMW's own checks on the graphs as
-written. Today's drafts and few-shot examples break none, and each shape finds its broken
-case and names the term at fault. Fictional terms only."""
+written, with the vocabularies the project holds. Today's drafts and few-shot examples break
+none, and each shape finds its broken case and names the term at fault. Fictional terms
+only."""
 
 from __future__ import annotations
 
@@ -26,6 +27,9 @@ from dmw.kernel.released_ontologies import released_ontology
 
 DEVELOPMENT_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-process-ontology"
 QUALITY_SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-quality-shapes.ttl"
+HELD: Final = tuple(sorted((DEVELOPMENT_SEED / "items" / "ontology-modules").glob("*.ttl")))
+"""PROV-O, P-Plan 1.3 and SKOS, which the project holds: its checks reason on them and read
+their declarations, never checking them (package held-imports)."""
 
 CLEAN: Final = """
 @prefix dcterms: <http://purl.org/dc/terms/> .
@@ -149,6 +153,9 @@ async def _quality_result(*turtles: bytes) -> CheckResult:
                     for index, turtle in enumerate(turtles)
                 ),
                 data=(),
+                held=tuple(
+                    RdfGraphSource(name=path.stem, turtle=path.read_bytes()) for path in HELD
+                ),
                 shapes_checks=(
                     ShapesCheck(
                         check_id="quality",

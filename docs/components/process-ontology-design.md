@@ -161,6 +161,11 @@ chain.
 - **A parent from another vocabulary** is added only with a proof in the alignment document, by
   its method: definition, claim, entailment on the examples, and why it is no equivalence.
 - **A general property** is added when two or more properties answer the same question.
+- **A renamed class** keeps no old name in the ontology. Its old IRI goes into
+  `content/process/graph/renamed_classes.py`: stored type references, history included, read it
+  as the new class and keep their bytes, and the search filter takes it; the process ontology
+  upgrade rewrites text that names it (queries, shapes, modules, prose), with release 2's
+  terms. Its release 2 judgements apply only to items that name a release 2 term.
 - **Restrictions on data** go into SHACL (`dmw-process-shapes.ttl`), never into OWL. The file
   stays in the overlap of OWL 2 RL and OWL 2 DL: no functional properties, unions or owl:Class
   ranges, and no blank nodes but a property chain's list.
@@ -171,6 +176,19 @@ chain.
   file (package `ontology-imports`).
 - Later packages, decided on 10 Dec: Q07, impact answered from the cached graph; Q09, rules a
   graph can express published as shapes. The graph's scope (Q08) is with `graph-and-shapes`.
+- New modelling that `graph-and-shapes` proposed (F16, its `ontology-proposals.md`), each
+  waiting for a package after the paper with its own competency question and reader:
+  - P6, run permissions: which built-in tools and skill servers an agent step may call, and how
+    a step may use a skill.
+  - P7, the model a tool runs: the model node (ML Schema's `mls:Model`), its id, revision,
+    location and embedding dimension.
+  - P8, items a source scope names: `dmwp:bindsItem` from the scope, and the kind of items it
+    reads.
+  - P9, a label list's labels as SKOS concepts of a scheme, each linked to the ontology term it
+    stands for.
+  - P10, maintained items: which tool step keeps a role's item up to date, from which output.
+  - P12, the items a competency question names: its test data and the questions folded into
+    it.
 
 ## Records
 

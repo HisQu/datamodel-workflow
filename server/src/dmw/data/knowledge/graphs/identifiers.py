@@ -7,13 +7,29 @@ A segment that is not a DMW ID (a route or model name, a segment path) is percen
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 from urllib.parse import quote, unquote
 
 from dmw.content.public.project import CheckRunId
 from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
+from dmw.data.knowledge.graphs.iri_forms import (
+    AgentIri,
+    ChangeSetIri,
+    CheckRunIri,
+    CollectionVersionIri,
+    CurationDecisionIri,
+    DatasetIri,
+    ExtractionIri,
+    ExtractionPart,
+    ItemVersionIri,
+    LlmRouteIri,
+    ProjectIri,
+    ResolvedIri,
+    TermsIri,
+    ThreadIri,
+)
+from dmw.data.knowledge.graphs.trusty_uris import ARTIFACT_CODE
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.instance_iris import DEFAULT_LLM, LOCAL_ENTITY_NAME, InstanceIris
@@ -34,127 +50,15 @@ if TYPE_CHECKING:
 TERMS_PATH: Final = "terms"
 """Where DMW's provenance terms were minted before they moved to `dmwt:` (ID-6, W-13); the
 resolver still reads it."""
-type ExtractionPart = Literal[
-    "graph",
-    "provenance",
-    "review",
-    "carry_forward",
-    "annotation",
-    "target",
-    "position",
-    "quote",
-    "statement",
-    "statement_triple",
-    "entity",
-]
-
-
-@dataclass(frozen=True, slots=True)
-class ProjectIri:
-    project_id: ProjectId
-
-
-@dataclass(frozen=True, slots=True)
-class ExtractionIri:
-    source: ResultReference
-    part: ExtractionPart
-    annotation: int | None
-    """Which annotation or statement, counting from 1, for the parts inside the assertion
-    graph."""
-    inner: str | None = None
-    """For a statement's parts: the evidence or triple number, or the entity's local name."""
-
-
-@dataclass(frozen=True, slots=True)
-class DatasetIri:
-    dataset_id: DatasetId
-    version: int | None
-
-
-@dataclass(frozen=True, slots=True)
-class CurationDecisionIri:
-    decision_id: CurationDecisionId
-
-
-@dataclass(frozen=True, slots=True)
-class ItemVersionIri:
-    reference: VersionRef
-    segment: SegmentRef | None
-    label: str | None
-    workflow_step: str | None = None
-    """A step's key in this Workflow version (`InstanceIris.workflow_step`)."""
-
-
-@dataclass(frozen=True, slots=True)
-class CollectionVersionIri:
-    reference: CollectionVersionRef
-
-
-@dataclass(frozen=True, slots=True)
-class ThreadIri:
-    thread_id: ThreadId
-    entry: ThreadEntryRef | None
-    turn_id: TurnId | None
-    step_run: tuple[str, int] | None = None
-    """A step's run: its flattened key and the entry that requested it."""
-    answer: ThreadEntryRef | None = None
-    """A person's answer, by the entry that records it."""
-    step_input: str | None = None
-    """With `step_run`: the name of a value the step run used (`step_run_input`)."""
-    provenance: bool = False
-    """The named graph of the run's provenance."""
-
-
-@dataclass(frozen=True, slots=True)
-class ChangeSetIri:
-    """A change set, its merge (or an approval that informed it), or the named graph of the
-    merge's provenance."""
-
-    change_set_id: ChangeSetId
-    part: Literal["change_set", "merge", "provenance"]
-
-
-@dataclass(frozen=True, slots=True)
-class CheckRunIri:
-    """A check run, its report, or one result in the report."""
-
-    check_run_id: str
-
-
-@dataclass(frozen=True, slots=True)
-class AgentIri:
-    """A person (`users`), a connector, or a software agent."""
-
-    kind: Literal["user", "connector", "software_agent"]
-    identity: tuple[str, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class LlmRouteIri:
-    """An LLM route: its kind, its agent or API route, and the LLM it asks for."""
-
-    identity: tuple[str, str, str]
-
-
-@dataclass(frozen=True, slots=True)
-class TermsIri:
-    pass
-
-
-type ResolvedIri = (
-    ProjectIri
-    | ExtractionIri
-    | DatasetIri
-    | CurationDecisionIri
-    | ItemVersionIri
-    | CollectionVersionIri
-    | ThreadIri
-    | ChangeSetIri
-    | CheckRunIri
-    | AgentIri
-    | LlmRouteIri
-    | TermsIri
-)
+_VERSION_PARTS: Final[dict[tuple[str, ...], Literal["nanopublications"] | None]] = {
+    (): None,
+    ("derived",): None,
+    ("package",): None,
+    ("package", "checksum"): None,
+    ("nanopublications",): "nanopublications",
+    ("nanopublications", "checksum"): "nanopublications",
+}
+"""What a dataset version's IRI has below it, and which part of the version each names."""
 
 
 class KnowledgeIris(InstanceIris):
@@ -210,6 +114,18 @@ class KnowledgeIris(InstanceIris):
         """The graph of what follows from the version's members (checks.md DR-2), exported
         beside them, rebuilt with every export and never part of the package's digest."""
         return self.dataset_version(dataset_id, number).child("derived")
+
+    def dataset_package(self, dataset_id: DatasetId, number: int) -> Iri:
+        """The version's package as a distribution of it (`catalogue.py`)."""
+        return self.dataset_version(dataset_id, number).child("package")
+
+    def dataset_nanopublications(self, dataset_id: DatasetId, number: int) -> Iri:
+        """The version's nanopublication export, a distribution of it (`catalogue.py`)."""
+        return self.dataset_version(dataset_id, number).child("nanopublications")
+
+    def dataset_catalogue(self, dataset_id: DatasetId) -> Iri:
+        """The graph of the dataset's catalogue (`catalogue.py`), computed on each read."""
+        return self.dataset(dataset_id).child("catalogue")
 
     def curation_decision(self, decision_id: CurationDecisionId) -> Iri:
         return self._base.child("curation-decisions", str(decision_id))
@@ -292,12 +208,16 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
                 source = ResultKey.parse(f"{thread}#{entry}/r{rest[1]}")
                 return _extraction(source, tuple(rest[2:]))
             return _extraction(ThreadEntryRef.parse(f"{thread}#{entry}"), tuple(rest))
-        case ("datasets", dataset):
+        case ("datasets", dataset) | ("datasets", dataset, "catalogue"):
+            return DatasetIri(DatasetId.parse(dataset), None)
+        case ("datasets", dataset, "nanopubs", code, *rest) if (
+            ARTIFACT_CODE.fullmatch(code) and len(rest) <= 1
+        ):
             return DatasetIri(DatasetId.parse(dataset), None)
         case ("datasets", dataset, "versions", number, *rest) if (
-            number.isdecimal() and int(number) >= 1 and rest in ([], ["derived"])
+            number.isdecimal() and int(number) >= 1 and tuple(rest) in _VERSION_PARTS
         ):
-            return DatasetIri(DatasetId.parse(dataset), int(number))
+            return DatasetIri(DatasetId.parse(dataset), int(number), _VERSION_PARTS[tuple(rest)])
         case ("curation-decisions", decision) | (
             "curation-decisions",
             decision,

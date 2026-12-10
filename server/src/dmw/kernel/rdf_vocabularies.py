@@ -34,6 +34,12 @@ WFDESC: Final = Namespace("http://purl.org/wf4ever/wfdesc#")
 SCHEMA: Final = Namespace("https://schema.org/")
 PAV: Final = Namespace("http://purl.org/pav/")
 SH: Final = Namespace("http://www.w3.org/ns/shacl#")
+SPDX: Final = Namespace("http://spdx.org/rdf/terms#")
+"""SPDX's RDF terms, which DCAT 3 reuses for a distribution's checksum."""
+NP: Final = Namespace("http://www.nanopub.org/nschema#")
+"""The nanopublication schema: the four graphs of a nanopublication."""
+NPX: Final = Namespace("http://purl.org/nanopub/x/")
+"""The nanopublication extension terms: indexes and supersession."""
 
 RDF_TYPE: Final = RDF["type"]
 RDF_JSON: Final = RDF["JSON"]

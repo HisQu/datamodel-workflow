@@ -4,6 +4,7 @@ import type { TermCard } from "../../../api/content/ontologyApi";
 import { getTermAlignments, type TermAlignment, type TermMapping } from "../../../api/content/termAlignmentsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { orderedLabels } from "../../ontology/viewer/ontologyModel";
 import { compactIri } from "../../ontology/viewer/types";
 import { DocumentVersionName } from "../../sources";
 import Chip from "../../../ui/feedback/Chip";
@@ -120,12 +121,13 @@ function MappedPair({ term, mapping }: { term: TermCard; mapping: TermMapping })
 }
 
 function TermColumn({ heading, term }: { heading: string; term: TermCard }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const definition = orderedLabels(term.definitions, i18n.resolvedLanguage ?? "en")[0]?.value;
   return (
     <div className="space-y-1 rounded border p-2 text-sm">
       <p className="app-text-muted text-xs">{heading}</p>
       <p className="font-semibold">{term.labels.map((label) => (label.language === null ? label.text : `${label.text} (${label.language})`)).join(" · ") || compactIri(term.iri)}</p>
-      <p>{term.definition ?? <span className="app-text-muted">{t("reviews.alignment.noDefinition")}</span>}</p>
+      <p>{definition ?? <span className="app-text-muted">{t("reviews.alignment.noDefinition")}</span>}</p>
       <p className="app-text-muted text-xs">
         {t("reviews.alignment.parents", { parents: term.parents.map(compactIri).join(", ") || "—" })}
       </p>
