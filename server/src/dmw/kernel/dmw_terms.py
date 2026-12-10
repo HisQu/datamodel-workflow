@@ -45,6 +45,7 @@ RUN: Final = _term("Run")
 STEP_RUN: Final = _term("StepRun")
 MERGE: Final = _term("Merge")
 APPROVAL: Final = _term("Approval")
+TOOL_CALL: Final = _term("ToolCall")
 """The activity types (`skos:Concept`s, as `dcterms:type`; V6 rules out local run classes)."""
 COVERS_VERSION: Final = _term("coversVersion")
 """An approval's or a merge's link to the version at its head of each changed item its review

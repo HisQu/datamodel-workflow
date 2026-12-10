@@ -244,11 +244,13 @@ dcterms:isPartOf a owl:ObjectProperty .
 dcterms:references a owl:ObjectProperty .
 dcterms:identifier a owl:DatatypeProperty .
 # Written by DMW's run provenance (dmw-terms.ttl imports this file), so declared here: the
-# result's sources and the activity's type, and PROV-AQ's link to a provenance record, which
-# PROV-O does not hold.
+# result's sources, the activity's type and status, and PROV-AQ's link to a provenance record,
+# which PROV-O does not hold.
 dcterms:source a owl:ObjectProperty .
 dcterms:type a owl:ObjectProperty .
 prov:has_provenance a owl:ObjectProperty .
+schema:actionStatus a owl:ObjectProperty .
+schema:error a owl:DatatypeProperty .
 sh:datatype a owl:AnnotationProperty .
 sh:in a owl:AnnotationProperty .
 
