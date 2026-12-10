@@ -136,8 +136,9 @@ def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """RG's processes and data model as the previous release shipped them, without its corpus
-    (RG_data is no fleet input), as tests/mvp3/upstream.py loads them. Today's library adds
-    QP-13 (ontology-imports, 10 Dec): a warning for each import the data model does not hold."""
+    (RG_data is no fleet input), as tests/mvp3/upstream.py loads them. The previous release
+    (503443dc5) ran QP-13 with DMW's terms vocabulary in project content (8 warnings: RG's 5
+    plus 3 on dmw/terms); this release holds DMW's terms vocabulary, leaving RG's own 5."""
     with upgraded_store(tmp_path) as store:
         _without_corpus(store.server / "seed" / "rg")
         with store.previous() as client:
@@ -183,6 +184,7 @@ def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
         for _s, focus, message in r[3]
         if message.startswith(MISSING_IMPORT)
     }
+    assert all(focus != "<https://w3id.org/hisqu/dmw/terms>" for focus, _ in warned), sorted(warned)
     assert len(warned) == RG_MISSING_IMPORTS, sorted(warned)
 
 
