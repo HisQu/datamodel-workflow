@@ -9,11 +9,9 @@
   "name": "Propose and check place classes",
   "steps": [
     {
-      "input_bindings": {},
       "key": "propose",
       "role": "main",
-      "start": "automatic",
-      "step": "01a2c4a0-5e1d-7a00-8000-000000000007@7777777777777777777777777777777777777777"
+      "workflow": "01a2c4a0-5e1d-7a00-8000-000000000007@7777777777777777777777777777777777777777"
     },
     {
       "input_bindings": {},
