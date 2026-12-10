@@ -77,7 +77,7 @@ quotes, line breaks) and the case of a quote's first letter.
 | OSLC | 1 | 0 |
 | **Total** | **50** (38 subclass, 12 subproperty) | **9** |
 
-There are also 80 disjointness pairs, 6 close matches and 5 close classes.
+There are also 80 disjointness pairs, 4 close matches and 6 close terms (`rdfs:seeAlso`).
 
 The examples' closure here is the OWL 2 RL closure of this file and the two examples alone, as
 DMW's checks build it, for the links added on 10 Dec 2026 (`dmwp:hasVersion`, `dmwp:hasPart`,
@@ -184,12 +184,18 @@ dropped. It is listed here because earlier releases stated it.
 
 ## P-Plan
 
-`dmwp:hasStep` is the inverse of `p-plan:isStepOfPlan` (`owl:inverseOf`), not a subproperty, so
-it adds no claim of its own to P-Plan's: a Workflow version has as its steps the workflow steps
-that are steps of it as a plan. It has no domain, no range and no other parent, because the exact
-inverse of a P-Plan property holds for every P-Plan plan and step: a narrower domain, or
-`wfdesc:hasSubProcess` as a parent, would make another vocabulary's plans DMW Workflows or wfdesc
-workflows. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
+`dmwp:hasStep` is the inverse of `p-plan:isStepOfPlan` (`owl:inverseOf`) and a subproperty of
+`dmwp:hasPart` (and therefore `dcterms:hasPart`): P-Plan defines a plan as "composed of smaller
+steps", so a step is logically a part of its plan, and the dependency chain
+(`dmwp:hasPart` ∘ `dmwp:usesDirectly`) lifts what a step uses to its plan. It has no domain, no
+range and is not below `wfdesc:hasSubProcess`, because the exact inverse of a P-Plan property holds
+for every P-Plan plan and step and a narrower domain or `wfdesc:hasSubProcess` would make another
+vocabulary's plans DMW Workflows or wfdesc workflows (`dmwp:hasPart` has no domain or range). PKO
+2.0.0 also declares `p-plan:isStepOfPlan owl:inverseOf pko:hasStep`, so in any merged graph with PKO
+2.0.0 the two properties have the same extension; DMW links them with `rdfs:seeAlso` rather than
+reusing `pko:hasStep` or asserting `owl:equivalentProperty`, because `pko:hasStep` declares the
+union domain `p-plan:MultiStep` ⊔ `pko:Procedure`, which leaves OWL 2 RL and narrows external P-Plan
+plans. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
 
 ### `dmwp:Workflow` ⊑ `p-plan:Plan`
 
@@ -861,11 +867,17 @@ A Workflow that needs two of them states two conditions.
 
 ## Close matches
 
-`skos:closeMatch` is SKOS's own object property, and only a value of one of the ontology's closed
-lists has one, to a PKO value. A class that is only close to another vocabulary's class names it
-with `rdfs:seeAlso` and an `rdfs:comment` that says how the two differ; the first five rows are
-those, the last six the close matches. Each says why the terms are close, and why the link is not
-exact.
+`skos:closeMatch` is SKOS's own object property, and only a lifecycle value has one, to a PKO
+`pko:ProcedureStatus` value. A term that is only close to another vocabulary's term names it
+with `rdfs:seeAlso` and an `rdfs:comment` or `skos:scopeNote` that says how the two differ; the
+first six rows are those, the last four the close matches. Each says why the terms are close, and
+why the link is not exact.
+
+Two earlier close matches (`dmwp:Accepted` to `pko:Accepted`, and `dmwp:Proposed` to `pko:Pending`)
+were removed on 10 Dec 2026: in PKO 2.0.0 (`pko.ttl`), both PKO individuals are instances of
+`pko:EvaluationRequestStatus` ("the Status of an Evaluation Request, e.g., the evaluation of a
+request to modify a procedure is pending"), whereas DMW's two values are `dmwp:AttachmentState`s
+for data attached to a document, not statuses of a procedure-modification request.
 
 | DMW term | Close match | Why close | Why not exact |
 |---|---|---|---|
@@ -874,12 +886,11 @@ exact.
 | `dmwp:ContentVersion` | `oslc_config:Baseline` | OSLC: "An immutable configuration with immutable selections of immutable resources, with immutable contributions that are themselves baselines." A content version is "the exact version of each of its items at that point". | OSLC builds a baseline from a stream and from contributions that are baselines. DMW has neither: a library a project pins is a `dmwp:dependsOn` link, not a contribution. |
 | `dmwp:Module` | `oslc_config:Component` | OSLC: "A unit of organization consisting of a set of versioned resources. Components are the units of configurability, and form reusable assets or building blocks." A module is "the process items of one project, as a unit other projects may depend on". | A module holds process items only and is one project or library. An OSLC component may hold any versioned resources. |
 | `dmwp:ToolImplementation` | `wfdesc:ProcessImplementation` | wfdesc 1.0.0-SNAPSHOT: "The implementation that is invoked when running the wfdesc:Process, like a wf4ever:Script or wf4ever:WebService." A tool implementation is "code that a tool step runs or an agent calls as a tool". | The class exists only in an unreleased snapshot; the published wfdesc (0.1.1) does not define it. An agent may call a tool it is offered or not, so a tool is not always what runs when a process runs. |
+| `dmwp:hasStep` | `pko:hasStep` | Both are declared `owl:inverseOf p-plan:isStepOfPlan`, so in any merged graph with PKO 2.0.0 they have the same extension. | `pko:hasStep` declares the union domain `p-plan:MultiStep` ⊔ `pko:Procedure`, which leaves OWL 2 RL and narrows external P-Plan plans; `dmwp:hasStep` keeps no domain and no range. |
 | `dmwp:Draft` | `pko:Draft` | Both are a procedure's or item's status before general use. PKO's class: "This class represents the Status of the Procedure (e.g.,draft, validated)." | PKO gives its values no definitions, so equality cannot be shown. DMW's draft is defined more narrowly: merged, hidden from pickers, and pinned only by other drafts. PKO's values are statuses of procedures, DMW's of items of any kind. |
-| `dmwp:Active` | `pko:Approved` | Both mean the procedure or item is released for use. | As for draft. DMW's active also says that new work may pin the item. |
+| `dmwp:Active` | `pko:Approved` | Both are the sole released-for-use status in their lifecycle list (PKO's `ProcedureStatus` has `Draft`, `Validation`, `Approval`, `Approved`, `Deprecated`, `Archived`). | PKO names the approval gate rather than active usability; DMW's `dmwp:Active` means the item is released and new work may pin it, while approval itself is recorded as a provenance activity. |
 | `dmwp:Deprecated` | `pko:Deprecated` | Both mean the procedure or item should no longer be used for new work. | As for draft. DMW's deprecated item still runs and names a reason and a replacement or none. |
 | `dmwp:Retired` | `pko:Archived` | Both mean the procedure or item is out of use but kept. | As for draft. DMW's retired item lets running work finish. |
-| `dmwp:Accepted` | `pko:Accepted` | Both record a positive decision by the people who evaluate a request. PKO's class: "This class represents the Status of an Evaluation Request." | PKO's value is the status of an evaluation request; DMW's is the state of data attached to a document, part of the project's data once merged or accepted. |
-| `dmwp:Proposed` | `pko:Pending` | Both mean the decision is still open. | As for accepted: PKO qualifies a request, DMW the data that waits for its curators. |
 
 ## Keeping this document complete
 
