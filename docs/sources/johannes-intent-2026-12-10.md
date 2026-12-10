@@ -41,3 +41,9 @@ After the rundown of the top of the hierarchy and its weak points:
 > pls fix all these obvious shortcomings, have subagents check for more and bring them back to me if they need decision otherwise fix them, we have good ontology examples all aroudn and best practices, we would look like clowns if we publish this
 >
 > I thought that was CLEAR when i asked for making this paper ready, aparently it wasn't. You may also use neon for suggestions and checks on what we can do to improve the state inside the DMW, how it is built on the Process ontology and how the ontology is built itself will streamline and make the whole process defined, that is the point of this ontology
+
+## Import, don't redefine; industry-leading ontology design (11:18)
+
+Sent while the helpers for the word above were being briefed:
+
+> and other things are definitely we need to import not redefine stuff that woudl be a big yikes otherwise, as it is not by best ontology design standards, i expect industry leading ontology design standards and make sure to pus hthe implementation around and question is, until it will fill the roles it has, and it gets more robust!
