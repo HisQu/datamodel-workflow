@@ -12,22 +12,31 @@ two releases differ, the child fails to start, and says so."""
 
 from __future__ import annotations
 
+import contextlib
 import io
 import os
 import subprocess
 import sys
 import tarfile
 import time
-from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import httpx2
 
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE
+from tests.api.library_extraction import LIBRARY
+from tests.api.test_dmw_library import _installing
+from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.support import unused_local_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    from fastapi.testclient import TestClient
+
+    from dmw.kernel.config import DmwSettings
 
 PREVIOUS_RELEASE: Final = "1f40f14289f7baf32e60211dc9578a8034f72550"
 """The release live runs (deployed 10 Dec 2026): each deploy moves this to the release it
@@ -36,7 +45,50 @@ REPOSITORY_VARIABLE: Final = "DMW_TEST_REPOSITORY"
 _THIS_CHECKOUT: Final = Path(__file__).resolve().parents[3]
 _STARTED_WITHIN_SECONDS: Final = 180.0
 _STOPPED_WITHIN_SECONDS: Final = 120.0
+_LOADED_WITHIN_SECONDS: Final = 600.0
 _LOG_LINES_SHOWN: Final = 40
+
+
+@dataclass(frozen=True, slots=True)
+class UpgradedStore:
+    """One test's store, which the previous release starts on first and this release after."""
+
+    server: Path
+    """The previous release's `server/` folder."""
+    port: int
+    folder: Path
+    settings: DmwSettings
+    log: Path
+
+    def previous(self) -> contextlib.AbstractContextManager[httpx2.Client]:
+        """A start of the previous release on the store (`running`)."""
+        return running(self.server, self.folder / "local.toml", self.port, self.log)
+
+    def candidate(self) -> TestClient:
+        """A start of this release on the store, with the library it ships."""
+        return _installing(self.settings, self.folder, LIBRARY)
+
+    def load_previous_seed(self, seed: str, *, project: str, email: str, password: str) -> str:
+        """`load_seed` on the previous release's running server."""
+        return load_seed(
+            self.server, self.port, seed, project=project, email=email, password=password
+        )
+
+
+@contextlib.contextmanager
+def upgraded_store(directory: Path) -> Iterator[UpgradedStore]:
+    """A store of its own in `directory`, its database given back on exit."""
+    server = previous_server(directory / "previous")
+    port = unused_local_port()
+    folder = directory / "store"
+    folder.mkdir()
+    settings = mongo_test_settings(
+        folder, extra_configuration=previous_release_configuration(server, port)
+    )
+    try:
+        yield UpgradedStore(server, port, folder, settings, directory / "previous.log")
+    finally:
+        release_test_database(settings)
 
 
 def previous_server(directory: Path) -> Path:
@@ -63,22 +115,15 @@ def previous_release_configuration(server: Path, port: int) -> str:
     return f'\n[server]\nport = {port}\ndmw_library_seed_directory = "{library}"\n'
 
 
-@contextmanager
+@contextlib.contextmanager
 def running(
     server: Path, local_configuration: Path, port: int, log: Path
 ) -> Iterator[httpx2.Client]:
     """The previous release's server, started on the settings file `local_configuration`, as a
     client of its API once it answers; stopped, by its own process, on exit. Its log goes to
     `log`, which a failed start shows."""
-    environment = {
-        name: value for name, value in os.environ.items() if not name.upper().startswith("DMW_")
-    }
-    environment |= {
-        name: value for name, value in os.environ.items() if name.upper().startswith("DMW_TEST_")
-    }
+    environment = _own_environment(server)
     environment[LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE] = str(local_configuration)
-    # Its own `dmw` package, ahead of this one's editable install.
-    environment["PYTHONPATH"] = str(server / "src")
     with log.open("ab") as output:
         process = subprocess.Popen(
             [
@@ -102,6 +147,44 @@ def running(
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+
+
+def load_seed(
+    server: Path, port: int, seed: str, *, project: str, email: str, password: str
+) -> str:
+    """Load the previous release's seed `seed/<seed>` into the project named `project` with
+    that release's own loader (`dmw-seed-processes`), as a person loads it on an installation;
+    what the loader printed. The loader asks its server for the library first."""
+    loaded = subprocess.run(  # noqa: S603 - the previous release's own loader
+        [
+            sys.executable,
+            "-c",
+            "import sys; from dmw.seeding.command import main; sys.exit(main())",
+            *("--project", project, "--email", email, "--password-stdin"),
+            *("--server", f"http://127.0.0.1:{port}", "--seed-directory", f"seed/{seed}"),
+        ],
+        cwd=server,
+        env=_own_environment(server),
+        input=password,
+        capture_output=True,
+        text=True,
+        timeout=_LOADED_WITHIN_SECONDS,
+        check=False,
+    )
+    assert loaded.returncode == 0, f"The previous release's loader stopped:\n{loaded.stderr}"
+    return loaded.stdout
+
+
+def _own_environment(server: Path) -> dict[str, str]:
+    """This process's environment without DMW settings (DMW_TEST_ ones stay), with the
+    previous release's own `dmw` package ahead of this one's editable install."""
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.upper().startswith("DMW_") or name.upper().startswith("DMW_TEST_")
+    }
+    environment["PYTHONPATH"] = str(server / "src")
+    return environment
 
 
 def _wait_until_live(process: subprocess.Popen[bytes], client: httpx2.Client, log: Path) -> None:

@@ -1,0 +1,169 @@
+"""Spec: a project a person loaded on the previous release keeps working through the upgrade to
+this one (ADR-0037 D3, V21; docs/deploy.md D-12): this release's start moves its pin to the
+library version it ships, the project stands at the process ontology it ships, its data model
+view and its checks still answer, its model checks find what they found before, and a restart
+changes nothing.
+
+The project is the repository's own seed, loaded with the previous release's own loader, as on
+an installation: "DMW process ontology" (server/seed/dmw-process-ontology), which holds its own
+drafts of DMW's ontologies beside the library's core. The previous release runs as itself
+(tests/api/previous_release.py). MongoDB; fictional people."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from functools import partial
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
+from dmw.kernel.checks import OPEN_CHECK_STATUSES
+from tests.api.previous_release import upgraded_store
+from tests.api.shipped_library import _change_sets
+from tests.api.test_dmw_library import _latest, _log_in_headers, _open_offers, _pins, _wait_for
+from tests.api.test_dmw_library_upgrade import (
+    _administrator_with_project,
+    _installed,
+    _process_ontology,
+)
+from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import httpx2
+    from pydantic import JsonValue
+
+PROCESS_ONTOLOGY_PROJECT: Final = "DMW process ontology"
+_RECONCILED_WITHIN_SECONDS: Final = 300.0
+"""The pin moves after publication, project by project, each move checked."""
+
+Finding = tuple[str, str, str, tuple[tuple[str, str], ...]]
+"""A check result as compared: its section, its title (or kind), its status, and its findings
+as (severity, message); never its ID, which names the checked item's version."""
+
+
+@dataclass(frozen=True, slots=True)
+class Standing:
+    """What a person sees of a project: what it pins, its checks and its data model view."""
+
+    pins: object
+    model: frozenset[Finding]
+    process: frozenset[Finding]
+    terms: int
+    """How many terms its data model view lists."""
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.library_install
+def test_the_process_ontology_project_upgrades_with_the_library(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with upgraded_store(tmp_path) as store:
+        with store.previous() as client:
+            administrator, _ = _administrator_with_project(client)
+            library = _installed(client, administrator)
+            store.load_previous_seed(
+                "dmw-process-ontology",
+                project=PROCESS_ONTOLOGY_PROJECT,
+                email=ADMINISTRATOR_EMAIL,
+                password=PASSWORD,
+            )
+            project = _project_named(client, administrator, PROCESS_ONTOLOGY_PROJECT)
+            before = _standing(client, administrator, project)
+        assert before.pins == {library: _shipped_before(before)}
+
+        with store.candidate() as client:
+            headers = _log_in_headers(client)
+            assert _installed(client, headers) == library
+            shipped = _latest(client, headers, library)
+            _wait_for(
+                partial(_moved_or_offered, client, headers, project, {library: shipped}),
+                within=_RECONCILED_WITHIN_SECONDS,
+            )
+            after = _standing(client, headers, project)
+            errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+            offers = _open_offers(client, headers, project)
+            assert (after.pins, offers) == ({library: shipped}, []), (after.pins, offers, errors)
+            assert _process_ontology(client, project) in {None, UpgradeState.CURRENT}, errors
+            assert after.terms > 0
+            assert after.model == before.model, _difference(before.model, after.model)
+            assert not _failing(after.process), (
+                sorted(_failing(after.process)),
+                _failing(before.process),
+            )
+            merged = _change_sets(client, headers, project, "merged")
+
+        with store.candidate() as client:
+            headers = _log_in_headers(client)
+            assert _installed(client, headers) == library
+            assert _change_sets(client, headers, project, "merged") == merged
+            assert _change_sets(client, headers, project, "open") == []
+
+
+def _shipped_before(standing: Standing) -> str:
+    assert isinstance(standing.pins, dict)
+    (version,) = standing.pins.values()
+    return str(version)
+
+
+def _project_named(client: httpx2.Client, headers: dict[str, str], name: str) -> str:
+    listed = client.get("/api/projects", headers=headers)
+    assert listed.status_code == 200, listed.text
+    (project,) = [str(p["id"]) for p in listed.json() if p["name"] == name]
+    return project
+
+
+def _moved_or_offered(
+    client: httpx2.Client, headers: dict[str, str], project: str, pins: dict[str, str]
+) -> bool | None:
+    """True once the project pins `pins` or an offer to move it waits."""
+    moved = _pins(client, headers, project) == pins
+    return True if moved or _open_offers(client, headers, project) else None
+
+
+def _standing(client: httpx2.Client, headers: dict[str, str], project: str) -> Standing:
+    checks = client.get(f"/api/projects/{project}/content/ontology/checks", headers=headers)
+    assert checks.status_code == 200, checks.text
+    terms = client.get(f"/api/projects/{project}/content/ontology/terms", headers=headers)
+    assert terms.status_code == 200, terms.text
+    body = checks.json()
+    listed = terms.json()
+    return Standing(
+        pins=_pins(client, headers, project),
+        model=_results("model", body["results"]),
+        process=_results("process", body["process"]["results"]),
+        terms=len(listed["terms"]) if isinstance(listed, dict) else 0,
+    )
+
+
+def _results(section: str, results: list[JsonValue]) -> frozenset[Finding]:
+    found: set[Finding] = set()
+    for result in results:
+        assert isinstance(result, dict)
+        findings = result.get("findings")
+        found.add(
+            (
+                section,
+                str(result.get("title") or result.get("kind")),
+                str(result.get("status")),
+                tuple(
+                    sorted(
+                        (str(f["severity"]), str(f["message"]))
+                        for f in (findings if isinstance(findings, list) else [])
+                        if isinstance(f, dict)
+                    )
+                ),
+            )
+        )
+    return frozenset(found)
+
+
+def _failing(results: frozenset[Finding]) -> frozenset[Finding]:
+    return frozenset(r for r in results if r[2] in OPEN_CHECK_STATUSES)
+
+
+def _difference(before: frozenset[Finding], after: frozenset[Finding]) -> str:
+    return f"only before: {sorted(before - after)}\nonly after: {sorted(after - before)}"

@@ -19,20 +19,17 @@ from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResour
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.kernel.ids import ProjectId
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, open_conflicts, review_path
-from tests.api.library_extraction import LIBRARY
-from tests.api.previous_release import previous_release_configuration, previous_server, running
+from tests.api.previous_release import upgraded_store
 from tests.api.shipped_library import _change_sets, shipped_load_outcome
 from tests.api.test_dmw_library import (
-    _installing,
     _latest,
     _log_in_headers,
     _open_offers,
     _pins,
     _wait_for,
 )
-from tests.content.mongo_support import SETUP_TOKEN, mongo_test_settings, release_test_database
+from tests.content.mongo_support import SETUP_TOKEN
 from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
-from tests.support import unused_local_port
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,25 +42,17 @@ if TYPE_CHECKING:
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
 def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: Path) -> None:
-    server = previous_server(tmp_path / "previous")
-    port = unused_local_port()
-    store = tmp_path / "store"
-    store.mkdir()
-    settings = mongo_test_settings(
-        store, extra_configuration=previous_release_configuration(server, port)
-    )
-    previous = partial(running, server, store / "local.toml", port, tmp_path / "previous.log")
-    try:
-        with previous() as client:
+    with upgraded_store(tmp_path) as store:
+        with store.previous() as client:
             administrator, project = _administrator_with_project(client)
             library = _installed(client, administrator)
             shipped_before = _latest(client, administrator, library)
             _wait_for(partial(_pins, client, administrator, project))
             assert _pins(client, administrator, project) == {library: shipped_before}
-        with previous() as client:
+        with store.previous() as client:
             assert _installed(client, _log_in_headers(client)) == library
 
-        with _installing(settings, store, LIBRARY) as client:
+        with store.candidate() as client:
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             shipped = _latest(client, headers, library)
@@ -73,20 +62,21 @@ def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: 
             assert _open_offers(client, headers, project) == []
             for moved in (library, project):  # to the process ontology it ships (V21)
                 assert _process_ontology(client, moved) in {None, UpgradeState.CURRENT}
-            merged = {
-                project_id: _change_sets(client, headers, project_id, "merged")
-                for project_id in (library, project)
-            }
+            merged = _merged(client, headers, (library, project))
 
-        with _installing(settings, store, LIBRARY) as client:
+        with store.candidate() as client:
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             assert _latest(client, headers, library) == shipped
-            for project_id, before in merged.items():
-                assert _change_sets(client, headers, project_id, "merged") == before
+            assert _merged(client, headers, (library, project)) == merged
+            for project_id in merged:
                 assert _change_sets(client, headers, project_id, "open") == []
-    finally:
-        release_test_database(settings)
+
+
+def _merged(
+    client: httpx2.Client, headers: dict[str, str], projects: tuple[str, ...]
+) -> dict[str, list[str]]:
+    return {project: _change_sets(client, headers, project, "merged") for project in projects}
 
 
 def _administrator_with_project(client: httpx2.Client) -> tuple[dict[str, str], str]:

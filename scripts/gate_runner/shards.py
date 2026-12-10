@@ -30,12 +30,16 @@ WEB_PACKAGE_TESTS: Final = (
 # replays the library's history, 3 to 9 minutes on one worker, once per pytest session. Spread over
 # the api, seeding and rest shards it ran three times a merge gate, each the longest test of its
 # shard (merge gate 65327ec84, 1 Dec 2026: 253 s in api, 495 s in seeding, 495 s in rest), so they
-# share one shard. test_gate_plan.py checks that every module of its group is listed here.
+# share one shard. test_gate_plan.py checks that every module of its group is listed here. The
+# upgrade tests install the library too, from the previous release, each 7 to 9 minutes on its own
+# worker (dmw-gate-focused-32381f54-e7424679: 485 s), so they run beside that install.
 SHIPPED_LIBRARY_TESTS: Final = (
     "tests/api/test_dmw_library_history.py",
     "tests/api/test_dmw_library_labels.py",
     "tests/api/test_dmw_library_restart.py",
     "tests/api/test_dmw_library_retirement.py",
+    "tests/api/test_dmw_library_upgrade.py",
+    "tests/api/test_dmw_library_upgrade_projects.py",
     "tests/api/test_shipped_library_versions.py",
     "tests/content/upgrades/test_process_ontology_upgrade.py",
     "tests/e2e/test_library_import_self_service.py",
