@@ -1,5 +1,6 @@
-"""Every field of the process item formats has a place (F16, a ratchet): the process graph
-projects it, or `format_fields_baseline.toml` lists it with why not. A new format field fails
+"""Every field of the process item formats, and of the five resource formats the graph
+describes since Q08, has a place (F16, a ratchet): the process graph projects it, or
+`format_fields_baseline.toml` lists it with why not. A new format field fails
 here until its author decides which; a group of unprojected fields only shrinks. Code only;
 no data."""
 
@@ -14,8 +15,23 @@ from pydantic import BaseModel
 
 from dmw.content.process.bindings import ProjectBindings
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
+from dmw.content.project.item_contents import (
+    CompetencyQuestionContent,
+    DerivationRuleContent,
+    FewShotExampleContent,
+    OntologyModuleContent,
+    ShapesContent,
+)
 
 _BASELINE: Final = Path(__file__).with_name("format_fields_baseline.toml")
+_RESOURCE_CONTENT_TYPES: Final = (
+    OntologyModuleContent,
+    ShapesContent,
+    CompetencyQuestionContent,
+    FewShotExampleContent,
+    DerivationRuleContent,
+)
+"""The formats of `resource_triples.RESOURCE_KINDS`."""
 
 
 def _models(annotation: object, found: dict[str, type[BaseModel]]) -> None:
@@ -37,7 +53,7 @@ def _models(annotation: object, found: dict[str, type[BaseModel]]) -> None:
 
 def _format_fields() -> set[str]:
     found: dict[str, type[BaseModel]] = {}
-    for root in (*PROCESS_CONTENT_TYPES, ProjectBindings):
+    for root in (*PROCESS_CONTENT_TYPES, ProjectBindings, *_RESOURCE_CONTENT_TYPES):
         _models(root, found)
     return {f"{name}.{field}" for name, model in found.items() for field in model.model_fields}
 

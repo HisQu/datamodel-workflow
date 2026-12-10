@@ -64,7 +64,7 @@ fields = [
   "process.selectors.OntologyTermsSelector.annotation_properties_from",
   "process.selectors.OntologyTermsSelector.kind", "process.selectors.OntologyTermsSelector.modules",
   "process.selectors.OntologyTermsSelector.version", "process.selectors.PinnedExamples.items",
-  "process.selectors.RankedExamples.source", "process.selectors.ReferenceVocabulariesSelector.kind",
+  "process.selectors.ReferenceVocabulariesSelector.kind",
   "process.selectors.ReferenceVocabulariesSelector.version",
   "process.selectors.SegmentTypeScope.segment_type", "process.selectors.SourceScopeSelector.kind",
   "process.selectors.SourceScopeSelector.scope", "process.selectors.SourceScopeSelector.version",
@@ -76,7 +76,6 @@ fields = [
   "process.skills.SkillContent.kind", "process.skills.SkillContent.kind_of",
   "process.skills.SkillContent.lifecycle", "process.skills.SkillContent.name",
   "process.step_inputs.InputSlot.accepts", "process.step_inputs.InputSlot.required",
-  "process.step_inputs.InputSource.input", "process.step_inputs.InputSource.source",
   "process.step_inputs.SelectorSource.selector", "process.step_inputs.SelectorSource.source",
   "process.step_responses.ChoiceOption.key", "process.step_responses.ChoiceOption.label",
   "process.step_responses.ChoiceResponse.kind", "process.step_responses.ChoiceResponse.options",
@@ -115,8 +114,7 @@ fields = [
   "process.steps.HumanStepDefinition.translations", "process.steps.HumanStepDefinition.types",
   "process.steps.InstanceDataOutput.kind", "process.steps.SessionPolicy.mode",
   "process.steps.SkillUse.skill", "process.steps.StepContent.definition",
-  "process.steps.StepContent.kind", "process.steps.TextOutput.kind",
-  "process.steps.ToolPermissions.item_tools",
+  "process.steps.StepContent.kind", "process.steps.ToolPermissions.item_tools",
   "process.talk_steps.TalkStepDefinition.declared_inputs",
   "process.talk_steps.TalkStepDefinition.declared_outputs",
   "process.talk_steps.TalkStepDefinition.derived_from",
@@ -204,6 +202,15 @@ fields = [
   "process.workflows.WorkflowContent.proven", "process.workflows.WorkflowContent.purpose",
   "process.workflows.WorkflowContent.steps", "process.workflows.WorkflowContent.theme",
   "process.workflows.WorkflowContent.translations", "process.workflows.WorkflowContent.types",
+  "project.item_contents.CompetencyQuestionContent.kind",
+  "project.item_contents.CompetencyQuestionContent.question",
+  "project.item_contents.DerivationRuleContent.kind",
+  "project.item_contents.DerivationRuleContent.name",
+  "project.item_contents.FewShotExampleContent.kind",
+  "project.item_contents.FewShotExampleContent.name",
+  "project.item_contents.OntologyModuleContent.kind",
+  "project.item_contents.OntologyModuleContent.name", "project.item_contents.ShapesContent.kind",
+  "project.item_contents.ShapesContent.name",
 ]
 
 [[unprojected]]
@@ -251,7 +258,7 @@ fields = [
 ]
 
 [[unprojected]]
-reason = "How a selector narrows and renders what it reads (term kinds, filters, render modes, tags, counts, notes, SPARQL, paths): the binding states the selector kind, its format version and the items or versions it reads."
+reason = "How a selector narrows and renders what it reads (term kinds, filters, render modes, tags, counts, notes, SPARQL, paths, ranked or tagged examples): the binding states the selector kind, its format version and the items or versions it reads."
 process_meaning = false
 fields = [
   "process.selectors.CompetencyQuestionsSelector.include_sparql",
@@ -268,9 +275,9 @@ fields = [
   "process.selectors.OntologyTermsSelector.filter",
   "process.selectors.OntologyTermsSelector.render",
   "process.selectors.OntologyTermsSelector.term_kinds", "process.selectors.PinnedExamples.source",
-  "process.selectors.RankedExamples.input", "process.selectors.SourceVersionSelector.paths",
-  "process.selectors.SubjectTextSelector.render", "process.selectors.TaggedExamples.source",
-  "process.selectors.TaggedExamples.tags",
+  "process.selectors.RankedExamples.input", "process.selectors.RankedExamples.source",
+  "process.selectors.SourceVersionSelector.paths", "process.selectors.SubjectTextSelector.render",
+  "process.selectors.TaggedExamples.source", "process.selectors.TaggedExamples.tags",
 ]
 
 [[unprojected]]
@@ -363,6 +370,61 @@ fields = [
   "process.bindings.MaintainedItem.output", "process.bindings.MaintainedItem.parameters",
   "process.bindings.MaintainedItem.step", "process.bindings.ProjectBindings.example_cut_off",
   "process.bindings.ProjectBindings.maintained", "process.bindings.ProjectBindings.starters",
+]
+
+[[unprojected]]
+reason = "A placeholder fed from another input of the step (InputSource): the graph states the selector bindings and the wires, not which input feeds a placeholder; and a text output's kind, which proposes nothing (review round 2)."
+process_meaning = true
+fields = [
+  "process.step_inputs.InputSource.input", "process.step_inputs.InputSource.source",
+  "process.steps.TextOutput.kind",
+]
+
+[[unprojected]]
+reason = "A versioned resource's content (Q08): Turtle, SPARQL, a question's expected and example answers, an example's texts, notes and expected violations, settings (inference, which graph, recorded shapes), tags and imported provenance. The graph names the version, its kind and its file digest; what a shapes graph checks or a question asks stays in the item."
+process_meaning = false
+fields = [
+  "project.item_contents.AtLeastOneSolutionExpectedResult.kind",
+  "project.item_contents.BooleanExpectedResult.kind",
+  "project.item_contents.BooleanExpectedResult.value",
+  "project.item_contents.CompetencyQuestionContent.example_answer",
+  "project.item_contents.CompetencyQuestionContent.expected_result",
+  "project.item_contents.CompetencyQuestionContent.graph",
+  "project.item_contents.CompetencyQuestionContent.inference",
+  "project.item_contents.CompetencyQuestionContent.provenance",
+  "project.item_contents.CompetencyQuestionContent.sparql",
+  "project.item_contents.CompetencyQuestionContent.tags",
+  "project.item_contents.DerivationRuleContent.sparql",
+  "project.item_contents.ExpectedViolation.focus", "project.item_contents.ExpectedViolation.rule",
+  "project.item_contents.FewShotExampleContent.expected_violations",
+  "project.item_contents.FewShotExampleContent.input_text",
+  "project.item_contents.FewShotExampleContent.notes",
+  "project.item_contents.FewShotExampleContent.output_turtle",
+  "project.item_contents.FewShotExampleContent.source",
+  "project.item_contents.FewShotExampleContent.tags",
+  "project.item_contents.FoldedQuestion.provenance",
+  "project.item_contents.FoldedQuestion.question",
+  "project.item_contents.OntologyModuleContent.graph",
+  "project.item_contents.OntologyModuleContent.turtle", "project.item_contents.ShapesContent.graph",
+  "project.item_contents.ShapesContent.inference",
+  "project.item_contents.ShapesContent.recorded_shapes",
+  "project.item_contents.ShapesContent.turtle",
+  "project.item_contents.SolutionsExpectedResult.kind",
+  "project.item_contents.SolutionsExpectedResult.rows",
+  "project.item_contents.SolutionsExpectedResult.variables",
+  "project.question_provenance.QuestionProvenance.export_date",
+  "project.question_provenance.QuestionProvenance.original_id",
+  "project.question_provenance.QuestionProvenance.source_fields",
+  "project.question_provenance.QuestionProvenance.source_system",
+]
+
+[[unprojected]]
+reason = "Items a resource names: the test data a question runs on and the questions folded into one; item references with process meaning, proposal P12."
+process_meaning = true
+fields = [
+  "project.item_contents.CompetencyQuestionContent.folded",
+  "project.item_contents.CompetencyQuestionContent.test_data",
+  "project.item_contents.FoldedQuestion.item_id",
 ]
 
 [[unprojected]]
