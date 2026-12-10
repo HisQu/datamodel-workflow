@@ -1,8 +1,16 @@
 {
-  "description": "Read the pinned ontology files at the version named, straight from their repository, and propose the changed modules with the pins moved to that version as one change set.",
+  "description": "Read the pinned files at the version named and propose, as one change set, the changed items with their pins moved, the files named to pin and the items named to retire.",
   "format": "dmw-step/2",
   "input_slots": {
+    "add": {
+      "accepts": ["text"],
+      "required": false
+    },
     "folder": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "retire": {
       "accepts": ["text"],
       "required": false
     },
@@ -12,7 +20,9 @@
     }
   },
   "inputs": {
+    "add": {"input": "add", "source": "input"},
     "folder": {"input": "folder", "source": "input"},
+    "retire": {"input": "retire", "source": "input"},
     "version": {"input": "version", "source": "input"}
   },
   "item_id": "01a15b43-5293-75c7-aaba-5d82f2e42b36",
@@ -25,13 +35,23 @@
   "tool": "builtin:import_upstream_modules@1",
   "translations": {
     "de": {
-      "description": "Liest die versionsgebundenen Ontologiedateien in der genannten Version direkt aus ihrem Repository und schlägt die geänderten Module samt neuer Versionsbindungen als einen Änderungssatz vor.",
-      "input_labels": {"folder": "Skill-Ordner", "version": "GitHub-Link oder Version"},
+      "description": "Liest die gepinnten Dateien in der genannten Version und schlägt als einen Änderungssatz die geänderten Einträge samt Pins, die neu zu pinnenden Dateien und die abzulösenden Einträge vor.",
+      "input_labels": {
+        "add": "Neu zu pinnende Dateien",
+        "folder": "Skill-Ordner",
+        "retire": "Abzulösende Einträge",
+        "version": "GitHub-Link oder Version"
+      },
       "name": "Die neue Version importieren"
     },
     "en": {
-      "description": "Read the pinned ontology files at the version named, straight from their repository, and propose the changed modules with the pins moved to that version as one change set.",
-      "input_labels": {"folder": "Skill folder", "version": "GitHub link or version"},
+      "description": "Read the pinned files at the version named and propose, as one change set, the changed items with their pins moved, the files named to pin and the items named to retire.",
+      "input_labels": {
+        "add": "Files to pin",
+        "folder": "Skill folder",
+        "retire": "Items to retire",
+        "version": "GitHub link or version"
+      },
       "name": "Import the upstream version"
     }
   }

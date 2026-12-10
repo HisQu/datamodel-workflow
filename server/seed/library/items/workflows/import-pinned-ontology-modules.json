@@ -5,10 +5,32 @@
         {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
+      "description": "Files of that version to pin as new items, one per line: '<path> as <kind>', the kind module, shapes, rule, guide or example. An example names the corpus entry that is its input: 'src/examples/a.ttl as example for 10207996'. Each is reviewed with the rest.",
+      "destination": "import.add",
+      "label": "Files to pin",
+      "name": "add",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
       "description": "Only to adopt a skill: the folder in that repository that holds its SKILL.md, such as skills/my-skill. Its references become guides, and every file is pinned, so this import follows them. Empty: import the pinned files.",
       "destination": "import.folder",
       "label": "Skill folder",
       "name": "folder",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "Items the new files replace, one item ID per line: few-shot examples, modules, shapes or rules. They are removed with their pins in the same change set; their versions stay in the history.",
+      "destination": "import.retire",
+      "label": "Items to retire",
+      "name": "retire",
       "required": false
     },
     {
@@ -24,13 +46,13 @@
     }
   ],
   "derived_from": null,
-  "description": "Import a newer version of another team’s ontology files straight from their repository, pinned by commit and file checksums, for curator review.",
+  "description": "Import another team’s newer files (modules, shapes, rules, guides, examples, skills) from their repository, pinned by commit and checksum, with new files pinned and replaced items retired.",
   "exports": {
     "proposal": {"from_step": "import", "part": "change_set"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15b43-5293-75c7-aaba-5d84084f72a8",
-  "name": "Import pinned ontology modules",
+  "name": "Import pinned upstream files",
   "outcome_conditions": [
     {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
@@ -42,7 +64,7 @@
       "key": "import",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@2de647a170d9f6ae61959ab024500cb675c21d19"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@c34fbc009aa18261a67a275452ee6cf929528505"
     },
     {
       "input_bindings": {
@@ -76,9 +98,14 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Importiert eine neuere Version der Ontologiedateien eines anderen Teams direkt aus ihrem Repository, gebunden an Commit und Dateiprüfsummen, zur Prüfung.",
-      "input_labels": {"folder": "Skill-Ordner", "version": "Repository-Link oder Branch"},
-      "name": "Gepinnte Ontologiemodule importieren"
+      "description": "Importiert neuere Dateien eines anderen Teams (Module, Shapes, Regeln, Leitfäden, Beispiele, Skills) aus ihrem Repository, gebunden an Commit und Prüfsumme, mit neuen und abgelösten Einträgen.",
+      "input_labels": {
+        "add": "Neu zu pinnende Dateien",
+        "folder": "Skill-Ordner",
+        "retire": "Abzulösende Einträge",
+        "version": "Repository-Link oder Branch"
+      },
+      "name": "Gepinnte Upstream-Dateien importieren"
     }
   }
 }

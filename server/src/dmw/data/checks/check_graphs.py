@@ -3,10 +3,10 @@
 - **asserted:** every model and data graph, parsed with rdflib and merged (blank nodes of
   different sources stay apart).
 - **closure:** the asserted graph with its OWL 2 RL closure, materialised by `reasonable`,
-  and with what the run's derivation rules add, reasoned on again until nothing is new
-  (`derivation.py`, DR-1). Two kinds of bookkeeping triples are dropped, because they hold
-  for everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
-  vocabularies' own terms.
+  and with what its property chains and the run's derivation rules add, reasoned on again
+  until nothing is new (`property_chains.py`, `derivation.py`, DR-1). Two kinds of
+  bookkeeping triples are dropped, because they hold for everything and would trip shapes:
+  `?x rdf:type owl:Thing`, and triples about the W3C vocabularies' own terms.
 - **SPARQL store:** an in-memory Oxigraph store with the asserted graph and the closure as
   two named graphs. A query picks its default graph by inference mode, and a finding can
   tell whether a triple was asserted.
@@ -35,6 +35,7 @@ from rdflib import OWL, RDF, BNode, Dataset, Graph, URIRef
 
 from dmw.data.checks.derivation import MAXIMUM_DERIVATION_ROUNDS, no_fixpoint, rule_triples
 from dmw.data.checks.outcomes import CheckCannotRun
+from dmw.data.checks.property_chains import chain_rules
 from dmw.data.checks.shacl.oxigraph_dataset import checked_oxigraph_dataset
 from dmw.kernel.checks import CannotRunReason, InferenceMode
 
@@ -298,14 +299,21 @@ class CheckGraphs:
         )
 
     def _materialised_closure(self) -> Graph:
-        """The OWL 2 RL closure, with the derivation rules' triples and their consequences
-        when the run has rules (DR-1)."""
+        """The OWL 2 RL closure, with what its property chains and the derivation rules add
+        and their consequences (DR-1). Within a round the chains run until they settle,
+        so a recursive chain over a long path takes one round, not one per step."""
         reasoned = self.asserted
         for _ in range(MAXIMUM_DERIVATION_ROUNDS):
             closure = self._owl_2_rl_closure(reasoned)
-            if not self._derivation_rules:
-                return closure
-            added = rule_triples(closure, self._derivation_rules, self._budget) - closure
+            added = Graph(bind_namespaces="none")
+            if chains := chain_rules(closure):
+                added = rule_triples(
+                    closure, chains, self._budget, settle=self._require_within_inferred_limit
+                )
+            if self._derivation_rules:
+                base = closure + added if len(added) else closure
+                added += rule_triples(base, self._derivation_rules, self._budget)
+            added -= closure
             if not added:
                 return closure
             self._require_within_inferred_limit(len(closure) + len(added))

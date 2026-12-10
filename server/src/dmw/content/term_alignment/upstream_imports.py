@@ -20,6 +20,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NoReturn
 
+from dmw.content.term_alignment.upstream_changes import NO_PIN_CHANGES, PinChanges
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -27,10 +28,11 @@ from dmw.kernel.json_forms import jcs_text
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Collection, Mapping
 
     from pydantic import JsonValue
 
+    from dmw.content.term_alignment.upstream_changes import AddedFile
     from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
 
 
@@ -61,8 +63,12 @@ class ModuleSource:
 @dataclass(frozen=True, slots=True)
 class PlannedImport:
     pins: UpstreamModules
+    """Moved to the commit, without the retired items' pins; the added files' pins are the
+    caller's to append, as only it makes their items."""
     changed: tuple[ModuleSource, ...]
     """The items whose source file changed, in the pins' order."""
+    added: tuple[tuple[AddedFile, str], ...] = ()
+    """Each file to pin anew with its text (`source_text`), in the order named."""
 
 
 def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
@@ -107,16 +113,23 @@ def planned_import(  # noqa: PLR0913 - one import's facts, by keyword
     files: Mapping[str, bytes],
     item_sha256: Callable[[UpstreamModule, str], str],
     licence_of: Callable[[UpstreamModule, str], str | None],
+    changes: PinChanges = NO_PIN_CHANGES,
 ) -> PlannedImport:
     """The pins and changed modules after reading `files` of `version` at `commit`.
     `item_sha256` gives the stored item file's hash for a module's new source text, and
     `licence_of` the licence its file declares itself (`declared_licence`), if any. Every
     pin of the repository names `commit`; the `ref` it follows becomes the named branch or
     tag, and stays as it was for a named commit. Its `licence` becomes its file's, else the one
-    licence the import's other files declare, else stays (`upstream_licences.py`).
-    `INVALID_VALUE` when the pins already name this version."""
+    licence the import's other files declare, else stays (`upstream_licences.py`). The retired
+    items' pins go unread (`changes`); each added file is read too, and refused if a kept pin
+    follows it already. `INVALID_VALUE` when the pins already name this version and nothing
+    is added or retired."""
     follows = None if is_commit(version.ref) else version.ref
-    imported = pins_of(pins, version.repository)
+    retired = {str(item) for item in changes.retired}
+    kept = pins.model_copy(
+        update={"modules": tuple(pin for pin in pins.modules if pin.module not in retired)}
+    )
+    imported = pins_of(kept, version.repository)
     texts: dict[str, str] = {}
     for pin in imported:
         raw = files.get(pin.path)
@@ -128,7 +141,7 @@ def planned_import(  # noqa: PLR0913 - one import's facts, by keyword
     shared = next(iter(licences)) if len(licences) == 1 else None
     modules: list[UpstreamModule] = []
     changed: list[ModuleSource] = []
-    for pin in pins.modules:
+    for pin in kept.modules:
         if pin not in imported:
             modules.append(pin)
             continue
@@ -148,9 +161,18 @@ def planned_import(  # noqa: PLR0913 - one import's facts, by keyword
             moved = moved.model_copy(update={"item_sha256": item_sha256(pin, text)})
         modules.append(moved)
     updated = pins.model_copy(update={"modules": tuple(modules)})
-    if updated == pins:
+    if updated == pins and not changes:
         _refuse(f"The pins already name {shown_remote(version.repository)} at {commit}.")
-    return PlannedImport(pins=updated, changed=tuple(changed))
+    followed = set(pinned_paths(kept, version.repository))
+    added: list[tuple[AddedFile, str]] = []
+    for file in changes.added:
+        raw = files.get(file.path)
+        if file.path in followed:
+            _refuse(f"The pins follow {file.path} already: an import moves it.")
+        if raw is None:
+            _refuse(f"{file.path} is not in {shown_remote(version.repository)} at {version.ref}.")
+        added.append((file, source_text(raw, file.path)))
+    return PlannedImport(pins=updated, changed=tuple(changed), added=tuple(added))
 
 
 def pinned_repositories(pins: UpstreamModules) -> tuple[PinnedRepository, ...]:
@@ -166,7 +188,12 @@ def pinned_repositories(pins: UpstreamModules) -> tuple[PinnedRepository, ...]:
     return tuple(repositories)
 
 
-def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) -> str:
+def follow_key(
+    pins: UpstreamModules,
+    version: RequestedVersion,
+    commit: str,
+    changes: PinChanges = NO_PIN_CHANGES,
+) -> str:
     """The key module B proposes `commit` of `version`'s repository under, shared by whoever
     asks (`ProjectChangeSetService.propose`'s `key_shared`, which no caller can set): one change
     set per repository and commit, however the pins write its address. A
@@ -174,13 +201,17 @@ def follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
     key names it too, and a change set of that commit made before does not stand for it. So
     does the repository's binding (`binding_of`; built provisionally 2026-12-03): a file
     bound to its item later proposes something no earlier change set of that commit held,
-    while pins moved to other commits keep their key. Canonical JSON (RFC 8785), hashed whole,
-    so no two bindings share a key whatever their paths hold."""
-    identity: JsonValue = {
+    while pins moved to other commits keep their key. Files added or items retired with it
+    (`changes`) make it another change set too; an import without them keeps the key it had.
+    Canonical JSON (RFC 8785), hashed whole, so no two bindings share a key whatever their
+    paths hold."""
+    identity: dict[str, JsonValue] = {
         "repository": remote_identity(version.repository),
         "ref": version.ref if switches_ref(pins, version) else None,
         "binding": [list(pair) for pair in binding_of(pins, version.repository)],
     }
+    if changes:
+        identity["changes"] = changes.key_part()
     digest = hashlib.sha256(jcs_text(identity).encode()).hexdigest()
     return f"upstream-follow:{digest}:{commit}"
 
@@ -218,21 +249,28 @@ def is_current(pins: UpstreamModules, version: RequestedVersion, commit: str) ->
 
 
 def lost_local_edits(
-    pins: UpstreamModules, plan: PlannedImport, stored_sha256: Mapping[str, str]
+    pins: UpstreamModules,
+    plan: PlannedImport,
+    stored_sha256: Mapping[str, str],
+    kept_beside_file: Collection[str] = (),
 ) -> tuple[str, ...]:
     """The modules, by item ID, whose stored item holds an edit made in DMW that the new
     upstream file lacks, so taking the file would drop it: a three-way check of the item
     as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as
     derived from the new file (the planned pin's `item_sha256`). A pin without
     `item_sha256` tells no edit apart, so its module counts as edited unless the new file
-    gives the stored item exactly: nothing made in DMW is lost on a guess."""
+    gives the stored item exactly: nothing made in DMW is lost on a guess.
+    A module in `kept_beside_file` loses nothing, whatever else a curator changed: its
+    stored item is still the old file as an import writes it, and the import replaces that
+    part only, keeping the rest, such as a shapes graph's header or an example's tags."""
     lost: list[str] = []
     for source in plan.changed:
         module = source.pin.module
         base = None if (old := pins.pin_of(module)) is None else old.item_sha256
         theirs = None if (new := plan.pins.pin_of(module)) is None else new.item_sha256
         ours = stored_sha256.get(module)
-        if ours != theirs and (base is None or ours != base):
+        edited = ours != theirs and (base is None or ours != base)
+        if edited and module not in kept_beside_file:
             lost.append(module)
     return tuple(lost)
 

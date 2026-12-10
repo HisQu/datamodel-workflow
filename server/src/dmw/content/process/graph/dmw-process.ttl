@@ -647,10 +647,10 @@ dmwp:PresentDocumentsWorkflow a owl:Class ;
 dmwp:ImportUpstreamWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "upstream import Workflow"@en , "Workflow zum Import aus dem Upstream"@de ;
-    obo:IAO_0000115 "A Workflow that proposes a newer version of the files a project's ontology modules are pinned to, for review."@en ,
-        "Ein Workflow, der eine neuere Version der Dateien, an die die Ontologiemodule eines Projekts gepinnt sind, zur Prüfung vorschlägt."@de ;
-    obo:IAO_0000112 "ex:items/wf-import-pinned/v2 a dmwp:ImportUpstreamWorkflow . Import pinned ontology modules."@en ,
-        "ex:items/wf-import-pinned/v2 a dmwp:ImportUpstreamWorkflow . Gepinnte Ontologiemodule importieren."@de ;
+    obo:IAO_0000115 "A Workflow that proposes a newer version of the upstream files a project's items are pinned to, with newly pinned files and the items they replace retired, as one change set for review."@en ,
+        "Ein Workflow, der eine neuere Version der Upstream-Dateien, an die Einträge eines Projekts gepinnt sind, samt neu gepinnter Dateien und abgelöster Einträge als einen Änderungssatz zur Prüfung vorschlägt."@de ;
+    obo:IAO_0000112 "ex:items/wf-import-pinned/v3 a dmwp:ImportUpstreamWorkflow . Import pinned upstream files."@en ,
+        "ex:items/wf-import-pinned/v3 a dmwp:ImportUpstreamWorkflow . Gepinnte Upstream-Dateien importieren."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
 # ---------------------------------------------------------------- what a Workflow is for (F123)

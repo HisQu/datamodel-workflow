@@ -27,7 +27,7 @@ from dmw.data.sparql_guard import federation_problem
 from dmw.kernel.checks import CannotRunReason
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from dmw.data.checks.outcomes import RunBudget
     from dmw.kernel.checks import DerivationRule
@@ -36,28 +36,41 @@ MAXIMUM_DERIVATION_ROUNDS: Final = 8
 """Reasoning and rules again, until nothing new: FCX's rules settle in two rounds."""
 
 
-def rule_triples(closure: Graph, rules: Sequence[DerivationRule], budget: RunBudget) -> Graph:
+def rule_triples(
+    closure: Graph,
+    rules: Sequence[DerivationRule],
+    budget: RunBudget,
+    *,
+    settle: Callable[[int], None] | None = None,
+) -> Graph:
     """What `rules` give on `closure`, each rule reading the closure and the rules before it;
-    `CheckCannotRun` naming the first rule that cannot run."""
+    `CheckCannotRun` naming the first rule that cannot run. With `settle`, the rules run
+    again in the same store until a pass adds nothing, `settle` checking the store's size
+    after each pass that does: for rules that add no new values, such as property chains,
+    whose recursion would otherwise take one round of reasoning per step."""
     store = pyoxigraph.Store()
     store.load(closure.skolemize().serialize(format="nt", encoding="utf-8"), _N_TRIPLES)
     given = Graph(bind_namespaces="none")
-    for rule in rules:
-        budget.require_time()
-        triples = _run(rule, store)
-        if not triples:
-            continue
-        n_triples = pyoxigraph.serialize(triples, format=_N_TRIPLES)
-        store.load(n_triples, _N_TRIPLES)
-        given.parse(data=n_triples, format="nt")
-    return given.de_skolemize()
+    while True:
+        before = len(store)
+        for rule in rules:
+            budget.require_time()
+            triples = _run(rule, store)
+            if not triples:
+                continue
+            n_triples = pyoxigraph.serialize(triples, format=_N_TRIPLES)
+            store.load(n_triples, _N_TRIPLES)
+            given.parse(data=n_triples, format="nt")
+        if settle is None or len(store) == before:
+            return given.de_skolemize()
+        settle(len(store))
 
 
 def no_fixpoint(rounds: int) -> CheckCannotRun:
     return CheckCannotRun(
         CannotRunReason.INFERENCE_TOO_LARGE,
-        f"The derivation rules still add triples after {rounds} rounds of reasoning and rules; "
-        "a rule that keeps making new values never settles.",
+        f"The derivation rules or property chains still add triples after {rounds} rounds of "
+        "reasoning and rules; a rule that keeps making new values never settles.",
     )
 
 

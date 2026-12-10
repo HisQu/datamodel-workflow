@@ -9,7 +9,7 @@ from types import MappingProxyType
 from typing import Final
 
 from dmw.content.public.process import BuiltinToolRef, ModelUse, ToolInput, ToolInterface, ValueKind
-from dmw.content.public.reviews import version_reference
+from dmw.content.public.reviews import ADDED_INPUT, RETIRED_INPUT, version_reference
 
 IMPORT_UPSTREAM_MODULES: Final = BuiltinToolRef(name="import_upstream_modules", version=1)
 VERSION_INPUT: Final = "version"
@@ -39,6 +39,25 @@ UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
                             "follows them; empty: import the pinned files."
                         ),
                     ),
+                    ADDED_INPUT: ToolInput(
+                        accepts=(ValueKind.TEXT,),
+                        required=False,
+                        description=(
+                            "Files of that version to pin as new items, one per line: "
+                            "'<path> as <kind>', a kind one of module, shapes, rule, guide or "
+                            "example; an example names the corpus entry that is its input: "
+                            "'<path> as example for <entry key>'."
+                        ),
+                    ),
+                    RETIRED_INPUT: ToolInput(
+                        accepts=(ValueKind.TEXT,),
+                        required=False,
+                        description=(
+                            "Items the new files replace, one ID per line: few-shot examples, "
+                            "modules, shapes or rules, removed with their pins in the same "
+                            "change set; their versions stay in the history."
+                        ),
+                    ),
                 }
             ),
             parameters=MappingProxyType({}),
@@ -53,9 +72,10 @@ UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
 UPSTREAM_IMPORT_DESCRIPTIONS: Final = MappingProxyType(
     {
         IMPORT_UPSTREAM_MODULES: "Read the project's pinned ontology files at the version "
-        "named, straight from their repository, and propose the modules whose file changed, "
-        "with the pins moved to that version, as one change set; or adopt a skill folder of "
-        "that repository as a pinned skill.",
+        "named, straight from their repository, and propose the items whose file changed, "
+        "with the pins moved to that version, the files named to pin as new items and the "
+        "items named to retire, as one change set; or adopt a skill folder of that "
+        "repository as a pinned skill.",
     }
 )
 

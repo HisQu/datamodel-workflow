@@ -1,0 +1,21 @@
+# dmw-derivation-rule/1
+# item_id: 01a25b79-5fe4-707d-80bf-699a1c46151e
+# name: has-spouse.rq
+
+# Derivation rule of the closure build (src/tools/closure.py; extraction profile,
+# Rule 1.5) for the derived view rgo:hasSpouse (rgo:hasSpouse definition; audit
+# C-08, plan P-25): two persons who both take part in an rgo:Marriage that a factoid with
+# fcx:hasStatus fcx:validated asserts. The status is itself derived (assertion-status.rq,
+# which runs before this rule). A rejected, superseded or candidate reading adds
+# nothing. Both directions, because the property is symmetric. The WHERE is the query of
+# test TF-spouse-view; keep the two in step.
+PREFIX fco: <https://hisqu.de/fco#>
+PREFIX fcx: <https://hisqu.de/fcx#>
+PREFIX rgo: <https://hisqu.de/rgo#>
+CONSTRUCT { ?person rgo:hasSpouse ?spouse . ?spouse rgo:hasSpouse ?person . } WHERE {
+  ?claim fco:assertsState ?marriage ; fcx:hasStatus fcx:validated .
+  ?marriage a rgo:Marriage ; fco:hasParticipation/fco:participatingActor ?m1a , ?m2a .
+  ?m1a fcx:supersededBy* ?m1 . FILTER NOT EXISTS { ?m1 fcx:supersededBy ?m1z } ?m1 fco:refersToEntityAttestation/fco:attestsEntity ?person .
+  ?m2a fcx:supersededBy* ?m2 . FILTER NOT EXISTS { ?m2 fcx:supersededBy ?m2z } ?m2 fco:refersToEntityAttestation/fco:attestsEntity ?spouse .
+  FILTER(?person != ?spouse)
+}

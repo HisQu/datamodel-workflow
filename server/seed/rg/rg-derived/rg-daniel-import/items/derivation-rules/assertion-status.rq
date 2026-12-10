@@ -1,0 +1,67 @@
+# dmw-derivation-rule/1
+# item_id: 01a25b79-5fe4-707d-80bf-69996947cb50
+# name: assertion-status.rq
+
+# Derivation rule of the closure build (src/tools/closure.py; extraction profile, Rules 1.5
+# and 2.17) for fcx:hasStatus, which recorded data never contain (fcx 0.6.0, owner decision
+# of 2026-12-05). The status of a content node (fco:ExtractedContent, fco:Assertion and their
+# subclasses) follows from the recorded adjudications about it:
+#   decision    an adjudication that accepts the node (fcx:accepts: a correct reading of the
+#               source) or refuses it (fcx:adjudicates without fcx:accepts: not a correct
+#               reading), made by every agent it is prov:wasAssociatedWith, at its
+#               prov:endedAtTime; without agent or time it counts for no one (Rule 8.5)
+#   latest      an agent's decision about the node after which the same agent made no further
+#               decision about it; the later decision reverses or repeats the earlier one,
+#               which stays on record. Agents are told apart by IRI.
+#   set aside   a decision named by a later adjudication that has an agent and a time and
+#               decides the same node itself (S fcx:setsAside D); for the nodes S does not
+#               decide, D still counts. A set-aside decision stays on record and no longer
+#               counts, not even as its agent's latest; earlier decisions of that agent do not
+#               come back, nor do the decisions a set-aside settlement had set aside.
+#   counting    an agent's latest decision that is not set aside
+#   superseded  the node names a successor (fcx:supersededBy), whatever the decisions
+#   candidate   otherwise, no decision about the node
+#   validated   every counting decision accepts it
+#   rejected    every counting decision refuses it
+#   contested   counting decisions accept and refuse it: two or more agents disagree, until
+#               they agree again (a later decision of one of them, a joint adjudication) or
+#               anybody settles it: an adjudication of any agent that sets the disagreeing
+#               decisions aside, so that its own verdict stands. Whoever later decides the
+#               other way without setting the settlement aside contests it again. Who may
+#               settle is not restricted; whom to trust is the reader's choice.
+# One value per node; closure.py stops if a node gets two. The rule reads no fcx:hasStatus,
+# so has-spouse.rq, which reads the validated status, runs after it (rules run in name order).
+# The test NEG-derived-status-stale repeats this WHERE; keep the two in step.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX fco: <https://hisqu.de/fco#>
+PREFIX fcx: <https://hisqu.de/fcx#>
+CONSTRUCT { ?node fcx:hasStatus ?status } WHERE {
+  {
+    SELECT ?node (MAX(?replaced) AS ?r) (MAX(?accepted) AS ?a) (MAX(?refused) AS ?n) WHERE {
+      VALUES ?top { fco:ExtractedContent fco:Assertion }
+      ?node a/rdfs:subClassOf* ?top .
+      OPTIONAL { ?node fcx:supersededBy ?successor . BIND (1 AS ?replaced) }
+      OPTIONAL {
+        ?decision fcx:adjudicates|fcx:accepts ?node ;
+                  prov:wasAssociatedWith ?agent ; prov:endedAtTime ?time .
+        FILTER NOT EXISTS {
+          ?later fcx:adjudicates|fcx:accepts ?node ;
+                 prov:wasAssociatedWith ?agent ; prov:endedAtTime ?laterTime .
+          FILTER (?laterTime > ?time)
+        }
+        FILTER NOT EXISTS {
+          ?settlement fcx:setsAside ?decision ; fcx:adjudicates|fcx:accepts ?node ;
+                      prov:wasAssociatedWith ?settler ; prov:endedAtTime ?settled .
+          FILTER (?settled > ?time)
+        }
+        BIND (IF(EXISTS { ?decision fcx:accepts ?node }, 1, 0) AS ?accepted)
+        BIND (1 - ?accepted AS ?refused)
+      }
+    } GROUP BY ?node
+  }
+  BIND (IF(BOUND(?r), fcx:superseded,
+        IF(COALESCE(?a, 0) = 1 && COALESCE(?n, 0) = 1, fcx:contested,
+        IF(COALESCE(?a, 0) = 1, fcx:validated,
+        IF(COALESCE(?n, 0) = 1, fcx:rejected, fcx:candidate)))) AS ?status)
+}

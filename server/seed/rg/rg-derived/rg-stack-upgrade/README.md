@@ -99,6 +99,9 @@ Daniel's six pins takes it once that lands on `origin/v2`.
 
 ## Not moved yet
 
+Moved since by `../rg-daniel-import` (9 Dec): the profile at `core@a2a083d5`, pinned and
+bound by role, the skill on its terms, and the conventions' rules below.
+
 The extraction profile ("Extraction profile for the Repertorium Germanicum", HisQu/Ontology-
 Development `core@5fbe063`, `src/guide/extraction.md`) and the skill `rg-extraction-profile`
 that reads it stay as `../rg-demo-examples` holds them. That profile is older than this stack:

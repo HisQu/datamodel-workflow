@@ -21,10 +21,12 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
 
+from dmw.content.domain.item_values import fitted_name
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.skill_rendering import read_skill_file
 from dmw.content.process.skills import SkillContent
@@ -36,6 +38,7 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -55,6 +58,17 @@ PINNED_KINDS: Final = (
     ProjectItemKind.DERIVATION_RULE,
 )
 """The kinds of item a pin may bind a file to."""
+_EXAMPLE_TAG_PREFIX: Final = "upstream:"
+_MAXIMUM_TAG_LENGTH: Final = 100
+
+
+def upstream_example_tag(repository: str) -> str:
+    """The tag of every few-shot example an import pins from `repository`: `upstream:` and
+    its host and path as `remote_identity` compares them, so one repository gives one tag
+    however its pins write it. A step selects the examples by it (`TaggedExamples`), however
+    many its curators pin later."""
+    shown = shown_remote(remote_identity(repository))
+    return f"{_EXAMPLE_TAG_PREFIX}{shown}"[:_MAXIMUM_TAG_LENGTH]
 
 
 def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyItemContent:
@@ -64,7 +78,8 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
         case OntologyModuleContent() | ShapesContent():
             return content.model_copy(update={"turtle": text})
         case DerivationRuleContent():
-            return content.model_copy(update={"sparql": text})
+            # Validated, not copied: the rule's SPARQL is stored with its line ends normalised.
+            return DerivationRuleContent.model_validate({**content.model_dump(), "sparql": text})
         case FewShotExampleContent():
             return content.model_copy(update={"output_turtle": text})
         case ArtifactContent(media_type=ArtifactMediaType.MARKDOWN):
@@ -104,6 +119,70 @@ def refreshed_name(name: str, old_release: str | None, new_release: str | None) 
         return name
     said = re.compile(rf"(?<![0-9A-Za-z.]){re.escape(old_release)}(?![0-9A-Za-z])")
     return said.sub(lambda _: new_release, name, count=1)
+
+
+@dataclass(frozen=True, slots=True)
+class EntryInput:
+    """A corpus entry as a new example's input: its text and its document version."""
+
+    text: str
+    source: str
+    """The document's `VersionRef`."""
+
+
+def new_pinned_item(
+    kind: ProjectItemKind,
+    path: str,
+    text: str,
+    *,
+    repository: str,
+    entry: EntryInput | None = None,
+) -> AnyItemContent:
+    """A new item of `kind` holding the upstream file `text` at `path` of `repository`, as
+    an import adds it (`upstream_changes`), named by its file name: a module, shapes graph
+    (inference none, which its curators may change), derivation rule, Markdown guide, or
+    few-shot example whose input is `entry`, tagged `upstream_example_tag`. Anything the
+    file doesn't hold starts empty, and later imports keep what the curators set
+    (`with_upstream_file`)."""
+    name = fitted_name(path.rsplit("/", 1)[-1])
+    source = shown_remote(repository)
+    shell: AnyItemContent
+    match kind:
+        case ProjectItemKind.ONTOLOGY_MODULE:
+            shell = OntologyModuleContent(kind="ontology_module", name=name, turtle="")
+        case ProjectItemKind.SHAPES:
+            shell = ShapesContent(kind="shapes", name=name, turtle="")
+        case ProjectItemKind.DERIVATION_RULE:
+            shell = DerivationRuleContent(kind="derivation_rule", name=name, sparql=text)
+        case ProjectItemKind.ARTIFACT:
+            shell = ArtifactContent.model_validate(
+                {
+                    "kind": "artifact",
+                    "name": name,
+                    "description": fitted_name(f"{path} from {source}.", 1000),
+                    "media_type": "text/markdown",
+                    "schema": "markdown",
+                    "derived_from": [],
+                    "content": "",
+                }
+            )
+        case ProjectItemKind.FEW_SHOT_EXAMPLE if entry is not None:
+            shell = FewShotExampleContent(
+                kind="few_shot_example",
+                name=name,
+                input_text=entry.text,
+                source=entry.source,
+                output_turtle="",
+                notes=f"{path} from {source}; the pins name its commit.",
+                tags=(upstream_example_tag(repository),),
+            )
+        case _:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"An import pins no new {kind.value} ({path}).",
+                details={"rule": "pinned_kind", "path": path},
+            )
+    return with_upstream_file(path, shell, text)
 
 
 def derived_item_sha256(

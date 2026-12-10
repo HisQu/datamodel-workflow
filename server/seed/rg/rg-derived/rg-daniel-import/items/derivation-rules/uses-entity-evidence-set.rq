@@ -1,0 +1,31 @@
+# dmw-derivation-rule/1
+# item_id: 01a25b79-5fe5-7435-8ba4-a99d92587124
+# name: uses-entity-evidence-set.rq
+
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX fco: <https://hisqu.de/fco#>
+PREFIX fcx: <https://hisqu.de/fcx#>
+PREFIX rgo: <https://hisqu.de/rgo#>
+# Closure rule: fco:usesEntityEvidenceSet in the normal case (fco scope note; guide Rule 5.7).
+# Run by the closure generator over the recorded data after fco:evidencesEntity is derived;
+# never asserted by extraction. A claim uses the evidence set, not superseded, of every entity
+# of its content: the entity behind the mention that is participant, role or direct object value of its event or state, and of
+# nested content (section 6 of the guide) up to content that another claim asserts.
+# After an identity split the superseded set is skipped; the identification step has asserted
+# the successor that applies to the claim.
+CONSTRUCT { ?claim fco:usesEntityEvidenceSet ?ees } WHERE {
+  ?claim (fco:assertsEvent|fco:assertsState) ?c0 .
+  ?c0 (rgo:mandatedAct|rgo:confirms|rgo:onAccountOf|fco:acknowledges|fco:initiates|fco:terminates|rgo:hasLegalClause|rgo:notwithstanding)* ?c .
+  FILTER NOT EXISTS {  # stop at nested content that another claim asserts
+    ?c0 (rgo:mandatedAct|rgo:confirms|rgo:onAccountOf|fco:acknowledges|fco:initiates|fco:terminates|rgo:hasLegalClause|rgo:notwithstanding)+ ?m .
+    ?m (rgo:mandatedAct|rgo:confirms|rgo:onAccountOf|fco:acknowledges|fco:initiates|fco:terminates|rgo:hasLegalClause|rgo:notwithstanding)* ?c .
+    ?other (fco:assertsEvent|fco:assertsState) ?m . FILTER (?other != ?claim) }
+  ?c ((fco:hasParticipation/(fco:participatingActor|fco:inRole))|!(fco:hasParticipation|rdf:type)) ?mention0 .
+  FILTER (isIRI(?mention0))  # a literal value is not a mention (and the number 0 would match every node in rdflib)
+  # the claim names the mention (fco 0.12.0); a mention given to another entity is read at its successor
+  ?mention0 fcx:supersededBy* ?mention .
+  FILTER NOT EXISTS { ?mention fcx:supersededBy ?later }
+  ?mention fco:refersToEntityAttestation/fco:attestsEntity ?e .
+  ?ees fco:evidencesEntity ?e .
+  FILTER NOT EXISTS { ?ees fcx:supersededBy ?newer }
+}

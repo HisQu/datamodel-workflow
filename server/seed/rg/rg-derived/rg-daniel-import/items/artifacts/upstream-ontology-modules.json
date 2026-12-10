@@ -1,0 +1,150 @@
+{
+  "content": {
+    "description": "Daniel Motz's ontology stack for the RG path: FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1, branch core of HisQu/Ontology-Development at Daniel's FCX 0.6.0 release commit, pinned by commit (core has no tag). RGO is one ontology in four files, pinned together at one commit; its three part files have no header of their own, so their licence is the one rgo_core.ttl declares for the ontology. Each pin's licence is the one its file declares. Beside the licence, Daniel Motz, the licensor, granted DMW a permission on 9 Dec 2026 (Johannes, 9 Dec 2026, 15:34, relayed by the DMW orchestrator: Daniel \"grants the permission to the DMW to use the Ontologies for our projects purposes\"): the use of FCO, FCX and RGO within the HisQu projects in DMW; not the publication of a changed version without his review. FCO imports PROV-O and Web Annotation, FCX imports FCO, PROV-O and HiCO, RGO imports FCO and FCX; upstream's catalog-v001.xml maps FCO, FCX and upstream's own pinned copies of PROV-O, Web Annotation and HiCO (src/ontology/imports), which DMW does not pin, as DMW does not follow owl:imports (content spec D-8). W3C OWL-Time is pinned beside them: FCX writes its date records in it (fcx:dateRecord, time:GeneralDateTimeDescription, time:hasTRS, time:year) without importing it, so without the module no extraction is offered those terms. Its pin is rdf/time.ttl of w3c/sdw-time at the commit whose file http://www.w3.org/2006/time serves (owl:versionIRI time#2016), not the editors' draft.",
+    "modules": [
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "cc001ea90b5337fd480a54996372880fcda44b376982fa1e1bb593e71484f25a",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e982153b13b2",
+        "path": "src/ontology/fco.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "dfd41d042b7634ecc711e0d41bc59ef5b77cf077291d5689cad97fd60f5cefc1"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "e55e76cf56417f05403ae67e324cb0642a3d956c4c6e575be3210a17893def97",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e983d64b9d79",
+        "path": "src/ontology/fco_extraction.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "1e9cfb5a1c3886b468d9b9b7b8c99f1b2fd8aca89d3a3d14c89618cd946aa2c9"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "e08729bc0a88f7637a288d0ced64f0a89e4af9b75b6e142bf01c20874899d8e7",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e984ab34e57e",
+        "path": "src/ontology/rgo_core.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "731606b6ecb5340ce25cf595007f92f1a14fda573279c50c44fabe8a2aa49b99"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "495d8c30bcf66f4decf36c40459752d79e0d831271dad5b035ecdbcc80aa535d",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e9858a5a9c54",
+        "path": "src/ontology/rgo_bibliography.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "6e3d88bb8649ad0ec77293075248e7d049038c8028946a88fb8020d75fdc67dc"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "7565041be2d228913c5fe2843229b81fe8969e3c70575e13e66a17b23fd7ce92",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e98661b97914",
+        "path": "src/ontology/rgo_events.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "74e12f32e265957197252c91b75baf685d4dba5b0c75eacefd578795ddc4f0d4"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "593ce89a7a4a483f424ba10a96b12bb68cb8b2fa0c93dc79a043edf196219257",
+        "licence": "CC BY-NC-ND 4.0",
+        "module": "01a15b45-dd91-7656-b182-e98739ed070e",
+        "path": "src/ontology/rgo_geo.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "9ebbc623731145be2344b1e53095a251bbd34e9a2597f22c206f01cd3b420f64"
+      },
+      {
+        "commit": "dfe369f0e5e513a7809bc7b97a7b43f6b6c468f0",
+        "item_sha256": "cee036141e94765da94ae969776545aa079a1b6eb55dec2334a4d5403843600f",
+        "licence": "CC BY 4.0",
+        "module": "01a1a1dd-fc0e-71bd-93de-1ac06cfe5641",
+        "path": "rdf/time.ttl",
+        "repository": "https://github.com/w3c/sdw-time",
+        "sha256": "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "d1e9569408c9b9db45eafc5a9f5b563fa867ede0b502ca46e58787f175488dbc",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a25b79-5f97-773a-8ba3-31b03711bfc2",
+        "path": "src/ontology/mockup/dmw/RG_II_07996.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "3f7d2d5dde9b01be4dfd953bedb7ea74c4aa8be44c74083f534a6283bb0f7b68"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "259c09e844a783a0be8e78103b86c9f6ef970a87baa5b5ac41c5ff981aff789d",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a25b79-5fb0-746a-be68-c463197c2e5c",
+        "path": "src/ontology/mockup/dmw/RG_V_01099.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "e2fc8fb6e29714ab033dfab2074f05ee48210c21d8985cff990175a8f4c511e9"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "431386c7f4d4f36508c8389dcb9294ad1326a3b2e49097bad8293ba0aa349207",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a25b79-5fc3-75dd-917b-a412d1f4b596",
+        "path": "src/ontology/mockup/dmw/RG_V_01928.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "9ce86402c4f5a63832d0190ef15f720e831f267e82efa36ce8eb24e8127ac2b3"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "8bbb49fc6554e72e17ea505791cfb7c8e7d06a1df259e19867f86b3ecfdb5625",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a25b79-5fd5-71ee-851d-3d5efa400404",
+        "path": "src/shapes/extraction-shapes.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "6c2b77d923b2b809b08d9399897d954d96e47f4f3bf50ae942eac6183b8490e5"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "6397fffed4f22a2858b0ef689323fb643c918ce2f41af8baa2635e3a535cbdac",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a25b79-5fe4-707d-80bf-69996947cb50",
+        "path": "src/rules/assertion-status.rq",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "c04c046ea08567edd28572cb78eaa9f83ea873c32e7f5a36fe9e2df75c23e9e0"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "f42bb0deb5d748fbf48551923972ce7d7c36ddf1e6913425e3ab9c9322f95b66",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a25b79-5fe4-707d-80bf-699a1c46151e",
+        "path": "src/rules/has-spouse.rq",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "e0c18c1ad604e4321b2ec3c3d838611149c9d16e93777711326b93533ab9d79b"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "6f77971a4c23fed0f0e5462bf1c96f5bb397f6f1fa57f27d9a8c575c73a2bf2b",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a25b79-5fe5-7435-8ba4-a99d92587124",
+        "path": "src/rules/uses-entity-evidence-set.rq",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "11843847acb3c2bca0049482583b20c1dde7e867c6ea6ebd1a0d7fdfdf522b86"
+      },
+      {
+        "commit": "a2a083d5e615e092bbdb4edb83f11d34095c3c51",
+        "item_sha256": "775961f2fce09308f0c7cc7e61fe069fa6a5bd6c9cbee533846940212f10ce86",
+        "licence": "CC BY-NC-ND 4.0 (the repository's LICENSE)",
+        "module": "01a22fd1-2344-7052-b2ba-9f2afab367d7",
+        "path": "src/guide/extraction.md",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "152967fb362d4949a42d851594654e4737141784c1dbb588b7f9c46c17442550"
+      }
+    ],
+    "transformation": "Each module item is its source file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1, content spec D-9): the same triples in other bytes. No triple is added, removed or changed."
+  },
+  "derived_from": [],
+  "description": "Where each upstream file comes from (modules, the extraction profile, its shapes and rules, and the corrected runs RG shows as worked vitae), Daniel Motz's and W3C OWL-Time: repository, commit, path, SHA-256 and licence.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a15b45-dd91-7656-b182-e9889e3b91b3",
+  "media_type": "application/json",
+  "name": "Upstream ontology modules",
+  "schema": "dmw-upstream-modules/1"
+}

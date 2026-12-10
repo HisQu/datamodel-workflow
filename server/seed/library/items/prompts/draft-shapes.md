@@ -25,7 +25,7 @@ Before you say that a shape can't be written, read the term cards of its target 
 
 ## Propose and test
 
-Produce one change set containing only shapes and few_shot_example items. Keep shapes separate from ontology modelling changes.
+Produce one change set containing only shapes and few_shot_example items. Keep shapes separate from ontology modelling changes. Put new shapes into a shapes item of their own: never edit a shapes graph the project's pins follow from an upstream repository (the artifact bound to `upstream_modules` names it); its owners change it there, and an edit here would stop the next import of their newer version.
 
 1. In the first commit, propose the shapes together with fictional few-shot counterexamples tagged counterexample. Use invented entry identifiers and clearly fictional names; never use real personal data. Construct an isolated failing case for every node and property shape, breaking its intended constraint once while satisfying unrelated constraints. Include conforming fictional baselines as needed to show that targets are exercised. All proposed shapes must have a demonstrated failing case.
 2. Run run_checks on that first commit. Record its check-run reference, commit and each shape's actual finding, including focus node, source shape, severity and message. Map property-shape findings to their parent node shape. Report missing or unexpected findings honestly; an unexercised shape is not a successful test.

@@ -1,0 +1,39 @@
+{
+  "document_records": "document-records.json",
+  "format": "dmw-seed/2",
+  "items": ["items", "demo-items"],
+  "replaces": {
+    "01a15806-d722-75c5-a78e-28c8d9a4f8ba": "0432577b7aeff99ef3ad381ff2cc2d116640e9af",
+    "01a159cd-064d-702c-94da-f28cd0a4cc88": "b06870fc256b9f775a5cbf95ce0e6ca71547730b",
+    "01a15b45-dd91-7656-b182-e9889e3b91b3": "796d4de92bbf2285ab2868c22316fef548b16674",
+    "01a18142-9ee4-727e-92ed-e60700401fa0": "893f0924563e3dd09905ed72f989ed7dfaa6bf7d",
+    "01a18142-9ee5-76dd-84e5-84badcb2cb99": "d7c7aba18655f13246637f39e6233416444031a8",
+    "01a1a183-07d5-712c-83c5-d3fc2fb8093b": "98b45aea47c1abbb26773408b53c52066b7375df",
+    "01a1a183-07d5-712c-83c5-d3fd193ef4f5": "7c8f76d931edcf9a96ce097d485fe30b7cd536c9",
+    "01a1a349-8fbc-72d2-abd5-ec8efddce73d": "c2f4f4b5db376e775a6766011af92341ea56fc93",
+    "01a1a34f-f542-7176-badf-77ae2ec7fd31": "46ae8df7489d0156db05832e6a2e4e1742289272",
+    "01a1a362-d9a7-721c-b2c5-e7d70c2c49df": "45c4dd84b455d1c9a7cbac1998fc2498b887674f",
+    "01a1a5c4-51fd-7235-90de-df0dd6bf33a2": "bed864e50bcc6672f1f7ea519f4ec5ab0862a077",
+    "01a22cff-95df-7752-a465-42b6ad2cbc33": "f9bea3a5c88b3a0801e577ba37d0c30b8b767c67",
+    "01a22fb1-c128-7108-8e5f-a00b920dbbf4": "e2c143bcf3d1457f504055cf1785f4b5c8cfd92e",
+    "01a22fb1-c128-7108-8e5f-a00c68d2a943": "042e210cda5aabbcaa78c81cee2a059b48307ba7",
+    "01a22fd1-2344-7052-b2ba-9f2afab367d7": "2b3e8a190173746c87e40730374ebe1050036874",
+    "01a25b79-5f97-773a-8ba3-31b03711bfc2": null,
+    "01a25b79-5fb0-746a-be68-c463197c2e5c": null,
+    "01a25b79-5fc3-75dd-917b-a412d1f4b596": null,
+    "01a25b79-5fd5-71ee-851d-3d5efa400404": null,
+    "01a25b79-5fe4-707d-80bf-69996947cb50": null,
+    "01a25b79-5fe4-707d-80bf-699a1c46151e": null,
+    "01a25b79-5fe5-7435-8ba4-a99d92587124": null,
+    "01a25be7-4f6c-7209-9cba-b5bfe135cde9": null,
+    "01a25be7-4f6d-7674-a6e2-e475dce8bfda": null,
+    "01a25be7-4f6d-7674-a6e2-e476d4619cdd": null
+  },
+  "retired": [
+    {"item_id": "01a1a0f9-7687-73ef-8069-f353e4d7fe8e", "kind": "few_shot_example"},
+    {"item_id": "01a1a0f9-76b4-749b-8e73-c5bc6d2de5c2", "kind": "few_shot_example"},
+    {"item_id": "01a1a182-bae9-70e0-a9b7-81cb814b8895", "kind": "few_shot_example"},
+    {"item_id": "01a1a182-bb17-7795-ac18-c6b1bc64d969", "kind": "few_shot_example"},
+    {"item_id": "01a1a183-07cf-77bb-8e6f-8ee6019e5707", "kind": "few_shot_example"}
+  ]
+}

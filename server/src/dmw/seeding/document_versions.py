@@ -1,7 +1,8 @@
 """The loaded corpus's version of each document a seed recorded (TR-B4-04).
 
 A seed's files name the document versions of the corpus they were made on; a load imports
-that corpus anew, and its documents get new versions. A seed's saved runs record every
+that corpus anew, and its documents get new versions; a seed that imports none, such as a
+targeted seed, names the documents of the project's corpus. A seed's saved runs record every
 document they name with its key, its version there and its text's digest
 (`dmw-thread-recording/1`); a seed's document records (`dmw-seed-document-records/1`) add those
 its items name that no run records. The load finds each one's loaded version by key: one
@@ -133,11 +134,11 @@ def load_documents(
             loaded_by_key[document.key] = _loaded(api, corpus_id, commit, document.key)
         loaded = loaded_by_key[document.key]
         if loaded is None:
-            reasons[document] = f"{document.key}: missing from the imported corpus"
+            reasons[document] = f"{document.key}: missing from the corpus"
         elif loaded[1] == document.text_sha256:
             versions[document] = loaded[0]
         else:
-            reasons[document] = f"{document.key}: recorded text differs from the imported corpus"
+            reasons[document] = f"{document.key}: recorded text differs from the corpus's"
     return LoadedDocuments(corpus_id=corpus_id, versions=versions, reasons=reasons)
 
 
@@ -170,14 +171,52 @@ def _version_of_key(api: DmwApiClient, corpus_id: str, commit: str, key: str) ->
 
 
 def loaded_seed(
-    api: DmwApiClient, seed: ProcessSeed, corpus_version: str | None
+    api: DmwApiClient, seed: ProcessSeed, corpus_version: str | None, *, project_id: str
 ) -> tuple[ProcessSeed, LoadedDocuments | None]:
-    """The seed with its annotation sets and few-shot examples on the loaded corpus, and its
-    recorded documents' loaded versions; the seed as it is when it loaded no corpus."""
+    """The seed with its annotation sets and few-shot examples on the target corpus, and its
+    recorded documents' versions there; the seed as it is when it records none.
+
+    The target corpus is the one the load imported (`corpus_version`). A seed that imports
+    none, such as a targeted seed, maps onto the project's own corpus, which must exist and be
+    the only one. There each document the seed's items name must map, or the load fails
+    naming its key before it writes an item: an example naming no document of the corpus is
+    never chosen (vector-search.md V-7)."""
+    imported = corpus_version is not None
     if corpus_version is None:
-        return seed, None
+        if not seed.recorded_documents:
+            return seed, None
+        corpus_version = _project_corpus_version(api, project_id, seed.name)
     loaded = load_documents(api, corpus_version, seed.recorded_documents)
+    if not imported:
+        _require_named_documents(seed, loaded)
     return with_loaded_documents(seed, loaded.by_recorded_version), loaded
+
+
+def _project_corpus_version(api: DmwApiClient, project_id: str, seed_name: str) -> str:
+    corpora = api.corpora(project_id)
+    if len(corpora) != 1:
+        held = ", ".join(corpus.name for corpus in corpora) or "none"
+        message = (
+            f"The seed {seed_name} names corpus documents but imports no corpus, so it maps "
+            f"them onto the project's corpus: the project needs exactly one, and holds {held}."
+        )
+        raise SeedingFailedError(message)
+    return corpora[0].latest_version
+
+
+def _require_named_documents(seed: ProcessSeed, loaded: LoadedDocuments) -> None:
+    named = [item.content for item in seed.items if _names_documents(item.content)]
+    unmapped = sorted(
+        reason
+        for document, reason in loaded.reasons.items()
+        if any(document.version.encode() in content for content in named)
+    )
+    if unmapped:
+        message = (
+            f"The seed {seed.name} names documents the project's corpus does not hold with "
+            f"their recorded text: {'; '.join(unmapped)}."
+        )
+        raise SeedingFailedError(message)
 
 
 def with_loaded_documents(seed: ProcessSeed, versions: Mapping[str, str]) -> ProcessSeed:

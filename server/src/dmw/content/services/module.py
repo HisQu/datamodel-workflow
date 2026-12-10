@@ -472,7 +472,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
         ),
-        upstream_imports=UpstreamImports(context, upstream_reads, project_change_sets),
+        upstream_imports=UpstreamImports(context, upstream_reads, project_change_sets, corpora),
         upstream_proposals=UpstreamProposals(context, upstream_reads, project_change_sets),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,

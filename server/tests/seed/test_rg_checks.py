@@ -28,13 +28,20 @@ RUNNABLE_QUESTIONS: Final = frozenset(
 pytestmark = pytest.mark.xdist_group("rg_checks")
 
 
+UPGRADE: Final = "rg/rg-derived/rg-stack-upgrade"
+DANIELS_IMPORT: Final = "rg/rg-derived/rg-daniel-import"
+
+
 @pytest.fixture(
-    scope="module", params=[None, "rg/rg-derived/rg-stack-upgrade"], ids=["rg", "upgraded"]
+    scope="module",
+    params=[(), (UPGRADE,), (UPGRADE, DANIELS_IMPORT)],
+    ids=["rg", "upgraded", "daniels-import"],
 )
 def report(request: pytest.FixtureRequest) -> CheckReport:
-    """RG's model as the seed holds it, and after the targeted seed `rg-stack-upgrade` loaded
-    (Daniel's FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1 with the RG items that follow them): both
-    must merge."""
+    """RG's model as the seed holds it, after the targeted seed `rg-stack-upgrade` loaded
+    (Daniel's FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1 with the RG items that follow them), and
+    after `rg-daniel-import` loaded on top (his extraction shapes and derivation rules, and his
+    corrected runs as the worked vitae): all must merge."""
     # Module scope runs before the autouse `isolated_environment`, so it keeps the
     # environment out itself.
     with pytest.MonkeyPatch.context() as monkeypatch:

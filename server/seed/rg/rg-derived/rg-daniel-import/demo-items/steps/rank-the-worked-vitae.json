@@ -1,0 +1,53 @@
+{
+  "derived_from": ["01a19dc1-de55-76d6-b257-0f2d91d9d5a4@8d7cd5328d386f16311cb0d8cf115d99d94836d0"],
+  "description": "Keep the two worked vitae closest to the entry by the stored vectors, never the entry's own; nothing is expanded or encoded.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "candidates": {
+      "accepts": ["item_refs", "text_units"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "candidates": {"input": "candidates", "source": "input"},
+    "records": {
+      "selector": {
+        "documents_of": "candidates",
+        "kind": "derived_records",
+        "record_kind": "corpus-vectors/1",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a25be7-4f6d-7674-a6e2-e475dce8bfda",
+  "kind": "tool",
+  "limits": null,
+  "name": "Rank the worked vitae",
+  "parameters": {"count": 2, "policy": "subentry_selection"},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a19dc1-de53-7d4a-9742-36ebe8aaa9ac@a6570197e76f3ccb9abe1729490684fbde266723",
+  "translations": {
+    "de": {
+      "description": "Behält die zwei ausgearbeiteten Viten, die dem Eintrag nach den gespeicherten Vektoren am nächsten sind, nie seine eigene; nichts wird erweitert oder kodiert.",
+      "input_labels": {
+        "candidates": "Zulässige Beispiele",
+        "count": "Anzahl",
+        "policy": "Verfahren",
+        "records": "Gespeicherte Vektoren"
+      },
+      "name": "Die ausgearbeiteten Viten ordnen"
+    },
+    "en": {
+      "description": "Keep the two worked vitae closest to the entry by the stored vectors, never the entry's own; nothing is expanded or encoded.",
+      "input_labels": {
+        "candidates": "Eligible examples",
+        "count": "Number",
+        "policy": "Method",
+        "records": "Stored vectors"
+      },
+      "name": "Rank the worked vitae"
+    }
+  }
+}

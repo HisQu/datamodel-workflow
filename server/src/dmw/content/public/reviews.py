@@ -101,6 +101,12 @@ from dmw.content.term_alignment.alignments import (
     TermMapping,
     TriggerEvidence,
 )
+from dmw.content.term_alignment.upstream_changes import (
+    ADDED_INPUT,
+    RETIRED_INPUT,
+    PinChanges,
+    pin_changes,
+)
 from dmw.content.term_alignment.upstream_imports import RequestedVersion, pinned_repositories
 from dmw.content.term_alignment.upstream_licences import ChangedUpstreamItem, may_share_changed
 from dmw.content.term_alignment.upstream_modules import (
@@ -119,8 +125,10 @@ from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, Refere
 from dmw.content.versions.semantic_versions import VersionBump
 
 __all__ = [
+    "ADDED_INPUT",
     "MAXIMUM_IMAGES_PER_ISSUE",
     "PRESENCE_LIFETIME",
+    "RETIRED_INPUT",
     "REVIEW_OUTCOMES",
     "UPSTREAM_MODULES_ROLE",
     "UPSTREAM_MODULES_SCHEMA",
@@ -178,6 +186,7 @@ __all__ = [
     "NextStep",
     "OpenDecisions",
     "OpenFindings",
+    "PinChanges",
     "Presence",
     "ReferenceConcept",
     "ReferenceSearch",
@@ -229,6 +238,7 @@ __all__ = [
     "merge_approvers",
     "no_author",
     "open_decisions",
+    "pin_changes",
     "pinned_repositories",
     "review_actions",
     "shown_artifact",
