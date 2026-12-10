@@ -196,7 +196,17 @@ dmwpc:HumanStepDefinitionCardinality a sh:NodeShape ;
             sh:in ( dmwp:TextResponse dmwp:ChoiceResponse dmwp:ReviewOutputResponse dmwp:WorkspaceFileResponse dmwp:ReviewChangeSetResponse
                 dmwp:DecideResultsResponse dmwp:ProposeChangeResponse dmwp:ReleasePartResponse dmwp:KeepMemoryResponse
                 dmwp:ReviewMemoryResponse ) ;
-            sh:message "A person step asks for one kind of response (W-11)." ] .
+            sh:message "A person step asks for one kind of response (W-11)." ] ;
+    sh:sparql [
+        sh:message "Only a person step whose response kind is a review (dmwp:ReviewResponseKind) offers a talk step." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:offersTalk ?talk .
+                FILTER NOT EXISTS { $this dmwp:responseKind ?kind . ?kind a dmwp:ReviewResponseKind }
+            }
+        """ ;
+    ] .
 
 dmwpc:TalkStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:TalkStepDefinition ;

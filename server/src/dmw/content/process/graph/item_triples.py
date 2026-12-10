@@ -6,10 +6,10 @@ No blank nodes: every node is an IRI built from the version's IRI (K-4), so the 
 canonical without a blank-node algorithm. Each node gets only its most specific DMW class:
 the classes the vocabulary puts it under, the aligned standard classes included, are derived
 with OWL 2 RL by whoever reads it, and an export materialises them (VR-7). Each item is
-also the class of its versions (OWL 2 punning), and an item's `kind_of` makes it
-`rdfs:subClassOf` the more general item, so `?v a <item>` finds the versions of every kind of
-it (processes.md P-19). A step definition takes its slots with `dmwp:hasSlot` and gives its
-outputs with `wfdesc:hasOutput`;
+also the class of its versions (OWL 2 punning), a subclass of its kind's class, and an
+item's `kind_of` makes it `rdfs:subClassOf` the more general item, so `?v a <item>` finds the
+versions of every kind of it (processes.md P-19). A step definition takes its slots with
+`dmwp:hasSlot` and gives its outputs with `wfdesc:hasOutput`;
 P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4). A
 workflow step has its start mode and step role (V22), a person step its response kind, a
 corpus import its mode and an artifact its media type. Declared inputs and outputs, and a
@@ -200,6 +200,10 @@ def _item_state(
 ) -> None:
     lifecycle = lifecycle_of(lifecycle_field(content))
     triples.types(item, DMWP.term("Item"), OWL["Class"])
+    # The item is the class of its versions, so it is a subclass of their kind's class
+    # (ADR-0038, audit F22): membership alone gives a version's kind. The kind, not a step's
+    # or a Workflow's narrower class, which a later version may change.
+    triples.add(item, RDFS["subClassOf"], KIND_CLASSES[content.item_kind])
     general = kind_of_field(content)
     if general is not None:
         # The item is the class of its versions; a more specific kind is its subclass (P-19).

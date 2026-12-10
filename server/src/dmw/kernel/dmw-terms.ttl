@@ -10,11 +10,12 @@
 # rdfs:label, obo:IAO_0000115 (definition) and obo:IAO_0000112 (usage example) in English and
 # German, and rdfs:isDefinedBy this vocabulary, as the process ontology's house style has it.
 #
-# Reuse, as in the process ontology: PROV-O and SKOS are imported whole (owl:imports), each
-# from its pinned source; this vocabulary needs no term of the process ontology to be read.
-# Every other reused term is only typed, by the OWL kind its use needs, with no label,
-# definition or rdfs:isDefinedBy written by DMW. The SKOS terms are typed as well, as SKOS
-# types them, because DMW's own checks read the file without its imports.
+# Reuse: PROV-O and SKOS are imported whole (owl:imports), each from its pinned source. This
+# file states nothing about another vocabulary's terms, not even their OWL kind: DMW adds it
+# to every project's model, where a declaration would become one of the project's terms and
+# meet the project's own rules, such as one that every class has a label. The process
+# ontology declares the IAO, VANN and Dublin Core properties this file uses, and
+# dmwp:Document and dmwp:Segment, which the bridge of release graphs names.
 #
 # Examples use the fictional prefix ex: <https://dmw.example.org/>.
 
@@ -49,9 +50,6 @@
         "1.0.0, die erste Veröffentlichung: jeder Begriff auf Englisch und Deutsch benannt, definiert und mit Beispiel; die beiden Klassen der Prüfkontextgraphen deklariert."@de ;
     vann:preferredNamespacePrefix "dmwt" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/terms#" .
-
-obo:IAO_0000115 a owl:AnnotationProperty .
-obo:IAO_0000112 a owl:AnnotationProperty .
 
 # ---------------------------------------------------------------- alignment (checks.md TA-3)
 
@@ -96,33 +94,6 @@ dmwt:TriggerProperty a owl:Class ;
     obo:IAO_0000112 "ex:triggerPhrase a dmwt:TriggerProperty ."@en ,
         "ex:triggerPhrase a dmwt:TriggerProperty ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
-
-# ---------------------------------------------------------------- other vocabularies' terms used
-#
-# Typed only (see Reuse above).
-
-dmwp:Document a owl:Class .
-dmwp:Segment a owl:Class .
-skos:ConceptScheme a owl:Class .
-skos:Concept a owl:Class .
-skos:inScheme a owl:ObjectProperty .
-skos:scopeNote a owl:AnnotationProperty .
-skos:changeNote a owl:AnnotationProperty .
-skos:altLabel a owl:AnnotationProperty .
-skos:hiddenLabel a owl:AnnotationProperty .
-skos:editorialNote a owl:AnnotationProperty .
-vann:preferredNamespacePrefix a owl:AnnotationProperty .
-vann:preferredNamespaceUri a owl:AnnotationProperty .
-dcterms:title a owl:AnnotationProperty .
-dcterms:description a owl:AnnotationProperty .
-dcterms:created a owl:AnnotationProperty .
-dcterms:modified a owl:AnnotationProperty .
-dcterms:license a owl:AnnotationProperty .
-dcterms:publisher a owl:AnnotationProperty .
-dcterms:creator a owl:AnnotationProperty .
-dcterms:language a owl:AnnotationProperty .
-dcterms:bibliographicCitation a owl:AnnotationProperty .
-dcterms:identifier a owl:DatatypeProperty .
 
 # ---------------------------------------------------------------- provenance: activity types (K-3, ID-6)
 #

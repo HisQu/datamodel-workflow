@@ -76,17 +76,18 @@ def test_each_closed_list_is_accepted_by_exactly_its_values() -> None:
     problems: list[str] = []
     ranges = [*ontology.subject_objects(RDFS.range), *OTHER_VOCABULARIES_PROPERTIES.items()]
     for prop, family in ranges:
-        if family not in lists or not isinstance(prop, URIRef):
+        if not isinstance(family, URIRef) or family not in lists or not isinstance(prop, URIRef):
             continue
         given = accepted.get(prop)
         if given is None:
             if prop not in NOT_IN_THE_PROCESS_GRAPH:
                 problems.append(f"{prop}: no sh:in names the values of {family}")
             continue
+        values_of_family: frozenset[Node] = lists[family]
         problems.extend(
-            f"{prop}: sh:in names {sorted(values ^ lists[family])} apart from {family}"
+            f"{prop}: sh:in names {sorted(map(str, values ^ values_of_family))} apart from {family}"
             for values in given
-            if values != lists[family]
+            if values != values_of_family
         )
     assert problems == []
 

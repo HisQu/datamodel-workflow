@@ -1,0 +1,19 @@
+{
+  "example_answer": "1: Anna's bindings fill the role place_glossary with her glossary item. The step definition's input source names the same role but no filler: it reads whatever the project's bindings put there.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/roles/place_glossary>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30992ee99df7>"
+      ]
+    ],
+    "variables": ["slot", "filler"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fd5-afcd-7769-9646-c4f6977d9433",
+  "question": "CQ-21: Which slot does each binding fill, and with what?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT ?slot ?filler WHERE {\n    ?binding dmwp:bindsSlot ?slot ; dmwp:bindsFiller ?filler .\n}\n",
+  "tags": ["ontology-development"]
+}

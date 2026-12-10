@@ -173,15 +173,9 @@ dmwps:PS-6 a sh:NodeShape ;
                     FILTER(?ended IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn))
                 }
                 FILTER NOT EXISTS {
-                    ?pinner dmwp:pins ?version .
-                    ?version dmwp:versionOf ?item .
-                    ?pinner (^dmwp:hasDefinitionBinding|^dmwp:binds)?/p-plan:isStepOfPlan?/dmwp:versionOf/dmwp:lifecycle ?state .
-                    FILTER(?state IN (dmwp:Active, dmwp:Draft))
-                }
-                FILTER NOT EXISTS {
-                    ?owner dmwp:binds/dmwp:bindsItem ?target .
+                    ?user dmwp:usesDirectly ?target .
                     FILTER(?target = ?item || EXISTS { ?target dmwp:versionOf ?item })
-                    ?owner dmwp:versionOf/dmwp:lifecycle ?state .
+                    ?user dmwp:versionOf/dmwp:lifecycle ?state .
                     FILTER(?state IN (dmwp:Active, dmwp:Draft))
                 }
                 FILTER NOT EXISTS {
@@ -212,7 +206,7 @@ dmwps:PS-7 a sh:NodeShape ;
             SELECT DISTINCT $this ?value WHERE {
                 $this dmwp:touchedIn ?head ;
                     dmwp:versionOf/dmwp:lifecycle ?own .
-                $this (^p-plan:isStepOfPlan)?/(dmwp:hasDefinitionBinding|dmwp:binds)?/dmwp:pins ?target .
+                $this dmwp:usesDirectly ?target .
                 ?target dmwp:versionOf ?value .
                 ?value dmwp:lifecycle ?state .
                 FILTER(?state IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn)
@@ -233,7 +227,7 @@ dmwps:PS-7-untouched a sh:NodeShape ;
                 FILTER NOT EXISTS { $this dmwp:touchedIn ?head }
                 $this dmwp:versionOf/dmwp:lifecycle ?own .
                 FILTER(?own != dmwp:Retired)
-                $this (^p-plan:isStepOfPlan)?/(dmwp:hasDefinitionBinding|dmwp:binds)?/dmwp:pins ?target .
+                $this dmwp:usesDirectly ?target .
                 ?target dmwp:versionOf ?value .
                 ?value dmwp:lifecycle ?state .
                 FILTER(?state IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn)
@@ -294,7 +288,7 @@ dmwps:PS-11 a sh:NodeShape ;
             SELECT DISTINCT $this ?value WHERE {
                 $this dmwp:versionOf/dmwp:inModule ?library .
                 ?library a dmwp:Library .
-                $this (^p-plan:isStepOfPlan)?/(dmwp:hasDefinitionBinding|dmwp:binds)?/(dmwp:pins|dmwp:bindsItem) ?target .
+                $this dmwp:usesDirectly ?target .
                 { ?target dmwp:versionOf ?value } UNION { ?target a dmwp:Item . BIND(?target AS ?value) }
                 ?value dmwp:inModule ?module .
                 ?module a dmwp:Project .

@@ -73,9 +73,9 @@ quotes, line breaks) and the case of a quote's first letter.
 | DCAT | 2 | 0 |
 | ADMS | 1 | 0 |
 | Bioschemas | 1 | 1 |
-| Dublin Core | 6 | 0 |
+| Dublin Core | 5 | 0 |
 | OSLC | 1 | 0 |
-| **Total** | **51** (38 subclass, 13 subproperty) | **9** |
+| **Total** | **50** (38 subclass, 12 subproperty) | **9** |
 
 There are also 80 disjointness pairs, 6 close matches and 5 close classes.
 
@@ -609,36 +609,34 @@ relationships associated with an Annotation."
 ## Dublin Core
 
 DCMI's properties have no domain. `dcterms:identifier` has range `rdfs:Literal`, and the other
-five are meant for non-literal values, so DMW's declarations as object and datatype properties
+four are meant for non-literal values, so DMW's declarations as object and datatype properties
 match them.
 
-### `dmwp:dependsOn` ⊑ `dcterms:requires`
+### `dmwp:reliesOn` ⊑ `dcterms:requires`
 
 - **Standard.** "A related resource that is required by the described resource to support its
   function, delivery, or coherence."
-- **Claim.** A module that pins a library's content version needs it for its function: its bindings
-  fill that library's roles, and its Workflows place that library's items at that version.
-- **Entailment.** No use in the examples.
-- **Not equivalent.** The 6 entailed pins in the examples are `dcterms:requires` links but no module
-  dependencies.
-
-### `dmwp:pins` ⊑ `dcterms:requires`
-
-- **Standard.** As above.
-- **Claim.** A pin names "an exact item version it needs to run". The link must hold for all 11
-  subproperties of `dmwp:pins`. Using a definition, binding a definition, using a prompt, using agent
-  instructions and using a tool name what a run executes, which is required to support its
-  function. An input source fixed to a version (`dmwp:bindsVersion`) and a declared input's default
-  (`dmwp:usesDefaultValue`) name what a run reads in an input's place. The step a maintained
-  artifact is built with (`dmwp:builtWith`) is what its rebuild runs, and a fixed proposal target
-  (`dmwp:proposesSuccessorOf`) is the version a run's proposal follows; both are required for the
-  item to do its job. Using a skill and offering a talk step name versions a step offers and a given
-  run may never use. They are covered by "function, delivery, or coherence": offering them is part of the
-  step's function, and a Workflow whose pins do not resolve is incoherent. DMW derives none of a
-  Workflow's inputs or outputs when its pinned steps do not resolve.
-- **Entailment.** No asserted use. 6 uses are entailed (4 uses of a definition, 1 of a prompt, 1 of a
-  tool), and each becomes `dcterms:requires`. True.
-- **Not equivalent.** Module dependencies.
+- **Claim.** `dmwp:reliesOn` is the transitive closure of `dmwp:usesDirectly`, whose direct kinds
+  are `dmwp:pins`, `dmwp:usesImplementation`, `dmwp:dependsOn` and `dmwp:bindsFiller`; the link
+  must hold for each. A pin names "an exact item version it needs to run": using a definition,
+  binding a definition, using a prompt, using agent instructions and using a tool name what a run
+  executes, which is required to support its function. An input source fixed to a version
+  (`dmwp:bindsVersion`) and a declared input's default (`dmwp:usesDefaultValue`) name what a run
+  reads in an input's place. The step a maintained artifact is built with (`dmwp:builtWith`) is
+  what its rebuild runs, and a fixed proposal target (`dmwp:proposesSuccessorOf`) is the version a
+  run's proposal follows; both are required for the item to do its job. Using a skill and offering
+  a talk step name versions a step offers and a given run may never use. They are covered by
+  "function, delivery, or coherence": offering them is part of the step's function, and a Workflow
+  whose pins do not resolve is incoherent. A built-in tool a step runs (`dmwp:usesBuiltInTool`) is
+  required as a stored tool is. A floating input source (`dmwp:bindsItem`) needs the item it reads
+  at the run's content version. A module that pins a library's content version (`dmwp:dependsOn`)
+  needs it for its function: its bindings fill that library's roles, and its Workflows place that
+  library's items at that version. What a resource needs through what it needs is still required
+  for its function, so the closure is too; DCMI leaves transitivity open.
+- **Entailment.** No asserted use. 20 uses are entailed, among them a Workflow's step
+  definitions and, through them, their prompt and tool, and each becomes `dcterms:requires`. True.
+- **Not equivalent.** A capability an agent step needs of its LLM route
+  (`dmwp:requiresCapability`) is required too, but it is no resource DMW stores or pins.
 
 ### `dmwp:key` ⊑ `dcterms:identifier`
 
@@ -659,12 +657,12 @@ match them.
   described resource."
 - **Claim.** Each direct part property below `dmwp:hasPart` names something its subject's
   description holds and that has no existence of its own outside it: a Workflow version's workflow
-  steps, exports and outcome conditions, a step definition's wired inputs, an input's type
-  alternatives, a workflow step's definition bindings and a work board's columns, each with an IRI
+  steps, exports and outcome conditions, a step definition's wired inputs and input sources, an input's
+  type alternatives, a workflow step's definition bindings and a work board's columns, each with an IRI
   under its whole's. A part of a part is included in the whole too, so `dmwp:hasPart` is
   transitive, which DCMI leaves open.
-- **Entailment.** 40 uses, among them each Workflow version's type alternatives of its exports,
-  through the exports. True.
+- **Entailment.** 42 uses, among them each Workflow version's type alternatives of its exports,
+  through the exports, and each definition's input sources (`dmwp:binds`). True.
 - **Not equivalent.** A book's chapters.
 
 ### `dmwp:isPartOf` ⊑ `dcterms:isPartOf`
@@ -674,7 +672,7 @@ match them.
 - **Claim.** The inverse of `dmwp:hasPart`, so as above. Its one direct property of its own is
   `dmwp:inModule`: a module is "the process items of one project, as a unit other projects may
   depend on", so every item is logically included in its module.
-- **Entailment.** 40 uses, 9 of them from `dmwp:inModule`. True.
+- **Entailment.** 42 uses, 9 of them from `dmwp:inModule`. True.
 - **Not equivalent.** In the run example, a step run is part of its run, an agent turn part of its
   step run, and an extraction part of its project (3 uses), and none is a part of a process
   description.

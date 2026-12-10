@@ -183,7 +183,9 @@ and the list only shrinks.
 
 | Relation | From → to | Cardinality | Aligned with |
 |---|---|---|---|
-| `dmwp:pins` | definition → exact version (`VersionRef`) | as below | ⊑ `dcterms:requires` |
+| `dmwp:reliesOn` (transitive) | a process resource → anything it needs, at any depth | none: transitive, never counted | ⊑ `dcterms:requires` |
+| ↳ `dmwp:usesDirectly` | a process resource → what it or one of its own parts names and needs; a chain lifts a part's uses to its whole | inferred | |
+| `dmwp:pins` | definition → exact version (`VersionRef`) | as below | ⊑ `dmwp:usesDirectly` |
 | ↳ `dmwp:usesDefinition` | workflow step → step definition or sub-workflow version | exactly 1 | |
 | ↳ `dmwp:usesPrompt` | agent step definition → prompt | exactly 1 | |
 | ↳ `dmwp:usesTool` | tool step definition → tool: at most 1; agent step definition → tool (`item_tools`): 0..n; skill → tool (bundled): 0..n | | |
@@ -192,14 +194,14 @@ and the list only shrinks.
 | ↳ `dmwp:usesDefaultValue` | step definition or Workflow → the item version a declared input takes by default, where the input takes an item | 0..n | |
 | ↳ `dmwp:builtWith` | maintained artifact → the step definition its rebuild runs (ADR-0044) | 0..1 | |
 | ↳ `dmwp:proposesSuccessorOf` | tool step definition → the exact version its proposal follows | 0..1 | |
-| `dmwp:usesImplementation` | step definition or skill → `dmwp:ToolImplementation`, stored or built in | 0..n | above `dmwp:usesTool`, `dmwp:usesBuiltInTool` |
+| `dmwp:usesImplementation` | step definition or skill → `dmwp:ToolImplementation`, stored or built in | 0..n | above `dmwp:usesTool`, `dmwp:usesBuiltInTool`; ⊑ `dmwp:usesDirectly` |
 | `dmwp:hasPart`, its inverse `dmwp:isPartOf` (both transitive) | a whole a process description holds → its parts, at any depth | none: a count over it counts parts of parts, so the shapes count the direct part properties | ⊑ `dcterms:hasPart`, `dcterms:isPartOf` |
 | ↳ `dmwp:hasStep` | plan → step, the inverse of `p-plan:isStepOfPlan`; no domain or range, so it narrows no other vocabulary's plans | inferred, 0..n | |
 | `dmwp:hasSlot` | step definition → `Parameter`, one per placeholder slot | 0..n | ⊑ `wfdesc:hasInput`, `dmwp:hasPart` |
 | `wfdesc:hasInput`, `wfdesc:hasOutput` (reused) | step definition, tool or Workflow → `Parameter` | 0..n | |
 | `dmwp:exports` | Workflow → `Parameter` | 0..n | ⊑ `wfdesc:hasOutput`, `dmwp:hasPart` |
-| `dmwp:binds` | step definition, skill or bindings item → `Binding` | exactly 1 per placeholder or input that a selector fills | |
-| ↳ target | `dmwp:bindsItem` (a floating item), `dmwp:bindsVersion` (a fixed version, a pin; several where the selector reads several) or `dmwp:bindsRole` (PG-5) | at least 1; a project's role binding names exactly one item (AR-02) | |
+| `dmwp:binds` | step definition, skill or bindings item → `Binding` | exactly 1 per placeholder or input that a selector fills | ⊑ `dmwp:hasPart` |
+| ↳ target | `dmwp:bindsItem` (a floating item), `dmwp:bindsVersion` (a fixed version, a pin; several where the selector reads several), both `dmwp:bindsFiller` (⊑ `dmwp:usesDirectly`), or `dmwp:bindsRole` (PG-5), a `dmwp:bindsSlot` | at least 1; a project's role binding names exactly one item (AR-02) | |
 | `dmwp:bindsWorkflow` | bindings → a library Workflow the project runs | 0..n | |
 | `dmwp:proposes` | step definition → item kind or data class (`allowed_item_kinds`, `propose.as.kind`, `destination: content_change_set`, corpus imports) | 0..n | |
 | `dmwp:holds` | `Parameter` → item class a change set may hold | 0..n | |
@@ -209,7 +211,7 @@ and the list only shrinks.
 | `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
 | `dmwp:inModule` | item → module | exactly 1 | ⊑ `dmwp:isPartOf` |
 | `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf`; its inverse `dmwp:hasVersion` ⊑ `pav:hasVersion`, `dcat:hasVersion`. No version is an item's current one: a content version selects which one a context uses |
-| `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dcterms:requires`; like `owl:imports` of a version IRI |
+| `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dmwp:usesDirectly`; like `owl:imports` of a version IRI |
 | `dmwp:touchedIn` | item version → `ContentVersion` (change context, PG-2) | 0..n | |
 
 **Recorded values** on a `Parameter`: `dmwp:key`, `dmwp:valueType` (each data type it accepts
@@ -465,7 +467,7 @@ acceptance).**
   DMW terms checks that draft, without the release the server otherwise adds to every model
   request, so the release can't mask it (Sol r1).
 - The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
-  one shapes item, CQ-01 and CQ-04 to CQ-18 but CQ-12, and two fictional test graphs as
+  one shapes item, CQ-01 and CQ-04 to CQ-21 but CQ-12, and two fictional test graphs as
   few-shot examples. A shape about terms targets the terms, so each finding names its term
   and the Data model page marks it. They run as the project's model checks, on every change set and as the
   version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,

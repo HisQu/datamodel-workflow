@@ -1,0 +1,17 @@
+{
+  "example_answer": "2: the step definitions \"Split the scan into letters\" and \"Tag place names\", which its steps place; dmwp:usesDirectly lifts what a part uses to its whole, and not what those definitions use in turn.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      ["\"Split the scan into letters\""],
+      ["\"Tag place names\""]
+    ],
+    "variables": ["name"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fd5-afcb-7206-96e5-562ac1fb0ce7",
+  "question": "CQ-19: What does the Workflow \"Tag place names\" use directly?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX schema: <https://schema.org/>\nSELECT ?name WHERE {\n    ?workflow a dmwp:Workflow ; schema:name \"Tag place names\" ; dmwp:usesDirectly ?used .\n    ?used schema:name ?name .\n}\n",
+  "tags": ["ontology-development"]
+}

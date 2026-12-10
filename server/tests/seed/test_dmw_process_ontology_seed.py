@@ -127,7 +127,7 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(
     for shapes in (DEVELOPMENT_SHAPES_ID, QUALITY_SHAPES_ID):
         assert any(check.startswith(f"{shapes}@") for check in checked)
     kinds = [result["kind"] for result in _list(checks, "results")]
-    assert kinds.count("competency_question") == 15
+    assert kinds.count("competency_question") == 18
 
     own = _modules(client, headers, development)
     assert {(module["name"], module["graph"], module["library"] is None) for module in own} == {

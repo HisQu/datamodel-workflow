@@ -100,10 +100,13 @@ A reasoner answers a general question only if one property states it:
 
 | Question | Property | Its kinds |
 |---|---|---|
-| Which exact versions does this need to run? | `dmwp:pins` (⊑ `dcterms:requires`) | `usesDefinition`, `usesPrompt`, `usesAgentInstructions`, `usesTool`, `usesSkill`, `offersTalk`, `bindsDefinition`, `bindsVersion`, `usesDefaultValue`, `builtWith`, `proposesSuccessorOf` |
+| What does this use, itself or through its own parts? | `dmwp:usesDirectly` (⊑ `dmwp:reliesOn`) | `pins`, `usesImplementation`, `dependsOn`, `bindsFiller`; a chain lifts what a part uses to its whole |
+| What does this rely on in the end? | `dmwp:reliesOn` (transitive, ⊑ `dcterms:requires`) | `usesDirectly` |
+| Which exact versions does this need to run? | `dmwp:pins` (⊑ `dmwp:usesDirectly`) | `usesDefinition`, `usesPrompt`, `usesAgentInstructions`, `usesTool`, `usesSkill`, `offersTalk`, `bindsDefinition`, `bindsVersion`, `usesDefaultValue`, `builtWith`, `proposesSuccessorOf` |
 | Which tools does this use, stored or built in? | `dmwp:usesImplementation` (range `dmwp:ToolImplementation`) | `usesTool`, `usesBuiltInTool` |
 | What is this a version of? | `dmwp:versionOf` (⊑ `prov:specializationOf`) | none |
-| Which module is this in? | `dmwp:inModule` (⊑ `dcterms:isPartOf`) | none |
+| What is this part of, at any depth? | `dmwp:isPartOf` (transitive, ⊑ `dcterms:isPartOf`), inverse `dmwp:hasPart` | `inModule`; read backwards `hasStep`, `hasSlot`, `exports`, `binds`, `hasDefinitionBinding`, `typeAlternative`, `outcomeCondition`, `hasColumn` |
+| Which slot does a binding fill, and with what? | `dmwp:bindsSlot`, `dmwp:bindsFiller` (⊑ `dmwp:usesDirectly`) | `bindsRole`, `bindsAbstractStep`; `bindsDefinition`, `bindsVersion`, `bindsItem` |
 | What are its inputs and outputs? | `wfdesc:hasInput`, `wfdesc:hasOutput` | `hasSlot`, `exports` |
 
 `usesImplementation` is not `wfdesc:hasImplementation`. That property's domain, `wfdesc:Process`,
@@ -114,11 +117,26 @@ The pins have one owner: the run's own reading of a definition (`definition_refe
 `pin_triples.py` maps each reference field to its pin property (a default as the data types read
 it). A test holds the two equal and fails when a shape or question lists a subset of the pins
 instead of asking `dmwp:pins`. A fixed input source pins its version with `bindsVersion`; a
-floating one names an item with `bindsItem`, no pin. A parent of the `binds…` family is open (K3).
+floating one names an item with `bindsItem`, no pin. The `binds…` family has two parents, not one
+(K3): `bindsSlot` for the place a binding fills, a reference, and `bindsFiller` for what fills it,
+a need. Shapes ask `dmwp:usesDirectly` over the closure (PS-6, PS-7, PS-11), not the wrapper
+paths from a Workflow through its steps and bindings.
+
+A chain is added only where its owner and its target fit one sentence. There is one:
+`dmwp:usesDirectly` ⊑ (`dmwp:hasPart` `dmwp:usesDirectly`), "a whole uses directly what one of its
+parts uses directly". A part is a node of the same item version, so the chain never crosses to
+another version; `dmwp:reliesOn` does that. `pins` and `versionOf` are never transitive.
+
+Each item is the class of its versions (ADR-0038) and a subclass of its kind's class, which the
+writer states from the item's kind, not a version's narrower class (F22). The OWL 2 RL closure then
+gives a version known only as a member of its item that item's kind. Under the Direct Semantics
+an item and its class are two views of one IRI and share nothing; DMW reasons with the RL rules
+(RDF-based semantics), where the class statements hold of the item's versions only.
 
 The core's kinds of item version are pairwise disjoint (the core names no platform kind). A pin
 of the wrong kind is then a contradiction the consistency check reports, so the shapes need no
-`sh:class`. The axioms are pairwise because the file has no blank nodes.
+`sh:class`. The axioms are pairwise because the file's one group of blank nodes is the list of its one property
+chain.
 
 ## When a class or a property is added
 
@@ -129,16 +147,17 @@ of the wrong kind is then a contradiction the consistency check reports, so the 
   its method: definition, claim, entailment on the examples, and why it is no equivalence.
 - **A general property** is added when two or more properties answer the same question.
 - **Restrictions on data** go into SHACL (`dmw-process-shapes.ttl`), never into OWL. The file
-  stays in the overlap of OWL 2 RL and OWL 2 DL: no functional properties, unions, owl:Class
-  ranges or blank nodes.
+  stays in the overlap of OWL 2 RL and OWL 2 DL: no functional properties, unions or owl:Class
+  ranges, and no blank nodes but a property chain's list.
 
 ## Still open (10 Dec 2026)
 
 - K6 and K7: resolving `owl:imports` and importing reused terms instead of declaring them in the
   file (package `ontology-imports`).
 - Later packages, decided on 10 Dec: Q07, impact answered from the cached graph; Q09, rules a
-  graph can express published as shapes. Q02's relations (`usesDirectly` above `pins` and
-  `usesImplementation`) are with `ontology-relations`, the graph's scope (Q08) with `graph-and-shapes`.
+  graph can express published as shapes. The graph's scope (Q08) is with `graph-and-shapes`.
+- The library's questions PCQ-1, PCQ-4, PCQ-6, PCQ-7 and PCQ-9 still walk wrapper paths; asking
+  `dmwp:reliesOn` or `dmwp:usesDirectly` is proposed to their owner (`library-kinds`).
 
 ## Records
 
