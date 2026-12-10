@@ -8,9 +8,11 @@ resolves them. Synchronous, for worker threads.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import partial
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.declarations.fitting import workflow_defaults_by_destination
 from dmw.content.process.declarations.step_declarations import (
     StepDeclarations,
@@ -24,6 +26,7 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
 from dmw.content.process.graph.item_classes import WORK_AREAS
 from dmw.content.process.graph.item_terms import version_class
+from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.lifecycle import ACTIVE, ItemLifecycle, lifecycle_of
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tool_steps import ToolStepDefinition
@@ -39,6 +42,8 @@ from dmw.content.project.project_repository import item_versions
 from dmw.content.services.process.run_versions import definition_reader, flatten_in
 from dmw.content.services.process.version_catalog import CatalogItem
 from dmw.kernel.errors import DmwError
+from dmw.kernel.rdf import Iri
+from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
@@ -56,16 +61,16 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
     from dmw.content.services.process.version_catalog import SearchedModules
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId
 
 
 @dataclass(frozen=True, slots=True)
 class GeneralItem:
-    """The more general item a listed item is a kind of (processes.md P-19)."""
+    """A more general Workflow a listed Workflow is a kind of (processes.md P-19), at the
+    version the content version sees."""
 
     reference: VersionRef
-    name: str | None
-    """Its name at the pinned version; `None` where the pin does not resolve here."""
+    name: str
     translations: Mapping[str, Translation] = MappingProxyType({})
     """Its name in more languages, where it is a Workflow that has them (P-21)."""
 
@@ -103,8 +108,9 @@ class WorkflowListingEntry:
     """The listed Workflows with a step that runs this one, any version of it
     (`dmwp:usesDefinition`): it is a part of them (F97). Empty for a Workflow no listed one
     runs."""
-    kind_of: GeneralItem | None = None
-    """The more general Workflow it is a kind of (`kind_of`, P-19); `None` for none."""
+    general_items: tuple[GeneralItem, ...] = ()
+    """Every more general Workflow it is a kind of, directly or through others, nearest
+    first (`workflow_hierarchy`); empty for none."""
     theme: str | None = None
     """What it is for: the IRI of the `dmwp:WorkArea` its `theme` names (P-20); `None` for
     none."""
@@ -255,6 +261,7 @@ def workflow_entries(
         if offered is None or named.reference in offered
     ]
     parents = _parents([(named.reference, workflow) for named, workflow in listed])
+    general_items = workflow_hierarchy(context, every)
     entries: list[WorkflowListingEntry] = []
     for named, workflow in listed:
         reference = named.reference
@@ -266,6 +273,7 @@ def workflow_entries(
             library=named.library,
             runs_in_project=(named.library is None or str(reference.item_id) in named_workflows),
             part_of=parents.get(str(reference.item_id), ()),
+            general_items=general_items.get(reference.item_id, ()),
         )
         if _matches_any(needle, search_texts(entry)):
             entries.append(entry)
@@ -321,6 +329,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
     library: ProjectId | None,
     runs_in_project: bool,
     part_of: tuple[ParentWorkflow, ...] = (),
+    general_items: tuple[GeneralItem, ...] = (),
 ) -> WorkflowListingEntry:
     """One Workflow version with its declarations, flattened as a run at the version
     flattens it."""
@@ -345,7 +354,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         purpose=workflow.purpose,
         part_of=part_of,
         kind_class=version_class(workflow).value,
-        kind_of=_general_item(workflow.kind_of, read),
+        general_items=general_items,
         theme=None if workflow.theme is None else WORK_AREAS[workflow.theme].value,
         translations=MappingProxyType(dict(workflow.translations or {})),
         lifecycle=lifecycle_of(workflow.lifecycle),
@@ -353,17 +362,47 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
     )
 
 
-def _general_item(kind_of: str | None, read: DefinitionReader) -> GeneralItem | None:
-    if kind_of is None:
-        return None
-    reference = VersionRef.parse(kind_of)
-    general = read(reference)
-    translations = general.translations if isinstance(general, WorkflowContent) else None
-    return GeneralItem(
-        reference=reference,
-        name=None if general is None else general.name,
-        translations=MappingProxyType(dict(translations or {})),
-    )
+def workflow_hierarchy(
+    context: ContentContext, workflows: Iterable[tuple[ListedWorkflow, WorkflowContent]]
+) -> dict[ItemId, tuple[GeneralItem, ...]]:
+    """Each Workflow's more general Workflows, nearest first: the `rdfs:subClassOf` closure
+    of the process graph (ADR-0038 D2), from the statements its writer makes for each
+    version here (cached per version, as the graph caches them). A general item the content
+    version does not see ends the chain; so does a cycle, which PS-14 reports."""
+    iris = context.instance_iris
+    seen = {iris.item(named.reference.item_id): (named, workflow) for named, workflow in workflows}
+    general_of: dict[Iri, Iri] = {}
+    for item, (named, workflow) in seen.items():
+        version = ProcessItemVersion(named.reference, workflow)
+        quads = context.process_graphs.version_quads(
+            named.reference, partial(item_version_quads, version, iris)
+        )
+        general_of.update(
+            (item, quad.object)
+            for quad in quads
+            if quad.subject == item
+            and quad.predicate == RDFS["subClassOf"]
+            and isinstance(quad.object, Iri)
+        )
+    hierarchy: dict[ItemId, tuple[GeneralItem, ...]] = {}
+    for item, (named, _) in seen.items():
+        chain: list[GeneralItem] = []
+        visited = {item}
+        general = general_of.get(item)
+        while general is not None and general not in visited and general in seen:
+            visited.add(general)
+            listed, content = seen[general]
+            chain.append(
+                GeneralItem(
+                    reference=listed.reference,
+                    name=content.name,
+                    translations=MappingProxyType(dict(content.translations or {})),
+                )
+            )
+            general = general_of.get(general)
+        if chain:
+            hierarchy[named.reference.item_id] = tuple(chain)
+    return hierarchy
 
 
 PLACED_STEP_KINDS: Final[frozenset[StepKind]] = frozenset({"agent", "human", "tool"})

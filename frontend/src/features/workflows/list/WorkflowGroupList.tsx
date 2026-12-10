@@ -96,7 +96,7 @@ function groupTitle(group: WorkflowGroup, t: TFunction): string {
   const kind = "theme" in group.kind
     ? classText(group.kind.theme, t)
     : "general" in group.kind
-      ? group.kind.general.name ?? group.kind.general.reference
+      ? group.kind.general.name
       : classText(group.kind.classIri, t);
   return t("workflows.list.groups.kind", { origin, kind });
 }

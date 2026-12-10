@@ -11357,12 +11357,12 @@ export interface components {
         GeneralItemBody: {
             /**
              * Name
-             * @description Its name at that version; none where the pin does not resolve.
+             * @description Its name at that version, in the reader's language.
              */
-            name: string | null;
+            name: string;
             /**
              * Reference
-             * @description The exact version of the more general item.
+             * @description The version of the more general Workflow the content version sees.
              */
             reference: string;
         };
@@ -23016,6 +23016,11 @@ export interface components {
              */
             from_basis: boolean;
             /**
+             * General Items
+             * @description Every more general Workflow it is a more specific kind of, directly or through others, nearest first: the process graph's `rdfs:subClassOf` closure (processes.md P-19, ADR-0038); empty for none.
+             */
+            general_items?: components["schemas"]["GeneralItemBody"][];
+            /**
              * Inputs
              * @description What it takes to start: declared, or derived from its steps.
              */
@@ -23025,8 +23030,6 @@ export interface components {
              * @description The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19).
              */
             kind_class: string;
-            /** @description The more general Workflow it is a more specific kind of (`kind_of`, processes.md P-19); none for none. */
-            kind_of?: components["schemas"]["GeneralItemBody"] | null;
             /**
              * Library
              * @description The library project the Workflow comes from; `null` for the project's own.

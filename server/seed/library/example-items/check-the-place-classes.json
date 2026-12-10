@@ -1,0 +1,21 @@
+{
+  "description": "Run DMW's checks on the instance data that uses the proposed place classes.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "instance_data": {
+      "accepts": ["instance_data"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "instance_data": {"input": "instance_data", "source": "input"}
+  },
+  "item_id": "01a2c4a0-5e1d-7a00-8000-000000000009",
+  "kind": "tool",
+  "limits": null,
+  "name": "Check the place classes",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:run_checks@1"
+}

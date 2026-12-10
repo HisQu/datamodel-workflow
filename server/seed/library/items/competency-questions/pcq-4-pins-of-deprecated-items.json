@@ -1,11 +1,22 @@
 {
-  "example_answer": "The migration list: each active item with the deprecated item it pins and its replacement, if one is named.",
-  "expected_result": null,
+  "example_answer": "Over the test data: the step \"Propose place classes\" pins the deprecated first wording of its prompt, which \"Propose place classes\" replaces.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/items/01a2c4a0-5e1d-7a00-8000-000000000005>",
+        "<https://dmw.example.org/items/01a2c4a0-5e1d-7a00-8000-000000000003>",
+        "<https://dmw.example.org/items/01a2c4a0-5e1d-7a00-8000-000000000004>"
+      ]
+    ],
+    "variables": ["pinner", "deprecated", "replacement"]
+  },
   "format": "dmw-competency-question/1",
   "graph": "process",
   "inference": "owl_2_rl",
   "item_id": "01a158ff-b22d-7758-b3a3-0cae00f78133",
   "question": "PCQ-4: Which active items pin a deprecated item, and what replaces it?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?pinner ?deprecated ?replacement WHERE {\n  ?pinnerVersion dmwp:versionOf ?pinner .\n  ?pinner dmwp:lifecycle dmwp:Active .\n  ?pinnerVersion (^p-plan:isStepOfPlan)?/(dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesTool|dmwp:usesSkill) ?target .\n  ?target dmwp:versionOf ?deprecated .\n  ?deprecated dmwp:lifecycle dmwp:Deprecated .\n  OPTIONAL { ?deprecated dcterms:isReplacedBy ?replacement }\n}\n",
-  "tags": ["lifecycle", "process"]
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?pinner ?deprecated ?replacement WHERE {\n  ?pinnerVersion dmwp:versionOf ?pinner .\n  ?pinner dmwp:lifecycle dmwp:Active .\n  ?pinnerVersion (^p-plan:isStepOfPlan)?/(dmwp:hasDefinitionBinding|dmwp:binds)?/dmwp:pins ?target .\n  ?target dmwp:versionOf ?deprecated .\n  ?deprecated dmwp:lifecycle dmwp:Deprecated .\n  OPTIONAL { ?deprecated dcterms:isReplacedBy ?replacement }\n}\n",
+  "tags": ["lifecycle", "process"],
+  "test_data": "01a2c4a0-5e1d-7a00-8000-0000000000f0"
 }

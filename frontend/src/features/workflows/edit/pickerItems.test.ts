@@ -25,7 +25,7 @@ function workflow(reference: string): WorkflowSummary {
     fromBasis: false,
     partOf: [],
     kindClass: "",
-    kindOf: null,
+    generalWorkflows: [],
     theme: null,
     searchText: reference,
   };

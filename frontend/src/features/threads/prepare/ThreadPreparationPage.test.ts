@@ -24,7 +24,7 @@ vi.mock("../../../shell/workspace", async (original) => ({ ...await original(),
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
-  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] }),
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", generalWorkflows: [], theme: null, searchText: "" }] }),
   listWorkflowsGiving: vi.fn().mockResolvedValue(new Set()),
   openProjectContent: vi.fn(),
 }));
@@ -130,7 +130,7 @@ it("starts on the model version the intent names, not the newest", async () => {
   vi.mocked(listContentVersions).mockResolvedValueOnce(versions as unknown as Awaited<ReturnType<typeof listContentVersions>>);
   vi.mocked(listWorkflows).mockImplementation((_project, commit) => Promise.resolve({
     version: `project@${String(commit)}`,
-    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
+    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", generalWorkflows: [], theme: null, searchText: "" }],
   }));
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], corpusVersion: null, contentVersion: "project@older" });
   const start = await preparedStart();
@@ -146,7 +146,7 @@ it("starts on the model version the intent names, not the newest", async () => {
 // the change set to review ("Improve this process", purpose `change_process`); the prepared message waits as the
 // answer to its first person step. No free Run: its reply turn proposes nothing (the 25 Nov audit's finding 1).
 it("asks the agent in the process change Workflow: its first step's answer waits prepared, nothing goes to a chat", async () => {
-  const listing = { version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: "change_process" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] };
+  const listing = { version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: "change_process" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", generalWorkflows: [], theme: null, searchText: "" }] };
   vi.mocked(listWorkflows).mockResolvedValueOnce(listing);
   vi.mocked(listWorkflowsGiving).mockResolvedValueOnce(new Set(["improve@1"]));
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
@@ -196,7 +196,7 @@ it("a second preparation in the same tab starts from its own intent, not the fir
 
 const EDIT_LISTING = {
   version: "project@model",
-  workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: "edit_item" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
+  workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active" as const, reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: "edit_item" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", generalWorkflows: [], theme: null, searchText: "" }],
 };
 
 it("edits by hand in the \"Edit an item\" step's view: opening it starts nothing, its save starts the Thread and answers the step (ADR-0031 D2, WA-11)", async () => {

@@ -1,0 +1,31 @@
+{
+  "description": "Index the place names of the entries, read against the gazetteer.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "names": {
+      "accepts": ["text_units"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "gazetteer": {
+      "selector": {
+        "item": {
+          "version": "01a2c4a0-5e1d-7a00-8000-000000000006@6666666666666666666666666666666666666666"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "names": {"input": "names", "source": "input"}
+  },
+  "item_id": "01a2c4a0-5e1d-7a00-8000-000000000002",
+  "kind": "tool",
+  "limits": null,
+  "name": "Index the place names",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a2c4a0-5e1d-7a00-8000-000000000001@1111111111111111111111111111111111111111"
+}

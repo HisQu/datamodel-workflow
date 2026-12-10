@@ -9000,15 +9000,12 @@
         "additionalProperties": false,
         "properties": {
           "name": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "Its name at that version; none where the pin does not resolve.",
-            "title": "Name"
+            "description": "Its name at that version, in the reader's language.",
+            "title": "Name",
+            "type": "string"
           },
           "reference": {
-            "description": "The exact version of the more general item.",
+            "description": "The version of the more general Workflow the content version sees.",
             "title": "Reference",
             "type": "string"
           }
@@ -28137,6 +28134,12 @@
             "title": "From Basis",
             "type": "boolean"
           },
+          "general_items": {
+            "description": "Every more general Workflow it is a more specific kind of, directly or through others, nearest first: the process graph's `rdfs:subClassOf` closure (processes.md P-19, ADR-0038); empty for none.",
+            "items": {"$ref": "#/components/schemas/GeneralItemBody"},
+            "title": "General Items",
+            "type": "array"
+          },
           "inputs": {
             "description": "What it takes to start: declared, or derived from its steps.",
             "items": {"$ref": "#/components/schemas/DeclaredWorkflowInputBody"},
@@ -28147,13 +28150,6 @@
             "description": "The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19).",
             "title": "Kind Class",
             "type": "string"
-          },
-          "kind_of": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/GeneralItemBody"},
-              {"type": "null"}
-            ],
-            "description": "The more general Workflow it is a more specific kind of (`kind_of`, processes.md P-19); none for none."
           },
           "library": {
             "anyOf": [
