@@ -8,7 +8,9 @@ It is a test: `server/tests/e2e/test_statement_audit.py`. It runs with the other
 tests (a MongoDB-backed server, `just gate --tests tests/e2e/test_statement_audit.py`). The
 queries are in `queries/` and their expected answers in `expected/`; the portable queries'
 answers on the reuse example are in `expected/reuse-example/`, checked without a server by
-`server/tests/seed/test_statement_audit_portable.py`. Fictional data only.
+`server/tests/seed/test_statement_audit_portable.py`, and a cut-down human-reviewed fixture
+is checked with and without OWL-RL entailment by
+`server/tests/seed/test_statement_audit_human_reviewed.py`. Fictional data only.
 
 ## What runs
 
@@ -59,27 +61,32 @@ and a test (`server/tests/seed/test_statement_audit_portable.py`) fails if a que
 SPARQL string function. Each query says what it needs:
 
 - **Portable** queries need only the process ontology's core terms, PROV-O and P-Plan. A2 to
-  A5 are about given results (the parameter `<urn:dmw-audit:result>`); the step runs behind
-  a result are those that generated it or an entity it was derived from
-  (`prov:wasDerivedFrom`), directly or through an activity that is part of the step run.
-- **DMW records** queries need DMW's own terms (`dmwt:`): the curator's acceptance, the Run,
-  the agent turn and its LLM, the merges, their approvals and coverage, and DMW's content
-  version graphs.
+  A5 are about given results (the parameter `<urn:dmw-audit:result>`); they follow both
+  `prov:wasDerivedFrom` and `prov:wasRevisionOf` explicitly so the answers stay identical with
+  and without an RDFS/OWL-RL reasoner. They answer with the generating step runs (the entities
+  that are not themselves revisions of an earlier one), directly or through an activity that is
+  part of the step run.
+- **DMW records** queries need DMW's own terms (`dmwt:`): the curator's acceptance, the human
+  review step (A10), the Run, the agent turn and its LLM (A6, also following derivation and
+  revision chains), the merges, their approvals and coverage, and DMW's content version graphs
+  (matching both `dmwp:contentDigest`/`dmwp:inModule` for process items and
+  `dmwp:fileDigest`/`dmwp:isPartOf` for ontology modules and other file-digest items).
 
 | Query | Needs | Question | Expected answer at the evidence run |
 |---|---|---|---|
 | A1 `a1-passage` | DMW records | Each accepted statement's triples and the passage that says it | 4 rows: 2 triples per vita, segment `head`, quotes "Ortwin Fabelmann" and "Balduin Nirgendmann" |
-| A2 `a2-step-run` | portable | The step runs behind each result, their Run, Workflow step and Workflow version | 2 rows: the unit Runs' `extract` steps of Workflow version `{unit_workflow}` |
-| A3 `a3-definition` | portable | The step definition version run, and the one the Workflow step pins | 2 rows, both equal to the library file's pin |
-| A4 `a4-pins` | portable | What the pinned definition pins, and the version of each such item the step run recorded using | 2 rows: its prompt, pinned and recorded alike; it pins no skill and no tool |
-| A5 `a5-role-inputs` | portable | Item versions read through an input value | 4 rows: the corpus description (old version for Ortwin, new for Balduin) and the annotation guideline |
-| A6 `a6-llm` | DMW records | The route, the LLM asked for, the agent and LLM that ran | 2 rows: route `agent/fake/default`, no LLM asked for (the agent's default), `fake-model-a` ran |
-| A7 `a7-reviews` | DMW records | For the definition, its pins, the Workflow version and the role inputs: the merge in the item's own module that introduced the version, who merged, and each recorded decision of that merge that covered exactly this version (a separate approval, or the merge itself), by whom, and whether before the Run started; "none recorded" where none did | 11 rows; every version covered by Ada's merge before the Run; the new corpus description also by Bo's separate approval |
-| A8 `a8-unreviewed` | DMW records | What the step run read that no merge introduced as an item version | 14 rows, 7 per Run: the document version, its segments `head` and `subentry.1`, the corpus version, the project content version, and the start values `earlier` and `intent`, which name no source |
+| A2 `a2-step-run` | portable | The generating step runs behind each result, their Run, Workflow step and Workflow version | 2 rows: the unit Runs' `extract` steps of Workflow version `{unit_workflow}` |
+| A3 `a3-definition` | portable | The generating step definition version run, and the one the Workflow step pins | 2 rows, both equal to the library file's pin |
+| A4 `a4-pins` | portable | What the pinned definition pins, and the version of each such item the generating step run recorded using | 2 rows: its prompt, pinned and recorded alike; it pins no skill and no tool |
+| A5 `a5-role-inputs` | portable | Item versions the generating step run read through an input value | 4 rows: the corpus description (old version for Ortwin, new for Balduin) and the annotation guideline |
+| A6 `a6-llm` | DMW records | The route, the LLM asked for, the agent and LLM that ran the generating turn | 2 rows: route `agent/fake/default`, no LLM asked for (the agent's default), `fake-model-a` ran |
+| A7 `a7-reviews` | DMW records | For the generating definition, its pins, the Workflow version and the role/selector inputs (process items and ontology modules): the merge in the item's own module that introduced the version, who merged, and each recorded decision of that merge that covered exactly this version (a separate approval, or the merge itself), by whom, and whether before the Run started; "none recorded" where none did | 11 rows; every version covered by Ada's merge before the Run; the new corpus description also by Bo's separate approval |
+| A8 `a8-unreviewed` | DMW records | What the generating step run read that no merge introduced as an item version | 14 rows, 7 per Run: the document version, its segments `head` and `subentry.1`, the corpus version, the project content version, and the start values `earlier` and `intent`, which name no source |
 | A9 `a9-acceptance` | DMW records | Who accepted each result, and whether after its Run started | 2 rows: Ada, `true` |
+| A10 `a10-human-review` | DMW records | Each human review step (`dmwt:HumanReview`) that revised or confirmed an accepted result (or an ancestor): the reviewed result, review step run, Workflow step and version, definition ran and pinned, reviewer and whether after Run start | 0 rows on the fake-connector fixture (no human review step); 1 row on the real-LLM run |
 | (a) `fa-pin-mismatch` | portable | Step runs whose recorded definition differs from their Workflow step's, or that recorded another version of an item that definition pins, or none | Real Runs: no row. Two altered records (below): one row each |
 | (b) `fb-approvals` | DMW records | For merges that recorded a separate approval: each decision that covered a version they changed | 4 rows: the new tool and the new corpus description, each covered by Bo's approval and by Ada's merge, all before the merge |
-| (c) `fc-superseded` | DMW records | Accepted results made with a version the audited content version has replaced | 1 row: Ortwin's result used the old corpus description; the new one came with the reviewed prompt change |
+| (c) `fc-superseded` | DMW records | Accepted results made or reviewed with a version the audited content version has replaced | 1 row: Ortwin's result used the old corpus description; the new one came with the reviewed prompt change |
 
 `fc-superseded` takes the content version audited against (`<urn:dmw-audit:content-version>`,
 replaced before the query runs); the test passes the project's latest.
@@ -158,8 +165,9 @@ Not recorded, so the audit cannot answer it:
    `items/<collection>/versions/<commit>`, while merge and result graphs name the same
    versions `collections/<collection>/versions/<commit>`, so the two do not join.
 5. **Which version a content version selects** is implicit: a held version is described
-   with `dmwp:contentDigest`, a version present only because something pins it is not. (c)
-   relies on that convention.
+   with `dmwp:contentDigest` (process items) or `dmwp:fileDigest` (ontology modules and other
+   file-digest items), while a version present only because something pins it has neither. A7
+   and (c) rely on that convention.
 6. **Times of agent turns and step runs** come from the connector's clock (the fake
    connector reports a fixed time); "before use" is therefore judged against the Run's
    start, which the server records.
@@ -183,7 +191,7 @@ one was covered by its curator's merge, and the changed corpus description also 
 curator's separate approval. It is not answered for the agent's built-in tools or for corpus
 documents, and it does not say under which project rule a merge's own coverage counted.
 
-## A Run with a real LLM: ran on 6.1 Sol, revealed a review-revision gap
+## A Run with a real LLM: ran on 6.1 Sol, audited offline after query fix
 
 Everything above was produced by a scripted agent: the fake connector played the PC and the
 LLM, and Ada and Bo were scripted API callers. To test the same record with a real LLM, the walk
@@ -198,13 +206,13 @@ does the following in `acceptance_world`:
 
 Then its `after` module,
 [`statement_audit_walk.py`](../../../server/tests/e2e/statement_audit_walk.py), reads every
-graph and runs the twelve queries unchanged. It checks as sets what is known before the Run:
-A2, A3, A4, A7, A9, no pin mismatch (FA) and no superseded version (FC), against
-`expected/real-llm/`. It reports, without judging, what the LLM stated (A1) and which LLM ran
-(A6). The world's other Runs, the PC's tool turns and the curator's clicks stay fixtures or
-scripted.
+graph and runs the audit queries. It checks as sets what is known before the Run: A2, A3, A4,
+A7, A9, no pin mismatch (FA) and no superseded version (FC), against `expected/real-llm/` and
+the `extract` step's own selectors. It reports, without judging, what the LLM stated (A1), which
+LLM ran (A6) and the human review step (A10). The world's other Runs, the PC's tool turns and
+the curator's clicks stay fixtures or scripted.
 
-Four runs ran on 10 Dec on `khaleesi-wsl`:
+Four sandbox runs ran on 10 Dec on `khaleesi-wsl`:
 - Run 1 (`dmw-sandbox-statement-audit-real-llm-588a38da-af63`) stopped at action 6: the
   Workflow page's button is now "Start a Run…", not "Run this Workflow…". Fixed in the walk.
 - Run 2 (`dmw-sandbox-statement-audit-real-llm-22204a06-76f3`) stopped at action 10, before
@@ -217,48 +225,63 @@ Four runs ran on 10 Dec on `khaleesi-wsl`:
   "Process schema completed." (step 5 is optional/on-request, so the app shows "Outcome met"),
   and `statement_audit_walk.py` failed with `KeyError: 'request_entry'` before running the
   queries because the accepted extraction came from the `review_extraction` human review step
-  (`reviewed_output` pointing to the agent's extraction). Both were fixed in `4051807b5`
-  without weakening any expected set or changing any query.
+  (`reviewed_output` pointing to the agent's extraction). Both were fixed in `4051807b5`.
 - Run 4 (`dmw-sandbox-statement-audit-real-llm-4051807b-8898`, commit `4051807b5`) completed
-  all 20 walk actions in 226 s (324 s total). Its `after` step released a dataset version,
-  collected 16 graphs (6,453 distinct quads), and ran all twelve queries unchanged.
+  all 20 walk actions in 226 s (324 s total), released a dataset version, and collected 16
+  graphs (6,453 distinct quads).
 
-What Run 4's `after` step found:
-- **Matched fixed expected sets (3 of 7):** A9 (1 row: Ada accepted after Run start,
-  `"true"^^xsd:boolean`), FA (0 rows: no pin mismatch) and FC (0 rows: no superseded version).
-- **Unchecked queries:** A1 returned 36 rows (27 statements, 33 asserted triples across
+What Run 4 revealed before the query fix: because "Extraction mode: extract knowledge" places a
+`review_extraction` person step between `extract` and `accept`, Ada's confirmation creates a
+revised extraction (`#21`, `dmwt:HumanReview`) linked to the agent's extraction (`#17`) by
+`prov:wasRevisionOf`. In PROV-O, `prov:wasRevisionOf` is a sub-property of
+`prov:wasDerivedFrom`, so the graph is valid as written; the earlier queries failed without a
+reasoner because they walked `prov:wasDerivedFrom*` only (stopping at `review_extraction` in
+A2, A3, A4 and A7, and returning 0 rows in A5, A6 and A8). In addition, Run 4's Run graph
+(`016.nq`, lines 72–73) recorded that `extract/runs/6` read the domain ontology module
+*Fictional petitions core* (`01a153ae-35c1-736a-b530-cd9f52b4c984/versions/d2efa945…`) through
+`inputs/terms` (an `ontology_terms` selector); A7 and FC previously matched only
+`dmwp:contentDigest`/`dmwp:inModule` (missing ontology modules, which carry `dmwp:fileDigest`
+and `dmwp:isPartOf`), and `statement_audit_walk.py` previously read only `item` selectors.
+
+After updating the queries to traverse `(prov:wasDerivedFrom|prov:wasRevisionOf)*` explicitly,
+adding A10 (`a10-human-review.rq`) for the human review step, matching `dmwp:fileDigest` and
+`dmwp:isPartOf` in A7 and FC, and completing `statement_audit_walk.py` for `ontology_terms`
+selectors, all 13 queries were evaluated offline over Run 4's 16 kept graphs without changing
+any graph or weakening any expected set — once with plain Oxigraph, once under RDFS entailment
+(`owlrl`), and once under OWL-RL entailment (`reasonable` over PROV-O, P-Plan, `dmw-process`
+and `dmw-terms`). Every query returned the exact same set of rows across all three regimes:
+- **Matched fixed expected sets (7 of 7):** A2 (1 row: `extract/runs/6`), A3 (1 row: `extract`
+  definition ran equal to pinned), A4 (1 row: `extract` prompt pinned and recorded alike), A7
+  (5 rows: `extract` definition, prompt, Workflow, annotation guideline and ontology module
+  *Fictional petitions core*, all introduced by Ada's seed merge and covered by that merge
+  before the Run started), A9 (1 row: Ada accepted after Run start, `"true"^^xsd:boolean`), FA
+  (0 rows: no pin mismatch) and FC (0 rows: no superseded version).
+- **Reported answers (6 of 6):** A1 returned 36 rows (27 statements, 33 asserted triples across
   segments `head` and `petition.1`, quoting V12/0002 passages such as `"Gerlach Nirgendwer"`,
-  `"presb."`, `"Sonst. dioc."`, `"1. prov."`, `"perp. vic."` and `"Reg. Pet. 14 102."`). A6
-  returned 0 rows (A5, A8 and FB also returned 0 rows).
-- **Mismatches against fixed expected sets (4 of 7, finding):** A2 returned
-  `review_extraction/runs/20` instead of `extract/runs/6`; A3 returned `review_extraction`'s
-  definition (ran equal to pinned) instead of `extract`'s; A4 returned 0 rows instead of
-  `extract`'s pinned prompt (`review_extraction` pins no prompt); A7 returned 2 rows
-  (`review_extraction`'s definition and the Workflow version, both covered by Ada's merge
-  before the Run) instead of the 4 versions expected for `extract` (its definition, prompt,
-  Workflow and guideline).
+  `"presb."`, `"Sonst. dioc."`, `"1. prov."`, `"perp. vic."` and `"Reg. Pet. 14 102."`); A5
+  returned 2 rows (`inputs/guideline` and `inputs/terms` -> *Fictional petitions core*); A6
+  returned 1 row (route `agent/codex/gpt-6.1-sol`, requested `"gpt-6.1-sol"`, used
+  `"gpt-6.1-sol"`, agent `@agentclientprotocol/codex-acp` `2.12.0`); A8 returned 3 unreviewed
+  sources (document V12/0002, corpus version and content version); A10 returned 1 row
+  (`review_extraction/runs/20`, revised `#17`, definition ran equal to pinned, reviewer Ada,
+  `reviewedAfterRunStart` `"true"^^xsd:boolean`); FB returned 0 rows (Ada merged alone, with no
+  separate approval).
 
-Why A2, A3, A4, A6 and A7 stopped at `review_extraction`: unlike the fake-connector test
-(*Extraction (new)*, which accepts the agent's extraction directly), "Extraction mode: extract
-knowledge" places a `review_extraction` person step between `extract` and `accept`. Ada's
-confirmation creates a revised extraction (`#21`, `human_review`) that `accept` accepts.
-DMW's provenance writer (`server/src/dmw/data/knowledge/graphs/provenance.py`) links `#21` to
-the agent's extraction (`#17`) with `prov:wasRevisionOf` only, without also writing its PROV-O
-superproperty `prov:wasDerivedFrom`. Because Oxigraph evaluates the queries without RDFS
-entailment, `prov:wasDerivedFrom*` in A2–A5, A7, A8 and FC stops at `review_extraction`, and
-A6's direct `?result prov:wasGeneratedBy ?turn` returns 0 rows. The Run graph (`016.nq`) and
-the unreviewed extraction's provenance graph (`005.nq`) do record the real LLM: route
-`agent/codex/gpt-6.1-sol`, agent `@agentclientprotocol/codex-acp` `2.12.0`,
-`dmwt:requestedLlm "gpt-6.1-sol"`, and (on `steps/extract/runs/6`)
-`dmwt:usedLlm "gpt-6.1-sol"`.
+What is shown now: over the 16 graphs DMW served after a real LLM (`gpt-6.1-sol` via
+`@agentclientprotocol/codex-acp` `2.12.0`) extracted V12/0002 through the browser and Ada
+confirmed and accepted the result, the updated SPARQL queries recover — identically with and
+without RDFS or OWL-RL entailment — the accepted triples and source passages (A1), the
+generating `extract` step, its pinned definition, prompt, Workflow, guideline and ontology
+module all covered before Run start (A2–A5, A7), the unreviewed inputs (A8), the LLM that ran
+(A6), the human review step and reviewer (A10), and the curator's acceptance (A9), with no pin
+mismatch or superseded version (FA, FC).
 
-What is shown now: a real LLM (`gpt-6.1-sol`) extracted statements from V12/0002 end-to-end
-through the browser and server, Ada confirmed and accepted them, A1 recovered the accepted
-triples and their source passages, A9 recovered the acceptance, FA/FC reported no pin mismatch
-or superseded version, and the Run and unreviewed extraction graphs recorded `gpt-6.1-sol`.
-Tracing from a human-reviewed accepted result across `prov:wasRevisionOf` back to the upstream
-`extract` step and its LLM (A2–A4, A6, A7) is not yet shown by the unchanged queries without
-RDFS entailment or explicit revision traversal.
+What the real-LLM run does **not** show: the updated queries and `statement_audit_walk.py` were
+verified offline over Run 4's kept graphs rather than by a fifth live LLM run; the audit does
+not judge the scholarly accuracy of the LLM's extracted triples; the live run had a single
+curator and no deliberate faults (FB, FA and FC were 0 rows, whereas separate approvals and
+fault detection are tested in `test_statement_audit.py`); and review coverage is still not
+recorded for built-in tools or corpus documents.
 
 ## Rerunning
 
