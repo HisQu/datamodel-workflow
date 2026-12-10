@@ -11,11 +11,6 @@ import pytest
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
-from dmw.content.process.graph.resource_triples import (
-    RESOURCE_KINDS,
-    DescribedResource,
-    described_resource,
-)
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.workflows import (
     SequenceStructure,
@@ -26,7 +21,7 @@ from dmw.content.process.workflows import (
 )
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.refs import GitObjectId, VersionRef
-from tests.content.process.graph.process_graph_inputs import fictional_library
+from tests.content.process.graph.process_graph_inputs import fictional_library, seed_resources
 from tests.content.process.graph.process_shape_cases import (
     EVERY_KIND_CURATED,
     HEAD,
@@ -36,14 +31,14 @@ from tests.content.process.graph.process_shape_cases import (
     report_on,
     result_of,
 )
-from tests.seed.seed_files import seed_items
 
 if TYPE_CHECKING:
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.content.process.graph.resource_triples import (
+        DescribedResource,
+    )
     from dmw.kernel.config import DmwSettings
-    from tests.seed.seed_files import SeedItem
 
 
 def _graph(
@@ -65,23 +60,12 @@ def _graph(
     ).decode()
 
 
-def _seed_resources() -> tuple[DescribedResource, ...]:
-    """One of each resource kind the seed slice holds, read from its stored file."""
-    first: dict[ProjectItemKind, SeedItem] = {}
-    for item in seed_items():
-        if item.kind in RESOURCE_KINDS:
-            first.setdefault(item.kind, item)
-    return tuple(
-        described_resource(item.version.reference, item.kind, item.path.read_bytes())
-        for item in first.values()
-    )
-
-
 def test_each_resource_version_is_stated_with_its_kind_but_judged_by_no_process_rule() -> None:
-    # Spec: Q08 option 1: a version's kind, item, name and lifecycle. Not the two marks of the
-    # process items the graph describes, which DMW's shapes and a project's own shapes judge
-    # (`dmwp:contentDigest`, `dmwp:inModule`): user space keeps its check results.
-    resources = _seed_resources()
+    # Spec: Q08 option 1: a version's kind, item, name and lifecycle, its file digest and its
+    # item's module (P5, ontology-relations: `dmwp:fileDigest`, `dmwp:isPartOf`). Not the two
+    # marks of the process items the graph describes, which DMW's shapes and a project's own
+    # shapes judge (`dmwp:contentDigest`, `dmwp:inModule`): user space keeps its check results.
+    resources = seed_resources()
     assert len(resources) >= 3, "the slice holds modules, shapes, questions and examples"
     graph = _graph(resources=resources)
     for resource in resources:
@@ -93,6 +77,8 @@ def test_each_resource_version_is_stated_with_its_kind_but_judged_by_no_process_
         assert any(f"#versionOf> {item}" in line for line in lines), resource.kind
         assert any("schema.org/name>" in line for line in lines), resource.kind
         assert f"{item} <{DMWP.term('lifecycle').value}> " in graph
+        assert f'{version} <{DMWP.term("fileDigest").value}> "{resource.file_digest}"' in graph
+        assert f"{item} <{DMWP.term('isPartOf').value}> <{IRIS.project(PROJECT).value}>" in graph
         assert not any(f"<{DMWP.term('contentDigest').value}>" in line for line in lines)
         assert f"{item} <{DMWP.term('inModule').value}>" not in graph
 

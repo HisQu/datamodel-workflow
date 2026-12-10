@@ -34,6 +34,7 @@ from tests.content.process.graph.process_graph_inputs import (
     graph_of,
     graph_with_library,
     seed_change_context,
+    seed_resources,
     seed_versions,
     seed_workflow,
 )
@@ -69,8 +70,6 @@ AWAITING_THE_WRITER: Final = {
     "offersOption": "F23: a person step's options",
     "fillsInput": "F26: a Workflow input's link to the step input it fills",
     "proposesParameter": "F26: a tool step's link to the output it proposes",
-    "fileDigest": "Q08: the digest of an ontology module, shapes graph, question, example or rule",
-    "isPartOf": "Q08: the module of an ontology module, shapes graph, question, example or rule",
 }
 """Declared terms that instance data states, but not the process graph; `dmwp:abstract` is
 for terms no instance data states directly."""
@@ -175,7 +174,7 @@ def test_a_runs_reviewed_annotations_are_an_annotation_set() -> None:
 
 
 def test_every_written_term_is_declared_and_every_declared_term_is_written() -> None:
-    graph = graph_with_library(pins_the_seed_lacks())
+    graph = graph_with_library(pins_the_seed_lacks(), resources=seed_resources())
     context = seed_change_context()
     written = set(_NAMESPACE_TERM.findall((graph + context).decode()))
     assert written <= DMWP.declared, written - DMWP.declared

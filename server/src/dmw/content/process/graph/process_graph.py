@@ -178,13 +178,13 @@ def process_graph_quads(
     ]
     quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
     quads.extend(_module_items_of(quads_of, graph_input.versions))
-    quads.extend(_resources(graph_input.resources, iris, graph))
+    quads.extend(_resources(graph_input.resources, module, iris, graph))
     for library in graph_input.libraries:
         library_module = iris.project(library.project_id)
         quads.append(Quad(library_module, RDF_TYPE, MODULE_CLASSES[ModuleKind.LIBRARY], graph))
         quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
-        quads.extend(_resources(library.resources, iris, graph))
+        quads.extend(_resources(library.resources, library_module, iris, graph))
     for reference, content in graph_input.pinned_items.items():
         if content is not None:
             quads.extend(pinned_version_quads(ProcessItemVersion(reference, content), iris))
@@ -228,10 +228,10 @@ def _builtin_tools(
 
 
 def _resources(
-    resources: tuple[DescribedResource, ...], iris: InstanceIris, graph: Iri
+    resources: tuple[DescribedResource, ...], module: Iri, iris: InstanceIris, graph: Iri
 ) -> Iterable[Quad]:
     for resource in resources:
-        yield from resource_quads(resource, iris, graph)
+        yield from resource_quads(resource, module, iris, graph)
 
 
 def _module_items(

@@ -111,6 +111,3 @@ reason = "F26: the link form of dmwp:destination; graph-and-shapes writes it bes
 name = "proposesParameter"
 reason = "F26: the link form of dmwp:proposesOutput; graph-and-shapes writes it beside the output's name."
 
-[[term]]
-name = "fileDigest"
-reason = "Q08: the digest of an ontology module, shapes graph, question, example or rule; graph-and-shapes writes it with their other facts."
