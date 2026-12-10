@@ -34,6 +34,13 @@ if TYPE_CHECKING:
 TERMS_PATH: Final = "terms"
 """Where DMW's provenance terms were minted before they moved to `dmwt:` (ID-6, W-13); the
 resolver still reads it."""
+_VERSION_PARTS: Final[tuple[list[str], ...]] = (
+    [],
+    ["derived"],
+    ["package"],
+    ["package", "checksum"],
+)
+"""What a dataset version's IRI has below it; each resolves to the version."""
 type ExtractionPart = Literal[
     "graph",
     "provenance",
@@ -211,6 +218,14 @@ class KnowledgeIris(InstanceIris):
         beside them, rebuilt with every export and never part of the package's digest."""
         return self.dataset_version(dataset_id, number).child("derived")
 
+    def dataset_package(self, dataset_id: DatasetId, number: int) -> Iri:
+        """The version's package as a distribution of it (`catalogue.py`)."""
+        return self.dataset_version(dataset_id, number).child("package")
+
+    def dataset_catalogue(self, dataset_id: DatasetId) -> Iri:
+        """The graph of the dataset's catalogue (`catalogue.py`), computed on each read."""
+        return self.dataset(dataset_id).child("catalogue")
+
     def curation_decision(self, decision_id: CurationDecisionId) -> Iri:
         return self._base.child("curation-decisions", str(decision_id))
 
@@ -292,10 +307,10 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
                 source = ResultKey.parse(f"{thread}#{entry}/r{rest[1]}")
                 return _extraction(source, tuple(rest[2:]))
             return _extraction(ThreadEntryRef.parse(f"{thread}#{entry}"), tuple(rest))
-        case ("datasets", dataset):
+        case ("datasets", dataset) | ("datasets", dataset, "catalogue"):
             return DatasetIri(DatasetId.parse(dataset), None)
         case ("datasets", dataset, "versions", number, *rest) if (
-            number.isdecimal() and int(number) >= 1 and rest in ([], ["derived"])
+            number.isdecimal() and int(number) >= 1 and rest in _VERSION_PARTS
         ):
             return DatasetIri(DatasetId.parse(dataset), int(number))
         case ("curation-decisions", decision) | (

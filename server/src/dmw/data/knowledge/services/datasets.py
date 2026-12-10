@@ -18,6 +18,7 @@ from dmw.data.knowledge.domain.datasets import (
 from dmw.data.knowledge.domain.lineages import accepted_head, lineage_of
 from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.exporters.ports import ExportPackage
+from dmw.data.knowledge.graphs.catalogue import CataloguedVersion, catalogue_quads
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.ntriples import read_ntriples
 from dmw.data.knowledge.graphs.packages import (
@@ -207,6 +208,14 @@ class Datasets:
                 },
             )
         return found
+
+    async def catalogue(self, dataset_id: DatasetId, package_format: PackageFormat) -> bytes:
+        """The dataset's catalogue (`graphs/catalogue.py`): its versions and how they relate,
+        computed from their records on each read; no package or digest changes."""
+        await self.record(dataset_id)
+        versions = await self.versions_of(dataset_id)
+        quads = catalogue_quads(CataloguedVersion.of(version) for version in versions)
+        return serialise_package(quads, package_format)
 
     async def package(self, version: DatasetVersion, package_format: PackageFormat) -> bytes:
         """The version's package in `package_format`; always the bytes its digest names."""

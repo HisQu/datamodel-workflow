@@ -34,6 +34,8 @@ WFDESC: Final = Namespace("http://purl.org/wf4ever/wfdesc#")
 SCHEMA: Final = Namespace("https://schema.org/")
 PAV: Final = Namespace("http://purl.org/pav/")
 SH: Final = Namespace("http://www.w3.org/ns/shacl#")
+SPDX: Final = Namespace("http://spdx.org/rdf/terms#")
+"""SPDX's RDF terms, which DCAT 3 reuses for a distribution's checksum."""
 
 RDF_TYPE: Final = RDF["type"]
 RDF_JSON: Final = RDF["JSON"]

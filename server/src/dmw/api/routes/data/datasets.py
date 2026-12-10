@@ -33,6 +33,7 @@ from dmw.data import (
     ExportRecord,
     PackageFormat,
 )
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 
@@ -62,6 +63,35 @@ async def read_dataset(dataset_id: str, caller: Caller) -> DatasetBody:
     await caller.dataset(identifier, Action.READ_PROJECT)
     view = await caller.knowledge.datasets.view(identifier)
     return DatasetBody.of(view.record, list(view.versions), caller.knowledge.iris)
+
+
+@datasets_router.get(
+    "/datasets/{dataset_id}/catalogue",
+    summary="The dataset's catalogue: its versions and how they relate, in DCAT 3's terms",
+    responses={
+        **DATA_READ_RESPONSES,
+        200: {
+            "description": "Computed from the versions' records on each read: each version's "
+            "number, its direct predecessor, and its package with the package's digest as "
+            "checksum. No package changes. `ETag` is the digest of these bytes.",
+            "content": {"application/n-quads": {}, "application/trig": {}},
+        },
+    },
+    response_class=Response,
+)
+async def read_catalogue(
+    dataset_id: str,
+    caller: Caller,
+    package_format: Annotated[PackageFormat, Query(alias="format")] = PackageFormat.N_QUADS,
+) -> Response:
+    identifier = DatasetId.parse(dataset_id)
+    await caller.dataset(identifier, Action.READ_PROJECT)
+    content = await caller.knowledge.datasets.catalogue(identifier, package_format)
+    return Response(
+        content=content,
+        media_type=package_format.media_type,
+        headers={"Cache-Control": "private, no-cache", "ETag": f'"{sha256_digest(content)}"'},
+    )
 
 
 @datasets_router.get(

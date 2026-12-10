@@ -81,6 +81,20 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
         headers={**reader, "Accept": "application/n-quads"},
     )
     assert resolved.content == package.content
+    # F38: the catalogue beside the package names the stored digest as the package's
+    # checksum, through its route and the dataset's IRI; the package keeps its bytes.
+    catalogue = client.get(f"/api/datasets/{dataset['dataset_id']}/catalogue", headers=reader)
+    assert catalogue.status_code == 200, catalogue.text
+    checksum = str(version["package_digest"]).removeprefix("sha256:")
+    assert f'"{checksum}"^^<http://www.w3.org/2001/XMLSchema#hexBinary>'.encode() in (
+        catalogue.content
+    )
+    by_iri = client.get(
+        iri.removeprefix("http://dmw.example.invalid").rsplit("/versions/", 1)[0],
+        headers={**reader, "Accept": "application/n-quads"},
+    )
+    assert by_iri.content == catalogue.content
+    assert client.get(f"{versions}/1/package", headers=reader).content == package.content
     described = ok(
         client.get(
             str(at(extraction, "iri")).removeprefix("http://dmw.example.invalid"), headers=reader

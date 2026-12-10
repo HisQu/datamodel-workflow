@@ -328,6 +328,15 @@ only, as Git authors are (content D-3); no names or e-mail addresses enter the g
 - The package is built from the recorded facts, not read back from Oxigraph: Oxigraph
   canonicalises typed literals (a probe on 2026-10-19 stored `"7"^^xsd:nonNegativeInteger`
   as `xsd:integer` and `.120Z` as `.12Z`), so reading back would not be byte-stable.
+- The dataset's **catalogue** `<{base}/datasets/{d}/catalogue>` (ontology audit F38,
+  `graphs/catalogue.py`, mapping `dmw-dataset-catalogue@1`): DCAT 3's version relations,
+  computed from the versions' records on each read and never part of a package or its
+  digest. The dataset `dcat:hasVersion` each version; each version is a `dcat:Dataset` with
+  `dcat:version` and `dcat:previousVersion` its direct predecessor (DCAT 3 declares both
+  relations equivalent to PAV's); its N-Quads package is its `dcat:Distribution`
+  `<…/versions/{n}/package>`, reached at the version's IRI, with the stored package digest
+  as `spdx:checksum`. No `dcat:hasCurrentVersion` (audit Q12). Served at
+  `GET /datasets/{d}/catalogue` and as the RDF of the dataset's IRI.
 
 ### K-6 · Storage: Oxigraph on disk behind a port
 
@@ -765,6 +774,7 @@ and its parts, and the types in their signatures. Errors are `DmwError`; not fou
 | `datasets.list` · `view` · `versions_of` | project · dataset | not found | yes |
 | `datasets.freeze` | dataset record, members, expected latest, model version, actor → version with its check report; `Releases` is its one caller | `dataset_version_conflict`, `dataset_member_invalid`, `dataset_checks_failed`, `content_limit_exceeded` | no |
 | `datasets.package` | version, format → bytes | `stored_data_invalid` | yes |
+| `datasets.catalogue` | dataset, format → bytes of its catalogue graph (K-5) | not found | yes |
 | `exports.push` | version, target, actor → export record | not found, `dataset_version_unchecked`, `export_target_changed`, `export_target_failed` | no (but repeatable) |
 | `releases.release` · `list_of` | project, metadata, members, model version, expected latest, actor → version (K-12) · project → releases with their ResearchSpace state | as `freeze` | no · yes |
 | `researchspace.view` · `rule_changed` | project → availability, rule, live release · project: re-apply when module A changed the rule (K-13) | none | yes |
@@ -776,7 +786,7 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 
 | Route | Needs |
 |---|---|
-| `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
+| `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/catalogue` · `…/versions/{n}` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
 | `POST …/versions/{n}/exports` | `propose_change` (Q-76) |
 | `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1); after the switch to groups as permission sets, the group permission "Make and publish releases" (accounts.md GS-2) |

@@ -105,11 +105,12 @@ def _requested_format(accept: str) -> PackageFormat | None:
     return next((f for f in PackageFormat if f.media_type == chosen), None)
 
 
-async def _rdf(
+async def _rdf(  # noqa: PLR0911 - one case per IRI form
     resolved: ResolvedIri, package_format: PackageFormat, caller: DataCaller
 ) -> Response | None:
     """The RDF an IRI names. A dataset version's package is the download route's own
-    response (`package_response`): its file name and release-check label too (D4). A Thread
+    response (`package_response`): its file name and release-check label too (D4); a
+    dataset, and its catalogue graph, answer with that catalogue. A Thread
     answers with its run's provenance, a merged change set with its merge's."""
     iris = caller.knowledge.iris
     match resolved:
@@ -124,6 +125,12 @@ async def _rdf(
             version = await caller.knowledge.datasets.version(dataset_id, number)
             content = await caller.knowledge.datasets.package(version, package_format)
             return package_response(version, package_format, content, headers={"Vary": "Accept"})
+        case DatasetIri(dataset_id=dataset_id, version=None):
+            await caller.dataset(dataset_id, Action.READ_PROJECT)
+            content = await caller.knowledge.datasets.catalogue(dataset_id, package_format)
+            return Response(
+                content=content, media_type=package_format.media_type, headers={"Vary": "Accept"}
+            )
         case ThreadIri(thread_id=thread_id, entry=None, turn_id=None, step_run=None, answer=None):
             facts = await caller.run_facts(thread_id)
             return _graph(run_provenance_quads(facts, iris), package_format)
@@ -164,7 +171,12 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
         case DatasetIri(dataset_id=dataset_id, version=None):
             dataset = await caller.dataset(dataset_id, Action.READ_PROJECT)
             return _described(
-                iri, "dataset", str(dataset_id), dataset.project_id, f"/datasets/{dataset_id}"
+                iri,
+                "dataset",
+                str(dataset_id),
+                dataset.project_id,
+                f"/datasets/{dataset_id}",
+                rdf=True,
             )
         case DatasetIri(dataset_id=dataset_id, version=number):
             dataset = await caller.dataset(dataset_id, Action.READ_PROJECT)

@@ -41001,6 +41001,89 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/datasets/{dataset_id}/catalogue": {
+      "get": {
+        "operationId": "read_catalogue_api_datasets__dataset_id__catalogue_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {"title": "Dataset Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {"$ref": "#/components/schemas/PackageFormat", "default": "nquads"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/n-quads": {},
+              "application/trig": {}
+            },
+            "description": "Computed from the versions' records on each read: each version's number, its direct predecessor, and its package with the package's digest as checksum. No package changes. `ETag` is the digest of these bytes."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The dataset's catalogue: its versions and how they relate, in DCAT 3's terms",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/datasets/{dataset_id}/versions/{number}": {
       "get": {
         "operationId": "read_dataset_version_api_datasets__dataset_id__versions__number__get",
