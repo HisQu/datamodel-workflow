@@ -5,7 +5,7 @@ release shipped, with that release's code, and then start this release over the 
 a deploy does (docs/deploy.md D-12). Fictional data only.
 
 It reads the commit from the repository `DMW_TEST_REPOSITORY` names: the gate's checkout, as
-its snapshot is no Git work tree (scripts/gate_runner/local_run.py). A fleet job's checkout
+its snapshot is no Git work tree (scripts/gate_runner/containers.py). A fleet job's checkout
 carries every commit its own reaches (checkout_commit.py), and the previous release is an
 ancestor of every later one. Elsewhere it reads this checkout's. When the dependencies of the
 two releases differ, the child fails to start, and says so."""

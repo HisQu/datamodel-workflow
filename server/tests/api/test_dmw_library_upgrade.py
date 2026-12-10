@@ -15,6 +15,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
+from dmw.kernel.ids import ProjectId
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, open_conflicts, review_path
 from tests.api.library_extraction import LIBRARY
 from tests.api.previous_release import previous_release_configuration, previous_server, running
@@ -35,6 +38,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import httpx2
+    from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
 
@@ -67,6 +71,8 @@ def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: 
             assert _change_sets(client, headers, library, "open") == []
             _wait_for(partial(_pinned_at, client, headers, project, {library: shipped}))
             assert _open_offers(client, headers, project) == []
+            for moved in (library, project):  # to the process ontology it ships (V21)
+                assert _process_ontology(client, moved) in {None, UpgradeState.CURRENT}
             merged = {
                 project_id: _change_sets(client, headers, project_id, "merged")
                 for project_id in (library, project)
@@ -133,3 +139,14 @@ def _pinned_at(
 ) -> bool | None:
     """True once the project pins `pins`: the reconciliation runs after publication."""
     return True if _pins(client, headers, project) == pins else None
+
+
+def _process_ontology(client: TestClient, project_id: str) -> UpgradeState | None:
+    """Where the project stands towards the DMW process ontology this release ships."""
+    resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    found = client.portal.call(
+        resources.content.process_ontology.preflight, ProjectId.parse(project_id)
+    )
+    return None if found is None else found.state
