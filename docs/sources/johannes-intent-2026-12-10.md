@@ -70,3 +70,9 @@ Answering the three provisional answers to the imports coder and the open questi
 
 > The main thing is with you to decide and we need the implementation to follow course without breaking user space
 > In the end the implementation is just installation of the ontology if we do it right and we ll just need to imagine the full force of that while we so just build the core considtantly
+
+## History links for dataset packages: follow the leading standard (14:22)
+
+Answering the one stored-format question of the ontology work (state each dataset version's predecessor and family either in a catalogue beside the package, or inside the package through a new writer version):
+
+> pls explain what industry leading stadnard woudl do, then take therecommendation on that
