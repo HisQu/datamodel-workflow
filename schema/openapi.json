@@ -16069,6 +16069,11 @@
           {"$ref": "#/components/schemas/CapabilityOverridesContent"}
         ]
       },
+      "ProcessGraphVariant": {
+        "enum": ["asserted", "inferred", "full"],
+        "title": "ProcessGraphVariant",
+        "type": "string"
+      },
       "ProcessSearchHit": {
         "additionalProperties": false,
         "properties": {
@@ -46837,6 +46842,17 @@
               ],
               "description": "Commit ID of the model version.",
               "title": "Version"
+            }
+          },
+          {
+            "description": "`asserted`: the graph as written; `inferred`: what the OWL 2 RL closure of the version's process ontology adds about it, nothing about the ontology's own terms; `full`: both.",
+            "in": "query",
+            "name": "variant",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProcessGraphVariant",
+              "default": "asserted",
+              "description": "`asserted`: the graph as written; `inferred`: what the OWL 2 RL closure of the version's process ontology adds about it, nothing about the ontology's own terms; `full`: both."
             }
           }
         ],

@@ -15735,6 +15735,11 @@ export interface components {
             status: components["schemas"]["CheckStatus"];
         };
         ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
+        /**
+         * ProcessGraphVariant
+         * @enum {string}
+         */
+        ProcessGraphVariant: "asserted" | "inferred" | "full";
         /** ProcessSearchHit */
         ProcessSearchHit: {
             /** Description */
@@ -41270,6 +41275,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version. */
                 version?: string | null;
+                /** @description `asserted`: the graph as written; `inferred`: what the OWL 2 RL closure of the version's process ontology adds about it, nothing about the ontology's own terms; `full`: both. */
+                variant?: components["schemas"]["ProcessGraphVariant"];
             };
             header?: never;
             path: {
