@@ -3,9 +3,11 @@ reference field to its pin property and the node that holds it (audit D1 (a), bu
 provisionally, awaiting acceptance).
 
 The references are `definition_references`'s, the one reading of what a definition depends on
-that runs, upgrades and discovery use, so the graph pins exactly what a run may read. It reads
-`possible_pins`, every version the item could name whatever the data types, so the triples
-still depend on the version alone and stay cached per blob (`item_triples.py`). Lineage
+that runs, upgrades and discovery use, so the graph pins exactly what a run reads. A field's
+reference depends on the version alone, so its pin is written with the version's own triples,
+cached per blob (`item_triples.py`). A declared input's default names a version only where the
+input takes an item under the data types, so its pin is written with the content version's
+graph, read with those types as a run reads it (`default_pin_statements`). Lineage
 (`derived_from`, `kind_of`) is no pin: `item_triples.py` states it as derivation and
 specialisation. A reference field this table does not know is a defect of the table, and the
 writer says so rather than drop the pin. Pure."""
@@ -17,7 +19,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
-from dmw.content.process.definition_references import ReferencePurpose, possible_pins
+from dmw.content.process.definition_references import (
+    ReferencePurpose,
+    possible_pins,
+    structured_references,
+)
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.skills import SkillContent
 from dmw.content.process.workflows import WorkflowContent
@@ -25,8 +31,10 @@ from dmw.kernel.instance_iris import workflow_step_of
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable, Iterator
 
+    from dmw.content.domain.project_items import ProcessItemVersion
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.graph.version_triples import VersionTriples
     from dmw.kernel.instance_iris import InstanceIris
@@ -94,15 +102,16 @@ PIN_FIELDS: Final = (
         _input_source,
     ),
     _field(r"files\.(?P<file>\d+)\.artifact\.version", DMWP.term("bindsVersion"), _bundled_file),
+    _field(r"built\.step", DMWP.term("builtWith"), _the_version),
     _field(
-        r"(?:definition\.)?declared_inputs\.\d+\.default(?:\.\d+)?(?:\.ref)?",
-        DMWP.term("usesDefaultValue"),
-        _the_version,
+        r"definition\.propose\.as\.item\.version", DMWP.term("proposesSuccessorOf"), _the_version
     ),
 )
 """Each reference field, by its path as `possible_pins` names it, with its pin property and
 the node that states it: the version itself, a workflow step, a definition binding or an
 input source."""
+_DEFAULT: Final = re.compile(r"(?:definition\.)?declared_inputs\.\d+\.default(?:\.\d+)?(?:\.ref)?")
+"""A declared input's default, a pin only as the data types read it (`default_pin_statements`)."""
 
 
 def pin_statements(
@@ -111,12 +120,31 @@ def pin_statements(
     """Each exact version `content` names, as the pin its field says, from the node that holds
     it, and the pinned version's `dmwp:versionOf`."""
     for path, text in possible_pins(content, purpose=ReferencePurpose.RUN):
+        if _DEFAULT.fullmatch(path):
+            continue
         pin_field, match = _pin_field(path)
         reference = VersionRef.parse(text)
         target = iris.item_version(reference)
         holder = pin_field.holder(subject, content, match)
         triples.add(holder, pin_field.property, target)
         triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
+
+
+def default_pin_statements(
+    versions: Iterable[ProcessItemVersion], iris: InstanceIris, types: TypeModel
+) -> Iterator[tuple[Iri, Iri, Iri]]:
+    """Each item version a declared default names, as a run reads it with `types`
+    (`dmwp:usesDefaultValue`), and the pinned version's `dmwp:versionOf`."""
+    for version in versions:
+        subject = iris.item_version(version.reference)
+        for path, text in structured_references(
+            version.content, {}, purpose=ReferencePurpose.RUN, types=types
+        ):
+            if _DEFAULT.fullmatch(re.sub(r"\[(\d+)\]", r".\1", path)):
+                reference = VersionRef.parse(text)
+                target = iris.item_version(reference)
+                yield subject, DMWP.term("usesDefaultValue"), target
+                yield target, DMWP.term("versionOf"), iris.item(reference.item_id)
 
 
 def _pin_field(path: str) -> tuple[_PinField, re.Match[str]]:

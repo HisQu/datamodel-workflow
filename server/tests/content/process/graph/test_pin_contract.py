@@ -21,11 +21,10 @@ from rdflib.namespace import RDFS
 import dmw.content.process.graph as graph_package
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types
-from dmw.content.process.datatypes.type_refs import TypeRef
-from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.process.definition_references import ReferencePurpose, structured_references
 from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.graph.ontology_core import PACKAGED_CORE
+from dmw.content.process.graph.pin_triples import default_pin_statements
 from dmw.content.process.graph.process_graph import change_context
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import AgentStepDefinition, StepContent
@@ -35,6 +34,11 @@ from dmw.data import build_check_engine
 from dmw.kernel.checks import CONSISTENCY_CHECK_ID, CheckStatus, RdfGraphSource
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import VersionRef
+from tests.content.process.graph.pin_cases import (
+    maintained_artifact,
+    proposing_a_successor,
+    with_a_default,
+)
 from tests.content.process.graph.process_graph_inputs import (
     CONTENT_VERSION,
     IRIS,
@@ -72,7 +76,7 @@ def _hand_listed_pins(text: str, pin_names: frozenset[str]) -> set[str]:
     """The pin sub-properties that start the branches of one property-path alternation, for
     every alternation that starts two or more branches with one."""
     listed: set[str] = set()
-    for token in _PATH_TOKEN.findall(text):
+    for token in _PATH_TOKEN.findall(re.sub(r"\s*\|\s*", "|", text)):
         starts = {
             match.group(1)
             for branch in token.split("|")
@@ -99,43 +103,38 @@ def _hand_listed_baseline() -> dict[str, str]:
     return {str(entry["name"]): str(entry["reason"]) for entry in record["file"]}
 
 
-def _with_an_item_default(seed: list[ProcessItemVersion]) -> ProcessItemVersion:
-    """An agent step whose declared input takes a pinned item version unless the run fills it."""
-    step = next(
-        version
-        for version in seed
-        if isinstance(version.content, StepContent)
-        and isinstance(version.content.definition, AgentStepDefinition)
-    )
-    assert isinstance(step.content, StepContent)
-    default = next(version for version in seed if version.reference != step.reference)
-    glossary = InputDeclaration(
-        name="glossary",
-        accepts=(TypeRef.of_base(BaseType.ITEM_VERSION),),
-        required=False,
-        default=str(default.reference),
-        label="Glossary",
-        description="",
-    )
-    definition = step.content.definition.model_copy(update={"declared_inputs": (glossary,)})
-    return new_version(step.content.model_copy(update={"definition": definition}))
+def _pins_of(version: ProcessItemVersion, pin_properties: frozenset[str]) -> set[tuple[str, str]]:
+    """Each `(holder, pinned version)` the version's own triples and its defaults' pins state."""
+    statements = [
+        (quad.subject, quad.predicate, quad.object) for quad in item_version_quads(version, IRIS)
+    ]
+    statements.extend(default_pin_statements([version], IRIS, core_types()))
+    return {
+        (subject.value, target.value)
+        for subject, predicate, target in statements
+        if predicate.value in pin_properties and isinstance(target, Iri)
+    }
 
 
 def test_every_exact_version_a_run_reads_is_pinned_by_its_definition() -> None:
     # Spec: audit D2: one owner for "what pins what"; the run's reading and the graph agree.
     seed = seed_versions()
-    versions = [*seed, *library_versions(), *fictional_versions(), _with_an_item_default(seed)]
+    fictional = fictional_versions()
+    versions = [
+        *seed,
+        *library_versions(),
+        *fictional,
+        with_a_default(seed, BaseType.ITEM_VERSION),
+        maintained_artifact(seed),
+        proposing_a_successor([*seed, *fictional]),
+    ]
     pin_properties = _pin_properties()
     types = core_types()
     unpinned: list[str] = []
     read = 0
     for version in versions:
         subject = IRIS.item_version(version.reference).value
-        pins = {
-            (quad.subject.value, quad.object.value)
-            for quad in item_version_quads(version, IRIS)
-            if quad.predicate.value in pin_properties and isinstance(quad.object, Iri)
-        }
+        pins = _pins_of(version, pin_properties)
         for path, text in structured_references(
             version.content, {}, purpose=ReferencePurpose.RUN, types=types
         ):
@@ -150,6 +149,23 @@ def test_every_exact_version_a_run_reads_is_pinned_by_its_definition() -> None:
 
     assert read > 0
     assert unpinned == []
+
+
+def test_a_default_a_run_reads_as_text_pins_nothing() -> None:
+    # Spec: a declared default names a version only where its input takes an item (ADR-0032
+    # D8): a text input whose default looks like a reference pins nothing.
+    seed = seed_versions()
+    step = with_a_default(seed, BaseType.STRING)
+    assert isinstance(step.content, StepContent)
+    inputs = step.content.definition.declared_inputs
+    assert inputs is not None
+    default = inputs[0].default
+    assert isinstance(default, str)
+    looks_pinned = IRIS.item_version(VersionRef.parse(default)).value
+
+    assert [
+        pinned for _holder, pinned in _pins_of(step, _pin_properties()) if pinned == looks_pinned
+    ] == []
 
 
 @pytest.mark.asyncio

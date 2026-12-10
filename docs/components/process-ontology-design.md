@@ -12,6 +12,9 @@ plan), P-Plan the plan and its steps, wfdesc the process description, SKOS the c
 values. A DMW class gets a parent from these only when the parent's own definition fits every
 instance and an OWL 2 RL reasoner derives nothing false from the link on the worked examples.
 The proofs show both. A link that fails is dropped, as `dmwp:Role` ⊑ `prov:Role` was after 1.1.0.
+**Decided (Q06):** one namespace per vocabulary: `dmwp:` describes processes, `dmwt:` holds what runs
+and releases record, and a module is marked by `rdfs:isDefinedBy`; the core names no platform term.
+A document a release carries is a `dmwp:Document` (`dmwt:DocumentVersion`, Q05).
 
 ```mermaid
 flowchart BT
@@ -34,10 +37,9 @@ flowchart BT
   curators. It is a `prov:Entity`, because those aspects stay fixed. "Item" answers what DMW
   versions: a Workflow, a step, a prompt, a tool. It is the thing a curator manages, not an
   upper-ontology "entity".
-- **`dmwp:ItemVersion`** is one unchangeable version of an item. It points to its item with
-  `dmwp:versionOf`, a sub-property of `prov:specializationOf` and `dcterms:isVersionOf`. This is
-  PROV's own pattern for a version of a thing, and OSLC Configuration Management's. Item and item
-  version are disjoint.
+- **`dmwp:ItemVersion`** is one unchangeable version of an item, linked by `dmwp:versionOf`
+  (⊑ `prov:specializationOf`, `dcterms:isVersionOf`): PROV's and OSLC Configuration Management's
+  pattern for a version of a thing. Item and item version are disjoint.
 - **`dmwp:ContentVersion`** is one saved state of a project's content. Modules pin libraries at
   a content version (`dmwp:dependsOn`).
 - **`dmwp:Data`** is anything with an identity of its own that a step can take or give. Every
@@ -45,9 +47,8 @@ flowchart BT
   "Workflows and steps are data").
 
 `dmwp:Module` (a project or a library) and `dmwp:ToolImplementation` (a stored or built-in tool)
-are the other nodes under `prov:Entity`. `ToolImplementation` replaces
-`wfdesc:ProcessImplementation`, which only the wfdesc 1.0 snapshot defines, not the published
-0.1.1; it keeps a close match to that term.
+are the other nodes under `prov:Entity`. `ToolImplementation` replaces `wfdesc:ProcessImplementation`,
+which only the wfdesc 1.0 snapshot defines, not the published 0.1.1, and keeps a close match to it.
 
 ## Why `Data` is an engineering type, and the OntoClean objection
 
@@ -65,8 +66,10 @@ a run ever reads it. Nothing becomes data by being used, and nothing stops being
 ends. So `Data` is rigid, and its subclasses may be rigid kinds (the definition says so since
 10 Dec 2026). The objection would hold against a class of *inputs*: that is `dmwp:Parameter`.
 
-**Known cost.** `Data` has 21 direct subclasses and no middle layer, as each is a base type the
-runtime treats on its own. A middle class comes only by the rule below.
+**Decided (Q03).** `Data` keeps its 21 direct subclasses, each a base type the runtime treats on
+its own: no middle class is added now, as no competency question reads one (the rule below).
+`ItemVersion` stays the one umbrella for every versioned process resource. The narrow `Artifact`
+is renamed later by what it is, a curated file with no format of its own; its stored kind stays.
 
 ## Items are classes of their versions (ADR-0038, punning)
 
@@ -76,12 +79,14 @@ finds the versions of every kind of it. This is OWL 2 punning: the same IRI name
 (the item, with its curators and lifecycle) and a class (its versions). The two readings never
 share axioms, so the file stays in OWL 2 DL. `dmwp:BaseType` uses the same punning: its
 instances are classes. WINGS' component classes, EDAM and OBO type things by class the same way.
+**Decided (Q04):** this stays; each item class gets the kind class of its versions as its upper
+bound, with a note on Direct versus RDF-based semantics (package `ontology-relations`).
 
 ## Why some classes have no parent
 
-These classes have no parent: `Binding` (input source), `DefinitionBinding`, `Role`,
-`TypeAlternative`, `BoardColumn`, `LlmRoute` and `BaseType`. Each one's scope note says why.
-The general reason is P-Plan's own design. Only the plan is a `prov:Entity`. Its parts,
+`Binding` (input source), `DefinitionBinding`, `Role`, `TypeAlternative`, `BoardColumn`, `LlmRoute`
+and `BaseType` have no parent; each scope note says why. The general reason is P-Plan's own
+design: only the plan is a `prov:Entity`. Its parts,
 `p-plan:Step` and `p-plan:Variable`, have no PROV parent, and neither do wfdesc's process,
 parameter and data link. A binding, a type alternative, a board column and a definition binding
 are parts of an item version's description; the version is the entity. A role belongs to a
@@ -95,7 +100,7 @@ A reasoner answers a general question only if one property states it:
 
 | Question | Property | Its kinds |
 |---|---|---|
-| Which exact versions does this need to run? | `dmwp:pins` (⊑ `dcterms:requires`) | `usesDefinition`, `usesPrompt`, `usesAgentInstructions`, `usesTool`, `usesSkill`, `offersTalk`, `bindsDefinition`, `bindsVersion`, `usesDefaultValue` |
+| Which exact versions does this need to run? | `dmwp:pins` (⊑ `dcterms:requires`) | `usesDefinition`, `usesPrompt`, `usesAgentInstructions`, `usesTool`, `usesSkill`, `offersTalk`, `bindsDefinition`, `bindsVersion`, `usesDefaultValue`, `builtWith`, `proposesSuccessorOf` |
 | Which tools does this use, stored or built in? | `dmwp:usesImplementation` (range `dmwp:ToolImplementation`) | `usesTool`, `usesBuiltInTool` |
 | What is this a version of? | `dmwp:versionOf` (⊑ `prov:specializationOf`) | none |
 | Which module is this in? | `dmwp:inModule` (⊑ `dcterms:isPartOf`) | none |
@@ -106,12 +111,12 @@ would make every skill that bundles a tool a process description, and an agent s
 its tools. It is not under `pins`: a built-in tool has no version item.
 
 The pins have one owner: the run's own reading of a definition (`definition_references.py`).
-`pin_triples.py` maps each reference field to its pin property, and a test holds the two equal
-and fails when a shape or question lists a subset of the pins instead of asking `dmwp:pins`. An
-input source fixed to a version pins it with `bindsVersion`; a floating one names an item with
-`bindsItem`, which is no pin. A common parent of the `binds…` family is still open (K3).
+`pin_triples.py` maps each reference field to its pin property (a default as the data types read
+it). A test holds the two equal and fails when a shape or question lists a subset of the pins
+instead of asking `dmwp:pins`. A fixed input source pins its version with `bindsVersion`; a
+floating one names an item with `bindsItem`, no pin. A parent of the `binds…` family is open (K3).
 
-The kinds of item version are pairwise disjoint, and so are a stored and a built-in tool. A pin
+The core's kinds of item version are pairwise disjoint (the core names no platform kind). A pin
 of the wrong kind is then a contradiction the consistency check reports, so the shapes need no
 `sh:class`. The axioms are pairwise because the file has no blank nodes.
 
@@ -129,21 +134,16 @@ of the wrong kind is then a contradiction the consistency check reports, so the 
 
 ## Still open (10 Dec 2026)
 
-- K1: whether `dmwp:Artifact` and the other kinds of item version follow meaning or item formats.
 - K6 and K7: resolving `owl:imports` and importing reused terms instead of declaring them in the
   file (package `ontology-imports`).
-- Waiting for Johannes (audit rows): D4, the ontology items as graph nodes; D6, behaviour rules
-  as shapes; D10, the `dmwp`/`dmwt` boundary; D13, deprecation before a release; D15, one owner
-  for the words of kinds.
+- Later packages, decided on 10 Dec: Q07, impact answered from the cached graph; Q09, rules a
+  graph can express published as shapes. Q02's relations (`usesDirectly` above `pins` and
+  `usesImplementation`) are with `ontology-relations`, the graph's scope (Q08) with `graph-and-shapes`.
 
 ## Records
 
-- [ADR-0013](../adr/0013-provenance-graphs-from-recorded-facts.md),
-  [ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md),
-  [ADR-0029](../adr/0029-the-process-data-model-is-its-own-project.md),
-  [ADR-0032](../adr/0032-typed-inputs-and-outputs.md) (`Data`, `BaseType`: D1),
-  [ADR-0037](../adr/0037-the-dmw-library-is-part-of-dmw.md),
-  [ADR-0038](../adr/0038-items-are-kinds-of-items.md) (punning),
-  [ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md).
+- [ADR-0013](../adr/0013-provenance-graphs-from-recorded-facts.md), [ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md), [ADR-0029](../adr/0029-the-process-data-model-is-its-own-project.md),
+  [ADR-0032](../adr/0032-typed-inputs-and-outputs.md) (`Data`, `BaseType`: D1), [ADR-0037](../adr/0037-the-dmw-library-is-part-of-dmw.md),
+  [ADR-0038](../adr/0038-items-are-kinds-of-items.md) (punning), [ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md).
 - [Alignment proofs](process-ontology-alignments.md), [processes.md](processes.md),
   [process-governance.md](process-governance.md), [ontology-releases.md](ontology-releases.md).

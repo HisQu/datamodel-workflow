@@ -74,7 +74,7 @@ quotes, line breaks) and the case of a quote's first letter.
 | Dublin Core | 5 | 0 |
 | **Total** | **47** (37 subclass, 10 subproperty) | **9** |
 
-There are also 95 disjointness pairs and 12 close matches.
+There are also 80 disjointness pairs and 12 close matches.
 
 ## PROV-O
 
@@ -587,11 +587,15 @@ match them.
 ### `dmwp:pins` ⊑ `dcterms:requires`
 
 - **Standard.** As above.
-- **Claim.** A pin names "an exact item version it needs to run". The link must hold for all 7
+- **Claim.** A pin names "an exact item version it needs to run". The link must hold for all 11
   subproperties of `dmwp:pins`. Using a definition, binding a definition, using a prompt, using agent
   instructions and using a tool name what a run executes, which is required to support its
-  function. Using a skill and offering a talk step name versions a step offers and a given run may
-  never use. They are covered by "function, delivery, or coherence": offering them is part of the
+  function. An input source fixed to a version (`dmwp:bindsVersion`) and a declared input's default
+  (`dmwp:usesDefaultValue`) name what a run reads in an input's place. The step a maintained
+  artifact is built with (`dmwp:builtWith`) is what its rebuild runs, and a fixed proposal target
+  (`dmwp:proposesSuccessorOf`) is the version a run's proposal follows; both are required for the
+  item to do its job. Using a skill and offering a talk step name versions a step offers and a given
+  run may never use. They are covered by "function, delivery, or coherence": offering them is part of the
   step's function, and a Workflow whose pins do not resolve is incoherent. DMW derives none of a
   Workflow's inputs or outputs when its pinned steps do not resolve.
 - **Entailment.** No asserted use. 6 uses are entailed (4 uses of a definition, 1 of a prompt, 1 of a
@@ -675,7 +679,6 @@ models it.
 
 ### The kinds of item version
 
-- `dmwp:Artifact` ⊥ `dmwp:CapabilityOverrides`
 - `dmwp:Artifact` ⊥ `dmwp:CompetencyQuestion`
 - `dmwp:Artifact` ⊥ `dmwp:DerivationRule`
 - `dmwp:Artifact` ⊥ `dmwp:FewShotExample`
@@ -687,17 +690,6 @@ models it.
 - `dmwp:Artifact` ⊥ `dmwp:StepDefinition`
 - `dmwp:Artifact` ⊥ `dmwp:Tool`
 - `dmwp:Artifact` ⊥ `dmwp:Workflow`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:CompetencyQuestion`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:DerivationRule`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:FewShotExample`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:LabelList`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:OntologyModule`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:Prompt`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:ShapesGraph`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:Skill`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:StepDefinition`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:Tool`
-- `dmwp:CapabilityOverrides` ⊥ `dmwp:Workflow`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:DerivationRule`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:FewShotExample`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:LabelList`
@@ -753,24 +745,17 @@ models it.
 - `dmwp:StepDefinition` ⊥ `dmwp:Tool`
 - `dmwp:StepDefinition` ⊥ `dmwp:Workflow`
 - `dmwp:Tool` ⊥ `dmwp:Workflow`
-- `dmwp:AnnotationSet` ⊥ `dmwp:Bindings`
 - `dmwp:AnnotationSet` ⊥ `dmwp:WorkBoard`
-- `dmwp:Bindings` ⊥ `dmwp:WorkBoard`
 
 A version is a version of one item, and an item is of one kind: a Workflow, a step definition, a
 prompt, a tool and so on. DMW writes one kind for each version, from its item's stored kind, and an
 item that is a more specific kind of another is of the same kind (ADR-0038 D2). The three kinds of
-artifact differ by their artifact schema, of which each artifact has one. The axioms make a pin of the
-wrong kind a contradiction: a step whose prompt names a tool version makes that version both a
+artifact differ by their artifact schema, of which each artifact has one. Only kinds of the same
+module are stated disjoint, because the core never names a platform term: `dmwp:CapabilityOverrides`
+and the platform's kinds of artifact, `dmwp:AnnotationSet` and `dmwp:WorkBoard`, have no axiom with a
+core kind. The axioms make a pin of the wrong kind a contradiction: a step whose prompt names a tool version makes that version both a
 `dmwp:Prompt`, by the range of `dmwp:usesPrompt`, and a `dmwp:Tool`, and the consistency check reports
 it. The closure of the seed, the library and the fictional test versions has no such clash.
-
-### Tools a project stores and built-in tools
-
-- `dmwp:BuiltInTool` ⊥ `dmwp:Tool`
-
-A built-in tool ships with DMW and no project stores it, so it has no item, lifecycle or content
-digest; a tool is one version of an item a project stores.
 
 ### The two kinds of LLM route
 

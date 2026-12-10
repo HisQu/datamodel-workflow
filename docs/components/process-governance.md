@@ -188,11 +188,16 @@ and the list only shrinks.
 | ↳ `dmwp:usesPrompt` | agent step definition → prompt | exactly 1 | |
 | ↳ `dmwp:usesTool` | tool step definition → tool: at most 1; agent step definition → tool (`item_tools`): 0..n; skill → tool (bundled): 0..n | | |
 | ↳ `dmwp:usesSkill` | step definition → skill | 0..n | |
+| ↳ `dmwp:bindsVersion` | input source → the exact version a selector fixes | 0..n | |
+| ↳ `dmwp:usesDefaultValue` | step definition or Workflow → the item version a declared input takes by default, where the input takes an item | 0..n | |
+| ↳ `dmwp:builtWith` | maintained artifact → the step definition its rebuild runs (ADR-0044) | 0..1 | |
+| ↳ `dmwp:proposesSuccessorOf` | tool step definition → the exact version its proposal follows | 0..1 | |
+| `dmwp:usesImplementation` | step definition or skill → `dmwp:ToolImplementation`, stored or built in | 0..n | above `dmwp:usesTool`, `dmwp:usesBuiltInTool` |
 | `dmwp:hasSlot` | step definition → `Parameter`, one per placeholder slot | 0..n | ⊑ `wfdesc:hasInput` |
 | `wfdesc:hasInput`, `wfdesc:hasOutput` (reused) | step definition, tool or Workflow → `Parameter` | 0..n | |
 | `dmwp:exports` | Workflow → `Parameter` | 0..n | ⊑ `wfdesc:hasOutput` |
 | `dmwp:binds` | step definition, skill or bindings item → `Binding` | exactly 1 per placeholder or input that a selector fills | |
-| ↳ target | `dmwp:bindsItem` (floating or pinned item; several where the selector reads several) or `dmwp:bindsRole` (PG-5) | at least 1; a project's role binding names exactly one item (AR-02) | |
+| ↳ target | `dmwp:bindsItem` (a floating item), `dmwp:bindsVersion` (a fixed version, a pin; several where the selector reads several) or `dmwp:bindsRole` (PG-5) | at least 1; a project's role binding names exactly one item (AR-02) | |
 | `dmwp:bindsWorkflow` | bindings → a library Workflow the project runs | 0..n | |
 | `dmwp:proposes` | step definition → item kind or data class (`allowed_item_kinds`, `propose.as.kind`, `destination: content_change_set`, corpus imports) | 0..n | |
 | `dmwp:holds` | `Parameter` → item class a change set may hold | 0..n | |

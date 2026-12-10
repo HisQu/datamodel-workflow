@@ -20,8 +20,8 @@ from dmw.kernel.dmw_terms import (
     DOCUMENT_VERSION,
     END,
     ORDINAL,
+    SEGMENT_TYPE,
     SEGMENT_VERSION,
-    SEGMENT_VERSION_TYPE,
     START,
 )
 from dmw.kernel.rdf import Iri, Literal, Quad
@@ -100,7 +100,7 @@ def source_graph_quads(document: SourceDocument, iris: KnowledgeIris) -> list[Qu
             else graph
         )
         add(node, RDF_TYPE, SEGMENT_VERSION)
-        add(node, SEGMENT_VERSION_TYPE, Literal(segment.segment_type))
+        add(node, SEGMENT_TYPE, Literal(segment.segment_type))
         if segment.ordinal is not None:
             add(node, ORDINAL, Literal(str(segment.ordinal), XSD_NON_NEGATIVE_INTEGER))
         add(node, DCTERMS["isPartOf"], parent)
