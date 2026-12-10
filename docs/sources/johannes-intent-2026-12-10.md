@@ -51,3 +51,9 @@ Sent while the helpers for the word above were being briefed:
 ## Versioning in related work, and whether we reuse it properly (11:35)
 
 > how did viewsari do this, what other ontoloies are ion related works that have the versioning idea did we reuse the concepts properly
+
+## A unifying layer above the specific properties (11:37)
+
+Quoting the briefing's line on `pins` and its subproperties:
+
+> And can i ask about what it uses directly, as a top category over al lthe subproperties like usesDefinition etc? That would be necessary no, like some unifying layer of the higher level concepts that bind thigns together, cehcking if they already existed in the top level ontologies, check if NEON can give input on these as its usually good in abstracting
