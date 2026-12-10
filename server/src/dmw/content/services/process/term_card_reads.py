@@ -14,7 +14,8 @@ from dmw.content.project.item_kinds import ProjectItemKind
 if TYPE_CHECKING:
     from dmw.content.process.selectors import OntologyTermsSelector
     from dmw.content.services.process.process_items import ProcessItemService
-    from dmw.content.services.project.ontology import OntologyService, OntologyTermListing
+    from dmw.content.services.project.ontology import OntologyService
+    from dmw.content.services.project.ontology_results import OntologyTermListing
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
