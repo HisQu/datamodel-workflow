@@ -261,7 +261,7 @@ def _workflow(
         triples.add(step_use, P_PLAN["isStepOfPlan"], subject)
         triples.add(step_use, DMWP.term("key"), Literal(use.key))
         if previous is not None:
-            triples.add(step_use, P_PLAN["isPreceededBy"], previous)
+            triples.add(step_use, P_PLAN["isPrecededBy"], previous)
         previous = step_use
         triples.add(step_use, DMWP.term("stepRole"), STEP_ROLES[use.role])
         match use:

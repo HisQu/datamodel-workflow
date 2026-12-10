@@ -170,7 +170,7 @@ class DeclarationReader:
     def workflow_steps(self, version: Iri) -> tuple[PlacedStep | PlacedAbstractStep, ...]:
         """The Workflow's steps, in order: each follows the one it is preceded by."""
         following: dict[Iri | None, Iri] = {
-            self._optional_iri(step, P_PLAN["isPreceededBy"]): step
+            self._optional_iri(step, P_PLAN["isPrecededBy"]): step
             for step in self._subjects.get((P_PLAN["isStepOfPlan"], version), ())
         }
         ordered: list[PlacedStep | PlacedAbstractStep] = []
