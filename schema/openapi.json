@@ -23093,6 +23093,11 @@
             ],
             "title": "Definition"
           },
+          "deprecated": {
+            "description": "owl:deprecated true in some module: retired.",
+            "title": "Deprecated",
+            "type": "boolean"
+          },
           "domain": {
             "items": {"type": "string"},
             "title": "Domain",
@@ -23120,9 +23125,26 @@
             "items": {"type": "string"},
             "title": "Range",
             "type": "array"
+          },
+          "replaced_by": {
+            "description": "The terms that replace a retired one.",
+            "items": {"type": "string"},
+            "title": "Replaced By",
+            "type": "array"
           }
         },
-        "required": ["iri", "kind", "labels", "definition", "parents", "domain", "range", "module"],
+        "required": [
+          "iri",
+          "kind",
+          "labels",
+          "definition",
+          "parents",
+          "domain",
+          "range",
+          "module",
+          "deprecated",
+          "replaced_by"
+        ],
         "title": "TermCardBody",
         "type": "object"
       },
@@ -23322,20 +23344,13 @@
       "TermSearchHitBody": {
         "additionalProperties": false,
         "properties": {
-          "deprecated": {"title": "Deprecated", "type": "boolean"},
           "matched": {
             "$ref": "#/components/schemas/TermMatchBody",
             "description": "Why the term matched."
           },
-          "replaced_by": {
-            "description": "The terms that replace a retired one.",
-            "items": {"type": "string"},
-            "title": "Replaced By",
-            "type": "array"
-          },
           "term": {"$ref": "#/components/schemas/TermCardBody"}
         },
-        "required": ["term", "matched", "deprecated", "replaced_by"],
+        "required": ["term", "matched"],
         "title": "TermSearchHitBody",
         "type": "object"
       },

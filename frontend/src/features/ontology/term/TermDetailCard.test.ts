@@ -26,7 +26,7 @@ const BASIS: OntologyModule = {
 
 const details = (declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): TermDetails => ({
   version: "content@1",
-  term: { iri: "https://example.invalid/fictional#Letter", kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: declaredIn[0] ?? "" },
+  term: { iri: "https://example.invalid/fictional#Letter", kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: declaredIn[0] ?? "", deprecated: false, replacedBy: [] },
   declaredIn,
   labels: [{ predicate: "http://www.w3.org/2000/01/rdf-schema#label", text: "Letter", language: "en", datatype: null, modules: labelIn }],
   definitions: [],

@@ -32,7 +32,7 @@ const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
 const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null, release: null, upstream: null, missingImports: [] };
 const DETAILS: TermDetails = {
   version: "content@1",
-  term: { iri: TERM, kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "own@1" },
+  term: { iri: TERM, kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "own@1", deprecated: false, replacedBy: [] },
   declaredIn: ["own@1"],
   labels: [{ predicate: LABEL, text: "Letter", language: "en", datatype: null, modules: ["own@1"] }],
   definitions: [],

@@ -58,6 +58,8 @@ class TermCardBody(_Body):
     domain: list[str]
     range: list[str]
     module: str = Field(description="The first module declaring the term (VersionRef).")
+    deprecated: bool = Field(description="owl:deprecated true in some module: retired.")
+    replaced_by: list[str] = Field(description="The terms that replace a retired one.")
 
     @classmethod
     def of(cls, term: OntologyTerm) -> Self:
@@ -72,6 +74,8 @@ class TermCardBody(_Body):
             domain=list(term.domain),
             range=list(term.range),
             module=str(term.module),
+            deprecated=term.deprecated,
+            replaced_by=list(term.replaced_by),
         )
 
 
@@ -261,8 +265,6 @@ class TermMatchBody(_Body):
 class TermSearchHitBody(_Body):
     term: TermCardBody
     matched: TermMatchBody = Field(description="Why the term matched.")
-    deprecated: bool
-    replaced_by: list[str] = Field(description="The terms that replace a retired one.")
 
 
 class TermSearchResultBody(_Body):
@@ -279,8 +281,6 @@ class TermSearchResultBody(_Body):
                     matched=TermMatchBody(
                         field=hit.field, text=hit.matched.text, language=hit.matched.language
                     ),
-                    deprecated=hit.term.deprecated,
-                    replaced_by=list(hit.term.replaced_by),
                 )
                 for hit in result.hits
             ],

@@ -25,8 +25,9 @@ function LocalizedList({ values, emptyText }: { values: OntologyEntity["label"];
   );
 }
 
-/** What the viewer's model knows about an entry: used for the roots of the trees, which
- * are no terms of the version and so have no term details. */
+/** What the viewer's model knows about an entry: used for the roots of the trees and for a
+ * parent the version does not hold, which are no terms of the version and so have no term
+ * details. */
 export default function OntologyEntityDetails({ entity, lookup }: OntologyEntityDetailsProps) {
   const { t } = useTranslation();
   if (!entity) {
@@ -40,6 +41,7 @@ export default function OntologyEntityDetails({ entity, lookup }: OntologyEntity
   return (
     <div className="space-y-4">
       <EntityHeader name={entityDisplayName(entity)} iri={entity.iri} />
+      {entity.notHeld === true ? <p className="app-text-muted text-sm">{t("ontologyViewer.notHeldDetail")}</p> : null}
       <DetailSection title={t("ontologyViewer.labels")}>
         <LocalizedList values={entity.label} emptyText={t("ontologyViewer.noLabels")} />
       </DetailSection>

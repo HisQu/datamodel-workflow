@@ -30,9 +30,10 @@ describe("review merge blocks", () => {
       shapeViolations: {
         introduced: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation" } }],
         preExisting: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation" } }],
+        upstream: [],
         unlistedIntroduced: 3,
         uncomparedCheckIds: ["shapes@1"],
-        nonBlocking: { introduced: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "warning" } }], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] },
+        nonBlocking: { introduced: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "warning" } }], preExisting: [], upstream: [], unlistedIntroduced: 0, uncomparedCheckIds: [] },
       },
       maintainedItems: [], maintainedCycle: [], maintainedRebuild: null,
     });

@@ -20145,6 +20145,11 @@ export interface components {
         TermCardBody: {
             /** Definition */
             definition: string | null;
+            /**
+             * Deprecated
+             * @description owl:deprecated true in some module: retired.
+             */
+            deprecated: boolean;
             /** Domain */
             domain: string[];
             /** Iri */
@@ -20164,6 +20169,11 @@ export interface components {
             parents: string[];
             /** Range */
             range: string[];
+            /**
+             * Replaced By
+             * @description The terms that replace a retired one.
+             */
+            replaced_by: string[];
         };
         /** TermChangeBody */
         TermChangeBody: {
@@ -20266,15 +20276,8 @@ export interface components {
         };
         /** TermSearchHitBody */
         TermSearchHitBody: {
-            /** Deprecated */
-            deprecated: boolean;
             /** @description Why the term matched. */
             matched: components["schemas"]["TermMatchBody"];
-            /**
-             * Replaced By
-             * @description The terms that replace a retired one.
-             */
-            replaced_by: string[];
             term: components["schemas"]["TermCardBody"];
         };
         /** TermSearchResultBody */

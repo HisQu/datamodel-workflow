@@ -58,6 +58,10 @@ export interface TermCard {
   readonly range: readonly string[];
   /** `VersionRef` of the first module declaring the term. */
   readonly module: string;
+  /** `owl:deprecated true` in some module: retired, kept for what still uses it. */
+  readonly deprecated: boolean;
+  /** The terms that replace a retired one. */
+  readonly replacedBy: readonly string[];
 }
 
 /** What a module extends: the domain model, or the DMW process ontology (a release of it, or
@@ -288,8 +292,6 @@ const MATCHED_FIELDS = enumMembers<MatchedField>({
 export interface TermSearchHit {
   readonly term: TermCard;
   readonly matched: { readonly field: MatchedField; readonly text: string; readonly language: string | null };
-  readonly deprecated: boolean;
-  readonly replacedBy: readonly string[];
 }
 
 /** Terms matching `query` by IRI, CURIE, label, alternative label, abbreviation, local name
@@ -318,8 +320,6 @@ function readSearchHit(value: unknown): TermSearchHit {
       text: readString(matched, "text"),
       language: readNullableString(matched, "language"),
     },
-    deprecated: readBoolean(hit, "deprecated"),
-    replacedBy: readStringList(hit, "replaced_by"),
   };
 }
 
@@ -367,6 +367,8 @@ export function readTermCard(value: unknown): TermCard {
     domain: readStringList(card, "domain"),
     range: readStringList(card, "range"),
     module: readString(card, "module"),
+    deprecated: card["deprecated"] === undefined ? false : readBoolean(card, "deprecated"),
+    replacedBy: card["replaced_by"] === undefined ? [] : readStringList(card, "replaced_by"),
   };
 }
 
