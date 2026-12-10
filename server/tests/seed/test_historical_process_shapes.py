@@ -20,7 +20,7 @@ from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.data import build_check_engine
 from dmw.kernel.checks import CheckRequest, InferenceMode, RdfGraphSource, ShapesCheck
 from tests.content.conftest import settings_for
-from tests.seed.test_library_seed import IRIS, LIBRARY, SEED_GRAPHS, graph_input
+from tests.seed.seed_graphs import IRIS, LIBRARY, SEED_GRAPHS, graph_input
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

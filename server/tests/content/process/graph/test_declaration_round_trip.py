@@ -55,7 +55,7 @@ from tests.content.fictional_definitions import new_reference, propose_annotatio
 from tests.content.process.graph.test_abstract_step_graph import placed_as_declared
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.process.test_project_libraries import AUTHOR, merged
-from tests.seed.test_library_seed import LIBRARY, SEED_GRAPHS, _versions
+from tests.seed.seed_graphs import LIBRARY, SEED_GRAPHS, process_versions
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -183,13 +183,13 @@ async def test_workflow_projection_keeps_declarations_of_an_older_pinned_step(
 
 def _closure(seed: str) -> tuple[DeclarationReader, tuple[ProcessItemVersion, ...]]:
     layers, pins_library = SEED_GRAPHS[seed]
-    versions = _versions(*layers)
+    versions = process_versions(*layers)
     libraries = (
         (
             LibraryGraphInput(
                 project_id=ProjectId.generate(),
                 content_version=LIBRARY_VERSION,
-                versions=_versions(LIBRARY / "items"),
+                versions=process_versions(LIBRARY / "items"),
             ),
         )
         if pins_library

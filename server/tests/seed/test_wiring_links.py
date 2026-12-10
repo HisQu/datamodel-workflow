@@ -15,7 +15,7 @@ from dmw.content.process.graph.process_graph import process_graph
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.step_responses import ChoiceResponse
 from dmw.content.process.steps import HumanStepDefinition, StepContent
-from tests.seed.test_library_seed import IRIS, SEED_GRAPHS, graph_input
+from tests.seed.seed_graphs import IRIS, SEED_GRAPHS, graph_input
 
 if TYPE_CHECKING:
     from dmw.content.process.graph.process_graph import ProcessGraphInput
