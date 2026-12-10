@@ -39,6 +39,7 @@ from dmw.content.public.process import released_ontology
 from dmw.content.public.project import (
     ITEM_KIND_LAYOUTS,
     CheckedGraph,
+    CompetencyQuestionContent,
     ProjectItemKind,
     ShapesContent,
     read_item_file,
@@ -339,7 +340,7 @@ def _core(
     released: Sequence[tuple[ReleasedModuleSeed, SeedItem]], items: SeedLayer
 ) -> tuple[SeedItem, ...]:
     """`ProcessSeed.core`: the released modules of graph `process`, and, if there are any,
-    the seed's shapes of that graph."""
+    the seed's shapes, competency questions and named test data of that graph."""
     modules = tuple(item for module, item in released if module.graph is CheckedGraph.PROCESS)
     if not modules:
         return ()
@@ -349,7 +350,20 @@ def _core(
         if isinstance(item.file.content, ShapesContent)
         and item.file.content.graph is CheckedGraph.PROCESS
     )
-    return (*modules, *shapes)
+    questions = tuple(
+        item
+        for item in items.items
+        if isinstance(item.file.content, CompetencyQuestionContent)
+        and item.file.content.graph is CheckedGraph.PROCESS
+    )
+    test_data_ids = {
+        item.file.content.test_data
+        for item in questions
+        if isinstance(item.file.content, CompetencyQuestionContent)
+        and item.file.content.test_data is not None
+    }
+    test_data = tuple(item for item in items.items if str(item.file.item_id) in test_data_ids)
+    return (*modules, *shapes, *questions, *test_data)
 
 
 def read_seed_manifest(directory: Path) -> SeedManifest:

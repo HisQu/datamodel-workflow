@@ -424,3 +424,17 @@ def test_select_eligible_examples_passes_the_named_pool_on_and_filters_nothing(
             {"ref": "a@1", "score": 0, "refers_to": "item"},
         ]
     }
+
+
+def test_library_core_bundles_process_questions_and_test_data_with_the_core_ontology() -> None:
+    """Spec: `_update_core` replaces the core process ontology ahead of history replay; its
+    process shapes, process competency questions and named process test data move with it so
+    renames in `dmw-process.ttl` never check the new core against old test data."""
+    seed = read_process_seed(LIBRARY, without_saved_runs=True)
+    core_ids = {str(item.file.item_id) for item in seed.core}
+
+    assert "01a1812f-c444-7725-a8a7-438a45f48f07" in core_ids  # dmw-process.ttl
+    assert "01a18017-1e91-75be-baec-295e1167a4d1" in core_ids  # dmw-process-cardinalities.ttl
+    assert "01a158ff-b22d-7758-b3a3-0cb08020983f" in core_ids  # pcq-6 (graph: process)
+    assert "01a2c4a0-5e1d-7a00-8000-0000000000f0" in core_ids  # process-test-data.json
+    assert "01a1812f-c444-7725-a8a7-438b197b8c67" not in core_ids  # dmw-terms (graph: model)
