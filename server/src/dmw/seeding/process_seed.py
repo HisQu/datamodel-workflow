@@ -204,6 +204,10 @@ class ExistingItemPolicy(StrEnum):
     graph or question compares with its file too. The history builds the earlier versions;
     this layer brings each item to the seed's, so a release that changes a shape or a
     question changes it in every installation (V21)."""
+    REPLACE_SEEDED = "replace_seeded"
+    """Replace any item whose content differs from the layer's, only if a seed load made its
+    current version (`--replace-seeded`); an item edited outside the loader stops the load
+    before it writes anything."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,6 +271,7 @@ def read_process_seed(
     with_prepared: bool = False,
     corpus_documents: Path | None = None,
     without_saved_runs: bool = False,
+    replace_seeded: bool = False,
 ) -> ProcessSeed:
     """The seed in `directory`, with its `prepared/` layer if `with_prepared`, and its
     corpus's documents from `corpus_documents` if named; `SeedingFailedError` naming the
@@ -281,8 +286,20 @@ def read_process_seed(
         read_history_folder(directory / manifest.history) if manifest.history is not None else ()
     )
     targeted = manifest.replaces
+    if replace_seeded and (targeted is not None or history):
+        message = f"The seed {directory} already governs item replacements; omit --replace-seeded."
+        raise SeedingFailedError(message)
+    if replace_seeded and with_prepared:
+        message = "--replace-seeded checks items/ alone and does not load prepared/."
+        raise SeedingFailedError(message)
     replacing = bool(history) or targeted is not None
-    items_policy = ExistingItemPolicy.REPLACE_CHANGED if replacing else ExistingItemPolicy.KEEP
+    items_policy = (
+        ExistingItemPolicy.REPLACE_SEEDED
+        if replace_seeded
+        else ExistingItemPolicy.REPLACE_CHANGED
+        if replacing
+        else ExistingItemPolicy.KEEP
+    )
     released = [(module, _released_item(module)) for module in manifest.released_modules]
     layers = [
         _seed_layer(

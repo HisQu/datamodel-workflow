@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.seeding.draft_pins import DraftPins
+    from dmw.seeding.process_seed import ProcessSeed
     from dmw.seeding.process_seeding import SeedReport
     from dmw.seeding.saved_run_seeding import SavedRunReport
 
@@ -40,12 +41,7 @@ EXIT_CODE_FAILED: Final = 1
 def main(arguments: Sequence[str] | None = None) -> int:
     options = _parser().parse_args(arguments)
     try:
-        seed = read_process_seed(
-            options.seed_directory,
-            with_prepared=options.with_prepared,
-            corpus_documents=options.corpus_documents,
-            without_saved_runs=options.without_saved_runs,
-        )
+        seed = _read_seed(options)
         password = read_password(read_from_stdin=options.password_stdin)
         api = DmwApiClient(UrllibTransport(options.server, options.request_timeout_seconds))
         user = api.log_in(options.email, password)
@@ -72,6 +68,19 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return EXIT_CODE_FAILED
     sys.stdout.write(_report_text(project, report))
     return 0
+
+
+def _read_seed(options: argparse.Namespace) -> ProcessSeed:
+    if options.replace_seeded and (options.move_corpus_source or options.show_corpus_source):
+        message = "--replace-seeded cannot be combined with a corpus-only option."
+        raise SeedingFailedError(message)
+    return read_process_seed(
+        options.seed_directory,
+        with_prepared=options.with_prepared,
+        corpus_documents=options.corpus_documents,
+        without_saved_runs=options.without_saved_runs,
+        replace_seeded=options.replace_seeded,
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -139,6 +148,13 @@ def _parser() -> argparse.ArgumentParser:
         default=int(REQUEST_TIMEOUT_SECONDS),
         help="maximum wait for each server request (default: 120 seconds); "
         "increase for slow full imports",
+    )
+    parser.add_argument(
+        "--replace-seeded",
+        action="store_true",
+        help="replace existing items in items/ that differ from the seed, only if a seed load "
+        "made each item's current version; stops before writing if any differing item was edited "
+        "outside the loader, and never creates the project",
     )
     parser.add_argument(
         "--password-stdin", action="store_true", help="read the password from standard input"

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
@@ -14,7 +15,7 @@ from dmw.seeding.review_reads import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from dmw.content.public.reviews import OpenFindings
     from dmw.seeding.api_client import DmwApiClient
@@ -25,6 +26,23 @@ LOADER_TITLE_PREFIX: Final = "Seed "
 def change_set_title(seed_name: str, layer_name: str) -> str:
     """The title of a layer's change set; an open one left by an earlier run is merged."""
     return f"{LOADER_TITLE_PREFIX}{seed_name}: {layer_name}"
+
+
+def made_by_loader(api: DmwApiClient, project_id: str) -> Callable[[str], bool]:
+    """Whether a seed load's own change set made the item's latest version, by item ID."""
+    loader_change_sets = {
+        change_set.change_set_id
+        for change_set in api.change_sets(project_id, state="merged")
+        if change_set.title.startswith(LOADER_TITLE_PREFIX)
+    }
+    latest = str(CollectionVersionRef.parse(api.project_content(project_id).latest_version).commit)
+
+    def _is_loader(item_id: str) -> bool:
+        origins = api.item_origins(project_id, item_id, latest)
+        made_by = origins[0].made_by if origins else None
+        return made_by is not None and made_by.change_set_id in loader_change_sets
+
+    return _is_loader
 
 
 def pin_title(seed_name: str, libraries: Sequence[str], *, as_recorded: bool) -> str:

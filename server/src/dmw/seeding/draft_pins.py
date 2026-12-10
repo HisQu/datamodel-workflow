@@ -35,11 +35,11 @@ from dmw.content.public.reviews import (
     UPSTREAM_MODULES_SCHEMA,
     UpstreamModules,
 )
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import VersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.loader_change_sets import (
-    LOADER_TITLE_PREFIX,
     change_set_title,
+    made_by_loader,
     merge_loader_change_set,
 )
 from dmw.seeding.process_seed import read_seed_manifest
@@ -49,6 +49,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.public.reviews import UpstreamModule
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.process_seed import ProcessSeed, SeedItem
 
@@ -84,22 +85,23 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
     pins_ref = _held(api, project_id, pins_id)
     pins_artifact = _artifact(api, pins_ref)
     pins = UpstreamModules.model_validate(pins_artifact.content)
-    unrecorded = {pin.module for pin in pins.modules if pin.item_sha256 is None} & drafts
-    made_by_loader = _made_by_loader(api, project_id) if unrecorded else None
+    candidate_drafts = frozenset(pin.module for pin in pins.modules) & drafts
+    by_loader = made_by_loader(api, project_id) if candidate_drafts else None
     recorded: list[str] = []
     edited: list[str] = []
-    modules = []
-    for pin in pins.modules:
-        draft = api.item_reference(project_id, pin.module) if pin.module in unrecorded else None
-        if draft is None or made_by_loader is None:
-            modules.append(pin)
-        elif not made_by_loader(pin.module):
-            modules.append(pin)
-            edited.append(pin.module)
-        else:
-            stored = hashlib.sha256(api.item_file(draft)).hexdigest()
-            modules.append(pin.model_copy(update={"item_sha256": stored}))
-            recorded.append(pin.module)
+    modules = [
+        _updated_pin(
+            api,
+            project_id,
+            pins_id,
+            pin,
+            candidate_drafts=candidate_drafts,
+            by_loader=by_loader,
+            recorded=recorded,
+            edited=edited,
+        )
+        for pin in pins.modules
+    ]
     edits: list[JsonValue] = []
     if recorded:
         completed = pins.model_copy(update={"modules": tuple(modules)})
@@ -120,6 +122,34 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
     )
 
 
+def _updated_pin(  # noqa: PLR0913 - one pin's refresh decision
+    api: DmwApiClient,
+    project_id: str,
+    pins_id: str,
+    pin: UpstreamModule,
+    *,
+    candidate_drafts: frozenset[str],
+    by_loader: Callable[[str], bool] | None,
+    recorded: list[str],
+    edited: list[str],
+) -> UpstreamModule:
+    draft = api.item_reference(project_id, pin.module) if pin.module in candidate_drafts else None
+    if draft is None or by_loader is None:
+        return pin
+    if pin.item_sha256 is None:
+        if not by_loader(pin.module):
+            edited.append(pin.module)
+            return pin
+        stored = hashlib.sha256(api.item_file(draft)).hexdigest()
+        recorded.append(pin.module)
+        return pin.model_copy(update={"item_sha256": stored})
+    stored = hashlib.sha256(api.item_file(draft)).hexdigest()
+    if stored != pin.item_sha256 and by_loader(pin.module) and by_loader(pins_id):
+        recorded.append(pin.module)
+        return pin.model_copy(update={"item_sha256": stored})
+    return pin
+
+
 def _bound_pins(
     api: DmwApiClient, project_id: str, seed: ProcessSeed, pins_id: str
 ) -> JsonValue | None:
@@ -135,23 +165,6 @@ def _bound_pins(
     roles = {**bindings.roles, UPSTREAM_MODULES_ROLE: pins_id}
     content = bindings.model_copy(update={"roles": roles}).model_dump(mode="json")
     return _replace(artifact.model_copy(update={"content": content}), reference)
-
-
-def _made_by_loader(api: DmwApiClient, project_id: str) -> Callable[[str], bool]:
-    """Whether a seed load's own change set made the item's latest version, by item ID."""
-    loader_change_sets = {
-        change_set.change_set_id
-        for change_set in api.change_sets(project_id, state="merged")
-        if change_set.title.startswith(LOADER_TITLE_PREFIX)
-    }
-    latest = str(CollectionVersionRef.parse(api.project_content(project_id).latest_version).commit)
-
-    def made_by_loader(item_id: str) -> bool:
-        origins = api.item_origins(project_id, item_id, latest)
-        made_by = origins[0].made_by if origins else None
-        return made_by is not None and made_by.change_set_id in loader_change_sets
-
-    return made_by_loader
 
 
 def _released_drafts(seed: ProcessSeed) -> frozenset[str]:
