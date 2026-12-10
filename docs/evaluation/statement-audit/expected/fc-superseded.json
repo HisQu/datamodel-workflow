@@ -1,8 +1,8 @@
 [
- {
-  "changeSet": "{prompt_change}",
-  "current": "{corpus_v2}",
-  "result": "{ortwin}",
-  "used": "{corpus_v1}"
- }
+  {
+    "changeSet": "{prompt_change}",
+    "current": "{corpus_v2}",
+    "result": "{ortwin}",
+    "used": "{corpus_v1}"
+  }
 ]

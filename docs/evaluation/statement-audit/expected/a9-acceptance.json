@@ -1,12 +1,4 @@
 [
- {
-  "acceptedAfterRunStart": "true",
-  "curator": "{ada}",
-  "result": "{ortwin}"
- },
- {
-  "acceptedAfterRunStart": "true",
-  "curator": "{ada}",
-  "result": "{balduin}"
- }
+  {"acceptedAfterRunStart": "true", "curator": "{ada}", "result": "{ortwin}"},
+  {"acceptedAfterRunStart": "true", "curator": "{ada}", "result": "{balduin}"}
 ]

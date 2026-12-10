@@ -1,18 +1,18 @@
 [
- {
-  "placement": "{unit_workflow}/steps/extract",
-  "result": "{ortwin}",
-  "run": "{ortwin_run}",
-  "stepRun": "{ortwin_step_run}",
-  "turn": "{ortwin_turn}",
-  "workflow": "{unit_workflow}"
- },
- {
-  "placement": "{unit_workflow}/steps/extract",
-  "result": "{balduin}",
-  "run": "{balduin_run}",
-  "stepRun": "{balduin_step_run}",
-  "turn": "{balduin_turn}",
-  "workflow": "{unit_workflow}"
- }
+  {
+    "placement": "{unit_workflow}/steps/extract",
+    "result": "{ortwin}",
+    "run": "{ortwin_run}",
+    "stepRun": "{ortwin_step_run}",
+    "turn": "{ortwin_turn}",
+    "workflow": "{unit_workflow}"
+  },
+  {
+    "placement": "{unit_workflow}/steps/extract",
+    "result": "{balduin}",
+    "run": "{balduin_run}",
+    "stepRun": "{balduin_step_run}",
+    "turn": "{balduin_turn}",
+    "workflow": "{unit_workflow}"
+  }
 ]

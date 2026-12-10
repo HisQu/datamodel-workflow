@@ -1,14 +1,14 @@
 [
- {
-  "kind": "prompt",
-  "pinned": "{extract_prompt}",
-  "recorded": "{extract_prompt}",
-  "result": "{ortwin}"
- },
- {
-  "kind": "prompt",
-  "pinned": "{extract_prompt}",
-  "recorded": "{extract_prompt}",
-  "result": "{balduin}"
- }
+  {
+    "kind": "prompt",
+    "pinned": "{extract_prompt}",
+    "recorded": "{extract_prompt}",
+    "result": "{ortwin}"
+  },
+  {
+    "kind": "prompt",
+    "pinned": "{extract_prompt}",
+    "recorded": "{extract_prompt}",
+    "result": "{balduin}"
+  }
 ]

@@ -1,14 +1,14 @@
 [
- {
-  "approvedBeforeMerge": "true",
-  "approvedBy": "{bo}",
-  "changeSet": "{tool_change}",
-  "mergedBy": "{ada}"
- },
- {
-  "approvedBeforeMerge": "true",
-  "approvedBy": "{bo}",
-  "changeSet": "{prompt_change}",
-  "mergedBy": "{ada}"
- }
+  {
+    "approvedBeforeMerge": "true",
+    "approvedBy": "{bo}",
+    "changeSet": "{tool_change}",
+    "mergedBy": "{ada}"
+  },
+  {
+    "approvedBeforeMerge": "true",
+    "approvedBy": "{bo}",
+    "changeSet": "{prompt_change}",
+    "mergedBy": "{ada}"
+  }
 ]
