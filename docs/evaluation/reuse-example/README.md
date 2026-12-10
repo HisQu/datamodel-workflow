@@ -31,11 +31,13 @@ python -m venv .venv
 .venv\Scripts\python.exe audit.py harbour.ttl --ontology ../../../server/src/dmw/content/process/graph/dmw-process.ttl --shapes ../../../server/seed/library/items/shapes/dmw-process-shapes.ttl ../../../server/seed/library/items/shapes/dmw-process-cardinalities.ttl --queries queries --questions ../../../server/seed/library/items/competency-questions
 ```
 
-Creating the environment and installing take TIME_INSTALL s, the mapping under 1 s, and the
-audit TIME_AUDIT s. Of the audit, pySHACL's validation takes most; the OWL 2 RL closure takes
-about 3 s. In all, a stranger needs about a minute after cloning. `audit.py` prints the
-shape results, then each question's answer, and says for each path form whether it gave
-the same answer.
+On this PC the PowerShell block ran as written from a clean copy of the repository:
+creating the environment and installing took 6 s (11 to 12 s with an empty download
+cache), the mapping under 1 s, and the audit 22 to 28 s. The bash block is the same
+commands with POSIX paths; it was not run here. Of the audit, pySHACL's validation takes
+most; the OWL 2 RL closure takes about 3 s. In all, a stranger needs about a minute after
+cloning. `audit.py` prints the shape results, then each question's answer, and says for
+each path form whether it gave the same answer.
 
 Once the ontology is released, the release bundle holds the same inputs. Use its
 `process.ttl`, `process-shapes.ttl` and `queries/` folder in place of the three repository
