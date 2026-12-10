@@ -134,6 +134,14 @@ class InstanceIris:
         """A person's answer to a step: the activity whose record is the entry."""
         return self.thread(entry.thread_id).child("answers", str(entry.entry_number))
 
+    def tool_call(self, entry: ThreadEntryRef) -> Iri:
+        """One DMW tool call an agent made in a turn: the activity whose record is the entry."""
+        return self.thread(entry.thread_id).child("tool-calls", str(entry.entry_number))
+
+    def builtin_tool(self, name: str, version: int) -> Iri:
+        """A built-in tool, by name and version: the same for every project (P-3)."""
+        return self._base.child("builtin-tools", name, str(version))
+
     def workflow_step(self, workflow: VersionRef, step_key: str) -> Iri:
         return workflow_step_of(self.item_version(workflow), step_key)
 

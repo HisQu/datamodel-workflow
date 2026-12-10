@@ -156,7 +156,7 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
 
 **Run and merge graphs (ADR-0013 extension, 9 Dec 2026; accepted by Johannes 9 Dec
 18:07).** Two more named graphs, computed on read and never stored. Each is a pure
-function of recorded facts, one mapping version for both (`dmw-run-provenance@4`,
+function of recorded facts, one mapping version for both (`dmw-run-provenance@5`,
 `dmwt:provenanceMapping` on each graph) and the IRI base
 (`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
 
@@ -181,7 +181,16 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@4`
   `dcterms:isPartOf` it; and an input value no entry holds has the `dcterms:type`
   `dmwt:SelectorValue`, computed by a binding's selector, or `dmwt:GivenValue`, given by the
   run. A reference whose collection none of the run's requests names is read as an item
-  version. A workspace file's
+  version. From `@5` (built provisionally, awaiting acceptance, 10 Dec 2026) step run
+  `prov:startedAtTime` and `prov:endedAtTime` use the server's clock (`at` of the request
+  and finish entries, removing the connector's clock times from run graphs), each DMW tool
+  call an agent made is a `prov:Activity` (`<…/threads/{thread}/tool-calls/{entry}>`,
+  `dcterms:type dmwt:ToolCall`, `dcterms:isPartOf` the step run, `dcterms:source` its
+  entry, `schema:name`, `prov:startedAtTime`, `schema:actionStatus`, `schema:error` with the
+  problem code on failure, and `prov:used` each read reference — names and IDs only), a tool
+  step's built-in tool is `prov:used` as `<…/builtin-tools/{name}/{version}>`
+  (`dmwp:BuiltInTool`), and `dmwt:serverVersion` is stated on agent and tool step runs
+  (offered tools are left out, having no existing term without a new class). A workspace file's
   metadata is one Web Annotation per key (`file_metadata.py`), stated by the run or the step
   that gave it. A tool turn's placement comes from the run's outline. The facts come from
   the Thread's path (`threads/knowledge_recording/run_facts.py`).

@@ -476,7 +476,7 @@ def _proposals(triples: VersionTriples, subject: Iri, output: OutputContract) ->
 
 def builtin_tool_iri(iris: InstanceIris, reference: BuiltinToolRef) -> Iri:
     """A built-in tool, by name and version: the same for every project (P-3)."""
-    return iris.base.child("builtin-tools", reference.name, str(reference.version))
+    return iris.builtin_tool(reference.name, reference.version)
 
 
 def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:

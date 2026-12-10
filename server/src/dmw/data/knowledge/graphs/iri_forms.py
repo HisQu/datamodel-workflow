@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
+    from dmw.content.public.process import BuiltinToolRef
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
     from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, TurnId
@@ -83,6 +84,13 @@ class CollectionVersionIri:
 
 
 @dataclass(frozen=True, slots=True)
+class BuiltinToolIri:
+    """A built-in tool shipped with DMW (`InstanceIris.builtin_tool`)."""
+
+    reference: BuiltinToolRef
+
+
+@dataclass(frozen=True, slots=True)
 class ThreadIri:
     thread_id: ThreadId
     entry: ThreadEntryRef | None
@@ -91,6 +99,8 @@ class ThreadIri:
     """A step's run: its flattened key and the entry that requested it."""
     answer: ThreadEntryRef | None = None
     """A person's answer, by the entry that records it."""
+    tool_call: ThreadEntryRef | None = None
+    """An agent's DMW tool call, by the entry that records it."""
     step_input: str | None = None
     """With `step_run`: the name of a value the step run used (`step_run_input`)."""
     provenance: bool = False
@@ -141,6 +151,7 @@ type ResolvedIri = (
     | ItemIri
     | ItemVersionIri
     | CollectionVersionIri
+    | BuiltinToolIri
     | ThreadIri
     | ChangeSetIri
     | CheckRunIri

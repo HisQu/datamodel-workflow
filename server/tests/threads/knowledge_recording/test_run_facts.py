@@ -5,10 +5,11 @@ turn. Synthetic logs with fictional IDs only."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
-from dmw.data import GeneratedValue, RecordedFile, RecordedPlacement
+from dmw.data import GeneratedValue, RecordedFile, RecordedPlacement, RecordedToolCall
 from dmw.kernel.ids import CollectionId, ConnectorId, HostOfferId, ItemId, TurnId, UserId
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.entries import HostChangedPayload
@@ -17,7 +18,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolInputUse,
     ToolTurnRequestedPayload,
 )
-from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
+from dmw.threads.domain.turn_entries import StepOutputPayload, ToolCallPayload, ToolValueOutput
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.knowledge_recording.facts import data_output_at
 from dmw.threads.knowledge_recording.run_facts import run_facts
@@ -265,3 +266,117 @@ def test_an_answer_after_a_workflow_switch_withdrew_its_request_settles_nothing(
 
     assert [step_run.kind for step_run in facts.step_runs] == ["agent"]
     assert data_output_at(log.entries, late) is None
+
+
+def test_step_times_use_the_server_clock_not_the_connectors() -> None:
+    """Gap 6 (one clock): step run start and end times come from the request and finish
+    entries' server `at`, ignoring the connector's clock on `TurnFinishedPayload` and
+    `ToolTurnFinishedPayload`."""
+    log = LogBuilder().started(workflow=True)
+    agent_turn = TurnId.generate()
+    req_agent = log.requested(agent_turn, step_key="extract")
+    fin_agent = log.finished(agent_turn, req_agent)
+    # Give the connector a wildly different clock; it must not enter RunFacts.
+    connector_start = "2020-01-01T00:00:00Z"
+    connector_end = "2020-01-01T00:05:00Z"
+    agent_fin_entry = log.entries[fin_agent - 1]
+    log.entries[fin_agent - 1] = agent_fin_entry.model_copy(
+        update={
+            "payload": agent_fin_entry.payload.model_copy(
+                update={"started_at": connector_start, "finished_at": connector_end}
+            )
+        }
+    )
+    tool_turn = TurnId.generate()
+    req_tool = log.appended(
+        _tool_request(tool_turn, "convert", fin_agent, _use("image", None)), by_system=True
+    )
+    fin_tool = log.appended(
+        tool_turn_finished(tool_turn, req_tool).model_copy(
+            update={"started_at": connector_start, "finished_at": connector_end}
+        ),
+        by_system=True,
+    )
+
+    facts = run_facts(log.entries, str(log.thread_id), {})
+
+    agent_step, tool_step = facts.step_runs
+    assert (agent_step.requested_at, agent_step.ended_at) == (
+        log.entries[req_agent - 1].at,
+        log.entries[fin_agent - 1].at,
+    )
+    assert (tool_step.requested_at, tool_step.ended_at) == (
+        log.entries[req_tool - 1].at,
+        log.entries[fin_tool - 1].at,
+    )
+
+
+def test_agent_tool_calls_builtin_tool_and_server_version_are_folded() -> None:
+    """Gap 2: an agent's DMW tool calls keep names, outcomes, server start times and
+    references read only (no arguments or result summaries); a tool step keeps its built-in
+    tool reference and server version."""
+    log = LogBuilder().started(workflow=True)
+    agent_turn = TurnId.generate()
+    req = log.requested(agent_turn, step_key="extract")
+    segment = f"{ItemId.generate()}@{'a' * 40}#head"
+    call_at = datetime(2026, 12, 10, 12, 0, 5, tzinfo=UTC)
+    ok_entry = log.appended(
+        ToolCallPayload(
+            kind="tool_call",
+            turn_id=str(agent_turn),
+            tool="read_source_text",
+            arguments={"reference": segment, "secret_arg": "never in RDF"},
+            outcome="ok",
+            result_summary={"text": "never in RDF"},
+            references_read=(segment, segment),
+            started_at=call_at.isoformat(),
+            duration_milliseconds=15,
+        ),
+        by_system=True,
+    )
+    fail_at = datetime(2026, 12, 10, 12, 0, 9, tzinfo=UTC)
+    fail_entry = log.appended(
+        ToolCallPayload(
+            kind="tool_call",
+            turn_id=str(agent_turn),
+            tool="read_process_item",
+            arguments={"item": "missing"},
+            outcome="resource_not_found",
+            result_summary={},
+            references_read=(),
+            started_at=fail_at.isoformat(),
+            duration_milliseconds=4,
+        ),
+        by_system=True,
+    )
+    log.finished(agent_turn, req)
+    tool_turn = TurnId.generate()
+    req_tool = log.appended(
+        _tool_request(tool_turn, "convert", len(log.entries), _use("image", None)), by_system=True
+    )
+    log.appended(tool_turn_finished(tool_turn, req_tool), by_system=True)
+    thread = str(log.thread_id)
+
+    agent_step, tool_step = run_facts(log.entries, thread, {}).step_runs
+
+    assert agent_step.tool_calls == (
+        RecordedToolCall(
+            entry=f"{thread}#{ok_entry}",
+            tool="read_source_text",
+            outcome="ok",
+            started_at=call_at,
+            references_read=(segment,),
+        ),
+        RecordedToolCall(
+            entry=f"{thread}#{fail_entry}",
+            tool="read_process_item",
+            outcome="resource_not_found",
+            started_at=fail_at,
+            references_read=(),
+        ),
+    )
+    assert segment in agent_step.versions_used
+    assert agent_step.server_version == "0.1.0"
+    assert tool_step.builtin_tool == "builtin:fictional_convert@1"
+    assert "builtin:fictional_convert@1" not in tool_step.versions_used
+    assert tool_step.server_version == "0.1.0-test"

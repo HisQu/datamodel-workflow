@@ -1,29 +1,35 @@
 """Competency questions an audit of an accepted statement asks the run and merge graphs
-(mapping `dmw-run-provenance@4`; built provisionally, awaiting acceptance), each with its
+(mapping `dmw-run-provenance@5`; built provisionally, awaiting acceptance), each with its
 complete expected answer: which item a used version is of, without a content version's graph
 (statement audit, gap 9); the content version a step read is the one a merge made (gap 4);
 what each source a step read is (gap 10); which versions a merged content version selects
-(gap 5). Fictional facts only."""
+(gap 5); which DMW tools each step run called and which built-in tool version a tool step
+ran (gap 2); and whether every covering approval ended before the step run started by the
+server's clock (gap 6). Fictional facts only."""
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 
+from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data import (
     GeneratedValue,
     KnowledgeIris,
     MergeFacts,
+    RecordedApproval,
     RecordedPlacement,
     RecordedRoute,
+    RecordedToolCall,
     RunFacts,
     StepRunFacts,
     UsedValue,
     merge_provenance_quads,
     run_provenance_quads,
 )
-from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ThreadId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ThreadId, UserId
 from dmw.kernel.rdf import canonical_n_quads
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
@@ -43,12 +49,16 @@ PICKED: Final = f"{ItemId.generate()}@{'c' * 40}"
 HEAD_SEGMENT: Final = f"{fictional.DOCUMENT}#head"
 ENTRY_SEGMENT: Final = f"{fictional.DOCUMENT}#subentry.1"
 REQUEST: Final = ThreadEntryRef(THREAD, 4)
+CHECK_REQUEST: Final = ThreadEntryRef(THREAD, 7)
+APPROVAL: Final = str(ReviewDecisionId.generate())
+APPROVER: Final = str(UserId.generate())
 
 PREFIXES: Final = """
 PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
 PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX schema: <https://schema.org/>
 """
 
 
@@ -89,9 +99,45 @@ def _run() -> RunFacts:
             ),
         ),
         generated=(GeneratedValue(entry=f"{fictional.THREAD}#5", part="result"),),
+        tool_calls=(
+            RecordedToolCall(
+                entry=f"{fictional.THREAD}#10",
+                tool="read_source_text",
+                outcome="ok",
+                started_at=fictional.AT + timedelta(seconds=5),
+                references_read=(HEAD_SEGMENT,),
+            ),
+            RecordedToolCall(
+                entry=f"{fictional.THREAD}#11",
+                tool="read_process_item",
+                outcome="resource_not_found",
+                started_at=fictional.AT + timedelta(seconds=9),
+                references_read=(),
+            ),
+        ),
+        server_version="0.9.2",
         route=RecordedRoute(kind="agent", name="fictional-agent", requested_model=None),
         host=fictional.HOST,
         requested_at=fictional.AT,
+        ended_at=fictional.AT + timedelta(seconds=30),
+    )
+    check = StepRunFacts(
+        kind="tool",
+        step_key="check",
+        request=str(CHECK_REQUEST),
+        result=f"{fictional.THREAD}#9",
+        outcome="completed",
+        placement=RecordedPlacement(workflow=fictional.WORKFLOW, key="check"),
+        step=fictional.REVIEW_STEP,
+        versions_used=(),
+        builtin_tool="builtin:check_instance_data@1",
+        content_version=_content("3"),
+        used=(UsedValue(input="instance_data", entry=f"{fictional.THREAD}#5"),),
+        generated=(GeneratedValue(entry=f"{fictional.THREAD}#8", part="report"),),
+        server_version="0.9.2",
+        host=fictional.HOST,
+        requested_at=fictional.AT + timedelta(seconds=31),
+        ended_at=fictional.AT + timedelta(seconds=35),
     )
     return RunFacts(
         project_id=fictional.PROJECT,
@@ -100,13 +146,13 @@ def _run() -> RunFacts:
         started_by=fictional.HOST,
         started_at=fictional.AT,
         workflow=fictional.WORKFLOW,
-        step_runs=(extract,),
+        step_runs=(extract, check),
     )
 
 
 def _merge() -> MergeFacts:
     """The merge that made the run's content version: it changed the guideline and the
-    prompt."""
+    prompt, with an approval of the prompt before the step run started."""
     return MergeFacts(
         project_id=fictional.PROJECT,
         change_set_id=CHANGE_SET,
@@ -114,8 +160,15 @@ def _merge() -> MergeFacts:
         head=_content("2"),
         merged=_content("3"),
         curator=fictional.REVIEWER,
-        merged_at=fictional.AT,
-        approvals=(),
+        merged_at=fictional.AT - timedelta(minutes=5),
+        approvals=(
+            RecordedApproval(
+                approval_id=APPROVAL,
+                curator=APPROVER,
+                approved_at=fictional.AT - timedelta(minutes=10),
+                covered=(fictional.PROMPT, GUIDELINE),
+            ),
+        ),
         changed=tuple(sorted((GUIDELINE, fictional.PROMPT))),
         check_runs=(),
     )
@@ -138,6 +191,7 @@ def _item(text: str) -> str:
 
 
 STEP_RUN: Final = IRIS.step_run(REQUEST, "extract").value
+CHECK_STEP_RUN: Final = IRIS.step_run(CHECK_REQUEST, "check").value
 CONTENT_VERSION: Final = IRIS.collection_version(CollectionVersionRef.parse(_content("3"))).value
 
 ITEM_OF_EACH_VERSION_USED: Final = """
@@ -154,7 +208,7 @@ graph alone, so a version no content version holds is still matched to its item.
 def test_each_version_a_step_run_used_names_its_item_in_the_run_graph() -> None:
     assert _rows(ITEM_OF_EACH_VERSION_USED, run_provenance_quads(_run(), IRIS)) == {
         (_version(text), _item(text))
-        for text in (fictional.STEP, fictional.PROMPT, GUIDELINE, PICKED)
+        for text in (fictional.STEP, fictional.REVIEW_STEP, fictional.PROMPT, GUIDELINE, PICKED)
     }
 
 
@@ -172,7 +226,10 @@ name that content version alike."""
 def test_the_content_version_a_step_read_joins_the_merge_that_made_it() -> None:
     quads = [*run_provenance_quads(_run(), IRIS), *merge_provenance_quads(_merge(), IRIS)]
     merge = IRIS.merge(ChangeSetId.parse(CHANGE_SET)).value
-    assert _rows(MERGE_OF_THE_CONTENT_VERSION_READ, quads) == {(STEP_RUN, merge)}
+    assert _rows(MERGE_OF_THE_CONTENT_VERSION_READ, quads) == {
+        (STEP_RUN, merge),
+        (CHECK_STEP_RUN, merge),
+    }
 
 
 KIND_OF_EACH_SOURCE_READ: Final = """
@@ -233,4 +290,69 @@ def test_a_merged_content_version_selects_the_changed_versions_at_the_merged_hea
     head = IRIS.collection_version(CollectionVersionRef.parse(_content("2"))).value
     assert _rows(VERSIONS_A_MERGE_MADE_SELECTED, merge_provenance_quads(_merge(), IRIS)) == {
         (_item(text), _version(text), head) for text in (GUIDELINE, fictional.PROMPT)
+    }
+
+
+DMW_TOOLS_CALLED_BY_EACH_STEP: Final = """
+SELECT ?stepRun ?tool ?status ?error ?startedAt ?read WHERE {
+  ?call dcterms:type dmwt:ToolCall ;
+        dcterms:isPartOf ?stepRun ;
+        schema:name ?tool ;
+        schema:actionStatus ?status ;
+        prov:startedAtTime ?startedAt .
+  OPTIONAL { ?call schema:error ?error }
+  OPTIONAL { ?call prov:used ?read }
+}
+"""
+"""Gap 2 (G2): which DMW tools each step run called, with outcome, problem code if failed,
+server start time, and what each read."""
+
+
+def test_each_dmw_tool_call_names_its_tool_outcome_start_time_and_reads() -> None:
+    segment = IRIS.segment(SegmentRef.parse(HEAD_SEGMENT)).value
+    completed = "https://schema.org/CompletedActionStatus"
+    failed = "https://schema.org/FailedActionStatus"
+    assert _rows(DMW_TOOLS_CALLED_BY_EACH_STEP, run_provenance_quads(_run(), IRIS)) == {
+        (STEP_RUN, "read_source_text", completed, "2026-10-19T09:30:20.123Z", segment),
+        (STEP_RUN, "read_process_item", failed, "resource_not_found", "2026-10-19T09:30:24.123Z"),
+    }
+
+
+BUILTIN_TOOL_OF_EACH_TOOL_STEP: Final = """
+SELECT ?stepRun ?tool ?serverVersion WHERE {
+  ?stepRun dcterms:type dmwt:StepRun ;
+           prov:used ?tool ;
+           dmwt:serverVersion ?serverVersion .
+  ?tool a dmwp:BuiltInTool .
+}
+"""
+"""Gap 2 (G2b): which built-in tool version a tool step ran, with the server version."""
+
+
+def test_a_tool_step_names_the_built_in_tool_and_server_version_it_ran_with() -> None:
+    builtin = IRIS.builtin_tool("check_instance_data", 1).value
+    assert _rows(BUILTIN_TOOL_OF_EACH_TOOL_STEP, run_provenance_quads(_run(), IRIS)) == {
+        (CHECK_STEP_RUN, builtin, "0.9.2")
+    }
+
+
+APPROVALS_BEFORE_STEP_RUN_BY_SERVER_CLOCK: Final = """
+SELECT ?stepRun ?version ?approvedBeforeStep WHERE {
+  ?stepRun dcterms:type dmwt:StepRun ; prov:startedAtTime ?stepStart .
+  { ?stepRun prov:used ?version } UNION { ?stepRun prov:used/prov:wasDerivedFrom ?version }
+  ?approval dcterms:type dmwt:Approval ;
+            dmwt:coversVersion ?version ;
+            prov:endedAtTime ?approvedAt .
+  BIND (?approvedAt < ?stepStart AS ?approvedBeforeStep)
+}
+"""
+"""Gap 6 (G6): whether every approval covering a version ended before the step run that
+used it started, on one clock (the server's)."""
+
+
+def test_every_covering_approval_ended_before_the_step_run_started_by_the_server_clock() -> None:
+    quads = [*run_provenance_quads(_run(), IRIS), *merge_provenance_quads(_merge(), IRIS)]
+    assert _rows(APPROVALS_BEFORE_STEP_RUN_BY_SERVER_CLOCK, quads) == {
+        (STEP_RUN, _version(fictional.PROMPT), "true"),
+        (STEP_RUN, _version(GUIDELINE), "true"),
     }

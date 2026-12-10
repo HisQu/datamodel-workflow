@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints
 
-from dmw.content.public.process import FlatStepKey
+from dmw.content.public.process import BuiltinToolRef, FlatStepKey
 from dmw.content.public.reviews import ReviewDecisionId
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data.knowledge.domain.facts import (
@@ -88,6 +88,20 @@ class GeneratedValue(KnowledgeModel):
     file: RecordedFile | None = None
 
 
+class RecordedToolCall(KnowledgeModel):
+    """One DMW tool call an agent made during a step run: names and IDs only (no arguments,
+    no result text, no document contents)."""
+
+    entry: ThreadEntryRefText
+    tool: KeyName
+    outcome: ShortText
+    """`ok`, or the problem code."""
+    started_at: datetime
+    """When the server received the call (server clock)."""
+    references_read: tuple[str, ...] = ()
+    """Every version reference the call read, sorted and distinct."""
+
+
 class StepRunFacts(KnowledgeModel):
     """One run of one step: an agent turn, a tool turn, or a person's answer to a request."""
 
@@ -107,6 +121,8 @@ class StepRunFacts(KnowledgeModel):
     versions_used: tuple[str, ...]
     """Every other exact version reference its request names (Workflow, prompt, tool, skills,
     instructions) and its tool calls read, sorted and distinct."""
+    builtin_tool: Annotated[str, parsed_by(BuiltinToolRef.parse)] | None = None
+    """The built-in tool (`builtin:<name>@<version>`) a tool step ran, if not an item tool."""
     content_version: CollectionVersionRefText | None = None
     """The project content version its request names; `None` for a person's step."""
     corpus_version: CollectionVersionRefText | None = None
@@ -116,6 +132,10 @@ class StepRunFacts(KnowledgeModel):
     """The document version or segment the Thread works on, as its request names it."""
     used: tuple[UsedValue, ...]
     generated: tuple[GeneratedValue, ...]
+    tool_calls: tuple[RecordedToolCall, ...] = ()
+    """The DMW tool calls an agent made during the step run, in path order."""
+    server_version: ShortText | None = None
+    """The DMW server version that recorded the request; `None` for a person's step."""
     route: RecordedRoute | None = None
     """An agent turn's route."""
     ran: RecordedAgent | None = None
@@ -127,8 +147,9 @@ class StepRunFacts(KnowledgeModel):
     host: UserIdText
     """The host when the run was requested: on whose behalf it ran."""
     requested_at: datetime
-    started_at: datetime | None = None
+    """When the server recorded the request entry (server clock)."""
     ended_at: datetime | None = None
+    """When the server recorded the finish or answer entry (server clock)."""
 
 
 class RunFacts(KnowledgeModel):

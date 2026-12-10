@@ -29,6 +29,7 @@ from dmw.api.routes.data.resolver_dependencies import ResolverCaller
 from dmw.content.public.versioning import ChangeSetState
 from dmw.data import (
     AgentIri,
+    BuiltinToolIri,
     ChangeSetIri,
     CheckRunIri,
     CollectionVersionIri,
@@ -138,7 +139,14 @@ async def _rdf(  # noqa: PLR0911 - one case per IRI form
             return Response(
                 content=content, media_type=package_format.media_type, headers={"Vary": "Accept"}
             )
-        case ThreadIri(thread_id=thread_id, entry=None, turn_id=None, step_run=None, answer=None):
+        case ThreadIri(
+            thread_id=thread_id,
+            entry=None,
+            turn_id=None,
+            step_run=None,
+            answer=None,
+            tool_call=None,
+        ):
             facts = await caller.run_facts(thread_id)
             return _graph(run_provenance_quads(facts, iris), package_format)
         case ChangeSetIri(change_set_id=change_set_id):
@@ -201,6 +209,8 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _item_description(iri, str(reference), segment, label)
         case CollectionVersionIri(reference=reference):
             return _described(iri, "collection_version", str(reference), None, None)
+        case BuiltinToolIri(reference=reference):
+            return _described(iri, "builtin_tool", str(reference), None, None)
         case ThreadIri(thread_id=thread_id, step_run=(key, request), step_input=str() as name):
             value = f"{thread_id}/steps/{key}/runs/{request}/inputs/{name}"
             return _described(iri, "step_run_input", value, None, f"/threads/{thread_id}")
@@ -212,6 +222,8 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _described(iri, "run_provenance", str(thread_id), None, path, rdf=True)
         case ThreadIri(answer=ThreadEntryRef() as answer):
             return _described(iri, "answer", str(answer), None, f"/threads/{answer.thread_id}")
+        case ThreadIri(tool_call=ThreadEntryRef() as call):
+            return _described(iri, "tool_call", str(call), None, f"/threads/{call.thread_id}")
         case ThreadIri(thread_id=thread_id, entry=entry, turn_id=turn_id):
             return _thread_description(
                 iri, str(thread_id), entry, str(turn_id) if turn_id else None

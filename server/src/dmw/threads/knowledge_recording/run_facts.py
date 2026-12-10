@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.data import (
     GeneratedValue,
     RecordedFile,
+    RecordedToolCall,
     RunFacts,
     StepRunFacts,
     UsedValue,
@@ -131,6 +132,7 @@ class _PathIndex:
     by_number: Mapping[int, ThreadEntry]
     ended: Mapping[str, ThreadEntry]
     read: Mapping[str, frozenset[str]]
+    tool_calls: Mapping[str, tuple[RecordedToolCall, ...]]
     answers: Mapping[int, ThreadEntry]
     superseded: frozenset[int]
 
@@ -138,13 +140,23 @@ class _PathIndex:
     def of(cls, path: Sequence[ThreadEntry]) -> _PathIndex:
         ended: dict[str, ThreadEntry] = {}
         read: dict[str, set[str]] = {}
+        tool_calls: dict[str, list[RecordedToolCall]] = {}
         answers: dict[int, ThreadEntry] = {}
         for entry in path:
             match entry.payload:
                 case TurnFinishedPayload(turn_id=turn) | ToolTurnFinishedPayload(turn_id=turn):
                     ended.setdefault(turn, entry)
-                case ToolCallPayload(turn_id=turn, references_read=references):
-                    read.setdefault(turn, set()).update(references)
+                case ToolCallPayload(turn_id=turn) as called:
+                    read.setdefault(turn, set()).update(called.references_read)
+                    tool_calls.setdefault(turn, []).append(
+                        RecordedToolCall(
+                            entry=_text(entry),
+                            tool=called.tool,
+                            outcome=called.outcome,
+                            started_at=_tool_started_at(called.started_at, entry.at),
+                            references_read=tuple(sorted(set(called.references_read))),
+                        )
+                    )
                 case HumanInputPayload(answers_entry=number):
                     answers[number] = entry
                 case _:
@@ -153,6 +165,7 @@ class _PathIndex:
             by_number={entry.number: entry for entry in path},
             ended=ended,
             read={turn: frozenset(references) for turn, references in read.items()},
+            tool_calls={turn: tuple(calls) for turn, calls in tool_calls.items()},
             answers=answers,
             superseded=superseded_requests(path),
         )
@@ -217,14 +230,15 @@ def _agent_step(
         subject=versions.subject,
         used=tuple(used),
         generated=_outputs((output,) if output is not None else ()),
+        tool_calls=index.tool_calls.get(requested.turn_id, ()),
+        server_version=versions.server_version,
         route=recorded_route(requested.route),
         ran=recorded_agent(result) if result is not None else None,
         connector_id=result.connector_id if result is not None else None,
         requested_by=requested.requested_by,
         host=host,
         requested_at=request.at,
-        started_at=_time(result.started_at) if result is not None else None,
-        ended_at=_time(result.finished_at) if result is not None else None,
+        ended_at=finished.at if finished is not None else None,
     )
 
 
@@ -254,6 +268,7 @@ def _tool_step(
         if result is not None
         else ()
     )
+    builtin = versions.tool if versions.tool.startswith("builtin:") else None
     return StepRunFacts(
         kind="tool",
         step_key=requested.step_key or "",
@@ -264,20 +279,21 @@ def _tool_step(
         step=requested.step,
         versions_used=_versions(
             versions.workflow,
-            versions.tool if not versions.tool.startswith("builtin:") else None,
+            None if builtin is not None else versions.tool,
         ),
+        builtin_tool=builtin,
         content_version=versions.content_version,
         corpus_version=versions.corpus_version,
         source_version=versions.source_version,
         subject=versions.subject,
         used=used,
         generated=_outputs(outputs),
+        server_version=versions.server_version,
         connector_id=result.connector_id if result is not None else None,
         requested_by=requested.requested_by,
         host=host,
         requested_at=request.at,
-        started_at=_time(result.started_at) if result is not None else None,
-        ended_at=_time(result.finished_at) if result is not None else None,
+        ended_at=finished.at if finished is not None else None,
     )
 
 
@@ -405,5 +421,9 @@ def _user(entry: ThreadEntry) -> str | None:
     return entry.author.user_id if isinstance(entry.author, UserAuthor) else None
 
 
-def _time(text: str | None) -> datetime | None:
-    return datetime.fromisoformat(text) if text is not None else None
+def _tool_started_at(text: str, fallback: datetime) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return fallback
+    return parsed if parsed.tzinfo is not None else fallback

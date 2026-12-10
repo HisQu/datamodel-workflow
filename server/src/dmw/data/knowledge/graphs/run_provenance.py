@@ -17,7 +17,10 @@ function of the facts and the IRI base.
   the corpus version a `dmwp:Corpus`. A reference with a collection the run's requests name
   is that collection's version; any other `<id>@<object id>` is an item version.
 - An agent step names its route, the LLM it asked for and the LLM that actually ran
-  (`dmwt:usedLlm`).
+  (`dmwt:usedLlm`), and each DMW tool call it made (`dmwt:ToolCall`) with the tool's name,
+  outcome, server start time and references read (names and IDs only). A tool step running a
+  built-in tool uses that `dmwp:BuiltInTool`. Step start and end times come from the server's
+  clock (`requested_at` and `ended_at` of the request and finish entries).
 - A workspace file's metadata is one Web Annotation per key (`file_metadata.py`), stated by
   the step run that generated the value, or by the run for a value given to it; a step's
   file of the same path as one of its inputs describes that input (`described_file`).
@@ -30,7 +33,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import DMWP, described_file
+from dmw.content.public.process import DMWP, BuiltinToolRef, described_file
 from dmw.data.knowledge.graphs.file_metadata import file_metadata_quads
 from dmw.data.knowledge.graphs.provenance_writer import ProvenanceGraphWriter
 from dmw.kernel.dmw_terms import (
@@ -40,7 +43,9 @@ from dmw.kernel.dmw_terms import (
     PROVENANCE_MAPPING,
     RUN,
     SELECTOR_VALUE,
+    SERVER_VERSION,
     STEP_RUN,
+    TOOL_CALL,
     USED_LLM,
     ProvenanceRole,
 )
@@ -67,13 +72,21 @@ from dmw.kernel.refs import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.data.knowledge.domain.run_facts import RunFacts, StepRunFacts, UsedValue
+    from dmw.data.knowledge.domain.run_facts import (
+        RecordedToolCall,
+        RunFacts,
+        StepRunFacts,
+        UsedValue,
+    )
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Quad
 
-RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@4"
+RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@5"
 """The version of what this module and `merge_provenance.py` write; a change to either is a
-new version. @4 names a run's content, corpus and source versions as collection versions
+new version. @5 puts step run start and end times on the server's clock (removing connector
+times), adds each agent step's DMW tool calls (`dmwt:ToolCall`, names and IDs only), names
+a tool step's `dmwp:BuiltInTool`, and states `dmwt:serverVersion` on agent and tool step
+runs. @4 names a run's content, corpus and source versions as collection versions
 (`collections/…`, as merge and result graphs do; @3 and before wrote them as
 `items/<collection>/versions/<commit>`), ties each item version to its item, types documents,
 segments, collection versions and input values, and states what a merge changed and the
@@ -176,6 +189,11 @@ class _RunWriter(ProvenanceGraphWriter):
             self._collection_version(facts.source_version, None),
             *(self._reference(text) for text in facts.versions_used),
         ]
+        if facts.builtin_tool is not None:
+            tool_ref = BuiltinToolRef.parse(facts.builtin_tool)
+            tool = self.entity(self._iris.builtin_tool(tool_ref.name, tool_ref.version))
+            self.add(tool, RDF_TYPE, DMWP.term("BuiltInTool"))
+            read.append(tool)
         if facts.subject is not None:
             subject = facts.subject
             read.append(
@@ -196,10 +214,11 @@ class _RunWriter(ProvenanceGraphWriter):
         if facts.result is not None:
             result = iris.thread_entry(ThreadEntryRef.parse(facts.result))
             self.add(activity, DCTERMS["source"], result)
-        started = facts.started_at or facts.requested_at
-        self.add(activity, PROV["startedAtTime"], date_time_literal(started))
+        self.add(activity, PROV["startedAtTime"], date_time_literal(facts.requested_at))
         if facts.ended_at is not None:
             self.add(activity, PROV["endedAtTime"], date_time_literal(facts.ended_at))
+        if facts.server_version is not None:
+            self.add(activity, SERVER_VERSION, Literal(facts.server_version))
         if facts.step is not None:
             step = self.item_version(VersionRef.parse(facts.step))
             self.add(activity, DMWP.term("ranDefinition"), step)
@@ -227,6 +246,28 @@ class _RunWriter(ProvenanceGraphWriter):
                 # What a step states about a file it read describes that input.
                 described = described_file(output.file.path, files, generated)
                 self._metadata(generated, activity, output.file.metadata, described)
+        for call in facts.tool_calls:
+            self._tool_call(call, activity)
+
+    def _tool_call(self, call: RecordedToolCall, step_run: Iri) -> None:
+        """One DMW tool call an agent made during `step_run`: names and IDs only."""
+        iris = self._iris
+        entry = ThreadEntryRef.parse(call.entry)
+        activity = iris.tool_call(entry)
+        self.add(activity, RDF_TYPE, PROV["Activity"])
+        self.add(activity, DCTERMS["type"], TOOL_CALL)
+        self.add(activity, DCTERMS["isPartOf"], step_run)
+        self.add(activity, DCTERMS["source"], iris.thread_entry(entry))
+        self.add(activity, SCHEMA["name"], Literal(call.tool))
+        self.add(activity, PROV["startedAtTime"], date_time_literal(call.started_at))
+        if call.outcome == "ok":
+            self.add(activity, SCHEMA["actionStatus"], SCHEMA["CompletedActionStatus"])
+        else:
+            self.add(activity, SCHEMA["actionStatus"], SCHEMA["FailedActionStatus"])
+            self.add(activity, SCHEMA["error"], Literal(call.outcome))
+        for text in call.references_read:
+            if (used := self._reference(text)) is not None:
+                self.add(activity, PROV["used"], used)
 
     def _carried_out_by(
         self, activity: Iri, facts: StepRunFacts, host: Iri, plan: Iri | None

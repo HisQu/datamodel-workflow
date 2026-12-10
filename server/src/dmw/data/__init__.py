@@ -96,6 +96,7 @@ from dmw.data.knowledge.domain.run_facts import (
     RecordedCheckResult,
     RecordedCheckRun,
     RecordedFile,
+    RecordedToolCall,
     RunFacts,
     StepRunFacts,
     UsedValue,
@@ -117,6 +118,7 @@ from dmw.data.knowledge.graphs.instance_assertions import (
 )
 from dmw.data.knowledge.graphs.iri_forms import (
     AgentIri,
+    BuiltinToolIri,
     ChangeSetIri,
     CheckRunIri,
     CollectionVersionIri,
@@ -212,6 +214,7 @@ __all__ = [
     "AgentIri",
     "AssembledVita",
     "AssemblyStatement",
+    "BuiltinToolIri",
     "BulkDecisionRefusal",
     "BulkMark",
     "CarriedAnchor",
@@ -291,6 +294,7 @@ __all__ = [
     "RecordedPlacement",
     "RecordedRoute",
     "RecordedStatement",
+    "RecordedToolCall",
     "RegestAnchor",
     "RegestDocument",
     "RegestIndividual",
