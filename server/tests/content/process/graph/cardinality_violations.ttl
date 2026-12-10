@@ -133,7 +133,22 @@ ex:anna a dmwp:Project .
     dmwp:versionOf <https://dmw.example.org/items/step-k> ; schema:name "K" ; dmwp:contentDigest "d11" ;
     dmwp:responseKind dmwp:ChoiceResponse ;
     wfdesc:hasOutput <https://dmw.example.org/items/step-k/v1/outputs/report> ,
-        <https://dmw.example.org/items/step-k/v1/outputs/choice> .
+        <https://dmw.example.org/items/step-k/v1/outputs/choice> ,
+        <https://dmw.example.org/items/step-k/v1/outputs/verdict> .
+# ParameterCardinality: a label that is no text, a description that is a number.
+<https://dmw.example.org/items/step-k/v1/outputs/verdict> a dmwp:Parameter ; dmwp:key "verdict" ;
+    schema:name <https://dmw.example.org/labels/verdict> ; schema:description 7 ;
+    dmwp:typeAlternative <https://dmw.example.org/items/step-k/v1/outputs/verdict/types/1> .
+# A project's own report type, from a domain module the process checks do not load: the
+# condition reading it is the definition check's, so outcome/6 gets no finding.
+<https://dmw.example.org/items/step-k/v1/outputs/verdict/types/1> a dmwp:TypeAlternative ;
+    schema:position 1 ; schema:multipleValues false ;
+    dmwp:valueType <https://dmw.example.org/types/OwnReport> .
+<https://dmw.example.org/items/wf-c/v1/steps/k/outputs/verdict> a dmwp:Parameter ; dmwp:key "verdict" ;
+    p-plan:isOutputVarOf <https://dmw.example.org/items/wf-c/v1/steps/k> .
+<https://dmw.example.org/items/wf-c/v1> dmwp:outcomeCondition <https://dmw.example.org/items/wf-c/v1/outcome/6> .
+<https://dmw.example.org/items/wf-c/v1/outcome/6> a dmwp:CheckPassesCondition ;
+    dmwp:readsOutput <https://dmw.example.org/items/wf-c/v1/steps/k/outputs/verdict> .
 <https://dmw.example.org/items/step-k/v1/outputs/report> a dmwp:Parameter ; dmwp:key "report" ;
     dmwp:typeAlternative <https://dmw.example.org/items/step-k/v1/outputs/report/types/1> .
 <https://dmw.example.org/items/step-k/v1/outputs/report/types/1> a dmwp:TypeAlternative ;

@@ -134,6 +134,8 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "An artifact the graph describes names its media type.",
         "A parameter has at most one label of its own and one in each language.",
         "A parameter has at most one description of its own and one in each language.",
+        "A parameter's label is text.",
+        "A parameter's description is text.",
         "An abstract step accepts only classes of step definitions or Workflows (ADR-0043 D1).",
         "A definition binding binds a version of a class its abstract step accepts (ADR-0043 D8).",
         "An outcome condition belongs to one Workflow version.",
@@ -150,6 +152,8 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "A choice condition reads the choice of a person step, or the export of a Workflow that "
         "holds one (W-22, ADR-0043 D7).",
     }
+    unknown_type = "<https://dmw.example.org/items/wf-c/v1/outcome/6>"
+    assert [finding.message for finding in result.findings if finding.focus == unknown_type] == []
 
 
 async def _cardinalities(settings: DmwSettings, graph: bytes) -> CheckResult:

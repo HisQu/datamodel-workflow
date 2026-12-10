@@ -369,6 +369,9 @@ dmwpc:OutcomeConditionCardinality a sh:NodeShape ;
                 FILTER NOT EXISTS { ?placed wfdesc:hasOutput/dmwp:key ?part }
             }""" ] .
 
+# What a condition reads must give the evidence it names. A value type the closure does not know,
+# such as a project's own subtype from a domain module the process checks do not load, is the
+# definition check's, with the repository, as for a definition binding's accepted class.
 dmwpc:CheckPassesEvidence a sh:NodeShape ;
     sh:targetClass dmwp:CheckPassesCondition ;
     sh:property [ sh:path dmwp:expectedChoice ; sh:maxCount 0 ;
@@ -384,6 +387,7 @@ dmwpc:CheckPassesEvidence a sh:NodeShape ;
                 ?given dmwp:key ?part ;
                     dmwp:typeAlternative/dmwp:valueType ?value .
                 FILTER NOT EXISTS { ?value rdfs:subClassOf* dmwp:CheckReport }
+                FILTER (EXISTS { ?value rdfs:subClassOf ?known } || EXISTS { ?value a rdfs:Datatype })
             }""" ] .
 
 dmwpc:ChangeSetMergedEvidence a sh:NodeShape ;
@@ -401,6 +405,7 @@ dmwpc:ChangeSetMergedEvidence a sh:NodeShape ;
                 ?given dmwp:key ?part ;
                     dmwp:typeAlternative/dmwp:valueType ?value .
                 FILTER NOT EXISTS { ?value rdfs:subClassOf* dmwp:ChangeSet }
+                FILTER (EXISTS { ?value rdfs:subClassOf ?known } || EXISTS { ?value a rdfs:Datatype })
             }""" ] .
 
 # Which options a person step offers is not in the graph, so whether the expected choice is one
@@ -473,11 +478,15 @@ dmwpc:ParameterCardinality a sh:NodeShape ;
         [ sh:path schema:name ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
             sh:qualifiedMaxCount 1 ;
             sh:message "A parameter has at most one label of its own and one in each language." ] ,
+        [ sh:path schema:name ; sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
+            sh:message "A parameter's label is text." ] ,
         [ sh:path schema:name ; sh:uniqueLang true ;
             sh:message "A parameter has at most one label of its own and one in each language." ] ,
         [ sh:path schema:description ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
             sh:qualifiedMaxCount 1 ;
             sh:message "A parameter has at most one description of its own and one in each language." ] ,
+        [ sh:path schema:description ; sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
+            sh:message "A parameter's description is text." ] ,
         [ sh:path schema:description ; sh:uniqueLang true ;
             sh:message "A parameter has at most one description of its own and one in each language." ] ,
         [ sh:path schema:valueRequired ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
@@ -512,11 +521,15 @@ dmwpc:ParameterContractCardinality a sh:NodeShape ;
         [ sh:path schema:name ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
             sh:qualifiedMaxCount 1 ;
             sh:message "A parameter has at most one label of its own and one in each language." ] ,
+        [ sh:path schema:name ; sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
+            sh:message "A parameter's label is text." ] ,
         [ sh:path schema:name ; sh:uniqueLang true ;
             sh:message "A parameter has at most one label of its own and one in each language." ] ,
         [ sh:path schema:description ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
             sh:qualifiedMaxCount 1 ;
             sh:message "A parameter has at most one description of its own and one in each language." ] ,
+        [ sh:path schema:description ; sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
+            sh:message "A parameter's description is text." ] ,
         [ sh:path schema:description ; sh:uniqueLang true ;
             sh:message "A parameter has at most one description of its own and one in each language." ] ,
         [ sh:path sh:in ; sh:maxCount 1 ] .
