@@ -45,8 +45,8 @@ export interface WorkflowSummary {
   readonly partOf: readonly ParentWorkflow[];
   /** The IRI of its most specific DMW class: `dmwp:Workflow`, or its purpose's class; `termLabel` names it (processes.md P-19). */
   readonly kindClass: string;
-  /** The more general Workflow it is a kind of (`kind_of`, P-19); `null` for none. */
-  readonly kindOf: GeneralWorkflow | null;
+  /** Every more general Workflow it is a kind of, directly or through others, nearest first: the process graph's hierarchy (P-19, ADR-0038); empty for none. */
+  readonly generalWorkflows: readonly GeneralWorkflow[];
   /** What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`, processes.md P-20), by which Workflow lists group it; `null` for none. */
   readonly theme: string | null;
   /** What a list's search finds it by, as the server says: its name and description in every language it has and its inputs' labels (P-21). */
@@ -69,10 +69,10 @@ export interface WorkflowInputSummary {
   readonly required: boolean;
 }
 
-/** A more general Workflow at its pinned version; `name` is `null` where the pin does not resolve. */
+/** A more general Workflow, at the version the listing's content version sees. */
 export interface GeneralWorkflow {
   readonly reference: string;
-  readonly name: string | null;
+  readonly name: string;
 }
 
 /** A Workflow that runs another as one of its steps. */
@@ -164,7 +164,7 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
           return { reference: readString(parent, "reference"), name: readString(parent, "name") };
         }),
         kindClass: readString(workflow, "kind_class"),
-        kindOf: workflow["kind_of"] == null ? null : readGeneralWorkflow(readObject(workflow["kind_of"], "general Workflow")),
+        generalWorkflows: workflow["general_items"] === undefined ? [] : readArray(workflow["general_items"], "general Workflows", (item) => readGeneralWorkflow(readObject(item, "general Workflow"))),
         theme: workflow["theme"] == null ? null : readString(workflow, "theme"),
         searchText: readString(workflow, "search_text"),
         lifecycle: lifecycleIn(workflow),
@@ -190,7 +190,7 @@ export function listWorkflowsGiving(projectId: string, version: string, wanted: 
 }
 
 function readGeneralWorkflow(general: JsonObject): GeneralWorkflow {
-  return { reference: readString(general, "reference"), name: readNullableString(general, "name") };
+  return { reference: readString(general, "reference"), name: readString(general, "name") };
 }
 
 /** Every step a project can use at one model version: its own and those of the libraries it pins (F36). */

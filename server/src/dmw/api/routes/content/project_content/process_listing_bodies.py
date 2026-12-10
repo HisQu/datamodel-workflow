@@ -97,10 +97,10 @@ class ParentWorkflowBody(Body):
 
 
 class GeneralItemBody(Body):
-    reference: str = Field(description="The exact version of the more general item.")
-    name: str | None = Field(
-        description="Its name at that version; none where the pin does not resolve."
+    reference: str = Field(
+        description="The version of the more general Workflow the content version sees."
     )
+    name: str = Field(description="Its name at that version, in the reader's language.")
 
 
 class WorkflowListingEntryBody(Body):
@@ -149,10 +149,11 @@ class WorkflowListingEntryBody(Body):
         description="The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of "
         "its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19)."
     )
-    kind_of: GeneralItemBody | None = Field(
-        default=None,
-        description="The more general Workflow it is a more specific kind of (`kind_of`, "
-        "processes.md P-19); none for none.",
+    general_items: list[GeneralItemBody] = Field(
+        default_factory=list,
+        description="Every more general Workflow it is a more specific kind of, directly or "
+        "through others, nearest first: the process graph's `rdfs:subClassOf` closure "
+        "(processes.md P-19, ADR-0038); empty for none.",
     )
     search_text: str = Field(
         description="What a list's search finds it by: its name and description in every "
@@ -217,20 +218,13 @@ class WorkflowListingEntryBody(Body):
             outputs=[DeclaredOutputBody.of(item) for item in entry.declarations.outputs],
             purpose=entry.purpose,
             kind_class=entry.kind_class,
-            kind_of=(
-                None
-                if entry.kind_of is None
-                else GeneralItemBody(
-                    reference=str(entry.kind_of.reference),
-                    name=(
-                        None
-                        if entry.kind_of.name is None
-                        else translated_name(
-                            entry.kind_of.name, entry.kind_of.translations, language
-                        )
-                    ),
+            general_items=[
+                GeneralItemBody(
+                    reference=str(general.reference),
+                    name=translated_name(general.name, general.translations, language),
                 )
-            ),
+                for general in entry.general_items
+            ],
             theme=entry.theme,
             abstract=entry.abstract,
             lifecycle=entry.lifecycle,

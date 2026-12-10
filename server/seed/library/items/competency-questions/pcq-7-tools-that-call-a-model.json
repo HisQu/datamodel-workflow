@@ -1,11 +1,22 @@
 {
-  "example_answer": "Each tool that calls an AI model itself, with the steps that run it or bundle it through a skill.",
-  "expected_result": null,
+  "example_answer": "Over the test data: index_place_names calls an embedding model, and the step \"Index the place names\" runs it.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/items/01a2c4a0-5e1d-7a00-8000-000000000001>",
+        "<https://w3id.org/hisqu/dmw/process#EmbeddingModelUse>",
+        "<https://dmw.example.org/items/01a2c4a0-5e1d-7a00-8000-000000000002/versions/2222222222222222222222222222222222222222>"
+      ]
+    ],
+    "variables": ["tool", "modelUse", "step"]
+  },
   "format": "dmw-competency-question/1",
   "graph": "process",
   "inference": "owl_2_rl",
   "item_id": "01a158ff-b22d-7758-b3a3-0cb1242c018c",
   "question": "PCQ-7: Which tools call a model, and which steps reach them?",
   "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?tool ?modelUse ?step WHERE {\n  ?toolVersion dmwp:hasModelUse ?modelUse ;\n    dmwp:versionOf ?tool .\n  FILTER(?modelUse != dmwp:NoneModelUse)\n  OPTIONAL { ?step dmwp:usesTool|dmwp:usesSkill/dmwp:usesTool ?toolVersion }\n}\n",
-  "tags": ["models", "process"]
+  "tags": ["models", "process"],
+  "test_data": "01a2c4a0-5e1d-7a00-8000-0000000000f0"
 }

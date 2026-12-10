@@ -36,7 +36,7 @@ vi.mock("../../../../session/sessionContext", () => ({ useSession: () => ({ sess
 vi.mock("../../../../session/sessionMachine", () => ({ sessionDecision: () => creating.decision }));
 // Every project here pins "Improve this process", which proposes steps: the agent's way.
 vi.mock("../../../../api/content/workflowsApi", () => ({
-  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "change_process", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] }),
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "change_process", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", generalWorkflows: [], theme: null, searchText: "" }] }),
   listWorkflowsGiving: vi.fn().mockResolvedValue(new Set(["improve@1"])),
 }));
 vi.mock("../../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: () => "https://w3id.org/hisqu/dmw/process#Step" }));

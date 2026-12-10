@@ -1,0 +1,28 @@
+{
+  "derived_from": null,
+  "description": "The same as Propose place classes, for the places in charters.",
+  "exports": {
+    "proposal": {"from_step": "propose", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a2c4a0-5e1d-7a00-8000-000000000008",
+  "kind_of": "01a2c4a0-5e1d-7a00-8000-000000000007@7777777777777777777777777777777777777777",
+  "name": "Propose place classes for charters",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "index",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2c4a0-5e1d-7a00-8000-000000000002@2222222222222222222222222222222222222222"
+    },
+    {
+      "input_bindings": {},
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2c4a0-5e1d-7a00-8000-000000000005@5555555555555555555555555555555555555555"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

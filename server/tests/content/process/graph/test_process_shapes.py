@@ -71,7 +71,8 @@ async def test_the_seed_example_breaks_no_process_shape(
     assert violated == set(), "every seed item has a one-sentence description (PS-1)"
     for question in ("pcq-3", "pcq-5"):
         assert result_of(report, question).status is CheckStatus.PASSED, question
-    # PG-4: a question with no expected result is asked, not checked (H-01); its count stays.
+    # PG-4: over a graph other than its test data a question is asked, not checked (H-01);
+    # its count stays.
     for question in ("pcq-1", "pcq-2", "pcq-6"):
         assert result_of(report, question).status is CheckStatus.NOT_CHECKED, question
     assert result_of(report, "pcq-2").solution_count

@@ -1,0 +1,27 @@
+{
+  "derived_from": null,
+  "description": "Index the place names of the entries and propose classes for them.",
+  "exports": {
+    "proposal": {"from_step": "propose", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a2c4a0-5e1d-7a00-8000-000000000007",
+  "name": "Propose place classes",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "index",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2c4a0-5e1d-7a00-8000-000000000002@2222222222222222222222222222222222222222"
+    },
+    {
+      "input_bindings": {},
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2c4a0-5e1d-7a00-8000-000000000005@5555555555555555555555555555555555555555"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

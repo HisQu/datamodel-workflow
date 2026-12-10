@@ -554,9 +554,15 @@ appears. The first set:
 Questions with no expected result report their count, so the same machinery gives the
 metrics of PG-8. **As built (H-01, 28 Oct):** they are `not_checked`, with their count: never
 a pass, and no acknowledgement at a merge. PCQ-3 and PCQ-5 state what they must give and
-pass on every seed; the others are asked on demand. An expected answer for them would rest
-on process test data, which the DMW project would hold (dmw-project-module). The MCP tool `item_usages` stays the fast path for single lookups; the
-questions are the reviewed, versioned form.
+pass on every seed. **As built (library-kinds, 10 Dec):** PCQ-1, -2, -4, -6, -7 and -10 are
+tests, as the ontology's own questions are: each names the library's process test data
+(`seed/library/items/few-shot-examples/process-test-data.json`, written by the process graph
+writer from the fictional items in `seed/library/example-items`) and is asked over the model
+and that data only (checks.md X-05), so its expected result holds in every project that pins
+the library; the process request carries the test data its questions name, and the model
+request leaves it out. PCQ-9 stays a report with no expected result: its count is the
+re-review list of every process check run ("Re-review", below). The MCP tool `item_usages`
+stays the fast path for single lookups; the questions are the reviewed, versioned form.
 
 ### PG-5 · Modules: a library of generic items, projects that bind them by role
 

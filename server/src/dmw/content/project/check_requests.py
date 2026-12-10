@@ -127,7 +127,10 @@ class VersionChecks:
         `shipped_terms_vocabulary` is False where the version's own modules hold a version of
         DMW's terms vocabulary under development, so the release can't mask its draft."""
         checks = self.graph_checks(CheckedGraph.MODEL)
-        test_data = self.test_data
+        # Test data a process question is asked over is the process graph's (PG-4), never
+        # the data model's: it would be checked against the model's shapes.
+        process_data = self.graph_checks(CheckedGraph.PROCESS).test_data_checks
+        test_data = tuple(check for check in self.test_data if check not in process_data)
         if library_checks is not None:
             checks = checks + library_checks
             test_data = (*test_data, *library_checks.test_data_checks)
@@ -217,7 +220,8 @@ def process_check_request(
 ) -> CheckRequest:
     """The process graph's request; `model` is the pinned closure's core and process
     extensions (`ModelClosure.process_sources`). Both graphs are canonical N-Triples, which
-    is Turtle."""
+    is Turtle. A question that names test data is asked over the model and that data only
+    (X-05), so its expected result holds in every project that pins its library."""
     return CheckRequest(
         model=model,
         data=(
@@ -227,6 +231,7 @@ def process_check_request(
         shapes_checks=checks.shapes_checks,
         competency_question_checks=checks.competency_question_checks,
         run_consistency_checks=True,
+        test_data_checks=checks.test_data_checks,
     )
 
 

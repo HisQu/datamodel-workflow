@@ -1,12 +1,18 @@
-"""The DMW process ontology project's two few-shot examples, written by DMW's own writers from
-fictional inputs, so the examples a release publishes state what DMW writes (ontology-examples,
-the orchestrator's brief of 8 Dec 2026).
+"""The few-shot examples DMW's own writers write from fictional inputs: the DMW process ontology
+project's two, so the examples a release publishes state what DMW writes (ontology-examples,
+the orchestrator's brief of 8 Dec 2026), and the DMW library's process test data, so its process
+questions have fixed data to answer on (X-05; library-kinds, the orchestrator's brief of 10 Dec
+2026).
 
 - `instance.json` is the process graph (`process_graph.py`) of the item files in
   `seed/dmw-process-ontology/example-items`: a Workflow, what it pins, the project's bindings,
   a deprecated tool and a draft variant. Built-in tools are left out; none is used.
 - `run.json` is the provenance (`provenance.py`) of one result of a run of that Workflow: an
   agent turn in the run of its step "tag", part of the Thread. The named graph is left out.
+- The library's `process-test-data.json` is the process graph of the item files in
+  `seed/library/example-items`: a Workflow and a more specific kind of it, a tool that calls an
+  embedding model, a step that reads an artifact, and one that proposes ontology changes with
+  a deprecated prompt.
 
 Everything is fictional. After a writer or an input changes, write them again:
 
@@ -43,6 +49,9 @@ from tests.seed.seed_files import declared_item_id, item_file_codec
 SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-process-ontology"
 INPUTS: Final = SEED / "example-items"
 EXAMPLES: Final = SEED / "items" / "few-shot-examples"
+LIBRARY: Final = SEED.parent / "library"
+LIBRARY_INPUTS: Final = LIBRARY / "example-items"
+LIBRARY_TEST_DATA: Final = LIBRARY / "items" / "few-shot-examples" / "process-test-data.json"
 IRIS: Final = KnowledgeIris("https://dmw.example.org")
 VERSIONS: Final = {
     "tag-place-names.json": "2",
@@ -56,6 +65,16 @@ VERSIONS: Final = {
     "bindings.json": "7",
 }
 """Each input file and its version, a digit repeated as the commit, so IRIs stay readable."""
+LIBRARY_VERSIONS: Final = {
+    "index-place-names.py": "1",
+    "index-the-place-names.json": "2",
+    "propose-place-classes-first.md": "3",
+    "propose-place-classes.md": "4",
+    "propose-place-classes.json": "5",
+    "place-gazetteer.md": "6",
+    "propose-place-classes-workflow.json": "7",
+    "propose-place-classes-for-charters.json": "8",
+}
 PROJECT: Final = "01a257cc-b63f-7335-bd94-309d6e8b1699"
 CURATOR: Final = "01a257cc-b63f-7335-bd94-309c4c1d20b0"
 CONTENT_VERSION: Final = f"01a257cc-b63f-7335-bd94-309ef238b43f@{'c' * 40}"
@@ -77,11 +96,13 @@ PREFIXES: Final = {
 }
 
 
-def _versions() -> tuple[ProcessItemVersion, ...]:
+def _versions(
+    inputs: Path = INPUTS, numbered: dict[str, str] = VERSIONS
+) -> tuple[ProcessItemVersion, ...]:
     codec = item_file_codec()
     versions = []
-    for name, digit in VERSIONS.items():
-        content = (INPUTS / name).read_bytes()
+    for name, digit in numbered.items():
+        content = (inputs / name).read_bytes()
         reference = VersionRef.parse(f"{declared_item_id(content)}@{digit * 40}")
         version = codec.item_version(reference, content)
         assert isinstance(version, ProcessItemVersion), name
@@ -91,11 +112,20 @@ def _versions() -> tuple[ProcessItemVersion, ...]:
 
 def instance_graph() -> Graph:
     """What the process graph writer writes for the example items."""
+    return _process_graph(_versions())
+
+
+def library_test_data_graph() -> Graph:
+    """What the process graph writer writes for the library's example items."""
+    return _process_graph(_versions(LIBRARY_INPUTS, LIBRARY_VERSIONS))
+
+
+def _process_graph(versions: tuple[ProcessItemVersion, ...]) -> Graph:
     text = process_graph(
         ProcessGraphInput(
             content_version=CollectionVersionRef.parse(CONTENT_VERSION),
             project_id=ProjectId.parse(PROJECT),
-            versions=_versions(),
+            versions=versions,
             types=core_types(),
             curators={kind: frozenset({UserId.parse(CURATOR)}) for kind in PROCESS_ITEM_KINDS},
         ),
@@ -151,21 +181,31 @@ def _pinned(name: str) -> str:
 
 
 HEADERS: Final = {
-    "instance.json": (
+    EXAMPLES / "instance.json": (
         f"# A fictional process graph in dmw-process {DMWP.version}, as DMW's process graph\n"
         "# writer writes it for the item files in seed/dmw-process-ontology/example-items:\n"
         '# project "Letters of Anna", Workflow "Tag place names". Each node has its most\n'
         "# specific DMW class only; the OWL 2 RL closure derives the rest.\n"
         "# Every name is invented.\n"
     ),
-    "run.json": (
+    EXAMPLES / "run.json": (
         f"# A fictional run's provenance in dmw-process {DMWP.version}, as DMW's provenance\n"
         '# writer writes it for one result of the run of the step "tag" of "Tag place names":\n'
         "# the agent turn, the run of the step it is part of, and the Thread. PROV-O and P-Plan;\n"
         "# no local run classes. Every name is invented.\n"
     ),
+    LIBRARY_TEST_DATA: (
+        f"# Fictional process test data in dmw-process {DMWP.version}, as DMW's process graph\n"
+        "# writer writes it for the item files in seed/library/example-items: the Workflow\n"
+        '# "Propose place classes", a more specific kind of it, and what they pin. The library\'s\n'
+        "# process questions are asked over it. Every name is invented.\n"
+    ),
 }
-WRITERS: Final = {"instance.json": instance_graph, "run.json": run_graph}
+WRITERS: Final = {
+    EXAMPLES / "instance.json": instance_graph,
+    EXAMPLES / "run.json": run_graph,
+    LIBRARY_TEST_DATA: library_test_data_graph,
+}
 
 
 RELEASE_STAND_IN: Final = ReleaseHeader(
@@ -191,10 +231,9 @@ def turtle(graph: Graph, header: str) -> str:
 
 
 def write_examples() -> None:
-    for name, writer in WRITERS.items():
-        path = EXAMPLES / name
+    for path, writer in WRITERS.items():
         example = json.loads(path.read_bytes())
-        example["output_turtle"] = turtle(writer(), HEADERS[name])
+        example["output_turtle"] = turtle(writer(), HEADERS[path])
         path.write_bytes(readable_json_bytes(example))
 
 

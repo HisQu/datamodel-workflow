@@ -99,14 +99,20 @@ describe("decodeWorkflowListing", () => {
           purpose: null,
           kind_class: `${P}Workflow`,
           search_text: "Fictional release",
-          kind_of: { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
+          general_items: [
+            { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
+            { reference: "0192f0e2-aaaa-7000-8000-00000000000e@b10b0005", name: "Publish" },
+          ],
         },
       ],
     });
-    // Spec: P-19, its class and the general Workflow it is a kind of.
-    expect([listing.workflows[0]?.kindClass, listing.workflows[0]?.kindOf]).toEqual([
+    // Spec: P-19, its class and every general Workflow it is a kind of, nearest first.
+    expect([listing.workflows[0]?.kindClass, listing.workflows[0]?.generalWorkflows]).toEqual([
       processTerm("Workflow"),
-      { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
+      [
+        { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
+        { reference: "0192f0e2-aaaa-7000-8000-00000000000e@b10b0005", name: "Publish" },
+      ],
     ]);
     expect(listing.workflows[0]?.abstract).toBe(false);
     // Spec: #251, PG-6: a retired one, what replaces it, and that it starts no new Run.

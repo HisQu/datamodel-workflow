@@ -51,6 +51,9 @@ _blobs = iter(range(1, 10_000))
 
 
 def _questions(only: tuple[str, ...]) -> tuple[CompetencyQuestionCheck, ...]:
+    """The library's questions, asked over the case's graph: a question with test data keeps
+    its expected result for that data (`tests/seed/test_library_seed.py`), so here it gives
+    its count."""
     checks = []
     for path in sorted((LIBRARY / "competency-questions").glob("*.json")):
         question_id = "-".join(path.stem.split("-")[:2])
@@ -65,7 +68,7 @@ def _questions(only: tuple[str, ...]) -> tuple[CompetencyQuestionCheck, ...]:
                 query=question.sparql,
                 expected=(
                     question.expected_result.to_expected_answer()
-                    if question.expected_result is not None
+                    if question.expected_result is not None and question.test_data is None
                     else None
                 ),
                 inference=question.inference,

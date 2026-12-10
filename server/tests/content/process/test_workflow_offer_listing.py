@@ -126,3 +126,36 @@ async def test_a_name_finds_the_workflow_a_save_under_it_continues_as_content_co
     assert await named("STRASSE  lesen") == [own]
     assert await named("annotate AND model") == [VersionRef.parse(flow)]
     assert await named("Straßen lesen") == []
+
+
+async def test_a_workflow_lists_every_more_general_workflow_it_is_a_kind_of_nearest_first(
+    content_module: ContentModule,
+) -> None:
+    """Spec: ADR-0038 D2 and P-19, the hierarchy of items is the process graph's
+    `rdfs:subClassOf`, across pinned libraries: a kind of a kind of a library Workflow lists
+    both general Workflows, nearest first, each at the version the project sees; the general
+    one lists none."""
+    library, library_version, _step, flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, library_version)
+    library_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))
+
+    async def kind_of(general: str, name: str) -> VersionRef:
+        specific = library_flow.model_copy(update={"name": name, "kind_of": general})
+        view = await merged(content_module, project, [CreateItem(specific)])
+        return VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, name))
+
+    places = await kind_of(flow, "Annotate places")
+    await kind_of(str(places), "Annotate places in charters")
+    version = await content_module.project_content.latest_version(project)
+    listing = await content_module.process_contracts.list_workflows(version, text_filter=None)
+    general_items = {
+        entry.name: [(general.name, general.reference) for general in entry.general_items]
+        for entry in listing.workflows
+    }
+
+    assert general_items["Annotate places in charters"] == [
+        ("Annotate places", places),
+        ("Annotate and model", VersionRef.parse(flow)),
+    ]
+    assert general_items["Annotate places"] == [("Annotate and model", VersionRef.parse(flow))]
+    assert general_items["Annotate and model"] == []
