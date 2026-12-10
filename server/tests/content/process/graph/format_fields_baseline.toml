@@ -78,7 +78,9 @@ fields = [
   "process.step_inputs.InputSlot.accepts", "process.step_inputs.InputSlot.required",
   "process.step_inputs.InputSource.input", "process.step_inputs.InputSource.source",
   "process.step_inputs.SelectorSource.selector", "process.step_inputs.SelectorSource.source",
-  "process.step_responses.ChoiceResponse.kind", "process.step_responses.DecideResultsResponse.kind",
+  "process.step_responses.ChoiceOption.key", "process.step_responses.ChoiceOption.label",
+  "process.step_responses.ChoiceResponse.kind", "process.step_responses.ChoiceResponse.options",
+  "process.step_responses.DecideResultsResponse.kind",
   "process.step_responses.DecideResultsResponse.talk",
   "process.step_responses.KeepMemoryResponse.kind",
   "process.step_responses.ProposeChangeResponse.kind",
@@ -175,8 +177,9 @@ fields = [
   "process.translations.ToolTranslation.output_labels",
   "process.translations.ToolTranslation.setting_descriptions",
   "process.translations.ToolTranslation.setting_labels",
-  "process.translations.Translation.description", "process.translations.Translation.input_labels",
-  "process.translations.Translation.name", "process.workflow_outcomes.ChangeSetMerged.kind",
+  "process.translations.Translation.choice_labels", "process.translations.Translation.description",
+  "process.translations.Translation.input_labels", "process.translations.Translation.name",
+  "process.workflow_outcomes.ChangeSetMerged.kind",
   "process.workflow_outcomes.ChangeSetMerged.part",
   "process.workflow_outcomes.ChangeSetMerged.step", "process.workflow_outcomes.CheckPasses.kind",
   "process.workflow_outcomes.CheckPasses.part", "process.workflow_outcomes.CheckPasses.step",
@@ -236,7 +239,7 @@ fields = [
   "process.translations.ToolTranslation.choice_labels",
   "process.translations.ToolTranslation.instructions",
   "process.translations.Translation.abstract_steps",
-  "process.translations.Translation.choice_labels", "process.translations.Translation.instructions",
+  "process.translations.Translation.instructions",
 ]
 
 [[unprojected]]
@@ -319,14 +322,6 @@ fields = [
   "process.capability_overrides.CapabilityOverridesContent.entries",
   "process.capability_overrides.CapabilityOverridesContent.kind",
   "process.capability_overrides.CapabilityOverridesContent.name",
-]
-
-[[unprojected]]
-reason = "A human step's choice options: P4's dmwp:ChoiceOption and dmwp:offersOption are in (ontology-relations b4af07304); the writer states them in this package's next step (F23)."
-process_meaning = true
-fields = [
-  "process.step_responses.ChoiceOption.key", "process.step_responses.ChoiceOption.label",
-  "process.step_responses.ChoiceResponse.options",
 ]
 
 [[unprojected]]

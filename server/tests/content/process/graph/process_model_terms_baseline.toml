@@ -95,19 +95,3 @@ reason = "Unprojected: a reviewer's mark on one reviewed unit, a record of a run
 # Declared by ontology-relations for package graph-and-shapes, whose process graph writer
 # names them next; each entry goes in the commit that writes its term.
 
-[[term]]
-name = "ChoiceOption"
-reason = "F23: a person step's options; graph-and-shapes writes them from the step's choice response."
-
-[[term]]
-name = "offersOption"
-reason = "F23: as ChoiceOption."
-
-[[term]]
-name = "fillsInput"
-reason = "F26: the link form of dmwp:destination; graph-and-shapes writes it beside the stored address."
-
-[[term]]
-name = "proposesParameter"
-reason = "F26: the link form of dmwp:proposesOutput; graph-and-shapes writes it beside the output's name."
-

@@ -40,6 +40,7 @@ from dmw.content.process.graph.binding_triples import (
 from dmw.content.process.graph.board_triples import work_board
 from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import (
+    choice_option_statements,
     declaration_statements,
     llm_requirements_statements,
 )
@@ -422,6 +423,8 @@ def _human_step(
     _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
     response = definition.response
     triples.add(subject, DMWP.term("responseKind"), RESPONSE_KINDS[response.kind])
+    for statement in choice_option_statements(subject, response, definition.translations):
+        triples.add(*statement)
     reviewed = (
         definition.inputs.get(response.input)
         if isinstance(response, ReviewOutputResponse)
@@ -442,6 +445,9 @@ def _tool_step(
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
         triples.add(subject, DMWP.term("proposesOutput"), Literal(propose.output))
+        # The link form of the key: the output it names (F26).
+        output = subject.child("outputs", propose.output)
+        triples.add(subject, DMWP.term("proposesParameter"), output)
         if isinstance(propose.target, CorpusProposalTarget):
             triples.add(subject, DMWP.term("importMode"), IMPORT_MODES[propose.target.mode])
 

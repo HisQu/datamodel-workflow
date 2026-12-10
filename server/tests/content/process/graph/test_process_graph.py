@@ -63,13 +63,9 @@ WRITTEN_OUTSIDE_THE_PROCESS_GRAPH: Final = {
     "Proposed": "search facets",
 }
 
-AWAITING_THE_WRITER: Final = {
+AWAITING_THE_WRITER: Final[dict[str, str]] = {
     # Declared for package graph-and-shapes, whose process graph writer states them next
     # (audit rows in the value); each leaves this list in the commit that writes it.
-    "ChoiceOption": "F23: a person step's options",
-    "offersOption": "F23: a person step's options",
-    "fillsInput": "F26: a Workflow input's link to the step input it fills",
-    "proposesParameter": "F26: a tool step's link to the output it proposes",
 }
 """Declared terms that instance data states, but not the process graph; `dmwp:abstract` is
 for terms no instance data states directly."""
