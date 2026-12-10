@@ -191,7 +191,7 @@ one was covered by its curator's merge, and the changed corpus description also 
 curator's separate approval. It is not answered for the agent's built-in tools or for corpus
 documents, and it does not say under which project rule a merge's own coverage counted.
 
-## A Run with a real LLM: ran on 6.1 Sol, audited offline after query fix
+## A Run with a real LLM: ran on 6.1 Sol, passed live (Run 5)
 
 Everything above was produced by a scripted agent: the fake connector played the PC and the
 LLM, and Ada and Bo were scripted API callers. To test the same record with a real LLM, the walk
@@ -212,7 +212,7 @@ the `extract` step's own selectors. It reports, without judging, what the LLM st
 LLM ran (A6) and the human review step (A10). The world's other Runs, the PC's tool turns and
 the curator's clicks stay fixtures or scripted.
 
-Four sandbox runs ran on 10 Dec on `khaleesi-wsl`:
+Five sandbox runs ran on 10 Dec on `khaleesi-wsl`:
 - Run 1 (`dmw-sandbox-statement-audit-real-llm-588a38da-af63`) stopped at action 6: the
   Workflow page's button is now "Start a Run…", not "Run this Workflow…". Fixed in the walk.
 - Run 2 (`dmw-sandbox-statement-audit-real-llm-22204a06-76f3`) stopped at action 10, before
@@ -228,14 +228,21 @@ Four sandbox runs ran on 10 Dec on `khaleesi-wsl`:
   (`reviewed_output` pointing to the agent's extraction). Both were fixed in `4051807b5`.
 - Run 4 (`dmw-sandbox-statement-audit-real-llm-4051807b-8898`, commit `4051807b5`) completed
   all 20 walk actions in 226 s (324 s total), released a dataset version, and collected 16
-  graphs (6,453 distinct quads).
+  graphs (6,453 distinct quads). Live, its kept `checks.json` failed on four of the seven
+  checked queries (A2, A3, A4, A7) before the query correction below; A9, FA and FC matched.
+- Run 5 (`dmw-sandbox-statement-audit-real-llm-89b376bb-5e7a`, commit `89b376bb8`) ran with
+  the corrected queries and unchanged expected sets on `6.1 Sol`, completed all 20 walk actions
+  in 275 s (347 s total), collected 16 graphs (6,647 distinct quads), and **passed live** in
+  its `after` step with all 7 fixed expected sets matching in `checks.json`.
+
+### Run 4: live failure before the query fix and offline proof after it
 
 What Run 4 revealed before the query fix: because "Extraction mode: extract knowledge" places a
 `review_extraction` person step between `extract` and `accept`, Ada's confirmation creates a
 revised extraction (`#21`, `dmwt:HumanReview`) linked to the agent's extraction (`#17`) by
 `prov:wasRevisionOf`. In PROV-O, `prov:wasRevisionOf` is a sub-property of
-`prov:wasDerivedFrom`, so the graph is valid as written; the earlier queries failed without a
-reasoner because they walked `prov:wasDerivedFrom*` only (stopping at `review_extraction` in
+`prov:wasDerivedFrom`, so the graph is valid as written; the earlier queries failed live without
+a reasoner because they walked `prov:wasDerivedFrom*` only (stopping at `review_extraction` in
 A2, A3, A4 and A7, and returning 0 rows in A5, A6 and A8). In addition, Run 4's Run graph
 (`016.nq`, lines 72–73) recorded that `extract/runs/6` read the domain ontology module
 *Fictional petitions core* (`01a153ae-35c1-736a-b530-cd9f52b4c984/versions/d2efa945…`) through
@@ -246,42 +253,69 @@ and `dmwp:isPartOf`), and `statement_audit_walk.py` previously read only `item` 
 After updating the queries to traverse `(prov:wasDerivedFrom|prov:wasRevisionOf)*` explicitly,
 adding A10 (`a10-human-review.rq`) for the human review step, matching `dmwp:fileDigest` and
 `dmwp:isPartOf` in A7 and FC, and completing `statement_audit_walk.py` for `ontology_terms`
-selectors, all 13 queries were evaluated offline over Run 4's 16 kept graphs without changing
-any graph or weakening any expected set — once with plain Oxigraph, once under RDFS entailment
-(`owlrl`), and once under OWL-RL entailment (`reasonable` over PROV-O, P-Plan, `dmw-process`
-and `dmw-terms`). Every query returned the exact same set of rows across all three regimes:
-- **Matched fixed expected sets (7 of 7):** A2 (1 row: `extract/runs/6`), A3 (1 row: `extract`
-  definition ran equal to pinned), A4 (1 row: `extract` prompt pinned and recorded alike), A7
-  (5 rows: `extract` definition, prompt, Workflow, annotation guideline and ontology module
-  *Fictional petitions core*, all introduced by Ada's seed merge and covered by that merge
-  before the Run started), A9 (1 row: Ada accepted after Run start, `"true"^^xsd:boolean`), FA
-  (0 rows: no pin mismatch) and FC (0 rows: no superseded version).
-- **Reported answers (6 of 6):** A1 returned 36 rows (27 statements, 33 asserted triples across
-  segments `head` and `petition.1`, quoting V12/0002 passages such as `"Gerlach Nirgendwer"`,
-  `"presb."`, `"Sonst. dioc."`, `"1. prov."`, `"perp. vic."` and `"Reg. Pet. 14 102."`); A5
+selectors, all 13 queries were first evaluated offline over Run 4's 16 kept graphs without
+changing any graph or weakening any expected set — once with plain Oxigraph, once under RDFS
+entailment (`owlrl`), and once under OWL-RL entailment (`reasonable` over PROV-O, P-Plan,
+`dmw-process` and `dmw-terms`). On Run 4's kept graphs, every query returned the exact same set
+of rows across all three regimes:
+- **Run 4 offline, matched fixed expected sets (7 of 7):** A2 (1 row: `extract/runs/6`), A3
+  (1 row: `extract` definition ran equal to pinned), A4 (1 row: `extract` prompt pinned and
+  recorded alike), A7 (5 rows: `extract` definition, prompt, Workflow, annotation guideline and
+  ontology module *Fictional petitions core*, all introduced by Ada's seed merge and covered by
+  that merge before the Run started), A9 (1 row: Ada accepted after Run start,
+  `"true"^^xsd:boolean`), FA (0 rows) and FC (0 rows).
+- **Run 4 offline, reported answers (6 of 6):** A1 returned 36 rows (27 statements, 33 asserted
+  triples across segments `head` and `petition.1`, quoting V12/0002 passages such as
+  `"Gerlach Nirgendwer"`, `"presb."`, `"Sonst. dioc."`, `"1. prov."`, `"perp. vic."` and
+  `"Reg. Pet. 14 102."`); A5 returned 2 rows (`inputs/guideline` and `inputs/terms` ->
+  *Fictional petitions core*); A6 returned 1 row (route `agent/codex/gpt-6.1-sol`, requested
+  `"gpt-6.1-sol"`, used `"gpt-6.1-sol"`, agent `@agentclientprotocol/codex-acp` `2.12.0`); A8
+  returned 3 unreviewed sources (document V12/0002, corpus version and content version); A10
+  returned 1 row (`review_extraction/runs/20`, revised `#17`, definition ran equal to pinned,
+  reviewer Ada, `reviewedAfterRunStart` `"true"^^xsd:boolean`); FB returned 0 rows.
+
+### Run 5: live pass with the corrected queries
+
+Run 5 (`dmw-sandbox-statement-audit-real-llm-89b376bb-5e7a`, commit `89b376bb8`) executed the
+full walk and `after` step live against the running app with the corrected 13 queries and
+unchanged expected sets, collecting 16 graphs (6,647 distinct quads):
+- **Run 5 live, matched fixed expected sets in `checks.json` (7 of 7):** A2 (1 row:
+  `extract/runs/6`), A3 (1 row: `extract` definition ran equal to pinned), A4 (1 row: `extract`
+  prompt pinned and recorded alike), A7 (5 rows: `extract` definition, prompt, Workflow,
+  annotation guideline and ontology module *Fictional petitions core*, all introduced by Ada's
+  seed merge and covered by that merge before the Run started), A9 (1 row: Ada accepted after
+  Run start, `"true"^^xsd:boolean`), FA (0 rows: no pin mismatch) and FC (0 rows: no superseded
+  version).
+- **Run 5 live, reported answers (6 of 6):** A1 returned 36 rows (33 distinct statements /
+  triples across segments `head` and `petition.1`, quoting V12/0002 passages such as
+  `"Gerlach Nirgendwer"`, `"1. prov."`, `"12 m. arg."`, `"19 aug 1413"` and `"Irgendwo"`); A5
   returned 2 rows (`inputs/guideline` and `inputs/terms` -> *Fictional petitions core*); A6
-  returned 1 row (route `agent/codex/gpt-6.1-sol`, requested `"gpt-6.1-sol"`, used
+  returned 1 row (route `agent/codex/gpt-6.1-sol`, requested `"gpt-6.1-sol"`, ran
   `"gpt-6.1-sol"`, agent `@agentclientprotocol/codex-acp` `2.12.0`); A8 returned 3 unreviewed
   sources (document V12/0002, corpus version and content version); A10 returned 1 row
-  (`review_extraction/runs/20`, revised `#17`, definition ran equal to pinned, reviewer Ada,
+  (`review_extraction/runs/18`, revised `#15`, definition ran equal to pinned, reviewer Ada,
   `reviewedAfterRunStart` `"true"^^xsd:boolean`); FB returned 0 rows (Ada merged alone, with no
   separate approval).
+- **Run 5 offline entailment check:** re-running all 13 queries offline over Run 5's 16 kept
+  graphs under plain Oxigraph, RDFS (`owlrl`) and OWL-RL (`reasonable`) returned row sets
+  identical to Run 5's live `answers.json` on every query.
 
-What is shown now: over the 16 graphs DMW served after a real LLM (`gpt-6.1-sol` via
-`@agentclientprotocol/codex-acp` `2.12.0`) extracted V12/0002 through the browser and Ada
-confirmed and accepted the result, the updated SPARQL queries recover — identically with and
-without RDFS or OWL-RL entailment — the accepted triples and source passages (A1), the
-generating `extract` step, its pinned definition, prompt, Workflow, guideline and ontology
-module all covered before Run start (A2–A5, A7), the unreviewed inputs (A8), the LLM that ran
-(A6), the human review step and reviewer (A10), and the curator's acceptance (A9), with no pin
-mismatch or superseded version (FA, FC).
+What is shown now: in Run 5, live against the running DMW server after a real LLM
+(`gpt-6.1-sol` via `@agentclientprotocol/codex-acp` `2.12.0`) extracted V12/0002 through the
+browser and scripted curator clicks confirmed and accepted the result, all 13 SPARQL queries
+ran without a reasoner, matched all 7 fixed expected sets live in `checks.json`, and gave the
+exact same row sets under RDFS and OWL-RL entailment — recovering the accepted triples and
+source passages (A1), the generating `extract` step, its pinned definition, prompt, Workflow,
+guideline and ontology module all covered before Run start (A2–A5, A7), the unreviewed inputs
+(A8), the LLM that ran (A6), the human review step and reviewer (A10), and the curator's
+acceptance (A9), with no pin mismatch or superseded version (FA, FC).
 
-What the real-LLM run does **not** show: the updated queries and `statement_audit_walk.py` were
-verified offline over Run 4's kept graphs rather than by a fifth live LLM run; the audit does
-not judge the scholarly accuracy of the LLM's extracted triples; the live run had a single
-curator and no deliberate faults (FB, FA and FC were 0 rows, whereas separate approvals and
-fault detection are tested in `test_statement_audit.py`); and review coverage is still not
-recorded for built-in tools or corpus documents.
+What the real-LLM run does **not** show: the curator's confirmation and acceptance clicks stay
+scripted in the browser walk rather than performed by a human scholar; the audit does not judge
+the scholarly accuracy of the LLM's extracted triples; the live run had a single curator and no
+deliberate faults (FB, FA and FC were 0 rows, whereas separate approvals and fault detection are
+tested in `test_statement_audit.py`); and review coverage is still not recorded for built-in
+tools or corpus documents.
 
 ## Rerunning
 
