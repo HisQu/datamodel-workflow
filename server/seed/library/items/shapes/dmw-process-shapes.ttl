@@ -132,8 +132,8 @@ dmwps:PS-2-unused-outputs a sh:NodeShape ;
                 FILTER NOT EXISTS { ?step dmwp:proposesOutput ?value }
                 FILTER NOT EXISTS {
                     ?link wfdesc:hasSource ?source .
-                    ?source dmwp:key ?value .
-                    FILTER(STRSTARTS(STR(?source), CONCAT(STR(?use), "/outputs/")))
+                    ?source dmwp:key ?value ;
+                        p-plan:isOutputVarOf ?use .
                 }
             }
         """ ;
