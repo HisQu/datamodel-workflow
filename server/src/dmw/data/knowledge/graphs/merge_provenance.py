@@ -74,9 +74,7 @@ class _MergeWriter(ProvenanceGraphWriter):
         for check_run in facts.check_runs:
             self.add(merge, PROV["used"], self._check_run(check_run))
 
-    def _approval(
-        self, facts: RecordedApproval, change_set_id: ChangeSetId, head: Iri
-    ) -> Iri:
+    def _approval(self, facts: RecordedApproval, change_set_id: ChangeSetId, head: Iri) -> Iri:
         """A curator's approval of the merged head, an activity that used it."""
         approval = self._iris.approval(change_set_id, facts.approval_id)
         self.add(approval, RDF_TYPE, PROV["Activity"])

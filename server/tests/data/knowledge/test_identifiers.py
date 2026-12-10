@@ -141,7 +141,8 @@ def test_every_node_of_the_graphs_is_an_iri_the_server_resolves() -> None:
         "/extractions/not-a-thread/7",
         "/datasets/x/versions/0",
         "/threads",
-        f"/change-sets/{CHANGE_SET}/approvals/not-a-decision",
+        # A fixed ID: xdist workers must collect the same test names.
+        "/change-sets/01a25dcd-27a1-748e-a277-c3d70b90ca51/approvals/not-a-decision",
     ],
 )
 def test_a_path_dmw_never_issues_is_an_invalid_identifier(path: str) -> None:
