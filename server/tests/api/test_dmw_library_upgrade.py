@@ -165,6 +165,17 @@ def _older_tool_step_workflow(older_coverage: str, older_checks: str) -> dict[st
         "name": "Fictional older tool-step pins",
         "description": "Pins older versions of library tool steps from library history.",
         "derived_from": None,
+        "declared_inputs": [
+            {
+                "name": "candidates",
+                "label": "Proposed change",
+                "description": "The change set whose questions are checked.",
+                "destination": "coverage.candidates",
+                "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#ChangeSet"}],
+                "required": True,
+                "default": None,
+            }
+        ],
         "structure": {"kind": "sequence"},
         "steps": [
             {
