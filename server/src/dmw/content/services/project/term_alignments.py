@@ -8,7 +8,6 @@ decides whether an alignment is right.
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Final
@@ -17,7 +16,6 @@ from pydantic import ValidationError
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
-from dmw.content.process.artifacts import parse_artifact
 from dmw.content.process.reference_vocabularies import (
     REFERENCE_VOCABULARIES_ROLE,
     TRIGGER_PROPERTY_ROLE,
@@ -25,13 +23,23 @@ from dmw.content.process.reference_vocabularies import (
     vocabulary_turtle,
 )
 from dmw.content.process.term_properties import TermProperties
-from dmw.content.project.item_files import display_name, read_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
+from dmw.content.services.project.bound_artifacts import (
+    UnreadableArtifact,
+    bound_artifact,
+    stored_artifact,
+)
 from dmw.content.services.project.ontology import read_model_graph
+from dmw.content.services.project.upstream_pins import (
+    changed_upstream_items,
+    modified_upstream_items,
+    require_shareable_items,
+    upstream_modules,
+)
 from dmw.content.term_alignment.alignments import ReferenceVocabularyModel, term_alignments
 from dmw.content.term_alignment.context_graphs import (
     BoundVocabulary,
@@ -39,23 +47,14 @@ from dmw.content.term_alignment.context_graphs import (
     new_terms,
     reference_vocabularies_graph,
 )
-from dmw.content.term_alignment.upstream_items import PINNED_KINDS
-from dmw.content.term_alignment.upstream_licences import (
-    ChangedUpstreamItem,
-    may_share_changed,
-    modified_items,
-    require_shareable,
-)
 from dmw.content.term_alignment.upstream_modules import (
-    UPSTREAM_MODULES_ROLE,
     UpstreamModules,
     changed_pins,
     imported_terms,
     module_updates,
     moved_pins,
-    require_one_pin_per_module,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.released_ontologies import released_ontologies
@@ -64,12 +63,11 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from dmw.content.ontology.model_graph import ModelGraph
-    from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.rdf.terms import RdfTriple
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process.version_catalog import SearchedModules
     from dmw.content.term_alignment.alignments import TermAlignment
+    from dmw.content.term_alignment.upstream_licences import ChangedUpstreamItem
     from dmw.content.term_alignment.upstream_modules import ModuleUpdate
     from dmw.kernel.checks import ContextGraph
     from dmw.kernel.ids import ChangeSetId
@@ -158,142 +156,16 @@ def _shipped_graphs() -> frozenset[frozenset[RdfTriple]]:
     )
 
 
-def upstream_modules(
-    context: ContentContext, version: CollectionVersionRef
-) -> UpstreamModules | None:
-    """The pins the project binds to `upstream_modules`; `None` if it binds none, or if
-    the artifact cannot be read, so that every new term gets the rules. Synchronous."""
-    try:
-        bound = bound_upstream_modules(context, version)
-    except DmwError:
-        return None
-    return None if bound is None else bound[2]
-
-
-def bound_upstream_modules(
-    context: ContentContext, version: CollectionVersionRef
-) -> tuple[VersionRef, StoredArtifact, UpstreamModules] | None:
-    """The artifact the project binds to `upstream_modules`, with its pins; `None` if it
-    binds none, `INVALID_VALUE` if it cannot be read or names a module twice (pins stored
-    before admission refused that are ambiguous: no import plans on them and they exempt no
-    term). Synchronous."""
-    bound = _bound_artifact(context, version, UPSTREAM_MODULES_ROLE)
-    if bound is None:
-        return None
-    if isinstance(bound, _Unreadable):
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            f"The artifact bound to the role {UPSTREAM_MODULES_ROLE} {bound.problem}.",
-        )
-    try:
-        pins = UpstreamModules.model_validate(bound[1].content.content)
-    except ValidationError as error:
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            "The upstream modules artifact does not follow its schema.",
-            cause=error,
-        ) from error
-    require_one_pin_per_module(pins)
-    return bound[0], bound[1], pins
-
-
-def modified_upstream_items(
-    context: ContentContext, version: CollectionVersionRef
-) -> frozenset[str]:
-    """The pinned items `version` holds changed in DMW since their import (`modified_items`);
-    none when the project pins nothing or its pins can't be read. Synchronous."""
-    pins = upstream_modules(context, version)
-    return frozenset() if pins is None else _modified(context, version, pins)
-
-
-def require_shareable_items(
-    context: ContentContext,
-    version: CollectionVersionRef,
-    shared: Collection[ItemId] | None = None,
-) -> None:
-    """Refuse to publish `shared` of `version` (`None`: every item it holds) while one is a
-    pinned item changed in DMW under a licence that forbids sharing derivatives
-    (`require_shareable`; built provisionally 2026-12-09, awaiting acceptance). Pins that
-    can't be read refuse too: nothing is published on a guess. Synchronous."""
-    bound = bound_upstream_modules(context, version)
-    if bound is None:
-        return
-    pins = bound[2]
-    require_shareable(
-        pins,
-        _modified(context, version, pins),
-        None if shared is None else {str(item) for item in shared},
-    )
-
-
-def _modified(
-    context: ContentContext, version: CollectionVersionRef, pins: UpstreamModules
-) -> frozenset[str]:
-    """`modified_items` of the items `version` holds, by their stored files."""
-    stored = _stored_items(context, version, pins)
-    return modified_items(pins, {module: found[0] for module, found in stored.items()})
-
-
-def _stored_items(
-    context: ContentContext, version: CollectionVersionRef, pins: UpstreamModules
-) -> dict[str, tuple[str, bytes]]:
-    """Each pinned item `version` holds, by item ID: its stored file's SHA-256 and bytes."""
-    items = searched_modules(context, version)
-    stored: dict[str, tuple[str, bytes]] = {}
-    for pin in pins.modules:
-        found = pinned_item_file(items, pin.module)
-        if found is not None:
-            stored[pin.module] = (hashlib.sha256(found[1]).hexdigest(), found[1])
-    return stored
-
-
-def pinned_item_file(items: SearchedModules, module: str) -> tuple[VersionRef, bytes] | None:
-    """The item a pin names (`module`) as `items` hold it, with its stored file; `None` if
-    they hold none."""
-    reference = items.own_item(PINNED_KINDS, ItemId.parse(module))
-    stored = None if reference is None else items.read_blob(reference.version)
-    return None if reference is None or stored is None else (reference, stored)
-
-
-def changed_upstream_items(
-    context: ContentContext, base: CollectionVersionRef, head: CollectionVersionRef
-) -> tuple[ChangedUpstreamItem, ...]:
-    """The pinned items `head` holds changed since their import (`modified_items`) whose
-    stored file `base` holds otherwise: what a change set changes away from upstream, in pin
-    order. Synchronous."""
-    pins = upstream_modules(context, head)
-    if pins is None:
-        return ()
-    at_head = _stored_items(context, head, pins)
-    base_pins = upstream_modules(context, base)
-    at_base = {} if base_pins is None else _stored_items(context, base, base_pins)
-    modified = modified_items(pins, {module: found[0] for module, found in at_head.items()})
-    return tuple(
-        ChangedUpstreamItem(
-            pin=pin,
-            name=display_name(
-                read_item_file(at_head[pin.module][1]).content.item_kind,
-                at_head[pin.module][1],
-                None,
-            ),
-            shareable=may_share_changed(pin),
-        )
-        for pin in pins.modules
-        if pin.module in modified
-        and at_head[pin.module][0] != (at_base.get(pin.module) or ("", b""))[0]
-    )
-
-
 def bound_vocabularies(
     context: ContentContext, version: CollectionVersionRef
 ) -> tuple[BoundVocabulary, ...]:
     """The vocabularies the project binds by role at `version`; none if it binds none. A
     bound artifact that cannot be read is a vocabulary with a problem, never none (TA-2).
     Synchronous."""
-    bound = _bound_artifact(context, version, REFERENCE_VOCABULARIES_ROLE)
+    bound = bound_artifact(context, version, REFERENCE_VOCABULARIES_ROLE)
     if bound is None:
         return ()
-    if isinstance(bound, _Unreadable):
+    if isinstance(bound, UnreadableArtifact):
         return (
             BoundVocabulary(
                 name=REFERENCE_VOCABULARIES_ROLE,
@@ -328,8 +200,8 @@ def bound_vocabularies(
         artifact = modules.stored_item(
             (ProjectItemKind.ARTIFACT,), ItemId.parse(described_vocabulary.artifact)
         )
-        found = _artifact(modules, artifact)
-        if isinstance(found, _Unreadable):
+        found = stored_artifact(modules, artifact)
+        if isinstance(found, UnreadableArtifact):
             vocabularies.append(
                 BoundVocabulary(
                     name=described_vocabulary.name,
@@ -357,8 +229,8 @@ def project_trigger_properties(
     context: ContentContext, version: CollectionVersionRef
 ) -> tuple[str, ...]:
     """The properties the project's term properties list under `trigger`. Synchronous."""
-    bound = _bound_artifact(context, version, ROLE_TERM_PROPERTIES)
-    if bound is None or isinstance(bound, _Unreadable):
+    bound = bound_artifact(context, version, ROLE_TERM_PROPERTIES)
+    if bound is None or isinstance(bound, UnreadableArtifact):
         return ()
     try:
         properties = TermProperties.model_validate(bound[1].content.content)
@@ -492,32 +364,3 @@ class TermAlignmentService:
                 ),
             )
         )
-
-
-@dataclass(frozen=True, slots=True)
-class _Unreadable:
-    """Why a named artifact could not be read, as the end of a sentence."""
-
-    problem: str
-
-
-def _bound_artifact(
-    context: ContentContext, version: CollectionVersionRef, role: str
-) -> tuple[VersionRef, StoredArtifact] | _Unreadable | None:
-    """The artifact bound to `role`; `None` only if the project binds nothing to it."""
-    modules = searched_modules(context, version)
-    bound = modules.role_item(role, (ProjectItemKind.ARTIFACT,))
-    return None if bound is None else _artifact(modules, bound.reference)
-
-
-def _artifact(
-    modules: SearchedModules, reference: VersionRef | None
-) -> tuple[VersionRef, StoredArtifact] | _Unreadable:
-    """The artifact at `reference`, where the catalogue found it; `None`: it found none."""
-    content = None if reference is None else modules.read_blob(reference.version)
-    if reference is None or content is None:
-        return _Unreadable("does not exist")
-    try:
-        return reference, parse_artifact(content)
-    except DmwError:
-        return _Unreadable("is not a readable artifact")

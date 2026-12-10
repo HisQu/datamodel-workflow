@@ -46,7 +46,7 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.ports import RdfSerialisation
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.project.term_alignments import require_shareable_items
+from dmw.content.services.project.upstream_pins import require_shareable_items
 from dmw.kernel.checks import CheckStatus, RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId

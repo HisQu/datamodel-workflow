@@ -24,7 +24,7 @@ from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
-from dmw.content.services.project.term_alignments import bound_upstream_modules
+from dmw.content.services.project.upstream_pins import bound_upstream_modules
 from dmw.content.term_alignment.upstream_imports import source_text
 from dmw.content.term_alignment.upstream_items import derived_item_sha256
 from dmw.content.term_alignment.upstream_modules import is_commit

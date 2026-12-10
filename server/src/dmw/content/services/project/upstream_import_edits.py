@@ -1,19 +1,22 @@
 """The edits an import writes besides the changed items it moves: the new items of a skill
 folder it adopts (`upstream_skills`), and the items it pins anew from added files, those it
 retires and the corpus entries its new examples take as input (`upstream_changes`, built
-provisionally 2026-12-09, awaiting Johannes); and which items a curator changed only beside
-their file. `UpstreamImports` proposes them as one change set."""
+provisionally 2026-12-09, awaiting Johannes); how the changed items take their new files
+(`ImportedFiles`); and which items a curator changed only beside their file.
+`UpstreamImports` proposes them as one change set."""
 
 from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from functools import partial
-from typing import TYPE_CHECKING
+from functools import cache, partial
+from typing import TYPE_CHECKING, final
 
 from pydantic import ValidationError
 
+from dmw.content.ontology.model_graph import declared_release
 from dmw.content.project.edit_bodies import CreateItemBody, RemoveItemBody, ReplaceItemBody
+from dmw.content.project.item_contents import OntologyModuleContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.term_alignment.upstream_changes import ADDED_INPUT, RETIRED_INPUT, RETIRED_KINDS
@@ -21,8 +24,10 @@ from dmw.content.term_alignment.upstream_imports import RequestedVersion
 from dmw.content.term_alignment.upstream_items import (
     EntryInput,
     derived_item_sha256,
+    imported_item,
     new_pinned_item,
 )
+from dmw.content.term_alignment.upstream_licences import declared_licence
 from dmw.content.term_alignment.upstream_modules import UpstreamModule, is_commit
 from dmw.content.term_alignment.upstream_skills import AdoptedSkill, adopted_skill
 from dmw.content.term_alignment.version_references import version_reference
@@ -38,6 +43,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.content.rdf.terms import RdfTriple
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.term_alignment.upstream_changes import AddedFile, PinChanges
@@ -81,6 +87,47 @@ async def entry_inputs(
             )
         entries[key] = EntryInput(text=found.document.text, source=str(found.reference))
     return entries
+
+
+@final
+class ImportedFiles:
+    """How an import's changed items take their new files: what each stores
+    (`imported_item`, a module renamed to its new file's release), the stored file's hash its
+    pin names, and the licence a module's file declares (`declared_licence`; built
+    provisionally 2026-12-09, awaiting acceptance). `items` are the pinned items by module,
+    with their stored content. Each Turtle text is parsed once. Synchronous."""
+
+    __slots__ = ("_item_files", "_items", "_triples")
+
+    def __init__(
+        self, item_files: ItemFileCodec, items: Mapping[str, tuple[ItemId, AnyItemContent]]
+    ) -> None:
+        self._item_files = item_files
+        self._items = items
+        self._triples = cache(self._parsed)
+
+    def imported(self, module: str, text: str) -> AnyItemContent:
+        content = self._items[module][1]
+        return imported_item(
+            module, content, text, lambda turtle: declared_release(self._triples(turtle))
+        )
+
+    def item_sha256(self, pin: UpstreamModule, text: str) -> str:
+        item_id = self._items[pin.module][0]
+        return hashlib.sha256(
+            self._item_files.serialise(item_id, self.imported(pin.module, text))
+        ).hexdigest()
+
+    def licence_of(self, pin: UpstreamModule, text: str) -> str | None:
+        if not isinstance(self._items[pin.module][1], OntologyModuleContent):
+            return None
+        return declared_licence(self._triples(text))
+
+    def _parsed(self, turtle: str) -> tuple[RdfTriple, ...]:
+        limit = self._item_files.rdf.limits.maximum_item_triples
+        return self._item_files.rdf.syntax.parse_turtle(
+            turtle.encode(), maximum_triples=limit
+        ).triples
 
 
 def added_items(

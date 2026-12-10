@@ -26,26 +26,21 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from functools import cache, partial
+from functools import partial
 from typing import TYPE_CHECKING, final
 
 from pydantic import ValidationError
 
 from dmw.content.domain.item_values import fitted_name
-from dmw.content.ontology.model_graph import declared_release
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.edit_bodies import CreateItemBody, RemoveItemBody, ReplaceItemBody
-from dmw.content.project.item_contents import OntologyModuleContent
 from dmw.content.project.item_files import read_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
-from dmw.content.services.project.term_alignments import (
-    bound_upstream_modules,
-    pinned_item_file,
-)
 from dmw.content.services.project.upstream_import_edits import (
+    ImportedFiles,
     added_items,
     adopted_version,
     adoption_edits,
@@ -55,6 +50,10 @@ from dmw.content.services.project.upstream_import_edits import (
     removals,
     retired_item,
     unread_note,
+)
+from dmw.content.services.project.upstream_pins import (
+    bound_upstream_modules,
+    pinned_item_file,
 )
 from dmw.content.term_alignment.upstream_changes import (
     NO_PIN_CHANGES,
@@ -72,11 +71,6 @@ from dmw.content.term_alignment.upstream_imports import (
     planned_import,
     requested_version,
 )
-from dmw.content.term_alignment.upstream_items import (
-    EntryInput,
-    imported_item,
-)
-from dmw.content.term_alignment.upstream_licences import declared_licence
 from dmw.content.term_alignment.upstream_modules import (
     UpstreamModule,
     UpstreamModules,
@@ -101,11 +95,11 @@ if TYPE_CHECKING:
     from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
     from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.project.item_contents import AnyItemContent
-    from dmw.content.rdf.terms import RdfTriple
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.term_alignment.upstream_imports import PlannedImport
+    from dmw.content.term_alignment.upstream_items import EntryInput
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import VersionRef
 
@@ -356,39 +350,20 @@ class UpstreamImports:
         """What the read changes, and the edits that store it: the changed items, the new
         ones, the removed ones and the pins. Synchronous."""
 
-        item_files = self._context.item_files
-
-        @cache
-        def triples(turtle: str) -> tuple[RdfTriple, ...]:
-            limit = item_files.rdf.limits.maximum_item_triples
-            return item_files.rdf.syntax.parse_turtle(
-                turtle.encode(), maximum_triples=limit
-            ).triples
-
-        def imported(module: str, text: str) -> AnyItemContent:
-            content = pinned.modules[module].content
-            return imported_item(
-                module, content, text, lambda turtle: declared_release(triples(turtle))
-            )
-
-        def item_sha256(pin: UpstreamModule, text: str) -> str:
-            item_id = pinned.modules[pin.module].reference.item_id
-            return hashlib.sha256(
-                item_files.serialise(item_id, imported(pin.module, text))
-            ).hexdigest()
-
-        def licence_of(pin: UpstreamModule, text: str) -> str | None:
-            if not isinstance(pinned.modules[pin.module].content, OntologyModuleContent):
-                return None
-            return declared_licence(triples(text))
-
+        files = ImportedFiles(
+            self._context.item_files,
+            {
+                module: (item.reference.item_id, item.content)
+                for module, item in pinned.modules.items()
+            },
+        )
         plan = planned_import(
             pinned.pins,
             version=wanted,
             commit=read.commit,
             files=read.files,
-            item_sha256=item_sha256,
-            licence_of=licence_of,
+            item_sha256=files.item_sha256,
+            licence_of=files.licence_of,
             changes=changes,
         )
         created, added_pins = added_items(
@@ -402,7 +377,7 @@ class UpstreamImports:
                 ReplaceItemBody(
                     operation="replace",
                     item_id=str(pinned.modules[source.pin.module].reference.item_id),
-                    content=imported(source.pin.module, source.text),
+                    content=files.imported(source.pin.module, source.text),
                     based_on=str(pinned.modules[source.pin.module].reference.version),
                 )
                 for source in plan.changed
