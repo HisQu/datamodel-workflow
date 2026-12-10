@@ -95,6 +95,29 @@ dmwpc:DescribedItemVersionCardinality a sh:NodeShape ;
     sh:property [ sh:path schema:name ; sh:minCount 1 ;
         sh:message "An item version the graph describes has its name." ] .
 
+# Council C5: punning stays (ADR-0038, Q04); a shape requires rdf:type <item> and
+# dmwp:versionOf <item> to agree, allowing super-items entailed via rdfs:subClassOf*.
+dmwpc:VersionPunningAgreement a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:sparql [
+        sh:message "An item version is rdf:type the item it is dmwp:versionOf." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:versionOf ?value .
+                FILTER NOT EXISTS { $this a ?value }
+            }""" ] ;
+    sh:sparql [
+        sh:message "An item version's rdf:type item class agrees with its dmwp:versionOf item." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this a ?value .
+                ?value a dmwp:Item .
+                $this dmwp:versionOf ?item .
+                FILTER NOT EXISTS { ?item rdfs:subClassOf* ?value }
+            }""" ] .
+
 dmwpc:ModuleDependencies a sh:NodeShape ;
     sh:targetClass dmwp:Module ;
     sh:property [ sh:path dmwp:dependsOn ; sh:class dmwp:ContentVersion ] .

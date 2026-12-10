@@ -28,6 +28,7 @@ from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.skills import SkillContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.instance_iris import workflow_step_of
+from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -125,9 +126,12 @@ def pin_statements(
         pin_field, match = _pin_field(path)
         reference = VersionRef.parse(text)
         target = iris.item_version(reference)
+        item = iris.item(reference.item_id)
         holder = pin_field.holder(subject, content, match)
         triples.add(holder, pin_field.property, target)
-        triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
+        triples.types(item, OWL["Class"])
+        triples.types(target, item)
+        triples.add(target, DMWP.term("versionOf"), item)
 
 
 def default_pin_statements(
@@ -143,8 +147,11 @@ def default_pin_statements(
             if _DEFAULT.fullmatch(re.sub(r"\[(\d+)\]", r".\1", path)):
                 reference = VersionRef.parse(text)
                 target = iris.item_version(reference)
+                item = iris.item(reference.item_id)
                 yield subject, DMWP.term("usesDefaultValue"), target
-                yield target, DMWP.term("versionOf"), iris.item(reference.item_id)
+                yield item, RDF_TYPE, OWL["Class"]
+                yield target, RDF_TYPE, item
+                yield target, DMWP.term("versionOf"), item
 
 
 def _pin_field(path: str) -> tuple[_PinField, re.Match[str]]:

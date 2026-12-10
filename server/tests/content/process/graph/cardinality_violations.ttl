@@ -16,7 +16,7 @@ ex:anna a dmwp:Project .
 
 # DescribedItemCardinality: an item the graph describes, without a lifecycle state.
 <https://dmw.example.org/items/wf-b> a dmwp:Item ; dmwp:inModule ex:anna .
-<https://dmw.example.org/items/wf-b/v1> a dmwp:Workflow ;
+<https://dmw.example.org/items/wf-b/v1> a dmwp:Workflow , <https://dmw.example.org/items/wf-b> ;
     dmwp:versionOf <https://dmw.example.org/items/wf-b> ; schema:name "B" ; dmwp:contentDigest "d1" ;
     wfdesc:hasInput <https://dmw.example.org/items/wf-b/v1/inputs/x> ;
     wfdesc:hasOutput <https://dmw.example.org/items/wf-b/v1/outputs/y> .
@@ -46,22 +46,22 @@ ex:anna a dmwp:Project .
     p-plan:isStepOfPlan <https://dmw.example.org/items/wf-b/v1> ; dmwp:key "s" ; dmwp:stepRole dmwp:MainStep ;
     dmwp:usesDefinition <https://dmw.example.org/items/wf-b/v1> , <https://dmw.example.org/items/wf-c/v1> .
 <https://dmw.example.org/items/wf-c> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/wf-c/v1> a dmwp:Workflow ;
+<https://dmw.example.org/items/wf-c/v1> a dmwp:Workflow , <https://dmw.example.org/items/wf-c> ;
     dmwp:versionOf <https://dmw.example.org/items/wf-c> ; schema:name "C" ; dmwp:contentDigest "d2" ;
     # WorkflowDerivation: a Workflow derived from a prompt version the graph describes.
     prov:wasDerivedFrom <https://dmw.example.org/items/prompt-p/v1> .
 <https://dmw.example.org/items/prompt-p> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/prompt-p/v1> a dmwp:Prompt ;
+<https://dmw.example.org/items/prompt-p/v1> a dmwp:Prompt , <https://dmw.example.org/items/prompt-p> ;
     dmwp:versionOf <https://dmw.example.org/items/prompt-p> ; schema:name "P" ; dmwp:contentDigest "d3" .
 
 # EndedItemMirrorsDeprecation: a withdrawn item not mirrored as owl:deprecated.
 <https://dmw.example.org/items/prompt-q> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Withdrawn .
-<https://dmw.example.org/items/prompt-q/v1> a dmwp:Prompt ;
+<https://dmw.example.org/items/prompt-q/v1> a dmwp:Prompt , <https://dmw.example.org/items/prompt-q> ;
     dmwp:versionOf <https://dmw.example.org/items/prompt-q> ; schema:name "Q" ; dmwp:contentDigest "d5" .
 
 # RoleBindingCardinality: a project's bindings that fill a role with two items.
 <https://dmw.example.org/items/bindings-r> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/bindings-r/v1> a dmwp:Bindings ;
+<https://dmw.example.org/items/bindings-r/v1> a dmwp:Bindings , <https://dmw.example.org/items/bindings-r> ;
     dmwp:versionOf <https://dmw.example.org/items/bindings-r> ; schema:name "R" ; dmwp:contentDigest "d6" ;
     dcterms:format <https://www.iana.org/assignments/media-types/application/json> ;
     dmwp:binds <https://dmw.example.org/items/bindings-r/v1/bindings/guideline> .
@@ -77,7 +77,7 @@ ex:anna a dmwp:Project .
     dmwp:usesDefinition <https://dmw.example.org/items/step-u/v1> .
 <https://dmw.example.org/items/step-u> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
 # ToolStepDefinitionTool: a tool step that names no tool.
-<https://dmw.example.org/items/step-u/v1> a dmwp:ToolStepDefinition ;
+<https://dmw.example.org/items/step-u/v1> a dmwp:ToolStepDefinition , <https://dmw.example.org/items/step-u> ;
     dmwp:versionOf <https://dmw.example.org/items/step-u> ; schema:name "U" ; dmwp:contentDigest "d7" .
 
 # SelectorBindingCardinality: an input source a selector fills, without the selector's format version.
@@ -90,7 +90,7 @@ ex:anna a dmwp:Project .
 
 # ToolStepDefinitionCardinality: a tool step that proposes a corpus import without its mode.
 <https://dmw.example.org/items/step-v> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/step-v/v1> a dmwp:ToolStepDefinition ;
+<https://dmw.example.org/items/step-v/v1> a dmwp:ToolStepDefinition , <https://dmw.example.org/items/step-v> ;
     dmwp:versionOf <https://dmw.example.org/items/step-v> ; schema:name "V" ; dmwp:contentDigest "d8" ;
     dmwp:usesBuiltInTool <https://dmw.example.org/builtin-tools/import/1> ;
     dmwp:proposes dmwp:CorpusImport ; dmwp:proposesOutput "documents" .
@@ -98,18 +98,19 @@ ex:anna a dmwp:Project .
 
 # HumanStepDefinitionCardinality: a person step that asks for no kind of response.
 <https://dmw.example.org/items/step-w> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/step-w/v1> a dmwp:HumanStepDefinition ;
+<https://dmw.example.org/items/step-w/v1> a dmwp:HumanStepDefinition , <https://dmw.example.org/items/step-w> ;
     dmwp:versionOf <https://dmw.example.org/items/step-w> ; schema:name "W" ; dmwp:contentDigest "d9" .
 
 # HumanStepDefinitionCardinality: a person step that asks for text and offers a talk step,
 # which only a review offers.
 <https://dmw.example.org/items/step-talker> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/step-talker/v1> a dmwp:HumanStepDefinition ;
+<https://dmw.example.org/items/step-talker/v1> a dmwp:HumanStepDefinition , <https://dmw.example.org/items/step-talker> ;
     dmwp:versionOf <https://dmw.example.org/items/step-talker> ; schema:name "Talker" ;
     dmwp:contentDigest "d-talker" ; dmwp:responseKind dmwp:TextResponse ;
     dmwp:offersTalk <https://dmw.example.org/items/talk-offered/v1> .
 <https://dmw.example.org/items/talk-offered> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/talk-offered/v1> dmwp:versionOf <https://dmw.example.org/items/talk-offered> .
+<https://dmw.example.org/items/talk-offered/v1> a <https://dmw.example.org/items/talk-offered> ;
+    dmwp:versionOf <https://dmw.example.org/items/talk-offered> .
 
 # WorkflowStepPlacement: an abstract step that accepts no class of definitions (ADR-0043 D8).
 <https://dmw.example.org/items/wf-c/v1/steps/a> a dmwp:WorkflowStep , dmwp:AbstractStep ;
@@ -122,7 +123,7 @@ ex:anna a dmwp:Project .
 
 # ArtifactCardinality: an artifact the graph describes without its media type.
 <https://dmw.example.org/items/glossary-x> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/glossary-x/v1> a dmwp:CuratedFile ;
+<https://dmw.example.org/items/glossary-x/v1> a dmwp:CuratedFile , <https://dmw.example.org/items/glossary-x> ;
     dmwp:versionOf <https://dmw.example.org/items/glossary-x> ; schema:name "X" ; dmwp:contentDigest "d10" .
 
 # ParameterCardinality: an input with two labels of its own and two descriptions in German.
@@ -146,7 +147,7 @@ ex:anna a dmwp:Project .
 # The outcome conditions of wf-c read the step k, a person step that gives a text "report" and
 # a "choice", and the tool step t, which names no tool.
 <https://dmw.example.org/items/step-k> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/step-k/v1> a dmwp:HumanStepDefinition ;
+<https://dmw.example.org/items/step-k/v1> a dmwp:HumanStepDefinition , <https://dmw.example.org/items/step-k> ;
     dmwp:versionOf <https://dmw.example.org/items/step-k> ; schema:name "K" ; dmwp:contentDigest "d11" ;
     dmwp:responseKind dmwp:ChoiceResponse ;
     dmwp:offersOption <https://dmw.example.org/items/step-k/v1/options/keep> ;
@@ -225,3 +226,12 @@ ex:anna a dmwp:Project .
 <https://dmw.example.org/items/wf-c/v1/outcome/5> a dmwp:ChangeSetMergedCondition ;
     dmwp:readsOutput <https://dmw.example.org/items/wf-c/v1/steps/k/outputs/report> ,
         <https://dmw.example.org/items/wf-c/v1/steps/k/outputs/missing> .
+
+# VersionPunningAgreement (Council C5): missing rdf:type <item>, and mismatched rdf:type <otherItem>.
+<https://dmw.example.org/items/prompt-untyped> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/prompt-untyped/v1> a dmwp:Prompt ;
+    dmwp:versionOf <https://dmw.example.org/items/prompt-untyped> ; schema:name "Untyped" ; dmwp:contentDigest "d12" .
+<https://dmw.example.org/items/prompt-wrongtype> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/prompt-wrongtype/v1> a dmwp:Prompt , <https://dmw.example.org/items/prompt-wrongtype> ,
+        <https://dmw.example.org/items/prompt-p> ;
+    dmwp:versionOf <https://dmw.example.org/items/prompt-wrongtype> ; schema:name "WrongType" ; dmwp:contentDigest "d13" .
