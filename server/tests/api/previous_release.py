@@ -18,8 +18,8 @@ import os
 import subprocess
 import sys
 import tarfile
-import time
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -27,7 +27,7 @@ import httpx2
 
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE
 from tests.api.library_extraction import LIBRARY
-from tests.api.test_dmw_library import _installing
+from tests.api.test_dmw_library import _installing, _wait_for
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.support import unused_local_port
 
@@ -43,6 +43,8 @@ PREVIOUS_RELEASE: Final = "1f40f14289f7baf32e60211dc9578a8034f72550"
 installs, so the next candidate is tested against what live will run before it."""
 REPOSITORY_VARIABLE: Final = "DMW_TEST_REPOSITORY"
 _THIS_CHECKOUT: Final = Path(__file__).resolve().parents[3]
+GATE_HEAD: Final = ".gate-head"
+"""The file in which the gate's snapshot names its commit (scripts/gate_runner/local_run.py)."""
 _STARTED_WITHIN_SECONDS: Final = 180.0
 _STOPPED_WITHIN_SECONDS: Final = 120.0
 _LOADED_WITHIN_SECONDS: Final = 600.0
@@ -100,13 +102,17 @@ def upgraded_store(directory: Path) -> Iterator[UpgradedStore]:
 
 
 def previous_server(directory: Path) -> Path:
-    """The previous release's `server/` folder, written into `directory` from its Git object."""
-    archive = subprocess.run(  # noqa: S603 - git, on this repository, a fixed commit
-        ["git", "archive", "--format=tar", PREVIOUS_RELEASE, "server"],  # noqa: S607
-        cwd=os.environ.get(REPOSITORY_VARIABLE) or _THIS_CHECKOUT,
-        capture_output=True,
-        check=False,
+    """The previous release's `server/` folder, written into `directory` from its Git object.
+    Fails unless it is an ancestor of the commit under test: a test against a release that is
+    no earlier state of this one proves no upgrade (each deploy moves `PREVIOUS_RELEASE`)."""
+    repository = os.environ.get(REPOSITORY_VARIABLE) or _THIS_CHECKOUT
+    tested = _tested_commit()
+    ancestor = _git(repository, "merge-base", "--is-ancestor", PREVIOUS_RELEASE, tested)
+    assert ancestor.returncode == 0, (
+        f"The previous release {PREVIOUS_RELEASE} is no ancestor of {tested}: move "
+        f"PREVIOUS_RELEASE to the commit live runs. {ancestor.stderr.decode(errors='replace')}"
     )
+    archive = _git(repository, "archive", "--format=tar", PREVIOUS_RELEASE, "server")
     assert archive.returncode == 0, (
         f"This checkout cannot read the previous release {PREVIOUS_RELEASE}: "
         f"{archive.stderr.decode(errors='replace')}"
@@ -114,6 +120,21 @@ def previous_server(directory: Path) -> Path:
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
         tar.extractall(directory, filter="data")
     return directory / "server"
+
+
+def _tested_commit() -> str:
+    """The commit under test: the one the gate's snapshot names, else this checkout's HEAD."""
+    named = _THIS_CHECKOUT / GATE_HEAD
+    return named.read_text(encoding="utf-8").strip() if named.is_file() else "HEAD"
+
+
+def _git(repository: Path | str, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(  # noqa: S603 - git, on this repository
+        ["git", *arguments],  # noqa: S607
+        cwd=repository,
+        capture_output=True,
+        check=False,
+    )
 
 
 def previous_release_configuration(server: Path, port: int) -> str:
@@ -146,7 +167,11 @@ def running(
         )
     try:
         with httpx2.Client(base_url=f"http://127.0.0.1:{port}", timeout=60.0) as client:
-            _wait_until_live(process, client, log)
+            _wait_for(
+                partial(_live, process, client, log),
+                within=_STARTED_WITHIN_SECONDS,
+                failure=f"The previous release did not start in time; see {log}.",
+            )
             yield client
     finally:
         process.terminate()
@@ -203,17 +228,13 @@ def _own_environment(server: Path) -> dict[str, str]:
     return environment
 
 
-def _wait_until_live(process: subprocess.Popen[bytes], client: httpx2.Client, log: Path) -> None:
-    deadline = time.monotonic() + _STARTED_WITHIN_SECONDS
-    while True:
-        assert process.poll() is None, f"The previous release stopped:\n{_tail(log)}"
-        try:
-            if client.get("/api/health/live").status_code == 200:
-                return
-        except httpx2.TransportError:
-            pass
-        assert time.monotonic() < deadline, f"The previous release did not start:\n{_tail(log)}"
-        time.sleep(0.5)
+def _live(process: subprocess.Popen[bytes], client: httpx2.Client, log: Path) -> bool | None:
+    """True once the server answers; fails at once when its process has stopped."""
+    assert process.poll() is None, f"The previous release stopped:\n{_tail(log)}"
+    try:
+        return True if client.get("/api/health/live").status_code == 200 else None
+    except httpx2.TransportError:
+        return None
 
 
 def _tail(log: Path) -> str:
