@@ -151,3 +151,28 @@ def test_a_target_never_writes_outside_its_paths() -> None:
                 "files": {"base": ["../escape.ttl"]},
             }
         )
+
+
+def test_each_query_and_example_goes_to_its_paths_by_its_name() -> None:
+    # F36: a reuser's files, laid out by the same target as the ontology.
+    target = _target(
+        {
+            "main": ["onto.ttl"],
+            "query": ["onto/{version}/queries/{name}.rq"],
+            "example": ["onto/{version}/examples/{name}.ttl"],
+            "catalogue": ["onto/{version}/catalog-v001.xml"],
+        }
+    )
+    named = {
+        ReleaseArtefact.QUERY: {"unbound-roles": b"SELECT", "tool-users": b"ASK"},
+        ReleaseArtefact.EXAMPLE: {"a-workflow": b"ex:a ex:b ex:c ."},
+    }
+
+    files = release_files(target, "2.1.0", _all_artefacts(), {}, named)
+
+    assert {file.path: file.content for file in files} == {
+        "onto.ttl": b"main",
+        "onto/2.1.0/queries/tool-users.rq": b"ASK",
+        "onto/2.1.0/queries/unbound-roles.rq": b"SELECT",
+        "onto/2.1.0/examples/a-workflow.ttl": b"ex:a ex:b ex:c .",
+    }

@@ -53,6 +53,11 @@ behaviour, not a dependency: DMW's own engine does the work (`native-low-memory`
 | `question_page` | the same as an HTML page | module B |
 | `report` | the gate's report in Markdown: reasoning (engine, versions, triple counts), then each kind of check with its results | module B |
 | `documentation` | pyLODE's page, exactly the one the reviewer confirmed | the tool step, kept by module C |
+| `process_shapes` | for a reuser (F36): the process shapes of the project and the libraries it pins (`graph: process`), as `shapes` unions them: what DMW checks a process graph with, on its OWL 2 RL closure | module B (`release_shapes.py`) |
+| `query` | each process question of the project and its libraries with a query, as a plain SPARQL file at the target's paths with `{name}`, named by its words; comments above the query say the question and whether DMW checks its answer | module B (`release_bundle.py`) |
+| `example` | each few-shot example of the project without expected violations, its output graph as Turtle at the target's paths with `{name}` | module B (`release_bundle.py`) |
+| `catalogue` | an OASIS XML catalogue (Protégé's `catalog-v001.xml`) that maps the IRI and version IRI of the main artefact, the core and each module to the versioned file the release writes, relative to the catalogue; an import the release does not hold (PROV-O, P-Plan) has no entry | module B (`release_bundle.py`) |
+| `readme` | what the folder holds, each import with where it resolves, and how to check a process graph and ask the questions with pySHACL and owlrl; written for its own folder | module B (`release_bundle.py`) |
 
 `simple` is not made: ODK needs it only when it is the primary release, and here it is not.
 

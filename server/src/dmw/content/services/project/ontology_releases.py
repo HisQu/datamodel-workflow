@@ -7,7 +7,9 @@ an ontology with modules its core and each module on top of it (`release_modules
 OWL 2 RL closure from module D's check engine (full), the project's shapes and competency
 questions, the gate's report (the version's own checks, reasoning first, F72), and the
 documentation page a tool step rendered. A version whose checks did not pass is never released.
-The pure parts are in `dmw.content.ontology_releases`.
+Beside them, what a reuser outside DMW needs (F36, `release_bundle.py`): the process shapes and
+questions of the project and its libraries, the project's example graphs, a catalogue and a
+README. The pure parts are in `dmw.content.ontology_releases`.
 """
 
 from __future__ import annotations
@@ -18,6 +20,12 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import ValidationError
 
 from dmw.content.domain.project_items import ProcessItemVersion, RdfItemVersion
+from dmw.content.ontology_releases.release_bundle import (
+    ReleaseExample,
+    bundle_index_files,
+    example_files,
+    query_files,
+)
 from dmw.content.ontology_releases.release_documents import (
     ReleaseRecord,
     pull_request_text,
@@ -38,15 +46,20 @@ from dmw.content.ontology_releases.release_modules import ReleaseParts, release_
 from dmw.content.ontology_releases.release_shapes import ReleaseShapes, release_shapes
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.check_requests import checks_for
+from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.project.rdf_item_files import rdf_item_body
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.ports import RdfSerialisation
 from dmw.content.rdf.turtle_writer import turtle_text
+from dmw.content.services.change_sets.check_runs import library_checks
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.project.upstream_pins import require_shareable_items
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.checks import CheckStatus, RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -54,6 +67,7 @@ from dmw.kernel.ids import ItemId
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from dmw.content.project.check_requests import GraphChecks
     from dmw.content.rdf.terms import RdfTriple
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
@@ -157,6 +171,7 @@ class OntologyReleaseService:
                 for released in parts.written_parts
             }
         )
+        named = await in_worker_thread(lambda: self._named(version))
         artefacts = await in_worker_thread(
             lambda: self._artefacts(
                 version=version,
@@ -171,7 +186,9 @@ class OntologyReleaseService:
             )
         )
         try:
-            files = release_files(publication, header.version, artefacts, written)
+            files = release_files(publication, header.version, artefacts, written, named)
+            index = bundle_index_files(publication, header.version, header, parts, files)
+            files = tuple(sorted((*files, *index), key=lambda file: file.path))
             branch = release_branch(publication, header.version)
         except ValueError as error:
             raise DmwError(
@@ -233,7 +250,51 @@ class OntologyReleaseService:
         )
         if shapes is not None:
             artefacts[ReleaseArtefact.SHAPES] = shapes
+        process_shapes = release_shapes(
+            [
+                ReleaseShapes(
+                    name=check.title or check.check_id,
+                    reference=check.check_id,
+                    turtle=check.shapes.turtle,
+                )
+                for check in self._process_checks(version).shapes_checks
+            ],
+            OxigraphRdfSyntax(),
+            maximum_triples=_MAXIMUM_TRIPLES,
+        )
+        if process_shapes is not None:
+            artefacts[ReleaseArtefact.PROCESS_SHAPES] = process_shapes
         return artefacts
+
+    def _process_checks(self, version: CollectionVersionRef) -> GraphChecks:
+        """The process shapes and questions of the version and its pinned libraries, as the
+        version's process check runs them."""
+        store = self._context.open_store(version.collection_id)
+        return checks_for(store, version.commit, CheckedGraph.PROCESS) + library_checks(
+            self._context, library_closure(self._context, version), CheckedGraph.PROCESS
+        )
+
+    def _named(self, version: CollectionVersionRef) -> dict[ReleaseArtefact, dict[str, bytes]]:
+        """The process questions as SPARQL files and the version's example graphs, each by
+        its name; an example that shows expected violations is test data and stays out."""
+        store = self._context.open_store(version.collection_id)
+        examples = [
+            parse_few_shot_example(required_blob(store, item_file.file.blob)).content
+            for item_file in list_item_files(store, version.commit)
+            if item_file.location.kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+        ]
+        return {
+            ReleaseArtefact.QUERY: query_files(
+                self._process_checks(version).competency_question_checks
+            ),
+            ReleaseArtefact.EXAMPLE: example_files(
+                [
+                    ReleaseExample(name=example.name, turtle=example.output_turtle)
+                    for example in examples
+                    if example.expected_violations is None
+                ]
+            ),
+        }
 
     async def _module_turtle(self, module: VersionRef) -> bytes:
         opened = await self._content.open_item(module)

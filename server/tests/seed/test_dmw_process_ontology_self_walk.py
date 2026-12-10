@@ -411,6 +411,23 @@ def _assert_release_dry_run(
     assert "# The union of these shapes items:" in shapes.decode()
     assert "# - DMW ontology quality shapes" in shapes.decode()
     assert f"public/dmw/process/{version}.ttl" in dry_run_text(prepared)
+    # F36: beside the ontology, what a reuser needs: the library's process shapes and
+    # questions, the project's example graphs, a catalogue and a README.
+    bundle = f"public/dmw/process/{version}"
+    paths = {f.path for f in prepared.files}
+    assert {
+        f"{bundle}/process-shapes.ttl",
+        f"{bundle}/catalog-v001.xml",
+        f"{bundle}/README.md",
+        f"{bundle}/examples/a-workflow-as-dmw-writes-it.ttl",
+    } <= paths
+    assert any(path.startswith(f"{bundle}/queries/") for path in paths)
+    (process_shapes,) = (
+        f.content for f in prepared.files if f.path == f"{bundle}/process-shapes.ttl"
+    )
+    assert "# - DMW process ontology cardinalities" in process_shapes.decode()
+    (catalogue,) = (f.content for f in prepared.files if f.path == f"{bundle}/catalog-v001.xml")
+    assert f'uri="../core/{version}.ttl"' in catalogue.decode()
 
 
 def _join_as_curator(

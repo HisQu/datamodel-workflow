@@ -10,7 +10,11 @@ checks written in as ordinary axioms; and for an ontology with modules, its core
 module (`release_modules.py`) in the same three syntaxes, at paths with `{module}` for the
 part's name. Beside
 them: the release's shapes, its competency questions with their results, the gate's report,
-and the documentation pages.
+and the documentation pages. For a reuser outside DMW the release also writes a bundle
+(`release_bundle.py`, F36): the process shapes the ontology's own project and its libraries
+check process graphs with, each process question as a plain SPARQL file and each example
+graph as Turtle, at paths with `{name}`, an XML catalogue that resolves the release's own
+imports to its files, and a README that says how to validate with them.
 
 Where each goes is the project's publication target, an artifact bound by the role
 `publication_target` (`dmw-ontology-publication/1`): a repository, a base branch, the branch
@@ -39,6 +43,7 @@ PUBLICATION_TARGET_SCHEMA: Final = "dmw-ontology-publication/1"
 PUBLICATION_TARGET_ROLE: Final = "publication_target"
 VERSION_PLACEHOLDER: Final = "{version}"
 MODULE_PLACEHOLDER: Final = "{module}"
+NAME_PLACEHOLDER: Final = "{name}"
 
 _PATH_PATTERN: Final = re.compile(r"^[A-Za-z0-9_.{}-]+(/[A-Za-z0-9_.{}-]+)*$")
 
@@ -74,6 +79,17 @@ class ReleaseArtefact(StrEnum):
     QUESTION_PAGE = "question_page"
     REPORT = "report"
     DOCUMENTATION = "documentation"
+    PROCESS_SHAPES = "process_shapes"
+    """The union of the process shapes of the ontology's project and its libraries: what DMW
+    checks a process graph with, closure first (F36)."""
+    QUERY = "query"
+    """Each process question as a plain SPARQL file, at paths with `{name}`."""
+    EXAMPLE = "example"
+    """Each example graph of the ontology's project as Turtle, at paths with `{name}`."""
+    CATALOGUE = "catalogue"
+    """An OASIS XML catalogue mapping the release's import IRIs to its files."""
+    README = "readme"
+    """What the bundle holds and how to validate a process graph with it."""
 
 
 class PublicationTarget(DefinitionModel):
@@ -110,23 +126,27 @@ def release_files(
     version: str,
     artefacts: Mapping[ReleaseArtefact, bytes],
     parts: Mapping[str, Mapping[ReleaseArtefact, bytes]],
+    named: Mapping[ReleaseArtefact, Mapping[str, bytes]] | None = None,
 ) -> tuple[ReleaseFile, ...]:
     """Every path the target names, with its artefact's bytes, in path order; a module
-    artefact's paths once for each of `parts` (the core and each module) by name, so none for an
-    ontology without modules. A target that names an artefact the release does not have, one
-    path twice, or no `module` path for a release with parts, is refused: a part is never left
-    out unseen."""
+        artefact's paths once for each of `parts` (the core and each module) by name, so none for an
+        ontology without modules; a query's or example's once for each of `named`'s by its name; the
+    catalogue and the README not here (`INDEX_ARTEFACTS`), as they are written about these. A
+        target that names an artefact the release does not have, one path twice, or no `module`
+        path for a release with parts, is refused: a part is never left out unseen."""
     if parts and ReleaseArtefact.MODULE not in target.files:
-        named = ", ".join(sorted(parts))
-        message = f"The release has parts ({named}); the target names no module paths."
+        listed = ", ".join(sorted(parts))
+        message = f"The release has parts ({listed}); the target names no module paths."
         raise ValueError(message)
     files: dict[str, ReleaseFile] = {}
     for artefact, paths in target.files.items():
-        for name, content in _contents(artefact, artefacts, parts):
+        if artefact in INDEX_ARTEFACTS:
+            continue
+        for name, content in _contents(artefact, artefacts, parts, named or {}):
             for template in paths:
                 path = template.replace(VERSION_PLACEHOLDER, version)
                 if name is not None:
-                    path = path.replace(MODULE_PLACEHOLDER, name)
+                    path = path.replace(_PLACEHOLDERS.get(artefact, MODULE_PLACEHOLDER), name)
                 if "{" in path or "}" in path or path in files:
                     message = f"The target's path {template!r} is not one distinct file name."
                     raise ValueError(message)
@@ -137,15 +157,25 @@ def release_files(
 _MODULE_ARTEFACTS: Final = frozenset(
     {ReleaseArtefact.MODULE, ReleaseArtefact.MODULE_JSONLD, ReleaseArtefact.MODULE_RDFXML}
 )
+INDEX_ARTEFACTS: Final = frozenset({ReleaseArtefact.CATALOGUE, ReleaseArtefact.README})
+"""Written from the other files' paths, by `release_bundle.bundle_index_files`."""
+_PLACEHOLDERS: Final = {
+    ReleaseArtefact.QUERY: NAME_PLACEHOLDER,
+    ReleaseArtefact.EXAMPLE: NAME_PLACEHOLDER,
+}
+"""The artefacts written once per name, other than the module parts, by their placeholder."""
 
 
 def _contents(
     artefact: ReleaseArtefact,
     artefacts: Mapping[ReleaseArtefact, bytes],
     parts: Mapping[str, Mapping[ReleaseArtefact, bytes]],
+    named: Mapping[ReleaseArtefact, Mapping[str, bytes]],
 ) -> list[tuple[str | None, bytes]]:
     if artefact in _MODULE_ARTEFACTS:
         return [(name, written[artefact]) for name, written in sorted(parts.items())]
+    if artefact in _PLACEHOLDERS:
+        return sorted(named.get(artefact, {}).items())
     content = artefacts.get(artefact)
     if content is None:
         message = f"The release has no {artefact.value} artefact for the target to publish."
