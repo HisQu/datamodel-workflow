@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 
 LIBRARY_FILE: Final = "library.json"
 UPDATE_TITLE: Final = "Pin the DMW library"
+MIGRATION_TITLE: Final = "Process ontology 1.0.0"
+_MIGRATION_PREFIX: Final = "Process ontology "
 # A start installs the library and reconciles every project in the background; the shipped
 # library's first load replays its history (the server tests allow it 300 s).
 WAIT_SECONDS: Final = 900
@@ -161,7 +163,8 @@ def applied(origin: str, seed_files: Path) -> list[str]:
             partial(_pinning_latest, session, project, library),
             f"{_NAMES[case]} does not pin the DMW library's latest version",
         )
-        listed = _library_change_sets(session, project)
+        all_change_sets = _project_change_sets(session, project)
+        listed = [entry for entry in all_change_sets if entry.get("title") == UPDATE_TITLE]
         waiting = [entry for entry in listed if entry.get("state") in {"open", "sent_back"}]
         if waiting:
             message = f"{len(waiting)} '{UPDATE_TITLE}' offer(s) still wait in {project}"
@@ -179,34 +182,81 @@ def applied(origin: str, seed_files: Path) -> list[str]:
             lines.append(f"{case}: {project} pins {latest}, as the old stack did")
             continue
         # This release's update pins the version it ships: an offer left for that version is
-        # merged; one for an older version is scrapped, and a new change set pins it. An old
+        # merged; one for an older version is scrapped, and a new change set pins it. Where
+        # this release's process-ontology migration moves a stale library pin itself, that
+        # installation-merged migration proves the update by the bindings it wrote. An old
         # stack that carries Amendment 3 applies its own update, whether or not the rehearsal saw
-        # it open: that update is the old release's, so only one naming this version counts.
+        # it open: that update is the old release's, so only one proving this version counts.
         merged = [
             entry
-            for entry in listed
-            if entry.get("state") == "merged" and latest in _merge_reason(entry)
+            for entry in all_change_sets
+            if _proves_shipped_pin(session, entry, library, latest)
         ]
         if len(merged) != 1:
             message = (
-                f"{len(merged)} '{UPDATE_TITLE}' change sets merged in {project} naming the "
-                f"version this release ships, {latest}, not one"
+                f"{len(merged)} merged installation change sets in {project} proving "
+                f"(pinning or naming the version this release ships, {latest}), not one"
             )
             raise SandboxError(message)
         lines.append(f"{case}: {project} pins {latest}; {_record(merged[0], latest)}")
     return lines
 
 
+def _proves_shipped_pin(
+    session: _Session, change_set: dict[str, object], library: str, latest: str
+) -> bool:
+    """Whether `change_set` is a merged library update naming `latest`, or an installation-
+    merged ontology migration whose diff changed the project's bindings to pin `latest`."""
+    if change_set.get("state") != "merged":
+        return False
+    title = change_set.get("title")
+    if title == UPDATE_TITLE:
+        return latest in _merge_reason(change_set)
+    if isinstance(title, str) and title.startswith(_MIGRATION_PREFIX):
+        return _is_installation_merge(change_set) and _migration_pins_version(
+            session, change_set, library, latest
+        )
+    return False
+
+
+def _is_installation_merge(change_set: dict[str, object]) -> bool:
+    """Whether the same actor that opened the change set merged it."""
+    last = _last_event(change_set)
+    return (
+        last is not None
+        and last.get("event") == "merge"
+        and last.get("actor") == change_set.get("opened_by")
+    )
+
+
+def _migration_pins_version(
+    session: _Session, change_set: dict[str, object], library: str, latest: str
+) -> bool:
+    """Whether this merged migration changed `Project bindings` to pin `{library: latest}`."""
+    identifier = accounts.text_at(change_set, "change_set_id")
+    view = session.call("GET", f"/content/change-sets/{identifier}")
+    items = view.get("items") if isinstance(view, dict) else None
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict) or item.get("name") != "Project bindings":
+            continue
+        if _pins_of_file(session, item.get("new")) != {library: latest}:
+            return False
+        old = item.get("old")
+        return old is None or _pins_of_file(session, old) != {library: latest}
+    return False
+
+
 def _record(change_set: dict[str, object], latest: str) -> str:
     """The update's record: the installation, which opened the change set, merged it, with a
-    reason naming the version it pins."""
+    reason naming the version it pins (for an ordinary library update) or bindings pinning it."""
     identifier = change_set.get("change_set_id")
     last = _last_event(change_set)
     if last is None or last.get("event") != "merge":
         message = f"change set {identifier} records no merge"
         raise SandboxError(message)
     reason = _merge_reason(change_set)
-    if last.get("actor") != change_set.get("opened_by") or latest not in reason:
+    needs_reason = change_set.get("title") == UPDATE_TITLE
+    if last.get("actor") != change_set.get("opened_by") or (needs_reason and latest not in reason):
         message = f"change set {identifier} records no update: {reason}"
         raise SandboxError(message)
     return f"change set {identifier} merged by the installation at {last.get('at')}: {reason}"
@@ -266,10 +316,17 @@ def _pins(session: _Session, project: str) -> object | None:
     items = listing.get("items") if isinstance(listing, dict) else None
     for item in items if isinstance(items, list) else []:
         if isinstance(item, dict) and item.get("name") == "Project bindings":
-            read = session.call("GET", f"/content/items/{item.get('reference')}/file")
-            content = read.get("content") if isinstance(read, dict) else None
-            return content.get("libraries") if isinstance(content, dict) else None
+            return _pins_of_file(session, item.get("reference"))
     return None
+
+
+def _pins_of_file(session: _Session, reference: object) -> object | None:
+    """The libraries a bindings item version file pins, or `None`."""
+    if not isinstance(reference, str):
+        return None
+    read = session.call("GET", f"/content/items/{reference}/file")
+    content = read.get("content") if isinstance(read, dict) else None
+    return content.get("libraries") if isinstance(content, dict) else None
 
 
 def _pinning_latest(session: _Session, project: str, library: str) -> str | None:
@@ -277,12 +334,18 @@ def _pinning_latest(session: _Session, project: str, library: str) -> str | None
     return latest if _pins(session, project) == {library: latest} else None
 
 
-def _library_change_sets(session: _Session, project: str) -> list[dict[str, object]]:
+def _project_change_sets(session: _Session, project: str) -> list[dict[str, object]]:
     listed = session.call("GET", f"/projects/{project}/content/change-sets")
     return [
+        entry for entry in (listed if isinstance(listed, list) else []) if isinstance(entry, dict)
+    ]
+
+
+def _library_change_sets(session: _Session, project: str) -> list[dict[str, object]]:
+    return [
         entry
-        for entry in (listed if isinstance(listed, list) else [])
-        if isinstance(entry, dict) and entry.get("title") == UPDATE_TITLE
+        for entry in _project_change_sets(session, project)
+        if entry.get("title") == UPDATE_TITLE
     ]
 
 

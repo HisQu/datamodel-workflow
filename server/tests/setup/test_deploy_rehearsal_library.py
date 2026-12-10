@@ -34,6 +34,28 @@ NEW_VERSION: Final = f"{LIBRARY}@{'b' * 40}"
 OLD_OFFER: Final = "01a00000-0000-7000-8000-00000000000a"
 NEW_UPDATE: Final = "01a00000-0000-7000-8000-00000000000b"
 OLDER_UPDATE: Final = "01a00000-0000-7000-8000-00000000000c"
+OLD_MIGRATION: Final = "01a00000-0000-7000-8000-00000000000d"
+NEW_MIGRATION: Final = "01a00000-0000-7000-8000-00000000000e"
+CURATOR: Final = "01a00000-0000-7000-8000-00000000000f"
+
+
+def _migration(change_set_id: str, *, merged_by: str = INSTALLATION) -> dict[str, object]:
+    """A merged 'Process ontology 1.0.0' change set whose reason names no library commit."""
+    return {
+        "change_set_id": change_set_id,
+        "title": library.MIGRATION_TITLE,
+        "state": "merged",
+        "opened_by": INSTALLATION,
+        "history": [
+            {"event": "open", "actor": INSTALLATION},
+            {
+                "event": "merge",
+                "actor": merged_by,
+                "at": "2026-12-11T00:10:00+01:00",
+                "reason": "Process ontology 1.0.0: pins move to the new library version.",
+            },
+        ],
+    }
 
 
 def _update(change_set_id: str, version: str) -> dict[str, object]:
@@ -56,10 +78,16 @@ def _update(change_set_id: str, version: str) -> dict[str, object]:
 
 
 def _stack(
-    monkeypatch: pytest.MonkeyPatch, latest: str, held: dict[str, list[dict[str, object]]]
+    monkeypatch: pytest.MonkeyPatch,
+    latest: str,
+    held: dict[str, list[dict[str, object]]],
+    *,
+    bindings_diffs: dict[str, tuple[str | None, str | None]] | None = None,
 ) -> None:
     """A stack whose DMW library's latest version is `latest`, which each staged project pins,
-    holding the library change sets `held` gives it."""
+    holding the change sets `held` gives it. `bindings_diffs` maps a merged migration's ID to
+    `(old_pinned, new_pinned)` for its `Project bindings` diff (`new_pinned=None` means the
+    change set did not touch `Project bindings`)."""
     answers: dict[tuple[str, str], object] = {
         ("GET", "/dmw-library"): {"project_id": LIBRARY},
         ("GET", f"/projects/{LIBRARY}/content"): {"latest_version": latest},
@@ -73,6 +101,23 @@ def _stack(
             "content": {"libraries": {LIBRARY: latest}}
         }
         answers[("GET", f"/projects/{project}/content/change-sets")] = change_sets
+    for change_set_id, (old_pin, new_pin) in (bindings_diffs or {}).items():
+        items: list[dict[str, object]] = []
+        if new_pin is not None:
+            new_ref = f"{change_set_id}-bindings@new"
+            answers[("GET", f"/content/items/{new_ref}/file")] = {
+                "content": {"libraries": {LIBRARY: new_pin}}
+            }
+            old_ref: str | None = None
+            if old_pin is not None:
+                old_ref = f"{change_set_id}-bindings@old"
+                answers[("GET", f"/content/items/{old_ref}/file")] = {
+                    "content": {"libraries": {LIBRARY: old_pin}}
+                }
+            items.append({"name": "Project bindings", "old": old_ref, "new": new_ref})
+        else:
+            items.append({"name": "Fictional prompt", "old": None, "new": f"{change_set_id}-p@1"})
+        answers[("GET", f"/content/change-sets/{change_set_id}")] = {"items": items}
 
     def answer(_origin: str, method: str, path: str, *_rest: object) -> object:
         return answers[(method, path)]
@@ -119,6 +164,90 @@ def test_the_old_stacks_own_update_does_not_count_for_the_new_release(
 
     assert f"change set {NEW_UPDATE} merged by the installation" in first
     assert f"change set {OLDER_UPDATE} merged by the installation" in older
+
+
+def test_an_ontology_migration_pinning_the_shipped_version_proves_the_update(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """When the ontology migration moves a stale library pin itself, no 'Pin the DMW library'
+    change set is opened on the new stack: the older migration pinned the old version and the
+    new installation-merged migration pinned the shipped version, so `applied()` passes."""
+    seed = _staged(tmp_path, {library.FIRST_PIN: [], library.OLDER_PIN: []}, OLD_VERSION)
+    _stack(
+        monkeypatch,
+        NEW_VERSION,
+        {
+            FIRST: [_update(OLD_OFFER, OLD_VERSION), _migration(NEW_UPDATE)],
+            OLDER: [_migration(OLD_MIGRATION), _migration(NEW_MIGRATION)],
+        },
+        bindings_diffs={
+            NEW_UPDATE: (OLD_VERSION, NEW_VERSION),
+            OLD_MIGRATION: (f"{LIBRARY}@{'9' * 40}", OLD_VERSION),
+            NEW_MIGRATION: (OLD_VERSION, NEW_VERSION),
+        },
+    )
+
+    first, older = library.applied(ORIGIN, seed)
+
+    assert f"change set {NEW_UPDATE} merged by the installation" in first
+    assert f"change set {NEW_MIGRATION} merged by the installation" in older
+
+
+@pytest.mark.parametrize(
+    ("change_sets", "diffs", "expected"),
+    [
+        # Only the older migration exists: its merged bindings pin the old version, not the new one.
+        (
+            [_migration(OLD_MIGRATION)],
+            {OLD_MIGRATION: (f"{LIBRARY}@{'9' * 40}", OLD_VERSION)},
+            "naming the version this release ships",
+        ),
+        # A migration that did not touch Project bindings does not prove the shipped pin.
+        (
+            [_migration(NEW_MIGRATION)],
+            {NEW_MIGRATION: (None, None)},
+            "naming the version this release ships",
+        ),
+        # A migration merged by a curator rather than the installation does not count.
+        (
+            [_migration(NEW_MIGRATION, merged_by=CURATOR)],
+            {NEW_MIGRATION: (OLD_VERSION, NEW_VERSION)},
+            "naming the version this release ships",
+        ),
+        # An open 'Pin the DMW library' offer still fails even alongside a valid migration.
+        (
+            [
+                _migration(NEW_MIGRATION),
+                {"change_set_id": OLD_OFFER, "title": library.UPDATE_TITLE, "state": "open"},
+            ],
+            {NEW_MIGRATION: (OLD_VERSION, NEW_VERSION)},
+            "still wait",
+        ),
+    ],
+    ids=[
+        "migration pins old version",
+        "migration does not touch bindings",
+        "migration merged by curator",
+        "open offer still fails",
+    ],
+)
+def test_a_migration_that_does_not_pin_the_shipped_version_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    change_sets: list[dict[str, object]],
+    diffs: dict[str, tuple[str | None, str | None]],
+    expected: str,
+) -> None:
+    seed = _staged(tmp_path, {library.FIRST_PIN: [], library.OLDER_PIN: []}, OLD_VERSION)
+    _stack(
+        monkeypatch,
+        NEW_VERSION,
+        {FIRST: [_update(NEW_UPDATE, NEW_VERSION)], OLDER: change_sets},
+        bindings_diffs=diffs,
+    )
+
+    with pytest.raises(sandbox.SandboxError, match=expected):
+        library.applied(ORIGIN, seed)
 
 
 @pytest.mark.parametrize(
