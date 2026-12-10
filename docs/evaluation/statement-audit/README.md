@@ -37,7 +37,7 @@ answers on the reuse example are in `expected/reuse-example/`, checked without a
    (assertion and provenance graphs), each Run's provenance, each merged change set's
    provenance in the project and the library, the process graph of every content version a
    merge started from or made, and the dataset version's package. No quad is written by hand.
-   At the evidence run (tip 1e0cab4fc, fleet job `dmw-gate-focused-1e0cab4f-cad39fff`)
+   At the evidence run (tip d26102fb7, fleet job `dmw-gate-focused-d26102fb-0b679079`)
    that is 26 graphs (2 results, 5 Runs, 8 merges, 10 process graphs, 1 dataset version)
    and 68,283 distinct quads, 199 of them `dmwt:coversVersion`.
 8. **The queries** run in Oxigraph over all graphs (default graph as their union). Each
