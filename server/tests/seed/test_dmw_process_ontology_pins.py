@@ -66,6 +66,12 @@ PROCESS_PATH: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
 TERMS_PATH: Final = "server/src/dmw/kernel/dmw-terms.ttl"
 PROCESS_DRAFT: Final = "01a1812f-c444-7725-a8a7-438cab785b4b"
 TERMS_DRAFT: Final = "01a1812f-c444-7725-a8a7-438d52a62dd8"
+HELD_IMPORTS: Final = {
+    "01a25f84-69e7-727a-b1ca-c7736ef0bca6": ("namespace/prov-o.ttl", None),
+    "01a25f84-69e8-7672-a95f-052c1a9e9af2": ("P-PLAN/p-plan.owl", None),
+}
+"""PROV-O and P-Plan, which the process ontology imports: held unchanged at their published
+files and followed on no branch, so the background check never reads their repositories."""
 PINS: Final = "01a25845-275d-7201-a033-e0003365f2f8"
 PROJECT: Final = "DMW process ontology"
 UPSTREAM_CHANGE: Final = b'\ndmwp:Workflow skos:altLabel "plan of steps"@en , "Schrittplan"@de .\n'
@@ -149,9 +155,10 @@ def _pinned_on_reload(
         True,
     )
     pins = _pins(api, project_id)
-    assert {(p.module, p.path, p.ref) for p in pins.modules} == {
-        (PROCESS_DRAFT, PROCESS_PATH, "v2"),
-        (TERMS_DRAFT, TERMS_PATH, "v2"),
+    assert {p.module: (p.path, p.ref) for p in pins.modules} == {
+        PROCESS_DRAFT: (PROCESS_PATH, "v2"),
+        TERMS_DRAFT: (TERMS_PATH, "v2"),
+        **HELD_IMPORTS,
     }
     assert all(p.item_sha256 is not None for p in pins.modules)
     again = seed_processes(api, pinned, project_name=PROJECT, user=user).draft_pins
@@ -221,7 +228,7 @@ def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
             first = upstream.commit("v2", {PROCESS_PATH: process, TERMS_PATH: terms})
             caught_up = _ours(_followed(client), project_id)
             merge_loader_change_set(api, str(caught_up.record.change_set_id), "Fictional.")
-            aligned = _pins(api, project_id).modules
+            aligned = [p for p in _pins(api, project_id).modules if p.ref == "v2"]
             assert {p.commit for p in aligned} == {str(first)}
             assert {p.module: p.item_sha256 for p in aligned} == {
                 draft: _stored_sha256(api, project_id, draft)
