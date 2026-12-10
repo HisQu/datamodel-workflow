@@ -183,6 +183,35 @@ one was covered by its curator's merge, and the changed corpus description also 
 curator's separate approval. It is not answered for the agent's built-in tools or for corpus
 documents, and it does not say under which project rule a merge's own coverage counted.
 
+## A Run with a real LLM: attempted, not yet shown
+
+Everything above was produced by a scripted agent: the fake connector played the PC and the
+LLM, and Ada and Bo were scripted API callers. To show the same record for a real LLM, the walk
+[`statement-audit-real-llm.json`](../../../scripts/sandbox_runner/walks/statement-audit-real-llm.json)
+does the following in `acceptance_world`:
+- Codex, on Ada's paired PC under the fleet account's own sign-in, headless, runs the extract
+  step of "Extraction mode: extract knowledge" on the fictional entry V12/0002.
+- Ada confirms and accepts the result in the browser.
+
+Then its `after` module,
+[`statement_audit_walk.py`](../../../server/tests/e2e/statement_audit_walk.py), reads every
+graph and runs the twelve queries. It checks as sets what is known before the Run: A2, A3, A4,
+A7, A9, no pin mismatch (FA) and no superseded version (FC), against `expected/real-llm/`. It
+reports, without judging, what the LLM stated (A1) and which LLM ran (A6). The world's other
+Runs, the PC's tool turns and the curator's clicks stay fixtures or scripted.
+
+Two runs were allowed on 10 Dec. Neither reached the LLM:
+- Run 1, job `dmw-sandbox-statement-audit-real-llm-588a38da-af63`, stopped at action 6. The
+  Workflow page's button is now "Start a Run…", not "Run this Workflow…"
+  (`locator.click: Timeout`). The walk was fixed.
+- Run 2, job `dmw-sandbox-statement-audit-real-llm-22204a06-76f3`, stopped at action 10,
+  before Start. The start form reads "Runs with Codex · Default (6.2 Sol)", and the walk
+  requires 6.1 Sol, the only Sol the owner allows. Starting would have run gpt-6.2-sol.
+
+In both runs the after step signed in, then failed because no statement had been accepted;
+no graph was kept. So no real-LLM provenance is shown here yet. The next attempt has to pick
+6.1 Sol in the start form ("Change"), or the fleet account's Codex default has to be 6.1 Sol.
+
 ## Rerunning
 
 From a package worktree: `just gate --tests tests/e2e/test_statement_audit.py --deadline 40`
