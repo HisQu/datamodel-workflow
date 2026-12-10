@@ -50,6 +50,14 @@ flowchart BT
 are the other nodes under `prov:Entity`. `ToolImplementation` replaces `wfdesc:ProcessImplementation`,
 which only the wfdesc 1.0 snapshot defines, not the published 0.1.1, and names it as a close class (`rdfs:seeAlso`).
 
+- **Review decisions (`dmwp:ReviewDecision` ⊑ `prov:Activity`)** make the governance chain
+  first-class in computed provenance graphs: `dmwp:Approval` (a curator's approval of a change
+  set's head, `rdfs:seeAlso pko:wasConfirmedBy`), `dmwp:Merge` (⊑ `pko:ChangeOfStatus`), and
+  `dmwp:Acceptance` (⊑ `pko:ChangeOfStatus`), pairwise disjoint, with `dmwp:coversVersion`
+  (⊑ `prov:used`, domain `dmwp:ReviewDecision`, range `dmwp:ItemVersion`) naming each changed
+  version a decision covered. The older SKOS concepts (`dmwt:Approval`, `dmwt:Merge`,
+  `dmwt:Acceptance`) stay as the `dcterms:type` values already written.
+
 ## Why `Data` is an engineering type, and the OntoClean objection
 
 `Data` exists for the type system. A data type is a class whose subclass chain reaches
@@ -79,8 +87,11 @@ finds the versions of every kind of it. This is OWL 2 punning: the same IRI name
 (the item, with its curators and lifecycle) and a class (its versions). The two readings never
 share axioms, so the file stays in OWL 2 DL. `dmwp:BaseType` uses the same punning: its
 instances are classes. WINGS' component classes, EDAM and OBO type things by class the same way.
-**Decided (Q04):** this stays; each item class gets the kind class of its versions as its upper
-bound, with a note on Direct versus RDF-based semantics (package `ontology-relations`).
+**Decided (Q04, Council C5):** this stays; each item class gets the kind class of its versions as its upper
+bound, with a note on Direct versus RDF-based semantics, and `dmwpc:VersionPunningAgreement`
+(`dmw-process-cardinalities.ttl`) requires `rdf:type <item>` on described versions and requires
+every `rdf:type <item>` to agree with `dmwp:versionOf <item>` (permitting super-items entailed
+along `rdfs:subClassOf*`).
 
 ## Why some classes have no parent
 

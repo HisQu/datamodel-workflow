@@ -58,6 +58,11 @@ WRITTEN_OUTSIDE_THE_PROCESS_GRAPH: Final = {
     "CheckFailed": "merge provenance",
     "CheckCannotRun": "merge provenance",
     "CheckNotChecked": "merge provenance",
+    # Curator review decisions and version coverage (`merge_provenance.py`, `packages.py`, C1).
+    "Approval": "merge provenance",
+    "Merge": "merge provenance",
+    "Acceptance": "acceptance provenance",
+    "coversVersion": "merge provenance",
     # The states of attached data, named by the content search's facets.
     "Accepted": "search facets",
     "Proposed": "search facets",
