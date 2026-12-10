@@ -1,0 +1,20 @@
+# A8. Item versions the producing step run used for which no merge in the item's module is
+# recorded as introducing them: what the audit cannot show was reviewed.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pplan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?result ?version WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
+  ?result prov:wasGeneratedBy/dcterms:isPartOf ?stepRun .
+  { ?stepRun prov:used ?version } UNION { ?stepRun prov:used/prov:wasDerivedFrom ?version }
+  FILTER (CONTAINS(STR(?version), "/items/") && CONTAINS(STR(?version), "/versions/")
+          && !CONTAINS(STR(?version), "/segments/"))
+  FILTER NOT EXISTS {
+    ?merge dcterms:type dmwt:Merge ; prov:generated ?merged .
+    GRAPH ?merged { ?version dmwp:versionOf ?item }
+  }
+}

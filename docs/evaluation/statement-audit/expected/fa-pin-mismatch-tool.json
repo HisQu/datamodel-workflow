@@ -1,0 +1,13 @@
+[
+ {
+  "kind": "tool",
+  "pinned": "{eligible_tool}",
+  "recorded": "{forged_tool}",
+  "stepRun": "{ortwin_eligible_step_run}"
+ },
+ {
+  "kind": "tool not recorded",
+  "pinned": "{eligible_tool}",
+  "stepRun": "{ortwin_eligible_step_run}"
+ }
+]

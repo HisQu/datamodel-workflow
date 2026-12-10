@@ -1,7 +1,7 @@
 """The statement audit's evidence (docs/evaluation/statement-audit/): every graph the server
 serves about one project's accepted results, read through its public API as a reader would,
-loaded into one Oxigraph store, and the SPARQL queries of the evaluation run over it. Nothing
-is written by hand: each quad comes from a server response. Fictional data only."""
+loaded into one Oxigraph store, and the evaluation's SPARQL queries run over it. Nothing is
+written by hand: each quad comes from a server response. Fictional data only."""
 
 from __future__ import annotations
 
@@ -15,56 +15,78 @@ from urllib.parse import urlparse
 
 import pyoxigraph
 
+from dmw.api.resources import ApplicationResources
+from dmw.data import PackageFormat, run_provenance_quads, serialise_package
+from dmw.kernel.ids import ThreadId
 from dmw.kernel.json_forms import readable_json_bytes
 from tests.support import at, each
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from pydantic import JsonValue
 
+    from dmw.data.knowledge.domain.run_facts import RunFacts
     from tests.api.threads_setup import ApiWorld
 
 EVALUATION: Final = Path(__file__).resolve().parents[3] / "docs" / "evaluation" / "statement-audit"
 QUERIES: Final = EVALUATION / "queries"
 EXPECTED: Final = EVALUATION / "expected"
+CONTENT_VERSION: Final = "urn:dmw-audit:content-version"
+"""The one query parameter: the content version an audit is read against."""
 N_QUADS: Final = "application/n-quads"
-_PLACEHOLDER: Final = re.compile(r"\{([a-z_]+)\}")
+_PLACEHOLDER: Final = re.compile(r"\{([a-z0-9_]+)\}")
+_PROV: Final = "http://www.w3.org/ns/prov#"
+_DMWP: Final = "https://w3id.org/hisqu/dmw/process#"
+_DMWT: Final = "https://w3id.org/hisqu/dmw/terms#"
+_DCTERMS: Final = "http://purl.org/dc/terms/"
+
+type Row = tuple[tuple[str, str], ...]
+"""One solution, its bound variables and their values, sorted by variable."""
 
 
 @dataclass
 class Evidence:
-    """The graphs read from the server, by where they came from, and the store that holds
-    them all."""
+    """The graphs read from the server, by where they came from, and the store holding them."""
 
     graphs: dict[str, bytes] = field(default_factory=dict)
     store: pyoxigraph.Store = field(default_factory=pyoxigraph.Store)
 
-    def add(self, name: str, body: bytes, media_type: str) -> None:
+    def add(self, name: str, body: bytes, *, graph: str | None = None) -> None:
+        """N-Quads as served, or N-Triples into `graph` (a process graph: its content
+        version's own graph, as the route names it in the triples)."""
         self.graphs[name] = body
-        if media_type == N_QUADS:
+        if graph is None:
             self.store.bulk_load(body, pyoxigraph.RdfFormat.N_QUADS)
-        else:  # a process graph: N-Triples in the content version's own named graph
-            graph = pyoxigraph.NamedNode(name.split(" ", 1)[1])
-            self.store.bulk_load(body, pyoxigraph.RdfFormat.N_TRIPLES, to_graph=graph)
+        else:
+            to_graph = pyoxigraph.NamedNode(graph)
+            self.store.bulk_load(body, pyoxigraph.RdfFormat.N_TRIPLES, to_graph=to_graph)
 
-    def select(self, name: str) -> list[dict[str, str]]:
-        """The answer of the evaluation's query `name`, one dict per solution, each bound
-        variable's value as text (an IRI without brackets, a literal's lexical form)."""
+    def replaced(self, graph: str, body: bytes) -> Evidence:
+        """A copy whose named graph `graph` holds the N-Quads `body` instead."""
+        copy = Evidence(dict(self.graphs))
+        copy.store.bulk_extend(
+            quad for quad in self.store if quad.graph_name != pyoxigraph.NamedNode(graph)
+        )
+        copy.store.bulk_load(body, pyoxigraph.RdfFormat.N_QUADS)
+        return copy
+
+    def select(self, name: str, content_version: str = CONTENT_VERSION) -> list[dict[str, str]]:
+        """The answer of the evaluation's query `name`, one dict per solution of its bound
+        variables (an IRI without brackets, a literal's lexical form)."""
         text = (QUERIES / f"{name}.rq").read_text(encoding="utf-8")
-        solutions = self.store.query(text, use_default_graph_as_union=True)
-        assert isinstance(solutions, pyoxigraph.QuerySolutions)
-        names = [variable.value for variable in solutions.variables]
-        return [
-            {name: term.value for name, term in zip(names, solution, strict=True) if term}
-            for solution in solutions
-        ]
+        return _rows(self.store, text.replace(CONTENT_VERSION, content_version))
 
     def save(self, directory: Path, answers: dict[str, list[dict[str, str]]]) -> None:
         """Every graph as the server sent it, and every answer, for the method note."""
         directory.mkdir(parents=True, exist_ok=True)
-        for number, (name, body) in enumerate(sorted(self.graphs.items()), 1):
+        listing = [
+            f"{number:03d}\t{name}\t{body.count(b'\n')}"
+            for number, (name, body) in enumerate(sorted(self.graphs.items()), 1)
+        ]
+        for number, (_name, body) in enumerate(sorted(self.graphs.items()), 1):
             (directory / f"{number:03d}.nq").write_bytes(body)
-            with (directory / "graphs.tsv").open("a", encoding="utf-8") as listing:
-                listing.write(f"{number:03d}\t{name}\t{body.count(b'\n')}\n")
+        (directory / "graphs.tsv").write_text("\n".join(listing) + "\n", encoding="utf-8")
         (directory / "answers.json").write_bytes(readable_json_bytes(answers))
         (directory / "quads.txt").write_text(f"{len(self.store)}\n", encoding="utf-8")
 
@@ -76,109 +98,96 @@ def evidence_directory(default: Path) -> Path:
 
 
 def collect(
-    evidence: Evidence, world: ApiWorld, library_project_id: str, *, release: list[str]
-) -> None:
-    """Every graph the server serves about the world's project: each extraction result's
-    graphs, each Run's provenance, each merged change set's provenance in the project and
-    the library it pins, the project's process graph, and a dataset version of `release`
-    (result keys), whose metadata holds the curation decisions; into `evidence`."""
-    project = world.project_id
-    for record in each(_get(world, f"/api/projects/{project}/knowledge-data/extractions"), "items"):
+    evidence: Evidence, world: ApiWorld, projects: tuple[str, ...], *, release: list[str]
+) -> str | None:
+    """Every graph the server serves about `projects` (the audited one first, then the
+    libraries it pins): each extraction result's graphs, each Run's provenance, each merged
+    change set's provenance, the process graph of each content version a merge started from
+    or made; and the package of a dataset version of `release` (result keys), whose metadata
+    holds the curation decisions. The dataset version's IRI, if one was released."""
+    project = projects[0]
+    listing = _get(world, f"/api/projects/{project}/knowledge-data/extractions")
+    for record in each(listing, "items"):
         thread, number = str(at(record, "source")).split("#")
         body = _get(world, f"/api/knowledge-data/extractions/{thread}/{number}")
         _resolve(world, evidence, str(at(body, "iri")), f"extraction {at(record, 'source')}")
-    for listing in _get_list(world, f"/api/projects/{project}/threads?limit=200"):
-        thread = str(at(listing, "thread_id"))
+    for run in _get_list(world, f"/api/projects/{project}/threads?limit=200"):
+        thread = str(at(run, "thread_id"))
         _resolve(world, evidence, f"/id/threads/{thread}", f"run {thread}")
-    for owner in (project, library_project_id):
+    collections: dict[str, str] = {}
+    for owner in projects:
+        collections[str(at(_get(world, f"/api/projects/{owner}/content"), "collection_id"))] = owner
         path = f"/api/projects/{owner}/content/change-sets?state=merged&limit=500"
         for change_set in _get_list(world, path):
             identifier = str(at(change_set, "change_set_id"))
-            path = f"/id/change-sets/{identifier}/provenance"
-            _resolve(world, evidence, path, f"merge {identifier}")
-    # The process graph of every content version a merge started from or made, and of the
-    # project's latest: which item versions each holds, and what each pins.
-    collections = {
-        str(at(_get(world, f"/api/projects/{owner}/content"), "collection_id")): owner
-        for owner in (project, library_project_id)
-    }
-    latest = at(_get(world, f"/api/projects/{project}/content"), "latest_version")
-    versions = {f"{_base(world)}/collections/{_collection(world, project)}/versions/{latest}"}
-    versions |= {
-        row["version"]
-        for row in _rows(
-            evidence.store,
-            "SELECT ?version WHERE { "
-            "?merge <http://purl.org/dc/terms/type> <https://w3id.org/hisqu/dmw/terms#Merge> ; "
-            "<http://www.w3.org/ns/prov#used>|<http://www.w3.org/ns/prov#generated> ?version . "
-            "?version a <https://w3id.org/hisqu/dmw/process#ContentVersion> }",
-        )
-    }
-    for version in sorted(versions):
+            _resolve(
+                world, evidence, f"/id/change-sets/{identifier}/provenance", f"merge {identifier}"
+            )
+    for version in _merge_ends(evidence.store):
         collection, commit = version.split("/collections/")[1].split("/versions/")
-        owner = collections[collection]
-        graph = _process_graph(world, owner, commit)
-        evidence.add(f"process {version}", graph, "n-triples")
-    if release:
-        dataset = _get(
-            world,
-            f"/api/projects/{project}/releases",
-            {
-                "metadata": {"title": "Audited vitae", "licence": "CC-BY-4.0"},
-                "members": list(release),
-                "expected_latest_version": 0,
-            },
-        )
-        package = world.client.get(
-            f"/api/datasets/{at(dataset, 'dataset_id')}/versions/1/package", headers=world.headers
-        )
-        assert package.status_code == 200, package.text
-        evidence.add(f"dataset {at(dataset, 'dataset_id')}/1", package.content, N_QUADS)
+        graph = _process_graph(world, collections[collection], commit)
+        evidence.add(f"process {version}", graph, graph=version)
+    if not release:
+        return None
+    release_body: dict[str, JsonValue] = {
+        "metadata": {"title": "Audited vitae", "licence": "CC-BY-4.0"},
+        "members": list(release),
+        "expected_latest_version": 0,
+    }
+    dataset = _get(world, f"/api/projects/{project}/releases", release_body)
+    package = world.client.get(
+        f"/api/datasets/{at(dataset, 'dataset_id')}/versions/1/package", headers=world.headers
+    )
+    assert package.status_code == 200, package.text
+    evidence.add(f"dataset {at(dataset, 'dataset_id')}/1", package.content)
+    return str(at(dataset, "iri"))
 
 
-def expected_rows(name: str, values: dict[str, str]) -> set[tuple[tuple[str, str], ...]]:
-    """The evaluation's expected answer of query `name`, its `{placeholders}` filled from
-    `values`, which the test read from the API apart from any graph."""
+def mutated_run(
+    world: ApiWorld, thread_id: str, change: Callable[[RunFacts], RunFacts]
+) -> tuple[str, bytes]:
+    """The run provenance graph DMW's own writer makes from the Run's recorded facts with
+    `change` applied: its graph name and N-Quads. Only the facts are altered, never a quad."""
+    resources = world.client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert world.client.portal is not None
+    facts = world.client.portal.call(
+        resources.threads.knowledge.handoff.run_facts, ThreadId.parse(thread_id)
+    )
+    iris = resources.knowledge.iris
+    quads = run_provenance_quads(change(facts), iris)
+    graph = str(iris.run_provenance_graph(ThreadId.parse(thread_id)).value)
+    return graph, serialise_package(quads, PackageFormat.N_QUADS)
+
+
+def expected(name: str, values: dict[str, str]) -> set[Row]:
+    """The evaluation's expected answer of query `name`, every `{placeholder}` filled from
+    `values`, which the test read from the API and the repository, apart from any graph."""
     rows: list[dict[str, str]] = json.loads((EXPECTED / f"{name}.json").read_text("utf-8"))
     return {
         tuple(
             sorted(
-                (key, _PLACEHOLDER.sub(lambda m: values[m[1]], value)) for key, value in row.items()
+                (key, _PLACEHOLDER.sub(lambda m: values[m[1]], text)) for key, text in row.items()
             )
         )
         for row in rows
     }
 
 
-def as_rows(answer: list[dict[str, str]]) -> set[tuple[tuple[str, str], ...]]:
+def as_rows(answer: list[dict[str, str]]) -> set[Row]:
     return {tuple(sorted(row.items())) for row in answer}
 
 
-def _resolve(world: ApiWorld, evidence: Evidence, iri: str, name: str) -> None:
-    response = world.client.get(urlparse(iri).path, headers={**world.headers, "Accept": N_QUADS})
-    assert response.status_code == 200, (name, response.text)
-    assert response.headers["content-type"].startswith(N_QUADS), (name, response.headers)
-    evidence.add(name, response.content, N_QUADS)
-
-
-def _process_graph(world: ApiWorld, project: str, commit: str) -> bytes:
-    response = world.client.get(
-        f"/api/projects/{project}/content/process-graph?version={commit}", headers=world.headers
+def _merge_ends(store: pyoxigraph.Store) -> list[str]:
+    """The content versions merges started from or made; not a merged head, which a check
+    run used (the process-graph route serves model versions only)."""
+    query = (
+        f"SELECT DISTINCT ?version WHERE {{ ?merge <{_DCTERMS}type> <{_DMWT}Merge> ; "
+        f"<{_PROV}used>|<{_PROV}generated> ?version . ?version a <{_DMWP}ContentVersion> . "
+        f"FILTER NOT EXISTS {{ ?check <{_PROV}used> ?version ; <{_PROV}generated> ?report . "
+        f"?report a <{_DMWP}CheckReport> }} }}"
     )
-    assert response.status_code == 200, (project, commit, response.text)
-    return response.content
-
-
-def _collection(world: ApiWorld, project: str) -> str:
-    return str(at(_get(world, f"/api/projects/{project}/content"), "collection_id"))
-
-
-def _base(world: ApiWorld) -> str:
-    """The IRI base the server issues IRIs under, read from the project's IRI."""
-    described = world.client.get(f"/id/projects/{world.project_id}", headers=world.headers)
-    assert described.status_code == 200, described.text
-    iri = str(described.json()["iri"])
-    return iri.removesuffix(f"/projects/{world.project_id}")
+    return sorted(row["version"] for row in _rows(store, query))
 
 
 def _rows(store: pyoxigraph.Store, query: str) -> list[dict[str, str]]:
@@ -189,6 +198,21 @@ def _rows(store: pyoxigraph.Store, query: str) -> list[dict[str, str]]:
         {name: term.value for name, term in zip(names, solution, strict=True) if term}
         for solution in solutions
     ]
+
+
+def _resolve(world: ApiWorld, evidence: Evidence, iri: str, name: str) -> None:
+    response = world.client.get(urlparse(iri).path, headers={**world.headers, "Accept": N_QUADS})
+    assert response.status_code == 200, (name, response.text)
+    assert response.headers["content-type"].startswith(N_QUADS), (name, response.headers)
+    evidence.add(name, response.content)
+
+
+def _process_graph(world: ApiWorld, project: str, commit: str) -> bytes:
+    response = world.client.get(
+        f"/api/projects/{project}/content/process-graph?version={commit}", headers=world.headers
+    )
+    assert response.status_code == 200, (project, commit, response.text)
+    return response.content
 
 
 def _get(

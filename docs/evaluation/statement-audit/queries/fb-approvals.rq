@@ -1,0 +1,19 @@
+# Failure case (b). Every merge that recorded an approval of its head by a curator: the
+# change set, who merged it, who approved, and whether the approval came before the merge.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pplan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?changeSet ?mergedBy ?approvedBy ?approvedBeforeMerge WHERE {
+  ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet ; prov:endedAtTime ?mergedAt ;
+         prov:qualifiedAssociation ?association ; prov:wasInformedBy ?approval .
+  ?association prov:agent ?mergedBy ; prov:hadRole dmwt:CuratorRole .
+  ?changeSet a dmwp:ChangeSet .
+  ?approval dcterms:type dmwt:Approval ; prov:endedAtTime ?approvedAt ;
+            prov:qualifiedAssociation ?approver .
+  ?approver prov:agent ?approvedBy ; prov:hadRole dmwt:CuratorRole .
+  BIND (?approvedAt <= ?mergedAt AS ?approvedBeforeMerge)
+}

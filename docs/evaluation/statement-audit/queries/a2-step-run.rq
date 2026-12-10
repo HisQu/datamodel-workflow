@@ -1,0 +1,16 @@
+# A2. The agent turn that generated each accepted result, the step run it was part of, the
+# Run, the Workflow step the step run corresponds to, and the Workflow version that places it.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pplan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?result ?turn ?stepRun ?run ?placement ?workflow WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
+  ?result prov:wasGeneratedBy ?turn .
+  ?turn dcterms:type dmwt:AgentTurn ; dcterms:isPartOf ?stepRun .
+  ?stepRun a pplan:Activity ; dcterms:isPartOf ?run ; pplan:correspondsToStep ?placement .
+  ?placement pplan:isStepOfPlan ?workflow .
+}

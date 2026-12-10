@@ -1,0 +1,32 @@
+# Failure case (a). Every step run, of any Run, whose recorded step definition differs from
+# the one its Workflow step pins, or that recorded a prompt, skill or tool version other than
+# the one its definition pins for the same item, or none for a pin.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pplan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?stepRun ?kind ?pinned ?recorded WHERE {
+  {
+    ?stepRun dmwp:ranDefinition ?recorded ;
+             pplan:correspondsToStep/dmwp:usesDefinition ?pinned .
+    FILTER (?recorded != ?pinned)
+    BIND ("definition" AS ?kind)
+  } UNION {
+    VALUES (?pin ?kind) { (dmwp:usesPrompt "prompt") (dmwp:usesSkill "skill") (dmwp:usesTool "tool") }
+    ?stepRun dmwp:ranDefinition ?ran ; prov:used ?recorded .
+    ?ran ?pin ?pinned .
+    FILTER (?recorded != ?pinned
+            && STRBEFORE(STR(?recorded), "/versions/") = STRBEFORE(STR(?pinned), "/versions/"))
+  } UNION {
+    VALUES (?pin ?kind) {
+      (dmwp:usesPrompt "prompt not recorded") (dmwp:usesSkill "skill not recorded")
+      (dmwp:usesTool "tool not recorded")
+    }
+    ?stepRun dmwp:ranDefinition ?ran .
+    ?ran ?pin ?pinned .
+    FILTER NOT EXISTS { ?stepRun prov:used ?pinned }
+  }
+}

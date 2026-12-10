@@ -1,0 +1,18 @@
+[
+ {
+  "result": "{ortwin}",
+  "version": "{ortwin_document}"
+ },
+ {
+  "result": "{ortwin}",
+  "version": "{ortwin_corpus}"
+ },
+ {
+  "result": "{balduin}",
+  "version": "{balduin_document}"
+ },
+ {
+  "result": "{balduin}",
+  "version": "{balduin_corpus}"
+ }
+]

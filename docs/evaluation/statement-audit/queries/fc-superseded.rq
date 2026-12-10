@@ -1,0 +1,24 @@
+# Failure case (c). Accepted results whose producing step run used a version of an item that
+# the audited content version (the parameter <urn:dmw-audit:content-version>) holds in another
+# version, with that current version and the change set whose merge introduced it.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pplan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?result ?used ?current ?changeSet WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
+  ?result prov:wasGeneratedBy/dcterms:isPartOf ?stepRun .
+  { ?stepRun prov:used ?used } UNION { ?stepRun prov:used/prov:wasDerivedFrom ?used }
+  GRAPH <urn:dmw-audit:content-version> { ?current dmwp:versionOf ?item . }
+  FILTER (STRSTARTS(STR(?used), CONCAT(STR(?item), "/versions/")) && ?used != ?current)
+  OPTIONAL {
+    ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet , ?base ; prov:generated ?merged .
+    ?changeSet a dmwp:ChangeSet .
+    ?base a dmwp:ContentVersion .
+    GRAPH ?merged { ?current dmwp:versionOf ?item }
+    FILTER NOT EXISTS { GRAPH ?base { ?current dmwp:versionOf ?item } }
+  }
+}
