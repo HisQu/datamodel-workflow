@@ -13933,6 +13933,49 @@
         "title": "OfferedModel",
         "type": "object"
       },
+      "OntologyHeaderBody": {
+        "additionalProperties": false,
+        "description": "What a module's one owl:Ontology says of itself.",
+        "properties": {
+          "descriptions": {
+            "description": "dcterms:description, dc:description, else rdfs:comment.",
+            "items": {"$ref": "#/components/schemas/TermLabelBody"},
+            "title": "Descriptions",
+            "type": "array"
+          },
+          "imports": {
+            "description": "Its owl:imports targets, by IRI.",
+            "items": {"type": "string"},
+            "title": "Imports",
+            "type": "array"
+          },
+          "iri": {"title": "Iri", "type": "string"},
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The licence it declares, by name; null for none.",
+            "title": "Licence"
+          },
+          "titles": {
+            "description": "dcterms:title, dc:title, else rdfs:label.",
+            "items": {"$ref": "#/components/schemas/TermLabelBody"},
+            "title": "Titles",
+            "type": "array"
+          },
+          "version_iri": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Version Iri"
+          }
+        },
+        "required": ["iri", "version_iri", "titles", "descriptions", "imports", "licence"],
+        "title": "OntologyHeaderBody",
+        "type": "object"
+      },
       "OntologyModuleBody": {
         "additionalProperties": false,
         "properties": {
@@ -13944,6 +13987,13 @@
           "graph": {
             "$ref": "#/components/schemas/CheckedGraph",
             "description": "What it extends: the domain model, or the DMW process ontology."
+          },
+          "header": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OntologyHeaderBody"},
+              {"type": "null"}
+            ],
+            "description": "Its ontology header; null where it declares no single owl:Ontology."
           },
           "item_id": {"title": "Item Id", "type": "string"},
           "library": {
@@ -13986,7 +14036,8 @@
           "core",
           "release",
           "upstream",
-          "missing_imports"
+          "missing_imports",
+          "header"
         ],
         "title": "OntologyModuleBody",
         "type": "object"
@@ -23096,7 +23147,14 @@
               {"type": "string"},
               {"type": "null"}
             ],
+            "description": "Untagged or English first, for agents.",
             "title": "Definition"
+          },
+          "definitions": {
+            "description": "The definition in every language its modules give.",
+            "items": {"$ref": "#/components/schemas/TermLabelBody"},
+            "title": "Definitions",
+            "type": "array"
           },
           "deprecated": {
             "description": "owl:deprecated true in some module: retired.",
@@ -23143,6 +23201,7 @@
           "kind",
           "labels",
           "definition",
+          "definitions",
           "parents",
           "domain",
           "range",
