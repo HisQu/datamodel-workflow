@@ -456,3 +456,31 @@ def test_collections_bound_after_a_turn_request_or_via_host_changes_are_collecte
     assert str(source) in facts.collections
     assert corpus_version in facts.step_runs[0].versions_used
     assert corpus_version in facts.step_runs[0].tool_calls[0].references_read
+
+
+def test_extraction_result_flag_follows_data_output_at() -> None:
+    """Gap 8: only outputs recorded as knowledge data (`data_output_at`) set
+    `GeneratedValue.extraction_result`; content-destination annotations and tools do not."""
+    log = LogBuilder().started(workflow=True)
+    # 1. Knowledge-data agent output + person review: both are extraction results.
+    t1 = TurnId.generate()
+    r1 = log.requested(t1, step_key="annotate", destination=AnnotationDestination.KNOWLEDGE_DATA)
+    o1 = log.step_output(t1, AGENT)
+    log.finished(t1, r1, output_entry=o1)
+    shown = next(e.payload for e in log.entries if e.number == o1)
+    assert isinstance(shown, StepOutputPayload)
+    review_req = log.human_step("review", reviews=shown)
+    log.answered(review_req, EDITED)
+    # 2. Content-destination agent output: kept from knowledge data, so extraction_result=False.
+    t2 = TurnId.generate()
+    r2 = log.requested(t2, step_key="draft", destination=AnnotationDestination.CONTENT_CHANGE_SET)
+    o2 = log.step_output(t2, AGENT)
+    log.finished(t2, r2, output_entry=o2)
+
+    facts = run_facts(log.entries, str(log.thread_id), {})
+
+    assert [(s.step_key, s.generated[0].extraction_result) for s in facts.step_runs] == [
+        ("annotate", True),
+        ("review", True),
+        ("draft", False),
+    ]

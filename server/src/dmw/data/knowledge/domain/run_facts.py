@@ -87,6 +87,9 @@ class GeneratedValue(KnowledgeModel):
     part: KeyName
     """The output's name; `result` for an agent's submission or a person's answer."""
     file: RecordedFile | None = None
+    extraction_result: bool = False
+    """Whether this output is recorded as an extraction result (`data_output_at`), so the run
+    graph types its extraction IRI as `dmwp:ExtractionResult` and derives it from this output."""
 
 
 class RecordedToolCall(KnowledgeModel):

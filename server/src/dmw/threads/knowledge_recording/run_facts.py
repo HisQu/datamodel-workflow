@@ -49,6 +49,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.knowledge_recording.facts import (
+    data_output_at,
     recorded_agent,
     recorded_placement,
     recorded_route,
@@ -146,6 +147,7 @@ class _PathIndex:
     tool_calls: Mapping[str, tuple[RecordedToolCall, ...]]
     answers: Mapping[int, ThreadEntry]
     superseded: frozenset[int]
+    extraction_results: frozenset[int]
 
     @classmethod
     def of(cls, path: Sequence[ThreadEntry]) -> _PathIndex:
@@ -153,6 +155,7 @@ class _PathIndex:
         read: dict[str, set[str]] = {}
         tool_calls: dict[str, list[RecordedToolCall]] = {}
         answers: dict[int, ThreadEntry] = {}
+        extraction_results: set[int] = set()
         for entry in path:
             match entry.payload:
                 case TurnFinishedPayload(turn_id=turn) | ToolTurnFinishedPayload(turn_id=turn):
@@ -170,6 +173,11 @@ class _PathIndex:
                     )
                 case HumanInputPayload(answers_entry=number):
                     answers[number] = entry
+                    if data_output_at(path, entry.number) is not None:
+                        extraction_results.add(entry.number)
+                case StepOutputPayload():
+                    if data_output_at(path, entry.number) is not None:
+                        extraction_results.add(entry.number)
                 case _:
                     pass
         return cls(
@@ -179,6 +187,7 @@ class _PathIndex:
             tool_calls={turn: tuple(calls) for turn, calls in tool_calls.items()},
             answers=answers,
             superseded=superseded_requests(path),
+            extraction_results=frozenset(extraction_results),
         )
 
     def end[Payload: TurnFinishedPayload | ToolTurnFinishedPayload](
@@ -240,7 +249,7 @@ def _agent_step(
         corpus_version=versions.corpus_version,
         subject=versions.subject,
         used=tuple(used),
-        generated=_outputs((output,) if output is not None else ()),
+        generated=_outputs((output,) if output is not None else (), index.extraction_results),
         tool_calls=index.tool_calls.get(requested.turn_id, ()),
         server_version=versions.server_version,
         route=recorded_route(requested.route),
@@ -298,7 +307,7 @@ def _tool_step(
         source_version=versions.source_version,
         subject=versions.subject,
         used=used,
-        generated=_outputs(outputs),
+        generated=_outputs(outputs, index.extraction_results),
         server_version=versions.server_version,
         connector_id=result.connector_id if result is not None else None,
         requested_by=requested.requested_by,
@@ -327,7 +336,14 @@ def _person_step(
             "result" if answered.result is not None else "choice" if answered.chosen else "comment"
         )
         file = _output_file(answered.result)
-        generated = (GeneratedValue(entry=_text(answer), part=part, file=file),)
+        generated = (
+            GeneratedValue(
+                entry=_text(answer),
+                part=part,
+                file=file,
+                extraction_result=answer.number in index.extraction_results,
+            ),
+        )
     return StepRunFacts(
         kind="person",
         step_key=requested.step_key,
@@ -353,12 +369,15 @@ def _person_step(
     )
 
 
-def _outputs(entries: Sequence[ThreadEntry]) -> tuple[GeneratedValue, ...]:
+def _outputs(
+    entries: Sequence[ThreadEntry], extraction_results: frozenset[int]
+) -> tuple[GeneratedValue, ...]:
     return tuple(
         GeneratedValue(
             entry=_text(entry),
             part=entry.payload.part,
             file=_output_file(entry.payload.output),
+            extraction_result=entry.number in extraction_results,
         )
         for entry in entries
         if isinstance(entry.payload, StepOutputPayload)

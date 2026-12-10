@@ -403,3 +403,74 @@ def test_an_acceptance_answers_a9_before_any_dataset_release() -> None:
     result = IRIS.extraction(ThreadEntryRef(THREAD, 5)).value
     curator = IRIS.user(UserId.parse(fictional.REVIEWER)).value
     assert _rows(ACCEPTANCE_BEFORE_RELEASE, quads) == {(result, curator, "true")}
+
+
+RESULTS_AND_THEIR_UPSTREAM_STEPS: Final = """
+SELECT DISTINCT ?result ?stepRun WHERE {
+  ?result a dmwp:ExtractionResult ;
+          prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  ?stepRun pplan:correspondsToStep ?step .
+}
+"""
+"""Gap 8 (G8): a portable audit finds each extraction result by `dmwp:ExtractionResult` and
+reaches both the producing step run and every upstream step run through `prov:wasDerivedFrom*`
+from the computed run graph alone, touching no stored digest."""
+
+
+def test_a_portable_audit_finds_extraction_results_and_upstream_steps_in_the_run_graph() -> None:
+    context_req = ThreadEntryRef(THREAD, 2)
+    extract_req = ThreadEntryRef(THREAD, 4)
+    context_step = StepRunFacts(
+        kind="tool",
+        step_key="context",
+        request=str(context_req),
+        result=f"{fictional.THREAD}#3",
+        outcome="completed",
+        placement=RecordedPlacement(workflow=fictional.WORKFLOW, key="context"),
+        step=fictional.REVIEW_STEP,
+        versions_used=(),
+        builtin_tool="builtin:read_context@1",
+        content_version=_content("3"),
+        used=(
+            UsedValue(input="text", entry=None, references_read=(HEAD_SEGMENT,), source="selector"),
+        ),
+        generated=(GeneratedValue(entry=f"{fictional.THREAD}#20", part="context"),),
+        host=fictional.HOST,
+        requested_at=fictional.AT,
+        ended_at=fictional.AT + timedelta(seconds=2),
+    )
+    extract_step = StepRunFacts(
+        kind="agent",
+        step_key="extract",
+        request=str(extract_req),
+        result=f"{fictional.THREAD}#6",
+        outcome="completed",
+        placement=RecordedPlacement(workflow=fictional.WORKFLOW, key="extract"),
+        step=fictional.STEP,
+        versions_used=(fictional.PROMPT,),
+        content_version=_content("3"),
+        used=(UsedValue(input="context", entry=f"{fictional.THREAD}#20"),),
+        generated=(
+            GeneratedValue(entry=f"{fictional.THREAD}#5", part="result", extraction_result=True),
+        ),
+        host=fictional.HOST,
+        requested_at=fictional.AT + timedelta(seconds=3),
+        ended_at=fictional.AT + timedelta(seconds=10),
+    )
+    chained = RunFacts(
+        project_id=fictional.PROJECT,
+        thread_id=fictional.THREAD,
+        host=fictional.HOST,
+        started_by=fictional.HOST,
+        started_at=fictional.AT,
+        workflow=fictional.WORKFLOW,
+        step_runs=(context_step, extract_step),
+    )
+    prefix = "PREFIX pplan: <http://purl.org/net/p-plan#>\n"
+    result = IRIS.extraction(ThreadEntryRef(THREAD, 5)).value
+    assert _rows(
+        prefix + RESULTS_AND_THEIR_UPSTREAM_STEPS, run_provenance_quads(chained, IRIS)
+    ) == {
+        (result, IRIS.step_run(context_req, "context").value),
+        (result, IRIS.step_run(extract_req, "extract").value),
+    }

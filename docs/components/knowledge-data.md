@@ -191,8 +191,12 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
   entry, `schema:name`, `prov:startedAtTime`, `schema:actionStatus`, `schema:error` with the
   problem code on failure, and `prov:used` each read reference — names and IDs only), a tool
   step's built-in tool is `prov:used` as `<…/builtin-tools/{name}/{version}>`
-  (`dmwp:BuiltInTool`), and `dmwt:serverVersion` is stated on agent and tool step runs
-  (offered tools are left out, having no existing term without a new class). A workspace file's
+  (`dmwp:BuiltInTool`), `dmwt:serverVersion` is stated on agent and tool step runs (offered
+  tools are left out, having no existing term without a new class), each generated output is
+  `prov:wasDerivedFrom` the input values its step run used, and each output recorded as an
+  extraction result (`data_output_at`) types its extraction IRI (`<…/extractions/{t}/{n}>`)
+  as `dmwp:ExtractionResult` `prov:wasDerivedFrom` that output entry (touching no stored
+  extraction graph or digest). A workspace file's
   metadata is one Web Annotation per key (`file_metadata.py`), stated by the run or the step
   that gave it. A tool turn's placement comes from the run's outline. The facts come from
   the Thread's path (`threads/knowledge_recording/run_facts.py`).

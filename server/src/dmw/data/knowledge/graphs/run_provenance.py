@@ -8,9 +8,12 @@ function of the facts and the IRI base.
   corresponds to its placement; whoever carried it out is associated under the same plan,
   and the step definition version it ran is `dmwp:ranDefinition`.
 - It used every version its request names and every input value; it generated the entries
-  that record its outputs. A value an earlier output gave is that output's entry, so the
-  lineage joins there; any other value is the run's input (`InstanceIris.step_run_input`),
-  whose `dcterms:type` says whether the run gave it or a binding's selector computed it.
+  that record its outputs, each `prov:wasDerivedFrom` the input values the step run used,
+  and when an output is recorded as an extraction result its extraction IRI is typed
+  `dmwp:ExtractionResult` and derived from that output (touching no stored extraction graph
+  or digest). A value an earlier output gave is that output's entry, so the lineage joins
+  there; any other value is the run's input (`InstanceIris.step_run_input`), whose
+  `dcterms:type` says whether the run gave it or a binding's selector computed it.
 - Each version is named as every other graph names it, and says what it is: an item version
   `dmwp:versionOf` its item, a segment `dcterms:isPartOf` its document version, the subject
   and a segment's document a `dmwp:Document`, the content version a `dmwp:ContentVersion`,
@@ -86,13 +89,16 @@ RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@5"
 """The version of what this module and `merge_provenance.py` write; a change to either is a
 new version. @5 puts step run start and end times on the server's clock (removing connector
 times), adds each agent step's DMW tool calls (`dmwt:ToolCall`, names and IDs only), names
-a tool step's `dmwp:BuiltInTool`, and states `dmwt:serverVersion` on agent and tool step
-runs. @4 names a run's content, corpus and source versions as collection versions
-(`collections/…`, as merge and result graphs do; @3 and before wrote them as
-`items/<collection>/versions/<commit>`), ties each item version to its item, types documents,
-segments, collection versions and input values, and states what a merge changed and the
-merged content version selects. @3 added `dmwt:coversVersion` and every approval of the
-merged head; @2 named each curator's first approval only."""
+a tool step's `dmwp:BuiltInTool`, states `dmwt:serverVersion` on agent and tool step runs,
+collects all bound collections on the run's path so late-bound corpora never get a false
+`dmwp:versionOf`, states `prov:wasDerivedFrom` from each generated output to the step run's
+used values, and types each recorded extraction result IRI as `dmwp:ExtractionResult`
+derived from its output entry (touching no stored digest). @4 names a run's content, corpus
+and source versions as collection versions (`collections/…`, as merge and result graphs do;
+@3 and before wrote them as `items/<collection>/versions/<commit>`), ties each item version
+to its item, types documents, segments, collection versions and input values, and states
+what a merge changed and the merged content version selects. @3 added `dmwt:coversVersion`
+and every approval of the merged head; @2 named each curator's first approval only."""
 
 _INPUT_VALUE_SOURCES: Final = {"selector": SELECTOR_VALUE, "input": GIVEN_VALUE}
 
@@ -233,14 +239,23 @@ class _RunWriter(ProvenanceGraphWriter):
         plan = self._plan(facts.placement.workflow if facts.placement else None)
         self._carried_out_by(activity, facts, self._user(facts.host), plan)
         files: dict[str, Iri] = {}
+        used_values: list[Iri] = []
         for value in facts.used:
             used = self._used(activity, request, facts.step_key, value, run)
+            used_values.append(used)
             if value.file is not None:
                 files[value.file.path] = used
         for output in facts.generated:
-            generated = self.entity(iris.thread_entry(ThreadEntryRef.parse(output.entry)))
+            entry = ThreadEntryRef.parse(output.entry)
+            generated = self.entity(iris.thread_entry(entry))
             self.add(activity, PROV["generated"], generated)
             self.add(generated, PROV["wasGeneratedBy"], activity)
+            for used in used_values:
+                self.add(generated, PROV["wasDerivedFrom"], used)
+            if output.extraction_result:
+                extraction = self.entity(iris.extraction(entry))
+                self.add(extraction, RDF_TYPE, DMWP.term("ExtractionResult"))
+                self.add(extraction, PROV["wasDerivedFrom"], generated)
             if facts.placement is not None:
                 step = iris.workflow_step(
                     VersionRef.parse(facts.placement.workflow), facts.placement.key
