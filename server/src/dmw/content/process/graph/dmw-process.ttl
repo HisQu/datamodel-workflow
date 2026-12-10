@@ -30,9 +30,9 @@
 # Reuse: a term of another vocabulary is that vocabulary's. PROV-O, P-Plan and SKOS are
 # imported whole (owl:imports), each from its pinned source. Every other reused term is only
 # typed here, with the OWL kind OWL 2 DL needs to read the axioms that use it, and carries no
-# label, definition or rdfs:isDefinedBy written by DMW; its words are its source's. The SKOS
-# terms the file uses are typed as well, as SKOS types them, because DMW's own checks read the
-# file without its imports.
+# label, definition or rdfs:isDefinedBy written by DMW; its words are its source's. The
+# imported terms are not typed here: the project that develops this file holds its imports,
+# and its checks reason on them.
 # One exception: the four XML Schema literal types keep the English and German names the web
 # app shows them by (dmwp:literalType), until the web app's own words name them.
 #
@@ -131,18 +131,12 @@
 
 # ---------------------------------------------------------------- annotation properties used
 #
-# Typed only (see Reuse above): IAO's definition and example of usage, SKOS's notes and labels,
+# Typed only (see Reuse above): IAO's definition and example of usage,
 # VANN's namespace annotations and the Dublin Core terms the headers use, as annotation
 # properties, which is how OWL 2 DL reads a header or documentation property.
 
 obo:IAO_0000115 a owl:AnnotationProperty .
 obo:IAO_0000112 a owl:AnnotationProperty .
-skos:scopeNote a owl:AnnotationProperty .
-skos:changeNote a owl:AnnotationProperty .
-skos:editorialNote a owl:AnnotationProperty .
-skos:prefLabel a owl:AnnotationProperty .
-skos:altLabel a owl:AnnotationProperty .
-skos:hiddenLabel a owl:AnnotationProperty .
 vann:preferredNamespacePrefix a owl:AnnotationProperty .
 vann:preferredNamespaceUri a owl:AnnotationProperty .
 dcterms:title a owl:AnnotationProperty .
@@ -243,10 +237,6 @@ pav:previousVersion a owl:ObjectProperty .
 oslc_config:VersionResource a owl:Class .
 ep-plan:Constraint a owl:Class .
 adms:status a owl:ObjectProperty .
-skos:Concept a owl:Class .
-skos:ConceptScheme a owl:Class .
-skos:inScheme a owl:ObjectProperty .
-skos:closeMatch a owl:ObjectProperty .
 dcterms:isVersionOf a owl:ObjectProperty .
 dcterms:requires a owl:ObjectProperty .
 dcterms:hasPart a owl:ObjectProperty .

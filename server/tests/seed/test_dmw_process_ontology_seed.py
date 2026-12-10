@@ -137,6 +137,7 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(
         # the page with their own terms, never checked.
         ("PROV-O 2013-04-30", "model", True),
         ("P-Plan 1.3", "model", True),
+        ("SKOS 2009-08-18", "model", True),
         (PROCESS_MODULE, "process", False),
         (TERMS_MODULE, "model", False),
     }

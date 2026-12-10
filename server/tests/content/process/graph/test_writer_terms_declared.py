@@ -5,7 +5,7 @@ declares each class and property it uses).
 The writers' example outputs (`dmw_process_ontology_examples.WRITERS`: the process graph and a
 run's provenance) use classes and properties. Each must be declared by DMW's ontologies (the
 process ontology and the DMW terms) or by the vocabularies the process ontology imports and
-the project "DMW process ontology" holds (PROV-O and P-Plan 1.3; package held-imports), which
+the project "DMW process ontology" holds (PROV-O, P-Plan 1.3 and SKOS; package held-imports), which
 the checks reason on, and not only the `dmwp:` terms that `ontology_core.missing_writer_terms`
 checks at run time. The W3C vocabularies' own
 terms and the per-item classes a graph declares itself need no declaration there.
@@ -31,7 +31,7 @@ HELD_MODULES: Final = (
     / "items"
     / "ontology-modules"
 )
-"""PROV-O and P-Plan 1.3, as the project holds them."""
+"""PROV-O, P-Plan 1.3 and SKOS, as the project holds them."""
 UNDECLARED: Final[dict[str, str]] = {}
 DECLARATIONS: Final = (
     OWL.Class,
@@ -64,7 +64,7 @@ def test_every_term_the_writers_emit_is_declared_by_dmws_ontologies() -> None:
     for release in ("dmw-process", "dmw-terms"):
         ontologies.parse(data=released_ontology(release).turtle, format="turtle")
     held = sorted(HELD_MODULES.glob("*.ttl"))
-    assert [path.name for path in held] == ["p-plan.ttl", "prov-o.ttl"]
+    assert [path.name for path in held] == ["p-plan.ttl", "prov-o.ttl", "skos.ttl"]
     for path in held:
         ontologies.parse(path, format="turtle")
 

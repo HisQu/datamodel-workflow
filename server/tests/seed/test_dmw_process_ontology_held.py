@@ -29,6 +29,8 @@ SEED: Final = "dmw-process-ontology"
 PROCESS_MODULE: Final = "01a1812f-c444-7725-a8a7-438cab785b4b"
 PROV_O: Final = "01a25f84-69e7-727a-b1ca-c7736ef0bca6"
 P_PLAN: Final = "01a25f84-69e8-7672-a95f-052c1a9e9af2"
+SKOS: Final = "01a25ff2-c0da-706d-89b2-10256606a3de"
+"""Held unpinned: its file has no Git source, and the modules that import it are pinned."""
 CQ_06: Final = "01a18132-adb8-7616-8db8-d2c167d891cd"
 QUALITY_PROFILE: Final = "01a18142-9ee5-76dd-84e5-84bc812f196a"
 REDEFINITION: Final = (
@@ -77,7 +79,7 @@ def test_the_project_holds_what_its_process_ontology_imports_and_rg_holds_nothin
     ontology = version_checks(checked_items(SEED), pinned_repositories(SEED))
     rg = version_checks(checked_items("rg"), pinned_repositories("rg"))
 
-    assert _held(ontology) == {PROV_O, P_PLAN}
+    assert _held(ontology) == {PROV_O, P_PLAN, SKOS}
     assert PROCESS_MODULE in {source.name.split("@", 1)[0] for source in ontology.model}
     assert _held(rg) == set()
 

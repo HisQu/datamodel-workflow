@@ -63,7 +63,7 @@ SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-process-ontolo
 PINS_FILE: Final = Path("items") / "artifacts" / "dmw-process-ontology-upstream-modules.json"
 BINDINGS_FILE: Final = Path("items") / "artifacts" / "dmw-process-ontology-bindings.json"
 HELD_FILES: Final = tuple(
-    Path("items") / "ontology-modules" / name for name in ("prov-o.ttl", "p-plan.ttl")
+    Path("items") / "ontology-modules" / name for name in ("prov-o.ttl", "p-plan.ttl", "skos.ttl")
 )
 DMW_REPOSITORY: Final = "https://github.com/HisQu/datamodel-workflow"
 PROCESS_PATH: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
