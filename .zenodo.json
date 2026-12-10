@@ -1,0 +1,42 @@
+{
+  "access_right": "open",
+  "creators": [
+    {
+      "affiliation": "Friedrich Schiller University Jena",
+      "name": "Mitschunas, Johannes",
+      "orcid": "0009-0004-3579-1399"
+    },
+    {"affiliation": "Friedrich Schiller University Jena", "name": "Motz, Daniel"},
+    {"affiliation": "Friedrich Schiller University Jena", "name": "Beckstein, Clemens"}
+  ],
+  "description": "<p>DMW treats the process behind LLM-assisted knowledge engineering as data. Workflows of people, LLM agents and tools are versioned, reviewed and queryable like the data models they produce, and every change to a data model or a process enters only through a reviewed, checked change set. This archive holds the DMW platform (server, web app and connector) and the DMW process ontology, which extends PROV-O and P-Plan.</p><p>The ontology's persistent IRI is <a href=\"https://w3id.org/hisqu/dmw/process\">https://w3id.org/hisqu/dmw/process</a>; its documentation and its Turtle, JSON-LD and RDF/XML serialisations are published there.</p>",
+  "keywords": [
+    "knowledge graph construction",
+    "ontology engineering",
+    "workflow provenance",
+    "PROV-O",
+    "P-Plan",
+    "large language models",
+    "governance",
+    "digital humanities"
+  ],
+  "language": "eng",
+  "license": "MIT",
+  "notes": "The software is under the MIT License (LICENSE). The DMW process ontology, DMW's own seed data and the documentation are under CC BY 4.0 (LICENSE-CC-BY-4.0.txt).",
+  "related_identifiers": [
+    {
+      "identifier": "https://w3id.org/hisqu/dmw/process",
+      "relation": "isSupplementedBy",
+      "resource_type": "other",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://w3id.org/hisqu/dmw/terms",
+      "relation": "isSupplementedBy",
+      "resource_type": "other",
+      "scheme": "url"
+    }
+  ],
+  "title": "DMW: Datamodel Workflow, with the DMW process ontology",
+  "upload_type": "software"
+}
