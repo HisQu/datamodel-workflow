@@ -29,13 +29,18 @@ SELECT DISTINCT ?stepRun ?kind ?pinned ?recorded WHERE {
     ?recorded dmwp:versionOf ?item .
     FILTER (?recorded != ?pinned)
   } UNION {
-    ?stepRun pplan:correspondsToStep ?step ;
-             prov:used/(prov:wasDerivedFrom|prov:wasRevisionOf)? ?recorded .
+    ?stepRun pplan:correspondsToStep ?step .
     ?step dmwp:usesDefinition ?definition .
     { ?definition dmwp:binds/dmwp:bindsVersion ?pinned . BIND ("bound version" AS ?kind) }
     UNION
     { ?step dmwp:hasDefinitionBinding/dmwp:bindsDefinition ?pinned . BIND ("bound definition" AS ?kind) }
     ?pinned dmwp:versionOf ?item .
+    {
+      ?stepRun prov:used ?recorded .
+    } UNION {
+      ?stepRun prov:used ?via .
+      ?via prov:wasDerivedFrom|prov:wasRevisionOf ?recorded .
+    }
     ?recorded dmwp:versionOf ?item .
     FILTER (?recorded != ?pinned)
   } UNION {
