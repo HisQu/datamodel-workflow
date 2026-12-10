@@ -5,7 +5,7 @@ const card = (iri: string, definition: string | null, parents: string[]) => ({
   iri,
   kind: "class",
   labels: [{ text: iri.split("#")[1], language: "en" }],
-  definition,
+  definitions: definition === null ? [] : [{ text: definition, language: "de" }],
   parents,
   domain: [],
   range: [],
@@ -38,7 +38,7 @@ describe("readChangeSetAlignments", () => {
     });
 
     const [alignment] = alignments.alignments;
-    expect(alignment?.mappings.map((mapping) => mapping.concept?.term.definition ?? null)).toEqual(["Ein Festtag.", null]);
+    expect(alignment?.mappings.map((mapping) => mapping.concept?.term.definitions[0]?.text ?? null)).toEqual(["Ein Festtag.", null]);
     expect(alignment?.parentDifference).toBe("The model has no custom of its own.");
     expect(alignment?.triggers[0]?.attestedIn).toEqual([]);
   });

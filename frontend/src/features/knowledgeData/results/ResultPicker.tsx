@@ -21,7 +21,7 @@ interface ResultPickerProps {
 }
 
 /**
- * The pick view of a recorded result (`dmwp:RecordedResult`, ADR-0032 D8; A8): the results
+ * The pick view of a recorded result (`dmwp:ResultReference`, ADR-0032 D8; A8): the results
  * this person may start a decision on now, by module D's list and the start's own rule,
  * newest first, each by its document, its size and when it was recorded. The value is the
  * result's exact key, a carried revision included; nothing is typed in. With none to pick it

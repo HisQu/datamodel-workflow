@@ -43,12 +43,13 @@ from dmw.content.process.datatypes.base_types import (
     BaseType,
     parameter_base,
 )
-from dmw.content.process.datatypes.type_model import core_types, item_class
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations import scope_reads
 from dmw.content.process.declarations.item_reads import ItemRead, item_reads
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
 from dmw.content.process.declarations.step_axes import uses_llm
+from dmw.content.process.graph.item_terms import stored_kind_classes
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
@@ -284,7 +285,11 @@ def derived_outputs(
         parts = definition.output_part_kinds_for({} if tool is None else tool.outputs)
     else:
         parts = definition.output_part_kinds()
-    held = tuple(item_class(kind) for kind in proposed_item_kinds(definition))
+    held = tuple(
+        found.value
+        for kind in proposed_item_kinds(definition)
+        for found in stored_kind_classes(kind)
+    )
     return tuple(
         OutputDeclaration(
             name=name,

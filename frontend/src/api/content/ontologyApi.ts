@@ -3,7 +3,6 @@ import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
   readBoolean,
-  readInteger,
   readNullableInteger,
   readNullableString,
   readObject,
@@ -12,7 +11,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
-import { CHECK_STATUSES, ITEM_KINDS, readCheckResults, readLicencePermission, type CheckResult, type CheckStatus, type ItemKind, type LicencePermission } from "./reviewDecoders";
+import { ITEM_KINDS, readLicencePermission, type ItemKind, type LicencePermission } from "./reviewDecoders";
 
 /**
  * The project ontology at one model version (FR-MODEL-1, `docs/components/content.md`
@@ -51,7 +50,8 @@ export interface TermCard {
   readonly iri: string;
   readonly kind: TermKind;
   readonly labels: readonly TermLabel[];
-  readonly definition: string | null;
+  /** Its definition in every language its modules give; the viewer picks its own language first (F29). */
+  readonly definitions: readonly TermLabel[];
   /** Named superclasses or superproperties. */
   readonly parents: readonly string[];
   readonly domain: readonly string[];
@@ -88,6 +88,18 @@ export interface OntologyModule {
   /** The ontologies it imports (`owl:imports`) that no module of the version holds, by IRI:
    * DMW fetches no import, so their terms and axioms are not in the data model. */
   readonly missingImports: readonly string[];
+  /** What its one `owl:Ontology` says of itself (F29); `null` where it declares none or several. */
+  readonly header: OntologyHeader | null;
+}
+
+/** A module's ontology header: its names, licence and imports, in every language it gives. */
+export interface OntologyHeader {
+  readonly iri: string;
+  readonly versionIri: string | null;
+  readonly titles: readonly TermLabel[];
+  readonly descriptions: readonly TermLabel[];
+  readonly imports: readonly string[];
+  readonly licence: string | null;
 }
 
 /** Where a pinned module comes from: one file of a repository at one commit. */
@@ -180,7 +192,7 @@ export interface TermDetails {
   readonly usage: readonly TermUsage[];
 }
 
-const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks" | "upstream-version"): `/${string}` =>
+export const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks" | "upstream-version"): `/${string}` =>
   `/projects/${encodeURIComponent(projectId)}/content/ontology/${read}`;
 
 /** Every term of the modules the model version sees, its own and its pinned libraries' (the
@@ -225,6 +237,7 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
         release: readNullableString(module, "release"),
         upstream: module["upstream"] == null ? null : readUpstreamPin(module["upstream"]),
         missingImports: module["missing_imports"] === undefined ? [] : readStringList(module, "missing_imports"),
+        header: module["header"] == null ? null : readOntologyHeader(module["header"]),
       };
     }),
     terms: readArray(listing["terms"], "terms", readTermCard),
@@ -356,13 +369,25 @@ export function readTermLabel(value: unknown): TermLabel {
   return { text: readString(label, "text"), language: readNullableString(label, "language") };
 }
 
+function readOntologyHeader(value: unknown): OntologyHeader {
+  const header = readObject(value, "ontology header");
+  return {
+    iri: readString(header, "iri"),
+    versionIri: readNullableString(header, "version_iri"),
+    titles: readArray(header["titles"], "titles", readTermLabel),
+    descriptions: readArray(header["descriptions"], "descriptions", readTermLabel),
+    imports: readStringList(header, "imports"),
+    licence: readNullableString(header, "licence"),
+  };
+}
+
 export function readTermCard(value: unknown): TermCard {
   const card = readObject(value, "term card");
   return {
     iri: readString(card, "iri"),
     kind: readOneOf(card, "kind", TERM_KINDS),
     labels: readArray(card["labels"], "labels", readTermLabel),
-    definition: readNullableString(card, "definition"),
+    definitions: readArray(card["definitions"], "definitions", readTermLabel),
     parents: readStringList(card, "parents"),
     domain: readStringList(card, "domain"),
     range: readStringList(card, "range"),
@@ -404,87 +429,4 @@ function readUsage(value: unknown): TermUsage {
     reference: readString(usage, "reference"),
     via: readNullableString(usage, "via"),
   };
-}
-
-/** The checks of one model version (FR-MODEL-4): the model's shapes, competency questions and
- * consistency, as a change set's base is checked, and its process graph's beside them. */
-export interface ModelVersionChecks {
-  /** `<collection id>@<commit>`. */
-  readonly version: string;
-  /** Of the model's checks. */
-  readonly status: CheckStatus;
-  readonly engine: string;
-  readonly results: readonly CheckResult[];
-  readonly processStatus: CheckStatus;
-  readonly processResults: readonly CheckResult[];
-  /** The IRIs failing findings of both name as their focus, such as a term a shape rejects. */
-  readonly failingFocuses: ReadonlySet<string>;
-  /** Whether the version is ready for the task its reviewed examples state (ADR-0045): no merge rule, so the chip leaves it out. */
-  readonly readiness: DataModelReadiness;
-}
-
-export interface DataModelReadiness {
-  readonly status: CheckStatus;
-  readonly summary: string;
-  /** Each example, its evidence, its questions and the shapes' terms, read as the checks list reads a check. */
-  readonly cases: readonly CheckResult[];
-}
-
-/** The checks of the model version; `commit` `null` checks the latest. The server keeps the
- * report of the few most recent versions, so a second look does not run them again. */
-export function readModelVersionChecks(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ModelVersionChecks> {
-  return requestJson({
-    method: "GET",
-    path: withQuery(ontologyPath(projectId, "checks"), { version: commit }),
-    signal,
-    decodeResponse: readModelVersionChecksBody,
-  });
-}
-
-export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
-  const report = readObject(body, "model version checks");
-  const process = readObject(report["process"], "process checks");
-  const readiness = readObject(report["readiness"], "readiness");
-  return {
-    version: readString(report, "version"),
-    status: readOneOf(report, "status", CHECK_STATUSES),
-    engine: readString(report, "engine"),
-    results: readCheckResults(report["results"]),
-    processStatus: readOneOf(process, "status", CHECK_STATUSES),
-    processResults: readCheckResults(process["results"]),
-    failingFocuses: new Set([...failingFocuses(report["results"]), ...failingFocuses(process["results"])]),
-    readiness: {
-      status: readOneOf(readiness, "status", CHECK_STATUSES),
-      summary: readString(readiness, "summary"),
-      cases: readArray(readiness["cases"], "readiness cases", (item) => {
-        const readinessCase = readObject(item, "readiness case");
-        return {
-          checkId: readString(readinessCase, "check_id"),
-          kind: readString(readinessCase, "kind"),
-          status: readOneOf(readinessCase, "status", CHECK_STATUSES),
-          title: readNullableString(readinessCase, "title"),
-          summary: readString(readinessCase, "summary"),
-          // A readiness case lists its problems as text, without a severity.
-          findings: readStringList(readinessCase, "findings").map((message) => ({ message, severity: null })),
-          findingCount: readInteger(readinessCase, "finding_count"),
-          ruleSet: null,
-          consolidation: null,
-          answer: null,
-          cannotRunReason: null,
-          solutionCount: null,
-        };
-      }),
-    },
-  };
-}
-
-/** The IRIs failing results' findings focus on; `<iri>` as the engine writes them. */
-function failingFocuses(value: unknown): string[] {
-  return readArray(value, "check results", (item) => {
-    const result = readObject(item, "check result");
-    if (readString(result, "status") !== "fail") return [];
-    return readArray(result["findings"], "findings", (finding) => readNullableString(readObject(finding, "finding"), "focus"));
-  })
-    .flat()
-    .flatMap((focus) => (focus !== null && focus.startsWith("<") && focus.endsWith(">") ? [focus.slice(1, -1)] : []));
 }

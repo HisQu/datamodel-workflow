@@ -5,6 +5,7 @@ pins, on the configured engine."""
 from __future__ import annotations
 
 import asyncio
+import json
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -15,6 +16,7 @@ from dmw.content.project.check_requests import (
     version_checks,
 )
 from dmw.content.project.item_contents import CheckedGraph
+from dmw.content.term_alignment.upstream_modules import UpstreamModules
 from dmw.data import build_check_engine
 from dmw.kernel.refs import VersionRef
 from dmw.seeding import read_process_seed
@@ -58,13 +60,27 @@ def checked_items(
     ]
 
 
+def pinned_repositories(
+    seed: str, *, moved_by: str | tuple[str, ...] | None = None
+) -> dict[str, str]:
+    """The repository of each module the seed's upstream pins name, by item ID, as the server
+    reads them from the project's pins (`upstream_pins.pinned_repositories`)."""
+    return {
+        pin.module: str(pin.repository)
+        for item in held_items(seed, moved_by=moved_by).values()
+        if b'"dmw-upstream-modules/1"' in item.content
+        for pin in UpstreamModules.model_validate(json.loads(item.content)["content"]).modules
+    }
+
+
 def model_report(seed: str, *, moved_by: str | tuple[str, ...] | None = None) -> CheckReport:
-    """The model checks of seed folder `seed` with the library's; with `moved_by`, after those
-    targeted seeds loaded, in that order."""
+    """The model checks of seed folder `seed` with the library's, holding what its pins make
+    held; with `moved_by`, after those targeted seeds loaded, in that order."""
     library = version_checks(checked_items("library"))
-    request = version_checks(checked_items(seed, moved_by=moved_by)).model_request(
-        library_checks=library.graph_checks(CheckedGraph.MODEL)
-    )
+    request = version_checks(
+        checked_items(seed, moved_by=moved_by),
+        pinned_repositories(seed, moved_by=moved_by),
+    ).model_request(library_checks=library.graph_checks(CheckedGraph.MODEL))
 
     async def run(folder: Path) -> CheckReport:
         engine = build_check_engine(settings_for(folder).data.checks)

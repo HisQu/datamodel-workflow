@@ -13,6 +13,7 @@ from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.first_draft import declarations_of_first_draft
 from dmw.content.process.definition_files import parse_definition
+from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -75,5 +76,29 @@ def test_first_draft_kinds_map_to_the_types_the_runtime_holds() -> None:
                 "name": "result",
                 "produces": [{"type": BaseType.CHANGE_SET.value, "holds": [step_class]}],
             }
+        ],
+    }
+
+
+def test_a_first_draft_artifact_kind_maps_to_every_kind_stored_as_an_artifact() -> None:
+    # Spec: Q03: the first draft named the item kind, which held any artifact; bindings,
+    # annotation sets and work boards are kinds of their own now, no curated file, so a
+    # stored first-draft file still takes and proposes each of them (review R3-2).
+    fields = declarations_of_first_draft(
+        {
+            "declared_inputs": [{"name": "file", "kinds": ["item"], "item_kind": "artifact"}],
+            "declared_outputs": [
+                {"name": "result", "kind": "change_set", "item_kinds": ["artifact"]}
+            ],
+        }
+    )
+
+    stored = [
+        DMWP.term(name).value for name in ("CuratedFile", "Bindings", "AnnotationSet", "WorkBoard")
+    ]
+    assert fields == {
+        "declared_inputs": [{"name": "file", "accepts": [{"type": iri} for iri in stored]}],
+        "declared_outputs": [
+            {"name": "result", "produces": [{"type": BaseType.CHANGE_SET.value, "holds": stored}]}
         ],
     }

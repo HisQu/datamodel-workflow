@@ -33,6 +33,7 @@ from dmw.kernel.refs import ResultKey
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.data.knowledge.domain.curation import CurationDecision
     from dmw.data.knowledge.domain.datasets import DatasetRelease
     from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
@@ -117,20 +118,31 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
         add(graph, DCTERMS["hasPart"], iris.provenance_graph(source))
         add(graph, PROV["wasDerivedFrom"], iris.extraction(source))
     for decision in release.decisions:
-        activity = iris.curation_decision(CurationDecisionId.parse(decision.decision_id))
-        curator = iris.user(UserId.parse(decision.curator))
-        add(activity, RDF_TYPE, PROV["Activity"])
-        add(activity, DCTERMS["type"], ACCEPTANCE)
-        add(activity, PROV["used"], iris.extraction(ResultKey.parse(decision.extraction)))
-        add(activity, PROV["endedAtTime"], date_time_literal(decision.at))
-        add(activity, PROV["wasAssociatedWith"], curator)
-        add(curator, RDF_TYPE, PROV["Person"])
-        association = iris.association(activity, ProvenanceRole.CURATOR, curator)
-        add(activity, PROV["qualifiedAssociation"], association)
-        add(association, RDF_TYPE, PROV["Association"])
-        add(association, PROV["agent"], curator)
-        add(association, PROV["hadRole"], ProvenanceRole.CURATOR.iri)
+        for subject, predicate, value in acceptance_triples(decision, iris):
+            add(subject, predicate, value)
     return quads
+
+
+def acceptance_triples(
+    decision: CurationDecision, iris: KnowledgeIris
+) -> list[tuple[Iri, Iri, Iri | Literal]]:
+    """A curation decision that accepted a result, as a PROV activity of its curator: in a
+    version's metadata graph and in a nanopublication's provenance (`nanopublications.py`)."""
+    activity = iris.curation_decision(CurationDecisionId.parse(decision.decision_id))
+    curator = iris.user(UserId.parse(decision.curator))
+    association = iris.association(activity, ProvenanceRole.CURATOR, curator)
+    return [
+        (activity, RDF_TYPE, PROV["Activity"]),
+        (activity, DCTERMS["type"], ACCEPTANCE),
+        (activity, PROV["used"], iris.extraction(ResultKey.parse(decision.extraction))),
+        (activity, PROV["endedAtTime"], date_time_literal(decision.at)),
+        (activity, PROV["wasAssociatedWith"], curator),
+        (curator, RDF_TYPE, PROV["Person"]),
+        (activity, PROV["qualifiedAssociation"], association),
+        (association, RDF_TYPE, PROV["Association"]),
+        (association, PROV["agent"], curator),
+        (association, PROV["hadRole"], ProvenanceRole.CURATOR.iri),
+    ]
 
 
 def package_quads(

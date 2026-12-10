@@ -22,6 +22,7 @@ from dmw.data.knowledge.services.context import KnowledgeContext, KnowledgePolic
 from dmw.data.knowledge.services.datasets import Datasets
 from dmw.data.knowledge.services.exports import Exports
 from dmw.data.knowledge.services.extractions import Extractions
+from dmw.data.knowledge.services.publications import DatasetPublications
 from dmw.data.knowledge.services.queries import KnowledgeQueries
 from dmw.data.knowledge.services.reading_rounds import ReadingRounds
 from dmw.data.knowledge.services.release_sources import LateReleaseSources
@@ -56,6 +57,8 @@ class KnowledgeData:
     reading_rounds: ReadingRounds
     """Validation studies: blind per-statement verdicts beside the results."""
     datasets: Datasets
+    publications: DatasetPublications
+    """The DCAT catalogue and the nanopublication export of a dataset's versions."""
     releases: Releases
     exports: Exports
     researchspace: ResearchSpacePublishing
@@ -152,6 +155,7 @@ def build_knowledge_data(
         accepted_data=accepted_data,
         reading_rounds=ReadingRounds(context, extractions, accepted_data),
         datasets=datasets,
+        publications=DatasetPublications(context, datasets),
         releases=Releases(datasets, researchspace_publishing),
         exports=exports,
         researchspace=researchspace_publishing,

@@ -24,7 +24,7 @@ from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
 from dmw.seeding.corpus_moves import move_corpus
 from dmw.seeding.document_versions import loaded_seed
-from dmw.seeding.draft_pins import DraftPins, pin_drafts
+from dmw.seeding.draft_pins import DraftPins, pin_drafts, pins_binding
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.history_versions import RecordedVersions
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
@@ -173,17 +173,17 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         replay_history(api, project_id, past, pins, retired=retired, recorded=recorded)
         for past in seed.history
     )
-    # The items the seed retired go in its first layer's change set, so that layer's checks
-    # read the head the load leaves, without them (PS-2 on a retired root, 3 Nov). They are read
-    # once that layer's pending change sets are merged: a load stopped after its proposal has
-    # removed them by then (Sol r1 S1).
+    # The items the seed retired, and the binding of pins a reload adds (`pins_binding`), go in
+    # its first layer's change set, so that layer's checks read the head the load leaves (PS-2
+    # on a retired root, 3 Nov). They are read once that layer's pending change sets are merged:
+    # a load stopped after its proposal has removed them by then (Sol r1 S1).
     curated_by_retiring: list[str] = []
 
     def retirements() -> list[JsonValue]:
         removals, removed_kinds = _retirements(api, project_id, seed)
         if removals:
             curated_by_retiring.extend(curate_seeded_kinds(api, project_id, user, removed_kinds))
-        return removals
+        return [*removals, *pins_binding(api, project_id, seed)]
 
     layers = (
         *(() if core is None else (core,)),

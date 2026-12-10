@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import BINDINGS_SCHEMA
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
@@ -14,13 +16,17 @@ from dmw.content.process.declarations.fitting import (
     fills,
     value_fits,
 )
-from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
+from dmw.content.process.declarations.input_types import (
+    held_item_kinds,
+    item_kinds_of,
+    lineages_of,
+)
 from dmw.content.process.declarations.item_references import (
     listed_references,
     picked_reference,
 )
 from dmw.content.process.declarations.model import InputDeclaration
-from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
@@ -174,3 +180,45 @@ def test_a_list_of_text_stays_text_where_the_input_also_takes_text() -> None:
         description="",
     )
     assert listed_references(either, [_VERSION, "plain text"], types) == (None, None)
+
+
+def _artifact(schema: str) -> JsonValue:
+    content = ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": "Fictional",
+            "media_type": "application/json",
+            "schema": schema,
+            "content": {},
+            "derived_from": [],
+        }
+    )
+    return {
+        "ref": _VERSION,
+        "kind": "artifact",
+        "content": content.model_dump(mode="json", by_alias=True),
+    }
+
+
+def test_an_artifact_version_fills_an_input_by_the_kind_its_schema_makes_it() -> None:
+    # Spec: Q03: a version of bindings is a dmwp:Bindings and no curated file, as the process
+    # graph types it; a plain JSON file is a curated file (review R3-2).
+    types = core_types()
+    bindings = _input(TypeRef(type=DMWP.term("Bindings").value))
+    curated_file = _input(TypeRef(type=item_class(ProjectItemKind.ARTIFACT)))
+
+    assert value_fits(bindings, _artifact(BINDINGS_SCHEMA), types)
+    assert not value_fits(curated_file, _artifact(BINDINGS_SCHEMA), types)
+    assert value_fits(curated_file, _artifact("json"), types)
+    assert not value_fits(bindings, _artifact("json"), types)
+
+
+def test_every_kind_stored_as_an_artifact_is_offered_and_held_as_one() -> None:
+    # Spec: Q03, G-C1: a picker for any of the four kinds offers artifacts, and a change set
+    # that holds one holds artifacts (review R3-2).
+    types = core_types()
+    for name in ("CuratedFile", "Bindings", "AnnotationSet", "WorkBoard"):
+        kind = DMWP.term(name).value
+        holding = _input(TypeRef(type=BaseType.CHANGE_SET.value, holds=(kind,)))
+        assert item_kinds_of(_input(TypeRef(type=kind)), types) == (ProjectItemKind.ARTIFACT,)
+        assert held_item_kinds(holding, types) == frozenset({ProjectItemKind.ARTIFACT})

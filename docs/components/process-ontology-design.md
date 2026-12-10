@@ -144,7 +144,10 @@ another version; `dmwp:reliesOn` does that. `pins` and `versionOf` are never tra
 
 Each item is the class of its versions (ADR-0038) and a subclass of its kind's class, which the
 writer states from the item's kind, not a version's narrower class (F22). The OWL 2 RL closure then
-gives a version known only as a member of its item that item's kind. Under the Direct Semantics
+gives a version known only as a member of its item that item's kind. An artifact item is a
+subclass of `dmwp:ItemVersion` only: its versions' schemas may differ, and an artifact may be a
+kind of one of another schema, while a curated file and bindings are disjoint (Q03), so each
+artifact version states its own kind. Under the Direct Semantics
 an item and its class are two views of one IRI and share nothing; DMW reasons with the RL rules
 (RDF-based semantics), where the class statements hold of the item's versions only.
 
@@ -161,6 +164,16 @@ chain.
 - **A parent from another vocabulary** is added only with a proof in the alignment document, by
   its method: definition, claim, entailment on the examples, and why it is no equivalence.
 - **A general property** is added when two or more properties answer the same question.
+- **A renamed class** keeps no old name in the ontology. Its old IRI goes into
+  `content/process/graph/renamed_classes.py`. Stored versions, history included, keep and parse
+  the IRI as written, so a replay writes each back byte for byte; the type model reads it as
+  the new class, so the version still fits, and the search filter takes it. The process
+  ontology upgrade rewrites current items that name it (type references, queries, shapes,
+  modules, prose), with release 2's terms. Its release 2 judgements apply only to items that
+  name a release 2 term. Renamed on 10 Dec (audit Q03, Q10): Artifact to `CuratedFile`,
+  ExtractionResult to `ExtractedStatements`, RecordedResult to `ResultReference`, DerivedData
+  to `HostDerivedData`, DerivedRecords to `CorpusDerivedRecords`; `Bindings`, `AnnotationSet`
+  and `WorkBoard` became kinds of item version of their own.
 - **Restrictions on data** go into SHACL (`dmw-process-shapes.ttl`), never into OWL. The file
   stays in the overlap of OWL 2 RL and OWL 2 DL: no functional properties, unions or owl:Class
   ranges, and no blank nodes but a property chain's list.
@@ -171,6 +184,19 @@ chain.
   file (package `ontology-imports`).
 - Later packages, decided on 10 Dec: Q07, impact answered from the cached graph; Q09, rules a
   graph can express published as shapes. The graph's scope (Q08) is with `graph-and-shapes`.
+- New modelling that `graph-and-shapes` proposed (F16, its `ontology-proposals.md`), each
+  waiting for a package after the paper with its own competency question and reader:
+  - P6, run permissions: which built-in tools and skill servers an agent step may call, and how
+    a step may use a skill.
+  - P7, the model a tool runs: the model node (ML Schema's `mls:Model`), its id, revision,
+    location and embedding dimension.
+  - P8, items a source scope names: `dmwp:bindsItem` from the scope, and the kind of items it
+    reads.
+  - P9, a label list's labels as SKOS concepts of a scheme, each linked to the ontology term it
+    stands for.
+  - P10, maintained items: which tool step keeps a role's item up to date, from which output.
+  - P12, the items a competency question names: its test data and the questions folded into
+    it.
 
 ## Records
 

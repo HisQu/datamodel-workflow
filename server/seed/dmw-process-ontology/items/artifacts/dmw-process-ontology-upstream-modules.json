@@ -1,6 +1,6 @@
 {
   "content": {
-    "description": "The project's drafts follow the files DMW ships, on branch v2 of HisQu/datamodel-workflow: a commit there that changes a file becomes a change set here, and a change set merged here can go back as a draft pull request. The pins name the commit of the last releases (process ontology 1.1.0, DMW terms 1.0.0) and those files' SHA-256. The seed loads each draft from the file this server ships and records the draft's own SHA-256, so the first import brings each draft to the branch.",
+    "description": "The project's drafts follow the files DMW ships, on branch v2 of HisQu/datamodel-workflow: a commit there that changes a file becomes a change set here, and a change set merged here can go back as a draft pull request. The pins name the commit of the last releases (process ontology 1.1.0, DMW terms 1.0.0) and those files' SHA-256. The seed loads each draft from the file this server ships and records the draft's own SHA-256, so the first import brings each draft to the branch. The process ontology imports PROV-O and P-Plan, which the project holds unchanged, pinned to their published files and followed on no branch: PROV-O (W3C Recommendation, 30 April 2013) from W3C's repository; its file states no licence, and W3C publishes namespace documents under the W3C Software and Document License. It differs from the file served at http://www.w3.org/ns/prov-o in one header statement (prov:wasRevisionOf names prov-o-20120312, the served file prov-o-20130312). P-Plan 1.3 (12 March 2014) from its author Daniel Garijo's repository, byte for byte the file served at http://purl.org/net/p-plan; its file states dcterms:license https://creativecommons.org/licenses/by/4.0/. The process ontology and the DMW terms import SKOS too, which the project holds unchanged and unpinned, since it has no Git source: SKOS (W3C Recommendation, 18 August 2009), the RDF/XML file served at http://www.w3.org/2004/02/skos/core (28,966 bytes, SHA-256 e79633b8d0564816cee8a99f5c9acf9a0e6fc7257c7209acd684ecad53a89dd6), stored as module 01a25ff2-c0da-706d-89b2-10256606a3de (SHA-256 46a04ae19b6c8b6f914fff8ac2d5f5ecec3cef90643003dbd0f4a74d49eac0fb); its file states no licence, and W3C publishes namespace documents under the W3C Software and Document License.",
     "modules": [
       {
         "commit": "5e078a7c32ab8a08155134d6a89cae32e495c2f6",
@@ -17,12 +17,29 @@
         "ref": "v2",
         "repository": "https://github.com/HisQu/datamodel-workflow",
         "sha256": "3d0b30706f250af8df88a656fb2d151d74a139d79474d9e9c1859f7a93164f75"
+      },
+      {
+        "commit": "aa82bd71b6bb1f7b735bf3f7f5b948fae87764f0",
+        "item_sha256": "ba5009db68e00a5b98c3cc7412ddca1c516a441bcf963d7b79f84f40f3e5b4fa",
+        "module": "01a25f84-69e7-727a-b1ca-c7736ef0bca6",
+        "path": "namespace/prov-o.ttl",
+        "repository": "https://github.com/w3c/prov",
+        "sha256": "3d03c8e15753178541fb8cd59fbefecaf1861f9c37ef75190c6e938b85fb0c3d"
+      },
+      {
+        "commit": "ea1784f370a61a3812c30b782f207c85472d09cd",
+        "item_sha256": "0f804be5f7bf77d9fc045f1b233ff3e505956c89310f1dcb83b6f62f492087da",
+        "licence": "CC BY 4.0",
+        "module": "01a25f84-69e8-7672-a95f-052c1a9e9af2",
+        "path": "P-PLAN/p-plan.owl",
+        "repository": "https://github.com/dgarijo/Vocabularies",
+        "sha256": "b426b2b8471f41a337256d3248fc0f595be8bc83e3969ac27c1dc51f689c5b32"
       }
     ],
-    "transformation": "Each draft is its file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1): the same triples in other bytes. A change merged here goes back as operations on values placed into the file, every other byte kept."
+    "transformation": "Each draft is its file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1): the same triples in other bytes. A change merged here goes back as operations on values placed into the file, every other byte kept. PROV-O is read the same way; P-Plan's and SKOS's files are RDF/XML, parsed as RDF/XML and stored as canonical Turtle with the namespaces each file declares. No triple is added, removed or changed."
   },
   "derived_from": [],
-  "description": "Where the project's two drafts come from: the process ontology and the DMW terms in DMW's own repository, followed on branch v2.",
+  "description": "Where the project's modules come from: its two drafts from DMW's own repository on branch v2, and PROV-O, P-Plan and SKOS, which it imports, as published.",
   "format": "dmw-artifact/1",
   "item_id": "01a25845-275d-7201-a033-e0003365f2f8",
   "media_type": "application/json",

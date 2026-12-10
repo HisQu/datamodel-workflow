@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readOntologyTermListing, readModelVersionChecksBody } from "./ontologyApi";
+import { readModelVersionChecksBody } from "./modelVersionChecksApi";
+import { readOntologyTermListing } from "./ontologyApi";
 
 const checksBody = (readiness: Record<string, unknown>) => ({
   version: "content@" + "c".repeat(40),

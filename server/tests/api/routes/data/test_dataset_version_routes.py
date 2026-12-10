@@ -81,6 +81,7 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
         headers={**reader, "Accept": "application/n-quads"},
     )
     assert resolved.content == package.content
+    _standard_publications(client, reader, str(dataset["dataset_id"]), version, package.content)
     described = ok(
         client.get(
             str(at(extraction, "iri")).removeprefix("http://dmw.example.invalid"), headers=reader
@@ -109,6 +110,53 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
         )
     )
     assert any("fake-model-a" in str(at(row, 1)) for row in each(answer, "rows"))
+
+
+def _standard_publications(
+    client: TestClient,
+    reader: dict[str, str],
+    dataset_id: str,
+    version: dict[str, JsonValue],
+    package: bytes,
+) -> None:
+    """The DCAT catalogue (F38) and the nanopublication export of a released version, through
+    their routes and IRIs; the package keeps its bytes."""
+    versions = f"/api/datasets/{dataset_id}/versions"
+    iri = str(version["iri"])
+    # F38: the catalogue beside the package names the stored digest as the package's
+    # checksum, through its route and the dataset's IRI; the package keeps its bytes.
+    catalogue = client.get(f"/api/datasets/{dataset_id}/catalogue", headers=reader)
+    assert catalogue.status_code == 200, catalogue.text
+    checksum = str(version["package_digest"]).removeprefix("sha256:")
+    assert f'"{checksum}"^^<http://www.w3.org/2001/XMLSchema#hexBinary>'.encode() in (
+        catalogue.content
+    )
+    by_iri = client.get(
+        iri.removeprefix("http://dmw.example.invalid").rsplit("/versions/", 1)[0],
+        headers={**reader, "Accept": "application/n-quads"},
+    )
+    assert by_iri.content == catalogue.content
+    # Option (a) of the nanopublication investigation: the accepted result as a nanopublication
+    # with its index, the same bytes every time, through its route and its IRI, listed in the
+    # catalogue with its own checksum.
+    nanopublications = client.get(f"{versions}/1/nanopublications", headers=reader)
+    assert nanopublications.status_code == 200, nanopublications.text
+    assert nanopublications.headers["content-type"].startswith("application/trig")
+    assert nanopublications.headers["dmw-left-out-without-statements"] == "0"
+    assert b"<http://www.nanopub.org/nschema#Nanopublication>" in nanopublications.content
+    again_exported = client.get(f"{versions}/1/nanopublications", headers=reader)
+    assert again_exported.content == nanopublications.content
+    export_digest = nanopublications.headers["etag"].strip('"').removeprefix("sha256:")
+    assert (
+        export_digest.encode()
+        in client.get(f"/api/datasets/{dataset_id}/catalogue", headers=reader).content
+    )
+    by_export_iri = client.get(
+        f"{iri.removeprefix('http://dmw.example.invalid')}/nanopublications",
+        headers={**reader, "Accept": "application/trig"},
+    )
+    assert by_export_iri.content == nanopublications.content
+    assert client.get(f"{versions}/1/package", headers=reader).content == package
 
 
 def test_a_version_made_before_release_checks_downloads_labelled_and_is_not_exported(

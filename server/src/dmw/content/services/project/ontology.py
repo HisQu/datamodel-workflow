@@ -20,6 +20,7 @@ from dmw.content.ontology.model_graph import (
     missing_imports,
     model_graph,
     module_release,
+    ontology_header,
 )
 from dmw.content.ontology.reads import ontology_slice
 from dmw.content.ontology.schema_graph import schema_graph
@@ -43,6 +44,7 @@ from dmw.content.services.project.ontology_results import (
     TermUsage,
     ViewedModel,
 )
+from dmw.content.term_alignment.upstream_licences import declared_licence
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -142,6 +144,8 @@ class OntologyService:
                     origin=viewed.origins[module.reference],
                     release=module_release(module),
                     missing_imports=missing.get(module.reference, ()),
+                    header=ontology_header(module),
+                    licence=declared_licence(module.graph.triples),
                 )
                 for module in model.modules
             ),

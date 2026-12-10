@@ -85,7 +85,13 @@ def stale_correction(
 
 
 def _base(record: ExtractionRecord) -> str | None:
-    generation = record.facts.generation
+    return revision_base(record.facts)
+
+
+def revision_base(facts: ExtractionFacts) -> str | None:
+    """The result `facts` records as revised: a reviewed output or a carried-forward result.
+    It may be a proposal that was never accepted."""
+    generation = facts.generation
     if isinstance(generation, CarriedForwardGeneration):
         return generation.revises
     return generation.reviewed_output if isinstance(generation, HumanGeneration) else None

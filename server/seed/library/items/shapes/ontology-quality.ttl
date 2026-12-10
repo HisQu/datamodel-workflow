@@ -224,6 +224,8 @@ qp:Ontologies a sh:NodeShape ;
 # a module, by its ontology IRI or its version IRI (OWL 2 Structural Specification, section 3.4). A
 # warning: a curator sees it on every review and the Data model page names it, but it never
 # blocks a merge, since holding another team's vocabulary may be another project's change.
+# A module the project holds because another imports it is reasoned on and never checked, so
+# the run gives it to the checks in the named graph urn:dmw:check-run:held only.
 qp:ImportsHeld a sh:NodeShape ;
     sh:targetClass owl:Ontology ;
     sh:severity sh:Warning ;
@@ -235,4 +237,8 @@ qp:ImportsHeld a sh:NodeShape ;
                 $this owl:imports ?value .
                 FILTER NOT EXISTS { ?value a owl:Ontology }
                 FILTER NOT EXISTS { ?held a owl:Ontology ; owl:versionIRI ?value }
+                FILTER NOT EXISTS { GRAPH <urn:dmw:check-run:held> { ?value a owl:Ontology } }
+                FILTER NOT EXISTS {
+                    GRAPH <urn:dmw:check-run:held> { ?held a owl:Ontology ; owl:versionIRI ?value }
+                }
             }""" ] .

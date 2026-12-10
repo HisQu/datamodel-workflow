@@ -61,6 +61,7 @@ from dmw.content.process.graph.item_classes import (
 )
 from dmw.content.process.graph.item_terms import (
     ANNOTATION_DESTINATION_CLASSES,
+    ARTIFACT_SCHEMA_CLASSES,
     IMPORT_MODES,
     MEDIA_TYPES,
     MODEL_USES,
@@ -97,7 +98,7 @@ from dmw.threads.domain.lifecycles import StepProgressState
 from .test_process_vocabulary import REPOSITORY
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
 
 BASELINE: Final = Path(__file__).with_name("process_model_terms_baseline.toml")
 _RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
@@ -142,17 +143,27 @@ class Projection:
     terms: Mapping[str, str]
     """The term of each value, from the mapping the graph writer uses."""
     members_of: str | None
-    """The `dmwp:` class whose individuals and direct subclasses are exactly these terms."""
+    """The `dmwp:` class whose individuals and direct subclasses are exactly these terms and
+    `also`."""
+    also: frozenset[str] = frozenset()
+    """Further values of `members_of` the writer gives a value of this concept: the kinds of
+    the artifact schemas that have one (`ARTIFACT_SCHEMA_CLASSES`, audit Q03)."""
 
 
 def _projection[Value: str](
-    mapping: Mapping[Value, Iri], members_of: str | None = None
+    mapping: Mapping[Value, Iri], members_of: str | None = None, also: Iterable[Iri] = ()
 ) -> Projection:
-    return Projection({str(value): iri.value for value, iri in mapping.items()}, members_of)
+    return Projection(
+        {str(value): iri.value for value, iri in mapping.items()},
+        members_of,
+        frozenset(iri.value.removeprefix(PROCESS_NAMESPACE) for iri in also),
+    )
 
 
 _PROJECTIONS: Final[Mapping[str, Projection]] = {
-    _name(ProjectItemKind): _projection(KIND_CLASSES, "ItemVersion"),
+    _name(ProjectItemKind): _projection(
+        KIND_CLASSES, "ItemVersion", ARTIFACT_SCHEMA_CLASSES.values()
+    ),
     _name(StepDefinition): _projection(STEP_KIND_CLASSES, "StepDefinition"),
     _name(AnyProposalTarget): _projection(PROPOSAL_CLASSES),
     _name(LifecycleState): _projection(LIFECYCLE_STATES, "LifecycleState"),
@@ -331,6 +342,7 @@ def test_each_process_concept_maps_to_terms_or_is_a_listed_gap() -> None:
         if projection.members_of is not None:
             under = _values_under(ontology, projection.members_of)
             mapped = {iri.removeprefix(PROCESS_NAMESPACE) for iri in terms.values()}
+            mapped |= projection.also
             if under != mapped:
                 problems.append(
                     f"{name}: dmwp:{projection.members_of} holds {sorted(under)}, "

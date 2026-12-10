@@ -135,10 +135,10 @@ and the server's reading of the file are as before.
 | `dmwp:Workflow` | a Workflow version | `dmwp:ItemVersion`, `p-plan:Plan`, `wfdesc:Workflow` |
 | `dmwp:WorkflowStep` | one keyed step of one Workflow version | `p-plan:Step`, `wfdesc:Process` |
 | `dmwp:StepDefinition` (abstract), with `dmwp:AgentStepDefinition`, `dmwp:HumanStepDefinition`, `dmwp:ToolStepDefinition` | a step version, reusable in many Workflows. A tool step definition is "a step that runs a tool with its specified inputs" (AR-09) | `dmwp:ItemVersion`, `prov:Plan` |
-| `dmwp:Prompt`, `dmwp:Skill`, `dmwp:Artifact`, `dmwp:LabelList`, `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion`, `dmwp:FewShotExample`, `dmwp:CapabilityOverrides` | those versions; data items steps bind and propose | `dmwp:ItemVersion` |
+| `dmwp:Prompt`, `dmwp:Skill`, `dmwp:CuratedFile`, `dmwp:LabelList`, `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion`, `dmwp:FewShotExample`, `dmwp:CapabilityOverrides` | those versions; data items steps bind and propose | `dmwp:ItemVersion` |
 | `dmwp:Tool` | a tool version | `dmwp:ItemVersion`, `schema:SoftwareSourceCode`, `dmwp:ToolImplementation` |
-| `dmwp:Bindings` | a project's bindings item (PG-5) | `dmwp:Artifact` |
-| `dmwp:AnnotationSet` | "a set of annotations proposed or accepted together" (AR-09): an artifact of schema `dmw-annotation-set/1`; review status is the review record's, not the class's | `dmwp:Artifact` |
+| `dmwp:Bindings` | a project's bindings item (PG-5) | `dmwp:ItemVersion` |
+| `dmwp:AnnotationSet` | "a set of annotations proposed or accepted together" (AR-09): an artifact of schema `dmw-annotation-set/1`; review status is the review record's, not the class's | `dmwp:ItemVersion` |
 | `dmwp:ContentVersion` | "the versions of a project's items at one saved content state" (AR-09): a commit, a pinned library version, a change-set head | `prov:Entity` |
 | `dmwp:Role` | the project data role in which a step execution uses a project item, a PROV qualified usage; not a permission such as curator (V3) | none: not a `prov:Role`, which PROV-O defines as the function of an entity or agent in an activity (since 1.2.0-dev) |
 | `dmwp:Binding` | what fills one placeholder or input: selector kind and version, its targets | none |
@@ -211,7 +211,7 @@ and the list only shrinks.
 | `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
 | `dmwp:inModule` | process item → module | exactly 1 | ⊑ `dmwp:isPartOf`; the items of ontology modules, shapes graphs, questions, examples and derivation rules state `dmwp:isPartOf` their module instead (Q08) |
 | `dmwp:offersOption` | person step definition → `dmwp:ChoiceOption` (key `dmwp:key`, label `schema:name`) | 0..n | ⊑ `dmwp:hasPart` (F23) |
-| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
+| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input whose pins resolve; the shape checks at most 1 (a pin that does not resolve is the definition check's) | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
 | `dmwp:proposesParameter` | tool step definition → the output it proposes | 0..1 | the link form of `dmwp:proposesOutput` (F26) |
 | `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf`; its inverse `dmwp:hasVersion` ⊑ `pav:hasVersion`, `dcat:hasVersion`. No version is an item's current one: a content version selects which one a context uses |
 | `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dmwp:usesDirectly`; like `owl:imports` of a version IRI |
@@ -389,7 +389,9 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
   describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
   their results. Their digest is `dmwp:fileDigest` and their module `dmwp:isPartOf`, which the shapes do not take as
-  those marks. A version an item pins
+  those marks. Only readers see them (the route, its variants, a Workflow crate): the graph the process checks read
+  leaves them out (`GraphUse.CHECKS`), as the library's recorded process shapes and a project's own may target
+  `dmwp:Item` or `dmwp:ItemVersion` by class and would judge them too. A version an item pins
   that no tree holds, such as an older step, gives what its pinners follow (its pins and the
   roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
@@ -482,13 +484,17 @@ acceptance).**
   DMW terms checks that draft, without the release the server otherwise adds to every model
   request, so the release can't mask it (Sol r1).
 - The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
-  one shapes item, CQ-01 and CQ-04 to CQ-25 but CQ-12, and two fictional test graphs as
+  one shapes item, CQ-01 and CQ-04 to CQ-26 but CQ-12, and two fictional test graphs as
   few-shot examples. A shape about terms targets the terms, so each finding names its term
   and the Data model page marks it. They run as the project's model checks, on every change set and as the
   version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,
   which holds the model and its examples together: CQ-05 and CQ-06 ask about DMW's ontology
-  terms only, CQ-06 lets a standard term carry a definition (light MIREOT, V23's literal
-  types), and VS-08 accepts the reason anywhere in the scope note. VS-15 and CQ-12 wait for
+  terms only, CQ-06 lets a standard term carry DMW's words only for V23's literal types and
+  also reads the declarations of the vocabularies the project holds, VS-08 accepts the reason
+  anywhere in the scope note, and VS-01 and VS-14 judge the rdfs:label values a file writes,
+  so they run with the quality shapes on the graphs as written: SKOS, which the project
+  holds, makes each skos:prefLabel, altLabel and hiddenLabel a kind of rdfs:label, and on
+  the closure a term's display words would read as second labels (review R3-4). VS-15 and CQ-12 wait for
   PROV-O and P-Plan in the closure (X-03, modules-and-pins' M-5); CQ-02 and the shapes' failing
   fixtures wait for test data that must fail (X-05). CQ-03 is VS-02's German half, so the
   shape keeps it. `run-checks.py` is retired by these items.
@@ -1020,7 +1026,7 @@ app's generated types and curator assignments, while an artifact schema needs no
 them, the same way `dmw-term-properties/1` came in; artifact curators review it. `module`
 is new: a library declares itself, so PS-4 and PS-11 apply to it, and its definition checks
 know that a floating item ID in it names project data (below). The graph types the artifact
-`dmwp:Bindings` (now a subclass of `dmwp:Artifact`), each role binding a `dmwp:Binding`
+`dmwp:Bindings` (a kind of item version of its own since audit Q03), each role binding a `dmwp:Binding`
 with `bindsRole` and `bindsItem`; PS-6 no longer reports bindings as orphans.
 
 - **Definition checks:** each role names an item of the project. In a project, a skill's

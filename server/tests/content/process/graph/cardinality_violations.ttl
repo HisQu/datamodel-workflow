@@ -21,8 +21,14 @@ ex:anna a dmwp:Project .
     wfdesc:hasInput <https://dmw.example.org/items/wf-b/v1/inputs/x> ;
     wfdesc:hasOutput <https://dmw.example.org/items/wf-b/v1/outputs/y> .
 
+<https://dmw.example.org/items/wf-b/v1/steps/s/inputs/x> a dmwp:Parameter ; dmwp:key "x" .
+<https://dmw.example.org/items/wf-b/v1/steps/r/inputs/x> a dmwp:Parameter ; dmwp:key "x" .
+
 # ParameterValueTypes: a value type in the process ontology's namespace that it does not have.
 <https://dmw.example.org/items/wf-b/v1/inputs/x> a dmwp:Parameter ; dmwp:key "x" ;
+    # ParameterCardinality: a Workflow input that fills two inputs (F26).
+    dmwp:fillsInput <https://dmw.example.org/items/wf-b/v1/steps/s/inputs/x> ,
+        <https://dmw.example.org/items/wf-b/v1/steps/r/inputs/x> ;
     dmwp:typeAlternative <https://dmw.example.org/items/wf-b/v1/inputs/x/types/1> ;
     # ParameterContractCardinality: a contract whose type is no tool parameter type.
     dmwp:toolParameter <https://dmw.example.org/items/wf-b/v1/inputs/x/parameter> .
@@ -88,6 +94,7 @@ ex:anna a dmwp:Project .
     dmwp:versionOf <https://dmw.example.org/items/step-v> ; schema:name "V" ; dmwp:contentDigest "d8" ;
     dmwp:usesBuiltInTool <https://dmw.example.org/builtin-tools/import/1> ;
     dmwp:proposes dmwp:CorpusImport ; dmwp:proposesOutput "documents" .
+# ToolStepDefinitionCardinality: it links no output it proposes (F26).
 
 # HumanStepDefinitionCardinality: a person step that asks for no kind of response.
 <https://dmw.example.org/items/step-w> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
@@ -115,7 +122,7 @@ ex:anna a dmwp:Project .
 
 # ArtifactCardinality: an artifact the graph describes without its media type.
 <https://dmw.example.org/items/glossary-x> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/glossary-x/v1> a dmwp:Artifact ;
+<https://dmw.example.org/items/glossary-x/v1> a dmwp:CuratedFile ;
     dmwp:versionOf <https://dmw.example.org/items/glossary-x> ; schema:name "X" ; dmwp:contentDigest "d10" .
 
 # ParameterCardinality: an input with two labels of its own and two descriptions in German.
@@ -142,6 +149,7 @@ ex:anna a dmwp:Project .
 <https://dmw.example.org/items/step-k/v1> a dmwp:HumanStepDefinition ;
     dmwp:versionOf <https://dmw.example.org/items/step-k> ; schema:name "K" ; dmwp:contentDigest "d11" ;
     dmwp:responseKind dmwp:ChoiceResponse ;
+    dmwp:offersOption <https://dmw.example.org/items/step-k/v1/options/keep> ;
     wfdesc:hasOutput <https://dmw.example.org/items/step-k/v1/outputs/report> ,
         <https://dmw.example.org/items/step-k/v1/outputs/choice> ,
         <https://dmw.example.org/items/step-k/v1/outputs/verdict> .
@@ -191,6 +199,18 @@ ex:anna a dmwp:Project .
 <https://dmw.example.org/items/wf-c/v1/outcome/2> a dmwp:ChangeSetMergedCondition ;
     dmwp:readsOutput <https://dmw.example.org/items/wf-c/v1/steps/k/outputs/missing> ;
     dmwp:expectedChoice "keep" .
+
+# ChoiceOptionCardinality: an option without its place among the step's options.
+<https://dmw.example.org/items/step-k/v1/options/keep> a dmwp:ChoiceOption ; dmwp:key "keep" ;
+    schema:name "Keep" .
+
+# ChoiceMadeEvidence: a choice condition expecting an option the person step does not offer.
+<https://dmw.example.org/items/wf-c/v1> dmwp:outcomeCondition <https://dmw.example.org/items/wf-c/v1/outcome/7> .
+<https://dmw.example.org/items/wf-c/v1/steps/k/outputs/choice> a dmwp:Parameter ; dmwp:key "choice" ;
+    p-plan:isOutputVarOf <https://dmw.example.org/items/wf-c/v1/steps/k> .
+<https://dmw.example.org/items/wf-c/v1/outcome/7> a dmwp:ChoiceMadeCondition ;
+    dmwp:readsOutput <https://dmw.example.org/items/wf-c/v1/steps/k/outputs/choice> ;
+    dmwp:expectedChoice "drop" .
 
 # ChoiceMadeEvidence: a choice condition without its option, reading a tool step.
 <https://dmw.example.org/items/wf-c/v1/outcome/3> a dmwp:ChoiceMadeCondition ;

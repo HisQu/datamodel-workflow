@@ -30,6 +30,7 @@ from dmw.content.ontology.class_expressions import (
 from dmw.content.ontology.model_graph import (
     ModelGraph,
     ModuleGraph,
+    OntologyHeader,
     OntologyTerm,
     TermLabel,
     model_graph,
@@ -176,6 +177,7 @@ __all__ = [
     "ModelGraph",
     "ModuleGraph",
     "NothingToChange",
+    "OntologyHeader",
     "OntologyModuleContent",
     "OntologyTerm",
     "OxigraphRdfSyntax",

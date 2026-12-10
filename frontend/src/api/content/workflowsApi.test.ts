@@ -19,7 +19,7 @@ const LISTING = {
       library: null,
       inputs: [
         { name: "candidate_claims", accepts: [{ type: STRING }, { type: `${P}Annotation`, many: true }], required: true, default: null, label: "Candidate claims", description: "The claims to check." },
-        { name: "guideline", accepts: [{ type: `${P}Artifact` }, { type: `${P}Segment`, segment_type: "entry" }], required: false, default: { item: "fictional-guideline" }, label: "Guideline", description: "" },
+        { name: "guideline", accepts: [{ type: `${P}CuratedFile` }, { type: `${P}Segment`, segment_type: "entry" }], required: false, default: { item: "fictional-guideline" }, label: "Guideline", description: "" },
       ],
       outputs: [{ name: "result", produces: [{ type: `${P}ChangeSet`, holds: [`${P}Prompt`] }] }],
     },
@@ -61,7 +61,7 @@ describe("decodeStepListing", () => {
       {
         name: "guideline",
         accepts: [
-          { type: `${P}Artifact`, many: false, segmentType: null, holds: [] },
+          { type: `${P}CuratedFile`, many: false, segmentType: null, holds: [] },
           { type: `${P}Segment`, many: false, segmentType: "entry", holds: [] },
         ],
         required: false,

@@ -48,6 +48,6 @@ deprecated.
 | Tool step | A step that runs one reviewed tool version on frozen inputs, with no agent and no prompt ([processes.md](components/processes.md)). | v2, proposed 2026-10-20, `dmwp:ToolStepDefinition` |
 | Tool | A versioned script with a declared interface (inputs, parameters, outputs, runtime, limits, model use). Item tools run on the host's connector; built-in tools ship with DMW. | v2, proposed 2026-10-20, `dmwp:Tool` |
 | Skill | A versioned instruction file in the Agent Skills format with a one-sentence description, bundling tools and artifacts. | v2, proposed 2026-10-20 (Q-44), `dmwp:Skill` |
-| Artifact | A curated, versioned file such as an annotation guideline or an abbreviation table, reviewed like any item. | v2, proposed 2026-10-20, `dmwp:Artifact` |
-| Derived data | Machine-made, rebuildable data such as an embedding index, identified by its manifest digest and kept on the PC that made it. | v2, proposed 2026-10-20, `dmwp:DerivedData` |
+| Artifact | A curated, versioned file such as an annotation guideline or an abbreviation table, reviewed like any item. | v2, proposed 2026-10-20, `dmwp:CuratedFile` (named `Artifact` until 10 Dec 2026, audit Q03) |
+| Derived data | Machine-made, rebuildable data such as an embedding index, identified by its manifest digest and kept on the PC that made it. | v2, proposed 2026-10-20, `dmwp:HostDerivedData` (named `DerivedData` until 10 Dec 2026, audit Q10) |
 | Source scope | A typed, composable choice of units (documents, segments, items, ontology terms) for a search ([vector-search.md](components/vector-search.md)). | v2, proposed 2026-10-20 |

@@ -126,9 +126,17 @@ def findings_of(results: Iterable[Graph], graphs: CheckGraphs) -> list[CheckFind
             _finding(results_graph, result, graphs)
             for results_graph in results
             for result in results_graph.subjects(RDF.type, SH.ValidationResult)
+            if not _of_held_node(results_graph, result, graphs)
         ),
         key=_finding_order,
     )
+
+
+def _of_held_node(results: Graph, result: Node, graphs: CheckGraphs) -> bool:
+    """A result about a node only the held vocabularies state something about: never the
+    run's to judge (`CheckRequest.held`)."""
+    focus = results.value(result, SH.focusNode)
+    return focus is not None and graphs.is_held_node(focus)
 
 
 def _finding_order(finding: CheckFinding) -> tuple[int, str, str, str, str]:

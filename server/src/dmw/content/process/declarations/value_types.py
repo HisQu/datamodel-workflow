@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
 
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS, BaseType, parameter_base
 from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.graph.item_terms import version_classes
@@ -78,9 +79,9 @@ def _fits_item(reference: TypeRef, value: JsonValue, types: TypeModel) -> bool:
 
 
 def _item_classes(item: ItemValue) -> tuple[str, ...]:
-    """The classes of an item value, read from its content where its kind can carry
-    `types` and the value names the version the server read it from; its kind's class
-    alone for an item with no version yet, or content that does not read as its kind's."""
+    """The classes of an item value, read from its content where its kind's content tells
+    them and the value names the version the server read it from; its kind's class alone
+    for an item with no version yet, or content that does not read as its kind's."""
     model = _TYPED_CONTENT.get(item.kind)
     if model is not None and item.ref is not None:
         try:
@@ -90,10 +91,17 @@ def _item_classes(item: ItemValue) -> tuple[str, ...]:
     return (item_class(item.kind),)
 
 
-_TYPED_CONTENT: Final[Mapping[ProjectItemKind, type[StepContent | WorkflowContent]]] = (
-    MappingProxyType({ProjectItemKind.STEP: StepContent, ProjectItemKind.WORKFLOW: WorkflowContent})
+_TYPED_CONTENT: Final[
+    Mapping[ProjectItemKind, type[StepContent | WorkflowContent | ArtifactContent]]
+] = MappingProxyType(
+    {
+        ProjectItemKind.STEP: StepContent,
+        ProjectItemKind.WORKFLOW: WorkflowContent,
+        ProjectItemKind.ARTIFACT: ArtifactContent,
+    }
 )
-"""The item kinds whose versions may claim project classes (P-18 `types`)."""
+"""The item kinds whose versions' classes their content tells: a step's kind and P-18
+`types`, a Workflow's purpose and `types`, an artifact's schema (review R3-2)."""
 
 
 def scalar_parameter(declaration: InputDeclaration, base: BaseType) -> ToolParameter | None:

@@ -50,6 +50,14 @@ def upstream_modules(
     return None if bound is None else bound[2]
 
 
+def pinned_repositories(context: ContentContext, version: CollectionVersionRef) -> dict[str, str]:
+    """The repository each pinned module of `version` comes from, by item ID: what decides the
+    modules its checks hold (`check_requests.version_checks`). Empty when it pins nothing or
+    its pins can't be read, so every module stays checked. Synchronous."""
+    pins = upstream_modules(context, version)
+    return {} if pins is None else {pin.module: str(pin.repository) for pin in pins.modules}
+
+
 def bound_upstream_modules(
     context: ContentContext, version: CollectionVersionRef
 ) -> tuple[VersionRef, StoredArtifact, UpstreamModules] | None:
