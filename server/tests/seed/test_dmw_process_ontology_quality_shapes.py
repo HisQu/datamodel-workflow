@@ -178,6 +178,10 @@ async def test_todays_drafts_and_examples_break_no_quality_shape() -> None:
         # Kind hierarchies whose second kind has not come yet.
         ("VS-29", "<https://w3id.org/hisqu/dmw/process#WorkflowStep>"),
         ("VS-29", "<https://w3id.org/hisqu/dmw/process#ResponseKind>"),
+        # A released document or segment version is one (audit Q05, dmw-terms); a corpus
+        # entry a step takes has no class of its own beside it.
+        ("VS-29", "<https://w3id.org/hisqu/dmw/process#Document>"),
+        ("VS-29", "<https://w3id.org/hisqu/dmw/process#Segment>"),
     }
 
 

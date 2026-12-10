@@ -13,6 +13,7 @@
 # Examples use the fictional prefix ex: <https://dmw.example.org/>.
 
 @prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
 @prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .
 @prefix obo: <http://purl.obolibrary.org/obo/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -30,14 +31,14 @@
     dcterms:description "The terms DMW records about a project's own ontology terms (how each aligns with the reference vocabularies, where its trigger forms occur, what a check run's context graphs say) and about its knowledge data (the activities, roles and recorded values of its provenance, and the documents a release carries)."@en ,
         "Die Begriffe, die DMW über die eigenen Ontologiebegriffe eines Projekts festhält (wie jeder an den Referenzvokabularen ausgerichtet ist, wo seine Auslöseformen vorkommen, was die Kontextgraphen eines Prüflaufs aussagen) und über seine Wissensdaten (die Tätigkeiten, Rollen und festgehaltenen Werte ihrer Provenienz und die Dokumente, die eine Veröffentlichung enthält)."@de ;
     dcterms:created "2026-10-20"^^xsd:date ;
-    dcterms:modified "2026-12-09"^^xsd:date ;
+    dcterms:modified "2026-12-10"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
     dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> , <http://id.loc.gov/vocabulary/iso639-1/de> ;
     dcterms:bibliographicCitation "DMW terms, development version 1.1.0-dev, after release 1.0.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/terms" ;
-    skos:changeNote "1.1.0-dev: the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): seven activity types as concepts, among them a run of a Workflow and a step run, which carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph. A run's and a merge's provenance are written in graphs of their own: dmwt:Run and dmwt:StepRun are now stated there, a merge is dmwt:Merge, and dmwt:usedLlm records the LLM that actually ran a turn; the requester, reviewer and curator roles and dmwt:provenanceMapping are worded for them."@en ,
-        "1.1.0-dev: die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): sieben Tätigkeitsarten als Konzepte, darunter der Durchlauf eines Workflows und der Schrittdurchlauf, die die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel tragen, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments. Die Provenienz eines Durchlaufs und einer Übernahme steht in eigenen Graphen: dmwt:Run und dmwt:StepRun werden dort jetzt angegeben, eine Übernahme ist dmwt:Merge, und dmwt:usedLlm hält das LLM fest, das einen Zug tatsächlich ausgeführt hat; die Rollen anfragende Person, prüfende Person und Kurator:in sowie dmwt:provenanceMapping sind dafür formuliert."@de ,
+    skos:changeNote "1.1.0-dev: the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): eight activity types as concepts, among them a run of a Workflow and a step run, which carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph. A run's and a merge's provenance are written in graphs of their own: dmwt:Run and dmwt:StepRun are now stated there, a merge is dmwt:Merge, each curator's approval of the merged head is dmwt:Approval,and dmwt:usedLlm records the LLM that actually ran a turn; the requester, reviewer and curator roles and dmwt:provenanceMapping are worded for them. A document version and a segment version a release carries are a dmwp:Document and a dmwp:Segment (audit Q05); dmwt:segmentType says it is not dmwp:segmentType."@en ,
+        "1.1.0-dev: die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): acht Tätigkeitsarten als Konzepte, darunter der Durchlauf eines Workflows und der Schrittdurchlauf, die die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel tragen, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments. Die Provenienz eines Durchlaufs und einer Übernahme steht in eigenen Graphen: dmwt:Run und dmwt:StepRun werden dort jetzt angegeben, eine Übernahme ist dmwt:Merge, die Freigabe des übernommenen Stands durch jede Kuratorin und jeden Kurator ist dmwt:Approval,und dmwt:usedLlm hält das LLM fest, das einen Zug tatsächlich ausgeführt hat; die Rollen anfragende Person, prüfende Person und Kurator:in sowie dmwt:provenanceMapping sind dafür formuliert. Eine Dokumentversion und eine Segmentversion, die eine Veröffentlichung enthält, sind ein dmwp:Document und ein dmwp:Segment (Audit Q05); dmwt:segmentType sagt, dass er nicht dmwp:segmentType ist."@de ,
         "1.0.0, the first release: every term labelled, defined and exemplified in English and German; the two classes of the check context graphs declared."@en ,
         "1.0.0, die erste Veröffentlichung: jeder Begriff auf Englisch und Deutsch benannt, definiert und mit Beispiel; die beiden Klassen der Prüfkontextgraphen deklariert."@de ;
     vann:preferredNamespacePrefix "dmwt" ;
@@ -122,7 +123,7 @@ dmwt:Run a skos:Concept ;
         "ex:threads/t5 dcterms:type dmwt:Run . Der Durchlauf von „Ortsnamen markieren“ zu Brief 3."@de ;
     skos:scopeNote "The Thread itself is the run, a prov:Activity; its step runs are dcterms:isPartOf it. Not a check run, which runs a version's checks. A run's provenance graph states this type."@en ,
         "Der Thread selbst ist der Durchlauf, eine prov:Activity; seine Schrittdurchläufe sind dcterms:isPartOf von ihm. Kein Prüflauf, der die Prüfungen einer Version ausführt. Der Provenienzgraph eines Durchlaufs gibt diese Art an."@de ;
-    skos:editorialNote "Written in a run's own provenance graph (dmwt:provenanceMapping \"dmw-run-provenance@1\"), never in an extraction result's: a stored result keeps its provenance graph's digest, and a graph rebuilt with an added type would no longer match it."@en ;
+    skos:editorialNote "Written in a run's own provenance graph (dmwt:provenanceMapping \"dmw-run-provenance@1\" and later), never in an extraction result's: a stored result keeps its provenance graph's digest, and a graph rebuilt with an added type would no longer match it."@en ;
     skos:altLabel "workflow run"@en , "pipeline run"@en , "DAG run"@en , "workflow execution"@en , "workflow invocation"@en , "process instance"@en , "Workflow-Ausführung"@de , "Prozessinstanz"@de ;
     rdfs:comment "Other fields' words after GitHub Actions (workflow run), CWLProv (wfprov:WorkflowRun), Tekton (PipelineRun), Airflow (Dag Run), Temporal (Workflow Execution), Galaxy (workflow invocation), BPMN 2.0.2 and Camunda (process instance)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
@@ -198,6 +199,16 @@ dmwt:Merge a skos:Concept ;
     skos:altLabel "pull request merge"@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
+dmwt:Approval a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "approval"@en , "Freigabe"@de ;
+    obo:IAO_0000115 "A curator's approval of exactly one head of a change set: it uses that head. A merge of that head is informed by each approval made before it."@en ,
+        "Die Freigabe genau eines Stands eines Änderungssatzes durch eine Kuratorin oder einen Kurator: Sie verwendet diesen Stand. Eine Übernahme dieses Stands ist von jeder Freigabe vor ihr beeinflusst."@de ;
+    obo:IAO_0000112 "ex:change-sets/c4/approvals/d2 dcterms:type dmwt:Approval . Anna approves prompt v4 before it is merged."@en ,
+        "ex:change-sets/c4/approvals/d2 dcterms:type dmwt:Approval . Anna gibt Prompt v4 frei, bevor er übernommen wird."@de ;
+    skos:altLabel "pull request approval"@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
 # ---------------------------------------------------------------- provenance: roles (K-3, ID-6)
 #
 # The prov:hadRole of a qualified association: who took part in an activity, and as what.
@@ -254,8 +265,8 @@ dmwt:ReviewerRole a owl:NamedIndividual , prov:Role ;
 
 dmwt:CuratorRole a owl:NamedIndividual , prov:Role ;
     rdfs:label "curator"@en , "Kurator:in"@de ;
-    obo:IAO_0000115 "The curator who accepted a result, or merged a change set, such as the one that carried a result forward."@en ,
-        "Die Kuratorin oder der Kurator, die ein Ergebnis angenommen oder einen Änderungssatz übernommen hat, etwa den, der ein Ergebnis übertrug."@de ;
+    obo:IAO_0000115 "The curator who accepted a result, approved a change set's head, or merged a change set, such as the one that carried a result forward."@en ,
+        "Die Kuratorin oder der Kurator, die ein Ergebnis angenommen, einen Stand eines Änderungssatzes freigegeben oder einen Änderungssatz übernommen hat, etwa den, der ein Ergebnis übertrug."@de ;
     obo:IAO_0000112 "ex:curation-decisions/d1/associations/curator/u7 prov:hadRole dmwt:CuratorRole ."@en ,
         "ex:curation-decisions/d1/associations/curator/u7 prov:hadRole dmwt:CuratorRole ."@de ;
     skos:scopeNote "A role in one activity, not the permission to curate (dmwp:hasCurator)."@en ,
@@ -361,23 +372,26 @@ dmwt:provenanceMapping a owl:DatatypeProperty ;
 # named graph of its text and segments. The text itself is schema:text.
 
 dmwt:DocumentVersion a owl:Class ;
-    rdfs:subClassOf prov:Entity ;
+    rdfs:subClassOf prov:Entity , dmwp:Document ;
     rdfs:label "document version"@en , "Dokumentversion"@de ;
-    obo:IAO_0000115 "One version of a document, as a release carries it: its key, its full text and its segments."@en ,
-        "Eine Version eines Dokuments, wie eine Veröffentlichung sie enthält: ihr Schlüssel, ihr ganzer Text und ihre Segmente."@de ;
+    obo:IAO_0000115 "One version of a document, as a release carries it: the document's content at that version, with its key, its full text and its segments."@en ,
+        "Eine Version eines Dokuments, wie eine Veröffentlichung sie enthält: der Inhalt des Dokuments in dieser Version, mit Schlüssel, ganzem Text und Segmenten."@de ;
     obo:IAO_0000112 "ex:items/doc-3/versions/a1b2 a dmwt:DocumentVersion . Letter 3, as the places were tagged in it."@en ,
         "ex:items/doc-3/versions/a1b2 a dmwt:DocumentVersion . Brief 3, wie die Orte darin markiert wurden."@de ;
-    skos:scopeNote "Not a dmwp:Document, which is a value a step takes; this is the graph a release ships."@en ,
-        "Kein dmwp:Document, das ein Wert ist, den ein Schritt nimmt; dies ist der Graph, den eine Veröffentlichung ausliefert."@de ;
+    skos:scopeNote "A dmwp:Document: the node is the document version itself, the text a step can take, not a description of it. The named graph a release ships for it has the same IRI and holds its text and segments."@en ,
+        "Ein dmwp:Document: Der Knoten ist die Dokumentversion selbst, der Text, den ein Schritt nehmen kann, keine Beschreibung davon. Der benannte Graph, den eine Veröffentlichung dafür ausliefert, hat dieselbe IRI und enthält Text und Segmente."@de ;
+    skos:editorialNote "Audit Q05, decided by the release writer (release_graphs.source_graph_quads): its subject is the document version's IRI, with schema:text and the segments as parts."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:SegmentVersion a owl:Class ;
-    rdfs:subClassOf prov:Entity ;
+    rdfs:subClassOf prov:Entity , dmwp:Segment ;
     rdfs:label "segment version"@en , "Segmentversion"@de ;
     obo:IAO_0000115 "One segment of a document version in a release, with its type, its number among its siblings, its position and its text."@en ,
         "Ein Segment einer Dokumentversion in einer Veröffentlichung, mit Typ, Nummer unter seinen Geschwistern, Position und Text."@de ;
     obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 a dmwt:SegmentVersion . Its second paragraph."@en ,
         "ex:items/doc-3/versions/a1b2/segments/paragraph.2 a dmwt:SegmentVersion . Sein zweiter Absatz."@de ;
+    skos:scopeNote "A dmwp:Segment, for the reason dmwt:DocumentVersion gives."@en ,
+        "Ein dmwp:Segment, aus dem Grund, den dmwt:DocumentVersion nennt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:segmentType a owl:DatatypeProperty ;
@@ -388,8 +402,8 @@ dmwt:segmentType a owl:DatatypeProperty ;
         "Der Segmenttyp des Korpus, den eine Segmentversion hat."@de ;
     obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:segmentType \"paragraph\" ."@en ,
         "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:segmentType \"paragraph\" ."@de ;
-    skos:scopeNote "Not dmwp:segmentType, which says what segment type an input takes."@en ,
-        "Nicht dmwp:segmentType, das sagt, welchen Segmenttyp eine Eingabe nimmt."@de ;
+    skos:scopeNote "The type a released segment has. Not dmwp:segmentType, the type an input takes: one local name in two vocabularies, two meanings."@en ,
+        "Der Typ, den ein veröffentlichtes Segment hat. Nicht dmwp:segmentType, der Typ, den eine Eingabe nimmt: ein lokaler Name in zwei Vokabularen, zwei Bedeutungen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:ordinal a owl:DatatypeProperty ;

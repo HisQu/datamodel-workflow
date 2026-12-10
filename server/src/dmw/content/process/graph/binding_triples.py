@@ -1,9 +1,9 @@
 """What a process item version binds, in the process ontology (process-governance.md PG-5):
 a step's or tool step's placeholder and input selectors, a skill's bundled artifact, and a
 bindings artifact's roles. Each binding is a `dmwp:Binding` with its `dmwp:key`, names the
-item, the item version or the role it reads, and, where a selector fills it, the selector's
-kind (a `dmwp:SelectorKind` term) and format version. Pure, as `item_triples.py`, which calls
-it for the version it writes."""
+item or the role it reads (an item version it reads is a pin, `pin_triples.py`), and, where
+a selector fills it, the selector's kind (a `dmwp:SelectorKind` term) and format version.
+Pure, as `item_triples.py`, which calls it for the version it writes."""
 
 from __future__ import annotations
 
@@ -62,14 +62,13 @@ def _binding(
 def bind_target(
     triples: VersionTriples, binding: Iri, selector: ItemSelector, iris: InstanceIris
 ) -> None:
-    """What a binding reads: an item (floating), an item version (pinned) or a role."""
+    """What a binding reads: an item (floating) or a role. An item version (pinned) is a pin,
+    which `pin_triples.py` states as `dmwp:bindsVersion`."""
     match selector:
         case FloatingItemSelector():
             triples.add(binding, DMWP.term("bindsItem"), iris.item(selector.item_id))
         case PinnedItemSelector():
-            target = iris.item_version(selector.reference)
-            triples.add(target, DMWP.term("versionOf"), iris.item(selector.item_id))
-            triples.add(binding, DMWP.term("bindsItem"), target)
+            pass
         case RoleItemSelector():
             triples.add(binding, DMWP.term("bindsRole"), _role(triples, selector.role, iris))
 

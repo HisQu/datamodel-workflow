@@ -58,7 +58,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Quad
 
-RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@1"
+RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@2"
 """The version of what this module writes; a change to it is a new version."""
 
 

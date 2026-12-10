@@ -27,7 +27,7 @@ from dmw.content.public.reviews import (
     ReviewAction,
     ReviewDecisionKind,
     VersionBump,
-    merge_approvers,
+    merge_approvals,
     open_decisions,
 )
 from dmw.content.public.services import NO_MAINTAINED_BLOCKS
@@ -231,7 +231,7 @@ class DecisionBody(_Body):
                 else {}
             ),
             merge_approvers=(
-                [str(user) for user in merge_approvers(decision, decisions)]
+                [str(approval.reviewer) for approval in merge_approvals(decision, decisions)]
                 if decision.kind is ReviewDecisionKind.MERGE
                 else None
             ),

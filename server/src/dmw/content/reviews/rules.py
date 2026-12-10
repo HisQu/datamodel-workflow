@@ -196,13 +196,21 @@ def uncovered_items(
     return tuple(item for item in touched if item not in covered)
 
 
-def merge_approvers(
+def merge_decision(decisions: Sequence[ReviewDecision], head: GitObjectId) -> ReviewDecision | None:
+    """The merge decision recorded on `head`: one per head (`record_decision`)."""
+    return next(
+        (d for d in decisions if d.kind is ReviewDecisionKind.MERGE and d.reviewed_head == head),
+        None,
+    )
+
+
+def merge_approvals(
     merge: ReviewDecision, decisions: Sequence[ReviewDecision]
-) -> tuple[UserId, ...]:
-    """Who approved exactly the merged head before the merge, in the order they did: the
-    approvals `uncovered_items` counted for it, also one its reviewer later followed with
-    another decision. Empty when nobody did: the merge was then the merging curator's own
-    approval (R-2), and the record must not say otherwise."""
+) -> tuple[ReviewDecision, ...]:
+    """Who approved exactly the merged head before the merge, each by their first approval,
+    in the order they did: the approvals `uncovered_items` counted for it, also one its
+    reviewer later followed with another decision. Empty when nobody did: the merge was then
+    the merging curator's own approval (R-2), and the record must not say otherwise."""
     approvals = sorted(
         (
             decision
@@ -213,7 +221,10 @@ def merge_approvers(
         ),
         key=lambda decision: decision.at,
     )
-    return tuple(dict.fromkeys(decision.reviewer for decision in approvals))
+    first: dict[UserId, ReviewDecision] = {}
+    for approval in approvals:
+        first.setdefault(approval.reviewer, approval)
+    return tuple(first.values())
 
 
 def review_summary(  # noqa: PLR0913, PLR0917 - the review, and the caller's coverage
