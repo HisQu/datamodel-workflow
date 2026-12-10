@@ -300,6 +300,8 @@ unchanged expected sets, collecting 16 graphs (6,647 distinct quads):
   graphs under plain Oxigraph, RDFS (`owlrl`) and OWL-RL (`reasonable`) returned row sets
   identical to Run 5's live `answers.json` on every query.
 
+`logs/server.log` is not part of the published audit data: it is an operational server log rather than audit evidence, and uvicorn's `uvicorn.error` logger writes `/api/threads/live?dmw_session=…` WebSocket upgrade lines carrying the browser tab's session tag.
+
 What is shown now: in Run 5, live against the running DMW server after a real LLM
 (`gpt-6.1-sol` via `@agentclientprotocol/codex-acp` `2.12.0`) extracted V12/0002 through the
 browser and scripted curator clicks confirmed and accepted the result, all 13 SPARQL queries
