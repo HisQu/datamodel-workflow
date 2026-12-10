@@ -134,7 +134,8 @@ async def test_a_workflow_lists_every_more_general_workflow_it_is_a_kind_of_near
     """Spec: ADR-0038 D2 and P-19, the hierarchy of items is the process graph's
     `rdfs:subClassOf`, across pinned libraries: a kind of a kind of a library Workflow lists
     both general Workflows, nearest first, each at the version the project sees; the general
-    one lists none."""
+    one lists none. Each item is also stated under its kind's class (F22), which is listed
+    as no general Workflow, whichever statement comes first."""
     library, library_version, _step, flow = await fictional_library(content_module)
     project, _labels = await pinning_project(content_module, library, library_version)
     library_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))

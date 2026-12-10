@@ -367,8 +367,10 @@ def workflow_hierarchy(
 ) -> dict[ItemId, tuple[GeneralItem, ...]]:
     """Each Workflow's more general Workflows, nearest first: the `rdfs:subClassOf` closure
     of the process graph (ADR-0038 D2), from the statements its writer makes for each
-    version here (cached per version, as the graph caches them). A general item the content
-    version does not see ends the chain; so does a cycle, which PS-14 reports."""
+    version here (cached per version, as the graph caches them). Only a seen Workflow is a
+    general item: the writer also puts each item under its kind's class (`dmwp:Workflow`,
+    F22), which is no Workflow. A general item the content version does not see ends the
+    chain; so does a cycle, which PS-14 reports."""
     iris = context.instance_iris
     seen = {iris.item(named.reference.item_id): (named, workflow) for named, workflow in workflows}
     general_of: dict[Iri, Iri] = {}
@@ -383,6 +385,7 @@ def workflow_hierarchy(
             if quad.subject == item
             and quad.predicate == RDFS["subClassOf"]
             and isinstance(quad.object, Iri)
+            and quad.object in seen
         )
     hierarchy: dict[ItemId, tuple[GeneralItem, ...]] = {}
     for item, (named, _) in seen.items():

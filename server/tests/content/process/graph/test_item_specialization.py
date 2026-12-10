@@ -7,7 +7,8 @@ library's own Workflows."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 import reasonable
@@ -23,9 +24,11 @@ from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.translations import Translation
 from dmw.content.process.work_areas import WorkArea
+from dmw.content.process.workflow_offers import ListedWorkflow
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.services.process.process_listing import workflow_hierarchy
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
@@ -50,9 +53,13 @@ from tests.content.process.graph.test_lifecycle_formats import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.services.context import ContentContext
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.rdf import Quad
 
 GENERAL: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("7" * 40))
 SUBCLASS_OF: Final = "<http://www.w3.org/2000/01/rdf-schema#subClassOf>"
@@ -158,6 +165,34 @@ def test_each_item_is_the_class_of_its_versions_and_a_subclass_of_its_general_it
         f"{general_item} {SUBCLASS_OF} {prompt}"
     }, "a general item is below its kind's class only"
     assert f"{specific_item} {SUBCLASS_OF} {prompt}" in triples
+
+
+class _ReversedGraphs:
+    """The process graph cache, handing the writer's quads back in reverse order."""
+
+    def version_quads(
+        self, reference: VersionRef, compute: Callable[[], tuple[Quad, ...]]
+    ) -> tuple[Quad, ...]:
+        del reference
+        return tuple(reversed(compute()))
+
+
+def test_a_listed_workflow_names_its_general_workflow_not_its_kind_class() -> None:
+    # Spec: P-19 and F22: an item is stated below both its general item and its kind's
+    # class; the Workflow listing names the general Workflow, whichever statement comes first.
+    general = new_version(_seed(ProjectItemKind.WORKFLOW))
+    specific = new_version(_kind_of(general.content, general.reference))
+    context = SimpleNamespace(instance_iris=IRIS, process_graphs=_ReversedGraphs())
+    listed = [
+        (ListedWorkflow(reference=version.reference, name="Workflow"), version.content)
+        for version in (general, specific)
+        if isinstance(version.content, WorkflowContent)
+    ]
+
+    hierarchy = workflow_hierarchy(cast("ContentContext", context), listed)
+
+    assert [item.reference for item in hierarchy[specific.reference.item_id]] == [general.reference]
+    assert general.reference.item_id not in hierarchy
 
 
 def test_a_version_known_only_as_a_member_of_its_item_is_of_the_items_kind() -> None:
