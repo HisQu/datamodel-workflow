@@ -42,7 +42,7 @@ vs:Prefixes a owl:Ontology ;
 
 # SKOS, which the project holds, makes skos:prefLabel, altLabel and hiddenLabel kinds of
 # rdfs:label, so the closure states a term's display words as labels too; those are its own
-# words, not a second label (SKOS Reference, 2009, S11).
+# words, not a second label (SKOS Reference, 2009, S11), and VS-14 does not compare them.
 vs:VS-01-LabelsEnDe a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
     sh:sparql [
@@ -186,6 +186,8 @@ vs:VS-14-UniqueLabels a sh:NodeShape ;
                 FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
                 $this rdfs:label ?l . ?value rdfs:label ?l2 .
                 FILTER (STR(?l) = STR(?l2) && LANG(?l) = LANG(?l2) && $this != ?value)
+                FILTER NOT EXISTS { $this skos:prefLabel|skos:altLabel|skos:hiddenLabel ?l }
+                FILTER NOT EXISTS { ?value skos:prefLabel|skos:altLabel|skos:hiddenLabel ?l2 }
                 FILTER (STRSTARTS(STR(?value), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR(?value), "https://w3id.org/hisqu/dmw/terms#"))
                 FILTER NOT EXISTS { $this owl:deprecated true }
                 FILTER NOT EXISTS { ?value owl:deprecated true }
