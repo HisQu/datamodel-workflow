@@ -1,15 +1,18 @@
-# A2. The step runs behind each result, each with its Run, the Workflow step it corresponds
-# to and the Workflow version that places that step.
+# A2. The generating step runs behind each result, each with its Run, the Workflow step it
+# corresponds to and the Workflow version that places that step.
 # Portable: core terms, PROV-O and P-Plan only. The results audited are the parameter
-# <urn:dmw-audit:result>; the step runs behind a result are those that generated it or an entity
-# it was derived from (prov:wasDerivedFrom), directly or through an activity that is part of the
-# step run.
+# <urn:dmw-audit:result>; following both prov:wasDerivedFrom and prov:wasRevisionOf reaches the
+# entity that is not itself a revision of an earlier one (human review revisions are reported
+# by A10), and the step runs that generated it, directly or through an activity that is part of
+# the step run.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
 SELECT DISTINCT ?result ?stepRun ?run ?step ?workflow WHERE {
   VALUES ?result { <urn:dmw-audit:result> }
-  ?result prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  ?result (prov:wasDerivedFrom|prov:wasRevisionOf)* ?origin .
+  ?origin prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  FILTER NOT EXISTS { ?origin prov:wasRevisionOf ?earlier }
   ?stepRun pplan:correspondsToStep ?step .
   ?stepRun dcterms:isPartOf ?run .
   ?step pplan:isStepOfPlan ?workflow .

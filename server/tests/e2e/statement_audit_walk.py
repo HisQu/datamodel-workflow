@@ -83,9 +83,8 @@ def _values(session: ApiSession, project: str, result: JsonValue) -> dict[str, s
     base = str(at(_get(session, f"/id/projects/{project}"), "iri")).removesuffix(
         f"/projects/{project}"
     )
-    thread = str(at(result, "source")).split("#")[0]
-    run = f"{base}/threads/{thread}"
-    entry = _agent_request_entry(session, result)
+    origin_thread, entry = _agent_request_entry(session, result)
+    run = f"{base}/threads/{origin_thread}"
     workflow = _get(session, f"/api/projects/{project}/content/items/by-id/{EXTRACTION_WORKFLOW}")
     seeded = _seed("workflows", EXTRACTION_WORKFLOW)
     definition = next(
@@ -93,7 +92,6 @@ def _values(session: ApiSession, project: str, result: JsonValue) -> dict[str, s
     )
     ada = at(_get(session, "/api/accounts/sessions/current"), "user", "id")
     step = _seed("steps", definition.split("@")[0])
-    items = f"/api/projects/{project}/content/items/by-id"
     return {
         "base": base,
         "result": str(at(result, "iri")),
@@ -102,34 +100,38 @@ def _values(session: ApiSession, project: str, result: JsonValue) -> dict[str, s
         "workflow": _version_iri(base, str(at(workflow, "reference"))),
         "definition": _version_iri(base, definition),
         "prompt": _version_iri(base, str(at(step, "prompt"))),
-        "read": " ".join(
-            _version_iri(base, str(at(_get(session, f"{items}/{item}"), "reference")))
-            for item in _items_read(step)
-        ),
+        "read": " ".join(_read_versions(session, project, base, step)),
         "ada": f"{base}/users/{ada}",
         **_introduced(session, project, base),
     }
 
 
-def _agent_request_entry(session: ApiSession, result: JsonValue) -> int:
-    """The extract step's request entry, following `reviewed_output` when a human review step
-    confirmed or edited the agent's extraction before acceptance."""
+def _agent_request_entry(session: ApiSession, result: JsonValue) -> tuple[str, int]:
+    """The generating extract step's thread ID and request entry, following `reviewed_output`
+    on `human_review` results and `revises` on `carried_forward` results."""
     current = result
-    while at(current, "facts", "generation", "kind") == "human_review":
-        reviewed = at(current, "facts", "generation", "reviewed_output")
-        assert isinstance(reviewed, str), reviewed
-        thread, number = reviewed.split("#")
+    while True:
+        kind = at(current, "facts", "generation", "kind")
+        if kind == "human_review":
+            earlier = at(current, "facts", "generation", "reviewed_output")
+        elif kind == "carried_forward":
+            earlier = at(current, "facts", "generation", "revises")
+        else:
+            break
+        assert isinstance(earlier, str), earlier
+        thread, number = earlier.split("#")
         current = _get(session, f"/api/knowledge-data/extractions/{thread}/{number}")
     entry = at(current, "facts", "generation", "request_entry")
     assert isinstance(entry, int), entry
-    return entry
+    origin_thread = str(at(current, "source")).split("#")[0]
+    return origin_thread, entry
 
 
 def _reviews(values: dict[str, str]) -> set[Row]:
     """A7's expected answer: each version the step ran, pinned or placed it by, and each item
-    version its definition reads by name (`_items_read`, at the latest content version), brought
-    in by the merge that made it new, which Ada merged alone before the Run started, covering
-    it by the merge itself. Known before the Run, never taken from another answer."""
+    version its definition's selectors read (`_read_versions`, at the latest content version),
+    brought in by the merge that made it new, which Ada merged alone before the Run started,
+    covering it by the merge itself. Known before the Run, never taken from another answer."""
     versions = {values["definition"], values["prompt"], values["workflow"], *values["read"].split()}
     return {
         tuple(
@@ -149,17 +151,41 @@ def _reviews(values: dict[str, str]) -> set[Row]:
     }
 
 
-def _items_read(step: JsonValue) -> list[str]:
-    """The items a step definition's placeholders read by their ID (an `item` selector)."""
+def _read_versions(session: ApiSession, project: str, base: str, step: JsonValue) -> list[str]:
+    """The item version IRIs a step definition's placeholders read: `item` selectors by ID and
+    `ontology_terms` selectors' domain ontology modules (plus `annotation_properties_from` if
+    named), read from the API at the latest content version."""
     placeholders = at(step, "placeholders")
     assert isinstance(placeholders, dict)
-    return sorted(
-        str(at(placeholder, "selector", "item", "item"))
-        for placeholder in placeholders.values()
-        if isinstance(placeholder, dict)
-        and isinstance(placeholder.get("selector"), dict)
-        and at(placeholder, "selector", "kind") == "item"
-    )
+    items_path = f"/api/projects/{project}/content/items/by-id"
+    versions: set[str] = set()
+    for placeholder in placeholders.values():
+        if not isinstance(placeholder, dict):
+            continue
+        selector = placeholder.get("selector")
+        if not isinstance(selector, dict):
+            continue
+        kind = selector.get("kind")
+        if kind == "item":
+            item_id = str(at(selector, "item", "item"))
+            reference = str(at(_get(session, f"{items_path}/{item_id}"), "reference"))
+            versions.add(_version_iri(base, reference))
+        elif kind == "ontology_terms":
+            selected = selector.get("modules", [])
+            assert isinstance(selected, list), selected
+            allowed = {str(module) for module in selected}
+            listing = _get(session, f"/api/projects/{project}/content/ontology/terms")
+            for module in each(listing, "modules"):
+                if at(module, "graph") != "domain":
+                    continue
+                if allowed and str(at(module, "item_id")) not in allowed:
+                    continue
+                versions.add(_version_iri(base, str(at(module, "reference"))))
+            props = selector.get("annotation_properties_from")
+            if isinstance(props, str):
+                reference = str(at(_get(session, f"{items_path}/{props}"), "reference"))
+                versions.add(_version_iri(base, reference))
+    return sorted(versions)
 
 
 def _about_the_run(rows: list[dict[str, str]], values: dict[str, str]) -> list[dict[str, str]]:

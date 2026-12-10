@@ -1,18 +1,21 @@
-# A4. For each step run behind a result: what the definition its Workflow step pins pins in
-# turn (prompt, skills, item tools, built-in tools) and, for each, the version of the same item
-# (dmwp:versionOf) the step run recorded using; and any prompt, skill or tool version it recorded
-# using that the definition does not pin.
+# A4. For each generating step run behind a result: what the definition its Workflow step pins
+# pins in turn (prompt, skills, item tools, built-in tools) and, for each, the version of the
+# same item (dmwp:versionOf) the step run recorded using; and any prompt, skill or tool version
+# it recorded using that the definition does not pin.
 # Portable: core terms, PROV-O and P-Plan only. The results audited are the parameter
-# <urn:dmw-audit:result>; the step runs behind a result are those that generated it or an entity
-# it was derived from (prov:wasDerivedFrom), directly or through an activity that is part of the
-# step run.
+# <urn:dmw-audit:result>; following both prov:wasDerivedFrom and prov:wasRevisionOf reaches the
+# entity that is not itself a revision of an earlier one (human review revisions are reported
+# by A10), and the step runs that generated it, directly or through an activity that is part of
+# the step run.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
 SELECT DISTINCT ?result ?stepRun ?kind ?pinned ?recorded WHERE {
   VALUES ?result { <urn:dmw-audit:result> }
-  ?result prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  ?result (prov:wasDerivedFrom|prov:wasRevisionOf)* ?origin .
+  ?origin prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  FILTER NOT EXISTS { ?origin prov:wasRevisionOf ?earlier }
   ?stepRun pplan:correspondsToStep ?step .
   ?step dmwp:usesDefinition ?definition .
   {

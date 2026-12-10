@@ -1,11 +1,11 @@
-# A7. For the step definition that ran, what it pins, the Workflow version that places it,
-# and each item version read through an input of the producing step run: the merge in the
-# item's own module that introduced it (the version is in the process graph of the content
-# version the merge made, not in the one it started from; held there, with its digest, not
-# only mentioned as something another item pins), who merged, and each recorded
-# decision of that merge that covered exactly this version (dmwt:coversVersion): a separate
-# approval, or the merge itself, which is the merging person's own approval of what they
-# cover (R-2). A version no decision covered gets coverage "none recorded". Whether the
+# A7. For the generating step definition that ran, what it pins, the Workflow version that
+# places it, and each item version read through an input of the generating step run: the merge
+# in the item's own module that introduced it (the version is in the process graph of the
+# content version the merge made, not in the one it started from; held there, with its content
+# or file digest, not only mentioned as something another item pins), who merged, and each
+# recorded decision of that merge that covered exactly this version (dmwt:coversVersion): a
+# separate approval, or the merge itself, which is the merging person's own approval of what
+# they cover (R-2). A version no decision covered gets coverage "none recorded". Whether the
 # decision ended before the Run started (times by the server's clock).
 # DMW records: it needs DMW's own terms (dmwt:) for the acceptance, the Run, the merge,
 # its approvals and what each covered.
@@ -16,30 +16,41 @@ PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
 SELECT DISTINCT ?result ?version ?changeSet ?mergedBy ?coverage ?coveredBy ?coveredBeforeRun
 WHERE {
-  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
-  ?result prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
-  ?stepRun pplan:correspondsToStep ?anyStep ; dcterms:isPartOf ?run .
-  ?run dcterms:type dmwt:Run ; prov:startedAtTime ?runStart .
   {
-    ?stepRun dmwp:ranDefinition ?version
-  } UNION {
-    ?stepRun dmwp:ranDefinition/(dmwp:usesPrompt|dmwp:usesSkill|dmwp:usesTool) ?version
-  } UNION {
-    ?stepRun pplan:correspondsToStep/pplan:isStepOfPlan ?version
-  } UNION {
-    ?stepRun prov:used ?input . ?input prov:wasDerivedFrom ?version .
-    FILTER NOT EXISTS { ?input dmwp:versionOf ?anyItem }
+    SELECT DISTINCT ?result ?version ?runStart WHERE {
+      ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
+      ?result (prov:wasDerivedFrom|prov:wasRevisionOf)* ?origin .
+      ?origin prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+      FILTER NOT EXISTS { ?origin prov:wasRevisionOf ?earlier }
+      ?stepRun pplan:correspondsToStep ?anyStep ; dcterms:isPartOf ?run .
+      ?run dcterms:type dmwt:Run ; prov:startedAtTime ?runStart .
+      {
+        ?stepRun dmwp:ranDefinition ?version
+      } UNION {
+        ?stepRun dmwp:ranDefinition/(dmwp:usesPrompt|dmwp:usesSkill|dmwp:usesTool) ?version
+      } UNION {
+        ?stepRun pplan:correspondsToStep/pplan:isStepOfPlan ?version
+      } UNION {
+        ?stepRun prov:used ?input . ?input prov:wasDerivedFrom|prov:wasRevisionOf ?version .
+        FILTER NOT EXISTS { ?input dmwp:versionOf ?anyItem }
+      }
+    }
   }
-  ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet , ?base ; prov:generated ?merged ;
-         prov:qualifiedAssociation ?association .
-  ?association prov:agent ?mergedBy ; prov:hadRole dmwt:CuratorRole .
-  ?changeSet a dmwp:ChangeSet ; dcterms:isPartOf ?module .
-  ?base a dmwp:ContentVersion .
-  FILTER NOT EXISTS { ?merge prov:used ?report . ?report prov:wasGeneratedBy/prov:used ?base }
+  {
+    SELECT DISTINCT ?merge ?changeSet ?base ?merged ?mergedBy ?module WHERE {
+      ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet , ?base ; prov:generated ?merged ;
+             prov:qualifiedAssociation ?association .
+      ?association prov:agent ?mergedBy ; prov:hadRole dmwt:CuratorRole .
+      ?changeSet a dmwp:ChangeSet ; dcterms:isPartOf ?module .
+      ?base a dmwp:ContentVersion .
+      FILTER NOT EXISTS { ?merge prov:used ?report . ?report prov:wasGeneratedBy/prov:used ?base }
+    }
+  }
   GRAPH ?merged {
-    ?version dmwp:versionOf ?item ; dmwp:contentDigest ?digest . ?item dmwp:inModule ?module
+    ?version dmwp:versionOf ?item ; dmwp:contentDigest|dmwp:fileDigest ?digest .
+    ?item dmwp:inModule|dmwp:isPartOf ?module
   }
-  FILTER NOT EXISTS { GRAPH ?base { ?version dmwp:contentDigest ?anyDigest } }
+  FILTER NOT EXISTS { GRAPH ?base { ?version dmwp:contentDigest|dmwp:fileDigest ?anyDigest } }
   OPTIONAL {
     {
       ?merge dmwt:coversVersion ?version .

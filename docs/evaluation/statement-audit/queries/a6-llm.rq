@@ -1,5 +1,6 @@
-# A6. The route each accepted result's agent turn ran with, the LLM it asked for (none when
-# it kept the agent's default), and the agent and LLM the connector reported running.
+# A6. The route each accepted result's generating agent turn ran with (following any derivation
+# or revision chain back to the turn), the LLM it asked for (none when it kept the agent's
+# default), and the agent and LLM the connector reported running.
 # DMW records: it needs DMW's own terms (dmwt:) for the acceptance, the agent turn and the LLM
 # requested and run.
 PREFIX prov: <http://www.w3.org/ns/prov#>
@@ -11,7 +12,7 @@ PREFIX oa: <http://www.w3.org/ns/oa#>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT DISTINCT ?result ?route ?requested ?ran ?agent ?agentVersion WHERE {
   ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
-  ?result prov:wasGeneratedBy ?turn .
+  ?result (prov:wasDerivedFrom|prov:wasRevisionOf)*/prov:wasGeneratedBy ?turn .
   ?turn dmwp:runsWith ?route ; dmwt:agentName ?agent ; dcterms:isPartOf ?stepRun .
   OPTIONAL { ?turn dmwt:agentVersion ?agentVersion }
   OPTIONAL { ?turn dmwt:requestedLlm ?requested }

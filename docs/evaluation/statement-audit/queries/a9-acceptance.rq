@@ -12,7 +12,7 @@ SELECT DISTINCT ?result ?curator ?acceptedAfterRunStart WHERE {
   ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result ; prov:endedAtTime ?at ;
               prov:qualifiedAssociation ?association .
   ?association prov:agent ?curator ; prov:hadRole dmwt:CuratorRole .
-  ?result prov:wasGeneratedBy/dcterms:isPartOf/dcterms:isPartOf ?run .
+  ?result (prov:wasDerivedFrom|prov:wasRevisionOf)*/prov:wasGeneratedBy/dcterms:isPartOf/dcterms:isPartOf ?run .
   ?run dcterms:type dmwt:Run ; prov:startedAtTime ?start .
   BIND (?at > ?start AS ?acceptedAfterRunStart)
 }
