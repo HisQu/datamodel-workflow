@@ -60,8 +60,9 @@ if TYPE_CHECKING:
 
 RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@3"
 """The version of what this module and `merge_provenance.py` write; a change to either is a
-new version. @3 adds `dmwt:coversItem` to a merge's graph from facts already recorded, so
-the @2 graph of the same facts is the @3 graph without those triples, naming @2."""
+new version. @3 adds `dmwt:coversVersion` to a merge's graph and names every approval of the
+merged head, a curator's second one too, from facts already recorded; @2 named each curator's
+first approval only."""
 
 
 def run_provenance_quads(facts: RunFacts, iris: KnowledgeIris) -> list[Quad]:

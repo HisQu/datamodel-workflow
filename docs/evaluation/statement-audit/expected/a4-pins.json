@@ -1,13 +1,13 @@
 [
   {
-    "kind": "prompt",
+    "kind": "\"prompt\"",
     "pinned": "{extract_prompt}",
     "recorded": "{extract_prompt}",
     "result": "{ortwin}",
     "stepRun": "{ortwin_step_run}"
   },
   {
-    "kind": "prompt",
+    "kind": "\"prompt\"",
     "pinned": "{extract_prompt}",
     "recorded": "{extract_prompt}",
     "result": "{balduin}",

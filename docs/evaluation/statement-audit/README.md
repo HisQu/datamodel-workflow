@@ -41,7 +41,9 @@ answers on the reuse example are in `expected/reuse-example/`, checked without a
    that is 26 graphs (2 results, 5 Runs, 8 merges, 10 process graphs, 1 dataset version)
    and 68,283 distinct quads, 199 of them `dmwt:coversVersion`.
 8. **The queries** run in Oxigraph over all graphs (default graph as their union). Each
-   answer must equal its expected answer as a set of rows, every column compared.
+   answer must equal its expected answer as a set of rows, every column compared. Values are
+   compared as RDF terms: an IRI as it is, a literal quoted with any datatype other than a
+   plain string (`"merge"`, `"true"^^xsd:boolean`), so an IRI never equals a literal spelt alike.
 
 The expected answers name values through placeholders such as `{ortwin}` or
 `{extract_definition}`. The test fills them from sources other than the graphs: the

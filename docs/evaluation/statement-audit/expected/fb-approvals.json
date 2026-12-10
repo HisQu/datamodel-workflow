@@ -1,29 +1,29 @@
 [
   {
-    "beforeMerge": "true",
+    "beforeMerge": "\"true\"^^xsd:boolean",
     "changeSet": "{tool_change}",
-    "coverage": "approval",
+    "coverage": "\"approval\"",
     "coveredBy": "{bo}",
     "version": "{tool_version}"
   },
   {
-    "beforeMerge": "true",
+    "beforeMerge": "\"true\"^^xsd:boolean",
     "changeSet": "{tool_change}",
-    "coverage": "merge",
+    "coverage": "\"merge\"",
     "coveredBy": "{ada}",
     "version": "{tool_version}"
   },
   {
-    "beforeMerge": "true",
+    "beforeMerge": "\"true\"^^xsd:boolean",
     "changeSet": "{prompt_change}",
-    "coverage": "approval",
+    "coverage": "\"approval\"",
     "coveredBy": "{bo}",
     "version": "{corpus_v2}"
   },
   {
-    "beforeMerge": "true",
+    "beforeMerge": "\"true\"^^xsd:boolean",
     "changeSet": "{prompt_change}",
-    "coverage": "merge",
+    "coverage": "\"merge\"",
     "coveredBy": "{ada}",
     "version": "{corpus_v2}"
   }

@@ -1,12 +1,12 @@
 [
   {
-    "kind": "definition",
+    "kind": "\"definition\"",
     "pinned": "{lab}pipelines/harbour-arrivals/steps/extract/2ad686926b19",
     "recorded": "{lab}pipelines/harbour-arrivals/steps/extract/5bcdcf4405ad",
     "stepRun": "{lab}runs/run-0008/steps/extract"
   },
   {
-    "kind": "prompt",
+    "kind": "\"prompt\"",
     "pinned": "{lab}prompts/extract-arrivals/v2",
     "recorded": "{lab}prompts/extract-arrivals/v1",
     "stepRun": "{lab}runs/run-0008/steps/extract"

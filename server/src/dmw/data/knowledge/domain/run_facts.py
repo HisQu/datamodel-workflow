@@ -154,8 +154,8 @@ class RecordedCheckRun(KnowledgeModel):
 
 
 class RecordedApproval(KnowledgeModel):
-    """A curator's approval of the head that was merged, made before the merge: their
-    first, by its review decision (`merge_approvals`)."""
+    """A curator's approval of the head that was merged, made before the merge, by its
+    review decision; a curator's second one too (`head_approvals`)."""
 
     approval_id: Annotated[str, parsed_by(ReviewDecisionId.parse)]
     curator: UserIdText

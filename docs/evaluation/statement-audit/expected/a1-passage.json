@@ -1,8 +1,8 @@
 [
   {
-    "object": "Ortwin Fabelmann",
+    "object": "\"Ortwin Fabelmann\"",
     "predicate": "http://example.invalid/fictional#name",
-    "quote": "Ortwin Fabelmann",
+    "quote": "\"Ortwin Fabelmann\"",
     "result": "{ortwin}",
     "segment": "{ortwin_segment}",
     "statement": "{ortwin}/statements/1",
@@ -11,16 +11,16 @@
   {
     "object": "http://example.invalid/fictional#Person",
     "predicate": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
-    "quote": "Ortwin Fabelmann",
+    "quote": "\"Ortwin Fabelmann\"",
     "result": "{ortwin}",
     "segment": "{ortwin_segment}",
     "statement": "{ortwin}/statements/1",
     "subject": "{ortwin}/entities/ortwin"
   },
   {
-    "object": "Balduin Nirgendmann",
+    "object": "\"Balduin Nirgendmann\"",
     "predicate": "http://example.invalid/fictional#name",
-    "quote": "Balduin Nirgendmann",
+    "quote": "\"Balduin Nirgendmann\"",
     "result": "{balduin}",
     "segment": "{balduin_segment}",
     "statement": "{balduin}/statements/1",
@@ -29,7 +29,7 @@
   {
     "object": "http://example.invalid/fictional#Person",
     "predicate": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
-    "quote": "Balduin Nirgendmann",
+    "quote": "\"Balduin Nirgendmann\"",
     "result": "{balduin}",
     "segment": "{balduin_segment}",
     "statement": "{balduin}/statements/1",

@@ -1,6 +1,6 @@
 [
   {
-    "kind": "definition",
+    "kind": "\"definition\"",
     "pinned": "{extract_definition}",
     "recorded": "{forged_definition}",
     "stepRun": "{ortwin_step_run}"

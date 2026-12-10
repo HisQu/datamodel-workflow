@@ -45,6 +45,14 @@ READS_AN_IRI: Final = re.compile(
     re.IGNORECASE,
 )
 """SPARQL's string functions: no audit query uses one, on an IRI or otherwise."""
+TOKENS: Final = re.compile(
+    r'(?P<string>"""(?:[^"\\]|\\.|"(?!""))*"""|\'\'\'(?:[^\'\\]|\\.|\'(?!\'\'))*\'\'\''
+    r'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\')'
+    r"|(?P<iri><[^<>\"{}|^`\\\s]*>)"
+    r"|(?P<comment>#[^\n]*)"
+)
+"""A query's strings, IRI references and comments, so a comment can be dropped wherever it
+stands and a "#" inside an IRI or a string is kept."""
 
 
 def _mapping() -> ModuleType:
@@ -72,10 +80,20 @@ def harbour() -> pyoxigraph.Store:
     return _store(MAPPING.map_records(MAPPING.read_records(EXAMPLE / "records")))
 
 
+def _uncommented(text: str) -> str:
+    """`text` without its comments: one may stand between a function's name and its
+    parenthesis."""
+    return TOKENS.sub(lambda match: " " if match["comment"] is not None else match[0], text)
+
+
 def _body(name: str) -> str:
-    return "\n".join(
-        line for line in query_text(name).splitlines() if not line.lstrip().startswith("#")
-    )
+    return _uncommented(query_text(name))
+
+
+def test_a_comment_hides_no_string_function() -> None:
+    hidden = 'SELECT * WHERE { ?s ?p ?o FILTER (STRBEFORE # a comment\n (STR(?o), "/v/") = "") }'
+    assert READS_AN_IRI.search(_uncommented(hidden)) is not None
+    assert _uncommented('<urn:a#b> "# kept" # dropped') == '<urn:a#b> "# kept"  '
 
 
 @pytest.mark.parametrize("name", NAMES)

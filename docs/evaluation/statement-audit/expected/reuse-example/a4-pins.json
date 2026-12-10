@@ -1,27 +1,27 @@
 [
   {
-    "kind": "prompt",
+    "kind": "\"prompt\"",
     "pinned": "{lab}prompts/extract-arrivals/v1",
     "recorded": "{lab}prompts/extract-arrivals/v1",
     "result": "{lab}files/out/run-0007/arrivals.jsonl",
     "stepRun": "{lab}runs/run-0007/steps/extract"
   },
   {
-    "kind": "tool",
+    "kind": "\"tool\"",
     "pinned": "{lab}tools/normalise_dates/0.3.1",
     "recorded": "{lab}tools/normalise_dates/0.3.1",
     "result": "{lab}files/out/run-0007/arrivals.jsonl",
     "stepRun": "{lab}runs/run-0007/steps/normalise"
   },
   {
-    "kind": "prompt",
+    "kind": "\"prompt\"",
     "pinned": "{lab}prompts/extract-arrivals/v2",
     "recorded": "{lab}prompts/extract-arrivals/v2",
     "result": "{lab}files/out/run-0008/arrivals.jsonl",
     "stepRun": "{lab}runs/run-0008/steps/extract"
   },
   {
-    "kind": "tool",
+    "kind": "\"tool\"",
     "pinned": "{lab}tools/normalise_dates/0.3.1",
     "recorded": "{lab}tools/normalise_dates/0.3.1",
     "result": "{lab}files/out/run-0008/arrivals.jsonl",

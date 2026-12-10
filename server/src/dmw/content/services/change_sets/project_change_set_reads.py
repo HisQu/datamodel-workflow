@@ -11,7 +11,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_kinds import item_paths
-from dmw.content.reviews.rules import merge_approvals, merge_decision
+from dmw.content.reviews.rules import head_approvals, merge_decision
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
@@ -208,8 +208,8 @@ class ProjectChangeSetReads:
     async def merged_head_decisions(
         self, record: ChangeSetRecord
     ) -> tuple[ReviewDecision | None, tuple[ReviewDecision, ...]]:
-        """The merge decision on the head a merged change set merged, and each curator's first
-        approval of that head made before it (`merge_approvals`); `(None, ())` before its
+        """The merge decision on the head a merged change set merged, and every curator's
+        approval of that head made before it (`head_approvals`); `(None, ())` before its
         merge, and no approvals without a merge decision. Decisions a stop left in the record
         count as logged ones. Writes nothing."""
         if record.merge is None:
@@ -218,7 +218,7 @@ class ProjectChangeSetReads:
         by_id = {d.decision_id: d for d in (*logged, *record.pending_decisions)}
         decisions = tuple(by_id.values())
         merge = merge_decision(decisions, record.merge.change_set_head)
-        return merge, (() if merge is None else merge_approvals(merge, decisions))
+        return merge, (() if merge is None else head_approvals(merge, decisions))
 
     async def versions_at_merged_head(
         self, record: ChangeSetRecord, items: Iterable[ItemLocation]

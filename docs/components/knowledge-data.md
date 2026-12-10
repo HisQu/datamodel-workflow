@@ -184,8 +184,10 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@3`
   `<…/change-sets/{id}/approvals/{review decision}>`, a `prov:Activity` with `dcterms:type
   dmwt:Approval` that `prov:used` that head, `prov:endedAtTime` its time, and its curator
   associated in `dmwt:CuratorRole`. These are the approvals the merge rule counted
-  (reviews.md R-2), the merge record's `merge_approvers`: an approval of an earlier head never
-  counts, and a curator who approved twice counts once. Who approved the version that was
+  (reviews.md R-2): an approval of an earlier head never counts. Up to `@2` a curator who
+  approved twice appeared once, by their first approval, as in the merge record's
+  `merge_approvers`; from `@3` each approval appears, since each counted its own coverage
+  (a curator may approve again after gaining curation of more items). Who approved the version that was
   merged:
 
   ```sparql
@@ -207,7 +209,8 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@3`
   the merge covers was admitted without a separate approval. The coverage is what each
   decision recorded; what of it counted under the project's rules, such as an author's own
   approval of an executable change, is not stated. The facts were recorded before, so an
-  `@2` graph is the `@3` graph without these triples.
+  `@2` graph is the `@3` graph without these triples and without a curator's second
+  approval of the same head.
 
 Both graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction
 graphs keep the step version as `prov:hadPlan`. The run graph reads P-Plan's plan as the

@@ -42,6 +42,8 @@ _PROV: Final = "http://www.w3.org/ns/prov#"
 _DMWP: Final = "https://w3id.org/hisqu/dmw/process#"
 _DMWT: Final = "https://w3id.org/hisqu/dmw/terms#"
 _DCTERMS: Final = "http://purl.org/dc/terms/"
+_XSD: Final = "http://www.w3.org/2001/XMLSchema#"
+_XSD_STRING: Final = f"{_XSD}string"
 
 type Row = tuple[tuple[str, str], ...]
 """One solution, its bound variables and their values, sorted by variable."""
@@ -222,9 +224,27 @@ def _rows(store: pyoxigraph.Store, query: str) -> list[dict[str, str]]:
     assert isinstance(solutions, pyoxigraph.QuerySolutions)
     names = [variable.value for variable in solutions.variables]
     return [
-        {name: term.value for name, term in zip(names, solution, strict=True) if term}
+        {name: _term(term) for name, term in zip(names, solution, strict=True) if term}
         for solution in solutions
     ]
+
+
+def _term(term: pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.Literal) -> str:
+    """An answer's value with its kind: an IRI as it is, a blank node as `_:label`, a literal
+    quoted, with its language or a datatype other than a plain string (`"true"^^xsd:boolean`),
+    so an IRI and a literal spelt alike never compare equal."""
+    if isinstance(term, pyoxigraph.NamedNode):
+        return term.value
+    if isinstance(term, pyoxigraph.BlankNode):
+        return f"_:{term.value}"
+    if term.language:
+        return f'"{term.value}"@{term.language}'
+    datatype = term.datatype.value
+    if datatype == _XSD_STRING:
+        return f'"{term.value}"'
+    if datatype.startswith(_XSD):
+        return f'"{term.value}"^^xsd:{datatype.removeprefix(_XSD)}'
+    return f'"{term.value}"^^<{datatype}>'
 
 
 def _resolve(world: ApiWorld, evidence: Evidence, iri: str, name: str) -> None:

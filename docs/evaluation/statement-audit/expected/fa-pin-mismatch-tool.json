@@ -1,6 +1,6 @@
 [
   {
-    "kind": "tool not recorded",
+    "kind": "\"tool not recorded\"",
     "pinned": "{eligible_tool}",
     "stepRun": "{ortwin_eligible_step_run}"
   }

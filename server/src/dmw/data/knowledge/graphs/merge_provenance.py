@@ -6,7 +6,8 @@ It used the change set, the content version it started from, the head that was c
 that head's check reports; it generated the new content version, the merge commit. It
 `prov:wasInformedBy` each curator's approval of that head made before it: an activity of type
 `dmwt:Approval` that used the head, associated with its curator, named by its review
-decision (`merge_approvals`); an approval of another head never counts. Each approval, and
+decision (`head_approvals`: every one, a curator's second too, since each counted its own
+coverage); an approval of another head never counts. Each approval, and
 the merge itself, `dmwt:coversVersion` the version at that head of each changed item its
 review decision recorded covering (mapping `@3`): merging is the merging person's own
 approval of those (R-2), so a changed version no separate approval covers shows as covered by
