@@ -221,9 +221,10 @@ or may give: an entity class reaching `dmwp:Data`, or a literal type the ontolog
 `dmwp:destination`. On a tool: `schema:runtimePlatform` and `dmwp:hasModelUse` (the kind of AI
 model it calls itself, a `dmwp:ModelUse` term). On a binding a selector fills:
 `dmwp:hasSelectorKind` (a `dmwp:SelectorKind` term, one per kind in `selectors.py`) and
-`dmwp:selectorVersion`; a role binding and a skill's bundled artifact have neither. The text
-properties `modelUse` and `selectorKind` of the earlier drafts, which these terms replace
-(Johannes, 8 Dec), are not in the first public release (the orchestrator's decision of 10 Dec). On an item version:
+`dmwp:selectorVersion`; a role binding and a skill's bundled artifact have neither. Since
+1.2.0-dev the text properties `dmwp:modelUse` and `dmwp:selectorKind` are deprecated and no
+longer written (Johannes, 8 Dec); they stay declared, because stored items written under 1.0.0
+name them. On an item version:
 `dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
 D-4, for exact copies). On an item:
 `dmwp:lifecycleReason`, `dmwp:noReplacement`. A step definition's `dmwp:proposesOutput`

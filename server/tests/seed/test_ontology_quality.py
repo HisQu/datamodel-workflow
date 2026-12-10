@@ -108,12 +108,13 @@ def _rule(message: str) -> str:
 
 def test_dmws_process_ontology_meets_the_profile_but_names_its_unheld_imports() -> None:
     # Spec: TG #1 on DMW's own process ontology ("built as if through DMW"); alone, without
-    # PROV-O and P-Plan beside it, QP-13 warns of each, and nothing else is found.
+    # PROV-O, P-Plan and SKOS beside it, QP-13 warns of each, and nothing else is found.
     result = _check(RdfGraphSource(name="dmw-process", turtle=PROCESS_ONTOLOGY.read_bytes()))
 
     assert result.status is CheckStatus.PASSED
     assert sorted((finding.message, finding.severity) for finding in result.findings) == [
         (_unheld("http://purl.org/net/p-plan#"), FindingSeverity.WARNING),
+        (_unheld("http://www.w3.org/2004/02/skos/core"), FindingSeverity.WARNING),
         (_unheld("http://www.w3.org/ns/prov-o#"), FindingSeverity.WARNING),
     ]
 

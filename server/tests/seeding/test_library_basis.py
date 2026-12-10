@@ -31,11 +31,11 @@ from dmw.content.process.graph.ontology_core import (
     missing_writer_terms,
     pinned_core,
 )
-from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.public.project import OntologyModuleContent, ShapesContent, read_item_file
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import readable_json_bytes
-from dmw.kernel.rdf import Iri, Literal
+from dmw.kernel.rdf import Literal
 from dmw.kernel.released_ontologies import released_ontology
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.loader_change_sets import merge_loader_change_set
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.graph.declaration_triples import Statement
     from dmw.content.process.tools import ToolInterface, ToolOutput
+    from dmw.kernel.rdf import Iri
 
 PROJECT: Final = "Fictional library on an older basis"
 CORE: Final = str(ItemId.generate())
@@ -165,8 +166,7 @@ def test_a_load_moves_the_core_it_finds_to_the_release_before_its_history(
 SHAPES: Final = str(ItemId.generate())
 RETIRED_TERM: Final = "modelUse"
 """What the older release's writer wrote, and its shapes asked for: a term this server no longer
-writes and the ontology no longer declares (replaced by dmwp:hasModelUse, audit Q11), so it
-is named by its IRI, as an upgrade names an old term."""
+writes (deprecated for dmwp:hasModelUse)."""
 
 
 def _shapes_file(path: str, name: str, *, notes: bool = False) -> bytes:
@@ -214,7 +214,7 @@ def _older_writer(
 ) -> Iterator[Statement]:
     """The tool statements an older release wrote: this server's, and the term it retired."""
     yield from tool_statements(subject, interface, outputs)
-    yield subject, Iri(PROCESS_NAMESPACE + RETIRED_TERM), Literal("none")
+    yield subject, DMWP.term(RETIRED_TERM), Literal("none")
 
 
 def _hold_the_older_release(
