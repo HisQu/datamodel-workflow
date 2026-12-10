@@ -19,7 +19,10 @@ upstream while it does not hold (`UpstreamProposals`, rule `module_not_imported`
 request is cut from the wrong file.
 
 An installation seeded before the pins gets them by loading the seed again: the pins
-artifact is a new item, and the project's bindings bind it unless they bind other pins.
+artifact is a new item, and the project's bindings bind it unless they bind other pins. They
+bind it in the `items/` layer's own change set (`pins_binding`), so the modules the pins make
+held (package held-imports: an import from another repository is reasoned on, never checked)
+are held in the very version that adds them.
 """
 
 from __future__ import annotations
@@ -118,6 +121,23 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
         bound=bindings_edit is not None,
         change_set_id=change_set_id,
     )
+
+
+def pins_binding(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> JsonValue | None:
+    """For the seed's `items/` layer, the edit `pin_drafts` would make binding the seed's pins,
+    earlier: in a project that already holds the seed's bindings and binds no pins. `None` for
+    a seed without pins, drafts or bindings, a project the layer writes the bindings in, or
+    bindings that bind pins."""
+    pins = _seed_artifact(seed, UPSTREAM_MODULES_SCHEMA)
+    bindings = _seed_artifact(seed, BINDINGS_SCHEMA)
+    if (
+        pins is None
+        or bindings is None
+        or not _released_drafts(seed)
+        or api.item_reference(project_id, str(bindings.file.item_id)) is None
+    ):
+        return None
+    return _bound_pins(api, project_id, seed, str(pins.file.item_id))
 
 
 def _bound_pins(

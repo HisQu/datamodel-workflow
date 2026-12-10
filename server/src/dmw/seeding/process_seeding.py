@@ -24,7 +24,7 @@ from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
 from dmw.seeding.corpus_moves import move_corpus
 from dmw.seeding.document_versions import loaded_seed
-from dmw.seeding.draft_pins import DraftPins, pin_drafts
+from dmw.seeding.draft_pins import DraftPins, pin_drafts, pins_binding
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.history_versions import RecordedVersions
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
@@ -188,7 +188,14 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     layers = (
         *(() if core is None else (core,)),
         *(
-            _seed_layer(api, project_id, seed.name, layer, retirements if index == 0 else None)
+            _seed_layer(
+                api,
+                project_id,
+                seed.name,
+                layer,
+                retirements if index == 0 else None,
+                binding=(lambda: pins_binding(api, project_id, seed)) if index == 0 else None,
+            )
             for index, layer in enumerate(seed.layers)
         ),
     )
@@ -254,16 +261,20 @@ def _hosted_sources(
     )
 
 
-def _seed_layer(
+def _seed_layer(  # noqa: PLR0913 - the layer and what joins its change set
     api: DmwApiClient,
     project_id: str,
     seed_name: str,
     layer: SeedLayer,
     retirements: Callable[[], Sequence[JsonValue]] | None = None,
+    *,
+    binding: Callable[[], JsonValue | None] | None = None,
 ) -> LayerReport:
     """The layer as one merged change set, with the removals `retirements` reads (the items
     the seed retired) in it, so its checks read the head the load leaves. They are read after
-    the layer's open change sets are merged, so a stopped load's proposal removes them once."""
+    the layer's open change sets are merged, so a stopped load's proposal removes them once.
+    `binding` reads the bindings edit that binds the seed's pins (`pins_binding`), which joins
+    the change set unless the layer writes the bindings itself."""
     title = change_set_title(seed_name, layer.name)
     reason = f"The seed {seed_name}/{layer.name}, loaded by dmw-seed-processes."
     merged = [
@@ -274,6 +285,12 @@ def _seed_layer(
     planned = _layer_edits(api, project_id, layer)
     removals = () if retirements is None else retirements()
     edits = [*planned.edits, *removals]
+    bound = None if binding is None else binding()
+    if isinstance(bound, dict) and all(
+        not isinstance(written, dict) or written.get("item_id") != bound.get("item_id")
+        for written in edits
+    ):
+        edits.append(bound)
     # An RDF item is compared as written, but stored canonically: edits the server finds
     # change nothing open no change set, and the layer is unchanged.
     proposed = (
