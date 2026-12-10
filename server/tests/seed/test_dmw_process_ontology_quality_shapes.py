@@ -107,6 +107,16 @@ BROKEN: Final = (
     ("VS-30", "dmwp:Letter rdfs:subClassOf dmwp:Inbox .", {"Letter"}, BLOCKS),
     ("VS-30", "dmwp:Inbox owl:equivalentClass dmwp:Postcard .", {"Postcard"}, BLOCKS),
     ("VS-30", "dmwp:Inbox owl:disjointWith dmwp:Postcard .", {"Postcard"}, BLOCKS),
+    ("VS-30", "dmwp:Inbox owl:sameAs dmwp:Postcard .", {"Postcard"}, BLOCKS),
+    (
+        "VS-30",
+        "dmwp:sentBy rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;"
+        " owl:propertyChainAxiom ( dmwp:sentBy dmwp:filedIn ) ."
+        " dmwp:filedIn a owl:ObjectProperty ;"
+        " rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .",
+        {"sentBy"},
+        BLOCKS,
+    ),
     # A core class typed with a module's class: the core release would lose the type (B2).
     ("VS-30", "dmwp:Letter a dmwp:Inbox .", {"Letter"}, BLOCKS),
     (

@@ -493,7 +493,7 @@ are kept on purpose, and the test lists them with reasons, so a new one shows.
 | VS-27 | Classes in UpperCamelCase, properties in lowerCamelCase | OOPS! P22 | violation |
 | VS-28 | A current class is connected to the rest | OOPS! P04 | warning |
 | VS-29 | A class with exactly one subclass | house rule | warning |
-| VS-30 | No axiom of a core term names a term of a module on top of the core (the platform module) | house rule | violation |
+| VS-30 | No axiom of a core term names a term of a module on top of the core (the platform module): its type, parents, domain and range, an equivalence, identity, inverse or disjointness either way, or a member of a list it is defined by; an `owl:differentFrom` between a core and a module individual goes with the module | house rule | violation |
 
 Not checked here: missing labels, definitions and examples, domains and ranges, same labels,
 equivalences, functional properties and release metadata are VS-01 to VS-19 already (the rest
