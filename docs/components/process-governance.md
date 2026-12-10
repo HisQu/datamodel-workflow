@@ -565,7 +565,7 @@ appears. The first set:
 
 | ID | Question | Expected |
 |---|---|---|
-| PCQ-1 | Which Workflows are affected if tool X changes? (`dmwp:pins+` to any version of X) | none; asked on demand and in review |
+| PCQ-1 | Which Workflows are affected if tool X changes? (`dmwp:reliesOn` a version of X or the built-in tool) | none; asked on demand and in review |
 | PCQ-2 | Which steps can change the ontology? (`dmwp:proposes dmwp:OntologyModule`) | none |
 | PCQ-3 | Which process items have no curator? | no solutions |
 | PCQ-4 | Which active items pin a deprecated item, and what replaces it? | none (the migration list, PG-6) |
@@ -586,7 +586,10 @@ and that data only (checks.md X-05), so its expected result holds in every proje
 the library; the process request carries the test data its questions name, and the model
 request leaves it out. PCQ-9 stays a report with no expected result: its count is the
 re-review list of every process check run ("Re-review", below); the library seed test asks its
-text over the same test data, where it lists a result of a withdrawn item. The MCP tool `item_usages`
+text over the same test data, where it lists a result of a withdrawn item. Since
+ontology-relations (10 Dec) PCQ-1, -6 and -7 ask `dmwp:reliesOn` and PCQ-4 and -9
+`dmwp:usesDirectly`, not paths through steps and bindings; their rows over the test data are
+unchanged. The MCP tool `item_usages`
 stays the fast path for single lookups; the questions are the reviewed, versioned form.
 
 ### PG-5 · Modules: a library of generic items, projects that bind them by role
