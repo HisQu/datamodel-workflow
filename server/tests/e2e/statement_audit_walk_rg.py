@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.project import CheckedGraph
+from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.json_forms import readable_json_bytes
 from tests.e2e.sandbox_seed import after_walk
 from tests.e2e.statement_audit import EXPECTED, QUERIES, Evidence, as_rows, collect, expected
@@ -256,7 +257,7 @@ def _introduced(
             merged_by = next(
                 f"{base}/users/{at(entry, 'actor')}"
                 for entry in each(view, "change_set", "history")
-                if at(entry, "event") == "merged"
+                if at(entry, "event") == ChangeSetEvent.MERGE
             )
             for item in each(view, "items"):
                 if (new := at(item, "new")) is not None:
