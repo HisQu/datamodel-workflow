@@ -95,6 +95,15 @@ def test_a_target_that_names_one_path_twice_is_refused() -> None:
         release_files(target, "1.0.0", _all_artefacts(), {})
 
 
+def test_an_index_file_may_not_take_another_files_path() -> None:
+    # The catalogue and the README are written later, from the other files; their paths are
+    # still claimed with the others, so the bundle never holds two files at one path.
+    target = _target({"main": ["out/{version}.ttl"], "readme": ["out/{version}.ttl"]})
+
+    with pytest.raises(ValueError, match="not one distinct file name"):
+        release_files(target, "1.0.0", _all_artefacts(), {})
+
+
 def _target(files: dict[str, list[str]]) -> PublicationTarget:
     return PublicationTarget.model_validate(
         {

@@ -131,7 +131,8 @@ def release_files(
     """Every path the target names, with its artefact's bytes, in path order; a module
         artefact's paths once for each of `parts` (the core and each module) by name, so none for an
         ontology without modules; a query's or example's once for each of `named`'s by its name; the
-    catalogue and the README not here (`INDEX_ARTEFACTS`), as they are written about these. A
+    catalogue and the README not here (`INDEX_ARTEFACTS`), as they are written about these,
+    but their paths are claimed here too. A
         target that names an artefact the release does not have, one path twice, or no `module`
         path for a release with parts, is refused: a part is never left out unseen."""
     if parts and ReleaseArtefact.MODULE not in target.files:
@@ -139,19 +140,28 @@ def release_files(
         message = f"The release has parts ({listed}); the target names no module paths."
         raise ValueError(message)
     files: dict[str, ReleaseFile] = {}
+    taken: set[str] = set()
     for artefact, paths in target.files.items():
         if artefact in INDEX_ARTEFACTS:
+            for template in paths:
+                _take(taken, template, template.replace(VERSION_PLACEHOLDER, version))
             continue
         for name, content in _contents(artefact, artefacts, parts, named or {}):
             for template in paths:
                 path = template.replace(VERSION_PLACEHOLDER, version)
                 if name is not None:
                     path = path.replace(_PLACEHOLDERS.get(artefact, MODULE_PLACEHOLDER), name)
-                if "{" in path or "}" in path or path in files:
-                    message = f"The target's path {template!r} is not one distinct file name."
-                    raise ValueError(message)
+                _take(taken, template, path)
                 files[path] = ReleaseFile(path=path, artefact=artefact, content=content)
     return tuple(files[path] for path in sorted(files))
+
+
+def _take(taken: set[str], template: str, path: str) -> None:
+    """Claim `path` for one file; an index file's path too, though it is written later."""
+    if "{" in path or "}" in path or path in taken:
+        message = f"The target's path {template!r} is not one distinct file name."
+        raise ValueError(message)
+    taken.add(path)
 
 
 _MODULE_ARTEFACTS: Final = frozenset(

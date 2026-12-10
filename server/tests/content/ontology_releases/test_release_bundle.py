@@ -56,15 +56,15 @@ TARGET: Final = PublicationTarget.model_validate(
 )
 
 
-def _index() -> dict[str, str]:
+def _index(target: PublicationTarget = TARGET) -> dict[str, str]:
     triples = OxigraphRdfSyntax().parse_turtle(SOURCE.encode(), maximum_triples=1000).triples
     header = release_header(triples)
     parts = release_parts(triples, header)
     artefacts = {artefact: artefact.value.encode() for artefact in ReleaseArtefact}
     written = {part.name: {ReleaseArtefact.MODULE: b"part"} for part in parts.written_parts}
     named = {ReleaseArtefact.EXAMPLE: example_files([ReleaseExample("A monk", "ex:a ex:b ex:c .")])}
-    files = release_files(TARGET, header.version, artefacts, written, named)
-    index = bundle_index_files(TARGET, header.version, header, parts, files)
+    files = release_files(target, header.version, artefacts, written, named)
+    index = bundle_index_files(target, header.version, header, parts, files)
     return {file.path: file.content.decode() for file in index}
 
 
@@ -77,6 +77,36 @@ def test_the_catalogue_maps_the_releases_own_iris_to_its_files() -> None:
     assert f'<uri name="{ONTOLOGY}/display" uri="../display/2.1.0.ttl"/>' in catalogue
     assert f'<uri name="{ONTOLOGY}/2.1.0" uri="../2.1.0.ttl"/>' in catalogue
     assert "prov-o" not in catalogue
+
+
+def test_each_part_maps_to_its_own_file_whatever_the_folder_names() -> None:
+    # A folder named like a part ("display/") must not make the core's IRIs point at it: the
+    # file of each part is the one its own template gives.
+    files = {**TARGET.files, ReleaseArtefact.MODULE: ("display/{module}.ttl",)}
+    target = TARGET.model_copy(update={"files": files})
+
+    catalogue = _index(target)["onto/2.1.0/catalog-v001.xml"]
+
+    assert f'<uri name="{ONTOLOGY}/core/2.1.0" uri="../../display/core.ttl"/>' in catalogue
+    assert f'<uri name="{ONTOLOGY}/display" uri="../../display/display.ttl"/>' in catalogue
+
+
+def test_two_questions_whose_words_give_one_name_each_keep_a_file() -> None:
+    questions = [
+        CompetencyQuestionCheck(
+            check_id=check_id,
+            title=title,
+            query=f"ASK {{ ?s ?p {number} }}",
+            expected=None,
+            inference=InferenceMode.NONE,
+        )
+        for number, (check_id, title) in enumerate((("q1", "Name?"), ("q2", "Name!")))
+    ]
+
+    files = query_files(questions)
+
+    assert set(files) == {"name", "name-2"}
+    assert files == query_files(list(reversed(questions))), "the same names every time"
 
 
 def test_the_readme_names_each_import_and_how_to_validate() -> None:

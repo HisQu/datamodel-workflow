@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Final
 from xml.sax.saxutils import quoteattr
 
 from dmw.content.ontology_releases.release_files import (
+    MODULE_PLACEHOLDER,
     VERSION_PLACEHOLDER,
     ReleaseArtefact,
     ReleaseFile,
@@ -31,6 +32,7 @@ from dmw.content.rdf.terms import Iri
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from collections.abc import Set as AbstractSet
 
     from dmw.content.ontology_releases.release_files import PublicationTarget
     from dmw.content.ontology_releases.release_header import ReleaseHeader
@@ -51,9 +53,9 @@ class ReleaseExample:
 
 
 def query_files(questions: Sequence[CompetencyQuestionCheck]) -> dict[str, bytes]:
-    """Each question with a query as a SPARQL file named by its words, the question and its
-    expected answer as comments above the query."""
-    files: dict[str, bytes] = {}
+    """Each question with a query as a SPARQL file named by its words (`_named`), the
+    question and its expected answer as comments above the query."""
+    files: list[tuple[str, bytes]] = []
     for question in questions:
         if question.query is None:
             continue
@@ -61,15 +63,29 @@ def query_files(questions: Sequence[CompetencyQuestionCheck]) -> dict[str, bytes
         if question.expected is None:
             lines.append("# No expected answer: asked on demand, its result is not checked.")
         lines.append(f"# Read over the graph and the ontology with {question.inference.value}.")
-        files[_slug(question.title)] = (
-            "\n".join(lines) + "\n\n" + question.query.strip() + "\n"
-        ).encode()
-    return files
+        content = "\n".join(lines) + "\n\n" + question.query.strip() + "\n"
+        files.append((question.title, content.encode()))
+    return _named(files)
 
 
 def example_files(examples: Sequence[ReleaseExample]) -> dict[str, bytes]:
-    """Each example graph as Turtle, named by the example's name."""
-    return {_slug(example.name): example.turtle.encode() for example in examples}
+    """Each example graph as Turtle, named by the example's name (`_named`)."""
+    return _named([(example.name, example.turtle.encode()) for example in examples])
+
+
+def _named(files: Sequence[tuple[str, bytes]]) -> dict[str, bytes]:
+    """Each file by a name made from its words; files whose words give the same name keep
+    it in the order of their words and content, the second and later with `-2`, `-3`, ..., so
+    none is lost and the same files always get the same names."""
+    named: dict[str, bytes] = {}
+    for words, content in sorted(files):
+        slug = _slug(words)
+        name, number = slug, 1
+        while name in named:
+            number += 1
+            name = f"{slug}-{number}"
+        named[name] = content
+    return named
 
 
 def bundle_index_files(
@@ -81,7 +97,7 @@ def bundle_index_files(
 ) -> tuple[ReleaseFile, ...]:
     """The catalogue and the README at the paths the target names for them, each written for
     the folder it is in; none where the target names none."""
-    answered = _answered_iris(header, parts, files)
+    answered = _answered_iris(target, version, header, parts, files)
     imports = sorted(
         {
             t.object.value
@@ -94,7 +110,14 @@ def bundle_index_files(
     for path in _paths(target, ReleaseArtefact.CATALOGUE, version):
         content = _catalogue(path, answered)
         written.append(ReleaseFile(path=path, artefact=ReleaseArtefact.CATALOGUE, content=content))
-    imported = _Imports(answered, imports, _paths(target, ReleaseArtefact.CATALOGUE, version))
+    written_paths = {file.path for file in files}
+    imported = _Imports(
+        answered,
+        imports,
+        _paths(target, ReleaseArtefact.CATALOGUE, version),
+        _preferred(target, ReleaseArtefact.MAIN, version, written_paths),
+        _preferred(target, ReleaseArtefact.PROCESS_SHAPES, version, written_paths),
+    )
     for path in _paths(target, ReleaseArtefact.README, version):
         content = _readme(path, header, files, imported)
         written.append(ReleaseFile(path=path, artefact=ReleaseArtefact.README, content=content))
@@ -102,25 +125,43 @@ def bundle_index_files(
 
 
 def _answered_iris(
-    header: ReleaseHeader, parts: ReleaseParts, files: Sequence[ReleaseFile]
+    target: PublicationTarget,
+    version: str,
+    header: ReleaseHeader,
+    parts: ReleaseParts,
+    files: Sequence[ReleaseFile],
 ) -> dict[str, str]:
     """Each IRI of the release's own documents and their versions, with the Turtle file that
-    holds it: the versioned file where the target writes one."""
-
-    def turtle(artefact: ReleaseArtefact, marker: str) -> str | None:
-        paths = [file.path for file in files if file.artefact is artefact and marker in file.path]
-        versioned = [path for path in paths if header.version in path]
-        return next(iter(versioned or paths), None)
-
+    holds it: the file of the target's first path with `{version}`, else of its first path."""
+    written = {file.path for file in files}
     answered: dict[str, str] = {}
-    main = turtle(ReleaseArtefact.MAIN, "")
+    main = _preferred(target, ReleaseArtefact.MAIN, version, written)
     if main is not None:
         answered |= {header.ontology_iri: main, header.version_iri: main}
     for part in parts.written_parts:
-        path = turtle(ReleaseArtefact.MODULE, part.name)
+        path = _preferred(target, ReleaseArtefact.MODULE, version, written, part.name)
         if path is not None:
             answered |= {part.iri: path, part.version_iri: path}
     return answered
+
+
+def _preferred(
+    target: PublicationTarget,
+    artefact: ReleaseArtefact,
+    version: str,
+    written: AbstractSet[str],
+    module: str | None = None,
+) -> str | None:
+    """The path of `artefact` (of the part `module`) a reader should load: from the target's
+    own templates, a versioned one first, so no path is guessed from its text."""
+    templates = sorted(target.files.get(artefact, ()), key=lambda t: VERSION_PLACEHOLDER not in t)
+    for template in templates:
+        path = template.replace(VERSION_PLACEHOLDER, version)
+        if module is not None:
+            path = path.replace(MODULE_PLACEHOLDER, module)
+        if path in written:
+            return path
+    return None
 
 
 def _catalogue(path: str, answered: Mapping[str, str]) -> bytes:
@@ -145,6 +186,10 @@ class _Imports:
     """Every IRI the release's documents import."""
     catalogues: Sequence[str]
     """The catalogue's paths."""
+    main: str | None
+    """The ontology file a reader loads (`_preferred`)."""
+    shapes: str | None
+    """The process shapes file a reader loads."""
 
 
 def _readme(
@@ -153,16 +198,11 @@ def _readme(
     folder = posixpath.dirname(path)
     answered, imports, catalogues = imported.answered, imported.imports, imported.catalogues
 
-    def first(artefact: ReleaseArtefact) -> str | None:
-        found = sorted(file.path for file in files if file.artefact is artefact)
-        versioned = [found_path for found_path in found if header.version in found_path]
-        return _relative((versioned or found)[0], folder) if found else None
-
     def listed(artefact: ReleaseArtefact) -> list[str]:
         return sorted(_relative(file.path, folder) for file in files if file.artefact is artefact)
 
-    ontology = first(ReleaseArtefact.MAIN) or header.version_iri
-    shapes = first(ReleaseArtefact.PROCESS_SHAPES)
+    ontology = _relative(imported.main, folder) if imported.main else header.version_iri
+    shapes = _relative(imported.shapes, folder) if imported.shapes else None
     queries, examples = listed(ReleaseArtefact.QUERY), listed(ReleaseArtefact.EXAMPLE)
     lines = [
         f"# {header.title} {header.version}: what you need to use it outside DMW",
