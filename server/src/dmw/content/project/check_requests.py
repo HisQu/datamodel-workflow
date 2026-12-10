@@ -127,10 +127,14 @@ class VersionChecks:
         `shipped_terms_vocabulary` is False where the version's own modules hold a version of
         DMW's terms vocabulary under development, so the release can't mask its draft."""
         checks = self.graph_checks(CheckedGraph.MODEL)
-        # Test data a process question is asked over is the process graph's (PG-4), never
-        # the data model's: it would be checked against the model's shapes.
+        # Test data only process questions are asked over is the process graph's (PG-4), not
+        # the data model's: the model's shapes would check it.
         process_data = self.graph_checks(CheckedGraph.PROCESS).test_data_checks
-        test_data = tuple(check for check in self.test_data if check not in process_data)
+        test_data = tuple(
+            check
+            for check in self.test_data
+            if check not in process_data or check in checks.test_data_checks
+        )
         if library_checks is not None:
             checks = checks + library_checks
             test_data = (*test_data, *library_checks.test_data_checks)
