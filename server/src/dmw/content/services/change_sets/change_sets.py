@@ -27,6 +27,7 @@ from dmw.content.domain.change_sets import (
     ChangeSetState,
 )
 from dmw.content.reviews.model import REVIEW_OUTCOMES, ReviewDecisionKind
+from dmw.content.reviews.rules import merge_decision
 from dmw.content.services.change_sets.change_set_heads import branch_closed_as_scrapped
 from dmw.content.services.change_sets.pin_admission import require_admitted_merge
 from dmw.content.services.context import in_worker_thread
@@ -244,14 +245,8 @@ class ChangeSetService:
         """The merge decision recorded on `head`, copied to the decision log first if a stop
         left it in the record."""
         await self.copy_decisions(record)
-        return next(
-            (
-                d
-                for d in await self._context.records.review_decisions.list_for(record.change_set_id)
-                if d.kind is ReviewDecisionKind.MERGE and d.reviewed_head == head
-            ),
-            None,
-        )
+        decisions = await self._context.records.review_decisions.list_for(record.change_set_id)
+        return merge_decision(decisions, head)
 
     async def copy_decisions(self, record: ChangeSetRecord) -> None:
         """Copy the decisions written with `record` to the decision log, then drop them from

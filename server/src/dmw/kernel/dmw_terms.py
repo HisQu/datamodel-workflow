@@ -44,6 +44,7 @@ ACCEPTANCE: Final = _term("Acceptance")
 RUN: Final = _term("Run")
 STEP_RUN: Final = _term("StepRun")
 MERGE: Final = _term("Merge")
+APPROVAL: Final = _term("Approval")
 """The activity types (`skos:Concept`s, as `dcterms:type`; V6 rules out local run classes)."""
 
 

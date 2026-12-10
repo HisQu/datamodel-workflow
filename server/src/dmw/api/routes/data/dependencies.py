@@ -138,8 +138,10 @@ class DataCaller:
         record, project_id = await self.change_set(change_set_id)
         if record.state is not ChangeSetState.MERGED:
             return None
-        check_run = await self.content.project_change_sets.merged_head_check_run(record)
-        return MergeFacts.of(record, project_id, check_run)
+        reads = self.content.project_change_sets
+        check_run = await reads.merged_head_check_run(record)
+        approvals = await reads.merged_head_approvals(record)
+        return MergeFacts.of(record, project_id, check_run, approvals)
 
     async def curates(self, record: ExtractionRecord) -> bool:
         return await principal_curates(self.accounts, self.principal, record)

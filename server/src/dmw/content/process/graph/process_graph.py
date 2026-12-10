@@ -36,6 +36,7 @@ from dmw.content.process.graph.declaration_triples import (
 )
 from dmw.content.process.graph.item_classes import MODULE_CLASSES
 from dmw.content.process.graph.item_triples import builtin_tool_iri, item_version_quads
+from dmw.content.process.graph.pin_triples import default_pin_statements
 from dmw.content.process.graph.step_axis_triples import step_axis_statements
 from dmw.content.process.graph.tool_triples import pinned_tool_quads
 from dmw.content.process.graph.vocabulary import DMWP
@@ -166,6 +167,12 @@ def process_graph_quads(
         Quad(subject, predicate, object_, graph)
         for subject, predicate, object_ in step_axis_statements(
             graph_input.closure, iris, builtin_tools, graph_input.pinned_items, graph_input.types
+        )
+    )
+    quads.extend(
+        Quad(subject, predicate, object_, graph)
+        for subject, predicate, object_ in default_pin_statements(
+            graph_input.closure, iris, graph_input.types
         )
     )
     quads.extend(_builtin_tools(graph_input.builtin_tools, iris, graph))
