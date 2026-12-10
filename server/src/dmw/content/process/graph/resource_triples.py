@@ -9,7 +9,9 @@ a project's own shapes judge (a description, curators, orphans), so they would s
 these kinds and block merges they let through before. Their digest and module wait for terms
 of their own (graph-and-shapes proposal P5). What a step reads of them is a pin or a floating
 binding (`pin_triples.py`, `binding_triples.py`), which now ends at a version or item of a
-known kind. What a shapes graph checks or a question asks stays in the item.
+known kind. What a shapes graph checks or a question asks stays in the item. Only the
+readers' graph states them (`process_graph.GraphUse`): shapes that target `dmwp:Item` or
+`dmwp:ItemVersion` by class would judge them too.
 """
 
 from __future__ import annotations

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import CheckRun, CheckRunId
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
-from dmw.content.process.graph.process_graph import change_context
+from dmw.content.process.graph.process_graph import GraphUse, change_context
 from dmw.content.project.check_requests import (
     GraphChecks,
     check_request_for,
@@ -124,7 +124,7 @@ async def run_checks_at(
             if item_file.location.item_id in touched_ids
         ]
         touched_versions = {reference: at_base.get(reference.item_id) for reference in at_head}
-        graph = process_graph_at(context, version, change.project_id, curators)
+        graph = process_graph_at(context, version, change.project_id, curators, use=GraphUse.CHECKS)
         context_graph = change_context(touched_versions, version, context.instance_iris)
         model = model_closure(context, version, store).process_sources()
         return model_request, process_check_request(checks, model, graph, context_graph), pins
@@ -269,7 +269,7 @@ async def check_model_version(
         process = process_check_request(
             checks,
             model_closure(context, version, store).process_sources(),
-            process_graph_at(context, version, project_id, curators),
+            process_graph_at(context, version, project_id, curators, use=GraphUse.CHECKS),
             change_context({}, version, context.instance_iris),
         )
         return request, process, tuple(str(library.version) for library in libraries)

@@ -21,7 +21,8 @@ from old ones (PS-7).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.project_items import ProcessItemVersion
@@ -106,6 +107,30 @@ class ProcessGraphInput:
             *self.versions,
             *(version for library in self.libraries for version in library.versions),
         )
+
+
+class GraphUse(StrEnum):
+    """Who reads the graph, which decides whether it states the resources (Q08)."""
+
+    CHECKS = "checks"
+    """The process checks: the process items alone. Shapes that target `dmwp:Item` or
+    `dmwp:ItemVersion` by class, as the library's recorded process shapes and a project's own
+    may, would otherwise judge ontology modules, shapes, questions, examples and rules too, and
+    a project's results would change with no edit of its own (user space)."""
+    READERS = "readers"
+    """The process-graph route, its variants and a Workflow crate: everything the graph
+    describes, the resources included."""
+
+
+def for_use(graph_input: ProcessGraphInput, use: GraphUse) -> ProcessGraphInput:
+    """The input as `use` reads it: without the resources for the checks."""
+    if use is GraphUse.READERS:
+        return graph_input
+    return replace(
+        graph_input,
+        resources=(),
+        libraries=tuple(replace(library, resources=()) for library in graph_input.libraries),
+    )
 
 
 def unheld_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:

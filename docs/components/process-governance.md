@@ -378,7 +378,10 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   lifecycle field), so a pin or binding to one ends at a known kind (audit Q08). They carry
   neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
   describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
-  their results. Their digest and module wait for terms of their own. A version an item pins
+  their results. Their digest and module wait for terms of their own. Only readers see them
+  (the route, its variants, a Workflow crate): the graph the process checks read leaves them
+  out (`GraphUse.CHECKS`), as the library's recorded process shapes and a project's own may
+  target `dmwp:Item` or `dmwp:ItemVersion` by class and would judge them too. A version an item pins
   that no tree holds, such as an older step, gives what its pinners follow (its pins and the
   roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`

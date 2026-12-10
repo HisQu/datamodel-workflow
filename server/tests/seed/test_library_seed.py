@@ -30,8 +30,10 @@ from dmw.content.process.definition_files import (
 from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
+    GraphUse,
     LibraryGraphInput,
     ProcessGraphInput,
+    for_use,
     process_graph,
 )
 from dmw.content.process.graph.resource_triples import (
@@ -315,6 +317,13 @@ def _resources(*layers: Path) -> tuple[DescribedResource, ...]:
 
 
 def _graph(*layers: Path, pins_library: bool) -> bytes:
+    """The graph the process checks read."""
+    checked = for_use(graph_input(*layers, pins_library=pins_library), GraphUse.CHECKS)
+    return process_graph(checked, IRIS)
+
+
+def graph_input(*layers: Path, pins_library: bool) -> ProcessGraphInput:
+    """A seed's process graph input, as a project holding `layers` has it."""
     kinds = {kind: frozenset({CURATOR}) for kind in PROCESS_ITEM_KINDS}
     library = LibraryGraphInput(
         project_id=ProjectId.generate(),
@@ -323,18 +332,15 @@ def _graph(*layers: Path, pins_library: bool) -> bytes:
         curators=kinds,
         resources=_resources(LIBRARY / "items"),
     )
-    return process_graph(
-        ProcessGraphInput(
-            content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40)),
-            project_id=ProjectId.generate(),
-            versions=_versions(*layers),
-            types=core_types(),
-            curators=kinds,
-            libraries=(library,) if pins_library else (),
-            builtin_tools=BUILTIN_TOOLS,
-            resources=_resources(*layers),
-        ),
-        IRIS,
+    return ProcessGraphInput(
+        content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40)),
+        project_id=ProjectId.generate(),
+        versions=_versions(*layers),
+        types=core_types(),
+        curators=kinds,
+        libraries=(library,) if pins_library else (),
+        builtin_tools=BUILTIN_TOOLS,
+        resources=_resources(*layers),
     )
 
 
