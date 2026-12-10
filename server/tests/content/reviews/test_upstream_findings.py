@@ -50,3 +50,23 @@ def test_without_upstream_terms_the_split_is_unchanged() -> None:
     assert [entry.finding.focus for entry in split.introduced] == [focus]
     assert split.upstream == ()
     assert split.blocks
+
+
+def test_in_a_cut_list_the_projects_own_new_violation_still_blocks() -> None:
+    # Spec: the same decision, and R-3's counts beyond a cut list: the upstream findings are
+    # set apart at the base and the head alike, so a violation of the project's own that the
+    # engine did not list still shows in the counts. Base: three upstream violations, two
+    # listed; head: the same three and one of the project's own, the same two listed.
+    theirs = [f"<http://example.invalid/vocabulary#T{n}>" for n in range(3)]
+    upstream = frozenset(term.strip("<>") for term in theirs)
+    listed = [_violation(term) for term in theirs[:2]]
+
+    split = shape_violations(
+        [_shapes(*listed, finding_count=4, violation_count=4)],
+        [_shapes(*listed, finding_count=3, violation_count=3)],
+        same_item=IRIS.without_versions,
+        upstream_terms=upstream,
+    )
+
+    assert [entry.finding.focus for entry in split.upstream] == theirs[:2]
+    assert split.blocks

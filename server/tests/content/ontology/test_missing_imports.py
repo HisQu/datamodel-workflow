@@ -81,3 +81,14 @@ def test_an_import_matches_exactly_never_by_a_similar_iri() -> None:
     ships = _module(SHIPS, "ex:ships a owl:Ontology .")
 
     assert _missing(harbour, ships) == {HARBOUR: ("http://example.invalid/ships#",)}
+
+
+def test_only_an_ontologys_own_version_iri_holds_an_import() -> None:
+    # Spec: section 3.4 names an ontology's version IRI; the same predicate on a term holds
+    # nothing (Sol review of 10 Dec), as QP-13 reads it.
+    harbour = _module(
+        HARBOUR,
+        "ex:harbour a owl:Ontology ; owl:imports ex:tides . ex:note owl:versionIRI ex:tides .",
+    )
+
+    assert _missing(harbour) == {HARBOUR: ("http://example.invalid/tides",)}

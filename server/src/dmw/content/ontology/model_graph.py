@@ -169,13 +169,15 @@ def missing_imports(model: ModelGraph) -> dict[VersionRef, tuple[str, ...]]:
     `owl:Ontology` by its IRI or its `owl:versionIRI`, the two names an import may use (OWL 2
     Structural Specification, section 3.4), compared exactly. DMW fetches no import (content
     D-8), so a target the project does not hold as a module is missing, which the Data model
-    page says;
-    the DMW library's quality profile warns of it in every review (QP-13)."""
-    held = {header.value for header in ontology_headers(model.triples) if isinstance(header, Iri)}
+    page says; the DMW library's quality profile warns of it in every review (QP-13)."""
+    headers = set(ontology_headers(model.triples))
+    held = {header.value for header in headers if isinstance(header, Iri)}
     held.update(
         triple.object.value
         for triple in model.triples
-        if triple.predicate == OWL_VERSION_IRI and isinstance(triple.object, Iri)
+        if triple.predicate == OWL_VERSION_IRI
+        and triple.subject in headers
+        and isinstance(triple.object, Iri)
     )
     missing: dict[VersionRef, tuple[str, ...]] = {}
     for module in model.modules:

@@ -30,8 +30,9 @@ A finding about a term an upstream owner brings in this change (`pin_brought_ter
 change adds or moves, such as a third-party vocabulary the project now holds) is that owner's:
 it is listed apart (`upstream`) and never counts as introduced, so holding a vocabulary never
 blocks on the vocabulary's own faults (package ontology-imports; the orchestrator's decision
-of 10 Dec, built provisionally, awaiting acceptance). Only listed findings can be set apart: in
-a list the engine cut, the counts still decide.
+of 10 Dec, built provisionally, awaiting acceptance). They are set apart at the head and the base
+alike, so the counts compare the rest. Only listed findings can be set apart: in a list the
+engine cut, the counts still decide, and an unlisted finding blocks as before.
 
 Test data (checks.md X-05) is held to the same ratchet, by check (the orchestrator's D-3,
 30 Oct): an example whose expected violations held at the base and no longer hold at the head
@@ -145,6 +146,8 @@ def shape_violations(
     item's IRI (`InstanceIris.without_versions`); a finding whose focus is one of
     `upstream_terms` is set apart as the upstream owner's."""
     head, upstream = _upstream_apart(head, upstream_terms)
+    # The base loses the same findings, so the counts compare what is left on both sides.
+    base, _ = _upstream_apart(base, upstream_terms)
     base_stopped = any(
         result.kind is CheckKind.RUN and result.status is CheckStatus.CANNOT_RUN for result in base
     )

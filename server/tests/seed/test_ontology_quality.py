@@ -49,6 +49,7 @@ FAULTY: Final = b"""
 <http://example.invalid/held#Unlabelled> a owl:Class .
 <http://example.invalid/versioned> a owl:Ontology ;
     owl:versionIRI <http://example.invalid/versioned/2.0> .
+<http://example.invalid/versioned#Unlabelled> a owl:Class .
 ex:Unlabelled a owl:Class ; skos:definition "A fictional class without a label."@en .
 ex:TwoLabels a owl:Class ; rdfs:label "Abbey"@en , "Monastery"@en ;
     skos:definition "A fictional class with two English labels."@en .
@@ -145,9 +146,12 @@ def test_an_imported_ontologys_terms_are_left_to_it() -> None:
     # which names no title, licence or version, is a finding here.
     result = _check(RdfGraphSource(name="faulty", turtle=FAULTY))
 
+    # One is imported by its version IRI, which section 3.4 allows (Sol review of 10 Dec).
     assert not {
         "<http://example.invalid/held#Unlabelled>",
         "<http://example.invalid/held>",
+        "<http://example.invalid/versioned#Unlabelled>",
+        "<http://example.invalid/versioned>",
     } & {finding.focus for finding in result.findings}
 
 

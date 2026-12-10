@@ -32,8 +32,10 @@ export function entityTypeOfKind(kind: TermKind): OntologyEntityType {
   return ENTITY_TYPE_OF_KIND[kind];
 }
 
-export function buildOntologyViewerModel(listing: OntologyTermListing, preferredLanguage: string): OntologyViewerModel {
-  const declaredAnywhere = new Set(listing.terms.map((term) => term.iri));
+/** `whole` is the listing of every module the version sees: a parent it declares is held even
+ * when `listing` shows only one module or a slice. */
+export function buildOntologyViewerModel(listing: OntologyTermListing, preferredLanguage: string, whole: OntologyTermListing = listing): OntologyViewerModel {
+  const declaredAnywhere = new Set(whole.terms.map((term) => term.iri));
   const entitiesByType = Object.fromEntries(
     ONTOLOGY_ENTITY_TYPES.map((type) => [
       type,
