@@ -1,9 +1,9 @@
-"""The reuse example (docs/evaluation/reuse-example, package reuse-example, the orchestrator's
-brief of 10 Dec 2026): a fictional team's own pipeline records, mapped to the process
-ontology's core terms and PROV-O, validated with the published process shapes and audited
-with the example's questions and the published process questions, using rdflib, pySHACL and
-owlrl alone. The example's scripts import no DMW code; this test runs them as a reuser would,
-on the ontology file the server ships, and states every answer in full. Fictional data only.
+"""The reuse examples (docs/evaluation/reuse-example, package reuse-example):
+(1) Harbour Lab, a fictional team's LLM pipeline records; and (2) the published DeepHealth
+digital pathology Provenance Run Crate (`deephealth/ro-crate-metadata.json`, MIT licence,
+CRS4 / Workflow Run RO-Crate). Both map to the process ontology's core terms, `dmwt:`, and
+PROV-O, then validate against the published shapes and audit questions with rdflib, pySHACL
+and owlrl alone (no DMW code imported).
 """
 
 from __future__ import annotations
@@ -44,7 +44,9 @@ def _script(name: str) -> ModuleType:
 
 
 MAPPING: Final = _script("map_records")
+ROCRATE: Final = _script("map_rocrate")
 AUDIT: Final = _script("audit")
+DEEPHEALTH: Final = "https://deephealth-crate.example.org/"
 
 
 def lab(path: str) -> str:
@@ -298,6 +300,155 @@ def test_the_published_process_questions_answer_on_the_teams_graph(
         "pcq-10-kinds-of-an-item": set(),
         "pcq-2-steps-that-change-the-ontology": set(),
         "pcq-3-items-without-a-curator": set(),
+        "pcq-4-pins-of-deprecated-items": set(),
+        "pcq-5-unbound-roles": set(),
+        "pcq-6-workflows-reading-an-artifact": set(),
+        "pcq-7-tools-that-call-a-model": set(),
+        "pcq-9-results-of-withdrawn-items": set(),
+    }
+
+
+def _dh(path: str) -> str:
+    return DEEPHEALTH + path
+
+
+DH_WF = _dh("workflows/predictions.cwl/636a2d9051aa")
+DH_T_EXT = _dh("tools/extract_tissue.cwl/409159b34b11")
+DH_T_CLS = _dh("tools/classify_tumor.cwl/0f504b9b002b")
+DH_SD_EXT = _dh("step-definitions/extract_tissue.cwl/409159b34b11")
+DH_SD_CLS = _dh("step-definitions/classify_tumor.cwl/0f504b9b002b")
+DH_ITEMS: Final = tuple(
+    _dh(p)
+    for p in (
+        "workflows/predictions.cwl",
+        "tools/extract_tissue.cwl",
+        "tools/classify_tumor.cwl",
+        "step-definitions/extract_tissue.cwl",
+        "step-definitions/classify_tumor.cwl",
+    )
+)
+DH_VERSIONS: Final = (DH_WF, DH_T_EXT, DH_T_CLS, DH_SD_EXT, DH_SD_CLS)
+
+
+@pytest.fixture(scope="module")
+def deephealth_crate() -> dict[str, object]:
+    return ROCRATE.read_crate(EXAMPLE / "deephealth" / "ro-crate-metadata.json")  # type: ignore[no-any-return]
+
+
+@pytest.fixture(scope="module")
+def deephealth(deephealth_crate: dict[str, object]) -> Graph:
+    return ROCRATE.map_crate(deephealth_crate)  # type: ignore[no-any-return]
+
+
+def test_deephealth_mapping_uses_only_core_terms_and_run_activity_types(
+    deephealth: Graph, deephealth_crate: dict[str, object], ontology: Graph
+) -> None:
+    """The Provenance Run Crate maps to core dmwp: terms and dmwt:Run/StepRun alone; no
+    approvals, acceptances, or curators are invented. `--platform-defaults` adds only the
+    three platform properties required on tool steps and tools (R1)."""
+    core = {str(term) for term in ontology.subjects(RDFS.isDefinedBy, CORE)}
+    dmwt = {str(node) for triple in deephealth for node in triple if str(node).startswith(DMWT)}
+    with_defaults = ROCRATE.map_crate(deephealth_crate, platform_defaults=True)
+    tool_platform = PLATFORM_TERMS - {DMWP + "sessionMode", DMWP + "IsolatedSession"}
+
+    assert _dmw_terms(deephealth) - core == set()
+    assert dmwt == {DMWT + "Run", DMWT + "StepRun"}
+    assert _dmw_terms(with_defaults) - _dmw_terms(deephealth) == tool_platform
+
+
+def test_deephealth_shapes_separate_r1_platform_requirements_from_crate_gaps(
+    deephealth: Graph, deephealth_crate: dict[str, object], ontology: Graph, shapes: Graph
+) -> None:
+    """Without invented facts, the shapes report both R1's platform-module violations/warning
+    and genuine source-format gaps (no lifecycle -> cascades to PS-6 orphans; no item
+    descriptions -> PS-1; no tool runtimePlatform; no curators -> PS-12; lower-case names ->
+    PS-5; ambiguous multi-placement ParameterConnection for `tissue` -> PS-2 warning)."""
+    steps = [
+        f"{DH_WF}/steps/{k}"
+        for k in ("extract-tissue-low", "extract-tissue-high", "classify-tumor")
+    ]
+    lifecycle = "An item the graph describes has its lifecycle state."
+    desc = "PS-1: every process item version has a description of at most 200 characters."
+    curator = "PS-12: nobody curates items of this kind in the project."
+    orphan = (
+        "PS-6: no active Workflow, step, skill or binding reaches this item, and no active "
+        "item is derived from it."
+    )
+    case = "PS-5: a Workflow or step name is in sentence case and at most 60 characters."
+    unused = (
+        "PS-2: the tool output tissue of a step is not used by a later step, exported or proposed."
+    )
+    role = "A workflow step is a main step or an input step."
+    start = (
+        "A workflow step placing a step definition has a start mode; one placing a Workflow "
+        "has none (V22)."
+    )
+    no_main = "PS-15: this Workflow has no main step; mark the steps of its main pipeline main."
+    gap_results = {
+        *(("Violation", item, lifecycle) for item in DH_ITEMS),
+        *(("Violation", v, desc) for v in DH_VERSIONS),
+        *(
+            ("Violation", t, f"Less than 1 values on <{t}>->schema:runtimePlatform")
+            for t in (DH_T_EXT, DH_T_CLS)
+        ),
+        *(("Warning", item, curator) for item in DH_ITEMS),
+        *(("Warning", v, orphan) for v in (DH_T_EXT, DH_T_CLS, DH_SD_EXT, DH_SD_CLS)),
+        *(("Warning", v, case) for v in (DH_WF, DH_SD_EXT, DH_SD_CLS)),
+        ("Warning", DH_WF, unused),
+    }
+    r1_results = {
+        *(("Violation", s, role) for s in steps),
+        *(("Violation", s, start) for s in steps),
+        *(
+            ("Violation", t, f"Less than 1 values on <{t}>->dmwp:hasModelUse")
+            for t in (DH_T_EXT, DH_T_CLS)
+        ),
+        ("Warning", DH_WF, no_main),
+    }
+    with_defaults = ROCRATE.map_crate(deephealth_crate, platform_defaults=True)
+
+    assert AUDIT.shape_results(deephealth, ontology, shapes) == gap_results | r1_results
+    assert AUDIT.shape_results(with_defaults, ontology, shapes) == gap_results
+
+
+def test_deephealth_audit_questions_and_pcqs(deephealth: Graph, ontology: Graph) -> None:
+    """Q1, Q2 and Q4 answer identically with and without a reasoner; Q3 (prompts) and Q5
+    (approvals/acceptance) are not answerable (0 rows). Among the nine published PCQs, PCQ-1
+    finds both tools and PCQ-3 flags all five uncurated items."""
+    reasoned = AUDIT.closure(deephealth, ontology)
+    q1 = {(DH_WF, DH_SD_EXT), (DH_WF, DH_SD_CLS)}
+    q2 = q1 | {(DH_WF, DH_T_EXT), (DH_WF, DH_T_CLS)}
+    low = _dh("step-runs/extract-tissue-low/457c80d0-75e8-46d6-bada-b3fe82ea0ef1")
+    high = _dh("step-runs/extract-tissue-high/d09a8355-1a14-4ea4-b00b-122e010e5cc9")
+    tumor = _dh("step-runs/classify-tumor/ae2163a8-1a2a-4d78-9c81-caad76a72e47")
+    q4 = {
+        (low, DH_SD_EXT, DH_SD_EXT), (low, DH_T_EXT, DH_T_EXT),
+        (high, DH_SD_EXT, DH_SD_EXT), (high, DH_T_EXT, DH_T_EXT),
+        (tumor, DH_SD_CLS, DH_SD_CLS), (tumor, DH_T_CLS, DH_T_CLS),
+    }  # fmt: skip
+
+    for name, expected in (
+        ("q1-uses-directly", q1),
+        ("q2-relies-on", q2),
+        ("q4-run-against-plan", q4),
+    ):
+        assert _ask(reasoned, name) == expected
+        assert _ask(deephealth, f"{name}.paths") == expected
+    assert _ask(deephealth, "q3-results-of-a-prompt-version") == set()
+    assert _ask(deephealth, "q5-accepted-result-trail") == set()
+
+    pcqs = {
+        path.stem: AUDIT.answers(reasoned, json.loads(path.read_text("utf-8"))["sparql"])
+        for path in sorted(PUBLISHED_QUESTIONS.glob("*.json"))
+    }
+    assert pcqs == {
+        "pcq-1-workflows-affected-by-a-tool": {
+            (DH_WF, _dh("tools/extract_tissue.cwl")),
+            (DH_WF, _dh("tools/classify_tumor.cwl")),
+        },
+        "pcq-10-kinds-of-an-item": set(),
+        "pcq-2-steps-that-change-the-ontology": set(),
+        "pcq-3-items-without-a-curator": {(item,) for item in DH_ITEMS},
         "pcq-4-pins-of-deprecated-items": set(),
         "pcq-5-unbound-roles": set(),
         "pcq-6-workflows-reading-an-artifact": set(),

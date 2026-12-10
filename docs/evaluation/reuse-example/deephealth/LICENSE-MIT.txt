@@ -1,0 +1,46 @@
+Upstream source and licence for `ro-crate-metadata.json` (excerpt)
+
+Source:
+  DeepHealth digital pathology tissue/tumor prediction Provenance Run Crate
+  (`ml-predict-pipeline-streamflow`), published in:
+  https://github.com/ResearchObject/workflow-run-crate/blob/03a167d11a0f6fd4fd30387ea7f79ebe0bf1e32a/docs/examples/draft/ml-predict-pipeline-streamflow/ro-crate-metadata.json
+  Workflow origin: https://github.com/crs4/deephealth-pipelines
+  Reference: Leo et al. (2024), "Recording provenance of workflow runs with
+  RO-Crate", PLOS ONE 19(9): e0309210, https://doi.org/10.1371/journal.pone.0309210
+
+Excerpt changes:
+  This file omits the 26 individual MIRAX slide tile entries under
+  `c7398fbf741b851e80ae731d60cbee9258ff81f3/` (and none of the binary slide or
+  mask files are included) and formats the JSON in this repository's readable
+  layout. All workflow, step, tool, parameter, connection, action and top-level
+  file entities are unchanged. See ../README.md to fetch the unmodified
+  60,028-byte `ro-crate-metadata.json` and check its SHA-256.
+
+Crate licence declared in root Dataset (`./`):
+  MIT License (https://spdx.org/licenses/MIT)
+  Hosting repository (`ResearchObject/workflow-run-crate`): Apache License 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0)
+
+---
+
+MIT License
+
+Copyright (c) 2021-2024 CRS4
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
