@@ -57,11 +57,11 @@ compared as values; the queries compare them and return `true` or `false`.
 | A4 `a4-pins` | What that definition pins, and what the step run recorded using | 2 rows: its prompt, pinned and recorded alike; it pins no skill and no item tool |
 | A5 `a5-role-inputs` | Item versions read through the project's bindings | 4 rows: the corpus description (old version for Ortwin, new for Balduin) and the annotation guideline |
 | A6 `a6-llm` | The route, the LLM asked for, the agent and LLM that ran | 2 rows: route `agent/fake/default`, no LLM asked for (the agent's default), `fake-model-a` ran |
-| A7 `a7-reviews` | For the definition, its pins, the Workflow version and the role inputs: the merge in the item's own module that introduced the version, who merged, whether the merger curates the item, any approval of the merged head, and whether the merge ended before the Run started | 10 rows; all merged by Ada, who curates each item, before the Run; Bo's approval only on the new corpus description |
+| A7 `a7-reviews` | For the definition, its pins, the Workflow version and the role inputs: the merge in the item's own module that introduced the version, who merged, and each recorded decision of that merge that covered exactly this version (a separate approval, or the merge itself), by whom, and whether before the Run started; "none recorded" where none did | 11 rows; every version covered by Ada's merge before the Run; the new corpus description also by Bo's separate approval |
 | A8 `a8-unreviewed` | Item versions the step run used that no merge introduced | 6 rows: per Run the document version, the corpus version and the project content version |
 | A9 `a9-acceptance` | Who accepted each result, and whether after its Run started | 2 rows: Ada, `true` |
 | (a) `fa-pin-mismatch` | Step runs whose recorded definition, prompt, skill or tool differs from the pin | Real Runs: no row. Two altered records (below): exactly the altered step run |
-| (b) `fb-approvals` | Merges that recorded an approval of their head | 2 rows: the tool change and the prompt change, merged by Ada, approved by Bo before the merge |
+| (b) `fb-approvals` | For merges that recorded a separate approval: each decision that covered a version they changed | 4 rows: the new tool and the new corpus description, each covered by Bo's approval and by Ada's merge, all before the merge |
 | (c) `fc-superseded` | Accepted results made with a version the audited content version has replaced | 1 row: Ortwin's result used the old corpus description; the new one came with the reviewed prompt change |
 
 `fc-superseded` takes one parameter, the content version audited against
@@ -90,13 +90,28 @@ project's latest.
 
 Recorded and queried above: the passage, the step run, the definition run and pinned, the
 prompt pinned and used, the role inputs, the route, the reported agent and LLM, the merges
-that introduced each version with their curator and approvals and times, the acceptance.
+that introduced each version with their curator, approvals and times, which decision covered
+which version, and the acceptance.
+
+Which decision covered which version is recorded since merge graphs `@3`
+(`dmw-run-provenance@3`, 10 Dec 2026): each approval and the merge itself state
+`dmwt:coversVersion` for the version at the merged head of each changed item their review
+decision recorded covering. Merge graphs `@2` named the approvals of the merged head but not
+what each covered, so an approval of the same head covering another item looked like
+coverage; over the `@2` evidence of 9aad972b9, A7 answers "none recorded" for every version.
+`dmwt:coversVersion` is a proposal to the owner of `dmw-terms.ttl`, built provisionally.
 
 Not recorded, so the audit cannot answer it:
 
-1. **Which items an approval covered.** A merge graph names each approval of the merged
-   head but not the items it covered; A7 shows that the merging curator curates the item,
-   not that an approval covered it, nor whether the project's rules required one.
+1. **Under which rule a merge covered a version, and what counted.** Merging is the merging
+   person's own approval of what they cover (R-2). The merge decision records what they
+   covered, but not whether as the item's curator, as their own routine work where the
+   project's rules allow it, or by the installation's standing for a system change; A7 then
+   says "covered by the merge itself, without a separate approval", nothing more. It records
+   coverage, not what counted: in (b), Ada's merge records covering the new tool, although
+   the project's rule did not count an author's own coverage of executable work and Bo's
+   approval was needed. A removed item has no version at the head, so a removal's coverage
+   is not stated.
 2. **The DMW tools an agent step may call** (`read_source_text`, `submit_instance_data`,
    …) are neither pins in the process graph nor named in the step run's record. A tool step
    that runs a built-in tool records no tool version either; built-in tools are versioned
@@ -115,9 +130,11 @@ Not recorded, so the audit cannot answer it:
 7. **Acceptance** is in RDF only in a released dataset version's metadata graph.
 
 So "reviewed before use" is answered for the step definition, its prompt, the Workflow
-version and the role-filling prompts and files: each was introduced by a recorded merge in
-its own module that ended before the Run started. It is not answered for the agent's
-built-in tools, for corpus documents, or for which approval covered which item.
+version and the role-filling prompts and files: for each, A7 names the recorded decisions
+that covered exactly that version and whether each ended before the Run started. Here every
+one was covered by its curator's merge, and the changed corpus description also by a second
+curator's separate approval. It is not answered for the agent's built-in tools or for corpus
+documents, and it does not say under which project rule a merge's own coverage counted.
 
 ## Rerunning
 
