@@ -36,10 +36,7 @@ UNDECLARED: Final = {
     "http://purl.org/net/p-plan#correspondsToStep": _HELD_IMPORTS,
     "http://purl.org/net/p-plan#hasInputVar": _HELD_IMPORTS,
     "http://purl.org/net/p-plan#isOutputVarOf": _HELD_IMPORTS,
-    "http://purl.org/net/p-plan#isPreceededBy": (
-        "P-Plan 1.2's spelling (2013); P-Plan 1.3, the version DMW holds, defines "
-        "isPrecededBy and not this one. The writer should write 1.3's term."
-    ),
+    "http://purl.org/net/p-plan#isPrecededBy": _HELD_IMPORTS,
     "http://purl.org/net/p-plan#isStepOfPlan": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#Activity": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#Association": _HELD_IMPORTS,
