@@ -76,3 +76,15 @@ Answering the three provisional answers to the imports coder and the open questi
 Answering the one stored-format question of the ontology work (state each dataset version's predecessor and family either in a catalogue beside the package, or inside the package through a new writer version):
 
 > pls explain what industry leading stadnard woudl do, then take therecommendation on that
+
+## Tell him when it is live (14:23)
+
+> let me know when the updated implementation is live and the ontology is navigateable in the DMW online so i can review it again
+
+## Nanopublications (14:24)
+
+Quoting "Nanopublications: a published assertion never changes. A newer one says it supersedes the older one.":
+
+> i think nanopublicatiosn would be the way then
+>
+> What do you think?
