@@ -130,6 +130,11 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "none (V22).",
         "A tool step runs one tool: an item tool or a built-in tool.",
         "A tool step that proposes a corpus import says how it is applied (D-7).",
+        "A tool step that proposes content links the output it proposes, the one its key names "
+        "(F26).",
+        "A Workflow input fills at most one input, the one its destination names (F26).",
+        "A choice condition expects an option the person step it reads offers (F23).",
+        "A choice option has one key and its place among the step's options (F23).",
         "A person step asks for one kind of response (W-11).",
         "Only a person step whose response kind is a review (dmwp:ReviewResponseKind) offers a "
         "talk step.",

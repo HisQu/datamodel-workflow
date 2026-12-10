@@ -15,8 +15,10 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.graph.process_graph import (
+    GraphUse,
     LibraryGraphInput,
     ProcessGraphInput,
+    for_use,
     process_graph,
     unheld_pins,
 )
@@ -65,7 +67,9 @@ class ProcessGraphService:
         checked `read_project`. `RESOURCE_NOT_FOUND` for an unknown collection or commit."""
         project_id, curators, _summary = await self._content_version(reference)
         return await in_worker_thread(
-            lambda: process_graph_at(self._context, reference, project_id, curators)
+            lambda: process_graph_at(
+                self._context, reference, project_id, curators, use=GraphUse.READERS
+            )
         )
 
     async def inferred_triples(self, reference: CollectionVersionRef) -> bytes:
@@ -79,7 +83,7 @@ class ProcessGraphService:
         context = self._context
 
         def sources() -> tuple[tuple[RdfGraphSource, ...], bytes]:
-            graph = process_graph_at(context, reference, project_id, curators)
+            graph = process_graph_at(context, reference, project_id, curators, use=GraphUse.READERS)
             return model_closure(context, reference).process_sources(), graph
 
         model, graph = await in_worker_thread(sources)
@@ -107,7 +111,7 @@ class ProcessGraphService:
                 workflow,
                 summary.committed_at,
                 lambda draft: process_graph_at(
-                    context, reference, project_id, curators, draft=draft
+                    context, reference, project_id, curators, use=GraphUse.READERS, draft=draft
                 ),
             )
         )
@@ -146,21 +150,23 @@ async def module_curators(
     }
 
 
-def process_graph_at(
+def process_graph_at(  # noqa: PLR0913 - who reads it and a draft are both the caller's choice
     context: ContentContext,
     reference: CollectionVersionRef,
     project_id: ProjectId,
     curators: ModuleCurators,
     *,
+    use: GraphUse,
     draft: ProcessItemVersion | None = None,
 ) -> bytes:
     """Synchronous, for a worker thread: the graph at `reference.commit` with its pinned
-    library closure (PG-5) and the tool versions its items pin that no tree holds, from the
-    cache if it holds it. A `draft` stands in for its item's version at the commit, or joins
-    as a new item: the graph a save would give, built without the cache, for the editor's
-    check (reviews.md R-3)."""
+    library closure (PG-5) and the tool versions its items pin that no tree holds, as `use`
+    reads it, from the cache if it holds it. A `draft` stands in for its item's version at the
+    commit, or joins as a new item: the graph a save would give, built without the cache, for
+    the editor's check (reviews.md R-3)."""
     libraries = library_closure(context, reference)
     inputs = (
+        use.value,
         project_id,
         tuple(str(library.version) for library in libraries),
         tuple(
@@ -210,7 +216,8 @@ def process_graph_at(
             builtin_tools=context.step_catalogue.listing().builtin_tools,
         )
         pinned_items = _read_items(context, reference, graph_input)
-        return process_graph(replace(graph_input, pinned_items=pinned_items), iris, quads_of)
+        used = for_use(replace(graph_input, pinned_items=pinned_items), use)
+        return process_graph(used, iris, quads_of)
 
     return build() if draft is not None else cache.graph(reference, inputs, build)
 

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useParams } from "react-router";
-import { readModelVersionChecks, type ModelVersionChecks } from "../../api/content/ontologyApi";
+import { readModelVersionChecks, type ModelVersionChecks } from "../../api/content/modelVersionChecksApi";
 import type { ContentVersion } from "../../api/content/workflowsApi";
 import { useProjects } from "../../projects/projectContext";
 import { WorkspaceLink } from "../../shell/workspace";

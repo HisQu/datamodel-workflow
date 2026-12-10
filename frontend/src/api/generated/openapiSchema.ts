@@ -14507,6 +14507,36 @@ export interface components {
             /** Model Id */
             model_id: string;
         };
+        /**
+         * OntologyHeaderBody
+         * @description What a module's one owl:Ontology says of itself.
+         */
+        OntologyHeaderBody: {
+            /**
+             * Descriptions
+             * @description dcterms:description, dc:description, else rdfs:comment.
+             */
+            descriptions: components["schemas"]["TermLabelBody"][];
+            /**
+             * Imports
+             * @description Its owl:imports targets, by IRI.
+             */
+            imports: string[];
+            /** Iri */
+            iri: string;
+            /**
+             * Licence
+             * @description The licence it declares, by name; null for none.
+             */
+            licence: string | null;
+            /**
+             * Titles
+             * @description dcterms:title, dc:title, else rdfs:label.
+             */
+            titles: components["schemas"]["TermLabelBody"][];
+            /** Version Iri */
+            version_iri: string | null;
+        };
         /** OntologyModuleBody */
         OntologyModuleBody: {
             /**
@@ -14516,6 +14546,8 @@ export interface components {
             core: boolean;
             /** @description What it extends: the domain model, or the DMW process ontology. */
             graph: components["schemas"]["CheckedGraph"];
+            /** @description Its ontology header; null where it declares no single owl:Ontology. */
+            header: components["schemas"]["OntologyHeaderBody"] | null;
             /** Item Id */
             item_id: string;
             /** @description The pinned library it comes from; null for the project's own. */
@@ -20182,8 +20214,16 @@ export interface components {
         };
         /** TermCardBody */
         TermCardBody: {
-            /** Definition */
+            /**
+             * Definition
+             * @description Untagged or English first, for agents.
+             */
             definition: string | null;
+            /**
+             * Definitions
+             * @description The definition in every language its modules give.
+             */
+            definitions: components["schemas"]["TermLabelBody"][];
             /**
              * Deprecated
              * @description owl:deprecated true in some module: retired.

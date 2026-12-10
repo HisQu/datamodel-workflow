@@ -211,7 +211,7 @@ and the list only shrinks.
 | `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
 | `dmwp:inModule` | process item → module | exactly 1 | ⊑ `dmwp:isPartOf`; the items of ontology modules, shapes graphs, questions, examples and derivation rules state `dmwp:isPartOf` their module instead (Q08) |
 | `dmwp:offersOption` | person step definition → `dmwp:ChoiceOption` (key `dmwp:key`, label `schema:name`) | 0..n | ⊑ `dmwp:hasPart` (F23) |
-| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
+| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input whose pins resolve; the shape checks at most 1 (a pin that does not resolve is the definition check's) | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
 | `dmwp:proposesParameter` | tool step definition → the output it proposes | 0..1 | the link form of `dmwp:proposesOutput` (F26) |
 | `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf`; its inverse `dmwp:hasVersion` ⊑ `pav:hasVersion`, `dcat:hasVersion`. No version is an item's current one: a content version selects which one a context uses |
 | `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dmwp:usesDirectly`; like `owl:imports` of a version IRI |
@@ -389,7 +389,9 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
   describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
   their results. Their digest is `dmwp:fileDigest` and their module `dmwp:isPartOf`, which the shapes do not take as
-  those marks. A version an item pins
+  those marks. Only readers see them (the route, its variants, a Workflow crate): the graph the process checks read
+  leaves them out (`GraphUse.CHECKS`), as the library's recorded process shapes and a project's own may target
+  `dmwp:Item` or `dmwp:ItemVersion` by class and would judge them too. A version an item pins
   that no tree holds, such as an older step, gives what its pinners follow (its pins and the
   roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
