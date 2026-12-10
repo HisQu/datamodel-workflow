@@ -75,12 +75,13 @@ def evidence_directory(default: Path) -> Path:
     return Path(results) / "statement-audit" if results else default
 
 
-def collect(world: ApiWorld, library_project_id: str, *, release: list[str]) -> Evidence:
+def collect(
+    evidence: Evidence, world: ApiWorld, library_project_id: str, *, release: list[str]
+) -> None:
     """Every graph the server serves about the world's project: each extraction result's
     graphs, each Run's provenance, each merged change set's provenance in the project and
     the library it pins, the project's process graph, and a dataset version of `release`
-    (result keys), whose metadata holds the curation decisions."""
-    evidence = Evidence()
+    (result keys), whose metadata holds the curation decisions; into `evidence`."""
     project = world.project_id
     for record in each(_get(world, f"/api/projects/{project}/knowledge-data/extractions"), "items"):
         thread, number = str(at(record, "source")).split("#")
@@ -91,7 +92,7 @@ def collect(world: ApiWorld, library_project_id: str, *, release: list[str]) -> 
         _resolve(world, evidence, f"/id/threads/{thread}", f"run {thread}")
     for owner in (project, library_project_id):
         path = f"/api/projects/{owner}/content/change-sets?state=merged&limit=500"
-        for change_set in each(_get(world, path), "items"):
+        for change_set in _get_list(world, path):
             identifier = str(at(change_set, "change_set_id"))
             path = f"/id/change-sets/{identifier}/provenance"
             _resolve(world, evidence, path, f"merge {identifier}")
@@ -133,7 +134,6 @@ def collect(world: ApiWorld, library_project_id: str, *, release: list[str]) -> 
         )
         assert package.status_code == 200, package.text
         evidence.add(f"dataset {at(dataset, 'dataset_id')}/1", package.content, N_QUADS)
-    return evidence
 
 
 def expected_rows(name: str, values: dict[str, str]) -> set[tuple[tuple[str, str], ...]]:
