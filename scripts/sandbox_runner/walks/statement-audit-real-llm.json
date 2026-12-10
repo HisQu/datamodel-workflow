@@ -37,11 +37,7 @@
           "shot": "sa-03-confirmed",
           "wait": 5000
         },
-        {
-          "role": "button",
-          "until": "Merge into the project's knowledge data",
-          "within": 300000
-        },
+        {"role": "button", "until": "Merge into the project's knowledge data", "within": 300000},
         {
           "click": "Merge into the project's knowledge data",
           "dump": true,
