@@ -1,0 +1,52 @@
+{
+  "team": "Harbour Lab",
+  "repository": "harbour-lab/arrivals",
+  "maintainers": ["lena", "omar"],
+  "prompts": [
+    {
+      "name": "extract-arrivals",
+      "version": "v1",
+      "stage": "production",
+      "description": "Lists each ship arrival in one page of a harbour master's log.",
+      "text": "List every ship that arrived on this page: name, home port, date. Answer as JSON lines."
+    },
+    {
+      "name": "extract-arrivals",
+      "version": "v2",
+      "stage": "production",
+      "description": "Lists each ship arrival in one page of a harbour master's log, with the line it is on.",
+      "text": "List every ship that arrived on this page: name, home port, date, and the line number. Answer as JSON lines. Leave out ships that only passed by."
+    }
+  ],
+  "tools": [
+    {
+      "name": "normalise_dates",
+      "version": "0.3.1",
+      "stage": "production",
+      "language": "python",
+      "description": "Turns the log's written dates into ISO 8601 dates."
+    }
+  ],
+  "pipelines": [
+    {
+      "name": "harbour-arrivals",
+      "version": "3",
+      "stage": "production",
+      "description": "Extracts the ship arrivals of a scanned log and normalises their dates.",
+      "steps": [
+        {"id": "extract", "uses": "llm", "prompt": "extract-arrivals@v1"},
+        {"id": "normalise", "uses": "tool", "tool": "normalise_dates@0.3.1", "after": "extract"}
+      ]
+    },
+    {
+      "name": "harbour-arrivals",
+      "version": "4",
+      "stage": "production",
+      "description": "Extracts the ship arrivals of a scanned log and normalises their dates.",
+      "steps": [
+        {"id": "extract", "uses": "llm", "prompt": "extract-arrivals@v2"},
+        {"id": "normalise", "uses": "tool", "tool": "normalise_dates@0.3.1", "after": "extract"}
+      ]
+    }
+  ]
+}

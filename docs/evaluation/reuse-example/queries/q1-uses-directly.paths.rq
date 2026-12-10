@@ -1,0 +1,12 @@
+# Q1 without a reasoner: the same answer on the data as written. The paths spell out what the
+# ontology says: every core sub-property of dmwp:usesDirectly, and that a whole uses what its
+# parts (every core sub-property of dmwp:hasPart, and a plan's steps) use.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX p-plan: <http://purl.org/net/p-plan#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?plan ?used WHERE {
+  ?plan a dmwp:Workflow ;
+    (dmwp:hasPart|dmwp:hasStep|^p-plan:isStepOfPlan|dmwp:binds|dmwp:exports|dmwp:hasSlot|dmwp:hasBindingInput|dmwp:hasDefinitionBinding|dmwp:offersOption|dmwp:outcomeCondition|dmwp:typeAlternative)*/(dmwp:usesDirectly|dmwp:pins|dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesTool|dmwp:usesSkill|dmwp:usesImplementation|dmwp:usesDefaultValue|dmwp:bindsDefinition|dmwp:bindsVersion|dmwp:bindsItem|dmwp:bindsFiller|dmwp:builtWith|dmwp:proposesSuccessorOf|dmwp:offersTalk|dmwp:dependsOn) ?used .
+}

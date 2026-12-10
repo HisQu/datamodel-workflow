@@ -1,0 +1,22 @@
+{
+  "pull_requests": [
+    {
+      "number": 14,
+      "title": "Prompt v2: line numbers, no passing ships",
+      "head_commit": "5d41c2e",
+      "changes": ["extract-arrivals@v2", "harbour-arrivals@4"],
+      "approved_by": "omar",
+      "approved_at": "2026-11-10T16:00:00Z",
+      "merged_by": "lena",
+      "merged_at": "2026-11-10T16:30:00Z",
+      "merge_commit": "9b07f3a"
+    }
+  ],
+  "accepted_results": [
+    {
+      "result": "out/run-0008/arrivals.jsonl",
+      "accepted_by": "omar",
+      "accepted_at": "2026-11-13T10:00:00Z"
+    }
+  ]
+}
