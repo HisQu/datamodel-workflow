@@ -889,7 +889,11 @@ the version's own named graph, so cached per blob), `process_graph.py` (module, 
 change context), `cache.py` (bounded in-memory tables: 20,000 item versions, 64 graphs by
 content version and curators). Read: `GET /api/projects/{project_id}/content/process-graph`
 with `?version=<commit>`, latest if none, `read_project`, canonical N-Triples (also
-`text/turtle`), the process ontology not repeated in it. The project-scoped path follows the
+`text/turtle`), the process ontology not repeated in it. `?variant=inferred` gives only what
+the OWL 2 RL closure of the version's process ontology (the process checks' model) adds about
+the graph, by the check engine's derivation (checks.md DR-2), rebuilt on every read;
+`?variant=full` gives both, sorted together; `asserted` is the default (the owner's question
+of 10 Dec, like a release's base and full artefacts). The project-scoped path follows the
 other content reads instead of `/content/collection-versions/{ref}/…`. The MCP tool
 `read_process_graph` is not built. Curators come from module A through B's port
 `ProjectCurators` (`AccountsProjectCurators` over `CuratorService.kind_curators`): kind-wide

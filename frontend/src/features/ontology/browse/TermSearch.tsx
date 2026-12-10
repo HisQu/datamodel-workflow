@@ -89,7 +89,7 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
               {state.value.map((hit) => {
                 const { term } = hit;
                 const shown = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
-                const replaced = hit.replacedBy.length === 0 ? null : `${t("reviews.lifecycle.replacedBy")} ${hit.replacedBy.map(compactIri).join(", ")}`;
+                const replaced = term.replacedBy.length === 0 ? null : `${t("reviews.lifecycle.replacedBy")} ${term.replacedBy.map(compactIri).join(", ")}`;
                 const why = [moduleName?.(term.module), replaced, reason(hit, shown)].filter((part) => part != null && part !== "");
                 return (
                   <li key={term.iri}>
@@ -105,7 +105,7 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
                       <span className="flex items-center gap-2">
                         <span className="truncate font-medium">{shown}</span>
                         <Chip size="compact">{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>
-                        {hit.deprecated ? <Chip size="compact">{t("reviews.lifecycle.state.deprecated")}</Chip> : null}
+                        {term.deprecated ? <Chip size="compact">{t("reviews.lifecycle.state.deprecated")}</Chip> : null}
                       </span>
                       {why.length === 0 || hit.matched.field === "iri" ? (
                         <span className="app-text-muted truncate font-mono text-xs">{term.iri}</span>

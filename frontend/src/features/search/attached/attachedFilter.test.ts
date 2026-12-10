@@ -61,7 +61,7 @@ describe("the attached-data filter", () => {
     const choices: AttachedChoices = { kinds: [], labels: [], statedDocuments: 0, terms: [{ term: issuer, documents: 3 }], termsNamedAt: null };
     const cards: TermCards = new Map([[issuer, {
       iri: issuer, kind: "object_property", labels: [{ text: "issuer", language: "en" }, { text: "Aussteller", language: "de" }],
-      definition: null, parents: [], domain: [], range: [], module: `module-1@${"1".repeat(40)}`,
+      definition: null, parents: [], domain: [], range: [], module: `module-1@${"1".repeat(40)}`, deprecated: false, replacedBy: [],
     }]]);
     const facets = facetsOf(choices, new Map(), (iri) => termName(iri, cards, "de"));
     expect(facets.map((facet) => facet.name)).toEqual(["Aussteller"]);

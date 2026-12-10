@@ -55,6 +55,8 @@ REPLACED_BY_PREDICATES: Final = (
 """`dcterms:isReplacedBy` and OBO's "term replaced by"."""
 OWL_ONTOLOGY: Final = Iri(f"{OWL_NAMESPACE}Ontology")
 OWL_VERSION_INFO: Final = Iri(f"{OWL_NAMESPACE}versionInfo")
+OWL_VERSION_IRI: Final = Iri(f"{OWL_NAMESPACE}versionIRI")
+OWL_IMPORTS: Final = Iri(f"{OWL_NAMESPACE}imports")
 _KIND_OF_TYPE: Final = {
     Iri(f"{OWL_NAMESPACE}Class"): OntologyTermKind.CLASS,
     Iri(f"{RDFS_NAMESPACE}Class"): OntologyTermKind.CLASS,
@@ -159,6 +161,37 @@ def ontology_headers(triples: Iterable[RdfTriple]) -> frozenset[Subject]:
         for triple in triples
         if triple.predicate == RDF_TYPE and triple.object == OWL_ONTOLOGY
     )
+
+
+def missing_imports(model: ModelGraph) -> dict[VersionRef, tuple[str, ...]]:
+    """Per module, the `owl:imports` targets no module of `model` holds, in IRI order; a module
+    that misses none is left out. A module holds an ontology when it declares it as an
+    `owl:Ontology` by its IRI or its `owl:versionIRI`, the two names an import may use (OWL 2
+    Structural Specification, section 3.4), compared exactly. DMW fetches no import (content
+    D-8), so a target the project does not hold as a module is missing, which the Data model
+    page says; the DMW library's quality profile warns of it in every review (QP-13)."""
+    headers = set(ontology_headers(model.triples))
+    held = {header.value for header in headers if isinstance(header, Iri)}
+    held.update(
+        triple.object.value
+        for triple in model.triples
+        if triple.predicate == OWL_VERSION_IRI
+        and triple.subject in headers
+        and isinstance(triple.object, Iri)
+    )
+    missing: dict[VersionRef, tuple[str, ...]] = {}
+    for module in model.modules:
+        targets = sorted(
+            {
+                triple.object.value
+                for triple in module.graph.triples
+                if triple.predicate == OWL_IMPORTS and isinstance(triple.object, Iri)
+            }
+            - held
+        )
+        if targets:
+            missing[module.reference] = tuple(targets)
+    return missing
 
 
 def module_release(module: ModuleGraph) -> str | None:

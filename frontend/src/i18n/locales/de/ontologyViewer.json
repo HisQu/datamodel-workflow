@@ -71,6 +71,9 @@
     "allHint": "Die Begriffe der eigenen Ontologiemodule des Projekts zeigen",
     "dmwBasis": "DMW-Basis",
     "library": "Festgelegte Bibliothek",
+    "missingImportsOf": "{{name}} importiert",
+    "missingImportsTitle": "Importierte Ontologien, die dieses Projekt nicht enthält",
+    "missingImportsWhy": "DMW lädt sie nicht selbst, daher liefen die Prüfungen dieses Datenmodells ohne ihre Begriffe und Axiome. Fügen Sie jede als Ontologiemodul hinzu.",
     "none": "Diese Version hat kein Ontologiemodul.",
     "title": "Ontologiemodule",
     "turtleOf": "Turtle des Ontologiemoduls {{name}}"
@@ -87,6 +90,8 @@
   "noProjectBody": "Die Ontologie gehört zu einem Projekt. Wählen Sie eines in der oberen Leiste.",
   "noProjectTitle": "Zuerst ein Projekt wählen",
   "noRange": "Nicht eingeschränkt.",
+  "notHeld": "nicht enthalten",
+  "notHeldDetail": "Dieses Projekt enthält das Vokabular nicht, das diesen Begriff definiert; bekannt ist nur seine Adresse. Ein Begriff des Projekts nennt ihn als Oberbegriff; fügen Sie das Vokabular als Ontologiemodul hinzu, um seine Bezeichnungen und Definition zu sehen.",
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",

@@ -64,6 +64,12 @@ checks in code: the runner needs them, so a commit is refused without them.
   languages, IRIs and deprecation hygiene of a model's own terms, after ROBOT's report
   queries, for every project that pins this library. A missing or second label in one
   language is a violation; the rest are warnings (TG #1).
+  QP-13 warns of each ontology the data model imports (`owl:imports`) that no module of it
+  holds, by its ontology IRI or version IRI: DMW fetches no import (content D-8), so the checks
+  ran without its terms and axioms. A warning, shown on every review as brought by the change
+  or already there, never blocking: holding another team's vocabulary may be another project's
+  change (the orchestrator's decision, 10 Dec, built provisionally, awaiting acceptance). The
+  Data model page names the same imports per module.
 
 ## Loading and changing it
 

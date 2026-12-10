@@ -11,6 +11,7 @@ const module = (itemId: string, graph: OntologyModule["graph"], library: string 
   library: library === null ? null : { projectId: library, version: `${library}-content@1` },
   release: null,
   upstream: null,
+  missingImports: [],
 });
 
 describe("the modules a version sees (D-08, H-09)", () => {

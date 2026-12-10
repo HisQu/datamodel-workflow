@@ -58,6 +58,10 @@ export interface TermCard {
   readonly range: readonly string[];
   /** `VersionRef` of the first module declaring the term. */
   readonly module: string;
+  /** `owl:deprecated true` in some module: retired, kept for what still uses it. */
+  readonly deprecated: boolean;
+  /** The terms that replace a retired one. */
+  readonly replacedBy: readonly string[];
 }
 
 /** What a module extends: the domain model, or the DMW process ontology (a release of it, or
@@ -81,6 +85,9 @@ export interface OntologyModule {
   readonly release: string | null;
   /** The upstream file the project pins it to (checks.md TA-2); `null` for a module the project writes. */
   readonly upstream: UpstreamPin | null;
+  /** The ontologies it imports (`owl:imports`) that no module of the version holds, by IRI:
+   * DMW fetches no import, so their terms and axioms are not in the data model. */
+  readonly missingImports: readonly string[];
 }
 
 /** Where a pinned module comes from: one file of a repository at one commit. */
@@ -217,6 +224,7 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
               })(),
         release: readNullableString(module, "release"),
         upstream: module["upstream"] == null ? null : readUpstreamPin(module["upstream"]),
+        missingImports: module["missing_imports"] === undefined ? [] : readStringList(module, "missing_imports"),
       };
     }),
     terms: readArray(listing["terms"], "terms", readTermCard),
@@ -284,8 +292,6 @@ const MATCHED_FIELDS = enumMembers<MatchedField>({
 export interface TermSearchHit {
   readonly term: TermCard;
   readonly matched: { readonly field: MatchedField; readonly text: string; readonly language: string | null };
-  readonly deprecated: boolean;
-  readonly replacedBy: readonly string[];
 }
 
 /** Terms matching `query` by IRI, CURIE, label, alternative label, abbreviation, local name
@@ -314,8 +320,6 @@ function readSearchHit(value: unknown): TermSearchHit {
       text: readString(matched, "text"),
       language: readNullableString(matched, "language"),
     },
-    deprecated: readBoolean(hit, "deprecated"),
-    replacedBy: readStringList(hit, "replaced_by"),
   };
 }
 
@@ -363,6 +367,8 @@ export function readTermCard(value: unknown): TermCard {
     domain: readStringList(card, "domain"),
     range: readStringList(card, "range"),
     module: readString(card, "module"),
+    deprecated: card["deprecated"] === undefined ? false : readBoolean(card, "deprecated"),
+    replacedBy: card["replaced_by"] === undefined ? [] : readStringList(card, "replaced_by"),
   };
 }
 

@@ -47,6 +47,10 @@ class FindingSplitBody(_Body):
     pre_existing: list[ShapeViolationBody] = Field(
         description="Findings the base already has: listed, never blocking."
     )
+    upstream: list[ShapeViolationBody] = Field(
+        description="Findings about terms an upstream owner brings in this change, through a "
+        "pin it adds or moves: theirs, listed, never blocking."
+    )
     unlisted_introduced: int = Field(
         description="New findings the engine's counts prove beyond the listed ones; new "
         "violations among them block the merge too."
@@ -61,6 +65,7 @@ class FindingSplitBody(_Body):
         return cls(
             introduced=[ShapeViolationBody.of(finding) for finding in split.introduced],
             pre_existing=[ShapeViolationBody.of(finding) for finding in split.pre_existing],
+            upstream=[ShapeViolationBody.of(finding) for finding in split.upstream],
             unlisted_introduced=split.unlisted_introduced,
             uncompared_check_ids=list(split.uncompared_check_ids),
         )

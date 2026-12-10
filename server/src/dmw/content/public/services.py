@@ -98,10 +98,10 @@ from dmw.content.services.project.item_usage import (
     ItemVersionOrigin,
 )
 from dmw.content.services.project.item_usage_reads import ItemRead, ItemReader, ItemReadKind
-from dmw.content.services.project.ontology import (
+from dmw.content.services.project.ontology import OntologyService
+from dmw.content.services.project.ontology_results import (
     ModuleOrigin,
     OntologyModuleSummary,
-    OntologyService,
     OntologySlice,
     OntologyTermDetails,
     OntologyTermListing,

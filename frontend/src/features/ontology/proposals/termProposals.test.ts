@@ -9,7 +9,7 @@ vi.mock("../../../api/content/itemsApi", () => ({ getItemVersionById: vi.fn() })
 const TERM = "https://example.invalid/fictional#Letter";
 const DETAILS: TermDetails = {
   version: "content@1",
-  term: { iri: TERM, kind: "class", labels: [], definition: null, parents: [], domain: [], range: [], module: "own@shown" },
+  term: { iri: TERM, kind: "class", labels: [], definition: null, parents: [], domain: [], range: [], module: "own@shown", deprecated: false, replacedBy: [] },
   declaredIn: ["own@shown"],
   labels: [],
   definitions: [],

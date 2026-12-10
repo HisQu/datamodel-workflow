@@ -12,6 +12,7 @@ import {
 import { classNames } from "../../../ui/styles/classNames";
 import { readStoredStringSet, writeStoredStringSet } from "../../../shared/storage/storedStringSet";
 import AppButton from "../../../ui/buttons/AppButton";
+import Chip from "../../../ui/feedback/Chip";
 
 interface OntologyHierarchyTreeProps {
   entities: OntologyEntity[];
@@ -136,6 +137,8 @@ export default function OntologyHierarchyTree({
                 ("Monastery" broke mid-word, image review of 28 Nov). */}
             <span className={classNames("flex min-w-0 items-center gap-1", storageKey === null && "flex-wrap")}>
               <span className={storageKey === null ? "min-w-0 break-words" : "truncate"}>{entityDisplayName(entity)}</span>
+              {entity.notHeld === true ? <Chip size="compact">{t("ontologyViewer.notHeld")}</Chip> : null}
+              {entity.deprecated === true ? <Chip size="compact">{t("reviews.lifecycle.state.deprecated")}</Chip> : null}
               {failingIris?.has(entity.iri) === true ? (
                 <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0 text-[var(--app-danger)]" aria-label={t("ontologyViewer.checks.failsHere")} role="img" />
               ) : null}

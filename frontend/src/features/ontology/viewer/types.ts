@@ -24,6 +24,12 @@ export interface OntologyEntity {
   children: string[];
   domain: string[];
   range: string[];
+  /** Retired (`owl:deprecated`), with the terms that replace it. */
+  deprecated?: boolean;
+  replacedBy?: readonly string[];
+  /** A parent no module of the version declares: the project does not hold the vocabulary that
+   * defines it, so only its IRI is known (WebVOWL's and Protégé's external stub). */
+  notHeld?: boolean;
 }
 
 export interface OntologyViewerSource {

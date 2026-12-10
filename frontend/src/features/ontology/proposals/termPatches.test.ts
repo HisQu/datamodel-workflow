@@ -19,7 +19,7 @@ const monkLabel: TermStatement = { predicate: RDFS_LABEL, text: "Monk", language
 
 const details: TermDetails = {
   version: "c@1",
-  term: { iri: `${EX}Monk`, kind: "class", labels: [], definition: null, parents: [], domain: [], range: [], module: CORE },
+  term: { iri: `${EX}Monk`, kind: "class", labels: [], definition: null, parents: [], domain: [], range: [], module: CORE, deprecated: false, replacedBy: [] },
   declaredIn: [CORE],
   labels: [monkLabel],
   definitions: [],

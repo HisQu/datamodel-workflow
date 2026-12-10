@@ -5,7 +5,7 @@ import { EX, fictionalReview } from "../state/reviewFixtures";
 import { reviewTermNames } from "./conflictTermNames";
 
 function card(name: string, labels: TermCard["labels"]): TermCard {
-  return { iri: `${EX}${name}`, kind: "individual", labels, definition: null, parents: [], domain: [], range: [], module: "core@a" };
+  return { iri: `${EX}${name}`, kind: "individual", labels, definition: null, parents: [], domain: [], range: [], module: "core@a", deprecated: false, replacedBy: [] };
 }
 
 // Spec: usability round 4 (P1, P-F) and the orchestrator's answer of 4 Nov: a project's terms can carry their labels
