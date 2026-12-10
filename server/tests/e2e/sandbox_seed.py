@@ -14,17 +14,25 @@ environment at the app's commit, in one of two shapes:
 Either way the stage returns its `Seed`, and its files go into `SANDBOX_SEED_OUT`:
 `accounts.json` (`{"<person>": {"email", "name", "password"}}`, whom a walk's segments sign in
 as) and `pages.json` (`{"<name>": "<path>"}`, the pages a walk opens). Fictional people only.
+
+A walk's `after` module runs once the walk has ended, as `python -m <module> --sandbox-after`
+against the still running app: `after_walk(step)` gives its step one of the seed's people
+signed in over HTTP at `SANDBOX_ORIGIN` and the folder of the walk's results it writes into,
+`SANDBOX_AFTER_OUT`.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import sys
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import httpx2
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
@@ -48,6 +56,10 @@ if TYPE_CHECKING:
     from tests.api.threads_setup import ApiWorld
 
 STAGE_FLAG: Final = "--sandbox-stage"
+AFTER_FLAG: Final = "--sandbox-after"
+AFTER_OUT_VARIABLE: Final = "SANDBOX_AFTER_OUT"
+AFTER_SECONDS: Final = 120
+"""How long one request of an `after` step may take."""
 SEED_OUT_VARIABLE: Final = "SANDBOX_SEED_OUT"
 ORIGIN_VARIABLE: Final = "SANDBOX_ORIGIN"
 SETUP_TOKEN_VARIABLE: Final = "SANDBOX_SETUP_TOKEN"  # noqa: S105 - the variable's name
@@ -97,6 +109,15 @@ class Seed:
 
     accounts: Mapping[str, Account]
     pages: Mapping[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class ApiSession:
+    """A person signed in to the sandbox's app over HTTP: a client at its origin, and the
+    headers that sign each request in. It reads as a test's `ApiWorld` does."""
+
+    client: httpx2.Client
+    headers: dict[str, str]
 
 
 def first_administrator(api: DmwApiClient, person: Person, setup_token: str) -> Account:
@@ -208,6 +229,50 @@ def staged_over_api(stage: Callable[[DmwApiClient, str], Seed]) -> int:
     return 0
 
 
+def after_walk(
+    step: Callable[[ApiSession, Path], None],
+    *,
+    person: str = "administrator",
+    transport: httpx2.BaseTransport | None = None,
+) -> int:
+    """`--sandbox-after` for a walk's `after` module: its step reads the running app as
+    `person`, one of the seed's people, signed in by a bearer session, and writes into
+    `SANDBOX_AFTER_OUT`. Nothing it leaves there may hold that session's token or the person's
+    password: such a file is removed and the run fails. `transport` stands in for the network
+    in the tool's own test."""
+    if sys.argv[1:] != [AFTER_FLAG]:
+        return _usage(AFTER_FLAG)
+    accounts = json.loads((Path(os.environ[SEED_OUT_VARIABLE]) / ACCOUNTS_FILE).read_bytes())
+    account = accounts[person]
+    out = Path(os.environ[AFTER_OUT_VARIABLE])
+    out.mkdir(parents=True, exist_ok=True)
+    origin = os.environ[ORIGIN_VARIABLE]
+    with httpx2.Client(base_url=origin, transport=transport, timeout=AFTER_SECONDS) as client:
+        body = {"email": account["email"], "password": account["password"], "transport": "bearer"}
+        started = client.post("/api/accounts/sessions", json=body)
+        if started.status_code != HTTPStatus.CREATED:
+            sys.stderr.write(f"{person} could not sign in: {started.status_code}\n")
+            return 1
+        token = text_at(started.json(), "session_token")
+        credentials = (token.encode(), str(account["password"]).encode())
+        leaked: list[Path] = []
+        try:
+            step(ApiSession(client, {"Authorization": f"Bearer {token}"}), out)
+        finally:
+            leaked = [
+                file
+                for file in sorted(out.rglob("*"))
+                if file.is_file() and any(secret in file.read_bytes() for secret in credentials)
+            ]
+            for file in leaked:
+                file.unlink()
+    if leaked:
+        names = ", ".join(str(file.relative_to(out)) for file in leaked)
+        sys.stderr.write(f"removed what held the session's credentials: {names}\n")
+        return 1
+    return 0
+
+
 def _new_password() -> str:
     return f"Fictional-{secrets.token_hex(8)}-Walk!"
 
@@ -227,6 +292,6 @@ def _write(seed: Seed) -> None:
     (out / PAGES_FILE).write_bytes(readable_json_bytes(dict(seed.pages)))
 
 
-def _usage() -> int:
-    sys.stderr.write(f"usage: python -m tests.e2e.<world> {STAGE_FLAG}\n")
+def _usage(flag: str = STAGE_FLAG) -> int:
+    sys.stderr.write(f"usage: python -m tests.e2e.<module> {flag}\n")
     return 2

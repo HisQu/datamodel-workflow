@@ -360,6 +360,10 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walk) -> dict
                 driver.stop()
     record["seconds"] = round(time.monotonic() - started)
     record["outcome"] = "passed" if code == 0 else "failed"
+    if walk.after is not None:
+        record["after"] = after_walk(stack, seed_files, out / "after", walk)
+        if record["after"] != "passed":
+            record["outcome"] = "failed"
     walked_file = out / WALK_RESULT_FILE
     if walked_file.is_file():
         walked = json.loads(walked_file.read_text(encoding="utf-8"))
@@ -371,6 +375,29 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walk) -> dict
         if "staged" in walked:
             record["staged"] = walked["staged"]
     return record
+
+
+def after_walk(stack: Stack, seed_files: Path, out: Path, walk: Walk) -> str:
+    """The module the walk names in `after`, run against the still running app as
+    `python -m <module> --sandbox-after`, given its origin, the seed's files (whom it may sign
+    in as) and `out`, the walk's results' folder for what it reads (sandbox_seed.after_walk);
+    logged to logs/after-<walk>.log. "passed", or why it failed."""
+    environment = {
+        **stack.server_environment(),
+        "SANDBOX_ORIGIN": stack.origin,
+        seeds.SEED_OUT_VARIABLE: str(seed_files),
+        "SANDBOX_AFTER_OUT": str(out),
+    }
+    argv = [
+        tool("uv"), "run", "--no-sync", "--directory", "server",
+        "python", "-m", str(walk.after), "--sandbox-after",
+    ]  # fmt: skip
+    log = f"after-{walk.name}.log"
+    try:
+        seeds.run_seed_command(argv, stack.files, stack.logs, environment, None, log=log)
+    except SandboxError as error:
+        return f"failed: {error}"
+    return "passed"
 
 
 def git_objects() -> Path:

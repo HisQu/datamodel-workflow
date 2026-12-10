@@ -16,6 +16,11 @@ A walk with a real agent adds, beside `seed` and `segments`:
   host's own Codex sign-in (job_body.py), such as `["administrator"]`;
 - `minutes`: how long the walk may take, when its agent's turns need more than WALK_MIN.
 
+A walk may name `after`, a module of the app's own that runs once the walk has ended, whether
+it passed or not: `python -m <module> --sandbox-after` against the still running app
+(job_body.after_walk, server/tests/e2e/sandbox_seed.py `after_walk`), writing what it reads
+into the walk's results, `after/`. The counterpart of a `staged-over-api:` seed.
+
 An `attach` action names files beside the walk file; they are read here, from the walk's own
 folder, and travel in its text (`with_attached_files`), since only the text reaches the host."""
 
@@ -46,13 +51,14 @@ MOST_ATTACHED_BYTES: Final = 64 * 1024
 @dataclass(frozen=True, slots=True)
 class Walk:
     """A checked walk file: its name, its seed, its text as the job carries it, and what its
-    job needs for it (connectors, minutes)."""
+    job needs for it (connectors, minutes, the module run after it)."""
 
     name: str
     seed: str
     text: str
     connectors: tuple[str, ...] = ()
     minutes: int = WALK_MIN
+    after: str | None = None
 
 
 def digest(text: str) -> str:
@@ -141,6 +147,7 @@ def checked(name: str, walk: object, where: str) -> Walk:
         text=text,
         connectors=tuple(walk.get("connectors", ())),
         minutes=walk.get("minutes", WALK_MIN),
+        after=walk.get("after"),
     )
 
 
@@ -148,6 +155,9 @@ def shape_problems(walk: object) -> list[str]:
     if not isinstance(walk, dict):
         return ["a walk is a JSON object with `seed` and `segments`"]
     problems = agent_problems(walk)
+    after = walk.get("after")
+    if after is not None and (not isinstance(after, str) or not seeds.MODULE.fullmatch(after)):
+        problems.append("`after` names a module of the app's own, such as tests.e2e.audit")
     try:
         seeds.recipe(str(walk.get("seed")))
     except SandboxError as error:

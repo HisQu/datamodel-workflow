@@ -1,0 +1,9 @@
+[
+  {
+    "result": "{result}",
+    "run": "{run}",
+    "step": "{workflow}/steps/extract",
+    "stepRun": "{step_run}",
+    "workflow": "{workflow}"
+  }
+]

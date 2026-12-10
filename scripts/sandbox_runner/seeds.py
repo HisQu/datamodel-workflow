@@ -275,13 +275,19 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
     store(recipe, key, stack, seed_files)
 
 
-def run_seed_command(
-    argv: list[str], files: Path, logs: Path, environment: dict[str, str], stdin_text: str | None
+def run_seed_command(  # noqa: PLR0913
+    argv: list[str],
+    files: Path,
+    logs: Path,
+    environment: dict[str, str],
+    stdin_text: str | None,
+    *,
+    log: str = "seed.log",
 ) -> None:
-    """One seed command in the app's `files`, logged to `logs`/seed.log, with all it starts:
+    """One command of the app's own in its `files`, logged to `logs`/`log`, with all it starts:
     stopped together when it runs past SEED_SECONDS or the job stops, so nothing of it outlives
     the stack (a deploy rehearsal's too, scripts/deploy_rehearse.py)."""
-    with (logs / "seed.log").open("a", encoding="utf-8") as sink:
+    with (logs / log).open("a", encoding="utf-8") as sink:
         sink.write(f"\n$ {' '.join(argv)}\n")
         sink.flush()
         tree = ProcessTree(argv, files, environment, stdin=subprocess.PIPE, stdout=sink)
@@ -289,10 +295,10 @@ def run_seed_command(
         try:
             tree.communicate(SEED_SECONDS, given)
         except subprocess.TimeoutExpired as error:
-            message = f"`{' '.join(argv[:2])}` ran past {SEED_SECONDS} s; see logs/seed.log"
+            message = f"`{' '.join(argv[:2])}` ran past {SEED_SECONDS} s; see logs/{log}"
             raise SandboxError(message) from error
     if (code := tree.process.returncode) != 0:
-        message = f"`{' '.join(argv[:2])}` failed (exit {code}); see logs/seed.log"
+        message = f"`{' '.join(argv[:2])}` failed (exit {code}); see logs/{log}"
         raise SandboxError(message)
 
 

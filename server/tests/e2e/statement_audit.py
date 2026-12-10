@@ -10,7 +10,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 from urllib.parse import urlparse
 
 import pyoxigraph
@@ -24,6 +24,7 @@ from tests.support import at, each
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    import httpx2
     from pydantic import JsonValue
 
     from dmw.data.knowledge.domain.run_facts import RunFacts
@@ -44,6 +45,18 @@ _DMWT: Final = "https://w3id.org/hisqu/dmw/terms#"
 _DCTERMS: Final = "http://purl.org/dc/terms/"
 _XSD: Final = "http://www.w3.org/2001/XMLSchema#"
 _XSD_STRING: Final = f"{_XSD}string"
+
+
+class ApiReader(Protocol):
+    """Who reads the server for the audit: a test's `ApiWorld` in process, or a person signed
+    in to a sandbox's running app (`sandbox_seed.ApiSession`)."""
+
+    @property
+    def client(self) -> httpx2.Client: ...
+
+    @property
+    def headers(self) -> dict[str, str]: ...
+
 
 type Row = tuple[tuple[str, str], ...]
 """One solution, its bound variables and their values, sorted by variable."""
@@ -102,7 +115,7 @@ def evidence_directory(default: Path) -> Path:
 
 
 def collect(
-    evidence: Evidence, world: ApiWorld, projects: tuple[str, ...], *, release: list[str]
+    evidence: Evidence, world: ApiReader, projects: tuple[str, ...], *, release: list[str]
 ) -> str | None:
     """Every graph the server serves about `projects` (the audited one first, then the
     libraries it pins): each extraction result's graphs, each Run's provenance, each merged
@@ -247,14 +260,14 @@ def _term(term: pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.Literal
     return f'"{term.value}"^^<{datatype}>'
 
 
-def _resolve(world: ApiWorld, evidence: Evidence, iri: str, name: str) -> None:
+def _resolve(world: ApiReader, evidence: Evidence, iri: str, name: str) -> None:
     response = world.client.get(urlparse(iri).path, headers={**world.headers, "Accept": N_QUADS})
     assert response.status_code == 200, (name, response.text)
     assert response.headers["content-type"].startswith(N_QUADS), (name, response.headers)
     evidence.add(name, response.content)
 
 
-def _process_graph(world: ApiWorld, project: str, commit: str) -> bytes:
+def _process_graph(world: ApiReader, project: str, commit: str) -> bytes:
     response = world.client.get(
         f"/api/projects/{project}/content/process-graph?version={commit}", headers=world.headers
     )
@@ -263,7 +276,7 @@ def _process_graph(world: ApiWorld, project: str, commit: str) -> bytes:
 
 
 def _get(
-    world: ApiWorld, path: str, body: dict[str, JsonValue] | None = None
+    world: ApiReader, path: str, body: dict[str, JsonValue] | None = None
 ) -> dict[str, JsonValue]:
     if body is None:
         response = world.client.get(path, headers=world.headers)
@@ -275,7 +288,7 @@ def _get(
     return answer
 
 
-def _get_list(world: ApiWorld, path: str) -> list[dict[str, JsonValue]]:
+def _get_list(world: ApiReader, path: str) -> list[dict[str, JsonValue]]:
     response = world.client.get(path, headers=world.headers)
     assert response.status_code == 200, (path, response.text)
     listing: list[dict[str, JsonValue]] = response.json()
