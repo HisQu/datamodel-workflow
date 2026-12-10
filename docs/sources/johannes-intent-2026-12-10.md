@@ -57,3 +57,9 @@ Sent while the helpers for the word above were being briefed:
 Quoting the briefing's line on `pins` and its subproperties:
 
 > And can i ask about what it uses directly, as a top category over al lthe subproperties like usesDefinition etc? That would be necessary no, like some unifying layer of the higher level concepts that bind thigns together, cehcking if they already existed in the top level ontologies, check if NEON can give input on these as its usually good in abstracting
+
+## Entailed statements outside the checks (11:41)
+
+Quoting the answer "The graph states only the specific property (usesPrompt). The general pins statement appears only where the reasoning rules run, which today is inside the checks. A plain SPARQL query elsewhere has to walk rdfs:subPropertyOf* itself. usesBuiltInTool is not under pins.":
+
+> Is that industry leading design and if yes explain else fix
