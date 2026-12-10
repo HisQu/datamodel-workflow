@@ -33,3 +33,11 @@ Looking at the process ontology project's data model on live:
 ## The top of the class hierarchy and where its reasoning lives (11:14)
 
 > weird that so many classes sit right under entity that is good design? Like where do i have the reasonign for how its designed, can you give me a rundown i can defend or tear apart, because i don'T see item here either and waht is an item thats not owl:entity
+
+## Fix the ontology's shortcomings, have helpers look for more (11:16)
+
+After the rundown of the top of the hierarchy and its weak points:
+
+> pls fix all these obvious shortcomings, have subagents check for more and bring them back to me if they need decision otherwise fix them, we have good ontology examples all aroudn and best practices, we would look like clowns if we publish this
+>
+> I thought that was CLEAR when i asked for making this paper ready, aparently it wasn't. You may also use neon for suggestions and checks on what we can do to improve the state inside the DMW, how it is built on the Process ontology and how the ontology is built itself will streamline and make the whole process defined, that is the point of this ontology
