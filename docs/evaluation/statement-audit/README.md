@@ -433,6 +433,12 @@ sandbox app over the same three regests (`10300575`, `10701838`, `10403762`) wit
   - **A8 `a8-unreviewed`** — **18 rows** (6 per regest: empty start inputs `intent`, `examples`, `earlier`, plus the RG content version, RG corpus version and regest document version).
   - **A10 `a10-human-review`** — **0 rows** (RG's Workflow goes `extract` -> `check` -> `accept` without an intermediate human-review revision step).
   - **FB `fb-approvals`** — **0 rows** (seed and replayed history merges had no separate approvals).
+- **Offline entailment check (`dmw-sandbox-statement-audit-rg-86607d9d-67e1`):** re-running all 13
+  corrected queries offline over the final RG run's 303 kept graphs (116,278 unique triples) under
+  plain Oxigraph, RDFS (+69,900 entailed triples) and OWL 2 RL (`reasonable`, +173,301 entailed
+  triples) returned row sets identical to each other and to live `answers.json` on all 13 queries
+  (`a1=1305`, `a2=3`, `a3=3`, `a4=12`, `a5=6`, `a6=3`, `a7=24`, `a8=18`, `a9=3`, `a10=0`, `fa=0`,
+  `fb=0`, `fc=0`), matching 7 of 7 fixed expected sets under all three regimes.
 
 **How the real RG project differs from the petitions run.** First, scale and review history: 303
 graphs and 967,650 quads across 147 merges and 149 process graphs spanning both `RG` and the
