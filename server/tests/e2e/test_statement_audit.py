@@ -307,7 +307,8 @@ def _introduced_by(
     world: ApiWorld, projects: tuple[str, str], values: dict[str, str]
 ) -> dict[str, str]:
     """For each audited version in `values`, the merged change set whose API view lists it as
-    the new version of its item (`cs_<name>`): who introduced it, as module B records it."""
+    the new version of its item (`cs_<name>`): who introduced it, as module B records it; and
+    the tool version the tool change introduced (`tool_version`)."""
     introduced: dict[str, str] = {}
     for project in projects:
         merged = world.client.get(
@@ -323,9 +324,11 @@ def _introduced_by(
                 if (new := at(item, "new")) is not None:
                     introduced[_version_iri(values["base"], str(new))] = identifier
     names = ("extract_definition", "extract_prompt", "unit_workflow", "guideline", "corpus_v1")
+    tool_change = values["tool_change"].rsplit("/", 1)[-1]
+    (tool,) = (version for version, change in introduced.items() if change == tool_change)
     return {
         f"cs_{name}": f"{values['base']}/change-sets/{introduced[values[name]]}" for name in names
-    }
+    } | {"tool_version": tool}
 
 
 def _extractions(world: ApiWorld) -> list[dict[str, JsonValue]]:

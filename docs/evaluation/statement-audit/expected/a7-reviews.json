@@ -1,82 +1,100 @@
 [
   {
     "changeSet": "{cs_extract_definition}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{ortwin}",
     "version": "{extract_definition}"
   },
   {
     "changeSet": "{cs_extract_prompt}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{ortwin}",
     "version": "{extract_prompt}"
   },
   {
     "changeSet": "{cs_unit_workflow}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{ortwin}",
     "version": "{unit_workflow}"
   },
   {
     "changeSet": "{cs_guideline}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{ortwin}",
     "version": "{guideline}"
   },
   {
     "changeSet": "{cs_corpus_v1}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{ortwin}",
     "version": "{corpus_v1}"
   },
   {
     "changeSet": "{cs_extract_definition}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{balduin}",
     "version": "{extract_definition}"
   },
   {
     "changeSet": "{cs_extract_prompt}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{balduin}",
     "version": "{extract_prompt}"
   },
   {
     "changeSet": "{cs_unit_workflow}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{balduin}",
     "version": "{unit_workflow}"
   },
   {
     "changeSet": "{cs_guideline}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
     "result": "{balduin}",
     "version": "{guideline}"
   },
   {
-    "approvedBy": "{bo}",
     "changeSet": "{prompt_change}",
-    "mergedBeforeRun": "true",
+    "coverage": "merge",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{ada}",
     "mergedBy": "{ada}",
-    "mergerCurates": "true",
+    "result": "{balduin}",
+    "version": "{corpus_v2}"
+  },
+  {
+    "changeSet": "{prompt_change}",
+    "coverage": "approval",
+    "coveredBeforeRun": "true",
+    "coveredBy": "{bo}",
+    "mergedBy": "{ada}",
     "result": "{balduin}",
     "version": "{corpus_v2}"
   }

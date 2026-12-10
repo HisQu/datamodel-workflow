@@ -1,17 +1,18 @@
 # A7. For the step definition that ran, what it pins, the Workflow version that places it,
-# and each item version read through an input of the producing step run: the
-# merge in the item's own module that introduced it (the version is in the process graph of
-# the content version the merge made, not in the one it started from), who merged, whether
-# the merging curator curates that item there, any recorded approval of the merged head, and
-# whether the merge ended before the Run started (times by the server's clock).
+# and each item version read through an input of the producing step run: the merge in the
+# item's own module that introduced it (the version is in the process graph of the content
+# version the merge made, not in the one it started from), who merged, and each recorded
+# decision of that merge that covered exactly this version (dmwt:coversVersion): a separate
+# approval, or the merge itself, which is the merging person's own approval of what they
+# cover (R-2). A version no decision covered gets coverage "none recorded". Whether the
+# decision ended before the Run started (times by the server's clock).
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
 PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX oa: <http://www.w3.org/ns/oa#>
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-SELECT DISTINCT ?result ?version ?changeSet ?mergedBy ?mergerCurates ?approvedBy ?mergedBeforeRun WHERE {
+SELECT DISTINCT ?result ?version ?changeSet ?mergedBy ?coverage ?coveredBy ?coveredBeforeRun
+WHERE {
   ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
   ?result prov:wasGeneratedBy/dcterms:isPartOf ?stepRun .
   ?stepRun dcterms:isPartOf ?run .
@@ -27,17 +28,26 @@ SELECT DISTINCT ?result ?version ?changeSet ?mergedBy ?mergerCurates ?approvedBy
     FILTER (STRSTARTS(STR(?input), CONCAT(STR(?stepRun), "/inputs/")))
   }
   ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet , ?base ; prov:generated ?merged ;
-         prov:endedAtTime ?mergedAt ; prov:qualifiedAssociation ?association .
+         prov:qualifiedAssociation ?association .
   ?association prov:agent ?mergedBy ; prov:hadRole dmwt:CuratorRole .
   ?changeSet a dmwp:ChangeSet ; dcterms:isPartOf ?module .
   ?base a dmwp:ContentVersion .
   FILTER NOT EXISTS { ?merge prov:used ?report . ?report prov:wasGeneratedBy/prov:used ?base }
   GRAPH ?merged { ?version dmwp:versionOf ?item . ?item dmwp:inModule ?module }
   FILTER NOT EXISTS { GRAPH ?base { ?version dmwp:versionOf ?item } }
-  BIND (EXISTS { GRAPH ?merged { ?item dmwp:hasCurator ?mergedBy } } AS ?mergerCurates)
   OPTIONAL {
-    ?merge prov:wasInformedBy ?approval .
-    ?approval dcterms:type dmwt:Approval ; prov:qualifiedAssociation/prov:agent ?approvedBy .
+    {
+      ?merge dmwt:coversVersion ?version .
+      BIND (?merge AS ?decision)
+      BIND ("merge" AS ?decisionKind)
+    } UNION {
+      ?merge prov:wasInformedBy ?decision .
+      ?decision dcterms:type dmwt:Approval ; dmwt:coversVersion ?version .
+      BIND ("approval" AS ?decisionKind)
+    }
+    ?decision prov:endedAtTime ?decidedAt ; prov:qualifiedAssociation ?decider .
+    ?decider prov:agent ?coveredBy ; prov:hadRole dmwt:CuratorRole .
   }
-  BIND (?mergedAt < ?runStart AS ?mergedBeforeRun)
+  BIND (COALESCE(?decisionKind, "none recorded") AS ?coverage)
+  BIND (?decidedAt < ?runStart AS ?coveredBeforeRun)
 }

@@ -1,14 +1,30 @@
 [
   {
-    "approvedBeforeMerge": "true",
-    "approvedBy": "{bo}",
+    "beforeMerge": "true",
     "changeSet": "{tool_change}",
-    "mergedBy": "{ada}"
+    "coverage": "approval",
+    "coveredBy": "{bo}",
+    "version": "{tool_version}"
   },
   {
-    "approvedBeforeMerge": "true",
-    "approvedBy": "{bo}",
+    "beforeMerge": "true",
+    "changeSet": "{tool_change}",
+    "coverage": "merge",
+    "coveredBy": "{ada}",
+    "version": "{tool_version}"
+  },
+  {
+    "beforeMerge": "true",
     "changeSet": "{prompt_change}",
-    "mergedBy": "{ada}"
+    "coverage": "approval",
+    "coveredBy": "{bo}",
+    "version": "{corpus_v2}"
+  },
+  {
+    "beforeMerge": "true",
+    "changeSet": "{prompt_change}",
+    "coverage": "merge",
+    "coveredBy": "{ada}",
+    "version": "{corpus_v2}"
   }
 ]
