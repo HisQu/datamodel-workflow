@@ -206,12 +206,14 @@ STAGE_LANES: Final = ("static", "exchange", "visible-ids", "packaged", "tray")
 # gates of its shards (dmw-gate-server-<shard>-45821726-47547ea5 and -4f76bade-a987ec79): library
 # 1.5 GB anonymous peak, 6.2 and 13.2 min (two workers: one runs the install's chain, the other
 # its modules' other tests); content 2.2 GB, 4.8 and 3.7 min; rest 4.5 GB, 6.3 min, since each
-# worker builds the seeded library; seeding 2.7 GB, 1.5 and 3.7 min without the install.
+# worker builds the seeded library; seeding 2.7 GB, 1.5 and 3.7 min without the install. With all
+# four upgrade tests (10 Dec 2026: -library-437d5bf3-2240d94d, -dbd21dc3-1816f0d1), library hit
+# 3.9 GB anon (4.0/4.0 GB limit) in 28.8 min: ram_gb 6; est_min stays 15 pending a split shard.
 SHARD_ASKS: Final[Mapping[str, Ask]] = {
     "api": Ask(cores=4, ram_gb=5, est_min=13),
     "seeding": Ask(cores=4, ram_gb=4, est_min=4),
     "threads": Ask(cores=4, ram_gb=3, est_min=8),
-    "library": Ask(cores=2, ram_gb=3, est_min=15),
+    "library": Ask(cores=2, ram_gb=6, est_min=15),
     "content": Ask(cores=4, ram_gb=4, est_min=7),
     "rest": Ask(cores=4, ram_gb=7, est_min=10),
 }
