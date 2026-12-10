@@ -11,3 +11,7 @@ Answering "Load the process ontology project on live. … Please reply "go" and 
 Answering "Make Daniel a curator. You do this in the app under Project → Members.":
 
 > You can do all those steps for me
+
+## A Neon reviewer for the paper (01:42)
+
+> you may also use one Neon reviewer to check everyxthign we have so far for the paper and iterate on what it may find
