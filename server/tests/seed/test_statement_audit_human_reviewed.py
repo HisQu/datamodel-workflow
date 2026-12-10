@@ -254,3 +254,101 @@ def test_after_walk_resolves_revision_chains_and_ontology_terms_selectors() -> N
             f"{BASE}/items/guide-1/versions/v1",
             f"{BASE}/items/ont-1/versions/v1",
         ]
+
+
+# Spec (orchestrator Piece 1, 10 Dec 2026): when a step pins `dmwp:usesAgentInstructions`, A4
+# reports it as pinned (never as an unpinned prompt), A7 reports its merge coverage, and FA
+# returns 0 rows on a matching run and catches a forged version, with and without OWL 2 RL.
+def test_agent_instructions_pin_covered_by_a4_a7_and_fa_with_and_without_reasoner() -> None:
+    dmwp = "https://w3id.org/hisqu/dmw/process#"
+    dmwt = "https://w3id.org/hisqu/dmw/terms#"
+    rdf_type = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+    prov_used = "http://www.w3.org/ns/prov#used"
+    instr_item = f"{BASE}/items/prompt-instr"
+    instr_v1, instr_v2 = f"{instr_item}/versions/v1", f"{instr_item}/versions/v2"
+    step_def, step_run = VALUES["definition"], VALUES["step_run"]
+    cs1 = f"{BASE}/change-sets/cs1"
+    merge_g, run_g, proj = f"{cs1}/provenance", f"{VALUES['run']}/provenance", f"{BASE}/projects/p1"
+    extra = "\n".join(
+        [
+            f"<{step_def}> <{dmwp}usesAgentInstructions> <{instr_v1}> <{CONTENT_VERSION}> .",
+            f"<{instr_v1}> <{rdf_type}> <{dmwp}Prompt> <{CONTENT_VERSION}> .",
+            f"<{instr_v1}> <{dmwp}versionOf> <{instr_item}> <{CONTENT_VERSION}> .",
+            f'<{instr_v1}> <{dmwp}contentDigest> "sha256:instr1" <{CONTENT_VERSION}> .',
+            f"<{instr_item}> <{dmwp}inModule> <{proj}> <{CONTENT_VERSION}> .",
+            f"<{cs1}/merge> <{dmwt}coversVersion> <{instr_v1}> <{merge_g}> .",
+            f"<{step_run}> <{prov_used}> <{instr_v1}> <{run_g}> .",
+        ]
+    )
+    plain_store = _plain_store()
+    plain_store.bulk_load(extra.encode("utf-8"), pyoxigraph.RdfFormat.N_QUADS)
+    entailed_store = _plain_store()
+    entailed_store.bulk_load(extra.encode("utf-8"), pyoxigraph.RdfFormat.N_QUADS)
+    union = rdflib.Graph()
+    for path in ONTOLOGIES:
+        union.parse(path, format="turtle")
+    ntriples = "\n".join(f"{q.subject} {q.predicate} {q.object} ." for q in entailed_store)
+    union.parse(data=ntriples, format="nt")
+    reasoner = reasonable.PyReasoner()
+    reasoner.from_graph(union)
+    entailed_graph = rdflib.Graph()
+    for subject, predicate, obj in reasoner.reason():
+        if isinstance(subject, (rdflib.URIRef, rdflib.BNode)) and isinstance(
+            predicate, rdflib.URIRef
+        ):
+            entailed_graph.add((subject, predicate, obj))
+    entailed_store.bulk_load(
+        entailed_graph.serialize(format="nt").encode("utf-8"),
+        pyoxigraph.RdfFormat.N_TRIPLES,
+        to_graph=pyoxigraph.NamedNode("urn:dmw-audit:entailed"),
+    )
+    expected_a4 = _expected_for("a4-pins") | {
+        tuple(
+            sorted(
+                {
+                    "kind": '"agent instructions"',
+                    "pinned": instr_v1,
+                    "recorded": instr_v1,
+                    "result": RESULT,
+                    "stepRun": step_run,
+                }.items()
+            )
+        )
+    }
+    expected_a7 = _expected_for("a7-reviews") | {
+        tuple(
+            sorted(
+                {
+                    "changeSet": cs1,
+                    "coverage": '"merge"',
+                    "coveredBeforeRun": '"true"^^xsd:boolean',
+                    "coveredBy": VALUES["ada"],
+                    "mergedBy": VALUES["ada"],
+                    "result": RESULT,
+                    "version": instr_v1,
+                }.items()
+            )
+        )
+    }
+    for store in (plain_store, entailed_store):
+        assert as_rows(answer(store, "a4-pins", results=(RESULT,))) == expected_a4
+        assert as_rows(answer(store, "a7-reviews", content_version=CONTENT_VERSION)) == expected_a7
+        assert answer(store, "fa-pin-mismatch") == []
+
+    forged = _plain_store()
+    forged_quads = (
+        extra.replace(
+            f"<{step_run}> <{prov_used}> <{instr_v1}>",
+            f"<{step_run}> <{prov_used}> <{instr_v2}>",
+        )
+        + f"\n<{instr_v2}> <{dmwp}versionOf> <{instr_item}> <{CONTENT_VERSION}> .\n"
+    )
+    forged.bulk_load(forged_quads.encode("utf-8"), pyoxigraph.RdfFormat.N_QUADS)
+    assert answer(forged, "fa-pin-mismatch") == [
+        {
+            "kind": '"agent instructions"',
+            "pinned": instr_v1,
+            "recorded": instr_v2,
+            "stepRun": step_run,
+        }
+    ]

@@ -7,6 +7,13 @@
     "stepRun": "{step_run}"
   },
   {
+    "kind": "\"agent instructions\"",
+    "pinned": "{agent_instructions}",
+    "recorded": "{agent_instructions}",
+    "result": "{result}",
+    "stepRun": "{step_run}"
+  },
+  {
     "kind": "\"skill\"",
     "pinned": "{skill_profile}",
     "recorded": "{skill_profile}",

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 import pytest
+import rdflib
 
 from tests.e2e.statement_audit import (
     EXPECTED,
@@ -31,6 +32,13 @@ if TYPE_CHECKING:
     from rdflib import Graph
 
 EXAMPLE: Final = Path(__file__).resolve().parents[3] / "docs" / "evaluation" / "reuse-example"
+PROCESS_ONTOLOGY: Final = (
+    Path(__file__).resolve().parents[2] / "src/dmw/content/process/graph/dmw-process.ttl"
+)
+DMWP: Final = rdflib.Namespace("https://w3id.org/hisqu/dmw/process#")
+NON_STEP_PINS: Final = frozenset({"builtWith"})
+"""Sub-properties of `dmwp:pins` that record how an artifact was built rather than what a step
+or definition pins to execute."""
 ON_THE_EXAMPLE: Final = EXPECTED / "reuse-example"
 LAB: Final = "https://harbour-lab.example.org/"
 RESULTS: Final = tuple(f"{LAB}files/out/run-000{n}/arrivals.jsonl" for n in "78")
@@ -128,3 +136,35 @@ def test_failure_case_a_finds_the_reuse_examples_broken_run() -> None:
     broken = _store(MAPPING.broken_copy(records, platform_defaults=True))
     rows = answer(broken, "fa-pin-mismatch")
     assert as_rows(rows) == expected("fa-pin-mismatch-broken", {"lab": LAB}, ON_THE_EXAMPLE)
+
+
+# Spec (orchestrator Piece 1, 10 Dec 2026): every sub-property of `dmwp:pins` declared in
+# `dmw-process.ttl` for a Workflow step or step definition must be followed by A4, A7 and FA so
+# new pin predicates (like `dmwp:usesAgentInstructions`) cannot drift out of the audit queries.
+def test_audit_queries_follow_every_step_and_definition_subproperty_of_pins() -> None:
+    ontology = rdflib.Graph()
+    ontology.parse(PROCESS_ONTOLOGY, format="turtle")
+    subproperties: set[rdflib.URIRef] = set()
+    frontier: set[rdflib.URIRef] = {DMWP.pins}
+    while frontier:
+        next_frontier: set[rdflib.URIRef] = set()
+        for prop in frontier:
+            for subject in ontology.subjects(rdflib.RDFS.subPropertyOf, prop):
+                if isinstance(subject, rdflib.URIRef) and subject not in subproperties:
+                    subproperties.add(subject)
+                    next_frontier.add(subject)
+        frontier = next_frontier
+    names = {str(prop).removeprefix(str(DMWP)) for prop in subproperties}
+    assert "usesAgentInstructions" in names
+    step_pins = names - NON_STEP_PINS
+    bodies = {query: _body(query) for query in ("a4-pins", "a7-reviews", "fa-pin-mismatch")}
+    missing: dict[str, list[str]] = {}
+    for query, body in bodies.items():
+        # A7 starts from dmwp:ranDefinition (A3 and FA check dmwp:usesDefinition against it).
+        required = step_pins - ({"usesDefinition"} if query == "a7-reviews" else set())
+        absent = sorted(
+            pin for pin in required if not re.search(rf"\bdmwp:{re.escape(pin)}\b", body)
+        )
+        if absent:
+            missing[query] = absent
+    assert missing == {}, f"dmwp:pins sub-properties not followed by audit queries: {missing}"

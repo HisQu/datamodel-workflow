@@ -1,6 +1,7 @@
 # Failure case (a). Every step run, of any Run, whose recorded step definition differs from the
 # one its Workflow step pins; that recorded using another version of an item (dmwp:versionOf)
-# whose version the pinned definition pins; or that recorded no version of a pinned item at all.
+# whose version the Workflow step or pinned definition pins; or that recorded no version of a
+# required runtime pin (prompt, agent instructions, skill, tool).
 # Portable: core terms, PROV-O and P-Plan only. A version no graph names the item of cannot be
 # matched to its item: it is reported as the pinned version not recorded.
 PREFIX prov: <http://www.w3.org/ns/prov#>
@@ -13,15 +14,35 @@ SELECT DISTINCT ?stepRun ?kind ?pinned ?recorded WHERE {
     FILTER (?recorded != ?pinned)
     BIND ("definition" AS ?kind)
   } UNION {
-    VALUES (?pin ?kind) { (dmwp:usesPrompt "prompt") (dmwp:usesSkill "skill") (dmwp:usesTool "tool") }
+    VALUES (?pin ?kind) {
+      (dmwp:usesPrompt "prompt")
+      (dmwp:usesAgentInstructions "agent instructions")
+      (dmwp:usesSkill "skill")
+      (dmwp:usesTool "tool")
+      (dmwp:offersTalk "talk")
+      (dmwp:proposesSuccessorOf "successor target")
+      (dmwp:usesDefaultValue "default value")
+    }
     ?stepRun pplan:correspondsToStep/dmwp:usesDefinition ?definition ; prov:used ?recorded .
     ?definition ?pin ?pinned .
     ?pinned dmwp:versionOf ?item .
     ?recorded dmwp:versionOf ?item .
     FILTER (?recorded != ?pinned)
   } UNION {
+    ?stepRun pplan:correspondsToStep ?step ;
+             prov:used/(prov:wasDerivedFrom|prov:wasRevisionOf)? ?recorded .
+    ?step dmwp:usesDefinition ?definition .
+    { ?definition dmwp:binds/dmwp:bindsVersion ?pinned . BIND ("bound version" AS ?kind) }
+    UNION
+    { ?step dmwp:hasDefinitionBinding/dmwp:bindsDefinition ?pinned . BIND ("bound definition" AS ?kind) }
+    ?pinned dmwp:versionOf ?item .
+    ?recorded dmwp:versionOf ?item .
+    FILTER (?recorded != ?pinned)
+  } UNION {
     VALUES (?pin ?kind) {
-      (dmwp:usesPrompt "prompt not recorded") (dmwp:usesSkill "skill not recorded")
+      (dmwp:usesPrompt "prompt not recorded")
+      (dmwp:usesAgentInstructions "agent instructions not recorded")
+      (dmwp:usesSkill "skill not recorded")
       (dmwp:usesTool "tool not recorded")
     }
     ?stepRun pplan:correspondsToStep/dmwp:usesDefinition ?definition .

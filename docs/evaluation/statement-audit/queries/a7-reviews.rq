@@ -27,7 +27,14 @@ WHERE {
       {
         ?stepRun dmwp:ranDefinition ?version
       } UNION {
-        ?stepRun dmwp:ranDefinition/(dmwp:usesPrompt|dmwp:usesSkill|dmwp:usesTool) ?version
+        ?stepRun dmwp:ranDefinition/(
+          dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesSkill|dmwp:usesTool|
+          dmwp:offersTalk|dmwp:proposesSuccessorOf|dmwp:usesDefaultValue
+        ) ?version
+      } UNION {
+        ?stepRun dmwp:ranDefinition/dmwp:binds/dmwp:bindsVersion ?version
+      } UNION {
+        ?stepRun pplan:correspondsToStep/dmwp:hasDefinitionBinding/dmwp:bindsDefinition ?version
       } UNION {
         ?stepRun pplan:correspondsToStep/pplan:isStepOfPlan ?version
       } UNION {

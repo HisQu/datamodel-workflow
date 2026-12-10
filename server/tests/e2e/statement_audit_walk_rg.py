@@ -132,6 +132,7 @@ def _shared_values(
         "workflow": _version_iri(base, str(at(workflow, "reference"))),
         "definition": _version_iri(base, definition),
         "prompt": _version_iri(base, str(at(step, "prompt"))),
+        "agent_instructions": _version_iri(base, str(at(step, "agent_instructions"))),
         "skill_profile": _version_iri(base, skills[SKILL_PROFILE_ID]),
         "skill_vitae": _version_iri(base, skills[SKILL_VITAE_ID]),
         "read": " ".join(_read_versions(session, project, base, step)),
@@ -155,11 +156,13 @@ def _result_values(
 
 def _reviews(values: dict[str, str], introduced: dict[str, tuple[str, str]]) -> set[Row]:
     """A7's expected answer for one RG result: each version the step ran, pinned (`prompt`,
-    `skills`), or placed it by (`workflow`), and each item version its definition's selectors
-    read (`_read_versions`), introduced by its merge and covered by that merge before the Run."""
+    `agent_instructions`, `skills`), or placed it by (`workflow`), and each item version its
+    definition's selectors read (`_read_versions`), introduced by its merge and covered by that
+    merge before the Run."""
     versions = {
         values["definition"],
         values["prompt"],
+        values["agent_instructions"],
         values["skill_profile"],
         values["skill_vitae"],
         values["workflow"],
