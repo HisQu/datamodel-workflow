@@ -374,9 +374,11 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   library items (PG-5) with their module, each item's lifecycle, curators as user IRIs
   (`dmwp:hasCurator`; IDs only, as K-4), and the process ontology itself. The ontology
   modules, shapes graphs, competency questions, few-shot examples and derivation rules of each
-  module are described too, with their class, item, name, content digest and module; they keep
-  no lifecycle field, so their items are active, and the rules about process definitions
-  (PS-1's description, PS-6, PS-12, PCQ-3) leave them out (audit Q08). A version an item pins
+  module are stated too, with their class, item, name and lifecycle (active: they keep no
+  lifecycle field), so a pin or binding to one ends at a known kind (audit Q08). They carry
+  neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
+  describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
+  their results. Their digest and module wait for terms of their own. A version an item pins
   that no tree holds, such as an older step, gives what its pinners follow (its pins and the
   roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`

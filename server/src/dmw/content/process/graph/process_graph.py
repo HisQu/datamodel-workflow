@@ -64,7 +64,6 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
 
 type VersionQuads = Callable[[ProcessItemVersion], tuple[Quad, ...]]
-type _Described = ProcessItemVersion | DescribedResource
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,15 +151,13 @@ def process_graph_quads(
         Quad(module, RDF_TYPE, MODULE_CLASSES[_module_kind(graph_input.versions)], graph),
         Quad(graph, RDF_TYPE, DMWP.term("ContentVersion"), graph),
     ]
-    own: tuple[_Described, ...] = (*graph_input.versions, *graph_input.resources)
-    quads.extend(_module_items(own, module, graph_input.curators, iris, graph))
+    quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
     quads.extend(_module_items_of(quads_of, graph_input.versions))
     quads.extend(_resources(graph_input.resources, iris, graph))
     for library in graph_input.libraries:
         library_module = iris.project(library.project_id)
         quads.append(Quad(library_module, RDF_TYPE, MODULE_CLASSES[ModuleKind.LIBRARY], graph))
-        held: tuple[_Described, ...] = (*library.versions, *library.resources)
-        quads.extend(_module_items(held, library_module, library.curators, iris, graph))
+        quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
         quads.extend(_resources(library.resources, iris, graph))
     for reference, content in graph_input.pinned_items.items():
@@ -213,7 +210,7 @@ def _resources(
 
 
 def _module_items(
-    versions: tuple[_Described, ...],
+    versions: tuple[ProcessItemVersion, ...],
     module: Iri,
     curators: Mapping[ProjectItemKind, frozenset[UserId]],
     iris: InstanceIris,

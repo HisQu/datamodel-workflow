@@ -77,12 +77,13 @@ def _seed_resources() -> tuple[DescribedResource, ...]:
     )
 
 
-def test_each_resource_version_is_described_as_its_kind_in_its_module() -> None:
-    # Spec: Q08 option 1: identity, version, module, lifecycle and digest, as a process item's.
+def test_each_resource_version_is_stated_with_its_kind_but_judged_by_no_process_rule() -> None:
+    # Spec: Q08 option 1: a version's kind, item, name and lifecycle. Not the two marks of the
+    # process items the graph describes, which DMW's shapes and a project's own shapes judge
+    # (`dmwp:contentDigest`, `dmwp:inModule`): user space keeps its check results.
     resources = _seed_resources()
     assert len(resources) >= 3, "the slice holds modules, shapes, questions and examples"
     graph = _graph(resources=resources)
-    module = IRIS.project(PROJECT).value
     for resource in resources:
         version = f"<{IRIS.item_version(resource.reference).value}>"
         item = f"<{IRIS.item(resource.reference.item_id).value}>"
@@ -90,22 +91,10 @@ def test_each_resource_version_is_described_as_its_kind_in_its_module() -> None:
         lines = [line for line in graph.splitlines() if line.startswith(version)]
         assert any(f"#type> {kind_class}" in line for line in lines), resource.kind
         assert any(f"#versionOf> {item}" in line for line in lines), resource.kind
-        assert any("#contentDigest>" in line for line in lines), resource.kind
         assert any("schema.org/name>" in line for line in lines), resource.kind
-        assert f"{item} <https://w3id.org/hisqu/dmw/process#inModule> <{module}>" in graph
-        assert f"{item} <https://w3id.org/hisqu/dmw/process#lifecycle> " in graph
-
-
-def test_equal_content_under_another_name_has_the_same_digest() -> None:
-    # Spec: PS-10 finds exact copies by digest; the name is no part of the content.
-    example = next(item for item in seed_items() if item.kind.value == "few_shot_example")
-    content = example.path.read_bytes()
-    renamed = content.replace(b'"name": "', b'"name": "Copy of ', 1)
-    assert renamed != content
-    one = described_resource(example.version.reference, example.kind, content)
-    other = described_resource(example.version.reference, example.kind, renamed)
-    assert one.name != other.name
-    assert one.digest == other.digest
+        assert f"{item} <{DMWP.term('lifecycle').value}> " in graph
+        assert not any(f"<{DMWP.term('contentDigest').value}>" in line for line in lines)
+        assert f"{item} <{DMWP.term('inModule').value}>" not in graph
 
 
 @pytest.mark.asyncio

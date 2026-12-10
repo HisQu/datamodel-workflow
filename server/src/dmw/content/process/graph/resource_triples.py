@@ -2,12 +2,14 @@
 Q08): ontology modules, shapes graphs, competency questions, few-shot examples and
 derivation rules. Pure.
 
-The graph describes each such version as it describes a process item's: its class, its
-item, its name and its content digest, and the item's lifecycle and module (`process_graph.py`
-adds the module and curators). These kinds keep no lifecycle field, so their items are active.
-What a step reads of them is a pin or a floating binding (`pin_triples.py`,
-`binding_triples.py`), which now ends at a version or item the graph describes. What a shapes
-graph checks or a question asks stays in the item: no competency question asks it yet.
+The graph states each such version's class, its item, its name, and the item's lifecycle
+(these kinds keep no lifecycle field, so their items are active). Not `dmwp:contentDigest` and
+not `dmwp:inModule`: those mark the process items the graph describes, which DMW's shapes and
+a project's own shapes judge (a description, curators, orphans), so they would start judging
+these kinds and block merges they let through before. Their digest and module wait for terms
+of their own (graph-and-shapes proposal P5). What a step reads of them is a pin or a floating
+binding (`pin_triples.py`, `binding_triples.py`), which now ends at a version or item of a
+known kind. What a shapes graph checks or a question asks stays in the item.
 """
 
 from __future__ import annotations
@@ -22,9 +24,7 @@ from dmw.content.project.competency_question_files import parse_competency_quest
 from dmw.content.project.derivation_rule_files import parse_derivation_rule
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.rdf_item_files import rdf_item_body, read_rdf_item_header
-from dmw.kernel.digests import sha256_digest
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
+from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.kernel.rdf import Literal, Quad
 from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, SCHEMA
 
@@ -54,9 +54,6 @@ class DescribedResource:
     reference: VersionRef
     kind: ProjectItemKind
     name: str
-    digest: str
-    """Of the content without its ID and name, so equal content has an equal digest (PS-10):
-    an RDF item's Turtle body, a JSON item's canonical JSON."""
 
 
 def described_resource(
@@ -66,22 +63,14 @@ def described_resource(
     parsers' own `STORED_CONTENT_INVALID` for a file that is none."""
     match kind:
         case ProjectItemKind.COMPETENCY_QUESTION:
-            question = parse_competency_question(content).content
-            return DescribedResource(
-                reference, kind, question.question, jcs_digest(question.model_dump(mode="json"))
-            )
+            name = parse_competency_question(content).content.question
         case ProjectItemKind.FEW_SHOT_EXAMPLE:
-            example = parse_few_shot_example(content).content
-            digest = jcs_digest(example.model_dump(mode="json", exclude={"name"}))
-            return DescribedResource(reference, kind, example.name, digest)
+            name = parse_few_shot_example(content).content.name
         case ProjectItemKind.DERIVATION_RULE:
-            rule = parse_derivation_rule(content).content
-            digest = jcs_digest(rule.model_dump(mode="json", exclude={"name"}))
-            return DescribedResource(reference, kind, rule.name, digest)
+            name = parse_derivation_rule(content).content.name
         case _:
-            header = read_rdf_item_header(content)
-            digest = sha256_digest(rdf_item_body(content))
-            return DescribedResource(reference, kind, header.name, digest)
+            name = read_rdf_item_header(content).name
+    return DescribedResource(reference, kind, name)
 
 
 def resource_quads(resource: DescribedResource, iris: InstanceIris, graph: Iri) -> Iterator[Quad]:
@@ -92,7 +81,6 @@ def resource_quads(resource: DescribedResource, iris: InstanceIris, graph: Iri) 
     yield Quad(subject, RDF_TYPE, item, graph)
     yield Quad(subject, DMWP.term("versionOf"), item, graph)
     yield Quad(subject, SCHEMA["name"], Literal(resource.name), graph)
-    yield Quad(subject, DMWP.term("contentDigest"), Literal(resource.digest), graph)
     yield Quad(item, RDF_TYPE, DMWP.term("Item"), graph)
     yield Quad(item, RDF_TYPE, OWL["Class"], graph)
     yield Quad(item, DMWP.term("lifecycle"), LIFECYCLE_STATES[LifecycleState.ACTIVE], graph)

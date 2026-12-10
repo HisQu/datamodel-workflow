@@ -10,6 +10,6 @@
   "inference": "owl_2_rl",
   "item_id": "01a158ff-b22d-7758-b3a3-0cad82057bf2",
   "question": "PCQ-3: Which process items have no curator?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT ?item WHERE {\n  ?item dmwp:inModule ?module .\n  FILTER NOT EXISTS { ?item dmwp:hasCurator ?curator }\n  FILTER NOT EXISTS {\n    ?version dmwp:versionOf ?item ;\n      a ?resource .\n    FILTER(?resource IN (dmwp:OntologyModule, dmwp:ShapesGraph, dmwp:CompetencyQuestion, dmwp:FewShotExample, dmwp:DerivationRule))\n  }\n}\n",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT ?item WHERE {\n  ?item dmwp:inModule ?module .\n  FILTER NOT EXISTS { ?item dmwp:hasCurator ?curator }\n}\n",
   "tags": ["governance", "process"]
 }

@@ -42,9 +42,7 @@ dmwps:prefixes a owl:Ontology ;
         [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
         [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] .
 
-# PS-1 · A name and a one-sentence description of at most 200 characters. An ontology module,
-# shapes graph, question, example or derivation rule the graph describes keeps no description:
-# its name and content say what it is (audit Q08).
+# PS-1 · A name and a one-sentence description of at most 200 characters.
 dmwps:PS-1 a sh:NodeShape ;
     sh:targetSubjectsOf dmwp:contentDigest ;
     sh:property [
@@ -53,24 +51,9 @@ dmwps:PS-1 a sh:NodeShape ;
         sh:message "PS-1: every process item version has a name." ;
     ] , [
         sh:path schema:description ;
+        sh:minCount 1 ;
         sh:maxLength 200 ;
         sh:message "PS-1: every process item version has a description of at most 200 characters." ;
-    ] ;
-    sh:sparql [
-        a sh:SPARQLConstraint ;
-        sh:message "PS-1: every process item version has a description of at most 200 characters." ;
-        sh:prefixes dmwps:prefixes ;
-        sh:select """
-            SELECT $this WHERE {
-                $this dmwp:contentDigest ?digest .
-                FILTER NOT EXISTS { $this schema:description ?description }
-                FILTER NOT EXISTS {
-                    $this a ?resource .
-                    FILTER(?resource IN (dmwp:OntologyModule, dmwp:ShapesGraph,
-                        dmwp:CompetencyQuestion, dmwp:FewShotExample, dmwp:DerivationRule))
-                }
-            }
-        """ ;
     ] ;
     sh:sparql [
         a sh:SPARQLConstraint ;
@@ -171,8 +154,7 @@ dmwps:PS-5 a sh:NodeShape ;
 # PS-6 · No orphans: every item but a Workflow, the project's bindings or a run's reviewed annotations
 # (an annotation set, the record of the run that made it) is reached by an active or draft item: it
 # pins, binds or is derived from it (a descriptor from the file it describes). An item that has
-# ended (deprecated, retired, withdrawn) is meant to lose its pins. An ontology module, shapes
-# graph, question, example or derivation rule is used by being in the model version, not by a pin.
+# ended (deprecated, retired, withdrawn) is meant to lose its pins.
 dmwps:PS-6 a sh:NodeShape ;
     sh:targetSubjectsOf dmwp:contentDigest ;
     sh:severity sh:Warning ;
@@ -186,11 +168,6 @@ dmwps:PS-6 a sh:NodeShape ;
                 FILTER NOT EXISTS { $this a dmwp:Workflow }
                 FILTER NOT EXISTS { $this a dmwp:Bindings }
                 FILTER NOT EXISTS { $this a dmwp:AnnotationSet }
-                FILTER NOT EXISTS {
-                    $this a ?resource .
-                    FILTER(?resource IN (dmwp:OntologyModule, dmwp:ShapesGraph,
-                        dmwp:CompetencyQuestion, dmwp:FewShotExample, dmwp:DerivationRule))
-                }
                 FILTER NOT EXISTS {
                     ?item dmwp:lifecycle ?ended .
                     FILTER(?ended IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn))
@@ -325,27 +302,14 @@ dmwps:PS-11 a sh:NodeShape ;
         """ ;
     ] .
 
-# PS-12 · Every process item has a curator of its kind. An ontology module, shapes graph,
-# question, example or derivation rule is no process item (audit Q08).
+# PS-12 · Every process item has a curator of its kind.
 dmwps:PS-12 a sh:NodeShape ;
     sh:targetSubjectsOf dmwp:inModule ;
-    sh:severity sh:Warning ;
-    sh:sparql [
-        a sh:SPARQLConstraint ;
+    sh:property [
+        sh:path dmwp:hasCurator ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
         sh:message "PS-12: nobody curates items of this kind in the project." ;
-        sh:prefixes dmwps:prefixes ;
-        sh:select """
-            SELECT $this WHERE {
-                $this dmwp:inModule ?module .
-                FILTER NOT EXISTS { $this dmwp:hasCurator ?curator }
-                FILTER NOT EXISTS {
-                    ?version dmwp:versionOf $this ;
-                        a ?resource .
-                    FILTER(?resource IN (dmwp:OntologyModule, dmwp:ShapesGraph,
-                        dmwp:CompetencyQuestion, dmwp:FewShotExample, dmwp:DerivationRule))
-                }
-            }
-        """ ;
     ] .
 
 # PS-13 · A step that proposes new terms takes term candidates: one of its required inputs is
