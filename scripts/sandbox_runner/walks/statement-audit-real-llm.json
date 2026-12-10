@@ -61,7 +61,7 @@
           "shot": "sa-04-accepted",
           "wait": 5000
         },
-        {"until": "Process schema completed.", "within": 300000}
+        {"until": "Outcome met", "within": 300000}
       ],
       "as": "administrator",
       "locale": "en-GB"

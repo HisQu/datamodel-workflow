@@ -85,7 +85,7 @@ def _values(session: ApiSession, project: str, result: JsonValue) -> dict[str, s
     )
     thread = str(at(result, "source")).split("#")[0]
     run = f"{base}/threads/{thread}"
-    entry = at(result, "facts", "generation", "request_entry")
+    entry = _agent_request_entry(session, result)
     workflow = _get(session, f"/api/projects/{project}/content/items/by-id/{EXTRACTION_WORKFLOW}")
     seeded = _seed("workflows", EXTRACTION_WORKFLOW)
     definition = next(
@@ -109,6 +109,20 @@ def _values(session: ApiSession, project: str, result: JsonValue) -> dict[str, s
         "ada": f"{base}/users/{ada}",
         **_introduced(session, project, base),
     }
+
+
+def _agent_request_entry(session: ApiSession, result: JsonValue) -> int:
+    """The extract step's request entry, following `reviewed_output` when a human review step
+    confirmed or edited the agent's extraction before acceptance."""
+    current = result
+    while at(current, "facts", "generation", "kind") == "human_review":
+        reviewed = at(current, "facts", "generation", "reviewed_output")
+        assert isinstance(reviewed, str), reviewed
+        thread, number = reviewed.split("#")
+        current = _get(session, f"/api/knowledge-data/extractions/{thread}/{number}")
+    entry = at(current, "facts", "generation", "request_entry")
+    assert isinstance(entry, int), entry
+    return entry
 
 
 def _reviews(values: dict[str, str]) -> set[Row]:
