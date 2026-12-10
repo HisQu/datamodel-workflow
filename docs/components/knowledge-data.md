@@ -156,7 +156,7 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
 
 **Run and merge graphs (ADR-0013 extension, 9 Dec 2026; accepted by Johannes 9 Dec
 18:07).** Two more named graphs, computed on read and never stored. Each is a pure
-function of recorded facts, one mapping version for both (`dmw-run-provenance@2`,
+function of recorded facts, one mapping version for both (`dmw-run-provenance@3`,
 `dmwt:provenanceMapping` on each graph) and the IRI base
 (`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
 
@@ -195,6 +195,19 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@2`
               prov:qualifiedAssociation [ prov:hadRole dmwt:CuratorRole ; prov:agent ?curator ] .
   } ORDER BY ?approvedAt
   ```
+
+  Each approval, and the merge itself, `dmwt:coversVersion` the version at the merged head
+  (`<…/items/{id}/versions/{blob}>`) of each changed item its review decision recorded
+  covering (`@3`; built provisionally, awaiting acceptance, 10 Dec 2026; the term is a
+  proposal to the dmw-terms owner). An approval of the merged head that covers other items
+  is therefore no cover for this one, and an item the head removed has no version to name.
+  Merging is the merging person's own approval of what they cover (R-2): as its curator, as
+  their own routine work where the project's rules allow it, or by the installation's
+  standing for a system change; the merge decision does not tell these apart. An item only
+  the merge covers was admitted without a separate approval. The coverage is what each
+  decision recorded; what of it counted under the project's rules, such as an author's own
+  approval of an executable change, is not stated. The facts were recorded before, so an
+  `@2` graph is the `@3` graph without these triples.
 
 Both graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction
 graphs keep the step version as `prov:hadPlan`. The run graph reads P-Plan's plan as the

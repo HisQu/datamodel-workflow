@@ -58,8 +58,10 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Quad
 
-RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@2"
-"""The version of what this module writes; a change to it is a new version."""
+RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@3"
+"""The version of what this module and `merge_provenance.py` write; a change to either is a
+new version. @3 adds `dmwt:coversItem` to a merge's graph from facts already recorded, so
+the @2 graph of the same facts is the @3 graph without those triples, naming @2."""
 
 
 def run_provenance_quads(facts: RunFacts, iris: KnowledgeIris) -> list[Quad]:

@@ -45,7 +45,7 @@ from dmw.kernel.dmw_terms import (
     USED_LLM,
     ProvenanceRole,
 )
-from dmw.kernel.ids import ChangeSetId, CollectionId, ThreadId, UserId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ThreadId, UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
 from dmw.kernel.rdf_vocabularies import DCTERMS, OA, P_PLAN, PROV
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, ThreadEntryRef, VersionRef
@@ -62,6 +62,11 @@ CHANGE_SET: Final = str(ChangeSetId.generate())
 CHECK_RUN: Final = str(CheckRunId.generate())
 APPROVER: Final = str(UserId.generate())
 APPROVALS: Final = (str(ReviewDecisionId.generate()), str(ReviewDecisionId.generate()))
+CHANGED: Final = {
+    kind: f"{ItemId.generate()}@{'4' * 40}" for kind in ("prompt", "tool", "workflow")
+}
+"""The merged change set's item versions at its head: an approval covers the tool, the merging
+curator's own earlier approval the prompt, and only the merge itself covers the Workflow."""
 STATUSES: Final = (
     CheckStatus.PASSED,
     CheckStatus.FAILED,
@@ -165,13 +170,16 @@ def _merge() -> MergeFacts:
                 approval_id=APPROVALS[0],
                 curator=APPROVER,
                 approved_at=fictional.AT - timedelta(hours=1),
+                covered=(CHANGED["tool"],),
             ),
             RecordedApproval(
                 approval_id=APPROVALS[1],
                 curator=fictional.REVIEWER,
                 approved_at=fictional.AT - timedelta(minutes=10),
+                covered=(CHANGED["prompt"],),
             ),
         ),
+        merge_covered=tuple(sorted((CHANGED["prompt"], CHANGED["workflow"]))),
         check_runs=(
             RecordedCheckRun(
                 check_run_id=CHECK_RUN,
@@ -359,15 +367,56 @@ that was merged, in the order they did."""
 def test_who_approved_the_merged_version_is_one_query_over_the_merge_graph() -> None:
     """Every approval that let the change set merge is stated, each tied to the head it
     approved, not only the curator who merged."""
+    head = IRIS.collection_version(CollectionVersionRef.parse(_version("2"))).value
+    curators = (APPROVER, fictional.REVIEWER)
+    assert _merge_graph_rows(WHO_APPROVED_THE_MERGED_VERSION) == [
+        (head, IRIS.user(UserId.parse(curator)).value) for curator in curators
+    ]
+
+
+WHO_COVERED_EACH_CHANGED_ITEM: Final = """
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?item ?coveredBy ?separately WHERE {
+  ?merge dcterms:type dmwt:Merge .
+  {
+    ?merge prov:wasInformedBy ?approval .
+    ?approval dmwt:coversVersion ?item ; prov:qualifiedAssociation/prov:agent ?coveredBy .
+    BIND (true AS ?separately)
+  } UNION {
+    ?merge dmwt:coversVersion ?item ; prov:qualifiedAssociation/prov:agent ?coveredBy .
+    BIND (false AS ?separately)
+  }
+}
+"""
+"""Review gap F2 (10 Dec): which curator's decision covered each changed item version, and
+whether that was an approval of its own or the merge itself (R-2)."""
+
+
+def test_each_changed_item_is_covered_by_the_decisions_that_recorded_it() -> None:
+    """An approval of the merged head covers only the item versions its decision recorded,
+    and the merge's own coverage is stated apart from any separate approval."""
+    tool, prompt, workflow = (
+        IRIS.item_version(VersionRef.parse(CHANGED[kind])).value
+        for kind in ("tool", "prompt", "workflow")
+    )
+    approver, reviewer = (IRIS.user(UserId.parse(u)).value for u in (APPROVER, fictional.REVIEWER))
+    assert set(_merge_graph_rows(WHO_COVERED_EACH_CHANGED_ITEM)) == {
+        (tool, approver, "true"),
+        (prompt, reviewer, "true"),
+        (prompt, reviewer, "false"),
+        (workflow, reviewer, "false"),
+    }
+
+
+def _merge_graph_rows(query: str) -> list[tuple[str, ...]]:
     store = pyoxigraph.Store()
     quads = merge_provenance_quads(_merge(), IRIS)
     store.load(canonical_n_quads(quads), pyoxigraph.RdfFormat.N_QUADS)
-    solutions = store.query(WHO_APPROVED_THE_MERGED_VERSION, use_default_graph_as_union=True)
+    solutions = store.query(query, use_default_graph_as_union=True)
     assert isinstance(solutions, pyoxigraph.QuerySolutions)
-    rows = [tuple(term.value for term in solution if term is not None) for solution in solutions]
-    head = IRIS.collection_version(CollectionVersionRef.parse(_version("2"))).value
-    curators = (APPROVER, fictional.REVIEWER)
-    assert rows == [(head, IRIS.user(UserId.parse(curator)).value) for curator in curators]
+    return [tuple(term.value for term in solution if term is not None) for solution in solutions]
 
 
 def test_every_term_is_declared_and_every_iri_under_the_base_resolves() -> None:
