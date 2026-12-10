@@ -1,9 +1,10 @@
 """The check requests of a whole model version (D-11, D-13, process-governance.md PG-3).
 Synchronous.
 
-**Model.** Every ontology module of the domain model (`graph: model`) and DMW's terms
-vocabulary are model: the release the server ships, unless the version develops its own (the
-caller says so, from its closure, J-15 a); every few-shot example's output graph is data
+**Model.** Every ontology module of the domain model (`graph: model`) is model; DMW's
+shipped terms vocabulary is held beside it (reasoned on, never checked), unless the version
+develops its own (the caller says so, from its closure, J-15 a); every few-shot example's
+output graph is data
 (reviews.md R-6), except an example with expected violations, which is test data checked alone
 (X-05); every shapes graph of the model is one shapes check, the project's and its pinned
 libraries' (checks.md TA-2); every competency question of the model is one check, which
@@ -134,7 +135,9 @@ class VersionChecks:
     ) -> CheckRequest:
         """The model's request: the version's own checks, then its libraries' model checks.
         `shipped_terms_vocabulary` is False where the version's own modules hold a version of
-        DMW's terms vocabulary under development, so the release can't mask its draft."""
+        DMW's terms vocabulary under development, so the release can't mask its draft; when
+        True, the shipped terms vocabulary is held beside the model (reasoned on, never
+        checked)."""
         checks = self.graph_checks(CheckedGraph.MODEL)
         # Test data only process questions are asked over is the process graph's (PG-4), not
         # the data model's: the model's shapes would check it.
@@ -147,15 +150,13 @@ class VersionChecks:
         if library_checks is not None:
             checks = checks + library_checks
             test_data = (*test_data, *library_checks.test_data_checks)
+        shipped_terms = (
+            (RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),)
+            if shipped_terms_vocabulary
+            else ()
+        )
         return CheckRequest(
-            model=(
-                *self.model,
-                *(
-                    (RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),)
-                    if shipped_terms_vocabulary
-                    else ()
-                ),
-            ),
+            model=self.model,
             data=self.data,
             shapes_checks=checks.shapes_checks,
             competency_question_checks=checks.competency_question_checks,
@@ -163,7 +164,7 @@ class VersionChecks:
             context_graphs=context_graphs,
             test_data_checks=test_data,
             derivation_rules=checks.derivation_rules,
-            held=self.held,
+            held=(*self.held, *shipped_terms),
         )
 
 

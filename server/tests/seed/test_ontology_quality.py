@@ -8,12 +8,16 @@ are left to it."""
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.project.check_requests import CheckedItemFile, version_checks
+from dmw.content.project.item_contents import CheckedGraph
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.data import build_check_engine
 from dmw.kernel.checks import (
@@ -24,7 +28,10 @@ from dmw.kernel.checks import (
     RdfGraphSource,
     ShapesCheck,
 )
+from dmw.kernel.dmw_terms import DMW_TERMS_VOCABULARY_NAME
+from dmw.kernel.ids import ItemId
 from tests.content.conftest import settings_for
+from tests.seed.seed_checks import checked_items, pinned_repositories
 
 if TYPE_CHECKING:
     from dmw.kernel.checks import CheckResult
@@ -64,27 +71,47 @@ ex:Child a owl:Class ; rdfs:label "Child"@en ; rdfs:subClassOf ex:Old ;
 <http://example.invalid/foreign#Bare> a owl:Class .
 """
 VIOLATIONS: Final = frozenset({"QP-1", "QP-2"})
+ORDINARY: Final = b"""# dmw-ontology-module/1
+# item_id: 01a15806-d722-75c5-a78e-28ba8305c95a
+# name: Fictional harbour
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ex: <http://example.invalid/harbour#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<http://example.invalid/harbour> a owl:Ontology ;
+    dcterms:title "Fictional harbour"@en ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionIRI <http://example.invalid/harbour/1.0.0> .
+
+ex:Berth a owl:Class ;
+    rdfs:label "berth"@en ;
+    skos:definition "A fictional place where a ship ties up."@en .
+"""
 
 
-def _check(*model: RdfGraphSource) -> CheckResult:
-    profile = ShapesCheck(
+def _quality_profile() -> ShapesCheck:
+    return ShapesCheck(
         check_id="ontology-quality",
         shapes=RdfGraphSource(name="ontology-quality", turtle=PROFILE),
         inference=read_rdf_item_header(PROFILE).inference or InferenceMode.NONE,
     )
 
+
+def _run_quality(request: CheckRequest) -> CheckResult:
+    narrow = dataclasses.replace(
+        request,
+        shapes_checks=(_quality_profile(),),
+        competency_question_checks=(),
+        test_data_checks=(),
+        run_consistency_checks=False,
+    )
+
     async def run() -> CheckResult:
         engine.start()
         try:
-            report = await engine.run_checks(
-                CheckRequest(
-                    model=model,
-                    data=(),
-                    shapes_checks=(profile,),
-                    competency_question_checks=(),
-                    run_consistency_checks=False,
-                )
-            )
+            report = await engine.run_checks(narrow)
         finally:
             await engine.stop()
         (result,) = report.results
@@ -93,6 +120,18 @@ def _check(*model: RdfGraphSource) -> CheckResult:
     with tempfile.TemporaryDirectory() as folder:
         engine = build_check_engine(settings_for(Path(folder)).data.checks)
         return asyncio.run(run())
+
+
+def _check(*model: RdfGraphSource) -> CheckResult:
+    return _run_quality(
+        CheckRequest(
+            model=model,
+            data=(),
+            shapes_checks=(),
+            competency_question_checks=(),
+            run_consistency_checks=False,
+        )
+    )
 
 
 def _unheld(iri: str) -> str:
@@ -203,3 +242,48 @@ def test_a_finding_names_what_to_change() -> None:
     )
     assert "http://example.invalid/quality#TwoLabels" in shared
     assert "{?value}" not in shared
+
+
+def test_the_shipped_terms_vocabulary_is_held_and_triggers_no_qp_13_on_an_ordinary_project() -> (
+    None
+):
+    # Spec: DMW's injected terms vocabulary is reasoned on and never checked (held-imports):
+    # an ordinary project gets no QP-13 warning on <https://w3id.org/hisqu/dmw/terms>.
+    item_id = ItemId.parse("01a15806-d722-75c5-a78e-28ba8305c95a")
+    module = CheckedItemFile(
+        kind=ProjectItemKind.ONTOLOGY_MODULE,
+        item_id=item_id,
+        reference=f"{item_id}@{'1' * 40}",
+        content=ORDINARY,
+    )
+    request = version_checks((module,)).model_request()
+
+    assert DMW_TERMS_VOCABULARY_NAME in {source.name for source in request.held}
+    assert DMW_TERMS_VOCABULARY_NAME not in {source.name for source in request.model}
+    result = _run_quality(request)
+    assert result.status is CheckStatus.PASSED
+    assert result.findings == ()
+
+
+def test_rgs_model_request_holds_the_shipped_terms_and_keeps_only_rgs_five_qp_13_warnings() -> None:
+    # Spec: through VersionChecks.model_request (with DMW's injected terms vocabulary held),
+    # RG keeps exactly its own five QP-13 warnings and gets none on DMW's terms vocabulary.
+    library = version_checks(checked_items("library"))
+    request = version_checks(checked_items("rg"), pinned_repositories("rg")).model_request(
+        library_checks=library.graph_checks(CheckedGraph.MODEL)
+    )
+
+    result = _run_quality(request)
+    assert result.status is CheckStatus.PASSED
+    assert all(finding.focus != "<https://w3id.org/hisqu/dmw/terms>" for finding in result.findings)
+    assert sorted(
+        (finding.focus, finding.message.split(" ")[6].rstrip(","))
+        for finding in result.findings
+        if _rule(finding.message) == "QP-13"
+    ) == [
+        ("<https://hisqu.de/fco>", "http://www.w3.org/ns/oa#"),
+        ("<https://hisqu.de/fco>", "http://www.w3.org/ns/prov#"),
+        ("<https://hisqu.de/fcx>", "http://purl.org/emmedi/hico"),
+        ("<https://hisqu.de/fcx>", "http://www.w3.org/ns/prov#"),
+        ("<https://hisqu.de/rgo>", "http://www.w3.org/ns/prov#"),
+    ]
