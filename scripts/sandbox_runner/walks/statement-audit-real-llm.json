@@ -15,7 +15,20 @@
         {"fill": "V12/0002", "label": "Search text or key"},
         {"role": "button", "until": "/V12\\/0002/", "within": 180000},
         {"click": "/V12\\/0002/", "nth": 0, "role": "button", "wait": 2000},
-        {"dump": true, "full": true, "hover": "/6\\.1 Sol/", "shot": "sa-01-start-form"},
+        {"click": "Change", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "shot": "sa-01-start-form"
+        },
         {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {
           "clicking": "Approve",
