@@ -9,7 +9,13 @@ function of the facts and the IRI base.
   and the step definition version it ran is `dmwp:ranDefinition`.
 - It used every version its request names and every input value; it generated the entries
   that record its outputs. A value an earlier output gave is that output's entry, so the
-  lineage joins there; any other value is the run's input (`InstanceIris.step_run_input`).
+  lineage joins there; any other value is the run's input (`InstanceIris.step_run_input`),
+  whose `dcterms:type` says whether the run gave it or a binding's selector computed it.
+- Each version is named as every other graph names it, and says what it is: an item version
+  `dmwp:versionOf` its item, a segment `dcterms:isPartOf` its document version, the subject
+  and a segment's document a `dmwp:Document`, the content version a `dmwp:ContentVersion`,
+  the corpus version a `dmwp:Corpus`. A reference with a collection the run's requests name
+  is that collection's version; any other `<id>@<object id>` is an item version.
 - An agent step names its route, the LLM it asked for and the LLM that actually ran
   (`dmwt:usedLlm`).
 - A workspace file's metadata is one Web Annotation per key (`file_metadata.py`), stated by
@@ -26,19 +32,19 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import DMWP, described_file
 from dmw.data.knowledge.graphs.file_metadata import file_metadata_quads
-from dmw.data.knowledge.graphs.provenance_writer import (
-    ProvenanceGraphWriter,
-    read_version_iri,
-)
+from dmw.data.knowledge.graphs.provenance_writer import ProvenanceGraphWriter
 from dmw.kernel.dmw_terms import (
     AGENT_NAME,
     AGENT_VERSION,
+    GIVEN_VALUE,
     PROVENANCE_MAPPING,
     RUN,
+    SELECTOR_VALUE,
     STEP_RUN,
     USED_LLM,
     ProvenanceRole,
 )
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
@@ -49,7 +55,14 @@ from dmw.kernel.rdf_vocabularies import (
     SCHEMA,
     date_time_literal,
 )
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.refs import (
+    SEGMENT_SEPARATOR,
+    VERSION_SEPARATOR,
+    CollectionVersionRef,
+    SegmentRef,
+    ThreadEntryRef,
+    VersionRef,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -58,23 +71,39 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Quad
 
-RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@3"
+RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@4"
 """The version of what this module and `merge_provenance.py` write; a change to either is a
-new version. @3 adds `dmwt:coversVersion` to a merge's graph and names every approval of the
-merged head, a curator's second one too, from facts already recorded; @2 named each curator's
-first approval only."""
+new version. @4 names a run's content, corpus and source versions as collection versions
+(`collections/…`, as merge and result graphs do; @3 and before wrote them as
+`items/<collection>/versions/<commit>`), ties each item version to its item, types documents,
+segments, collection versions and input values, and states what a merge changed and the
+merged content version selects. @3 added `dmwt:coversVersion` and every approval of the
+merged head; @2 named each curator's first approval only."""
+
+_INPUT_VALUE_SOURCES: Final = {"selector": SELECTOR_VALUE, "input": GIVEN_VALUE}
 
 
 def run_provenance_quads(facts: RunFacts, iris: KnowledgeIris) -> list[Quad]:
     thread_id = ThreadId.parse(facts.thread_id)
-    writer = _RunWriter(iris, iris.run_provenance_graph(thread_id))
+    collections = frozenset(
+        reference.partition(VERSION_SEPARATOR)[0]
+        for step in facts.step_runs
+        for reference in (step.content_version, step.corpus_version, step.source_version)
+        if reference is not None
+    )
+    writer = _RunWriter(iris, iris.run_provenance_graph(thread_id), collections)
     writer.write(facts)
     return writer.quads
 
 
 @final
 class _RunWriter(ProvenanceGraphWriter):
-    __slots__ = ()
+    __slots__ = ("_collections",)
+
+    def __init__(self, iris: KnowledgeIris, graph: Iri, collections: frozenset[str]) -> None:
+        super().__init__(iris, graph)
+        self._collections = collections
+        """The IDs of the collections whose versions the run's requests name."""
 
     def write(self, facts: RunFacts) -> None:
         iris = self._iris
@@ -100,7 +129,63 @@ class _RunWriter(ProvenanceGraphWriter):
     def _plan(self, workflow: str | None) -> Iri | None:
         if workflow is None:
             return None
-        return self.entity(self._iris.item_version(VersionRef.parse(workflow)))
+        return self.item_version(VersionRef.parse(workflow))
+
+    def _reference(self, text: str) -> Iri | None:
+        """The entity a reference the run read names, stated with what it is; `None` for a
+        citation without a version form (a DMW vocabulary release, a person's memory), which
+        the Thread log keeps as it is."""
+        before, separator, _ = text.partition(SEGMENT_SEPARATOR)
+        try:
+            if separator and VERSION_SEPARATOR not in before:
+                return self.entity(self._iris.thread_entry(ThreadEntryRef.parse(text)))
+            if separator:
+                return self._segment(SegmentRef.parse(text))
+            if before.partition(VERSION_SEPARATOR)[0] in self._collections:
+                version = CollectionVersionRef.parse(text)
+                return self.entity(self._iris.collection_version(version))
+            return self.item_version(VersionRef.parse(text))
+        except DmwError:
+            return None
+
+    def _segment(self, reference: SegmentRef) -> Iri:
+        segment = self.entity(self._iris.segment(reference))
+        self.add(segment, RDF_TYPE, DMWP.term("Segment"))
+        self.add(segment, DCTERMS["isPartOf"], self._document(reference.document))
+        return segment
+
+    def _document(self, reference: VersionRef) -> Iri:
+        document = self.item_version(reference)
+        self.add(document, RDF_TYPE, DMWP.term("Document"))
+        return document
+
+    def _collection_version(self, text: str | None, kind: str | None) -> Iri | None:
+        """The content, corpus or source version a step run's request names, of its kind."""
+        if text is None:
+            return None
+        version = self.entity(self._iris.collection_version(CollectionVersionRef.parse(text)))
+        if kind is not None:
+            self.add(version, RDF_TYPE, DMWP.term(kind))
+        return version
+
+    def _read(self, activity: Iri, facts: StepRunFacts) -> None:
+        """Every version the step run's request names and its tool calls read."""
+        read = [
+            self._collection_version(facts.content_version, "ContentVersion"),
+            self._collection_version(facts.corpus_version, "Corpus"),
+            self._collection_version(facts.source_version, None),
+            *(self._reference(text) for text in facts.versions_used),
+        ]
+        if facts.subject is not None:
+            subject = facts.subject
+            read.append(
+                self._segment(SegmentRef.parse(subject))
+                if SEGMENT_SEPARATOR in subject
+                else self._document(VersionRef.parse(subject))
+            )
+        for version in read:
+            if version is not None:
+                self.add(activity, PROV["used"], version)
 
     def _step_run(self, facts: StepRunFacts, run: Iri) -> None:
         iris = self._iris
@@ -116,12 +201,10 @@ class _RunWriter(ProvenanceGraphWriter):
         if facts.ended_at is not None:
             self.add(activity, PROV["endedAtTime"], date_time_literal(facts.ended_at))
         if facts.step is not None:
-            step = self.entity(iris.item_version(VersionRef.parse(facts.step)))
+            step = self.item_version(VersionRef.parse(facts.step))
             self.add(activity, DMWP.term("ranDefinition"), step)
             self.add(activity, PROV["used"], step)
-        for text in facts.versions_used:
-            if (version := read_version_iri(iris, text)) is not None:
-                self.add(activity, PROV["used"], self.entity(version))
+        self._read(activity, facts)
         plan = self._plan(facts.placement.workflow if facts.placement else None)
         self._carried_out_by(activity, facts, self._user(facts.host), plan)
         files: dict[str, Iri] = {}
@@ -199,9 +282,11 @@ class _RunWriter(ProvenanceGraphWriter):
             used = self.entity(iris.thread_entry(ThreadEntryRef.parse(value.entry)))
         else:
             used = self.entity(iris.step_run_input(request, step_key, value.input))
+            if value.source is not None:
+                self.add(used, DCTERMS["type"], _INPUT_VALUE_SOURCES[value.source])
             for text in value.references_read:
-                if (source := read_version_iri(iris, text)) is not None:
-                    self.add(used, PROV["wasDerivedFrom"], self.entity(source))
+                if (source := self._reference(text)) is not None:
+                    self.add(used, PROV["wasDerivedFrom"], source)
         self.add(activity, PROV["used"], used)
         if value.file is not None:
             self._file(used, value.file.path)

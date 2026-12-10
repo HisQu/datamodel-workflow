@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
 from dmw.data import GeneratedValue, RecordedFile, RecordedPlacement
-from dmw.kernel.ids import ConnectorId, HostOfferId, TurnId, UserId
+from dmw.kernel.ids import CollectionId, ConnectorId, HostOfferId, ItemId, TurnId, UserId
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.entries import HostChangedPayload
 from dmw.threads.domain.tool_turn_entries import (
@@ -104,6 +104,43 @@ def test_a_file_one_tool_step_wrote_and_the_next_read_is_one_entry() -> None:
     assert (aligned.placement, resliced.placement) == (PLACEMENT, None)
     assert facts.workflow == str(WORKFLOW)
     assert facts.host == str(HOST)
+
+
+def test_a_step_run_names_its_collection_versions_subject_and_each_values_source() -> None:
+    """The run graph names a collection version as one and types what a step read (statement
+    audit, gaps 4 and 10): the request's content, corpus and source versions and its subject
+    keep their roles, and a value no entry holds keeps whether a selector computed it."""
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    glossary = f"{ItemId.generate()}@{'e' * 40}"
+    selected = ToolInputUse(
+        input="glossary",
+        source="selector",
+        selector_kind="item",
+        selector_version=1,
+        references_read=(glossary,),
+        input_entry=None,
+    )
+    request = _tool_request(turn, "align", 1, selected)
+    corpus = f"{CollectionId.generate()}@{'c' * 40}"
+    subject = f"{ItemId.generate()}@{'d' * 40}#head"
+    versions = request.versions_used.model_copy(
+        update={"corpus_version": corpus, "subject": subject}
+    )
+    first = log.appended(request.model_copy(update={"versions_used": versions}), by_system=True)
+    log.appended(tool_turn_finished(turn, first), by_system=True)
+
+    (step_run,) = run_facts(log.entries, str(log.thread_id), {}).step_runs
+
+    assert (step_run.content_version, step_run.corpus_version, step_run.subject) == (
+        versions.content_version,
+        corpus,
+        subject,
+    )
+    assert not {versions.content_version, corpus, subject} & set(step_run.versions_used)
+    assert [(value.source, value.references_read) for value in step_run.used] == [
+        ("selector", (glossary,))
+    ]
 
 
 def test_an_agent_step_records_the_llm_that_ran_and_a_chat_turn_is_no_step_run() -> None:

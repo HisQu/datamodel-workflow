@@ -156,7 +156,7 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
 
 **Run and merge graphs (ADR-0013 extension, 9 Dec 2026; accepted by Johannes 9 Dec
 18:07).** Two more named graphs, computed on read and never stored. Each is a pure
-function of recorded facts, one mapping version for both (`dmw-run-provenance@3`,
+function of recorded facts, one mapping version for both (`dmw-run-provenance@4`,
 `dmwt:provenanceMapping` on each graph) and the IRI base
 (`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
 
@@ -169,7 +169,19 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@3`
   names the step version it ran. A step run `prov:used` the versions it named and its inputs:
   an entry DMW issued, or `…/steps/{key}/runs/{entry}/inputs/{name}` for a value the start
   gave. It `prov:generated` its output entries, each `p-plan:correspondsToVariable` its
-  output. For an agent step, `dmwt:usedLlm` states the LLM that ran. A workspace file's
+  output. For an agent step, `dmwt:usedLlm` states the LLM that ran. From `@4` (built
+  provisionally, awaiting acceptance, 10 Dec 2026) each thing a step run read says what it
+  is, in the IRIs the other graphs use: every item version `dmwp:versionOf` its item
+  (`<…/items/{id}>`), so a used version is tied to its item without a content version's
+  graph; the content, corpus and source versions its request names are
+  `<…/collections/{id}/versions/{commit}>` (up to `@3` they were written as
+  `<…/items/{collection}/versions/{commit}>` and joined no merge or result graph), the
+  content version a `dmwp:ContentVersion`, the corpus version a `dmwp:Corpus`; the subject and
+  a segment's document are a `dmwp:Document`, each segment a `dmwp:Segment` that
+  `dcterms:isPartOf` it; and an input value no entry holds has the `dcterms:type`
+  `dmwt:SelectorValue`, computed by a binding's selector, or `dmwt:GivenValue`, given by the
+  run. A reference whose collection none of the run's requests names is read as an item
+  version. A workspace file's
   metadata is one Web Annotation per key (`file_metadata.py`), stated by the run or the step
   that gave it. A tool turn's placement comes from the run's outline. The facts come from
   the Thread's path (`threads/knowledge_recording/run_facts.py`).
@@ -211,6 +223,11 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@3`
   approval of an executable change, is not stated. The facts were recorded before, so an
   `@2` graph is the `@3` graph without these triples and without a curator's second
   approval of the same head.
+  From `@4`, each version at the merged head of an item the change set changed
+  `dmwp:touchedIn` that head and `dmwp:versionOf` its item, and the new content version
+  `dmwp:selects` it (audit Q12: selection in a context, no current version): the merge
+  refuses an item both sides changed, so the merge commit holds exactly that version. The
+  other versions a content version selects are its process graph's to state.
 
 Both graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction
 graphs keep the step version as `prov:hadPlan`. The run graph reads P-Plan's plan as the

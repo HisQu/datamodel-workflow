@@ -179,6 +179,7 @@ def _agent_step(
             input=use.placeholder,
             entry=_ref(by_number, use.input_entry),
             references_read=tuple(sorted(set(use.references_read))),
+            source=use.source,
             file=_entry_file(by_number, use.input_entry),
         )
         for use in sorted(versions.placeholders, key=lambda use: use.placeholder)
@@ -205,15 +206,15 @@ def _agent_step(
         versions_used=_versions(
             versions.workflow,
             versions.prompt,
-            versions.content_version,
-            versions.corpus_version,
-            versions.subject,
             versions.agent_instructions,
             versions.step_instructions,
             *(skill.skill for skill in requested.skills),
             *requested.item_tools,
             *read,
         ),
+        content_version=versions.content_version,
+        corpus_version=versions.corpus_version,
+        subject=versions.subject,
         used=tuple(used),
         generated=_outputs((output,) if output is not None else ()),
         route=recorded_route(requested.route),
@@ -243,6 +244,7 @@ def _tool_step(
             input=use.input,
             entry=_ref(by_number, use.input_entry),
             references_read=tuple(sorted(set(use.references_read))),
+            source=use.source,
             file=_read_file(requested.run.inputs.get(use.input), read.get(use.input)),
         )
         for use in sorted(versions.inputs, key=lambda use: use.input)
@@ -263,11 +265,11 @@ def _tool_step(
         versions_used=_versions(
             versions.workflow,
             versions.tool if not versions.tool.startswith("builtin:") else None,
-            versions.content_version,
-            versions.corpus_version,
-            versions.subject,
-            versions.source_version,
         ),
+        content_version=versions.content_version,
+        corpus_version=versions.corpus_version,
+        source_version=versions.source_version,
+        subject=versions.subject,
         used=used,
         generated=_outputs(outputs),
         connector_id=result.connector_id if result is not None else None,

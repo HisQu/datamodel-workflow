@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
-    from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId, TurnId
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, TurnId
     from dmw.kernel.refs import (
         CollectionVersionRef,
         SegmentRef,
@@ -59,6 +59,13 @@ class DatasetIri:
 @dataclass(frozen=True, slots=True)
 class CurationDecisionIri:
     decision_id: CurationDecisionId
+
+
+@dataclass(frozen=True, slots=True)
+class ItemIri:
+    """An item across its versions, which `dmwp:versionOf` names."""
+
+    item_id: ItemId
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +138,7 @@ type ResolvedIri = (
     | ExtractionIri
     | DatasetIri
     | CurationDecisionIri
+    | ItemIri
     | ItemVersionIri
     | CollectionVersionIri
     | ThreadIri

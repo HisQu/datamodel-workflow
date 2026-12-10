@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
-from dmw.data import DatasetId
+from dmw.data import RUN_PROVENANCE_MAPPING, DatasetId
 from dmw.kernel.dmw_terms import APPROVAL, MERGE
 from tests.api.browser_tab import expire_every_session
 from tests.api.project_groups import curate_kind, let_sole_curators_merge
@@ -216,7 +216,7 @@ def test_run_and_change_set_iris_answer_project_readers_only(api_world: ApiWorld
         headers={**world.headers, "Accept": "application/n-quads"},
     )
     assert run.status_code == 200, run.text
-    assert "dmw-run-provenance@3" in run.text
+    assert RUN_PROVENANCE_MAPPING in run.text
     listing = client.get(
         f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers
     ).json()
@@ -288,7 +288,7 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
 
     graph = client.get(path, headers={**world.headers, "Accept": nquads})
     assert graph.status_code == 200, graph.text
-    assert "dmw-run-provenance@3" in graph.text
+    assert RUN_PROVENANCE_MAPPING in graph.text
     assert f"<{MERGE.value}>" in graph.text
     assert f"<{APPROVAL.value}>" in graph.text
     approval_path = f"/id/change-sets/{change_set}/approvals/{approval}"

@@ -77,6 +77,14 @@ class ProvenanceGraphWriter:
         self.add(iri, RDF_TYPE, PROV["Entity"])
         return iri
 
+    def item_version(self, reference: VersionRef) -> Iri:
+        """An item version, tied to its item (`dmwp:versionOf`), so a reader finds the item
+        without a content version's graph; not in a result's stored graph, whose digest
+        would change."""
+        version = self.entity(self._iris.item_version(reference))
+        self.add(version, DMWP.term("versionOf"), self._iris.item(reference.item_id))
+        return version
+
     def person(self, iri: Iri) -> Iri:
         self.add(iri, RDF_TYPE, PROV["Person"])
         return iri

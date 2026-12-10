@@ -12,7 +12,12 @@ the merge itself, `dmwt:coversVersion` the version at that head of each changed 
 review decision recorded covering (mapping `@3`): merging is the merging person's own
 approval of those (R-2), so a changed version no separate approval covers shows as covered by
 the merge alone, and one neither covers is covered by no recorded decision. What of a
-decision's coverage counted under the project's rules is not stated. The merge commit's
+decision's coverage counted under the project's rules is not stated: the decision records
+one set of covered items, not whether each was covered as its curator, as the merging
+person's own routine work or by the installation's standing. Each version at the head of
+an item the change set changed is `dmwp:touchedIn` that head, `dmwp:versionOf` its item and
+selected by the new content version (`dmwp:selects`, mapping `@4`): a merge refuses an item
+both sides changed, so the merge commit holds exactly that version. The merge commit's
 first parent, the target's head at the merge, is not recorded with the change set, so no
 `prov:wasRevisionOf` is stated.
 Each check run used the head it checked and generated its report; the report and each check's
@@ -81,6 +86,10 @@ class _MergeWriter(ProvenanceGraphWriter):
         self.add(merged, PROV["wasGeneratedBy"], merge)
         curator = self.person(iris.user(UserId.parse(facts.curator)))
         self.associate(merge, ProvenanceRole.CURATOR, curator, plan=None)
+        for version in facts.changed:
+            changed = self.item_version(VersionRef.parse(version))
+            self.add(changed, DMWP.term("touchedIn"), head)
+            self.add(merged, DMWP.term("selects"), changed)
         self._covers(merge, facts.merge_covered)
         for approval in facts.approvals:
             self.add(merge, PROV["wasInformedBy"], self._approval(approval, change_set_id, head))

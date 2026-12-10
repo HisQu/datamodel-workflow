@@ -35,6 +35,7 @@ from dmw.data import (
     CurationDecisionIri,
     DatasetIri,
     ExtractionIri,
+    ItemIri,
     ItemVersionIri,
     LlmRouteIri,
     PackageFormat,
@@ -192,6 +193,8 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
             )
         case CurationDecisionIri(decision_id=decision_id):
             return _described(iri, "curation_decision", str(decision_id), None, None)
+        case ItemIri(item_id=item_id):
+            return _described(iri, "item", str(item_id), None, None)
         case ItemVersionIri(reference=reference, workflow_step=str() as key):
             return _described(iri, "workflow_step", f"{reference}/steps/{key}", None, None)
         case ItemVersionIri(reference=reference, segment=segment, label=label):

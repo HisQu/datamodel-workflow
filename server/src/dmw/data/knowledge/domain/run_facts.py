@@ -72,6 +72,9 @@ class UsedValue(KnowledgeModel):
     for a value the run's start, a selector or the request itself gave."""
     references_read: tuple[str, ...] = ()
     """Every version reference the value was read from, sorted."""
+    source: Literal["selector", "input"] | None = None
+    """For a value no entry holds: a binding's selector computed it, or the run gave it to
+    the input (its start value, or nothing for an optional input left empty)."""
     file: RecordedFile | None = None
 
 
@@ -102,7 +105,14 @@ class StepRunFacts(KnowledgeModel):
     """The step definition version it ran; `None` for an ad hoc agent turn."""
     versions_used: tuple[str, ...]
     """Every other exact version reference its request names (Workflow, prompt, tool, skills,
-    instructions, content and corpus versions, subject), sorted and distinct."""
+    instructions) and its tool calls read, sorted and distinct."""
+    content_version: CollectionVersionRefText | None = None
+    """The project content version its request names; `None` for a person's step."""
+    corpus_version: CollectionVersionRefText | None = None
+    source_version: CollectionVersionRefText | None = None
+    """A hosted source's commit a tool input read."""
+    subject: str | None = None
+    """The document version or segment the Thread works on, as its request names it."""
     used: tuple[UsedValue, ...]
     generated: tuple[GeneratedValue, ...]
     route: RecordedRoute | None = None
@@ -182,6 +192,10 @@ class MergeFacts(KnowledgeModel):
     merged_at: datetime
     approvals: tuple[RecordedApproval, ...]
     """In the order they were made."""
+    changed: tuple[VersionRefText, ...] = ()
+    """The version at the merged head of each item the change set changed, sorted: the
+    version the merged content version selects, since a merge refuses an item both sides
+    changed. An item the head removed has none."""
     merge_covered: tuple[VersionRefText, ...] = ()
     """The versions at the head of the changed items the merge decision itself covered,
     sorted: merging is the merging person's approval of them (R-2), as a curator, as their own
@@ -203,8 +217,8 @@ class MergeFacts(KnowledgeModel):
     ) -> Self:
         """The facts of a merged change set as module B records it, in the project
         `project_id`, with `check_run`, each of `approvals` and the `merge` decision only if
-        it is of the head that was merged, and what they covered as the versions `at_head`;
-        `illegal_state_transition` for a change set that is not merged."""
+        it is of the head that was merged, and `at_head`, the version at that head of each
+        item it changed; `illegal_state_transition` for a change set that is not merged."""
         merged = next(
             (entry for entry in reversed(record.history) if entry.event is ChangeSetEvent.MERGE),
             None,
@@ -225,6 +239,7 @@ class MergeFacts(KnowledgeModel):
             merged=str(CollectionVersionRef(collection, record.merge.merge_commit)),
             curator=str(merged.actor),
             merged_at=merged.at,
+            changed=tuple(sorted({str(version) for version in at_head.values()})),
             approvals=tuple(
                 RecordedApproval(
                     approval_id=str(approval.decision_id),

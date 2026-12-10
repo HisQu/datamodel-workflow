@@ -22,6 +22,7 @@ from dmw.data.knowledge.graphs.iri_forms import (
     DatasetIri,
     ExtractionIri,
     ExtractionPart,
+    ItemIri,
     ItemVersionIri,
     LlmRouteIri,
     ProjectIri,
@@ -31,7 +32,15 @@ from dmw.data.knowledge.graphs.iri_forms import (
 )
 from dmw.data.knowledge.graphs.trusty_uris import ARTIFACT_CODE
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.ids import (
+    ChangeSetId,
+    ConnectorId,
+    ItemId,
+    ProjectId,
+    ThreadId,
+    TurnId,
+    UserId,
+)
 from dmw.kernel.instance_iris import DEFAULT_LLM, LOCAL_ENTITY_NAME, InstanceIris
 from dmw.kernel.refs import (
     CollectionVersionRef,
@@ -226,6 +235,8 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             _,
         ):
             return CurationDecisionIri(CurationDecisionId.parse(decision))
+        case ("items", item):
+            return ItemIri(ItemId.parse(item))
         case ("items", item, "versions", blob, *rest):
             return _item_version(VersionRef.parse(f"{item}@{blob}"), tuple(rest))
         case ("collections", collection, "versions", commit):
