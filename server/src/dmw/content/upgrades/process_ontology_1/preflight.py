@@ -42,7 +42,9 @@ from dmw.content.project.project_repository import list_item_files
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.process.project_libraries import read_bindings
 from dmw.content.upgrades.process_ontology_1.currentness import (
+    develops_process_ontology,
     exact_pins,
+    is_domain_model_item,
     needs_next_version,
     pinned_version,
     reaches_old_terms,
@@ -196,10 +198,12 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
     types, which a declared default is read against (`exact_pins`, C1-01)."""
     stored_files = _files(store, version.commit)
     contents = {stored.file.blob: _required(store, stored.file.blob) for stored in stored_files}
+    draft = develops_process_ontology(stored_files, store, codec, contents=contents)
     rewritten = {
         stored.location.item_id
         for stored in stored_files
-        if only is None or stored.location.item_id in only
+        if (only is None or stored.location.item_id in only)
+        and not (draft and is_domain_model_item(contents[stored.file.blob]))
     }
     stale = {
         stored.location.item_id

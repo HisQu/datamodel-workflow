@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from dmw.content.process.graph.process_graph import change_context
+from dmw.content.process.graph.process_graph import GraphUse, change_context
 from dmw.content.project.check_requests import (
     GraphChecks,
     checks_for,
@@ -68,7 +68,9 @@ async def draft_shape_violations(
         request = process_check_request(
             GraphChecks(shapes_checks=checks.shapes_checks, competency_question_checks=()),
             model_closure(context, version, store).process_sources(),
-            process_graph_at(context, version, project_id, curators, draft=draft),
+            process_graph_at(
+                context, version, project_id, curators, use=GraphUse.CHECKS, draft=draft
+            ),
             change_context({draft.reference: previous}, version, context.instance_iris),
         )
         pins = tuple(str(library.version) for library in libraries)

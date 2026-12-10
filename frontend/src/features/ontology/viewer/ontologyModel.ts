@@ -62,7 +62,7 @@ function buildTree(type: OntologyEntityType, terms: readonly TermCard[], preferr
           iri: term.iri,
           type,
           label: orderedLabels(term.labels, preferredLanguage),
-          definition: term.definition === null ? [] : [{ value: term.definition }],
+          definition: orderedLabels(term.definitions, preferredLanguage),
           // A parent declared as another kind of term belongs to another tree.
           parents: term.parents.filter((parent) => parent !== term.iri && (declared.has(parent) || parent === rootIri || !declaredAnywhere.has(parent))),
           children: [],

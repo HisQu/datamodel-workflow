@@ -13,7 +13,7 @@ from dmw.kernel.ids import ItemId
 
 
 def test_the_ontology_orders_the_kinds_and_names_the_states() -> None:
-    assert DMWP.development_stages == {"Annotation": 1, "ExtractionResult": 2}
+    assert DMWP.development_stages == {"Annotation": 1, "ExtractedStatements": 2}
     assert DEVELOPMENT_ORDER == (AttachedKind.EXTRACTION_RESULT, AttachedKind.ANNOTATION)
     assert {state.iri for state in AttachedState} == {DMWP.term("Accepted"), DMWP.term("Proposed")}
 

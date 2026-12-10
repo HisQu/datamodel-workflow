@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.config import DmwSettings
 
-PREVIOUS_RELEASE: Final = "1f40f14289f7baf32e60211dc9578a8034f72550"
+PREVIOUS_RELEASE: Final = "503443dc57cff13320896e3625b75d0bb0d469ae"
 """The release live runs (deployed 10 Dec 2026): each deploy moves this to the release it
 installs, so the next candidate is tested against what live will run before it."""
 REPOSITORY_VARIABLE: Final = "DMW_TEST_REPOSITORY"

@@ -39,16 +39,14 @@ from dmw.content.public.process import released_ontology
 from dmw.content.public.project import (
     ITEM_KIND_LAYOUTS,
     CheckedGraph,
+    CompetencyQuestionContent,
     ProjectItemKind,
     ShapesContent,
     read_item_file,
 )
 from dmw.kernel.errors import DmwError
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
-from dmw.seeding.change_set_history import (
-    ChangeSetHistory,
-    read_history_folder,
-)
+from dmw.seeding.change_set_history import ChangeSetHistory, read_history_folder
 from dmw.seeding.document_versions import (
     RecordedDocument,
     read_document_records,
@@ -199,15 +197,9 @@ class ExistingItemPolicy(StrEnum):
     """Replace a definition at another version by the layer's; keep other kinds (their
     stored form is canonical, so their version cannot be compared with the file)."""
     REPLACE_CHANGED = "replace_changed"
-    """Replace any item whose content differs from the layer's: the `items/` of a seed with
-    history, whose files are canonical (`just seed-repin <seed> --check`), so a stored shapes
-    graph or question compares with its file too. The history builds the earlier versions;
-    this layer brings each item to the seed's, so a release that changes a shape or a
-    question changes it in every installation (V21)."""
+    """Replace any item whose content differs from the layer's (history or targeted seeds; V21)."""
     REPLACE_SEEDED = "replace_seeded"
-    """Replace any item whose content differs from the layer's, only if a seed load made its
-    current version (`--replace-seeded`); an item edited outside the loader stops the load
-    before it writes anything."""
+    """Replace differing items only if a seed load made them (`--replace-seeded`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -253,11 +245,8 @@ class ProcessSeed:
     """The documents its saved runs name, imported or not: their keys map its annotation sets
     to the loaded corpus (document_versions.py)."""
     core: tuple[SeedItem, ...] = ()
-    """The DMW process ontology it ships as its project's core: its released modules of graph
-    `process`, also in `items/`, with its shapes of graph `process`, which check what this
-    server's process graph writer writes. A load brings the ones a project holds to the
-    release before anything else, since every change set's checks read them (M-4): an older
-    release's shapes ask for terms this server no longer writes."""
+    """Released `process` modules with their `process` shapes, questions and test data; brought
+    to the release first so every change set's checks match this server's writer (M-4)."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -356,7 +345,7 @@ def _core(
     released: Sequence[tuple[ReleasedModuleSeed, SeedItem]], items: SeedLayer
 ) -> tuple[SeedItem, ...]:
     """`ProcessSeed.core`: the released modules of graph `process`, and, if there are any,
-    the seed's shapes of that graph."""
+    the seed's shapes, competency questions and named test data of that graph."""
     modules = tuple(item for module, item in released if module.graph is CheckedGraph.PROCESS)
     if not modules:
         return ()
@@ -366,7 +355,20 @@ def _core(
         if isinstance(item.file.content, ShapesContent)
         and item.file.content.graph is CheckedGraph.PROCESS
     )
-    return (*modules, *shapes)
+    questions = tuple(
+        item
+        for item in items.items
+        if isinstance(item.file.content, CompetencyQuestionContent)
+        and item.file.content.graph is CheckedGraph.PROCESS
+    )
+    test_data_ids = {
+        content.test_data
+        for item in questions
+        if isinstance(content := item.file.content, CompetencyQuestionContent)
+        and content.test_data is not None
+    }
+    test_data = tuple(item for item in items.items if str(item.file.item_id) in test_data_ids)
+    return (*modules, *shapes, *questions, *test_data)
 
 
 def read_seed_manifest(directory: Path) -> SeedManifest:

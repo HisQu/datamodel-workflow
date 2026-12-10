@@ -12,6 +12,7 @@ const module = (itemId: string, graph: OntologyModule["graph"], library: string 
   release: null,
   upstream: null,
   missingImports: [],
+  header: null,
 });
 
 describe("the modules a version sees (D-08, H-09)", () => {

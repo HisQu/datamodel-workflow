@@ -57,6 +57,14 @@ OWL_ONTOLOGY: Final = Iri(f"{OWL_NAMESPACE}Ontology")
 OWL_VERSION_INFO: Final = Iri(f"{OWL_NAMESPACE}versionInfo")
 OWL_VERSION_IRI: Final = Iri(f"{OWL_NAMESPACE}versionIRI")
 OWL_IMPORTS: Final = Iri(f"{OWL_NAMESPACE}imports")
+_DCTERMS: Final = "http://purl.org/dc/terms/"
+_DC: Final = "http://purl.org/dc/elements/1.1/"
+HEADER_TITLE_PREDICATES: Final = (Iri(f"{_DCTERMS}title"), Iri(f"{_DC}title"), RDFS_LABEL)
+HEADER_DESCRIPTION_PREDICATES: Final = (
+    Iri(f"{_DCTERMS}description"),
+    Iri(f"{_DC}description"),
+    RDFS_COMMENT,
+)
 _KIND_OF_TYPE: Final = {
     Iri(f"{OWL_NAMESPACE}Class"): OntologyTermKind.CLASS,
     Iri(f"{RDFS_NAMESPACE}Class"): OntologyTermKind.CLASS,
@@ -82,7 +90,8 @@ class OntologyTerm:
     iri: str
     kind: OntologyTermKind
     labels: tuple[TermLabel, ...]
-    definition: str | None
+    definitions: tuple[TermLabel, ...]
+    """Its definition in every language, from the first definition predicate that has one."""
     parents: tuple[str, ...]
     domain: tuple[str, ...]
     range: tuple[str, ...]
@@ -92,6 +101,27 @@ class OntologyTerm:
     """`owl:deprecated true` in some module: retired, kept for what still uses it."""
     replaced_by: tuple[str, ...] = ()
     """The terms that replace it, as its modules name them."""
+
+    @property
+    def definition(self) -> str | None:
+        """The definition an agent reads: untagged or English first, else the first language."""
+        ranked = sorted(self.definitions, key=lambda value: value.language not in {None, "en"})
+        return ranked[0].text if ranked else None
+
+
+@dataclass(frozen=True, slots=True)
+class OntologyHeader:
+    """What a module's one `owl:Ontology` says of itself (F29): its names and what it imports."""
+
+    iri: str
+    version_iri: str | None
+    titles: tuple[TermLabel, ...]
+    """Every language of the first title predicate that has one (`dcterms:title`, then
+    `dc:title`, then `rdfs:label`)."""
+    descriptions: tuple[TermLabel, ...]
+    """As `titles`, for `dcterms:description`, `dc:description`, then `rdfs:comment`."""
+    imports: tuple[str, ...]
+    """Its `owl:imports` targets, in IRI order."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,28 +200,104 @@ def missing_imports(model: ModelGraph) -> dict[VersionRef, tuple[str, ...]]:
     Structural Specification, section 3.4), compared exactly. DMW fetches no import (content
     D-8), so a target the project does not hold as a module is missing, which the Data model
     page says; the DMW library's quality profile warns of it in every review (QP-13)."""
-    headers = set(ontology_headers(model.triples))
-    held = {header.value for header in headers if isinstance(header, Iri)}
-    held.update(
-        triple.object.value
-        for triple in model.triples
-        if triple.predicate == OWL_VERSION_IRI
-        and triple.subject in headers
-        and isinstance(triple.object, Iri)
-    )
+    held = ontology_names(model.triples)
     missing: dict[VersionRef, tuple[str, ...]] = {}
     for module in model.modules:
-        targets = sorted(
-            {
-                triple.object.value
-                for triple in module.graph.triples
-                if triple.predicate == OWL_IMPORTS and isinstance(triple.object, Iri)
-            }
-            - held
-        )
+        targets = sorted(imported_iris(module.graph.triples) - held)
         if targets:
             missing[module.reference] = tuple(targets)
     return missing
+
+
+def held_modules(
+    modules: Mapping[str, Iterable[RdfTriple]], repositories: Mapping[str, str]
+) -> frozenset[str]:
+    """The modules, by item ID, that a data model holds because another of its modules imports
+    them (package held-imports, built provisionally, awaiting acceptance): their checks reason
+    on them and never check them. A module is held when another module imports its ontology,
+    by its IRI or its version IRI as `missing_imports` matches, and that importer is held
+    itself or is not pinned to the same repository (`repositories`: each pinned module's; a
+    module made in DMW has none). A project's own modules, in its one repository or in none,
+    import each other and stay its own. Pure."""
+    names: dict[str, set[str]] = defaultdict(set)
+    imports: dict[str, frozenset[str]] = {}
+    for module, triples in modules.items():
+        listed = tuple(triples)
+        for name in ontology_names(listed):
+            names[name].add(module)
+        imports[module] = imported_iris(listed)
+    held: set[str] = set()
+    grew = True
+    while grew:
+        grew = False
+        for importer, targets in imports.items():
+            for module in {module for target in targets for module in names.get(target, ())}:
+                if module == importer or module in held:
+                    continue
+                if importer in held or repositories.get(importer) != repositories.get(module):
+                    held.add(module)
+                    grew = True
+    return frozenset(held)
+
+
+def own_model(model: ModelGraph, repositories: Mapping[str, str]) -> ModelGraph:
+    """`model` without the modules it holds (`held_modules`): what the project's own change
+    can change. Pure."""
+    if not repositories:
+        return model
+    held = held_modules(
+        {str(module.reference.item_id): module.graph.triples for module in model.modules},
+        repositories,
+    )
+    if not held:
+        return model
+    return model_graph(m for m in model.modules if str(m.reference.item_id) not in held)
+
+
+def ontology_names(triples: Iterable[RdfTriple]) -> frozenset[str]:
+    """The IRIs and version IRIs of the ontologies `triples` declare: the names an
+    `owl:imports` may use (OWL 2 Structural Specification, section 3.4)."""
+    listed = tuple(triples)
+    headers = ontology_headers(listed)
+    return frozenset(
+        {header.value for header in headers if isinstance(header, Iri)}
+        | {
+            triple.object.value
+            for triple in listed
+            if triple.predicate == OWL_VERSION_IRI
+            and triple.subject in headers
+            and isinstance(triple.object, Iri)
+        }
+    )
+
+
+def imported_iris(triples: Iterable[RdfTriple]) -> frozenset[str]:
+    """The `owl:imports` targets `triples` name."""
+    return frozenset(
+        triple.object.value
+        for triple in triples
+        if triple.predicate == OWL_IMPORTS and isinstance(triple.object, Iri)
+    )
+
+
+def ontology_header(module: ModuleGraph) -> OntologyHeader | None:
+    """The header of the one ontology the module declares; `None` where it declares none or
+    several, as for `module_release`."""
+    headers = ontology_headers(module.graph.triples)
+    if len(headers) != 1:
+        return None
+    (subject,) = headers
+    if not isinstance(subject, Iri):
+        return None
+    objects = _objects_by_subject(module.graph.triples)[subject]
+    version_iris = _iris(objects, OWL_VERSION_IRI)
+    return OntologyHeader(
+        iri=subject.value,
+        version_iri=version_iris[0] if len(version_iris) == 1 else None,
+        titles=_first_texts(objects, HEADER_TITLE_PREDICATES),
+        descriptions=_first_texts(objects, HEADER_DESCRIPTION_PREDICATES),
+        imports=_iris(objects, OWL_IMPORTS),
+    )
 
 
 def module_release(module: ModuleGraph) -> str | None:
@@ -253,20 +359,11 @@ def _term_card(
     module: VersionRef,
     objects: Mapping[Iri, list[Iri | Literal]],
 ) -> OntologyTerm:
-    labels = sorted(
-        {
-            TermLabel(text=value.lexical_form, language=value.language)
-            for predicate in LABEL_PREDICATES
-            for value in objects.get(predicate, [])
-            if isinstance(value, Literal)
-        },
-        key=lambda label: (label.language is not None, label.language or "", label.text),
-    )
     return OntologyTerm(
         iri=iri,
         kind=kind,
-        labels=tuple(labels),
-        definition=_definition(objects),
+        labels=_texts(objects, LABEL_PREDICATES),
+        definitions=_first_texts(objects, DEFINITION_PREDICATES),
         parents=_iris(objects, *PARENT_PREDICATES),
         domain=_iris(objects, RDFS_DOMAIN),
         range=_iris(objects, RDFS_RANGE),
@@ -284,19 +381,28 @@ def retired(objects: Mapping[Iri, list[Iri | Literal]]) -> bool:
     )
 
 
-def _definition(objects: Mapping[Iri, list[Iri | Literal]]) -> str | None:
-    for predicate in DEFINITION_PREDICATES:
-        candidates = sorted(
-            (value for value in objects.get(predicate, []) if isinstance(value, Literal)),
-            key=lambda value: (
-                value.language not in {None, "en"},
-                value.language or "",
-                value.lexical_form,
-            ),
+def _texts(
+    objects: Mapping[Iri, list[Iri | Literal]], predicates: tuple[Iri, ...]
+) -> tuple[TermLabel, ...]:
+    """The literals of `predicates`, untagged first, then by language and text."""
+    return tuple(
+        sorted(
+            {
+                TermLabel(text=value.lexical_form, language=value.language)
+                for predicate in predicates
+                for value in objects.get(predicate, [])
+                if isinstance(value, Literal)
+            },
+            key=lambda label: (label.language is not None, label.language or "", label.text),
         )
-        if candidates:
-            return candidates[0].lexical_form
-    return None
+    )
+
+
+def _first_texts(
+    objects: Mapping[Iri, list[Iri | Literal]], predicates: tuple[Iri, ...]
+) -> tuple[TermLabel, ...]:
+    """`_texts` of the first of `predicates` that has any."""
+    return next((texts for predicate in predicates if (texts := _texts(objects, (predicate,)))), ())
 
 
 def _iris(objects: Mapping[Iri, list[Iri | Literal]], *predicates: Iri) -> tuple[str, ...]:

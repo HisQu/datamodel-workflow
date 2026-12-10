@@ -95,6 +95,34 @@ dmwpc:DescribedItemVersionCardinality a sh:NodeShape ;
     sh:property [ sh:path schema:name ; sh:minCount 1 ;
         sh:message "An item version the graph describes has its name." ] .
 
+# Council C5: punning stays (ADR-0038, Q04); a shape requires rdf:type <item> and
+# dmwp:versionOf <item> to agree, allowing super-items entailed via rdfs:subClassOf*.
+# Requiring rdf:type <item> is scoped to described versions (dmwp:contentDigest), matching
+# DescribedItemVersionCardinality: unheld versions referred to only via pins or prov:wasDerivedFrom
+# omit rdf:type <item> so OWL 2 RL does not entail a kind class (such as dmwp:Workflow) on a node
+# whose body is absent from the graph.
+dmwpc:VersionPunningAgreement a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:sparql [
+        sh:message "An item version is rdf:type the item it is dmwp:versionOf." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:contentDigest ?digest ;
+                    dmwp:versionOf ?value .
+                FILTER NOT EXISTS { $this a ?value }
+            }""" ] ;
+    sh:sparql [
+        sh:message "An item version's rdf:type item class agrees with its dmwp:versionOf item." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this a ?value .
+                ?value a dmwp:Item .
+                $this dmwp:versionOf ?item .
+                FILTER NOT EXISTS { ?item rdfs:subClassOf* ?value }
+            }""" ] .
+
 dmwpc:ModuleDependencies a sh:NodeShape ;
     sh:targetClass dmwp:Module ;
     sh:property [ sh:path dmwp:dependsOn ; sh:class dmwp:ContentVersion ] .
@@ -263,6 +291,7 @@ dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:ToolStepDefinition ;
     sh:property [ sh:path dmwp:usesTool ; sh:maxCount 1 ] ,
         [ sh:path dmwp:proposesOutput ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:proposesParameter ; sh:maxCount 1 ] ,
         [ sh:path dmwp:importMode ; sh:maxCount 1 ; sh:in ( dmwp:ReplaceAllImport dmwp:UpsertImport ) ] ;
     sh:sparql [
         sh:message "A tool step that proposes a corpus import says how it is applied (D-7)." ;
@@ -271,10 +300,20 @@ dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
             SELECT $this WHERE {
                 $this dmwp:proposes dmwp:CorpusImport .
                 FILTER NOT EXISTS { $this dmwp:importMode ?mode }
+            }""" ] ;
+    sh:sparql [
+        sh:message "A tool step that proposes content links the output it proposes, the one its key names (F26)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:proposesOutput ?key .
+                FILTER NOT EXISTS { $this dmwp:proposesParameter/dmwp:key ?key }
             }""" ] .
 
+# Every kind DMW stores as an artifact: curated files, and bindings, annotation sets and work
+# boards, which are kinds of their own (audit Q03).
 dmwpc:ArtifactCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:Artifact ;
+    sh:targetClass dmwp:CuratedFile , dmwp:Bindings , dmwp:AnnotationSet , dmwp:WorkBoard ;
     sh:property [ sh:path dcterms:format ; sh:maxCount 1 ; sh:class dcterms:MediaType ] ;
     sh:sparql [
         sh:message "An artifact the graph describes names its media type." ;
@@ -450,7 +489,26 @@ dmwpc:ChoiceMadeEvidence a sh:NodeShape ;
                 FILTER NOT EXISTS { ?value a dmwp:Workflow }
                 FILTER (NOT EXISTS { ?value a dmwp:HumanStepDefinition }
                     || NOT EXISTS { ?output dmwp:key "choice" })
+            }""" ] ;
+    # F23: the option it expects is one the person step offers. A choice a sub-workflow exports
+    # is the nested Workflow's own condition's to check; its definition offers no option here.
+    sh:sparql [
+        sh:message "A choice condition expects an option the person step it reads offers (F23)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:expectedChoice ?value ;
+                    dmwp:readsOutput/p-plan:isOutputVarOf/dmwp:usesDefinition ?step .
+                ?step dmwp:offersOption ?offered .
+                FILTER NOT EXISTS { ?step dmwp:offersOption/dmwp:key ?value }
             }""" ] .
+
+dmwpc:ChoiceOptionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:ChoiceOption ;
+    sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+            sh:message "A choice option has one key and its place among the step's options (F23)." ] ,
+        [ sh:path schema:position ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+            sh:message "A choice option has one key and its place among the step's options (F23)." ] .
 
 # ---------------------------------------------------------------- bindings and roles
 
@@ -522,7 +580,9 @@ dmwpc:ParameterCardinality a sh:NodeShape ;
         [ sh:path schema:defaultValue ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ,
         [ sh:path dmwp:typeAlternative ; sh:class dmwp:TypeAlternative ] ,
         [ sh:path dmwp:toolParameter ; sh:maxCount 1 ; sh:class schema:PropertyValueSpecification ] ,
-        [ sh:path dmwp:destination ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+        [ sh:path dmwp:destination ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:fillsInput ; sh:maxCount 1 ;
+            sh:message "A Workflow input fills at most one input, the one its destination names (F26)." ] .
 
 dmwpc:TypeAlternativeCardinality a sh:NodeShape ;
     sh:targetClass dmwp:TypeAlternative ;

@@ -3,9 +3,10 @@
 # name: DMW ontology development shapes
 # inference: owl_2_rl
 
-# VS-01 to VS-19: the rules DMW's own ontologies keep, the DMW process ontology (dmwp:) and the
+# VS-02 to VS-19: the rules DMW's own ontologies keep, the DMW process ontology (dmwp:) and the
 # DMW terms (dmwt:), checked on the OWL 2 RL closure of the module under development (V12,
-# V16). Imported from the 1.0.0 draft's vocab-shapes.ttl (.local/vocab-review/v3), where an
+# V16). VS-01 and VS-14, about the primary labels a file writes, run on the graphs as
+# written, in the item "DMW ontology quality shapes". Imported from the 1.0.0 draft's vocab-shapes.ttl (.local/vocab-review/v3), where an
 # agent's script ran them outside DMW; here they are items of the DMW project that develops
 # both, run by DMW's own checks.
 #
@@ -39,19 +40,6 @@ vs:Prefixes a owl:Ontology ;
         [ sh:prefix "xsd" ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
 
 # ---------------------------------------------------------------- every term of both ontologies
-
-vs:VS-01-LabelsEnDe a sh:NodeShape ;
-    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
-    sh:sparql [
-        sh:message "VS-01: every local term has exactly one rdfs:label in English and one in German." ;
-        sh:prefixes vs:Prefixes ;
-        sh:select """
-            SELECT DISTINCT $this WHERE {
-                FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
-                { BIND ("en" AS ?lang) } UNION { BIND ("de" AS ?lang) }
-                FILTER (NOT EXISTS { $this rdfs:label ?l . FILTER (LANG(?l) = ?lang) }
-                    || EXISTS { $this rdfs:label ?a , ?b . FILTER (LANG(?a) = ?lang && LANG(?b) = ?lang && STR(?a) != STR(?b)) })
-            }""" ] .
 
 vs:VS-02-DefinitionsEnDe a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
@@ -169,21 +157,6 @@ vs:VS-10-NoFunctionalProperties a sh:NodeShape ;
             SELECT $this WHERE {
                 FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
                 FILTER (true)
-            }""" ] .
-
-vs:VS-14-UniqueLabels a sh:NodeShape ;
-    sh:targetSubjectsOf rdfs:label ;
-    sh:sparql [
-        sh:message "VS-14: no two current local terms share a label in the same language." ;
-        sh:prefixes vs:Prefixes ;
-        sh:select """
-            SELECT DISTINCT $this ?value WHERE {
-                FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
-                $this rdfs:label ?l . ?value rdfs:label ?l2 .
-                FILTER (STR(?l) = STR(?l2) && LANG(?l) = LANG(?l2) && $this != ?value)
-                FILTER (STRSTARTS(STR(?value), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR(?value), "https://w3id.org/hisqu/dmw/terms#"))
-                FILTER NOT EXISTS { $this owl:deprecated true }
-                FILTER NOT EXISTS { ?value owl:deprecated true }
             }""" ] .
 
 # ---------------------------------------------------------------- release metadata

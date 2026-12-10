@@ -10,7 +10,7 @@ function card(name: string, kind: TermCard["kind"], parents: string[] = []): Ter
     iri: `${EX}${name}`,
     kind,
     labels: [{ text: name, language: "en" }],
-    definition: null,
+    definitions: [],
     parents: parents.map((parent) => `${EX}${parent}`),
     domain: [],
     range: [],
@@ -53,6 +53,26 @@ describe("buildOntologyViewerModel", () => {
     expect(childrenOf(model.entitiesByType.objectProperties, ONTOLOGY_ROOT_IRIS.objectProperties)).toEqual([`${EX}livesIn`]);
     expect(childrenOf(model.entitiesByType.individuals, ONTOLOGY_ROOT_IRIS.individuals)).toEqual([`${EX}gerold`]);
     expect(model.entitiesByType.dataProperties.map((entity) => entity.iri)).toEqual([ONTOLOGY_ROOT_IRIS.dataProperties]);
+  });
+
+  // Spec: F29 (orchestrator, 10 Dec) and IM-DATA-MODEL: a term's definition shows in the viewer's language first,
+  // falls back to English, and keeps the other languages its modules give.
+  it("shows a term's definitions in the viewer's language first, with English as the fallback", () => {
+    const monk: TermCard = {
+      ...card("Monk", "class"),
+      definitions: [
+        { text: "A member of a religious order.", language: "en" },
+        { text: "Ein Ordensangehöriger.", language: "de" },
+      ],
+    };
+    const definitionIn = (language: string) =>
+      buildOntologyViewerModel(listing([monk]), language).entitiesByType.classes.find((entity) => entity.iri === monk.iri)?.definition;
+
+    expect(definitionIn("de")).toEqual([
+      { value: "Ein Ordensangehöriger.", language: "de" },
+      { value: "A member of a religious order.", language: "en" },
+    ]);
+    expect(definitionIn("fr")?.[0]).toEqual({ value: "A member of a religious order.", language: "en" });
   });
 
   it("never marks a parent as not held when another module of the version declares it", () => {

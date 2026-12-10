@@ -100,7 +100,7 @@ class ValueKind(StrEnum):
     RESULT = "result"
     """A recorded result, by its key `<thread id>#<entry number>[/r<n>]` (the kernel's
     `ResultKey`): what an acceptance step decides when a run is given one (A8,
-    `dmwp:RecordedResult`)."""
+    `dmwp:ResultReference`)."""
 
 
 class OutputDestination(StrEnum):

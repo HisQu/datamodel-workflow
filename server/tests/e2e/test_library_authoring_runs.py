@@ -166,7 +166,7 @@ def test_ask_the_agent_finds_improve_this_process_for_the_kinds_it_proposes(
         for entry in each(listed, "workflows")
         if at(entry, "reference") == improve
     ] == ["change_process"]
-    for kind in ("StepDefinition", "Artifact", "Skill", "Tool", "Workflow", "LabelList"):
+    for kind in ("StepDefinition", "CuratedFile", "Skill", "Tool", "Workflow", "LabelList"):
         prepared = demo.post(
             f"/projects/{demo.project_id}/content/prepare",
             {

@@ -5,10 +5,12 @@
       "fail_other": "Checks: {{count}} fail",
       "failed": "Checks: can't load",
       "hint": "Reasoning, consistency, shapes and competency questions, run on this version",
-      "notChecked_one": "Checks: {{count}} not checked",
-      "notChecked_other": "Checks: {{count}} not checked",
       "notRun": "Checks: not run",
       "pass": "Checks: all pass",
+      "passWithQuestions_one": "Checks: pass · {{count}} question without expected answer",
+      "passWithQuestions_other": "Checks: pass · {{count}} questions without expected answer",
+      "questions_one": "Checks: {{count}} question without expected answer",
+      "questions_other": "Checks: {{count}} questions without expected answer",
       "running": "Checks: running…"
     },
     "close": "Close the checks",
@@ -70,6 +72,12 @@
     "all": "All ({{count}})",
     "allHint": "Show the terms of the project's own ontology modules",
     "dmwBasis": "DMW basis",
+    "header": {
+      "imports": "Imports",
+      "label": "Ontology header of {{name}}",
+      "licence": "Licence",
+      "versionIri": "Version IRI"
+    },
     "library": "Pinned library",
     "missingImportsOf": "{{name}} imports",
     "missingImportsTitle": "Imported ontologies this project does not hold",

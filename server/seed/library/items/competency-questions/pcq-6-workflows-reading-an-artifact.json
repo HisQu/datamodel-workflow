@@ -23,7 +23,7 @@
   "inference": "owl_2_rl",
   "item_id": "01a158ff-b22d-7758-b3a3-0cb08020983f",
   "question": "PCQ-6: Which process schemas read an artifact, directly or through a skill?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT DISTINCT ?workflow ?artifact WHERE {\n  ?workflow a dmwp:Workflow ;\n    dmwp:reliesOn/dmwp:versionOf? ?artifact .\n  ?artifactVersion dmwp:versionOf ?artifact ;\n    a dmwp:Artifact .\n}\n",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT DISTINCT ?workflow ?artifact WHERE {\n  ?workflow a dmwp:Workflow ;\n    dmwp:reliesOn/dmwp:versionOf? ?artifact .\n  ?artifactVersion dmwp:versionOf ?artifact ;\n    a dmwp:CuratedFile .\n}\n",
   "tags": ["impact", "process"],
   "test_data": "01a2c4a0-5e1d-7a00-8000-0000000000f0"
 }

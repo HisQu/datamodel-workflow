@@ -183,6 +183,8 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
     result = await _cardinalities(settings, broken)
     assert {finding.message for finding in result.findings} == {
         "An item the graph describes has its lifecycle state.",
+        "An item version is rdf:type the item it is dmwp:versionOf.",
+        "An item version's rdf:type item class agrees with its dmwp:versionOf item.",
         "A value type the process ontology or XML Schema names is a data type (a class under "
         "dmwp:Data) or a literal type the ontology lists (V2).",
         "schema:valueRequired and schema:defaultValue belong to inputs only.",
@@ -203,6 +205,11 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "none (V22).",
         "A tool step runs one tool: an item tool or a built-in tool.",
         "A tool step that proposes a corpus import says how it is applied (D-7).",
+        "A tool step that proposes content links the output it proposes, the one its key names "
+        "(F26).",
+        "A Workflow input fills at most one input, the one its destination names (F26).",
+        "A choice condition expects an option the person step it reads offers (F23).",
+        "A choice option has one key and its place among the step's options (F23).",
         "A person step asks for one kind of response (W-11).",
         "Only a person step whose response kind is a review (dmwp:ReviewResponseKind) offers a "
         "talk step.",
@@ -229,6 +236,32 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
     }
     unknown_type = "<https://dmw.example.org/items/wf-c/v1/outcome/6>"
     assert [finding.message for finding in result.findings if finding.focus == unknown_type] == []
+
+
+@pytest.mark.asyncio
+async def test_punning_agreement_allows_entailed_super_items_via_subclass(
+    settings: DmwSettings,
+) -> None:
+    """Council C5: when item B specialises item A (rdfs:subClassOf), OWL 2 RL entails
+    rdf:type A on B's version; VersionPunningAgreement accepts that and passes."""
+    graph = b"""
+@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
+@prefix ex: <https://dmw.example.org/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+ex:anna a dmwp:Project .
+ex:item-a a dmwp:Item , owl:Class ; rdfs:subClassOf dmwp:Prompt ;
+    dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+ex:item-a-v1 a dmwp:Prompt , ex:item-a ; dmwp:versionOf ex:item-a ;
+    schema:name "General prompt" ; dmwp:contentDigest "sha256-jcs:aa" .
+ex:item-b a dmwp:Item , owl:Class ; rdfs:subClassOf dmwp:Prompt , ex:item-a ;
+    dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+ex:item-b-v1 a dmwp:Prompt , ex:item-b ; dmwp:versionOf ex:item-b ;
+    schema:name "Specific prompt" ; dmwp:contentDigest "sha256-jcs:bb" .
+"""
+    result = await _cardinalities(settings, graph)
+    assert result.status is CheckStatus.PASSED, [finding.message for finding in result.findings]
 
 
 async def _cardinalities(settings: DmwSettings, graph: bytes) -> CheckResult:

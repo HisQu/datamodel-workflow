@@ -7,7 +7,7 @@ most developed form, and documents are filtered by the annotation labels and the
 terms attached to them, every one named required. They are re-implemented generically:
 
 - Kinds are the DMW process ontology's classes, never a corpus's own segment types:
-  `dmwp:Annotation` for annotations, `dmwp:ExtractionResult` for statements extracted from
+  `dmwp:Annotation` for annotations, `dmwp:ExtractedStatements` for statements extracted from
   the document. The ontology orders them by `dmwp:developmentStage`; a document's most
   developed form is its kind of the highest stage, or nothing attached (v1's ontology,
   annotated and raw regests). Their states are the ontology's `dmwp:AttachmentState`s.
@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Self, override
 
+from dmw.content.process.graph.renamed_classes import current_class_iri
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.search.matching import text_matches
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery
@@ -43,7 +44,7 @@ class AttachedKind(StrEnum):
     """A kind of data attached to documents, by its class in the DMW process ontology."""
 
     ANNOTATION = "Annotation"
-    EXTRACTION_RESULT = "ExtractionResult"
+    EXTRACTION_RESULT = "ExtractedStatements"
 
     @property
     def iri(self) -> Iri:
@@ -51,8 +52,11 @@ class AttachedKind(StrEnum):
 
     @classmethod
     def of_iri(cls, iri: str) -> AttachedKind:
+        """The kind a class IRI names, a renamed class's old IRI included, so an older
+        search link keeps working."""
+        current = current_class_iri(iri)
         for kind in cls:
-            if kind.iri.value == iri:
+            if kind.iri.value == current:
                 return kind
         raise DmwError(
             ErrorCode.INVALID_VALUE,

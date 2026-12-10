@@ -62,9 +62,10 @@ quotes, line breaks) and the case of a quote's first letter.
 
 | Vocabulary | Links | Qualified |
 |---|---|---|
-| PROV-O | 7 | 0 |
+| PROV-O | 9 | 0 |
 | PAV | 1 | 0 |
 | P-Plan | 3 | 1 |
+| PKO | 2 | 0 |
 | EP-Plan | 1 | 0 |
 | wfdesc | 6 | 1 |
 | SKOS | 11 | 0 |
@@ -75,9 +76,9 @@ quotes, line breaks) and the case of a quote's first letter.
 | Bioschemas | 1 | 1 |
 | Dublin Core | 5 | 0 |
 | OSLC | 1 | 0 |
-| **Total** | **50** (38 subclass, 12 subproperty) | **9** |
+| **Total** | **54** (41 subclass, 13 subproperty) | **9** |
 
-There are also 80 disjointness pairs, 6 close matches and 5 close classes.
+There are also 83 disjointness pairs, 4 close matches and 9 close terms (`rdfs:seeAlso`).
 
 The examples' closure here is the OWL 2 RL closure of this file and the two examples alone, as
 DMW's checks build it, for the links added on 10 Dec 2026 (`dmwp:hasVersion`, `dmwp:hasPart`,
@@ -160,6 +161,31 @@ instance of `owl:Nothing`.
 - **Not equivalent.** PROV also uses specialization for an entity in a context or a period, which
   is no version.
 
+### `dmwp:ReviewDecision` ⊑ `prov:Activity`
+
+- **Standard.** "An activity is something that occurs over a period of time and acts upon or with
+  entities; it may include consuming, processing, transforming, modifying, relocating, using, or
+  generating entities."
+- **Claim.** A review decision (an approval of a change set's head, the merge of that head, or the
+  acceptance of a knowledge-data result) occurs at a recorded time (`prov:endedAtTime`), is
+  carried out by an associated curator, and uses the head, item versions or result it decides on
+  (and for a merge, generates the new content version).
+- **Entailment.** Every `dmwp:Approval`, `dmwp:Merge` and `dmwp:Acceptance` is a `prov:Activity`.
+  True.
+- **Not equivalent.** Workflow runs, step runs and agent turns are activities and no review
+  decisions.
+
+### `dmwp:coversVersion` ⊑ `prov:used`
+
+- **Standard.** "Usage is the beginning of utilizing an entity by an activity. Before usage, the
+  activity had not begun to utilize this entity and could not have been affected by the entity."
+- **Claim.** A curator's approval or merge of a change set's head reviews and decides on each
+  changed item version at that head that it covers, so the decision utilizes that item version.
+- **Entailment.** Every `dmwp:coversVersion` link entails `prov:used` between the review decision
+  (`prov:Activity`) and the item version (`dmwp:ItemVersion` ⊑ `prov:Entity`). True.
+- **Not equivalent.** An agent turn uses a document or prompt, and a merge uses the base content
+  version and check reports; none of those is `dmwp:coversVersion`.
+
 ### Removed link: `dmwp:Role` and `prov:Role`
 
 The ontology no longer states `dmwp:Role ⊑ prov:Role`. PROV-O defines a role as "the function
@@ -184,12 +210,18 @@ dropped. It is listed here because earlier releases stated it.
 
 ## P-Plan
 
-`dmwp:hasStep` is the inverse of `p-plan:isStepOfPlan` (`owl:inverseOf`), not a subproperty, so
-it adds no claim of its own to P-Plan's: a Workflow version has as its steps the workflow steps
-that are steps of it as a plan. It has no domain, no range and no other parent, because the exact
-inverse of a P-Plan property holds for every P-Plan plan and step: a narrower domain, or
-`wfdesc:hasSubProcess` as a parent, would make another vocabulary's plans DMW Workflows or wfdesc
-workflows. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
+`dmwp:hasStep` is the inverse of `p-plan:isStepOfPlan` (`owl:inverseOf`) and a subproperty of
+`dmwp:hasPart` (and therefore `dcterms:hasPart`): P-Plan defines a plan as "composed of smaller
+steps", so a step is logically a part of its plan, and the dependency chain
+(`dmwp:hasPart` ∘ `dmwp:usesDirectly`) lifts what a step uses to its plan. It has no domain, no
+range and is not below `wfdesc:hasSubProcess`, because the exact inverse of a P-Plan property holds
+for every P-Plan plan and step and a narrower domain or `wfdesc:hasSubProcess` would make another
+vocabulary's plans DMW Workflows or wfdesc workflows (`dmwp:hasPart` has no domain or range). PKO
+2.0.0 also declares `p-plan:isStepOfPlan owl:inverseOf pko:hasStep`, so in any merged graph with PKO
+2.0.0 the two properties have the same extension; DMW links them with `rdfs:seeAlso` rather than
+reusing `pko:hasStep` or asserting `owl:equivalentProperty`, because `pko:hasStep` declares the
+union domain `p-plan:MultiStep` ⊔ `pko:Procedure`, which leaves OWL 2 RL and narrows external P-Plan
+plans. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
 
 ### `dmwp:Workflow` ⊑ `p-plan:Plan`
 
@@ -225,6 +257,30 @@ workflows. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
   properties are used only on workflow steps.
 - **Entailment.** 21 instances. True.
 - **Not equivalent.** The variables of other plans.
+
+## PKO
+
+### `dmwp:Merge` ⊑ `pko:ChangeOfStatus`
+
+- **Standard.** PKO 2.0.0 (`pko.ttl`): "This class represents a change from one Status to another
+  Status." Scope note: "this class represents a change from one Status to another Status, e.g., a
+  change of status of procedures or procedure executions." (`pko:ChangeOfStatus` ⊑ `prov:Activity`.)
+- **Claim.** Every change set merge moves its change set from open to merged and admits its
+  changed item versions (and any lifecycle changes they carry) into the new content version.
+- **Entailment.** Every `dmwp:Merge` is a `pko:ChangeOfStatus` (and `prov:Activity`). PKO states
+  no disjointness or restrictions on `pko:ChangeOfStatus`. True.
+- **Not equivalent.** Status transitions of PKO procedures or executions, and `dmwp:Acceptance`.
+
+### `dmwp:Acceptance` ⊑ `pko:ChangeOfStatus`
+
+- **Standard.** As above.
+- **Claim.** Every result acceptance moves a knowledge-data result from proposed to accepted in
+  the project's knowledge data.
+- **Entailment.** Every `dmwp:Acceptance` is a `pko:ChangeOfStatus` (and `prov:Activity`). True.
+- **Not equivalent.** Status transitions of PKO procedures, and `dmwp:Merge`. (`dmwp:Approval` is
+  *not* a subclass of `pko:ChangeOfStatus`, because approving a change set's head does not by
+  itself change the change set's or item's status; it is linked to `pko:wasConfirmedBy` via
+  `rdfs:seeAlso` below.)
 
 ## EP-Plan
 
@@ -744,17 +800,20 @@ models it.
 
 ### The kinds of item version
 
-- `dmwp:Artifact` ⊥ `dmwp:CompetencyQuestion`
-- `dmwp:Artifact` ⊥ `dmwp:DerivationRule`
-- `dmwp:Artifact` ⊥ `dmwp:FewShotExample`
-- `dmwp:Artifact` ⊥ `dmwp:LabelList`
-- `dmwp:Artifact` ⊥ `dmwp:OntologyModule`
-- `dmwp:Artifact` ⊥ `dmwp:Prompt`
-- `dmwp:Artifact` ⊥ `dmwp:ShapesGraph`
-- `dmwp:Artifact` ⊥ `dmwp:Skill`
-- `dmwp:Artifact` ⊥ `dmwp:StepDefinition`
-- `dmwp:Artifact` ⊥ `dmwp:Tool`
-- `dmwp:Artifact` ⊥ `dmwp:Workflow`
+- `dmwp:AnnotationSet` ⊥ `dmwp:WorkBoard`
+- `dmwp:Bindings` ⊥ `dmwp:CompetencyQuestion`
+- `dmwp:Bindings` ⊥ `dmwp:CuratedFile`
+- `dmwp:Bindings` ⊥ `dmwp:DerivationRule`
+- `dmwp:Bindings` ⊥ `dmwp:FewShotExample`
+- `dmwp:Bindings` ⊥ `dmwp:LabelList`
+- `dmwp:Bindings` ⊥ `dmwp:OntologyModule`
+- `dmwp:Bindings` ⊥ `dmwp:Prompt`
+- `dmwp:Bindings` ⊥ `dmwp:ShapesGraph`
+- `dmwp:Bindings` ⊥ `dmwp:Skill`
+- `dmwp:Bindings` ⊥ `dmwp:StepDefinition`
+- `dmwp:Bindings` ⊥ `dmwp:Tool`
+- `dmwp:Bindings` ⊥ `dmwp:Workflow`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:CuratedFile`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:DerivationRule`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:FewShotExample`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:LabelList`
@@ -765,6 +824,16 @@ models it.
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:StepDefinition`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:Tool`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:Workflow`
+- `dmwp:CuratedFile` ⊥ `dmwp:DerivationRule`
+- `dmwp:CuratedFile` ⊥ `dmwp:FewShotExample`
+- `dmwp:CuratedFile` ⊥ `dmwp:LabelList`
+- `dmwp:CuratedFile` ⊥ `dmwp:OntologyModule`
+- `dmwp:CuratedFile` ⊥ `dmwp:Prompt`
+- `dmwp:CuratedFile` ⊥ `dmwp:ShapesGraph`
+- `dmwp:CuratedFile` ⊥ `dmwp:Skill`
+- `dmwp:CuratedFile` ⊥ `dmwp:StepDefinition`
+- `dmwp:CuratedFile` ⊥ `dmwp:Tool`
+- `dmwp:CuratedFile` ⊥ `dmwp:Workflow`
 - `dmwp:DerivationRule` ⊥ `dmwp:FewShotExample`
 - `dmwp:DerivationRule` ⊥ `dmwp:LabelList`
 - `dmwp:DerivationRule` ⊥ `dmwp:OntologyModule`
@@ -810,14 +879,15 @@ models it.
 - `dmwp:StepDefinition` ⊥ `dmwp:Tool`
 - `dmwp:StepDefinition` ⊥ `dmwp:Workflow`
 - `dmwp:Tool` ⊥ `dmwp:Workflow`
-- `dmwp:AnnotationSet` ⊥ `dmwp:WorkBoard`
 
 A version is a version of one item, and an item is of one kind: a Workflow, a step definition, a
 prompt, a tool and so on. DMW writes one kind for each version, from its item's stored kind, and an
-item that is a more specific kind of another is of the same kind (ADR-0038 D2). The three kinds of
-artifact differ by their artifact schema, of which each artifact has one. Only kinds of the same
-module are stated disjoint, because the core never names a platform term: `dmwp:CapabilityOverrides`
-and the platform's kinds of artifact, `dmwp:AnnotationSet` and `dmwp:WorkBoard`, have no axiom with a
+item that is a more specific kind of another is of the same kind (ADR-0038 D2). DMW stores four
+kinds as artifacts, told apart by the artifact's schema, of which each artifact has one: a curated
+file, and bindings, annotation sets and work boards, which have a format of their own and so are
+kinds of their own, no curated files (audit Q03, 10 Dec 2026). Only kinds of the same module are
+stated disjoint, because the core never names a platform term: `dmwp:CapabilityOverrides` and the
+platform's kinds stored as artifacts, `dmwp:AnnotationSet` and `dmwp:WorkBoard`, have no axiom with a
 core kind. The axioms make a pin of the wrong kind a contradiction: a step whose prompt names a tool version makes that version both a
 `dmwp:Prompt`, by the range of `dmwp:usesPrompt`, and a `dmwp:Tool`, and the consistency check reports
 it. The closure of the seed, the library and the fictional test versions has no such clash.
@@ -836,6 +906,15 @@ with a key and one named LLM, never both.
 A segment is a part of a document, never a document of its own; splitting a document gives
 segments, not documents.
 
+### The three kinds of review decision
+
+- `dmwp:Acceptance` ⊥ `dmwp:Approval`
+- `dmwp:Acceptance` ⊥ `dmwp:Merge`
+- `dmwp:Approval` ⊥ `dmwp:Merge`
+
+Approving a change set's head, merging that head into a new content version, and accepting a
+knowledge-data result are three distinct curator acts recorded as separate activities.
+
 ### The three kinds of outcome condition
 
 - `dmwp:ChangeSetMergedCondition` ⊥ `dmwp:CheckPassesCondition`
@@ -847,11 +926,17 @@ A Workflow that needs two of them states two conditions.
 
 ## Close matches
 
-`skos:closeMatch` is SKOS's own object property, and only a value of one of the ontology's closed
-lists has one, to a PKO value. A class that is only close to another vocabulary's class names it
-with `rdfs:seeAlso` and an `rdfs:comment` that says how the two differ; the first five rows are
-those, the last six the close matches. Each says why the terms are close, and why the link is not
-exact.
+`skos:closeMatch` is SKOS's own object property, and only a lifecycle value has one, to a PKO
+`pko:ProcedureStatus` value. A term that is only close to another vocabulary's term names it
+with `rdfs:seeAlso` and an `rdfs:comment` or `skos:scopeNote` that says how the two differ; the
+first six rows are those, the last four the close matches. Each says why the terms are close, and
+why the link is not exact.
+
+Two earlier close matches (`dmwp:Accepted` to `pko:Accepted`, and `dmwp:Proposed` to `pko:Pending`)
+were removed on 10 Dec 2026: in PKO 2.0.0 (`pko.ttl`), both PKO individuals are instances of
+`pko:EvaluationRequestStatus` ("the Status of an Evaluation Request, e.g., the evaluation of a
+request to modify a procedure is pending"), whereas DMW's two values are `dmwp:AttachmentState`s
+for data attached to a document, not statuses of a procedure-modification request.
 
 | DMW term | Close match | Why close | Why not exact |
 |---|---|---|---|
@@ -860,12 +945,14 @@ exact.
 | `dmwp:ContentVersion` | `oslc_config:Baseline` | OSLC: "An immutable configuration with immutable selections of immutable resources, with immutable contributions that are themselves baselines." A content version is "the exact version of each of its items at that point". | OSLC builds a baseline from a stream and from contributions that are baselines. DMW has neither: a library a project pins is a `dmwp:dependsOn` link, not a contribution. |
 | `dmwp:Module` | `oslc_config:Component` | OSLC: "A unit of organization consisting of a set of versioned resources. Components are the units of configurability, and form reusable assets or building blocks." A module is "the process items of one project, as a unit other projects may depend on". | A module holds process items only and is one project or library. An OSLC component may hold any versioned resources. |
 | `dmwp:ToolImplementation` | `wfdesc:ProcessImplementation` | wfdesc 1.0.0-SNAPSHOT: "The implementation that is invoked when running the wfdesc:Process, like a wf4ever:Script or wf4ever:WebService." A tool implementation is "code that a tool step runs or an agent calls as a tool". | The class exists only in an unreleased snapshot; the published wfdesc (0.1.1) does not define it. An agent may call a tool it is offered or not, so a tool is not always what runs when a process runs. |
+| `dmwp:hasStep` | `pko:hasStep` | Both are declared `owl:inverseOf p-plan:isStepOfPlan`, so in any merged graph with PKO 2.0.0 they have the same extension. | `pko:hasStep` declares the union domain `p-plan:MultiStep` ⊔ `pko:Procedure`, which leaves OWL 2 RL and narrows external P-Plan plans; `dmwp:hasStep` keeps no domain and no range. |
+| `dmwp:ReviewDecision` | `pko:ChangeOfStatus` | Two of its three subclasses (`dmwp:Merge`, `dmwp:Acceptance`) are status transitions and subclass `pko:ChangeOfStatus`. | `dmwp:Approval` records a curator's confirmation without changing status on its own, so the parent class is not a subclass of `pko:ChangeOfStatus`. |
+| `dmwp:ReviewDecision` | `pko:wasConfirmedBy` | Both express curator confirmation in procedural governance. | `pko:wasConfirmedBy` is an object property from an activity to a confirming agent; DMW models review decisions as PROV activities so each carries its time, head and covered versions. |
+| `dmwp:Approval` | `pko:wasConfirmedBy` | Both record that an agent confirmed procedural work. | `pko:wasConfirmedBy` is a property on the confirmed activity; `dmwp:Approval` is a PROV activity of its own with `prov:endedAtTime`, `prov:used` (head) and `dmwp:coversVersion` (covered item versions). |
 | `dmwp:Draft` | `pko:Draft` | Both are a procedure's or item's status before general use. PKO's class: "This class represents the Status of the Procedure (e.g.,draft, validated)." | PKO gives its values no definitions, so equality cannot be shown. DMW's draft is defined more narrowly: merged, hidden from pickers, and pinned only by other drafts. PKO's values are statuses of procedures, DMW's of items of any kind. |
-| `dmwp:Active` | `pko:Approved` | Both mean the procedure or item is released for use. | As for draft. DMW's active also says that new work may pin the item. |
+| `dmwp:Active` | `pko:Approved` | Both are the sole released-for-use status in their lifecycle list (PKO's `ProcedureStatus` has `Draft`, `Validation`, `Approval`, `Approved`, `Deprecated`, `Archived`). | PKO names the approval gate rather than active usability; DMW's `dmwp:Active` means the item is released and new work may pin it, while approval itself is recorded as a provenance activity. |
 | `dmwp:Deprecated` | `pko:Deprecated` | Both mean the procedure or item should no longer be used for new work. | As for draft. DMW's deprecated item still runs and names a reason and a replacement or none. |
 | `dmwp:Retired` | `pko:Archived` | Both mean the procedure or item is out of use but kept. | As for draft. DMW's retired item lets running work finish. |
-| `dmwp:Accepted` | `pko:Accepted` | Both record a positive decision by the people who evaluate a request. PKO's class: "This class represents the Status of an Evaluation Request." | PKO's value is the status of an evaluation request; DMW's is the state of data attached to a document, part of the project's data once merged or accepted. |
-| `dmwp:Proposed` | `pko:Pending` | Both mean the decision is still open. | As for accepted: PKO qualifies a request, DMW the data that waits for its curators. |
 
 ## Keeping this document complete
 

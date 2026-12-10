@@ -1,0 +1,27 @@
+{
+  "example_answer": "3 in the current examples (Workflow \"Tag place names\" v2, step definition \"Tag place names\" v4, prompt \"Mark place names\" v3), because run.json holds only the run's provenance and no merge or approval graph yet; once every executed version is covered by a dmwp:Approval or dmwp:Merge with prov:endedAtTime at or before the run's prov:startedAtTime, the query returns no rows.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/threads/01a257cc-b63f-7335-bd94-309b93fd8b88/turns/01a257cc-b63f-7335-bd94-309faefeb944>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222>"
+      ],
+      [
+        "<https://dmw.example.org/threads/01a257cc-b63f-7335-bd94-309b93fd8b88/turns/01a257cc-b63f-7335-bd94-309faefeb944>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309543497020/versions/4444444444444444444444444444444444444444>"
+      ],
+      [
+        "<https://dmw.example.org/threads/01a257cc-b63f-7335-bd94-309b93fd8b88/turns/01a257cc-b63f-7335-bd94-309faefeb944>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30968271dd8b/versions/3333333333333333333333333333333333333333>"
+      ]
+    ],
+    "variables": ["activity", "version"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a261aa-c426-73bd-9d7a-902fa303cad8",
+  "question": "CQ-27: Which executed process item versions were not covered by an approval or merge before the run started?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX prov: <http://www.w3.org/ns/prov#>\nSELECT DISTINCT ?activity ?version WHERE {\n    ?activity a prov:Activity ;\n        prov:startedAtTime ?started ;\n        prov:used ?version .\n    ?version a dmwp:ItemVersion .\n    FILTER NOT EXISTS { ?activity a dmwp:ReviewDecision . }\n    FILTER NOT EXISTS {\n        ?decision dmwp:coversVersion ?version ;\n            prov:endedAtTime ?decided .\n        { ?decision a dmwp:Approval } UNION { ?decision a dmwp:Merge }\n        FILTER (?decided <= ?started)\n    }\n}\n",
+  "tags": ["ontology-development"]
+}

@@ -45,7 +45,7 @@ reason = "Unprojected rendering option of a selector: how the subject text reach
 [[concept]]
 name = "dmw.content.process.steps.OutputContract"
 values = ["annotations", "change_set", "instance_data", "text"]
-reason = "Projected through its effects: the type of the step's result output (dmwp:Annotation, dmwp:ExtractionResult, dmwp:ChangeSet, none for text) and dmwp:proposes. A term for the output kind would state the same fact a second time."
+reason = "Projected through its effects: the type of the step's result output (dmwp:Annotation, dmwp:ExtractedStatements, dmwp:ChangeSet, none for text) and dmwp:proposes. A term for the output kind would state the same fact a second time."
 
 [[concept]]
 name = "dmw.content.process.steps.SkillUseMode"
@@ -96,21 +96,30 @@ reason = "Unprojected: a reviewer's mark on one reviewed unit, a record of a run
 # names them next; each entry goes in the commit that writes its term.
 
 [[term]]
-name = "ChoiceOption"
-reason = "F23: a person step's options; graph-and-shapes writes them from the step's choice response."
+name = "hasBindingInput"
+reason = "F26 item 3 (proposal P11): a definition binding's wired inputs; the process graph writer states it in item_triples._wires, and declaration_reader._sinks_below reads it instead of the IRI prefix."
+
+# ---------------------------------------------------------------- review chain awaiting provenance-gaps writer (10 Dec, C1)
+# Declared in dmw-process.ttl by ontology-council (C1) for the computed merge and acceptance
+# provenance writers on wt/statement-audit and wt/provenance-gaps; each entry goes when those
+# writers emit the first-class review classes and dmwp:coversVersion.
 
 [[term]]
-name = "offersOption"
-reason = "F23: as ChoiceOption."
+name = "ReviewDecision"
+reason = "Council C1: abstract superclass of dmwp:Approval, dmwp:Merge and dmwp:Acceptance; leaves this list once its subclasses are written by merge_provenance.py and packages.py (wt/provenance-gaps)."
 
 [[term]]
-name = "fillsInput"
-reason = "F26: the link form of dmwp:destination; graph-and-shapes writes it beside the stored address."
+name = "Approval"
+reason = "Council C1: first-class activity class for curator change-set approvals in computed merge provenance (merge_provenance.py on wt/provenance-gaps)."
 
 [[term]]
-name = "proposesParameter"
-reason = "F26: the link form of dmwp:proposesOutput; graph-and-shapes writes it beside the output's name."
+name = "Merge"
+reason = "Council C1: first-class activity class for change-set merges in computed merge provenance (merge_provenance.py on wt/provenance-gaps)."
 
 [[term]]
-name = "fileDigest"
-reason = "Q08: the digest of an ontology module, shapes graph, question, example or rule; graph-and-shapes writes it with their other facts."
+name = "Acceptance"
+reason = "Council C1: first-class activity class for result acceptances in computed standalone acceptance provenance (packages.acceptance_quads on wt/provenance-gaps)."
+
+[[term]]
+name = "coversVersion"
+reason = "Council C1: supersedes the provisional dmwt:coversVersion on approvals and merges in merge_provenance.py (wt/statement-audit, wt/provenance-gaps)."

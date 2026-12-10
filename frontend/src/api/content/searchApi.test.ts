@@ -57,7 +57,7 @@ describe("the corpus search request", () => {
         corpus_versions: [`letters@${COMMIT}`],
         engine: ENGINE,
         hits: [
-          { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", short_key: "L/1", unit: null, snippet: { text: "a charter", matches: [[2, 9]] }, context: null, context_segment: null, score: 1.5, attached: [{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], by_key: true },
+          { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", short_key: "L/1", unit: null, snippet: { text: "a charter", matches: [[2, 9]] }, context: null, context_segment: null, score: 1.5, attached: [{ kind: "dmwp:ExtractedStatements", state: "dmwp:Proposed" }], by_key: true },
           { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", short_key: null, unit: null, snippet: { text: "", matches: [] }, context: null, context_segment: null, score: 0.5, attached: [], by_key: false },
         ],
         total: 41,
@@ -79,7 +79,7 @@ describe("the corpus search request", () => {
       expect(result.nextOffset).toBe(2);
       // F136: each hit carries its key's short form as the server writes it, or none.
       expect(result.hits.map((hit) => hit.shortKey)).toEqual(["L/1", null]);
-      expect(result.hits.map((hit) => hit.attached)).toEqual([[{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], []]);
+      expect(result.hits.map((hit) => hit.attached)).toEqual([[{ kind: "dmwp:ExtractedStatements", state: "dmwp:Proposed" }], []]);
       expect(result.index).toBe("ready");
     }
   });

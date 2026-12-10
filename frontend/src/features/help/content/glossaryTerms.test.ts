@@ -14,7 +14,7 @@ import { helpContent } from "./helpContent";
 const GLOSSARY_TERMS: Readonly<Record<string, ProcessTerm | { readonly none: string }>> = {
   agent: { none: "the agent works outside the project's content; its steps are AgentStepDefinition" },
   annotation: "Annotation",
-  artifact: "Artifact",
+  artifact: "CuratedFile",
   batch: { none: "a way to start many Threads, not content" },
   "change-set": "ChangeSet",
   checks: "CheckReport",

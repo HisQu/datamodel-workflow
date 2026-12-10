@@ -37,7 +37,10 @@ if TYPE_CHECKING:
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 DEVELOPMENT_SEED: Final = SEEDS / "dmw-process-ontology"
 WORKFLOW: Final = f"{PROCESS_NAMESPACE}Workflow"
-SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-development-shapes.ttl"
+LABEL_SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-quality-shapes.ttl"
+"""The shapes item that holds VS-01, run on the graphs as written."""
+HELD: Final = tuple(sorted((DEVELOPMENT_SEED / "items" / "ontology-modules").glob("*.ttl")))
+"""The vocabularies the project holds, whose declarations its checks read."""
 DEVELOPMENT_SHAPES_ID: Final = "01a18133-0fa7-74d5-8adb-331871978a07"
 QUALITY_SHAPES_ID: Final = "01a2587d-8971-795e-882e-e39ffd4e5c4c"
 PROCESS_RELEASE: Final = released_ontology("dmw-process")
@@ -57,7 +60,7 @@ def test_each_shipped_ontology_is_its_release() -> None:
 
 
 @pytest.mark.asyncio
-async def test_the_development_shapes_find_a_missing_german_label_in_either_ontology() -> None:
+async def test_the_label_shapes_find_a_missing_german_label_in_either_ontology() -> None:
     """Shapes that never fire would look like a pass (design pass X-05): each ontology loses
     one German label, and VS-01 names both terms as its focus, so the page marks them."""
     process = released_ontology("dmw-process").turtle.replace(
@@ -78,11 +81,14 @@ async def test_the_development_shapes_find_a_missing_german_label_in_either_onto
                     RdfGraphSource(name="terms", turtle=terms),
                 ),
                 data=(),
+                held=tuple(
+                    RdfGraphSource(name=path.stem, turtle=path.read_bytes()) for path in HELD
+                ),
                 shapes_checks=(
                     ShapesCheck(
                         check_id="shapes",
-                        shapes=RdfGraphSource(name="shapes", turtle=SHAPES.read_bytes()),
-                        inference=InferenceMode.OWL_2_RL,
+                        shapes=RdfGraphSource(name="shapes", turtle=LABEL_SHAPES.read_bytes()),
+                        inference=InferenceMode.NONE,
                     ),
                 ),
                 competency_question_checks=(),
@@ -127,12 +133,17 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(
     for shapes in (DEVELOPMENT_SHAPES_ID, QUALITY_SHAPES_ID):
         assert any(check.startswith(f"{shapes}@") for check in checked)
     kinds = [result["kind"] for result in _list(checks, "results")]
-    assert kinds.count("competency_question") == 22
+    assert kinds.count("competency_question") == 24
 
     own = _modules(client, headers, development)
     assert {(module["name"], module["graph"], module["library"] is None) for module in own} == {
         (PROCESS_MODULE, "model", True),
         (TERMS_MODULE, "model", True),
+        # Held because the process ontology imports them (package held-imports): shown on
+        # the page with their own terms, never checked.
+        ("PROV-O 2013-04-30", "model", True),
+        ("P-Plan 1.3", "model", True),
+        ("SKOS 2009-08-18", "model", True),
         (PROCESS_MODULE, "process", False),
         (TERMS_MODULE, "model", False),
     }

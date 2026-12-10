@@ -10,8 +10,8 @@ from dmw.data.knowledge.companion_admissions.models import (
     ProposalRoute,
     UnsupportedReason,
 )
-from dmw.data.knowledge.graphs.identifiers import ExtractionIri
 from dmw.data.knowledge.graphs.instance_assertions import named_triples
+from dmw.data.knowledge.graphs.iri_forms import ExtractionIri
 from dmw.data.knowledge.graphs.ntriples import read_ntriples
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAMESPACE

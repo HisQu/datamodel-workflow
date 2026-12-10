@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import DATA_CLASS, BaseType
 from dmw.content.process.graph.item_classes import KIND_CLASSES
+from dmw.content.process.graph.renamed_classes import current_class_iri
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.vocabulary_types import ancestors, class_parents
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
@@ -63,13 +64,16 @@ class TypeLineage:
 
 @dataclass(frozen=True, slots=True, eq=False)
 class TypeModel:
-    """The classes of the core and of one pinned closure, each with its direct parents."""
+    """The classes of the core and of one pinned closure, each with its direct parents, all
+    by the IRIs they name today (`_current_parents`)."""
 
     parents: ClassParents
     _reached: dict[str, frozenset[str]] = field(default_factory=dict, repr=False)
 
     def classes_of(self, iri: str) -> frozenset[str]:
-        """The class and every class it extends."""
+        """The class and every class it extends; a renamed class's old IRI reaches its
+        replacement's (`renamed_classes.py`)."""
+        iri = current_class_iri(iri)
         reached = self._reached.get(iri)
         if reached is None:
             reached = ancestors(iri, self.parents) | {iri}
@@ -78,9 +82,10 @@ class TypeModel:
 
     def is_a(self, given: str, wanted: str) -> bool:
         """Whether `given` is `wanted` or extends it."""
-        return wanted in self.classes_of(given)
+        return current_class_iri(wanted) in self.classes_of(given)
 
     def is_data_type(self, iri: str) -> bool:
+        iri = current_class_iri(iri)
         if iri not in self.parents:
             return False
         return self.is_a(iri, DATA_CLASS) or bool(self.classes_of(iri) & _LITERAL_TYPES)
@@ -114,7 +119,7 @@ class TypeModel:
         """This model with the classes the triples declare, but none of the core's."""
         added = {
             iri: parents
-            for iri, parents in class_parents(triples).items()
+            for iri, parents in _current_parents(class_parents(triples)).items()
             if not iri.startswith(PROCESS_NAMESPACE) and iri not in _LITERAL_TYPES
         }
         merged = dict(self.parents)
@@ -131,10 +136,20 @@ def core_types(turtle: bytes = DMWP.turtle) -> TypeModel:
 
 def _parsed_core_types(turtle: bytes) -> TypeModel:
     parsed = OxigraphRdfSyntax().parse_turtle(turtle, maximum_triples=_MAXIMUM_CORE_TRIPLES)
-    parents = dict(class_parents(parsed.triples))
+    parents = _current_parents(class_parents(parsed.triples))
     for literal in _LITERAL_TYPES:
         parents[literal] = _XSD_DERIVATIONS.get(literal, ())
     return TypeModel(parents=parents)
+
+
+def _current_parents(parents: ClassParents) -> dict[str, tuple[str, ...]]:
+    """Each class with its parents, every IRI as the class it names today, merged
+    (`renamed_classes.py`): a pinned core written before a rename, and a module whose class
+    extends an old IRI, read as today's core does (review R3-3)."""
+    merged: dict[str, set[str]] = {}
+    for iri, found in parents.items():
+        merged.setdefault(current_class_iri(iri), set()).update(map(current_class_iri, found))
+    return {iri: tuple(sorted(found)) for iri, found in merged.items()}
 
 
 def item_class(kind: ProjectItemKind) -> str:

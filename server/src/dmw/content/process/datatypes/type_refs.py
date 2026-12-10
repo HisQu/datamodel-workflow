@@ -29,10 +29,14 @@ MAXIMUM_HELD_CLASSES: Final = 20
 MAXIMUM_GIVEN_CLASSES: Final = 21
 """An item version's kind class and its at most 20 P-18 `types`."""
 
+
 TypeIri = Annotated[
-    str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$", max_length=2000)
+    str,
+    StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$", max_length=2000),
 ]
-"""An absolute IRI: a class of the core vocabulary or of an ontology module."""
+"""An absolute IRI: a class of the core vocabulary or of an ontology module. A renamed
+class's old IRI stays as written, so a stored version writes back byte for byte; the type
+model reads it as its replacement (`renamed_classes.py`)."""
 
 
 def _not_many(value: bool) -> bool:  # noqa: FBT001 - a field's exclusion test

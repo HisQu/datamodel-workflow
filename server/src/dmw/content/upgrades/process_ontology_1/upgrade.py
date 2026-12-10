@@ -174,14 +174,7 @@ class ProcessOntologyUpgrade:
         for _pass in range(len(waiting)):
             moved_before = self._system_changes
             for project_id in waiting:
-                try:
-                    found = await self.upgrade_project(project_id)
-                except DmwError as error:
-                    _logger.warning(
-                        "A project was not moved to the DMW process ontology 1.0.0",
-                        extra=log_fields(error_code=error.code.identifier, project=str(project_id)),
-                    )
-                    continue
+                found = await self._try_upgrade(project_id)
                 if found is not None:
                     results[project_id] = found
             waiting = [
@@ -335,7 +328,19 @@ class ProcessOntologyUpgrade:
                 event.project_id, found, system.actor, await system.admission(event.project_id)
             )
         elif await self._hold_of(event.project_id):
-            await self.upgrade_project(event.project_id)
+            await self._try_upgrade(event.project_id)
+
+    async def _try_upgrade(self, project_id: ProjectId) -> ProjectPreflight | None:
+        """Try `upgrade_project`, logging and swallowing a review or merge refusal so neither
+        the startup sweep nor `after_outcome` crashes when a system change waits for curators."""
+        try:
+            return await self.upgrade_project(project_id)
+        except DmwError as error:
+            _logger.warning(
+                "A project was not moved to the DMW process ontology 1.0.0",
+                extra=log_fields(error_code=error.code.identifier, project=str(project_id)),
+            )
+            return None
 
     async def _hold_of(self, project_id: ProjectId) -> ProjectPreflight | None:
         """What holds the project, from its stored content: its preflight if its latest
