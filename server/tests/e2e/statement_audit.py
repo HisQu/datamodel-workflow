@@ -140,7 +140,7 @@ def collect(
     )
     assert package.status_code == 200, package.text
     evidence.add(f"dataset {at(dataset, 'dataset_id')}/1", package.content)
-    return str(at(dataset, "iri"))
+    return str(at(dataset, "version", "iri"))
 
 
 def mutated_run(

@@ -83,8 +83,7 @@ def test_the_audit_traces_accepted_statements_and_finds_what_is_wrong(
     evidence = Evidence()
     answers: dict[str, list[dict[str, str]]] = {}
     try:
-        bo, bo_id = _second_curator(world)
-        changes = _refused_and_reviewed_changes(world, bo, responses)
+        changes, bo_id = _refused_and_reviewed_changes(world, responses)
         corpus_v2 = api.item_reference(world.project_id, CORPUS_DESCRIPTION.item_id)
         _extract_and_accept_balduin(world, api, library)
         accepted = [r for r in _extractions(world) if at(r, "state") == "accepted"]
@@ -126,7 +125,7 @@ def test_the_audit_traces_accepted_statements_and_finds_what_is_wrong(
     assert at(responses, "shacl_refusal", "code") == "merge_blocked_by_shape_violations"
     assert at(responses, "shacl_refusal", "details", "introduced_count") == 1
     assert at(responses, "tool_refusal", "code") == "review_approvals_missing"
-    assert at(responses, "shacl_change_provenance", "content_type") == "application/json"
+    assert at(responses, "shacl_change_provenance", "status") == 404, "never merged: no graph"
     assert mismatches == {}, readable_json_text(mismatches)
 
 
@@ -143,11 +142,12 @@ def _second_curator(world: ApiWorld) -> tuple[dict[str, str], str]:
 
 
 def _refused_and_reviewed_changes(
-    world: ApiWorld, bo: dict[str, str], responses: dict[str, JsonValue]
-) -> dict[str, str]:
-    """(b) A change that adds a SHACL violation, refused; a tool change its author merges
-    alone, refused, then merged once Bo approved it. (c) The corpus description changed,
-    approved by Bo and merged. The change set IDs by name; each refusal into `responses`."""
+    world: ApiWorld, responses: dict[str, JsonValue]
+) -> tuple[dict[str, str], str]:
+    """(b) A change that adds a SHACL violation, refused while Ada is the project's only
+    member; once Bo joins, a tool change its author merges alone, refused, then merged once
+    Bo approved it. (c) The corpus description changed, approved by Bo and merged. The change
+    set IDs by name, and Bo's account ID; each refusal into `responses`."""
     shapes: JsonValue = {"kind": "shapes", "name": "Monks have names", "turtle": MONKS_HAVE_NAMES}
     monk = _example("A nameless monk", "ex:gerold a ex:Monk .").model_dump(mode="json")
     nameless: JsonValue = [
@@ -160,10 +160,8 @@ def _refused_and_reviewed_changes(
         f"/id/change-sets/{shacl}/provenance",
         headers={**world.headers, "Accept": "application/n-quads"},
     )
-    responses["shacl_change_provenance"] = {
-        "status": provenance.status_code,
-        "content_type": provenance.headers["content-type"].split(";")[0],
-    }
+    responses["shacl_change_provenance"] = {"status": provenance.status_code}
+    bo, bo_id = _second_curator(world)
     tool_change, head = _propose(world, "A fictional tool", [_tool("fictional_audit_tool")])
     responses["tool_refusal"] = _merge(world, tool_change, head, expected_status=409)
     _approve(world, bo, tool_change, head)
@@ -175,7 +173,8 @@ def _refused_and_reviewed_changes(
     prompt_change, head = _propose(world, "Say the register's language", replace)
     _approve(world, bo, prompt_change, head)
     _merge(world, prompt_change, head, expected_status=200)
-    return {"tool_change": tool_change, "prompt_change": prompt_change, "shacl_change": shacl}
+    changes = {"tool_change": tool_change, "prompt_change": prompt_change, "shacl_change": shacl}
+    return changes, bo_id
 
 
 def _extract_and_accept_balduin(world: ApiWorld, api: DmwApiClient, library: str) -> None:
