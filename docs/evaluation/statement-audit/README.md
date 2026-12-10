@@ -319,7 +319,7 @@ deliberate faults (FB, FA and FC were 0 rows, whereas separate approvals and fau
 tested in `test_statement_audit.py`); and review coverage is still not recorded for built-in
 tools or corpus documents.
 
-## Repertorium Germanicum (RG): real-LLM audit (pre-run protocol)
+## Repertorium Germanicum (RG): real-LLM audit
 
 To show the same audit on real scholarly source material and a real project's process content
 instead of invented petitions, the walk
@@ -336,8 +336,8 @@ skills, RG's `Extract an RG entry in a checked draft` agent instructions, the DM
 with scripted curator acceptance (`Accept the knowledge data`, fictional sandbox accounts Ada and
 Konrad) and the thirteen audit queries unchanged.
 
-**Regest selection rule (fixed before the run).** From the 404 real RG regests in
-[`server/seed/rg/corpus/source.json`](../../../server/seed/rg/corpus/source.json)
+**Regest selection rule (fixed before the run, commit `c378cbfd9`).** From the 404 real RG
+regests in [`server/seed/rg/corpus/source.json`](../../../server/seed/rg/corpus/source.json)
 (`HisQu/RG_data@7683ba6d`, RG volumes 1–10), exclude the four worked-example sources present in
 the corpus (`10301482`, `10406680`, `10602029`, `10900109`), leaving 400 candidate regests.
 Partition them into three distinct structural shapes by subentry count — single-subentry
@@ -354,9 +354,87 @@ rule selects three regests from three distinct volumes with no tie-break needed:
 - **`10403762`** (RG 4, 3 subentries, 631 chars, median index 21/42): *Godefridus Dicbier*
   (three-subentry sequence across four dioceses, 1419–1429, Supplication Registers).
 
-The expected answer sets for the seven checked queries (`expected/real-llm-rg/` plus the
-`extract` step's own pins and role selectors for A7) are fixed before the run; results will be
-recorded below once the run finishes.
+Three sandbox jobs ran on 10 Dec on `khaleesi-wsl` (two real-LLM runs within budget):
+- **RG job 1** (`dmw-sandbox-statement-audit-rg-bd5a1358-b5f8`, commit `bd5a13589`): built and
+  cached the `rg-demo` seed with `provenance-mapping.toml` bound, then stopped at browser action 3
+  before reaching `/workflows` (0 LLM calls) because RG is the only user project and was already
+  active. Fixed in `7b6321b42`.
+- **RG job 2 (real-LLM run 1)** (`dmw-sandbox-statement-audit-rg-7b6321b4-6931`, commit
+  `7b6321b42`): restored `rg-demo` in 5 s, completed all 47 walk actions in 1,528 s (all three
+  regests extracted on `gpt-6.1-sol` and accepted; 161 distinct statements / 1,336 A1 rows across
+  303 graphs and 967,708 quads), and released the dataset with `dmw-provenance@3`. Its `after`
+  step raised `StopIteration` before writing `checks.json` because `_introduced` matched
+  `"merged"` instead of `ChangeSetEvent.MERGE` (`"merge"`). Fixed in `7c2846856`.
+- **RG job 3 (real-LLM run 2)** (`dmw-sandbox-statement-audit-rg-7c284685-ac78`, commit
+  `7c2846856`): restored `rg-demo` in 6 s, completed all 47 walk actions in 1,392 s, collected
+  **303 graphs** (**967,503 distinct quads**: 1 dataset package, 3 extractions, 3 Runs, 147 merges
+  across RG and the DMW library, 149 process graphs), and ran all **13 unchanged queries live**
+  against the running app.
+
+### RG live audit results (`dmw-sandbox-statement-audit-rg-7c284685-ac78`)
+
+Every accepted statement graph carried `fco:ExtractedContent`, `fco:hasSource` and `fco:Fragment`
+from RG's `provenance-mapping.toml` (`dcterms:conformsTo <https://hisqu.de/fco/0.8.0>`,
+`dmwt:provenanceMapping "dmw-provenance@3"`), and none of the 13 queries failed because of the
+mapping. Expected sets in `expected/real-llm-rg/` were left untouched:
+
+- **Matched fixed pre-run expected sets live (6 of 7 in `checks.json`):**
+  - **A2 `a2-step-run`** — **matched** (3 rows: `extract/runs/7` per regest, RG Workflow `@a8a67827`).
+  - **A3 `a3-definition`** — **matched** (3 rows: `Extract instance data with the extraction profile` `@740e240e`, ran equal to pinned).
+  - **A7 `a7-reviews`** — **matched** (21 rows, 7 per regest: Workflow, `extract` definition, `rg-extraction-profile` and `rg-worked-vitae` from Ada's `seed-rg-demo` merge; `corpus-description.md` and `modelling-conventions.md` from Ada's `seed-rg` merge; DMW library prompt `Extract instance data from an entry` from the installation user's library merge; all `coverage = "merge"`, `coveredBeforeRun = "true"^^xsd:boolean`).
+  - **A9 `a9-acceptance`** — **matched** (3 rows: Ada accepted all 3 after Run start, `"true"^^xsd:boolean`).
+  - **FA `fa-pin-mismatch`** — **matched** (0 rows).
+  - **FC `fc-superseded`** — **matched** (0 rows).
+- **Live mismatch finding (1 of 7 in `checks.json`, unchanged expected set):**
+  - **A4 `a4-pins`** — **mismatch** (12 rows vs 9 expected: `missing = 0`, `unexpected = 3`). All
+    9 expected rows matched (1 `prompt` + 2 `skills` per regest, pinned equal to recorded). The 3
+    unexpected rows (1 per regest) are RG's `agent_instructions` prompt *Extract an RG entry in a
+    checked draft* (`01a2307b-f560-7721-93aa-d7595dba5cd8@4cf91587…`), reported by A4's second
+    branch as an **unpinned** prompt (`recorded` with no `pinned`). Root cause: `pin_triples.py`
+    pins `definition.agent_instructions` via `dmwp:usesAgentInstructions` and `run_facts.py`
+    records it in `prov:used`, whereas the unchanged `a4-pins.rq` (and `a7-reviews.rq`,
+    `fa-pin-mismatch.rq`) only lists `dmwp:usesPrompt`, `dmwp:usesSkill`, `dmwp:usesTool` and
+    `dmwp:usesBuiltInTool`. As a result, A4 flags a properly pinned step-instruction prompt as
+    unpinned, A7 omits its review coverage, and FA would miss a mismatch on it.
+- **Reported live answers (6 of 6):**
+  - **A1 `a1-passage`** — **1,245 rows** across **159 distinct statements** (`10300575`: 20 statements / 165 rows; `10701838`: 49 statements / 399 rows; `10403762`: 90 statements / 681 rows), asserting real FCO/FCX/RGO/OWL-Time triples with exact Latin quotes from RG 3, RG 7 and RG 4.
+  - **A5 `a5-role-inputs`** — **6 rows** (2 per regest: `inputs/corpus` -> `corpus-description.md@c2f13b61`, `inputs/guideline` -> `modelling-conventions.md@a771e9aa`).
+  - **A6 `a6-llm`** — **3 rows** (all 3 Runs: route `agent/codex/gpt-6.1-sol`, requested `"gpt-6.1-sol"`, ran `"gpt-6.1-sol"`, agent `@agentclientprotocol/codex-acp` `2.12.0`).
+  - **A8 `a8-unreviewed`** — **18 rows** (6 per regest: empty start inputs `intent`, `examples`, `earlier`, plus the RG content version, RG corpus version and regest document version).
+  - **A10 `a10-human-review`** — **0 rows** (RG's Workflow goes `extract` -> `check` -> `accept` without an intermediate human-review revision step).
+  - **FB `fb-approvals`** — **0 rows** (seed and replayed history merges had no separate approvals).
+
+**How the real RG project differs from the petitions run.** First, scale and review history: 303
+graphs and 967,503 quads across 147 merges and 149 process graphs spanning both `RG` and the
+pinned `DMW` library (vs 16 graphs / 6,647 quads in petitions). Second, RG's extraction step uses
+skills (`rg-extraction-profile`, `rg-worked-vitae`), step-level `agent_instructions`, and role
+bindings, exposing three real-project audit gaps petitions never exercised: (i) `a4-pins.rq`,
+`a7-reviews.rq` and `fa-pin-mismatch.rq` do not yet recognize `dmwp:usesAgentInstructions`; (ii)
+`rg-extraction-profile`'s bundled reference (`extraction-profile.md`, pinned via `dmwp:bindsVersion`)
+is not traversed by A4/A7; and (iii) RG's eight ontology modules (`core@7aeaad70`, RGO 0.11.0,
+older than the unaccepted provisional upgrades) are read in the separate upstream `context` step
+(`select_ontology_slice`) rather than an inline `ontology_terms` placeholder on `extract`, so
+A5/A7 over `extract` alone do not surface those eight ontology modules or the worked vitae read on
+demand via `read_process_item`. Third, RG binds `provenance-mapping.toml` (`dmw-provenance@3`),
+which coexisted cleanly with all 13 queries. Fourth, the curator's clicks stay scripted and the
+sandbox accounts (`Ada Curator`, `Konrad Quellenfeld`) stay fictional; what is real is the RG
+source text and RG's own process content (ontology modules, shapes, conventions, extraction
+profile, skills and worked vitae). Credential scan across kept results (excluding `logs/server.log`):
+0 hits in both RG real-LLM runs.
+
+**Abstract sentences (RG run):**
+- *Supported:* In a live end-to-end audit of three real Repertorium Germanicum regests (RG 3, 4
+  and 7) extracted by a real LLM (`gpt-6.1-sol`) under the RG project's own ontology stack,
+  extraction profile, skills and FCO provenance mapping (`dmw-provenance@3`) with scripted curator
+  acceptance on fictional sandbox accounts, thirteen unchanged SPARQL queries over 303 server
+  graphs (967,503 quads) recovered 159 accepted statements (1,245 asserted triple-passage rows) and
+  matched 6 of 7 pre-fixed expected sets live while surfacing one genuine query gap where RG's
+  pinned step-instruction prompt (`dmwp:usesAgentInstructions`) was flagged as unpinned.
+- *Not shown:* The run does not involve a human scholar performing acceptance or adjudication,
+  does not measure the scholarly accuracy of the extracted triples against a gold standard, does
+  not trigger multi-curator approvals or deliberate faults (FB, FA and FC were 0 rows), and leaves
+  built-in tools, upstream `context`-step ontology modules, skill-bundled references and corpus
+  documents outside A7's recorded review coverage.
 
 ## Rerunning
 
