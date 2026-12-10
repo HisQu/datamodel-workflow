@@ -49,6 +49,10 @@ APPROVAL: Final = _term("Approval")
 COVERS_VERSION: Final = _term("coversVersion")
 """An approval's or a merge's link to the version at its head of each changed item its review
 decision covered."""
+GIVEN_VALUE: Final = _term("GivenValue")
+SELECTOR_VALUE: Final = _term("SelectorValue")
+"""Where a value a step run used came from when no Thread entry holds it (`skos:Concept`s, as
+its `dcterms:type`): the run gave it, or a binding's selector computed it."""
 
 
 class ProvenanceRole(StrEnum):
