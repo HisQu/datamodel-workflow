@@ -12,7 +12,15 @@ from dmw.content.public.process import AnnotationDestination, ValueKind
 from dmw.data import GeneratedValue, RecordedFile, RecordedPlacement, RecordedToolCall
 from dmw.kernel.ids import CollectionId, ConnectorId, HostOfferId, ItemId, TurnId, UserId
 from dmw.kernel.json_forms import jcs_digest
-from dmw.threads.domain.entries import HostChangedPayload
+from dmw.threads import ThreadBindings
+from dmw.threads.domain.entries import (
+    HostChangedPayload,
+    HostingChange,
+    HostingChangedPayload,
+    HostingReason,
+    SettingsChangedPayload,
+)
+from dmw.threads.domain.host_change_format import CarriedSettings
 from dmw.threads.domain.tool_turn_entries import (
     ToolInputFile,
     ToolInputUse,
@@ -380,3 +388,71 @@ def test_agent_tool_calls_builtin_tool_and_server_version_are_folded() -> None:
     assert tool_step.builtin_tool == "builtin:fictional_convert@1"
     assert "builtin:fictional_convert@1" not in tool_step.versions_used
     assert tool_step.server_version == "0.1.0-test"
+
+
+def test_collections_bound_after_a_turn_request_or_via_host_changes_are_collected() -> None:
+    """PG2: a corpus bound via settings_changed (or a host/hosting change carrying settings)
+    after a step's request has corpus_version=None is still recorded in RunFacts.collections,
+    and a fork resets collections to its own bindings."""
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    req = log.requested(turn, step_key="extract")
+    corpus = CollectionId.generate()
+    corpus_version = f"{corpus}@{'b' * 40}"
+    source = CollectionId.generate()
+    source_version = f"{source}@{'c' * 40}"
+    started = log.entries[0].payload
+    assert started.kind == "thread_started"
+    log.appended(
+        SettingsChangedPayload(
+            kind="settings_changed",
+            settings=started.settings,
+            bindings=ThreadBindings(
+                content_version=started.bindings.content_version,
+                corpus_version=corpus_version,
+                subject=None,
+            ),
+            previous_entry=req,
+        )
+    )
+    log.appended(
+        HostingChangedPayload(
+            kind="hosting_changed",
+            change=HostingChange.WENT_LIVE,
+            connector_id=str(ConnectorId.generate()),
+            reason=HostingReason.ATTACHED,
+            format=2,
+            settings=CarriedSettings(
+                settings=started.settings,
+                bindings=ThreadBindings(
+                    content_version=started.bindings.content_version,
+                    corpus_version=corpus_version,
+                    subject=None,
+                    source_version=source_version,
+                ),
+            ),
+        )
+    )
+    log.appended(
+        ToolCallPayload(
+            kind="tool_call",
+            turn_id=str(turn),
+            tool="search_corpus",
+            arguments={"query": "fictional"},
+            outcome="ok",
+            result_summary={"hits": 0},
+            references_read=(corpus_version,),
+            started_at=datetime(2026, 12, 10, 12, 0, 5, tzinfo=UTC).isoformat(),
+            duration_milliseconds=5,
+        ),
+        by_system=True,
+    )
+    log.finished(turn, req)
+
+    facts = run_facts(log.entries, str(log.thread_id), {})
+
+    assert facts.step_runs[0].corpus_version is None
+    assert str(corpus) in facts.collections
+    assert str(source) in facts.collections
+    assert corpus_version in facts.step_runs[0].versions_used
+    assert corpus_version in facts.step_runs[0].tool_calls[0].references_read

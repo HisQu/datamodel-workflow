@@ -14,6 +14,7 @@ from pydantic import AfterValidator
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import (
     AgentSessionKey,
+    CollectionId,
     ConnectorId,
     HostOfferId,
     ItemId,
@@ -54,6 +55,7 @@ ProjectIdText = Annotated[str, parsed_by(ProjectId.parse)]
 ThreadIdText = Annotated[str, parsed_by(ThreadId.parse)]
 TurnIdText = Annotated[str, parsed_by(TurnId.parse)]
 ItemIdText = Annotated[str, parsed_by(ItemId.parse)]
+CollectionIdText = Annotated[str, parsed_by(CollectionId.parse)]
 SessionKeyText = Annotated[str, parsed_by(AgentSessionKey.parse)]
 ConnectorIdText = Annotated[str, parsed_by(ConnectorId.parse)]
 HostOfferIdText = Annotated[str, parsed_by(HostOfferId.parse)]

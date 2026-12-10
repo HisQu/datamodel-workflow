@@ -28,6 +28,7 @@ from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.reference_texts import (
+    CollectionIdText,
     CollectionVersionRefText,
     ConnectorIdText,
     ProjectIdText,
@@ -164,6 +165,10 @@ class RunFacts(KnowledgeModel):
     started_at: datetime
     workflow: VersionRefText | None
     """`None` for a Thread without a Workflow."""
+    collections: tuple[CollectionIdText, ...] = ()
+    """The IDs of every collection whose version the run bound or its requests named, sorted,
+    so a reference read during a step whose request named no corpus still resolves as a
+    collection version rather than an item version."""
     step_runs: tuple[StepRunFacts, ...]
 
 

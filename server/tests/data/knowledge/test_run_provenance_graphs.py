@@ -39,7 +39,7 @@ from dmw.kernel.dmw_terms import (
     USED_LLM,
     ProvenanceRole,
 )
-from dmw.kernel.ids import ThreadId, UserId
+from dmw.kernel.ids import CollectionId, ThreadId, UserId
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
     DCTERMS,
@@ -50,7 +50,7 @@ from dmw.kernel.rdf_vocabularies import (
     SCHEMA,
     date_time_literal,
 )
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 
 if TYPE_CHECKING:
@@ -314,6 +314,48 @@ def test_the_run_graph_is_named_and_versioned_apart_from_extraction_results() ->
     quads = run_provenance_quads(_run(), IRIS)
     assert {quad.graph for quad in quads} == {run_graph}
     assert _objects(quads, run_graph, PROVENANCE_MAPPING) == {Literal(RUN_PROVENANCE_MAPPING)}
+
+
+def test_a_collection_bound_outside_step_requests_gets_no_false_version_of() -> None:
+    """PG2: when a step's request names no corpus_version, a corpus version read by a tool
+    call whose collection is in RunFacts.collections is written as a collection version,
+    never as an item version with a false dmwp:versionOf."""
+    corpus = CollectionId.generate()
+    corpus_version = f"{corpus}@{'e' * 40}"
+    base = _run()
+    align, reslice, describe = base.step_runs
+    call = RecordedToolCall(
+        entry=_entry(14),
+        tool="search_corpus",
+        outcome="ok",
+        started_at=fictional.AT + timedelta(seconds=25),
+        references_read=(corpus_version,),
+    )
+    run = base.model_copy(
+        update={
+            "collections": (str(corpus),),
+            "step_runs": (
+                align,
+                reslice,
+                describe.model_copy(
+                    update={
+                        "corpus_version": None,
+                        "versions_used": (*describe.versions_used, corpus_version),
+                        "tool_calls": (*describe.tool_calls, call),
+                    }
+                ),
+            ),
+        }
+    )
+
+    quads = run_provenance_quads(run, IRIS)
+
+    expected = IRIS.collection_version(CollectionVersionRef.parse(corpus_version))
+    false_item = IRIS.item_version(VersionRef.parse(corpus_version))
+    assert expected in _objects(quads, _step_run("describe", 8), PROV["used"])
+    assert expected in _objects(quads, IRIS.tool_call(ThreadEntryRef(THREAD, 14)), PROV["used"])
+    assert all(false_item not in (q.subject, q.object) for q in quads)
+    assert _objects(quads, false_item, DMWP.term("versionOf")) == set()
 
 
 def test_every_term_is_declared_and_every_iri_under_the_base_resolves() -> None:

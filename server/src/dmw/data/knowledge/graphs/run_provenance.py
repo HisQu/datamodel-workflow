@@ -14,8 +14,9 @@ function of the facts and the IRI base.
 - Each version is named as every other graph names it, and says what it is: an item version
   `dmwp:versionOf` its item, a segment `dcterms:isPartOf` its document version, the subject
   and a segment's document a `dmwp:Document`, the content version a `dmwp:ContentVersion`,
-  the corpus version a `dmwp:Corpus`. A reference with a collection the run's requests name
-  is that collection's version; any other `<id>@<object id>` is an item version.
+  the corpus version a `dmwp:Corpus`. A reference with a collection the run bound or its
+  requests name is that collection's version; any other `<id>@<object id>` is an item
+  version.
 - An agent step names its route, the LLM it asked for and the LLM that actually ran
   (`dmwt:usedLlm`), and each DMW tool call it made (`dmwt:ToolCall`) with the tool's name,
   outcome, server start time and references read (names and IDs only). A tool step running a
@@ -99,10 +100,15 @@ _INPUT_VALUE_SOURCES: Final = {"selector": SELECTOR_VALUE, "input": GIVEN_VALUE}
 def run_provenance_quads(facts: RunFacts, iris: KnowledgeIris) -> list[Quad]:
     thread_id = ThreadId.parse(facts.thread_id)
     collections = frozenset(
-        reference.partition(VERSION_SEPARATOR)[0]
-        for step in facts.step_runs
-        for reference in (step.content_version, step.corpus_version, step.source_version)
-        if reference is not None
+        (
+            *facts.collections,
+            *(
+                reference.partition(VERSION_SEPARATOR)[0]
+                for step in facts.step_runs
+                for reference in (step.content_version, step.corpus_version, step.source_version)
+                if reference is not None
+            ),
+        )
     )
     writer = _RunWriter(iris, iris.run_provenance_graph(thread_id), collections)
     writer.write(facts)
@@ -116,7 +122,7 @@ class _RunWriter(ProvenanceGraphWriter):
     def __init__(self, iris: KnowledgeIris, graph: Iri, collections: frozenset[str]) -> None:
         super().__init__(iris, graph)
         self._collections = collections
-        """The IDs of the collections whose versions the run's requests name."""
+        """The IDs of the collections whose versions the run bound or its requests name."""
 
     def write(self, facts: RunFacts) -> None:
         iris = self._iris

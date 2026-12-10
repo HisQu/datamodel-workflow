@@ -24,11 +24,14 @@ from dmw.data import (
     UsedValue,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VERSION_SEPARATOR
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HostChangedPayload,
+    HostingChangedPayload,
     HumanInputPayload,
     HumanStepRequestedPayload,
+    SettingsChangedPayload,
     ThreadStartedPayload,
     UserAuthor,
 )
@@ -57,7 +60,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.data import RecordedPlacement
-    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.entries import EntryPayload, ThreadEntry
+    from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.domain.tool_turn_entries import ToolInputFile
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.protocol.tool_turns import ToolValue
@@ -81,6 +85,7 @@ def run_facts(
     host: str | None = None  # the host now
     first_host: str | None = None  # the host at the run's start
     started_by: str | None = None
+    collections: set[str] = set()
     step_runs: list[StepRunFacts] = []
     for entry in path:
         match entry.payload:
@@ -89,12 +94,14 @@ def run_facts(
                 first_host = host
                 project_id = started.project_id
                 started_by = _user(entry) or started.host
+                collections.clear()
             case ForkOriginPayload() as fork:
                 # The fork is a run of its own, hosted by whoever forked; the parent's step
                 # runs are the parent's run.
                 start, workflow, started_by, host = entry, fork.workflow, fork.by, fork.by
                 first_host = host
                 project_id = fork.project_id
+                collections.clear()
                 step_runs.clear()
             case WorkflowEventPayload(event=WorkflowEventKind.STARTED, workflow=str() as chosen):
                 workflow = chosen
@@ -111,8 +118,11 @@ def run_facts(
                 step_runs.append(_person_step(entry, requested, host, index))
             case _:
                 pass
+        if (bindings := _bindings_of(entry.payload)) is not None:
+            collections.update(_binding_collections(bindings))
     if start is None or project_id is None or first_host is None or started_by is None:
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, "The Thread's path has no start.")
+    collections.update(_step_collections(step_runs))
     return RunFacts(
         project_id=project_id,
         thread_id=thread_id,
@@ -120,6 +130,7 @@ def run_facts(
         started_by=started_by,
         started_at=start.at,
         workflow=workflow,
+        collections=tuple(sorted(collections)),
         step_runs=tuple(step_runs),
     )
 
@@ -419,6 +430,38 @@ def _text(entry: ThreadEntry) -> str:
 
 def _user(entry: ThreadEntry) -> str | None:
     return entry.author.user_id if isinstance(entry.author, UserAuthor) else None
+
+
+def _bindings_of(payload: EntryPayload) -> ThreadBindings | None:
+    match payload:
+        case (
+            ThreadStartedPayload(bindings=bindings)
+            | ForkOriginPayload(bindings=bindings)
+            | SettingsChangedPayload(bindings=bindings)
+        ):
+            return bindings
+        case HostChangedPayload(settings=carried) | HostingChangedPayload(settings=carried):
+            return carried.bindings if carried is not None else None
+        case _:
+            return None
+
+
+def _binding_collections(bindings: ThreadBindings) -> set[str]:
+    references = (bindings.content_version, bindings.corpus_version, bindings.source_version)
+    return {_collection_id(reference) for reference in references if reference is not None}
+
+
+def _step_collections(step_runs: Sequence[StepRunFacts]) -> set[str]:
+    return {
+        _collection_id(reference)
+        for step in step_runs
+        for reference in (step.content_version, step.corpus_version, step.source_version)
+        if reference is not None
+    }
+
+
+def _collection_id(reference: str) -> str:
+    return reference.partition(VERSION_SEPARATOR)[0]
 
 
 def _tool_started_at(text: str, fallback: datetime) -> datetime:

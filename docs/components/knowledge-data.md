@@ -180,7 +180,9 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
   a segment's document are a `dmwp:Document`, each segment a `dmwp:Segment` that
   `dcterms:isPartOf` it; and an input value no entry holds has the `dcterms:type`
   `dmwt:SelectorValue`, computed by a binding's selector, or `dmwt:GivenValue`, given by the
-  run. A reference whose collection none of the run's requests names is read as an item
+  run. A reference whose collection the run bound (including via a settings or host change) or
+  its requests name is written as a collection version (`collections/…`), never as an item
+  version with a false `dmwp:versionOf`; any other `<id>@<object id>` is read as an item
   version. From `@5` (built provisionally, awaiting acceptance, 10 Dec 2026) step run
   `prov:startedAtTime` and `prov:endedAtTime` use the server's clock (`at` of the request
   and finish entries, removing the connector's clock times from run graphs), each DMW tool
