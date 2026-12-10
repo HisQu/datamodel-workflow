@@ -67,7 +67,7 @@ GUIDELINE: Final = next(i for i in OWN_ITEMS if i.role == "annotation_guideline"
 SECOND_CURATOR: Final = "bo.fictional@example.invalid"
 BALDUIN: Final = 'entity:balduin a ex:Person ; ex:name "Balduin Nirgendmann" .'
 LIBRARY_ITEMS: Final = Path(__file__).resolve().parents[2] / "seed" / "library" / "items"
-FORGED: Final = "0" * 40
+FORGED: Final = "abad1dea" * 5
 """A version no item has: what case (a) puts in place of a recorded one."""
 
 
@@ -297,6 +297,7 @@ def _results(base: str, accepted: list[dict[str, JsonValue]]) -> dict[str, str]:
             f"{name}_document": document,
             f"{name}_segment": f"{document}/segments/head",
             f"{name}_corpus": _version_iri(base, str(at(generation, "corpus_version"))),
+            f"{name}_content": _version_iri(base, str(at(generation, "content_version"))),
         }
     assert {"ortwin", "balduin"} <= values.keys(), values
     return values

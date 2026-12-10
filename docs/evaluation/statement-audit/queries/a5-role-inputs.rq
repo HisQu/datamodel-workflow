@@ -12,5 +12,6 @@ SELECT DISTINCT ?result ?input ?version WHERE {
   ?result prov:wasGeneratedBy/dcterms:isPartOf ?stepRun .
   ?stepRun prov:used ?input .
   ?input prov:wasDerivedFrom ?version .
-  FILTER (CONTAINS(STR(?version), "/versions/") && !CONTAINS(STR(?version), "/segments/"))
+  FILTER (STRSTARTS(STR(?input), CONCAT(STR(?stepRun), "/inputs/"))
+          && CONTAINS(STR(?version), "/versions/") && !CONTAINS(STR(?version), "/segments/"))
 }

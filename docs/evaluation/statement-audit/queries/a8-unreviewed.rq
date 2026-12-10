@@ -10,7 +10,12 @@ PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT DISTINCT ?result ?version WHERE {
   ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
   ?result prov:wasGeneratedBy/dcterms:isPartOf ?stepRun .
-  { ?stepRun prov:used ?version } UNION { ?stepRun prov:used/prov:wasDerivedFrom ?version }
+  {
+    ?stepRun prov:used ?version
+  } UNION {
+    ?stepRun prov:used ?input . ?input prov:wasDerivedFrom ?version .
+    FILTER (STRSTARTS(STR(?input), CONCAT(STR(?stepRun), "/inputs/")))
+  }
   FILTER (CONTAINS(STR(?version), "/items/") && CONTAINS(STR(?version), "/versions/")
           && !CONTAINS(STR(?version), "/segments/"))
   FILTER NOT EXISTS {

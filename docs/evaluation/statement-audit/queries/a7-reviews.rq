@@ -23,7 +23,8 @@ SELECT DISTINCT ?result ?version ?changeSet ?mergedBy ?mergerCurates ?approvedBy
   } UNION {
     ?stepRun pplan:correspondsToStep/pplan:isStepOfPlan ?version
   } UNION {
-    ?stepRun prov:used/prov:wasDerivedFrom ?version
+    ?stepRun prov:used ?input . ?input prov:wasDerivedFrom ?version .
+    FILTER (STRSTARTS(STR(?input), CONCAT(STR(?stepRun), "/inputs/")))
   }
   ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet , ?base ; prov:generated ?merged ;
          prov:endedAtTime ?mergedAt ; prov:qualifiedAssociation ?association .
