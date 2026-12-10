@@ -25,6 +25,11 @@ if TYPE_CHECKING:
     )
     from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRecord, DatasetVersion
     from dmw.data.knowledge.domain.exports import ExportEvent, ExportRecord, ExportState
+    from dmw.data.knowledge.domain.reading_rounds import (
+        DocumentReading,
+        ReadingRound,
+        StatementVerdict,
+    )
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.domain.values import DatasetId
     from dmw.data.knowledge.researchspace.domain import Publication, PublicationEvent
@@ -225,8 +230,44 @@ class AdmissionRecords(Protocol):
         ...
 
 
+class ReadingRoundRecords(Protocol):
+    """Reading rounds, one per round (`domain/reading_rounds.py`)."""
+
+    async def insert(self, reading_round: ReadingRound) -> None: ...
+
+    async def find(self, round_id: str) -> ReadingRound | None: ...
+
+    async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
+        """The project's rounds `person` leads or reads in, newest first."""
+        ...
+
+    async def close(self, reading_round: ReadingRound) -> bool:
+        """Store the closed round if it was still open; false if it was closed already."""
+        ...
+
+
+class PersonalReadingRecords[ValueT](Protocol):
+    """One annotator's records in a round: verdicts by statement, or readings by item. A
+    record for the same unit replaces the one stored."""
+
+    async def store(self, value: ValueT) -> None: ...
+
+    async def list_for(self, round_id: str, annotator: str | None) -> list[ValueT]:
+        """The round's records, of one annotator or of all."""
+        ...
+
+
 class KnowledgeRecords(Protocol):
     """All record stores of knowledge data, and their one-time setup."""
+
+    @property
+    def reading_rounds(self) -> ReadingRoundRecords: ...
+
+    @property
+    def reading_verdicts(self) -> PersonalReadingRecords[StatementVerdict]: ...
+
+    @property
+    def readings(self) -> PersonalReadingRecords[DocumentReading]: ...
 
     @property
     def extractions(self) -> ExtractionRecords: ...

@@ -24,3 +24,5 @@ export { readDate, type ReadDate } from "../../vendor/regest-view";
 export type { NestedDescription, StatementDescription } from "../../vendor/regest-view";
 /** Daniel's three levels of detail, one choice for the whole regest. */
 export { DETAIL_LEVELS, DetailLevelContext, useDetailLevel, type DetailLevel } from "../../vendor/regest-view";
+/** The person's reading rounds (a validation study), listed with the documents. */
+export { default as ReadingRoundsList } from "./readingRounds/ReadingRoundsList";

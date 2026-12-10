@@ -15,6 +15,8 @@ import ConnectorSetupPage from "../features/connectors/setup/ConnectorSetupPage"
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
 import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
+import ReadingRoundDocumentPage from "../features/knowledgeData/readingRounds/ReadingRoundDocumentPage";
+import ReadingRoundPage from "../features/knowledgeData/readingRounds/ReadingRoundPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import TermsPage from "../features/ontology/page/TermsPage";
 import VersionOverviewPage from "../features/ontology/overview/VersionOverviewPage";
@@ -174,6 +176,8 @@ const TAB_PAGES: RouteObject[] = [
   { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
   { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("importCorpus") },
   { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
+  { path: ROUTE_PATTERNS.readingRound, element: <ReadingRoundPage />, handle: helpHandle("documents") },
+  { path: ROUTE_PATTERNS.readingRoundDocument, element: <ReadingRoundDocumentPage />, handle: helpHandle("documents") },
   {
     path: ROUTE_PATTERNS.ontology,
     element: <OntologyPage />,

@@ -1,0 +1,154 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useParams } from "react-router";
+import { putReading, readReadingRound, readRoundDocument, type MissingItem, type ReadingRound, type StatementVerdict } from "../../../api/knowledgeData/readingRoundsApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { useSession } from "../../../session/sessionContext";
+import { useLoad } from "../../../shared/loading/useLoad";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { selectedRangeIn } from "../../../shared/selection/selectedRange";
+import { useSubmission } from "../../../shared/state/useSubmission";
+import { useTabTitle, useWorkspace, WorkspaceLink } from "../../../shell/workspace";
+import AppButton from "../../../ui/buttons/AppButton";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import Field from "../../../ui/forms/Field";
+import Section from "../../../ui/forms/Section";
+import TextArea from "../../../ui/forms/TextArea";
+import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import { useLabelListNames } from "../../annotation";
+import ABoxView from "../abox/ABoxView";
+import VerdictControl from "./VerdictControl";
+import { useShownSeconds } from "./visibleSeconds";
+
+/**
+ * One document of a reading round, read as the regest view shows it: under each statement the
+ * person's verdict (and, where they may see them, the others'), and below, what the text says
+ * that no statement covers. The time the page is shown is added to the person's reading.
+ */
+export default function ReadingRoundDocumentPage() {
+  const { roundId = "", item: itemText = "" } = useParams();
+  const item = Number(itemText);
+  const { t } = useTranslation();
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [round, reading] = await Promise.all([readReadingRound(roundId, signal), readRoundDocument(roundId, item, signal)]);
+    return { round, reading };
+  }, [roundId, item]);
+  const { state, reload } = useLoad(load);
+  useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.round.title } : null);
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  return <RoundDocument key={`${roundId}/${itemText}`} round={state.value.round} item={item} verdicts={state.value.reading.verdicts} readings={state.value.reading.readings} />;
+}
+
+interface RoundDocumentProps {
+  readonly round: ReadingRound;
+  readonly item: number;
+  readonly verdicts: readonly StatementVerdict[];
+  readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+}
+
+function RoundDocument({ round, item, verdicts, readings }: RoundDocumentProps) {
+  const { t } = useTranslation();
+  const { session } = useSession();
+  const me = session.status === "signedIn" ? session.session.account.userId : "";
+  const document = round.documents[item - 1];
+  const errors = useLabelListNames(round.errorTypes);
+  const slots = useLabelListNames(round.slotTypes);
+  // A person judges in an open round they are named in; the lead and a closed round only read.
+  const judges = round.open && round.annotators.includes(me);
+  const [own, setOwn] = useState(() => new Map(verdicts.filter((verdict) => verdict.annotator === me).map((verdict) => [verdict.number, verdict])));
+  const annotatorName = (annotator: string) => t("data.readingRounds.annotator", { number: round.annotators.indexOf(annotator) + 1 });
+  const errorNames = errors?.labels ?? new Map<string, string>();
+  const view = useRef<HTMLDivElement>(null);
+  if (document === undefined) return <p>{t("data.readingRounds.noDocument")}</p>;
+  const others = (number: number) => verdicts.filter((verdict) => verdict.number === number && !(judges && verdict.annotator === me));
+  const parts = (number: number) => (
+    <div className="space-y-1">
+      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errorNames={errorNames} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
+      <ul className="app-text-muted text-xs">
+        {others(number).map((verdict) => (
+          <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {t(`data.readingRounds.verdicts.${verdict.verdict}`)}{verdict.errorType === null ? "" : ` (${errorNames.get(verdict.errorType) ?? verdict.errorType})`}{verdict.comment === "" ? "" : `: ${verdict.comment}`}</li>
+        ))}
+      </ul>
+    </div>
+  );
+  const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
+  const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
+  return (
+    <div ref={view} className="mx-auto max-w-5xl space-y-4 py-4">
+      <nav className="flex flex-wrap items-center gap-3 text-sm">
+        <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">{round.title}</WorkspaceLink>
+        <span className="app-text-muted">{t("data.readingRounds.position", { item, count: round.documents.length })}</span>
+        {previous === null ? null : <WorkspaceLink route={previous} className="app-link">{t("data.readingRounds.previous")}</WorkspaceLink>}
+        {next === null ? null : <WorkspaceLink route={next} className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
+      </nav>
+      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} />
+      <MissingItems round={round} item={item} selectedWords={() => selectedRangeIn(view.current)?.toString().trim() ?? ""} slots={slots?.labels ?? new Map<string, string>()} annotatorName={annotatorName}
+        own={judges ? (readings.find((reading) => reading.annotator === me)?.missing ?? []) : null}
+        others={readings.filter((reading) => !(judges && reading.annotator === me))} />
+    </div>
+  );
+}
+
+interface MissingItemsProps {
+  readonly round: ReadingRound;
+  readonly item: number;
+  readonly slots: ReadonlyMap<string, string>;
+  /** The person's own list; `null` when they don't judge here (the lead, or a closed round). */
+  readonly own: readonly MissingItem[] | null;
+  /** Everyone else's the person may see. */
+  readonly others: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+  readonly annotatorName: (annotator: string) => string;
+  /** The words selected in this document's view, if any. */
+  readonly selectedWords: () => string;
+}
+
+/** What the text says that no statement covers: each the words and a slot type, saved as the list changes. */
+function MissingItems({ round, item, slots, own, others, annotatorName, selectedWords }: MissingItemsProps) {
+  const { t } = useTranslation();
+  const [items, setItems] = useState<readonly MissingItem[]>(own ?? []);
+  const [quote, setQuote] = useState("");
+  const [slotType, setSlotType] = useState("");
+  const submission = useSubmission();
+  const latest = useRef(items);
+  useEffect(() => { latest.current = items; }, [items]);
+  const writes = own !== null;
+  // The time shown is added, with the list as it is, whenever the person stops seeing the document.
+  const saveSeconds = useCallback((seconds: number) => { void putReading(round.roundId, item, latest.current, seconds).catch(() => undefined); }, [round.roundId, item]);
+  useShownSeconds(useWorkspace().isActive && writes, saveSeconds);
+  const save = (next: readonly MissingItem[]) => {
+    setItems(next);
+    submission.submit(() => putReading(round.roundId, item, next, 0));
+  };
+  return (
+    <Section title={t("data.readingRounds.missingTitle")} hint={writes ? t("data.readingRounds.missingHint") : undefined}>
+      <ul className="space-y-1 text-sm">
+        {(own === null ? [] : items).map((missing, index) => (
+          <li key={`${missing.quote}-${String(index)}`} className="flex flex-wrap items-center gap-2">
+            <q>{missing.quote}</q><span className="app-text-muted">{slots.get(missing.slotType) ?? missing.slotType}</span>
+            {writes ? <AppButton size="xs" variant="secondary" onClick={() => { save(items.filter((_, other) => other !== index)); }}>{t("data.readingRounds.remove")}</AppButton> : null}
+          </li>
+        ))}
+        {others.flatMap((reading) => reading.missing.map((missing, index) => (
+          <li key={`${reading.annotator}-${String(index)}`} className="app-text-muted">{annotatorName(reading.annotator)}: <q>{missing.quote}</q> ({slots.get(missing.slotType) ?? missing.slotType})</li>
+        )))}
+      </ul>
+      {writes ? (
+        <div className="space-y-2">
+          <Field label={t("data.readingRounds.missingQuote")} actions={<AppButton size="xs" variant="secondary" onClick={() => { setQuote(selectedWords()); }}>{t("data.readingRounds.useSelection")}</AppButton>}>
+            {(control) => <TextArea {...control} rows={1} value={quote} onChange={(event) => { setQuote(event.target.value); }} />}
+          </Field>
+          <Field label={t("data.readingRounds.slotType")}>
+            {(control) => (
+              <select {...control} className={FORM_CONTROL_CLASS} value={slotType} onChange={(event) => { setSlotType(event.target.value); }}>
+                <option value="" disabled>{t("data.readingRounds.chooseSlotType")}</option>
+                {[...slots].map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+              </select>
+            )}
+          </Field>
+          <AppButton size="xs" variant="primary" disabled={quote.trim() === "" || slotType === ""} onClick={() => { save([...items, { quote: quote.trim(), slotType }]); setQuote(""); }}>{t("data.readingRounds.addMissing")}</AppButton>
+        </div>
+      ) : null}
+      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+    </Section>
+  );
+}

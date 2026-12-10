@@ -72,6 +72,9 @@ export const ROUTE_PATTERNS = {
   sources: "/documents",
   sourcesImport: "/documents/import",
   sourceDocument: "/documents/:documentAddress",
+  /** A reading round of a validation study, and one of its documents with the verdicts on it. */
+  readingRound: "/documents/reading-rounds/:roundId",
+  readingRoundDocument: "/documents/reading-rounds/:roundId/:item",
   /** Addresses from before the section was renamed, `/sources` itself included; they
    * redirect to Documents. */
   legacySources: "/sources/*",
@@ -371,6 +374,8 @@ export const appPaths = {
     reference === null
       ? ROUTE_PATTERNS.issueReport
       : `${ROUTE_PATTERNS.issueReport}?${new URLSearchParams({ [ISSUE_REPORT_REFERENCE_PARAMETER]: reference }).toString()}`,
+  readingRound: (roundId: string) => `/documents/reading-rounds/${encodePathSegment(roundId)}`,
+  readingRoundDocument: (roundId: string, item: number) => `/documents/reading-rounds/${encodePathSegment(roundId)}/${String(item)}`,
   /** An extraction result, named by the Thread entry that holds its output. */
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.instances}/${encodePathSegment(threadId)}/${String(entry)}`,

@@ -1,0 +1,122 @@
+"""Spec: reading rounds over HTTP (validation study; Johannes, 9 Dec 15:57, "how we can let them all
+validate the same output data"). The server keeps a round blind: while it is open, an
+annotator reads only their own verdicts and the lead reads all; once the lead closes it,
+every annotator reads every verdict. Annotators need no more than Readers have; opening a
+round needs Curate on the project's knowledge data, and only the lead exports. Every module
+real on a disposable MongoDB; fictional people and texts only."""
+
+from __future__ import annotations
+
+from functools import partial
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.accounts import SystemGroup
+from dmw.api.resources import ApplicationResources
+from dmw.data import KNOWLEDGE_DATA_CURATION_KIND
+from tests.api.project_groups import curate_kind
+from tests.api.routes.data.knowledge_world import member, ok
+from tests.api.test_pinned_library_reads import _merged
+from tests.data.knowledge.test_reading_rounds import _two_statements
+from tests.support import at, each
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from tests.api.threads_setup import ApiWorld
+
+pytestmark = pytest.mark.mongo_integration
+
+
+def _label_list(name: str, *keys: str) -> dict[str, JsonValue]:
+    return {
+        "operation": "create",
+        "content": {
+            "kind": "label_list",
+            "name": name,
+            "description": "",
+            "labels": [
+                {
+                    "key": key,
+                    "name": key,
+                    "description": "",
+                    "guidelines": "",
+                    "examples": [],
+                    "ontology_terms": [],
+                }
+                for key in keys
+            ],
+        },
+    }
+
+
+def _verdicts(world: ApiWorld, path: str, headers: dict[str, str]) -> list[tuple[str, int]]:
+    body = ok(world.client.get(f"{path}/documents/1", headers=headers))
+    return sorted(
+        (str(at(v, "annotator")), int(str(at(v, "number")))) for v in each(body, "verdicts")
+    )
+
+
+def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
+    api_world: ApiWorld,
+) -> None:
+    client, lead, project = api_world.client, api_world.headers, api_world.project_id
+    lead_id = str(at(ok(client.get("/api/accounts/sessions/current", headers=lead)), "user", "id"))
+    errors, slots = (
+        str(at(each(_merged(client, lead, project, lead_id, [edit]), "items")[0], "new"))
+        for edit in (_label_list("Errors", "wrong_value"), _label_list("Slots", "date"))
+    )
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    facts = _two_statements().model_copy(update={"project_id": project})
+    assert client.portal is not None
+    client.portal.call(partial(resources.knowledge.extractions.record, facts))
+    ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
+    bo, bo_id = member(api_world, "bo.reader@example.invalid", SystemGroup.READERS)
+    cy, _ = member(api_world, "cy.reader@example.invalid", SystemGroup.READERS)
+    _, outsider_id = member(api_world, "di.outsider@example.invalid", None)
+    opening = {
+        "title": "Fictional round",
+        "annotators": [ada_id, bo_id],
+        "documents": [{"sources": [str(facts.key)]}],
+        "error_types": errors,
+        "slot_types": slots,
+    }
+    rounds = f"/api/projects/{project}/knowledge-data/reading-rounds"
+    # A Reader may judge in a round, not open one.
+    assert client.post(rounds, headers=ada, json=opening).status_code == 403
+    curate_kind(client, lead, project, lead_id, KNOWLEDGE_DATA_CURATION_KIND)
+    # The lead reads every verdict, so the lead is no blind annotator: refused with why.
+    leading = {**opening, "annotators": [ada_id, lead_id]}
+    assert client.post(rounds, headers=lead, json=leading).status_code == 422
+    # Someone who may not judge in the project is no annotator: refused, naming the account.
+    outside = client.post(rounds, headers=lead, json={**opening, "annotators": [outsider_id]})
+    assert outside.status_code == 422, outside.text
+    assert outsider_id in outside.text
+    opened = ok(client.post(rounds, headers=lead, json=opening), 201)
+    path = f"/api/knowledge-data/reading-rounds/{at(opened, 'round_id')}"
+    for headers, number in ((ada, 1), (bo, 2)):
+        ok(
+            client.put(
+                f"{path}/documents/1/verdicts",
+                headers=headers,
+                json={"number": number, "verdict": "accept"},
+            )
+        )
+
+    assert _verdicts(api_world, path, ada) == [(ada_id, 1)]
+    assert _verdicts(api_world, path, bo) == [(bo_id, 2)]
+    assert _verdicts(api_world, path, lead) == sorted([(ada_id, 1), (bo_id, 2)])
+    assert at(ok(client.get(path, headers=ada)), "judged") == [1], "counts are blind too"
+    assert at(ok(client.get(path, headers=lead)), "judged") == [2]
+    assert client.get(path, headers=cy).status_code == 404, "a reader outside the round"
+    assert client.get(f"{path}/export", headers=ada).status_code == 403
+    assert client.post(f"{path}/close", headers=ada).status_code == 403
+
+    ok(client.post(f"{path}/close", headers=lead))
+
+    assert _verdicts(api_world, path, ada) == sorted([(ada_id, 1), (bo_id, 2)])
+    csv = client.get(f"{path}/export", headers=lead, params={"table": "statements"})
+    assert csv.status_code == 200, csv.text
+    assert len(csv.text.strip().splitlines()) == 1 + 2 * 2, "a header, then statement by annotator"

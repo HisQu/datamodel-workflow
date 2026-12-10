@@ -38,7 +38,7 @@ Owner: DMW server.
         - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology, the process graph and work boards.
         - **`reviews/`** Routes of review: curator decisions, working together in review, curation and discussions.
         - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
-      - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
+      - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports, and reading rounds (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
       - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
       - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
