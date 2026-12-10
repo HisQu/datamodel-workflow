@@ -88,3 +88,27 @@ Quoting "Nanopublications: a published assertion never changes. A newer one says
 > i think nanopublicatiosn would be the way then
 >
 > What do you think?
+
+## The abstract must argue, and reach 5 of 5 (15:12–15:18)
+
+On the abstract's "an established benchmark with nine core provenance queries":
+
+> Established where?
+
+On its last sentence, "Historians use DMW to build a knowledge graph from the Repertorium Germanicum, a reference work on late-medieval papal registers.":
+
+> This sentence also soudns like a lazy addon, how are weactually arguing, whats the main argument for the abstract, that we present in the paper, somethign that actually is actionable and presentable then in the paper, the abstract will set the tone for us to deliver
+
+> we need a 5/5 on all review categories fro the abstract else we ll not submit yet, can ou get that done?
+
+> do we present a benchmark ourselves, is that a benchmark used elsewhere, what is the actual problem we solve with this part, do we solve a problem, like we need to make sure we are on point 5/5
+
+## Licences of the held vocabularies (15:29)
+
+Answering "to show PROV-O, P-Plan and SKOS with their real definitions and to reason with them, DMW keeps an exact copy of each file in the ontology's project. [...] licences are yours, so I need a yes from you" (recommendation: hold all three, unmodified, with their notices: P-Plan 1.3 under CC BY 4.0 as its file states; PROV-O and SKOS as W3C namespace documents under the W3C document licence), he quoted "and licences are yours, so I need a yes from you." and wrote:
+
+> Yesa
+
+and again:
+
+> yes
