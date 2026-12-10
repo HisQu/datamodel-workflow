@@ -18,6 +18,8 @@ from dmw.seeding.review_reads import REVIEWED_LEVELS, open_conflicts
 from dmw.seeding.saved_runs import RecordedConflict, ReplayedChangeSet
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pydantic import JsonValue
 
 TERM = "https://example.org/fictional#Petition"
@@ -41,10 +43,19 @@ def _findings(conflicts: int) -> dict[str, JsonValue]:
 def _review(*users: str, counted: int | None = None) -> dict[str, JsonValue]:
     """A review read with one conflict-level `term_used` finding per item in `users`, and a
     finding at level info, which needs no look."""
-    conflicts = len(users) if counted is None else counted
+    found = [RecordedConflict(kind="term_used", term=TERM, used_by=user) for user in users]
+    return review_of(found, counted=counted)
+
+
+def review_of(
+    found: Sequence[RecordedConflict], *, counted: int | None = None
+) -> dict[str, JsonValue]:
+    """A review read with a conflict-level finding for each of `found`, and a finding at level
+    info, which needs no look."""
+    conflicts = len(found) if counted is None else counted
     findings: list[JsonValue] = [
-        {"level": "conflict", "kind": "term_used", "term": TERM, "item": {"item_id": user}}
-        for user in users
+        {"level": "conflict", "kind": f.kind, "term": f.term, "item": {"item_id": f.used_by}}
+        for f in found
     ]
     notice: JsonValue = {
         "level": "info",
