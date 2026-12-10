@@ -63,3 +63,10 @@ Quoting the briefing's line on `pins` and its subproperties:
 Quoting the answer "The graph states only the specific property (usesPrompt). The general pins statement appears only where the reasoning rules run, which today is inside the checks. A plain SPARQL query elsewhere has to walk rdfs:subPropertyOf* itself. usesBuiltInTool is not under pins.":
 
 > Is that industry leading design and if yes explain else fix
+
+## The decisions are the orchestrator's; the implementation follows the ontology (11:50)
+
+Answering the three provisional answers to the imports coder and the open question on the six-family property layer:
+
+> The main thing is with you to decide and we need the implementation to follow course without breaking user space
+> In the end the implementation is just installation of the ontology if we do it right and we ll just need to imagine the full force of that while we so just build the core considtantly
