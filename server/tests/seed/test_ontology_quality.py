@@ -156,6 +156,10 @@ def test_rgs_seed_model_keeps_its_findings_and_gains_only_qp_13() -> None:
     # ontologies' headers to their owners changes nothing in RG's shipped model (only FCO is
     # imported there, and its header is complete), and QP-13 adds one warning per import RG does not
     # hold: OA and PROV for FCO, HiCO and PROV for FCX, PROV for RGO. Before: 37 warnings.
+    # Package held-imports (decision 3(b) met in the check engine: a held module is reasoned
+    # on, never checked) leaves these numbers as they are: RG holds no module, since FCO is
+    # imported by FCX and RGO from the same repository and stays RG's own, and no module
+    # imports its OWL-Time. FCO's and FCX's warnings stay theirs.
     modules = sorted(
         (SERVER / "seed" / "rg" / "rg-derived" / "items" / "ontology-modules").glob("*.ttl")
     )

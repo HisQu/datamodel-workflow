@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 
 CONSISTENCY_CHECK_ID: Final = "consistency"
 UNSATISFIABLE_CLASSES_CHECK_ID: Final = "unsatisfiable_classes"
+HELD_GRAPH_IRI: Final = "urn:dmw:check-run:held"
+"""The named graph checks may read the run's held vocabularies in (`CheckRequest.held`)."""
 
 
 class ReasoningProfile(StrEnum):
@@ -244,6 +246,13 @@ class CheckRequest:
     (`PROFILE_UNAVAILABLE`), never a pass on another profile's closure."""
     derivation_rules: tuple[DerivationRule, ...] = ()
     """Run in this order on every closure of the run, the test data's included (DR-1)."""
+    held: tuple[RdfGraphSource, ...] = ()
+    """Vocabularies the model holds because one of its modules imports them (package
+    held-imports, built provisionally, awaiting acceptance): reasoned on, so their axioms are
+    in every closure of the run and the consistency checks read them, but never checked: no
+    shape targets their nodes and no question reads their triples, asserted or entailed by
+    them alone. Only what the checked graphs add with them is checked. Checks may read them, as
+held, in the named graph `HELD_GRAPH_IRI`."""
 
     def requested_check_ids(self) -> tuple[str, ...]:
         """The IDs the report answers, in its order; unless the run holds more checks than

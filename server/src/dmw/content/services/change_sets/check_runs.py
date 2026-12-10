@@ -38,6 +38,7 @@ from dmw.content.services.process.model_closure import model_closure
 from dmw.content.services.process.process_graphs import module_curators, process_graph_at
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.project.term_alignments import model_context_graphs
+from dmw.content.services.project.upstream_pins import pinned_repositories
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -319,6 +320,7 @@ def _model_request(
         shipped_terms_vocabulary=not model_closure(
             context, version, store
         ).develops_terms_vocabulary,
+        repositories=pinned_repositories(context, version),
     )
     return request, libraries
 
