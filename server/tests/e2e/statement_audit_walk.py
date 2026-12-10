@@ -67,7 +67,7 @@ def audit(session: ApiSession, out: Path) -> None:
             name: evidence.select(name, content_version, [values["result"]]) for name in names
         }
         for name in CHECKED:
-            wanted = _reviews(values, answers) if name == "a7-reviews" else _expected(name, values)
+            wanted = _reviews(values) if name == "a7-reviews" else _expected(name, values)
             got = as_rows(_about_the_run(answers[name], values))
             checks[name] = {"missing": _listed(wanted - got), "unexpected": _listed(got - wanted)}
     finally:
@@ -92,6 +92,8 @@ def _values(session: ApiSession, project: str, result: JsonValue) -> dict[str, s
         str(at(s, "step")) for s in each(seeded, "steps") if at(s, "key") == "extract"
     )
     ada = at(_get(session, "/api/accounts/sessions/current"), "user", "id")
+    step = _seed("steps", definition.split("@")[0])
+    items = f"/api/projects/{project}/content/items/by-id"
     return {
         "base": base,
         "result": str(at(result, "iri")),
@@ -99,18 +101,22 @@ def _values(session: ApiSession, project: str, result: JsonValue) -> dict[str, s
         "step_run": f"{run}/steps/extract/runs/{entry}",
         "workflow": _version_iri(base, str(at(workflow, "reference"))),
         "definition": _version_iri(base, definition),
-        "prompt": _version_iri(base, str(at(_seed("steps", definition.split("@")[0]), "prompt"))),
+        "prompt": _version_iri(base, str(at(step, "prompt"))),
+        "read": " ".join(
+            _version_iri(base, str(at(_get(session, f"{items}/{item}"), "reference")))
+            for item in _items_read(step)
+        ),
         "ada": f"{base}/users/{ada}",
         **_introduced(session, project, base),
     }
 
 
-def _reviews(values: dict[str, str], answers: dict[str, list[dict[str, str]]]) -> set[Row]:
+def _reviews(values: dict[str, str]) -> set[Row]:
     """A7's expected answer: each version the step ran, pinned or placed it by, and each item
-    version it read through an input (as A5 found them), brought in by the merge that made it
-    new, which Ada merged alone before the Run started, covering it by the merge itself."""
-    read = {row["version"] for row in answers["a5-role-inputs"]}
-    versions = {values["definition"], values["prompt"], values["workflow"], *read}
+    version its definition reads by name (`_items_read`, at the latest content version), brought
+    in by the merge that made it new, which Ada merged alone before the Run started, covering
+    it by the merge itself. Known before the Run, never taken from another answer."""
+    versions = {values["definition"], values["prompt"], values["workflow"], *values["read"].split()}
     return {
         tuple(
             sorted(
@@ -127,6 +133,19 @@ def _reviews(values: dict[str, str], answers: dict[str, list[dict[str, str]]]) -
         )
         for version in versions
     }
+
+
+def _items_read(step: JsonValue) -> list[str]:
+    """The items a step definition's placeholders read by their ID (an `item` selector)."""
+    placeholders = at(step, "placeholders")
+    assert isinstance(placeholders, dict)
+    return sorted(
+        str(at(placeholder, "selector", "item", "item"))
+        for placeholder in placeholders.values()
+        if isinstance(placeholder, dict)
+        and isinstance(placeholder.get("selector"), dict)
+        and at(placeholder, "selector", "kind") == "item"
+    )
 
 
 def _about_the_run(rows: list[dict[str, str]], values: dict[str, str]) -> list[dict[str, str]]:

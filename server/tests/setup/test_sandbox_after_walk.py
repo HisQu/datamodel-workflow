@@ -73,9 +73,10 @@ def _after(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: object) -> tup
 
 # Spec: sandbox_seed.after_walk: its step reads the app signed in as the seed's person and
 # writes into the walk's results; a file holding the session's token or the person's
-# password is removed and the run fails (rule: no credential in any log or result file).
+# password is removed and the run fails; what the step prints reaches the log redacted
+# (rule: no credential in any log or result file).
 def test_an_after_step_reads_signed_in_and_keeps_no_credential(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def reads(session: ApiSession, out: Path) -> None:
         projects = session.client.get("/api/projects", headers=session.headers)
@@ -83,7 +84,9 @@ def test_an_after_step_reads_signed_in_and_keeps_no_credential(
 
     def leaks(session: ApiSession, out: Path) -> None:
         reads(session, out)
+        print(session.headers)  # noqa: T201 - what a careless step does
         (out / "headers.txt").write_text(str(session.headers), encoding="utf-8")
+        raise RuntimeError(PASSWORD)
 
     code, out = _after(tmp_path / "reads", monkeypatch, reads)
     leaked_code, leaked_out = _after(tmp_path / "leaks", monkeypatch, leaks)
@@ -94,3 +97,7 @@ def test_an_after_step_reads_signed_in_and_keeps_no_credential(
     ]
     assert leaked_code == 1
     assert sorted(path.name for path in leaked_out.iterdir()) == ["projects.json"]
+    printed = capsys.readouterr()
+    assert "REDACTED" in printed.out
+    assert TOKEN not in printed.out + printed.err
+    assert PASSWORD not in printed.out + printed.err

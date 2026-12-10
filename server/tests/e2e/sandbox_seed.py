@@ -23,10 +23,13 @@ signed in over HTTP at `SANDBOX_ORIGIN` and the folder of the walk's results it 
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import secrets
 import sys
+import traceback
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
@@ -238,8 +241,9 @@ def after_walk(
     """`--sandbox-after` for a walk's `after` module: its step reads the running app as
     `person`, one of the seed's people, signed in by a bearer session, and writes into
     `SANDBOX_AFTER_OUT`. Nothing it leaves there may hold that session's token or the person's
-    password: such a file is removed and the run fails. `transport` stands in for the network
-    in the tool's own test."""
+    password: such a file is removed and the run fails. What the step prints, its traceback
+    included, reaches the walk's log only with both replaced by REDACTED. `transport` stands
+    in for the network in the tool's own test."""
     if sys.argv[1:] != [AFTER_FLAG]:
         return _usage(AFTER_FLAG)
     accounts = json.loads((Path(os.environ[SEED_OUT_VARIABLE]) / ACCOUNTS_FILE).read_bytes())
@@ -254,11 +258,21 @@ def after_walk(
             sys.stderr.write(f"{person} could not sign in: {started.status_code}\n")
             return 1
         token = text_at(started.json(), "session_token")
-        credentials = (token.encode(), str(account["password"]).encode())
-        leaked: list[Path] = []
+        secrets_given = (token, str(account["password"]))
+        credentials = tuple(secret.encode() for secret in secrets_given)
+        printed = io.StringIO()
+        failed = False
         try:
-            step(ApiSession(client, {"Authorization": f"Bearer {token}"}), out)
+            with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(printed):
+                step(ApiSession(client, {"Authorization": f"Bearer {token}"}), out)
+        except Exception:  # noqa: BLE001 - its traceback is printed, redacted, as the failure
+            printed.write(traceback.format_exc())
+            failed = True
         finally:
+            text = printed.getvalue()
+            for secret in secrets_given:
+                text = text.replace(secret, "REDACTED")
+            sys.stdout.write(text)
             leaked = [
                 file
                 for file in sorted(out.rglob("*"))
@@ -270,7 +284,7 @@ def after_walk(
         names = ", ".join(str(file.relative_to(out)) for file in leaked)
         sys.stderr.write(f"removed what held the session's credentials: {names}\n")
         return 1
-    return 0
+    return 1 if failed else 0
 
 
 def _new_password() -> str:
