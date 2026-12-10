@@ -1,0 +1,379 @@
+# F16: every field of the process item formats, as the process graph projects it or not
+# (test_format_fields_placed.py). A projected field is one the writer states, itself or as a
+# pin. Each [[unprojected]] group says why; process_meaning marks fields a proposal would
+# project. A new field must be placed; a group only shrinks.
+
+[projected]
+fields = [
+  "corpus.source_scopes.TermsOf.modules", "corpus.source_scopes.TermsScope.terms",
+  "process.artifacts.ArtifactContent.built", "process.artifacts.ArtifactContent.content",
+  "process.artifacts.ArtifactContent.derived_from", "process.artifacts.ArtifactContent.description",
+  "process.artifacts.ArtifactContent.kind", "process.artifacts.ArtifactContent.kind_of",
+  "process.artifacts.ArtifactContent.lifecycle", "process.artifacts.ArtifactContent.media_type",
+  "process.artifacts.ArtifactContent.name", "process.artifacts.ArtifactContent.schema_name",
+  "process.artifacts.BuiltRecord.step", "process.bindings.ProjectBindings.libraries",
+  "process.bindings.ProjectBindings.module", "process.bindings.ProjectBindings.roles",
+  "process.bindings.ProjectBindings.workflows", "process.datatypes.type_refs.TypeRef.holds",
+  "process.datatypes.type_refs.TypeRef.many", "process.datatypes.type_refs.TypeRef.segment_type",
+  "process.datatypes.type_refs.TypeRef.type", "process.declarations.model.InputDeclaration.accepts",
+  "process.declarations.model.InputDeclaration.default",
+  "process.declarations.model.InputDeclaration.description",
+  "process.declarations.model.InputDeclaration.label",
+  "process.declarations.model.InputDeclaration.name",
+  "process.declarations.model.InputDeclaration.parameter",
+  "process.declarations.model.InputDeclaration.required",
+  "process.declarations.model.OutputDeclaration.name",
+  "process.declarations.model.OutputDeclaration.produces",
+  "process.declarations.model.WorkflowInputDeclaration.accepts",
+  "process.declarations.model.WorkflowInputDeclaration.default",
+  "process.declarations.model.WorkflowInputDeclaration.description",
+  "process.declarations.model.WorkflowInputDeclaration.destination",
+  "process.declarations.model.WorkflowInputDeclaration.label",
+  "process.declarations.model.WorkflowInputDeclaration.name",
+  "process.declarations.model.WorkflowInputDeclaration.parameter",
+  "process.declarations.model.WorkflowInputDeclaration.required",
+  "process.definition_values.FloatingItemSelector.item",
+  "process.definition_values.PinnedItemSelector.version",
+  "process.definition_values.RoleItemSelector.role",
+  "process.label_lists.LabelListContent.description", "process.label_lists.LabelListContent.kind",
+  "process.label_lists.LabelListContent.kind_of", "process.label_lists.LabelListContent.lifecycle",
+  "process.label_lists.LabelListContent.name", "process.lifecycle.ItemLifecycle.reason",
+  "process.lifecycle.ItemLifecycle.replaced_by", "process.lifecycle.ItemLifecycle.state",
+  "process.prompts.PromptContent.description", "process.prompts.PromptContent.kind",
+  "process.prompts.PromptContent.kind_of", "process.prompts.PromptContent.lifecycle",
+  "process.prompts.PromptContent.name", "process.requirements.AtLeastRequirement.at_least",
+  "process.requirements.AtLeastRequirement.capability",
+  "process.requirements.EqualsRequirement.capability",
+  "process.requirements.EqualsRequirement.equals",
+  "process.selectors.AcceptedInstanceDataSelector.kind",
+  "process.selectors.AcceptedInstanceDataSelector.version",
+  "process.selectors.CompetencyQuestionsSelector.kind",
+  "process.selectors.CompetencyQuestionsSelector.version",
+  "process.selectors.CorpusDocumentsSelector.kind",
+  "process.selectors.CorpusDocumentsSelector.version",
+  "process.selectors.DerivedRecordsSelector.kind",
+  "process.selectors.DerivedRecordsSelector.version",
+  "process.selectors.EarlierResultsSelector.kind",
+  "process.selectors.EarlierResultsSelector.version",
+  "process.selectors.FewShotExamplesSelector.examples",
+  "process.selectors.FewShotExamplesSelector.kind",
+  "process.selectors.FewShotExamplesSelector.version", "process.selectors.ItemValueSelector.item",
+  "process.selectors.ItemValueSelector.kind", "process.selectors.ItemValueSelector.version",
+  "process.selectors.LabelListSelector.kind", "process.selectors.LabelListSelector.label_list",
+  "process.selectors.LabelListSelector.version",
+  "process.selectors.OntologyTermsSelector.annotation_properties_from",
+  "process.selectors.OntologyTermsSelector.kind", "process.selectors.OntologyTermsSelector.modules",
+  "process.selectors.OntologyTermsSelector.version", "process.selectors.PinnedExamples.items",
+  "process.selectors.RankedExamples.source", "process.selectors.ReferenceVocabulariesSelector.kind",
+  "process.selectors.ReferenceVocabulariesSelector.version",
+  "process.selectors.SegmentTypeScope.segment_type", "process.selectors.SourceScopeSelector.kind",
+  "process.selectors.SourceScopeSelector.scope", "process.selectors.SourceScopeSelector.version",
+  "process.selectors.SourceVersionSelector.kind", "process.selectors.SourceVersionSelector.version",
+  "process.selectors.SubjectTextSelector.kind", "process.selectors.SubjectTextSelector.scope",
+  "process.selectors.SubjectTextSelector.version", "process.skills.BundledArtifact.artifact",
+  "process.skills.BundledArtifact.path", "process.skills.BundledTool.tool",
+  "process.skills.SkillContent.description", "process.skills.SkillContent.files",
+  "process.skills.SkillContent.kind", "process.skills.SkillContent.kind_of",
+  "process.skills.SkillContent.lifecycle", "process.skills.SkillContent.name",
+  "process.step_inputs.InputSlot.accepts", "process.step_inputs.InputSlot.required",
+  "process.step_inputs.InputSource.input", "process.step_inputs.InputSource.source",
+  "process.step_inputs.SelectorSource.selector", "process.step_inputs.SelectorSource.source",
+  "process.step_responses.ChoiceResponse.kind", "process.step_responses.DecideResultsResponse.kind",
+  "process.step_responses.DecideResultsResponse.talk",
+  "process.step_responses.KeepMemoryResponse.kind",
+  "process.step_responses.ProposeChangeResponse.kind",
+  "process.step_responses.ReleasePartResponse.kind",
+  "process.step_responses.ReviewChangeSetResponse.kind",
+  "process.step_responses.ReviewChangeSetResponse.talk",
+  "process.step_responses.ReviewMemoryResponse.kind",
+  "process.step_responses.ReviewMemoryResponse.talk",
+  "process.step_responses.ReviewOutputResponse.input",
+  "process.step_responses.ReviewOutputResponse.kind",
+  "process.step_responses.ReviewOutputResponse.talk", "process.step_responses.TextResponse.kind",
+  "process.step_responses.WorkspaceFileResponse.kind",
+  "process.steps.AgentStepDefinition.agent_instructions",
+  "process.steps.AgentStepDefinition.declared_inputs",
+  "process.steps.AgentStepDefinition.declared_outputs",
+  "process.steps.AgentStepDefinition.derived_from", "process.steps.AgentStepDefinition.description",
+  "process.steps.AgentStepDefinition.inputs", "process.steps.AgentStepDefinition.kind",
+  "process.steps.AgentStepDefinition.kind_of", "process.steps.AgentStepDefinition.lifecycle",
+  "process.steps.AgentStepDefinition.name", "process.steps.AgentStepDefinition.output",
+  "process.steps.AgentStepDefinition.placeholders", "process.steps.AgentStepDefinition.prompt",
+  "process.steps.AgentStepDefinition.requirements", "process.steps.AgentStepDefinition.session",
+  "process.steps.AgentStepDefinition.skills", "process.steps.AgentStepDefinition.tools",
+  "process.steps.AgentStepDefinition.translations", "process.steps.AgentStepDefinition.types",
+  "process.steps.AnnotationsOutput.destination", "process.steps.AnnotationsOutput.kind",
+  "process.steps.ChangeSetOutput.allowed_item_kinds", "process.steps.ChangeSetOutput.kind",
+  "process.steps.HumanStepDefinition.declared_inputs",
+  "process.steps.HumanStepDefinition.declared_outputs",
+  "process.steps.HumanStepDefinition.derived_from", "process.steps.HumanStepDefinition.description",
+  "process.steps.HumanStepDefinition.inputs", "process.steps.HumanStepDefinition.kind",
+  "process.steps.HumanStepDefinition.kind_of", "process.steps.HumanStepDefinition.lifecycle",
+  "process.steps.HumanStepDefinition.name", "process.steps.HumanStepDefinition.response",
+  "process.steps.HumanStepDefinition.translations", "process.steps.HumanStepDefinition.types",
+  "process.steps.InstanceDataOutput.kind", "process.steps.SessionPolicy.mode",
+  "process.steps.SkillUse.skill", "process.steps.StepContent.definition",
+  "process.steps.StepContent.kind", "process.steps.TextOutput.kind",
+  "process.steps.ToolPermissions.item_tools",
+  "process.talk_steps.TalkStepDefinition.declared_inputs",
+  "process.talk_steps.TalkStepDefinition.declared_outputs",
+  "process.talk_steps.TalkStepDefinition.derived_from",
+  "process.talk_steps.TalkStepDefinition.description", "process.talk_steps.TalkStepDefinition.kind",
+  "process.talk_steps.TalkStepDefinition.kind_of",
+  "process.talk_steps.TalkStepDefinition.lifecycle", "process.talk_steps.TalkStepDefinition.name",
+  "process.talk_steps.TalkStepDefinition.prompt",
+  "process.talk_steps.TalkStepDefinition.translations",
+  "process.talk_steps.TalkStepDefinition.types", "process.tool_parameters.BooleanParameter.default",
+  "process.tool_parameters.BooleanParameter.description",
+  "process.tool_parameters.BooleanParameter.label", "process.tool_parameters.BooleanParameter.type",
+  "process.tool_parameters.EnumParameter.default",
+  "process.tool_parameters.EnumParameter.description",
+  "process.tool_parameters.EnumParameter.label", "process.tool_parameters.EnumParameter.type",
+  "process.tool_parameters.EnumParameter.values",
+  "process.tool_parameters.IntegerParameter.default",
+  "process.tool_parameters.IntegerParameter.description",
+  "process.tool_parameters.IntegerParameter.label",
+  "process.tool_parameters.IntegerParameter.maximum",
+  "process.tool_parameters.IntegerParameter.minimum",
+  "process.tool_parameters.IntegerParameter.type",
+  "process.tool_parameters.NumberParameter.default",
+  "process.tool_parameters.NumberParameter.description",
+  "process.tool_parameters.NumberParameter.label",
+  "process.tool_parameters.NumberParameter.maximum",
+  "process.tool_parameters.NumberParameter.minimum", "process.tool_parameters.NumberParameter.type",
+  "process.tool_parameters.StringParameter.default",
+  "process.tool_parameters.StringParameter.description",
+  "process.tool_parameters.StringParameter.label",
+  "process.tool_parameters.StringParameter.pattern", "process.tool_parameters.StringParameter.type",
+  "process.tool_steps.CorpusProposalTarget.kind", "process.tool_steps.CorpusProposalTarget.mode",
+  "process.tool_steps.ProposalTarget.item", "process.tool_steps.ProposalTarget.kind",
+  "process.tool_steps.ProposeOutput.output", "process.tool_steps.ProposeOutput.target",
+  "process.tool_steps.ToolStepDefinition.declared_inputs",
+  "process.tool_steps.ToolStepDefinition.declared_outputs",
+  "process.tool_steps.ToolStepDefinition.derived_from",
+  "process.tool_steps.ToolStepDefinition.description",
+  "process.tool_steps.ToolStepDefinition.input_slots",
+  "process.tool_steps.ToolStepDefinition.inputs", "process.tool_steps.ToolStepDefinition.kind",
+  "process.tool_steps.ToolStepDefinition.kind_of",
+  "process.tool_steps.ToolStepDefinition.lifecycle", "process.tool_steps.ToolStepDefinition.name",
+  "process.tool_steps.ToolStepDefinition.parameters",
+  "process.tool_steps.ToolStepDefinition.propose", "process.tool_steps.ToolStepDefinition.tool",
+  "process.tool_steps.ToolStepDefinition.translations",
+  "process.tool_steps.ToolStepDefinition.types", "process.tools.ToolContent.description",
+  "process.tools.ToolContent.inputs", "process.tools.ToolContent.kind",
+  "process.tools.ToolContent.kind_of", "process.tools.ToolContent.lifecycle",
+  "process.tools.ToolContent.model_use", "process.tools.ToolContent.name",
+  "process.tools.ToolContent.outputs", "process.tools.ToolContent.parameters",
+  "process.tools.ToolContent.runtime", "process.tools.ToolContent.translations",
+  "process.tools.ToolInput.accepts", "process.tools.ToolInput.description",
+  "process.tools.ToolInput.label", "process.tools.ToolInput.required",
+  "process.tools.ToolOutput.description", "process.tools.ToolOutput.kind",
+  "process.tools.ToolOutput.label", "process.translations.ToolTranslation.description",
+  "process.translations.ToolTranslation.input_descriptions",
+  "process.translations.ToolTranslation.input_labels", "process.translations.ToolTranslation.name",
+  "process.translations.ToolTranslation.output_descriptions",
+  "process.translations.ToolTranslation.output_labels",
+  "process.translations.ToolTranslation.setting_descriptions",
+  "process.translations.ToolTranslation.setting_labels",
+  "process.translations.Translation.description", "process.translations.Translation.input_labels",
+  "process.translations.Translation.name", "process.workflow_outcomes.ChangeSetMerged.kind",
+  "process.workflow_outcomes.ChangeSetMerged.part",
+  "process.workflow_outcomes.ChangeSetMerged.step", "process.workflow_outcomes.CheckPasses.kind",
+  "process.workflow_outcomes.CheckPasses.part", "process.workflow_outcomes.CheckPasses.step",
+  "process.workflow_outcomes.ChoiceMade.choice", "process.workflow_outcomes.ChoiceMade.kind",
+  "process.workflow_outcomes.ChoiceMade.part", "process.workflow_outcomes.ChoiceMade.step",
+  "process.workflows.AbstractStepUse.accepts", "process.workflows.AbstractStepUse.description",
+  "process.workflows.AbstractStepUse.input_bindings", "process.workflows.AbstractStepUse.key",
+  "process.workflows.AbstractStepUse.label", "process.workflows.AbstractStepUse.required",
+  "process.workflows.AbstractStepUse.role", "process.workflows.AbstractStepUse.start",
+  "process.workflows.DefinitionBinding.definition",
+  "process.workflows.DefinitionBinding.input_bindings", "process.workflows.InputBinding.from_step",
+  "process.workflows.InputBinding.part", "process.workflows.StepUse.input_bindings",
+  "process.workflows.StepUse.key", "process.workflows.StepUse.role",
+  "process.workflows.StepUse.start", "process.workflows.StepUse.step",
+  "process.workflows.SubWorkflowUse.definitions", "process.workflows.SubWorkflowUse.input_bindings",
+  "process.workflows.SubWorkflowUse.key", "process.workflows.SubWorkflowUse.role",
+  "process.workflows.SubWorkflowUse.workflow", "process.workflows.WorkflowContent.declared_inputs",
+  "process.workflows.WorkflowContent.derived_from", "process.workflows.WorkflowContent.description",
+  "process.workflows.WorkflowContent.exports", "process.workflows.WorkflowContent.kind",
+  "process.workflows.WorkflowContent.kind_of", "process.workflows.WorkflowContent.lifecycle",
+  "process.workflows.WorkflowContent.name", "process.workflows.WorkflowContent.outcome_conditions",
+  "process.workflows.WorkflowContent.proven", "process.workflows.WorkflowContent.purpose",
+  "process.workflows.WorkflowContent.steps", "process.workflows.WorkflowContent.theme",
+  "process.workflows.WorkflowContent.translations", "process.workflows.WorkflowContent.types",
+]
+
+[[unprojected]]
+reason = "Run limits and runtime requirements: how long, large or capable a run must be, which the runner enforces; no question asks them."
+process_meaning = false
+fields = [
+  "process.steps.AgentStepDefinition.limits", "process.steps.StepLimits.maximum_tool_rounds",
+  "process.steps.StepLimits.maximum_tool_runs", "process.steps.StepLimits.timeout_seconds",
+  "process.tool_steps.ToolStepDefinition.limits",
+  "process.tool_steps.ToolStepDefinition.requirements",
+  "process.tool_steps.ToolStepLimits.memory_megabytes",
+  "process.tool_steps.ToolStepLimits.output_megabytes",
+  "process.tool_steps.ToolStepLimits.timeout_seconds", "process.tools.ToolContent.limits",
+  "process.tools.ToolLimits.memory_megabytes", "process.tools.ToolLimits.output_megabytes",
+  "process.tools.ToolLimits.timeout_seconds",
+]
+
+[[unprojected]]
+reason = "How an agent run keeps its LLM context (compaction): runner behaviour, not process structure."
+process_meaning = false
+fields = [
+  "process.steps.AgentStepDefinition.context_compaction", "process.steps.CompactionMethod.method",
+  "process.steps.CompactionMethod.parameters", "process.steps.CompactionMethod.version",
+]
+
+[[unprojected]]
+reason = "Translations beyond names and descriptions (instructions, choice, input, setting and output labels, abstract step texts): screen text per language; the graph states each name and description in every language, and the declarations their default labels."
+process_meaning = false
+fields = [
+  "process.translations.AbstractStepText.description",
+  "process.translations.AbstractStepText.label",
+  "process.translations.ToolTranslation.abstract_steps",
+  "process.translations.ToolTranslation.choice_labels",
+  "process.translations.ToolTranslation.instructions",
+  "process.translations.Translation.abstract_steps",
+  "process.translations.Translation.choice_labels", "process.translations.Translation.instructions",
+]
+
+[[unprojected]]
+reason = "Bodies an agent or runtime reads (prompt text, skill body, tool code, a human step's instructions): the graph names the item and its digest stands for the text."
+process_meaning = false
+fields = [
+  "process.prompts.PromptContent.text", "process.skills.SkillContent.body",
+  "process.steps.HumanStepDefinition.instructions", "process.tools.ToolContent.code",
+]
+
+[[unprojected]]
+reason = "How a selector narrows and renders what it reads (term kinds, filters, render modes, tags, counts, notes, SPARQL, paths): the binding states the selector kind, its format version and the items or versions it reads."
+process_meaning = false
+fields = [
+  "process.selectors.CompetencyQuestionsSelector.include_sparql",
+  "process.selectors.CompetencyQuestionsSelector.tags",
+  "process.selectors.CorpusDocumentsSelector.segments",
+  "process.selectors.CorpusDocumentsSelector.without_records",
+  "process.selectors.DerivedRecordsSelector.documents_of",
+  "process.selectors.DerivedRecordsSelector.record_kind",
+  "process.selectors.FewShotExamplesSelector.include_notes",
+  "process.selectors.FewShotExamplesSelector.maximum_examples",
+  "process.selectors.LabelListSelector.include_examples",
+  "process.selectors.LabelListSelector.include_guidelines",
+  "process.selectors.OntologyTermsSelector.annotation_properties",
+  "process.selectors.OntologyTermsSelector.filter",
+  "process.selectors.OntologyTermsSelector.render",
+  "process.selectors.OntologyTermsSelector.term_kinds", "process.selectors.PinnedExamples.source",
+  "process.selectors.RankedExamples.input", "process.selectors.SourceVersionSelector.paths",
+  "process.selectors.SubjectTextSelector.render", "process.selectors.TaggedExamples.source",
+  "process.selectors.TaggedExamples.tags",
+]
+
+[[unprojected]]
+reason = "A source scope's query (corpus, documents, segments, metadata, set operations): data for the corpus service, naming user data rather than process items; the binding states the selector. ItemsScope.items and the ItemsOf filter name items: proposal P8."
+process_meaning = true
+fields = [
+  "corpus.source_scopes.CorpusScope.corpus", "corpus.source_scopes.DocumentsScope.documents",
+  "corpus.source_scopes.ExceptScope.except_", "corpus.source_scopes.IntersectionScope.intersection",
+  "corpus.source_scopes.ItemsOf.filter", "corpus.source_scopes.ItemsOf.kind",
+  "corpus.source_scopes.ItemsScope.items", "corpus.source_scopes.MetadataScope.metadata",
+  "corpus.source_scopes.ScopeItemFilter.accepted", "corpus.source_scopes.ScopeItemFilter.tags",
+  "corpus.source_scopes.SegmentRefsScope.segment_refs", "corpus.source_scopes.SegmentsOf.type",
+  "corpus.source_scopes.SegmentsOf.within", "corpus.source_scopes.SegmentsScope.segments",
+  "corpus.source_scopes.SelectionScope.selection", "corpus.source_scopes.TermsOf.term_kinds",
+  "corpus.source_scopes.UnionScope.union", "corpus.source_scopes.WithoutRecordsOf.kind",
+  "corpus.source_scopes.WithoutRecordsOf.within",
+  "corpus.source_scopes.WithoutRecordsScope.without_records",
+  "process.tool_steps.CorpusProposalTarget.corpus",
+]
+
+[[unprojected]]
+reason = "What an agent run may call besides item tools (DMW's own tools, skill servers) and how it may use a skill: permissions with process meaning, proposal P6."
+process_meaning = true
+fields = [
+  "process.steps.SkillUse.use", "process.steps.ToolPermissions.dmw",
+  "process.steps.ToolPermissions.skill_servers",
+]
+
+[[unprojected]]
+reason = "Which model a tool runs (location, id, revision, embedding dimension): the graph states only the kind of use (dmwp:hasModelUse); the model itself has process meaning, proposal P7."
+process_meaning = true
+fields = [
+  "process.tools.ToolContent.model", "process.tools.ToolModel.dimension",
+  "process.tools.ToolModel.id", "process.tools.ToolModel.location",
+  "process.tools.ToolModel.revision",
+]
+
+[[unprojected]]
+reason = "LLM-route capability overrides: deployment configuration the route chooser reads (F106), an item kind the process graph does not describe."
+process_meaning = false
+fields = [
+  "process.capability_overrides.CapabilityOverrideEntry.key",
+  "process.capability_overrides.CapabilityOverrideEntry.model_match",
+  "process.capability_overrides.CapabilityOverrideEntry.note",
+  "process.capability_overrides.CapabilityOverrideEntry.route_kind",
+  "process.capability_overrides.CapabilityOverrideEntry.route_match",
+  "process.capability_overrides.CapabilityOverrideEntry.value",
+  "process.capability_overrides.CapabilityOverridesContent.description",
+  "process.capability_overrides.CapabilityOverridesContent.entries",
+  "process.capability_overrides.CapabilityOverridesContent.kind",
+  "process.capability_overrides.CapabilityOverridesContent.name",
+]
+
+[[unprojected]]
+reason = "A human step's choice options: P4's dmwp:ChoiceOption and dmwp:offersOption are in (ontology-relations b4af07304); the writer states them in this package's next step (F23)."
+process_meaning = true
+fields = [
+  "process.step_responses.ChoiceOption.key", "process.step_responses.ChoiceOption.label",
+  "process.step_responses.ChoiceResponse.options",
+]
+
+[[unprojected]]
+reason = "Response and output details a run checks, not the process's shape: required flags, the placeholder an annotation output names, file suffixes, a memory's origin, a review or decision's input and comment flag, the part a release step releases, a proposal's title and name."
+process_meaning = false
+fields = [
+  "process.step_responses.DecideResultsResponse.comment",
+  "process.step_responses.DecideResultsResponse.input",
+  "process.step_responses.KeepMemoryResponse.origin",
+  "process.step_responses.ReleasePartResponse.input",
+  "process.step_responses.ReleasePartResponse.part",
+  "process.step_responses.ReviewChangeSetResponse.comment",
+  "process.step_responses.ReviewChangeSetResponse.input",
+  "process.step_responses.ReviewMemoryResponse.comment",
+  "process.step_responses.ReviewMemoryResponse.input",
+  "process.step_responses.ReviewOutputResponse.comment",
+  "process.step_responses.WorkspaceFileResponse.suffixes",
+  "process.steps.AnnotationsOutput.label_list_placeholder",
+  "process.steps.AnnotationsOutput.required", "process.steps.ChangeSetOutput.required",
+  "process.steps.InstanceDataOutput.required", "process.tool_steps.ProposalTarget.name",
+  "process.tool_steps.ProposeOutput.title",
+]
+
+[[unprojected]]
+reason = "A label list's labels (key, name, description, guidelines, examples): the vocabulary of an annotation task; the graph names the list. Label.ontology_terms links a label to ontology terms: proposal P9."
+process_meaning = true
+fields = [
+  "process.label_lists.Label.description", "process.label_lists.Label.examples",
+  "process.label_lists.Label.guidelines", "process.label_lists.Label.key",
+  "process.label_lists.Label.name", "process.label_lists.Label.ontology_terms",
+  "process.label_lists.LabelListContent.labels",
+]
+
+[[unprojected]]
+reason = "Bindings settings: the few-shot example cut-off, a library's starter artifacts, and which tool step keeps a role's item up to date (maintained: process meaning, proposal P10)."
+process_meaning = true
+fields = [
+  "process.bindings.ExampleCutOff.module", "process.bindings.ExampleCutOff.version",
+  "process.bindings.MaintainedItem.output", "process.bindings.MaintainedItem.parameters",
+  "process.bindings.MaintainedItem.step", "process.bindings.ProjectBindings.example_cut_off",
+  "process.bindings.ProjectBindings.maintained", "process.bindings.ProjectBindings.starters",
+]
+
+[[unprojected]]
+reason = "Packaging and lineage details: a bundled tool's path inside its skill (the tool is a pin), the digest of what a build read (the building step is a pin), and the Workflow's structure kind (only a sequence exists; placements state the order)."
+process_meaning = false
+fields = [
+  "process.artifacts.BuiltRecord.digest", "process.skills.BundledTool.path",
+  "process.workflows.SequenceStructure.kind", "process.workflows.WorkflowContent.structure",
+]
