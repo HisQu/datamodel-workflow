@@ -170,28 +170,70 @@ def missing_imports(model: ModelGraph) -> dict[VersionRef, tuple[str, ...]]:
     Structural Specification, section 3.4), compared exactly. DMW fetches no import (content
     D-8), so a target the project does not hold as a module is missing, which the Data model
     page says; the DMW library's quality profile warns of it in every review (QP-13)."""
-    headers = set(ontology_headers(model.triples))
-    held = {header.value for header in headers if isinstance(header, Iri)}
-    held.update(
-        triple.object.value
-        for triple in model.triples
-        if triple.predicate == OWL_VERSION_IRI
-        and triple.subject in headers
-        and isinstance(triple.object, Iri)
-    )
+    held = ontology_names(model.triples)
     missing: dict[VersionRef, tuple[str, ...]] = {}
     for module in model.modules:
-        targets = sorted(
-            {
-                triple.object.value
-                for triple in module.graph.triples
-                if triple.predicate == OWL_IMPORTS and isinstance(triple.object, Iri)
-            }
-            - held
-        )
+        targets = sorted(imported_iris(module.graph.triples) - held)
         if targets:
             missing[module.reference] = tuple(targets)
     return missing
+
+
+def held_modules(
+    modules: Mapping[str, Iterable[RdfTriple]], repositories: Mapping[str, str]
+) -> frozenset[str]:
+    """The modules, by item ID, that a data model holds because another of its modules imports
+    them (package held-imports, built provisionally, awaiting acceptance): their checks reason
+    on them and never check them. A module is held when another module imports its ontology,
+    by its IRI or its version IRI as `missing_imports` matches, and that importer is held
+    itself or is not pinned to the same repository (`repositories`: each pinned module's; a
+    module made in DMW has none). A project's own modules, in its one repository or in none,
+    import each other and stay its own. Pure."""
+    names: dict[str, set[str]] = defaultdict(set)
+    imports: dict[str, frozenset[str]] = {}
+    for module, triples in modules.items():
+        listed = tuple(triples)
+        for name in ontology_names(listed):
+            names[name].add(module)
+        imports[module] = imported_iris(listed)
+    held: set[str] = set()
+    grew = True
+    while grew:
+        grew = False
+        for importer, targets in imports.items():
+            for module in {module for target in targets for module in names.get(target, ())}:
+                if module == importer or module in held:
+                    continue
+                if importer in held or repositories.get(importer) != repositories.get(module):
+                    held.add(module)
+                    grew = True
+    return frozenset(held)
+
+
+def ontology_names(triples: Iterable[RdfTriple]) -> frozenset[str]:
+    """The IRIs and version IRIs of the ontologies `triples` declare: the names an
+    `owl:imports` may use (OWL 2 Structural Specification, section 3.4)."""
+    listed = tuple(triples)
+    headers = ontology_headers(listed)
+    return frozenset(
+        {header.value for header in headers if isinstance(header, Iri)}
+        | {
+            triple.object.value
+            for triple in listed
+            if triple.predicate == OWL_VERSION_IRI
+            and triple.subject in headers
+            and isinstance(triple.object, Iri)
+        }
+    )
+
+
+def imported_iris(triples: Iterable[RdfTriple]) -> frozenset[str]:
+    """The `owl:imports` targets `triples` name."""
+    return frozenset(
+        triple.object.value
+        for triple in triples
+        if triple.predicate == OWL_IMPORTS and isinstance(triple.object, Iri)
+    )
 
 
 def module_release(module: ModuleGraph) -> str | None:

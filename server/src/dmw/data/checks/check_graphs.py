@@ -7,6 +7,12 @@
   until nothing is new (`property_chains.py`, `derivation.py`, DR-1). Two kinds of
   bookkeeping triples are dropped, because they hold for everything and would trip shapes:
   `?x rdf:type owl:Thing`, and triples about the W3C vocabularies' own terms.
+- **held vocabularies** (`CheckRequest.held`, package held-imports): parsed apart from the
+  asserted graph and reasoned on with it, so the closure holds their axioms and what follows
+  from them; the closure the checks read leaves out what they hold or entail alone (an
+  asserted triple stays), and the consistency checks read the whole of it. Checks may read
+  them as a context graph, `HELD_GRAPH_IRI`. A run gets them, with their own closure, from
+  `held_graphs.HeldVocabularyCache`.
 - **SPARQL store:** an in-memory Oxigraph store with the asserted graph and the closure as
   two named graphs. A query picks its default graph by inference mode, and a finding can
   tell whether a triple was asserted.
@@ -27,6 +33,7 @@ reference cycle can carry one to the garbage collector on another thread
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Self
 
 import pyoxigraph
@@ -37,7 +44,7 @@ from dmw.data.checks.derivation import MAXIMUM_DERIVATION_ROUNDS, no_fixpoint, r
 from dmw.data.checks.outcomes import CheckCannotRun
 from dmw.data.checks.property_chains import chain_rules
 from dmw.data.checks.shacl.oxigraph_dataset import checked_oxigraph_dataset
-from dmw.kernel.checks import CannotRunReason, InferenceMode
+from dmw.kernel.checks import HELD_GRAPH_IRI, CannotRunReason, InferenceMode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,6 +60,7 @@ type QueryGraph = pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.Defau
 
 ASSERTED_GRAPH_IRI: Final = "urn:dmw:check-run:asserted"
 CLOSURE_GRAPH_IRI: Final = "urn:dmw:check-run:closure"
+REASONED_GRAPH_IRI: Final = "urn:dmw:check-run:reasoned"
 _W3C_VOCABULARIES: Final = (
     str(RDF),
     "http://www.w3.org/2000/01/rdf-schema#",
@@ -111,26 +119,39 @@ class _ContextDataset(Dataset):
         self.default_graph = value
 
 
+@dataclass(frozen=True, slots=True)
+class HeldVocabularies:
+    """Held vocabularies as one parsed graph and what they hold and entail alone. A run
+    reasons on this very graph, so the blank nodes of both are the same nodes."""
+
+    graph: Graph
+    closure: frozenset[tuple[Node, Node, Node]]
+
+
 class CheckGraphs:
     """Use as a context manager: leaving it releases the run's native objects."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the graphs and what the run reasons on with them
         self,
         sources: Sequence[RdfGraphSource],
         limits: CheckLimits,
         budget: RunBudget,
         context_graphs: Sequence[ContextGraph] = (),
         derivation_rules: Sequence[DerivationRule] = (),
+        *,
+        held: HeldVocabularies | None = None,
     ) -> None:
         self._limits = limits
         self._budget = budget
         self._derivation_rules = tuple(derivation_rules)
+        self._held = held
+        held_count = 0 if held is None else len(held.graph)
         self.asserted = Graph(bind_namespaces="none")
         for source in sources:
             parse_turtle_graph(source, into=self.asserted)
-            _require_within_input_limit(len(self.asserted), limits)
-        self.context: dict[str, Graph] = {}
-        triple_count = len(self.asserted)
+            _require_within_input_limit(len(self.asserted) + held_count, limits)
+        self.context: dict[str, Graph] = {} if held is None else {HELD_GRAPH_IRI: held.graph}
+        triple_count = len(self.asserted) + held_count
         for context_graph in context_graphs:
             if context_graph.problem is not None:
                 raise CheckCannotRun(
@@ -146,12 +167,14 @@ class CheckGraphs:
                 _require_within_input_limit(triple_count, limits)
         self._shapes_graphs: dict[InferenceMode, Graph] = {}
         self._oxigraph_shapes_graphs: dict[InferenceMode, Graph] = {}
+        self._reasoned: Graph | None = None
         self._closure: Graph | None = None
         # The reason and message only: a stored exception would keep its traceback's
         # frames, and with them this object, in a reference cycle.
         self._closure_failure: tuple[CannotRunReason, str] | None = None
         self._store: pyoxigraph.Store | None = None
         self._store_has_closure = False
+        self._store_has_reasoned = False
 
     def __enter__(self) -> Self:
         return self
@@ -168,12 +191,13 @@ class CheckGraphs:
         """Release the SPARQL store and the Oxigraph shapes graphs now, on this thread."""
         self._store = None
         self._store_has_closure = False
+        self._store_has_reasoned = False
         self._shapes_graphs.clear()
         self._oxigraph_shapes_graphs.clear()
 
     @property
     def closure_triple_count(self) -> int | None:
-        return len(self._closure) if self._closure is not None else None
+        return len(self._reasoned) if self._reasoned is not None else None
 
     def graph_for(self, inference: InferenceMode) -> Graph:
         return self.asserted if inference is InferenceMode.NONE else self.closure()
@@ -215,18 +239,34 @@ class CheckGraphs:
         """The context graphs a query may name (they are in the store)."""
         return [pyoxigraph.NamedNode(iri) for iri in self.context]
 
-    def closure(self) -> Graph:
-        """The OWL 2 RL closure, computed on first use. A closure that could not be built
-        fails every later caller the same way."""
+    def reasoned(self) -> Graph:
+        """The OWL 2 RL closure of the checked graphs with the held vocabularies, computed on
+        first use. A closure that could not be built fails every later caller the same way."""
         if self._closure_failure is not None:
             raise CheckCannotRun(*self._closure_failure)
-        if self._closure is None:
+        if self._reasoned is None:
             self._budget.require_time()
             try:
-                self._closure = self._materialised_closure()
+                self._reasoned = self._materialised_closure()
             except CheckCannotRun as failure:
                 self._closure_failure = (failure.reason, failure.message)
                 raise
+        return self._reasoned
+
+    def closure(self) -> Graph:
+        """The closure the checks read: `reasoned`, less what the held vocabularies hold or
+        entail alone; an asserted triple stays. Without held vocabularies, all of it."""
+        if self._closure is None:
+            reasoned = self.reasoned()
+            if self._held is None:
+                self._closure = reasoned
+            else:
+                theirs = self._held.closure
+                checked = Graph(bind_namespaces="none")
+                for triple in reasoned:
+                    if triple not in theirs or triple in self.asserted:
+                        checked.add(triple)
+                self._closure = checked
         return self._closure
 
     def closure_turtle(self) -> bytes:
@@ -275,6 +315,22 @@ class CheckGraphs:
             self._store_has_closure = True
         return [closure_graph]
 
+    def reasoning_graphs(self) -> list[QueryGraph]:
+        """The named graph the consistency checks read: the whole closure, the held
+        vocabularies' axioms included, so a contradiction with them is found."""
+        if self._held is None:
+            return self.sparql_graphs(InferenceMode.OWL_2_RL)
+        store = self.sparql_store()
+        reasoned_graph = pyoxigraph.NamedNode(REASONED_GRAPH_IRI)
+        if not self._store_has_reasoned:
+            store.load(
+                self.reasoned().serialize(format="nt", encoding="utf-8"),
+                pyoxigraph.RdfFormat.N_TRIPLES,
+                to_graph=reasoned_graph,
+            )
+            self._store_has_reasoned = True
+        return [reasoned_graph]
+
     def sparql_store(self) -> pyoxigraph.Store:
         if self._store is None:
             self._store = pyoxigraph.Store()
@@ -301,8 +357,9 @@ class CheckGraphs:
     def _materialised_closure(self) -> Graph:
         """The OWL 2 RL closure, with what its property chains and the derivation rules add
         and their consequences (DR-1). Within a round the chains run until they settle,
-        so a recursive chain over a long path takes one round, not one per step."""
-        reasoned = self.asserted
+        so a recursive chain over a long path takes one round, not one per step. The held
+        vocabularies are reasoned on with the checked graphs."""
+        reasoned = self.asserted if self._held is None else self.asserted + self._held.graph
         for _ in range(MAXIMUM_DERIVATION_ROUNDS):
             closure = self._owl_2_rl_closure(reasoned)
             added = Graph(bind_namespaces="none")
