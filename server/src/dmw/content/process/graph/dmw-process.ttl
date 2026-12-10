@@ -3192,7 +3192,7 @@ pko:Accepted a owl:NamedIndividual .
 pko:Pending a owl:NamedIndividual .
 
 dmwp:ContentVersion rdfs:seeAlso oslc_config:Baseline ;
-    rdfs:comment "Close to an OSLC baseline, an unchangeable configuration, but no subclass of it: a content version does not state the selections OSLC's configurations list."@en .
+    rdfs:comment "Close to an OSLC baseline, an unchangeable configuration, but no subclass of it: a content version states dmwp:selects directly rather than through OSLC's separate selections resources, and states none of OSLC's configuration contracts."@en .
 dmwp:Module rdfs:seeAlso oslc_config:Component ;
     rdfs:comment "Close to an OSLC component, a unit of organisation of versioned resources, but no subclass of it: DMW states none of OSLC's configuration contracts for a module."@en .
 dmwp:ChangeSet rdfs:seeAlso oslc_config:ChangeSet ;
