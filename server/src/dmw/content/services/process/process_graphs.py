@@ -6,7 +6,7 @@ Derived data: nothing is written.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
@@ -19,6 +19,11 @@ from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
     process_graph,
     unheld_pins,
+)
+from dmw.content.process.graph.resource_triples import (
+    RESOURCE_KINDS,
+    DescribedResource,
+    described_resource,
 )
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
@@ -141,12 +146,13 @@ def process_graph_at(
     cache = context.process_graphs
     iris = context.instance_iris
 
-    def versions_at(version: CollectionVersionRef) -> tuple[ProcessItemVersion, ...]:
-        stored = process_item_versions(context.open_store(version.collection_id), version.commit)
+    def items_at(version: CollectionVersionRef) -> ModuleItems:
+        stored = module_items(context.open_store(version.collection_id), version.commit)
         if draft is None or version != reference:
             return stored
         item_id = draft.reference.item_id
-        return (*(other for other in stored if other.reference.item_id != item_id), draft)
+        versions = (*(other for other in stored.versions if other.reference.item_id != item_id),)
+        return replace(stored, versions=(*versions, draft))
 
     def quads_of(version: ProcessItemVersion) -> tuple[Quad, ...]:
         if version is draft:
@@ -154,21 +160,25 @@ def process_graph_at(
         return cache.version_quads(version.reference, lambda: item_version_quads(version, iris))
 
     def build() -> bytes:
+        own = items_at(reference)
+        held = {library.version: items_at(library.version) for library in libraries}
         graph_input = ProcessGraphInput(
             content_version=reference,
             project_id=project_id,
-            versions=versions_at(reference),
+            versions=own.versions,
             types=version_types(context, reference),
             curators=curators.get(project_id, {}),
             libraries=tuple(
                 LibraryGraphInput(
                     project_id=library.project_id,
                     content_version=library.version,
-                    versions=versions_at(library.version),
+                    versions=held[library.version].versions,
                     curators=curators.get(library.project_id, {}),
+                    resources=held[library.version].resources,
                 )
                 for library in libraries
             ),
+            resources=own.resources,
             builtin_tools=context.step_catalogue.listing().builtin_tools,
         )
         pinned_items = _read_items(context, reference, graph_input)
@@ -192,16 +202,27 @@ def _read_items(
     return found
 
 
-def process_item_versions(
-    store: VersionStore, commit: GitObjectId
-) -> tuple[ProcessItemVersion, ...]:
-    """Every process item at the commit, parsed, by kind and then by item ID."""
+@dataclass(frozen=True, slots=True)
+class ModuleItems:
+    """What the process graph describes of one module's tree (Q08)."""
+
+    versions: tuple[ProcessItemVersion, ...]
+    """Every process item, parsed."""
+    resources: tuple[DescribedResource, ...]
+    """Every ontology module, shapes graph, question, example and derivation rule."""
+
+
+def module_items(store: VersionStore, commit: GitObjectId) -> ModuleItems:
+    """The items at the commit the graph describes, by kind and then by item ID."""
     versions: list[ProcessItemVersion] = []
+    resources: list[DescribedResource] = []
     for item_file in list_item_files(store, commit):
         kind = item_file.location.kind
-        if kind not in PROCESS_ITEM_KINDS:
-            continue
-        definition = parse_definition(required_blob(store, item_file.file.blob))
         reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
-        versions.append(ProcessItemVersion(reference=reference, content=definition.content))
-    return tuple(versions)
+        if kind in PROCESS_ITEM_KINDS:
+            definition = parse_definition(required_blob(store, item_file.file.blob))
+            versions.append(ProcessItemVersion(reference=reference, content=definition.content))
+        elif kind in RESOURCE_KINDS:
+            content = required_blob(store, item_file.file.blob)
+            resources.append(described_resource(reference, kind, content))
+    return ModuleItems(tuple(versions), tuple(resources))

@@ -127,6 +127,21 @@ _FALSE: Final = Literal("false", XSD_BOOLEAN)
 def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
     """The version, its item's state, and everything it pins, binds, exports and proposes,
     in the version's own named graph, so the quads depend on nothing but the version."""
+    return _version_quads(version, iris, described=True)
+
+
+def pinned_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
+    """A version an item pins that no module's tree holds, such as an older step: what its
+    pinners follow, the roles and items it reads and what it pins in turn, without its digest
+    or its item's state. So the shapes judge only the versions the graph describes, and the
+    item's version in the tree gives the item's state (`tool_triples.py` does the same for a
+    tool)."""
+    return _version_quads(version, iris, described=False)
+
+
+def _version_quads(
+    version: ProcessItemVersion, iris: InstanceIris, *, described: bool
+) -> tuple[Quad, ...]:
     subject = iris.item_version(version.reference)
     triples = VersionTriples(subject)
     item = iris.item(version.reference.item_id)
@@ -145,8 +160,9 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
             triples.add(
                 subject, SCHEMA["description"], Literal(translation.description, language=language)
             )
-    triples.add(subject, DMWP.term("contentDigest"), Literal(content_digest(content)))
-    _item_state(triples, item, content, iris)
+    if described:
+        triples.add(subject, DMWP.term("contentDigest"), Literal(content_digest(content)))
+        _item_state(triples, item, content, iris)
     match content:
         case WorkflowContent():
             _workflow(triples, subject, content, iris)

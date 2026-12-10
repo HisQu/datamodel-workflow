@@ -38,7 +38,7 @@ reuse first ([campaign](../demo/rg/campaign.md#task-0-teach-the-process-engineer
 |---|---|
 | **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list`, `cookbook` or `bindings` (new, PG-5). |
 | **DMW process ontology** | The OWL ontology (`dmw-process` 1.0.0, prefix `dmwp:`, IRI `https://w3id.org/hisqu/dmw/process`) that names process item kinds, their relations and the data types steps pass (PG-1). Called the process vocabulary until V18. |
-| **Process graph** | The RDF description of every process item at one content version, in that ontology. Derived, never stored as truth (PG-2). |
+| **Process graph** | The RDF description of every process item at one content version, and of the ontology modules, shapes graphs, competency questions, few-shot examples and derivation rules beside them, in that ontology. Derived, never stored as truth (PG-2). |
 | **Process shapes** | SHACL shapes items whose target is the process graph (PG-3). |
 | **Process competency question** | A competency question item whose SPARQL runs on the process graph (PG-4). |
 | **Library** | A project whose process items other projects reuse. Its items bind data by role (PG-5). |
@@ -372,7 +372,13 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   Nothing is written to Git.
 - **What it contains:** every process item at the content version, the pinned closure of
   library items (PG-5) with their module, each item's lifecycle, curators as user IRIs
-  (`dmwp:hasCurator`; IDs only, as K-4), and the process ontology itself. The graph's own
+  (`dmwp:hasCurator`; IDs only, as K-4), and the process ontology itself. The ontology
+  modules, shapes graphs, competency questions, few-shot examples and derivation rules of each
+  module are described too, with their class, item, name, content digest and module; they keep
+  no lifecycle field, so their items are active, and the rules about process definitions
+  (PS-1's description, PS-6, PS-12, PCQ-3) leave them out (audit Q08). A version an item pins
+  that no tree holds, such as an older step, gives what its pinners follow (its pins and the
+  roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
   (VR-5).
 - **Change context:** for a change-set head, a small second graph names the item versions

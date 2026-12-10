@@ -34,6 +34,11 @@ from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
     process_graph,
 )
+from dmw.content.process.graph.resource_triples import (
+    RESOURCE_KINDS,
+    DescribedResource,
+    described_resource,
+)
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, SkillContent
@@ -300,23 +305,34 @@ def test_library_items_read_project_data_only_by_role() -> None:
     assert floating == []
 
 
-def _graph(versions: tuple[ProcessItemVersion, ...], *, pins_library: bool) -> bytes:
+def _resources(*layers: Path) -> tuple[DescribedResource, ...]:
+    """The ontology modules, shapes, questions, examples and rules the graph describes (Q08)."""
+    return tuple(
+        described_resource(item.version.reference, item.kind, item.path.read_bytes())
+        for item in loaded_items(*layers)
+        if item.kind in RESOURCE_KINDS
+    )
+
+
+def _graph(*layers: Path, pins_library: bool) -> bytes:
     kinds = {kind: frozenset({CURATOR}) for kind in PROCESS_ITEM_KINDS}
     library = LibraryGraphInput(
         project_id=ProjectId.generate(),
         content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("b" * 40)),
         versions=_versions(LIBRARY / "items"),
         curators=kinds,
+        resources=_resources(LIBRARY / "items"),
     )
     return process_graph(
         ProcessGraphInput(
             content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40)),
             project_id=ProjectId.generate(),
-            versions=versions,
+            versions=_versions(*layers),
             types=core_types(),
             curators=kinds,
             libraries=(library,) if pins_library else (),
             builtin_tools=BUILTIN_TOOLS,
+            resources=_resources(*layers),
         ),
         IRIS,
     )
@@ -372,7 +388,7 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
     # answer pass on each seed's process graph, on its OWL 2 RL closure (F72); H-01: the
     # questions asked on demand, with no expected answer, run and are not checked.
     layers, pins_library = SEED_GRAPHS[seed]
-    graph = _graph(_versions(*layers), pins_library=pins_library)
+    graph = _graph(*layers, pins_library=pins_library)
     engine = build_check_engine(settings_for(tmp_path).data.checks)
     engine.start()
     try:
