@@ -6,7 +6,9 @@ and under which reviewed versions, and the audit finds three kinds of fault.
 
 It is a test: `server/tests/e2e/test_statement_audit.py`. It runs with the other end-to-end
 tests (a MongoDB-backed server, `just gate --tests tests/e2e/test_statement_audit.py`). The
-queries are in `queries/` and their expected answers in `expected/`. Fictional data only.
+queries are in `queries/` and their expected answers in `expected/`; the portable queries'
+answers on the reuse example are in `expected/reuse-example/`, checked without a server by
+`server/tests/seed/test_statement_audit_portable.py`. Fictional data only.
 
 ## What runs
 
@@ -35,9 +37,9 @@ queries are in `queries/` and their expected answers in `expected/`. Fictional d
    (assertion and provenance graphs), each Run's provenance, each merged change set's
    provenance in the project and the library, the process graph of every content version a
    merge started from or made, and the dataset version's package. No quad is written by hand.
-   At the evidence run (tip 9aad972b9, fleet job `dmw-gate-focused-9aad972b-5a07524d`)
+   At the evidence run (tip 1e0cab4fc, fleet job `dmw-gate-focused-1e0cab4f-cad39fff`)
    that is 26 graphs (2 results, 5 Runs, 8 merges, 10 process graphs, 1 dataset version)
-   and 67,240 distinct quads.
+   and 68,283 distinct quads, 199 of them `dmwt:coversVersion`.
 8. **The queries** run in Oxigraph over all graphs (default graph as their union). Each
    answer must equal its expected answer as a set of rows, every column compared.
 
@@ -49,24 +51,53 @@ compared as values; the queries compare them and return `true` or `false`.
 
 ## The queries
 
-| Query | Question | Expected answer at the evidence run |
-|---|---|---|
-| A1 `a1-passage` | Each accepted statement's triples and the passage that says it | 4 rows: 2 triples per vita, segment `head`, quotes "Ortwin Fabelmann" and "Balduin Nirgendmann" |
-| A2 `a2-step-run` | The agent turn, step run, Run, Workflow step and Workflow version behind each result | 2 rows: the unit Runs' `extract` steps of Workflow version `{unit_workflow}` |
-| A3 `a3-definition` | The step definition version run, and the one the Workflow step pins | 2 rows, both equal to the library file's pin |
-| A4 `a4-pins` | What that definition pins, and what the step run recorded using | 2 rows: its prompt, pinned and recorded alike; it pins no skill and no item tool |
-| A5 `a5-role-inputs` | Item versions read through the project's bindings | 4 rows: the corpus description (old version for Ortwin, new for Balduin) and the annotation guideline |
-| A6 `a6-llm` | The route, the LLM asked for, the agent and LLM that ran | 2 rows: route `agent/fake/default`, no LLM asked for (the agent's default), `fake-model-a` ran |
-| A7 `a7-reviews` | For the definition, its pins, the Workflow version and the role inputs: the merge in the item's own module that introduced the version, who merged, and each recorded decision of that merge that covered exactly this version (a separate approval, or the merge itself), by whom, and whether before the Run started; "none recorded" where none did | 11 rows; every version covered by Ada's merge before the Run; the new corpus description also by Bo's separate approval |
-| A8 `a8-unreviewed` | Item versions the step run used that no merge introduced | 6 rows: per Run the document version, the corpus version and the project content version |
-| A9 `a9-acceptance` | Who accepted each result, and whether after its Run started | 2 rows: Ada, `true` |
-| (a) `fa-pin-mismatch` | Step runs whose recorded definition, prompt, skill or tool differs from the pin | Real Runs: no row. Two altered records (below): exactly the altered step run |
-| (b) `fb-approvals` | For merges that recorded a separate approval: each decision that covered a version they changed | 4 rows: the new tool and the new corpus description, each covered by Bo's approval and by Ada's merge, all before the merge |
-| (c) `fc-superseded` | Accepted results made with a version the audited content version has replaced | 1 row: Ortwin's result used the old corpus description; the new one came with the reviewed prompt change |
+No query reads meaning out of an IRI string: an item is reached from its version through
+`dmwp:versionOf`, an input value is an entity a step run used that is no item version itself,
+and a test (`server/tests/seed/test_statement_audit_portable.py`) fails if a query uses any
+SPARQL string function. Each query says what it needs:
 
-`fc-superseded` takes one parameter, the content version audited against
-(`<urn:dmw-audit:content-version>`, replaced before the query runs); the test passes the
-project's latest.
+- **Portable** queries need only the process ontology's core terms, PROV-O and P-Plan. A2 to
+  A5 are about given results (the parameter `<urn:dmw-audit:result>`); the step runs behind
+  a result are those that generated it or an entity it was derived from
+  (`prov:wasDerivedFrom`), directly or through an activity that is part of the step run.
+- **DMW records** queries need DMW's own terms (`dmwt:`): the curator's acceptance, the Run,
+  the agent turn and its LLM, the merges, their approvals and coverage, and DMW's content
+  version graphs.
+
+| Query | Needs | Question | Expected answer at the evidence run |
+|---|---|---|---|
+| A1 `a1-passage` | DMW records | Each accepted statement's triples and the passage that says it | 4 rows: 2 triples per vita, segment `head`, quotes "Ortwin Fabelmann" and "Balduin Nirgendmann" |
+| A2 `a2-step-run` | portable | The step runs behind each result, their Run, Workflow step and Workflow version | 2 rows: the unit Runs' `extract` steps of Workflow version `{unit_workflow}` |
+| A3 `a3-definition` | portable | The step definition version run, and the one the Workflow step pins | 2 rows, both equal to the library file's pin |
+| A4 `a4-pins` | portable | What the pinned definition pins, and the version of each such item the step run recorded using | 2 rows: its prompt, pinned and recorded alike; it pins no skill and no tool |
+| A5 `a5-role-inputs` | portable | Item versions read through an input value | 4 rows: the corpus description (old version for Ortwin, new for Balduin) and the annotation guideline |
+| A6 `a6-llm` | DMW records | The route, the LLM asked for, the agent and LLM that ran | 2 rows: route `agent/fake/default`, no LLM asked for (the agent's default), `fake-model-a` ran |
+| A7 `a7-reviews` | DMW records | For the definition, its pins, the Workflow version and the role inputs: the merge in the item's own module that introduced the version, who merged, and each recorded decision of that merge that covered exactly this version (a separate approval, or the merge itself), by whom, and whether before the Run started; "none recorded" where none did | 11 rows; every version covered by Ada's merge before the Run; the new corpus description also by Bo's separate approval |
+| A8 `a8-unreviewed` | DMW records | What the step run read that no merge introduced as an item version | 14 rows, 7 per Run: the document version, its segments `head` and `subentry.1`, the corpus version, the project content version, and the start values `earlier` and `intent`, which name no source |
+| A9 `a9-acceptance` | DMW records | Who accepted each result, and whether after its Run started | 2 rows: Ada, `true` |
+| (a) `fa-pin-mismatch` | portable | Step runs whose recorded definition differs from their Workflow step's, or that recorded another version of an item that definition pins, or none | Real Runs: no row. Two altered records (below): one row each |
+| (b) `fb-approvals` | DMW records | For merges that recorded a separate approval: each decision that covered a version they changed | 4 rows: the new tool and the new corpus description, each covered by Bo's approval and by Ada's merge, all before the merge |
+| (c) `fc-superseded` | DMW records | Accepted results made with a version the audited content version has replaced | 1 row: Ortwin's result used the old corpus description; the new one came with the reviewed prompt change |
+
+`fc-superseded` takes the content version audited against (`<urn:dmw-audit:content-version>`,
+replaced before the query runs); the test passes the project's latest.
+
+## Portability: the same queries on a graph DMW never wrote
+
+The reuse example (`docs/evaluation/reuse-example`, package reuse-example) maps a fictional
+team's own pipeline records to the ontology's core terms and PROV-O, with no DMW code. The
+portable queries run unchanged on its mapped graph, for its two results, and give their
+complete expected answers (`expected/reuse-example/`): A2 the `extract` and `normalise` step
+runs of runs 0007 and 0008 with their pipeline versions (4 rows), A3 each definition run equal
+to the one pinned (4 rows), A4 prompt v1 or v2 and tool 0.3.1, pinned and recorded alike
+(4 rows), A5 nothing (the team reads no item through an input value), and (a) nothing. On the
+example's broken copy, where run 0008 recorded the definition and prompt of pipeline version
+3, (a) returns exactly those 2 rows. These run without a server in
+`test_statement_audit_portable.py`.
+
+The DMW-records queries do not run there: the example has no assertion graphs, agent turns or
+content version graphs, and DMW's acceptance, merge and approval are `dmwt:` terms outside the
+ontology's core (the example's finding R2).
 
 ## How the audit can fail
 
@@ -75,9 +106,12 @@ project's latest.
   server, changes one fact, and writes the Run's graph with DMW's own run writer
   (`run_provenance_quads`): once the `extract` step's definition version, once the version
   of the tool the eligible-examples step used. The query then returns exactly that step run:
-  a definition mismatch (1 row), or a tool mismatch and the pinned tool not recorded
-  (2 rows). This does not show that a server Run can record such a mismatch; it shows the
-  query is not blind to one.
+  a definition mismatch, or the pinned tool not recorded (1 row each). The altered tool
+  version is not reported as another version of the same tool: no graph names the item of a
+  version no content version holds, and the query does not read the item from the IRI. This
+  does not show that a server Run can record such a mismatch; it shows the query is not
+  blind to one. On the reuse example's broken copy, a record the team's own log made, the
+  same query finds the mismatch (see Portability).
 - **(b) Refusals by the real merge service.** The SHACL refusal and the missing-approval
   refusal are the merge route's answers (HTTP 409, with their codes and details); the test
   asserts both and keeps them in its evidence. A refused change set has no merge graph (the
@@ -128,6 +162,17 @@ Not recorded, so the audit cannot answer it:
    connector reports a fixed time); "before use" is therefore judged against the Run's
    start, which the server records.
 7. **Acceptance** is in RDF only in a released dataset version's metadata graph.
+8. **A result's upstream lineage.** A result is a plain `prov:Entity` (not typed with a core
+   class such as `dmwp:ExtractionResult`), derived from its passage and corpus version but
+   from no earlier step's output. So a portable audit is given the results, and its step runs
+   behind a result are the one that generated it (`extract`); the context and example steps
+   whose outputs that step run used are reached only by also following `prov:used`, which
+   the queries do not (it would give 4 step runs per result here).
+9. **The item of a version a Run used.** Run graphs do not state `dmwp:versionOf`; a version
+   is tied to its item only where a content version's graph describes it. A version no
+   content version holds, like case (a)'s altered tool, cannot be matched to its item.
+10. **What a read source is.** Documents, their segments, corpus and content versions, and
+    start values carry no type that tells them apart, so A8 lists them together.
 
 So "reviewed before use" is answered for the step definition, its prompt, the Workflow
 version and the role-filling prompts and files: for each, A7 names the recorded decisions
@@ -139,5 +184,6 @@ documents, and it does not say under which project rule a merge's own coverage c
 ## Rerunning
 
 From a package worktree: `just gate --tests tests/e2e/test_statement_audit.py --deadline 40`
-(a fleet job with its own MongoDB). Inside a fleet job the test saves every graph it read,
+(a fleet job with its own MongoDB). The portable run on the reuse example needs no server:
+`uv run pytest tests/seed/test_statement_audit_portable.py` from `server/`, under a second. Inside a fleet job the test saves every graph it read,
 the merge service's answers and every query's answer under `$FLEET_OUT/statement-audit/`.
