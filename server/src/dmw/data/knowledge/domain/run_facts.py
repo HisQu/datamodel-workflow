@@ -74,7 +74,8 @@ class UsedValue(KnowledgeModel):
     """Every version reference the value was read from, sorted."""
     source: Literal["selector", "input"] | None = None
     """For a value no entry holds: a binding's selector computed it, or the run gave it to
-    the input (its start value, or nothing for an optional input left empty)."""
+    the input (its start value, a picked item read in its place, or nothing for an optional
+    input left empty)."""
     file: RecordedFile | None = None
 
 

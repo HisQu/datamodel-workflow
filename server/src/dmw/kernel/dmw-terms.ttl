@@ -233,8 +233,8 @@ dmwt:InputValueSource a skos:ConceptScheme ;
 dmwt:GivenValue a skos:Concept ;
     skos:inScheme dmwt:InputValueSource ;
     rdfs:label "given value"@en , "gegebener Wert"@de ;
-    obo:IAO_0000115 "A value the run itself gave one input of a step, at its start or with the step's request, read from no version and no earlier output; or nothing, for an optional input left empty."@en ,
-        "Ein Wert, den der Durchlauf selbst einer Eingabe eines Schritts gab, beim Start oder mit der Anforderung des Schritts, aus keiner Version und keiner früheren Ausgabe gelesen; oder nichts, für eine leer gelassene optionale Eingabe."@de ;
+    obo:IAO_0000115 "A value the run itself gave one input of a step, at its start or with the step's request, and not an earlier output: typed text, an item a person picked, which then prov:wasDerivedFrom the version read in its place, or nothing, for an optional input left empty."@en ,
+        "Ein Wert, den der Durchlauf selbst einer Eingabe eines Schritts gab, beim Start oder mit der Anforderung des Schritts, und keine frühere Ausgabe: eingegebener Text, ein Element, das eine Person auswählte, das dann prov:wasDerivedFrom der an seiner Stelle gelesenen Version ist, oder nichts, für eine leer gelassene optionale Eingabe."@de ;
     obo:IAO_0000112 "ex:threads/t5/steps/tag/runs/5/inputs/intent dcterms:type dmwt:GivenValue . What Anna typed as the run's intent."@en ,
         "ex:threads/t5/steps/tag/runs/5/inputs/intent dcterms:type dmwt:GivenValue . Was Anna als Absicht des Durchlaufs eingab."@de ;
     skos:altLabel "start value"@en , "workflow input"@en , "job input"@en , "Startwert"@de ;

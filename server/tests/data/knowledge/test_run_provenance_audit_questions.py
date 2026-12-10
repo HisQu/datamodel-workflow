@@ -39,6 +39,7 @@ CHANGE_SET: Final = str(ChangeSetId.generate())
 CONTENT: Final = CollectionId.generate()
 CORPUS: Final = f"{CollectionId.generate()}@{'a' * 40}"
 GUIDELINE: Final = f"{ItemId.generate()}@{'b' * 40}"
+PICKED: Final = f"{ItemId.generate()}@{'c' * 40}"
 HEAD_SEGMENT: Final = f"{fictional.DOCUMENT}#head"
 ENTRY_SEGMENT: Final = f"{fictional.DOCUMENT}#subentry.1"
 REQUEST: Final = ThreadEntryRef(THREAD, 4)
@@ -58,7 +59,8 @@ def _content(commit: str) -> str:
 def _run() -> RunFacts:
     """One agent step at the content version a merge made: it reads the subject's head
     segment, a guideline a binding selected, a text a binding cut from the document at that
-    content version, earlier results a selector found none of, and an intent the run gave."""
+    content version, earlier results a selector found none of, an intent the run gave and an
+    item a person picked."""
     extract = StepRunFacts(
         kind="agent",
         step_key="extract",
@@ -77,6 +79,8 @@ def _run() -> RunFacts:
                 input="guideline", entry=None, references_read=(GUIDELINE,), source="selector"
             ),
             UsedValue(input="intent", entry=None, source="input"),
+            # A person picked an item for this input: the run gave it, read from that version.
+            UsedValue(input="picked", entry=None, references_read=(PICKED,), source="input"),
             UsedValue(
                 input="text",
                 entry=None,
@@ -149,7 +153,8 @@ graph alone, so a version no content version holds is still matched to its item.
 
 def test_each_version_a_step_run_used_names_its_item_in_the_run_graph() -> None:
     assert _rows(ITEM_OF_EACH_VERSION_USED, run_provenance_quads(_run(), IRIS)) == {
-        (_version(text), _item(text)) for text in (fictional.STEP, fictional.PROMPT, GUIDELINE)
+        (_version(text), _item(text))
+        for text in (fictional.STEP, fictional.PROMPT, GUIDELINE, PICKED)
     }
 
 
@@ -209,6 +214,7 @@ def test_each_source_a_step_run_read_says_what_it_is() -> None:
         (value("guideline"), f"{terms}SelectorValue"),
         (value("text"), f"{terms}SelectorValue"),
         (value("intent"), f"{terms}GivenValue"),
+        (value("picked"), f"{terms}GivenValue"),
     }
 
 
