@@ -61,6 +61,17 @@ WRITTEN_OUTSIDE_THE_PROCESS_GRAPH: Final = {
     "Accepted": "search facets",
     "Proposed": "search facets",
 }
+
+AWAITING_THE_WRITER: Final = {
+    # Declared for package graph-and-shapes, whose process graph writer states them next
+    # (audit rows in the value); each leaves this list in the commit that writes it.
+    "ChoiceOption": "F23: a person step's options",
+    "offersOption": "F23: a person step's options",
+    "fillsInput": "F26: a Workflow input's link to the step input it fills",
+    "proposesParameter": "F26: a tool step's link to the output it proposes",
+    "fileDigest": "Q08: the digest of an ontology module, shapes graph, question, example or rule",
+    "isPartOf": "Q08: the module of an ontology module, shapes graph, question, example or rule",
+}
 """Declared terms that instance data states, but not the process graph; `dmwp:abstract` is
 for terms no instance data states directly."""
 
@@ -181,8 +192,10 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
         - set(DMWP.reserved)
         - data_types
         - elsewhere
+        - set(AWAITING_THE_WRITER)
     )
     assert expected <= written, sorted(expected - written)
+    assert not written & set(AWAITING_THE_WRITER), sorted(written & set(AWAITING_THE_WRITER))
     assert not written & DMWP.deprecated, sorted(written & DMWP.deprecated)
     assert not elsewhere & DMWP.abstract, sorted(elsewhere & DMWP.abstract)
 

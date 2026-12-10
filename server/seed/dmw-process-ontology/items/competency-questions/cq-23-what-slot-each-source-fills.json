@@ -1,0 +1,23 @@
+{
+  "example_answer": "2: the step definition's input source glossary and Anna's bindings both name the role place_glossary. The Workflow's inputs join once the graph states which step input each fills.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309543497020/versions/4444444444444444444444444444444444444444/bindings/glossary>",
+        "<https://dmw.example.org/roles/place_glossary>"
+      ],
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309a2558b8b2/versions/7777777777777777777777777777777777777777/bindings/place_glossary>",
+        "<https://dmw.example.org/roles/place_glossary>"
+      ]
+    ],
+    "variables": ["source", "slot"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fff-3b6a-722a-8f53-c5b0c8129dd5",
+  "question": "CQ-23: Which slot does each binding or Workflow input fill?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT ?source ?slot WHERE {\n    ?source dmwp:bindsSlot ?slot .\n}\n",
+  "tags": ["ontology-development"]
+}

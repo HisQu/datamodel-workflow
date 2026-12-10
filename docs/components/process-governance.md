@@ -209,7 +209,10 @@ and the list only shrinks.
 | supersedes | item → item | 0..1, from a deprecated item | `dcterms:isReplacedBy` (reused) |
 | `dmwp:lifecycle` | item → state (PG-6) | exactly 1 | ⊑ `adms:status` (as DCAT 3 and PKO), `schema:creativeWorkStatus`; `owl:deprecated true` mirrored |
 | `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
-| `dmwp:inModule` | item → module | exactly 1 | ⊑ `dmwp:isPartOf` |
+| `dmwp:inModule` | process item → module | exactly 1 | ⊑ `dmwp:isPartOf`; the items of ontology modules, shapes graphs, questions, examples and derivation rules state `dmwp:isPartOf` their module instead (Q08) |
+| `dmwp:offersOption` | person step definition → `dmwp:ChoiceOption` (key `dmwp:key`, label `schema:name`) | 0..n | ⊑ `dmwp:hasPart` (F23) |
+| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
+| `dmwp:proposesParameter` | tool step definition → the output it proposes | 0..1 | the link form of `dmwp:proposesOutput` (F26) |
 | `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf`; its inverse `dmwp:hasVersion` ⊑ `pav:hasVersion`, `dcat:hasVersion`. No version is an item's current one: a content version selects which one a context uses |
 | `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dmwp:usesDirectly`; like `owl:imports` of a version IRI |
 | `dmwp:touchedIn` | item version → `ContentVersion` (change context, PG-2) | 0..n | |
@@ -226,7 +229,9 @@ model it calls itself, a `dmwp:ModelUse` term). On a binding a selector fills:
 longer written (Johannes, 8 Dec); they stay declared, because stored items written under 1.0.0
 name them. On an item version:
 `dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
-D-4, for exact copies). On an item:
+D-4, for exact copies); for ontology modules, shapes graphs, questions, examples and derivation
+rules `dmwp:fileDigest` instead, the digest of the stored content without its header and name
+(Q08). On an item:
 `dmwp:lifecycleReason`, `dmwp:noReplacement`. A step definition's `dmwp:proposesOutput`
 names the output part a tool step proposes. A tool's pinned dependencies and limits are
 definition checks in code (PS-9), not recorded values.
@@ -383,7 +388,8 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   lifecycle field), so a pin or binding to one ends at a known kind (audit Q08). They carry
   neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
   describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
-  their results. Their digest and module wait for terms of their own. A version an item pins
+  their results. Their digest is `dmwp:fileDigest` and their module `dmwp:isPartOf`, which the shapes do not take as
+  those marks. A version an item pins
   that no tree holds, such as an older step, gives what its pinners follow (its pins and the
   roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
@@ -476,7 +482,7 @@ acceptance).**
   DMW terms checks that draft, without the release the server otherwise adds to every model
   request, so the release can't mask it (Sol r1).
 - The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
-  one shapes item, CQ-01 and CQ-04 to CQ-21 but CQ-12, and two fictional test graphs as
+  one shapes item, CQ-01 and CQ-04 to CQ-25 but CQ-12, and two fictional test graphs as
   few-shot examples. A shape about terms targets the terms, so each finding names its term
   and the Data model page marks it. They run as the project's model checks, on every change set and as the
   version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,

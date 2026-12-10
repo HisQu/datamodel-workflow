@@ -105,8 +105,8 @@ A reasoner answers a general question only if one property states it:
 | Which exact versions does this need to run? | `dmwp:pins` (⊑ `dmwp:usesDirectly`) | `usesDefinition`, `usesPrompt`, `usesAgentInstructions`, `usesTool`, `usesSkill`, `offersTalk`, `bindsDefinition`, `bindsVersion`, `usesDefaultValue`, `builtWith`, `proposesSuccessorOf` |
 | Which tools does this use, stored or built in? | `dmwp:usesImplementation` (range `dmwp:ToolImplementation`) | `usesTool`, `usesBuiltInTool` |
 | What is this a version of? | `dmwp:versionOf` (⊑ `prov:specializationOf`) | none |
-| What is this part of, at any depth? | `dmwp:isPartOf` (transitive, ⊑ `dcterms:isPartOf`), inverse `dmwp:hasPart` | `inModule`; read backwards `hasStep`, `hasSlot`, `exports`, `binds`, `hasDefinitionBinding`, `typeAlternative`, `outcomeCondition`, `hasColumn` |
-| Which slot does a binding fill, and with what? | `dmwp:bindsSlot`, `dmwp:bindsFiller` (⊑ `dmwp:usesDirectly`) | `bindsRole`, `bindsAbstractStep`; `bindsDefinition`, `bindsVersion`, `bindsItem` |
+| What is this part of, at any depth? | `dmwp:isPartOf` (transitive, ⊑ `dcterms:isPartOf`), inverse `dmwp:hasPart` | `inModule`; read backwards `hasStep`, `hasSlot`, `exports`, `binds`, `hasDefinitionBinding`, `typeAlternative`, `outcomeCondition`, `hasColumn`, `offersOption` |
+| Which slot does a binding or Workflow input fill, and with what? | `dmwp:bindsSlot`, `dmwp:bindsFiller` (⊑ `dmwp:usesDirectly`) | `bindsRole`, `bindsAbstractStep`, `fillsInput`; `bindsDefinition`, `bindsVersion`, `bindsItem` |
 | What are its inputs and outputs? | `wfdesc:hasInput`, `wfdesc:hasOutput` | `hasSlot`, `exports` |
 
 `usesImplementation` is not `wfdesc:hasImplementation`. That property's domain, `wfdesc:Process`,
@@ -121,6 +121,21 @@ floating one names an item with `bindsItem`, no pin. The `binds…` family has t
 (K3): `bindsSlot` for the place a binding fills, a reference, and `bindsFiller` for what fills it,
 a need. Shapes ask `dmwp:usesDirectly` over the closure (PS-6, PS-7, PS-11), not the wrapper
 paths from a Workflow through its steps and bindings.
+
+`dmwp:contentDigest` and `dmwp:inModule` do a second job: DMW's process shapes, and a project's
+own shapes, take their subjects as the process definitions they judge. So the ontology modules,
+shapes graphs, questions, examples and derivation rules the graph also describes (Q08) carry
+neither. Their digest is `dmwp:fileDigest`, defined by what it hashes (the stored content without
+header and name), not by which kinds carry it; one digest property would change what stored
+shapes judge. Their module needs no sibling of `inModule`: `dmwp:isPartOf` already answers "which
+module holds it" (CQ-17, CQ-25), so the writer states it directly for these items, the one place
+where a general relation is written rather than inferred.
+
+A Workflow input's link to the step input it fills (`dmwp:fillsInput`) is a slot link, below
+`dmwp:bindsSlot`, so one question finds every slot a binding or Workflow input fills (CQ-23). A
+person step's options are its parts (`dmwp:offersOption` ⊑ `dmwp:hasPart`), so a shape can check an
+expected choice against them. A tool step's link to the output it proposes
+(`dmwp:proposesParameter`) has no parent: it is neither a part, a need nor a slot.
 
 A chain is added only where its owner and its target fit one sentence. There is one:
 (`dmwp:hasPart` ∘ `dmwp:usesDirectly`) ⊑ `dmwp:usesDirectly`, "a whole uses directly what one of

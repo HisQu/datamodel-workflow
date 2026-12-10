@@ -1,0 +1,14 @@
+{
+  "example_answer": "None in the example: no tool step of it proposes content. An import step that proposes its documents names its output documents.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [],
+    "variables": ["step", "output"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fff-3b6a-722a-8f53-c5b1279cf23a",
+  "question": "CQ-24: Which output does each tool step propose for review?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT ?step ?output WHERE {\n    ?step dmwp:proposesParameter ?output .\n}\n",
+  "tags": ["ontology-development"]
+}
