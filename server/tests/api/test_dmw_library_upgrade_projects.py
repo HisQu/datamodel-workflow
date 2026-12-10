@@ -39,6 +39,11 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 PROCESS_ONTOLOGY_PROJECT: Final = "DMW process ontology"
+BINDINGS: Final = {
+    "DMW process ontology": "DMW process ontology bindings",
+    "Fictional RG": "RG bindings",
+}
+"""Each seed's bindings item, by the project it loads."""
 RG_PROJECT: Final = "Fictional RG"
 MISSING_IMPORT: Final = "QP-13:"
 RG_MISSING_IMPORTS: Final = 5
@@ -79,7 +84,7 @@ def test_the_process_ontology_project_upgrades_with_the_library(
                 password=PASSWORD,
             )
             project = _project_named(client, administrator, PROCESS_ONTOLOGY_PROJECT)
-            before = _standing(client, administrator, project)
+            before = _standing(client, administrator, project, PROCESS_ONTOLOGY_PROJECT)
         assert before.pins == {library: _shipped_before(before)}
 
         with store.candidate() as client:
@@ -87,10 +92,17 @@ def test_the_process_ontology_project_upgrades_with_the_library(
             assert _installed(client, headers) == library
             shipped = _latest(client, headers, library)
             _wait_for(
-                partial(_moved_or_offered, client, headers, project, {library: shipped}),
+                partial(
+                    _moved_or_offered,
+                    client,
+                    headers,
+                    project,
+                    {library: shipped},
+                    PROCESS_ONTOLOGY_PROJECT,
+                ),
                 within=_RECONCILED_WITHIN_SECONDS,
             )
-            after = _standing(client, headers, project)
+            after = _standing(client, headers, project, PROCESS_ONTOLOGY_PROJECT)
             errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
             offers = _open_offers(client, headers, project)
             assert (after.pins, offers) == ({library: shipped}, []), (after.pins, offers, errors)
@@ -131,17 +143,19 @@ def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
                 flags=("--without-saved-runs",),
             )
             project = _project_named(client, administrator, RG_PROJECT)
-            before = _standing(client, administrator, project)
+            before = _standing(client, administrator, project, RG_PROJECT)
 
         with store.candidate() as client:
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             shipped = _latest(client, headers, library)
             _wait_for(
-                partial(_moved_or_offered, client, headers, project, {library: shipped}),
+                partial(
+                    _moved_or_offered, client, headers, project, {library: shipped}, RG_PROJECT
+                ),
                 within=_RECONCILED_WITHIN_SECONDS,
             )
-            after = _standing(client, headers, project)
+            after = _standing(client, headers, project, RG_PROJECT)
             assert (after.pins, _open_offers(client, headers, project)) == ({library: shipped}, [])
 
     added = _without_missing_imports(after.model) - _without_missing_imports(before.model)
@@ -184,14 +198,14 @@ def _project_named(client: httpx2.Client, headers: dict[str, str], name: str) ->
 
 
 def _moved_or_offered(
-    client: httpx2.Client, headers: dict[str, str], project: str, pins: dict[str, str]
+    client: httpx2.Client, headers: dict[str, str], project: str, pins: dict[str, str], name: str
 ) -> bool | None:
     """True once the project pins `pins` or an offer to move it waits."""
-    moved = _pins(client, headers, project) == pins
+    moved = _pins(client, headers, project, BINDINGS[name]) == pins
     return True if moved or _open_offers(client, headers, project) else None
 
 
-def _standing(client: httpx2.Client, headers: dict[str, str], project: str) -> Standing:
+def _standing(client: httpx2.Client, headers: dict[str, str], project: str, name: str) -> Standing:
     checks = client.get(f"/api/projects/{project}/content/ontology/checks", headers=headers)
     assert checks.status_code == 200, checks.text
     terms = client.get(f"/api/projects/{project}/content/ontology/terms", headers=headers)
@@ -199,7 +213,7 @@ def _standing(client: httpx2.Client, headers: dict[str, str], project: str) -> S
     body = checks.json()
     listed = terms.json()
     return Standing(
-        pins=_pins(client, headers, project),
+        pins=_pins(client, headers, project, BINDINGS[name]),
         model=_results("model", body["results"]),
         process=_results("process", body["process"]["results"]),
         terms=len(listed["terms"]) if isinstance(listed, dict) else 0,
