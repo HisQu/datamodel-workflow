@@ -466,9 +466,11 @@ def _run(model: tuple[CheckResult, ...], process: tuple[CheckResult, ...]) -> Ch
 
 
 def test_a_finding_about_a_term_an_upstream_owner_brings_is_theirs_and_never_blocks() -> None:
-    # Spec: package ontology-imports, the orchestrator's decision of 10 Dec: a vocabulary the
-    # change pins (a third-party file the project now holds) brings its own faults; they are
-    # listed apart as the upstream owner's, and the project's own new violation still blocks.
+    # Spec: package ontology-imports, the orchestrator's decision of 10 Dec: a file the change
+    # pins brings its owner's faults; they are listed apart, and the project's own new
+    # violation still blocks. The quality profile already leaves an imported ontology to its
+    # owner; this is the case it cannot see: a pinned module nothing imports, such as RG's
+    # OWL-Time, FCX or an RGO file, moved to a release with an unlabelled term.
     theirs, own = (
         "<http://example.invalid/vocabulary#Unlabelled>",
         "<http://example.invalid/own#Term>",

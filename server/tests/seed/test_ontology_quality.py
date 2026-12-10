@@ -46,6 +46,7 @@ FAULTY: Final = b"""
     owl:imports <http://example.invalid/missing> , <http://example.invalid/held> ,
         <http://example.invalid/versioned/2.0> .
 <http://example.invalid/held> a owl:Ontology .
+<http://example.invalid/held#Unlabelled> a owl:Class .
 <http://example.invalid/versioned> a owl:Ontology ;
     owl:versionIRI <http://example.invalid/versioned/2.0> .
 ex:Unlabelled a owl:Class ; skos:definition "A fictional class without a label."@en .
@@ -134,6 +135,43 @@ def test_an_import_counts_as_held_by_its_ontology_iri_or_version_iri() -> None:
 
     assert [f.message for f in result.findings if _rule(f.message) == "QP-13"] == [
         _unheld("http://example.invalid/missing")
+    ]
+
+
+def test_an_imported_ontologys_terms_are_left_to_it() -> None:
+    # Spec: the orchestrator's decision of 10 Dec (package ontology-imports): an ontology the
+    # model imports is another team's vocabulary, judged in its own project (ODK and ROBOT
+    # report on the edit file, not its imports); its unlabelled class is no finding here.
+    result = _check(RdfGraphSource(name="faulty", turtle=FAULTY))
+
+    assert all(
+        finding.focus != "<http://example.invalid/held#Unlabelled>" for finding in result.findings
+    )
+
+
+def test_rgs_seed_model_keeps_its_findings_and_gains_only_qp_13() -> None:
+    # Spec: the orchestrator's decisions of 10 Dec (package ontology-imports): leaving imported
+    # ontologies to their owners changes nothing in RG's shipped model (only FCO is imported
+    # there, and its terms had no finding), and QP-13 adds one warning per import RG does not
+    # hold: OA and PROV for FCO, HiCO and PROV for FCX, PROV for RGO. Before: 37 warnings.
+    modules = sorted(
+        (SERVER / "seed" / "rg" / "rg-derived" / "items" / "ontology-modules").glob("*.ttl")
+    )
+    result = _check(*(RdfGraphSource(name=path.name, turtle=path.read_bytes()) for path in modules))
+
+    assert result.status is CheckStatus.PASSED
+    assert {finding.severity for finding in result.findings} == {FindingSeverity.WARNING}
+    assert result.finding_count == 42
+    assert sorted(
+        (finding.focus, finding.message.split(" ")[6].rstrip(","))
+        for finding in result.findings
+        if _rule(finding.message) == "QP-13"
+    ) == [
+        ("<https://hisqu.de/fco>", "http://www.w3.org/ns/oa#"),
+        ("<https://hisqu.de/fco>", "http://www.w3.org/ns/prov#"),
+        ("<https://hisqu.de/fcx>", "http://purl.org/emmedi/hico"),
+        ("<https://hisqu.de/fcx>", "http://www.w3.org/ns/prov#"),
+        ("<https://hisqu.de/rgo>", "http://www.w3.org/ns/prov#"),
     ]
 
 
