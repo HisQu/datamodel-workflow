@@ -47,3 +47,7 @@ After the rundown of the top of the hierarchy and its weak points:
 Sent while the helpers for the word above were being briefed:
 
 > and other things are definitely we need to import not redefine stuff that woudl be a big yikes otherwise, as it is not by best ontology design standards, i expect industry leading ontology design standards and make sure to pus hthe implementation around and question is, until it will fill the roles it has, and it gets more robust!
+
+## Versioning in related work, and whether we reuse it properly (11:35)
+
+> how did viewsari do this, what other ontoloies are ion related works that have the versioning idea did we reuse the concepts properly
