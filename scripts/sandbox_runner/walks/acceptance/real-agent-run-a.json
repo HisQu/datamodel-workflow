@@ -17,7 +17,7 @@
           "dump": true,
           "full": true,
           "shot": "ra-01-guideline-ran",
-          "until": "Workflow completed.",
+          "until": "Process schema completed.",
           "within": 600000
         },
         {"hover": "Proposed a change set."},
@@ -27,7 +27,20 @@
         {"fill": "V12/0002", "label": "Search text or key"},
         {"role": "button", "until": "/V12\\/0002/", "within": 180000},
         {"click": "/V12\\/0002/", "nth": 0, "role": "button", "wait": 2000},
-        {"dump": true, "full": true, "hover": "/6\\.1 Sol/", "shot": "ra-02-start-form"},
+        {"click": "Change", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "shot": "ra-02-start-form"
+        },
         {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {
           "clicking": "Approve",
@@ -45,13 +58,13 @@
           "dump": true,
           "full": true,
           "shot": "ra-04-modelled-and-checked",
-          "until": "/^Confirm the result of/",
+          "until": "/^Confirm it as it is/",
           "within": 2400000
         },
         {"goto": "@guideline", "wait": 4000},
         {"click": "Hand off…", "nth": 0, "role": "button", "wait": 2000},
         {"label": "/^To$/", "select": "Konrad Quellenfeld"},
-        {"click": "Pass the host role", "nth": 0, "wait": 500},
+        {"click": "Let it run on their PC", "nth": 0, "wait": 500},
         {
           "click": "Offer",
           "dump": true,
@@ -76,10 +89,9 @@
           "shot": "ra-06-offer-for-konrad",
           "wait": 5000
         },
-        {"click": "Take over", "exact": true, "nth": 0, "role": "button", "wait": 2000},
         {"hover": "Decline", "role": "button"},
         {
-          "click": "Take over",
+          "click": "Run on your PC",
           "dump": true,
           "exact": true,
           "full": true,
@@ -88,7 +100,7 @@
           "shot": "ra-07-konrad-took-over",
           "wait": 5000
         },
-        {"until": "/^Host role passed from/", "within": 120000}
+        {"until": "/^Now run by /", "within": 120000}
       ],
       "as": "contributor",
       "locale": "en-GB"

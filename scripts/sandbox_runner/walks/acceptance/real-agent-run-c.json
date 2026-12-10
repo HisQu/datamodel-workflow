@@ -11,6 +11,27 @@
         {"goto": "/threads", "wait": 4000},
         {"click": "/^Modelling mode: annotate and model · V12\\/0002/", "nth": 0, "wait": 5000},
         {
+          "selector": "div:has(> span:text-is('Runs with')) button:text-is('Change')",
+          "until": true,
+          "within": 60000
+        },
+        {
+          "click": true,
+          "selector": "div:has(> span:text-is('Runs with')) button:text-is('Change')",
+          "wait": 500
+        },
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {
+          "hover": true,
+          "selector": "div:has(> span:text-is('Runs with')) button:text-is('Change')"
+        },
+        {"hover": "/^Codex · 6\\.1 Sol( · |$)/"},
+        {
           "fill": "The annotate step should also mark offices; change the process.",
           "nth": 0,
           "selector": "textarea"
@@ -58,7 +79,7 @@
         {"click": "/^Modelling mode: annotate and model · V12\\/0002/", "nth": 0, "wait": 5000},
         {"click": "/^Fork/", "nth": 0, "role": "button", "wait": 3000},
         {
-          "click": "Run the fork on the newest content version and the newest version of this Workflow",
+          "click": "Run the fork on the newest content version and the newest version of this process schema",
           "nth": 0,
           "wait": 3000
         },
