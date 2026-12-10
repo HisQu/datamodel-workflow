@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Self, override
 
+from dmw.content.process.graph.renamed_classes import current_class_iri
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.search.matching import text_matches
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery
@@ -51,8 +52,11 @@ class AttachedKind(StrEnum):
 
     @classmethod
     def of_iri(cls, iri: str) -> AttachedKind:
+        """The kind a class IRI names, a renamed class's old IRI included, so an older
+        search link keeps working."""
+        current = current_class_iri(iri)
         for kind in cls:
-            if kind.iri.value == iri:
+            if kind.iri.value == current:
                 return kind
         raise DmwError(
             ErrorCode.INVALID_VALUE,

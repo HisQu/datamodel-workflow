@@ -50,12 +50,14 @@ from dmw.content.upgrades.process_ontology_1.term_map import (
     RELEASE_2_TERMS,
     STEP_DEFINITION_CLASSES,
     WORKFLOW_STEP_CLASSES,
+    old_terms,
     process_iri,
 )
 from dmw.content.upgrades.undeclared_process_terms import (
     SPARQL_FIELD,
     SPARQL_PREDICATES,
     is_process_term,
+    item_terms,
     shacl_declared_prefixes,
     terms_in_text,
 )
@@ -151,6 +153,11 @@ _INPUT_VARIABLE_USE: Final = (
 
 @dataclass(slots=True)
 class _Rewriting:
+    replacements: Mapping[str, str] = field(default_factory=old_terms)
+    """Each old IRI → its replacement (`term_map.old_terms`)."""
+    release_2: bool = False
+    """Whether the item names a release 2 term: only then can its `p-plan:hasInputVar` or
+    `hasOutputVar` mean release 2's, on definitions (VR-4); a later item means 1.0.0's."""
     judgements: list[Judgement] = field(default_factory=list)
     changed: bool = False
 
@@ -161,7 +168,11 @@ class _Rewriting:
 def rewrite_item(content: bytes, codec: ItemFileCodec) -> ItemRewrite:
     """The item file's next version in 1.0.0's terms, or the judgements it needs."""
     item = read_item_file(content).content
-    rewriting = _Rewriting()
+    rewriting = _Rewriting(
+        release_2=any(
+            process_iri(name) in RELEASE_2_TERMS for name in item_terms(content, codec).undeclared
+        )
+    )
     rewritten: AnyItemContent
     if isinstance(item, OntologyModuleContent | ShapesContent):
         parsed = codec.rdf.parse(content)
@@ -213,7 +224,7 @@ def _rewritten_json(value: JsonValue, key: str, rewriting: _Rewriting) -> JsonVa
 
 def _rewritten_string(value: str, key: str, rewriting: _Rewriting) -> str:
     """One field's text: an IRI by itself, tool code, a query, or prose."""
-    if value in RELEASE_2_TERMS:
+    if value in rewriting.replacements:
         use = TermUse.TYPE_REFERENCE if key == _TYPE_FIELD else TermUse.ITEM_CLASS
         return _rewritten_iri(value, use, rewriting)
     if key == _CODE_FIELD:
@@ -233,7 +244,7 @@ def _rewritten_iri(iri: str, use: TermUse, rewriting: _Rewriting) -> str:
     """One IRI in a field or a triple; the IRI itself where it needs judgement."""
     if not is_process_term(iri) or iri.removeprefix(PROCESS_NAMESPACE) in DMWP.declared:
         return iri
-    replacement = RELEASE_2_TERMS.get(iri)
+    replacement = rewriting.replacements.get(iri)
     if replacement is None:
         rewriting.judge(use, iri, _UNKNOWN_TERM)
         return iri
@@ -270,8 +281,10 @@ def _rewritten_query(query: str, declared: Mapping[str, str], rewriting: _Rewrit
     judgement, since no scan can tell what it names."""
     scanned = sparql_term_tokens(query, declared)
     named = {term.iri for term in scanned.terms if term.iri is not None}
-    if named & _INPUT_VARIABLES and (
-        named & STEP_DEFINITION_CLASSES or not named & WORKFLOW_STEP_CLASSES
+    if (
+        rewriting.release_2
+        and named & _INPUT_VARIABLES
+        and (named & STEP_DEFINITION_CLASSES or not named & WORKFLOW_STEP_CLASSES)
     ):
         rewriting.judge(TermUse.QUERY, P_PLAN["hasInputVar"].value, _INPUT_VARIABLE_USE)
     for term in scanned.terms:
@@ -294,7 +307,7 @@ def _rewritten_turtle(
     syntax: RdfSyntax,
     rewriting: _Rewriting,
 ) -> str:
-    if _shapes_input_variables_of_definitions(triples):
+    if rewriting.release_2 and _shapes_input_variables_of_definitions(triples):
         rewriting.judge(TermUse.QUERY, P_PLAN["hasInputVar"].value, _INPUT_VARIABLE_USE)
     declared = shacl_declared_prefixes(triples)
     rewritten = [_rewritten_triple(triple, declared, rewriting) for triple in triples]
