@@ -6,8 +6,8 @@ its `item_kinds`. The revision the same day stores type references instead: `acc
 `declarations_of_first_draft`. Pure.
 
 The old kind names map to type references by the rules the runtime already uses: a stored
-short name by `TypeRef.of_stored`, an item kind by `item_class`, a Thread binding and a tool
-parameter's scalar by their base type.
+short name by `TypeRef.of_stored`, an item kind by `stored_kind_classes`, a Thread binding
+and a tool parameter's scalar by their base type.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import BaseType, parameter_base
-from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.graph.item_terms import stored_kind_classes
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -65,12 +65,13 @@ def _input(declaration: JsonValue) -> JsonValue:
     item_kind = declaration.get("item_kind")
     rest = {key: value for key, value in declaration.items() if key not in _FIRST_DRAFT_INPUT_KEYS}
     rest["accepts"] = [
-        _reference(
+        reference
+        for kind in kinds
+        for reference in _references(
             str(kind),
             segment_type=segment_type if isinstance(segment_type, str) else None,
             item_kinds=(str(item_kind),) if item_kind is not None else (),
         )
-        for kind in kinds
     ]
     return rest
 
@@ -81,26 +82,35 @@ def _output(declaration: JsonValue) -> JsonValue:
     item_kinds = declaration.get("item_kinds")
     held = tuple(str(kind) for kind in item_kinds) if isinstance(item_kinds, list) else ()
     rest = {key: value for key, value in declaration.items() if key not in _FIRST_DRAFT_OUTPUT_KEYS}
-    rest["produces"] = [_reference(str(declaration["kind"]), segment_type=None, item_kinds=held)]
+    rest["produces"] = list(
+        _references(str(declaration["kind"]), segment_type=None, item_kinds=held)
+    )
     return rest
 
 
-def _reference(kind: str, *, segment_type: str | None, item_kinds: tuple[str, ...]) -> JsonValue:
-    """One first-draft kind as a type reference; an unknown name raises `ValueError`."""
-    reference: TypeRef
+def _references(
+    kind: str, *, segment_type: str | None, item_kinds: tuple[str, ...]
+) -> tuple[JsonValue, ...]:
+    """One first-draft kind as type references: one, or for one item kind one per class a
+    version of it may be (`stored_kind_classes`); an unknown name raises `ValueError`."""
+    references: tuple[TypeRef, ...]
     if kind in _BINDING_TYPES:
         base, many = _BINDING_TYPES[kind]
         facet = segment_type if base is BaseType.SEGMENT else None
-        reference = TypeRef(type=base.value, many=many, segment_type=facet)
+        references = (TypeRef(type=base.value, many=many, segment_type=facet),)
     elif kind in _SCALAR_KINDS:
-        reference = TypeRef.of_base(parameter_base(kind))
+        references = (TypeRef.of_base(parameter_base(kind)),)
     else:
         value_kind = ValueKind(kind)
-        classes = tuple(item_class(ProjectItemKind(item)) for item in item_kinds)
-        if value_kind is ValueKind.ITEM and len(classes) == 1:
-            reference = TypeRef(type=classes[0])
+        classes = tuple(
+            found.value
+            for item in item_kinds
+            for found in stored_kind_classes(ProjectItemKind(item))
+        )
+        if value_kind is ValueKind.ITEM and len(item_kinds) == 1:
+            references = tuple(TypeRef(type=found) for found in classes)
         elif value_kind is ValueKind.CHANGE_SET and classes:
-            reference = TypeRef(type=BaseType.CHANGE_SET.value, holds=classes)
+            references = (TypeRef(type=BaseType.CHANGE_SET.value, holds=classes),)
         else:
-            reference = TypeRef.of_stored(value_kind)
-    return reference.model_dump(mode="json")
+            references = (TypeRef.of_stored(value_kind),)
+    return tuple(reference.model_dump(mode="json") for reference in references)

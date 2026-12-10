@@ -1,7 +1,8 @@
 """The quality shapes of the project "DMW process ontology" (VS-20 to VS-30, SH-8): the
-audit's and the OOPS! pitfall checks as data, run by DMW's own checks on the graphs as
-written, with the vocabularies the project holds. Today's drafts and few-shot examples break
-none, and each shape finds its broken case and names the term at fault. Fictional terms
+audit's and the OOPS! pitfall checks as data, with VS-01 and VS-14 on the primary labels a
+file writes, run by DMW's own checks on the graphs as written, with the vocabularies the
+project holds. Today's drafts and few-shot examples break none, and each shape finds its
+broken case and names the term at fault. Fictional terms
 only."""
 
 from __future__ import annotations
@@ -41,23 +42,28 @@ CLEAN: Final = """
 
 obo:IAO_0000115 a owl:AnnotationProperty .
 skos:scopeNote a owl:AnnotationProperty .
-dmwp:Source a owl:Class ;
+dmwp:Source a owl:Class ; rdfs:label "source"@en , "Quelle"@de ;
     obo:IAO_0000115 "A source named by its SHA-256 digest, dated in RFC-3339, in UTF-8."@en ,
         "Eine Quelle, datiert nach ISO-8601."@de ;
     skos:scopeNote "Paper or scan."@en , "Papier oder Scan."@de .
 dmwp:Letter a owl:Class ; rdfs:subClassOf dmwp:Source ;
+    rdfs:label "letter"@en , "Brief"@de ; skos:prefLabel "letter"@en , "Schreiben"@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     obo:IAO_0000115 "A letter."@en , "Ein Brief."@de .
 dmwp:Postcard a owl:Class ; rdfs:subClassOf dmwp:Source ;
+    rdfs:label "postcard"@en , "Postkarte"@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
-dmwp:sentBy a owl:ObjectProperty ; rdfs:domain dmwp:Letter ; rdfs:range dmwp:Source .
+dmwp:sentBy a owl:ObjectProperty ; rdfs:label "sent by"@en , "gesendet von"@de ;
+    rdfs:domain dmwp:Letter ; rdfs:range dmwp:Source .
 <https://w3id.org/hisqu/dmw/process/platform>
     dcterms:isPartOf <https://w3id.org/hisqu/dmw/process> .
 dmwp:Inbox a owl:Class ; rdfs:subClassOf dmwp:Source ;
+    rdfs:label "inbox"@en , "Posteingang"@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 """
 """A fictional ontology no quality shape finds anything in: standard names such as
-SHA-256 in a definition are no record codes, and a module's term may name core terms."""
+SHA-256 in a definition are no record codes, a module's term may name core terms, and a
+display word (skos:prefLabel) may be a term's primary label too."""
 
 BLOCKS: Final = FindingSeverity.VIOLATION
 WARNS: Final = FindingSeverity.WARNING
@@ -116,7 +122,7 @@ BROKEN: Final = (
         "VS-30",
         "dmwp:sentBy rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;"
         " owl:propertyChainAxiom ( dmwp:sentBy dmwp:filedIn ) ."
-        " dmwp:filedIn a owl:ObjectProperty ;"
+        " dmwp:filedIn a owl:ObjectProperty ; rdfs:label 'filed in'@en , 'abgelegt in'@de ;"
         " rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .",
         {"sentBy"},
         BLOCKS,
@@ -126,19 +132,55 @@ BROKEN: Final = (
     (
         "VS-30",
         "dmwp:first_draft a owl:NamedIndividual , dmwp:Inbox ;"
+        " rdfs:label 'first draft'@en , 'erster Entwurf'@de ;"
         " rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .",
         {"first_draft"},
         BLOCKS,
     ),
     (
         "VS-27",
-        "dmwp:old_letter a owl:Class ; rdfs:subClassOf dmwp:Letter .",
+        "dmwp:old_letter a owl:Class ; rdfs:subClassOf dmwp:Letter ;"
+        " rdfs:label 'old letter'@en , 'alter Brief'@de .",
         {"old_letter"},
         BLOCKS,
     ),
-    ("VS-27", "dmwp:SentBy a owl:ObjectProperty .", {"SentBy"}, BLOCKS),
-    ("VS-28", "dmwp:Envelope a owl:Class .", {"Envelope"}, WARNS),
-    ("VS-29", "dmwp:LoveLetter a owl:Class ; rdfs:subClassOf dmwp:Letter .", {"Letter"}, WARNS),
+    (
+        "VS-27",
+        "dmwp:SentBy a owl:ObjectProperty ; rdfs:label 'Sent by'@en , 'Gesendet von'@de .",
+        {"SentBy"},
+        BLOCKS,
+    ),
+    (
+        "VS-28",
+        "dmwp:Envelope a owl:Class ; rdfs:label 'envelope'@en , 'Umschlag'@de .",
+        {"Envelope"},
+        WARNS,
+    ),
+    (
+        "VS-29",
+        "dmwp:LoveLetter a owl:Class ; rdfs:subClassOf dmwp:Letter ;"
+        " rdfs:label 'love letter'@en , 'Liebesbrief'@de .",
+        {"Letter"},
+        WARNS,
+    ),
+    # VS-01 and VS-14 judge written rdfs:label values; a SKOS display word is none, also
+    # when the same words are a written label too (review R3-4).
+    ("VS-01", 'dmwp:Letter rdfs:label "missive"@en .', {"Letter"}, BLOCKS),
+    ("VS-01", 'dmwp:Letter rdfs:label "Schreiben"@de .', {"Letter"}, BLOCKS),
+    (
+        "VS-01",
+        "dmwp:Notecard a owl:Class ; rdfs:subClassOf dmwp:Source ;"
+        " skos:prefLabel 'note card'@en , 'Notizkarte'@de .",
+        {"Notecard"},
+        BLOCKS,
+    ),
+    (
+        "VS-14",
+        "dmwp:Notecard a owl:Class ; rdfs:subClassOf dmwp:Source ;"
+        " rdfs:label 'letter'@en , 'Notizkarte'@de ; skos:prefLabel 'letter'@en .",
+        {"Notecard", "Letter"},
+        BLOCKS,
+    ),
 )
 
 

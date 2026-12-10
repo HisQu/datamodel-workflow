@@ -22,6 +22,7 @@ from dmw.content.process.steps import AnnotationDestination, SessionMode, StepCo
 from dmw.content.process.tools import ModelUse
 from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA
 from dmw.content.process.workflows import StepStart, WorkflowContent, WorkflowRole
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.rdf import Iri
 
 if TYPE_CHECKING:
@@ -119,14 +120,23 @@ def version_class(content: ProcessContent) -> Iri:
 
 
 def item_kind_class(content: ProcessContent) -> Iri:
-    """The kind every version of the item is, which bounds the item as their class (audit
-    F22): its kind's class, and for an artifact its schema's kind, since bindings, annotation
-    sets and work boards are kinds of their own and no curated file (audit Q03). Not a step's
-    or a Workflow's narrower class, which a later version may change; no stored artifact item
-    changes its schema between versions."""
+    """The class every version of the item is, which bounds the item as their class (audit
+    F22): its kind's class. Not a step's or a Workflow's narrower class, which a later
+    version may change. An artifact's versions share no class below `dmwp:ItemVersion`: a
+    version's schema may differ from another's, and an artifact may be `kind_of` one of
+    another schema, while a curated file and bindings are disjoint (audit Q03, review R3-1)."""
     if isinstance(content, ArtifactContent):
-        return version_class(content)
+        return DMWP.term("ItemVersion")
     return KIND_CLASSES[content.item_kind]
+
+
+def stored_kind_classes(kind: ProjectItemKind) -> tuple[Iri, ...]:
+    """Every class a version stored as the kind may be: its kind's class, and for an
+    artifact each schema's kind of its own (`ARTIFACT_SCHEMA_CLASSES`). What a picker, a
+    change set's `holds` or a proposal of the kind reads (review R3-2)."""
+    if kind is ProjectItemKind.ARTIFACT:
+        return (KIND_CLASSES[kind], *ARTIFACT_SCHEMA_CLASSES.values())
+    return (KIND_CLASSES[kind],)
 
 
 def version_classes(content: ProcessContent) -> tuple[str, ...]:

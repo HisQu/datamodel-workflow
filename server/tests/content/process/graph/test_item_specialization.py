@@ -12,8 +12,10 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 import reasonable
-from rdflib import RDF, Graph, URIRef
+from rdflib import OWL, RDF, Graph, URIRef
 
+from dmw.content.process.bindings import BINDINGS_SCHEMA
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import kind_of_field
 from dmw.content.process.definition_rules import (
     DefinitionContext,
@@ -21,6 +23,7 @@ from dmw.content.process.definition_rules import (
     definition_problems,
 )
 from dmw.content.process.graph.item_terms import version_class
+from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.translations import Translation
 from dmw.content.process.work_areas import WorkArea
@@ -34,7 +37,9 @@ from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.fictional_definitions import LABELS, REVIEW_STEP, annotation_step
 from tests.content.process.graph.process_shape_cases import (
+    HEAD,
     IRIS,
+    PROJECT,
     RDF_TYPE,
     findings_of,
     graph_of,
@@ -208,6 +213,60 @@ def test_a_version_known_only_as_a_member_of_its_item_is_of_the_items_kind() -> 
     closure = set(reasoner.reason())
     for kind in ("Prompt", "ItemVersion"):
         assert (member, RDF.type, URIRef(DMWP.term(kind).value)) in closure, kind
+
+
+def _disjoint_classes_of(graph: bytes, version: VersionRef) -> set[tuple[str, str]]:
+    """The pairs of disjoint classes the OWL 2 RL closure gives one version."""
+    asserted = Graph().parse(data=DMWP.turtle, format="turtle")
+    asserted.parse(data=graph.decode(), format="nt")
+    reasoner = reasonable.PyReasoner()
+    reasoner.from_graph(asserted)
+    node = URIRef(IRIS.item_version(version).value)
+    classes = {
+        found
+        for subject, predicate, found in reasoner.reason()
+        if subject == node and predicate == RDF.type
+    }
+    return {
+        (str(first), str(second))
+        for first, second in asserted.subject_objects(OWL.disjointWith)
+        if first in classes and second in classes
+    }
+
+
+def _bindings(general: VersionRef | None = None) -> ProcessContent:
+    content = JSON_ARTIFACT.model_copy(update={"schema_name": BINDINGS_SCHEMA})
+    return content if general is None else _kind_of(content, general)
+
+
+def test_an_artifact_version_of_another_schema_stays_consistent_as_a_pin() -> None:
+    # Spec: F22, Q03: an item bounds its versions only by the class all of them are. An
+    # artifact now holding bindings may have held a plain file, which a skill still pins;
+    # that version is a curated file, not bindings (review R3-1).
+    item = ItemId.generate()
+    current = new_version(_bindings(), item_id=item)
+    older = VersionRef(item_id=item, version=GitObjectId("8" * 40))
+    graph = process_graph(
+        ProcessGraphInput(
+            content_version=HEAD,
+            project_id=PROJECT,
+            versions=(current,),
+            types=core_types(),
+            pinned_items={older: JSON_ARTIFACT},
+        ),
+        IRIS,
+    )
+
+    assert _disjoint_classes_of(graph, older) == set()
+    assert _disjoint_classes_of(graph, current.reference) == set()
+
+
+def test_bindings_may_be_a_kind_of_a_curated_file_and_stay_consistent() -> None:
+    # Spec: P-19, Q03: a kind of an artifact is an artifact of any schema (review R3-1).
+    general = new_version(JSON_ARTIFACT)
+    specific = new_version(_bindings(general.reference))
+
+    assert _disjoint_classes_of(graph_of([general, specific]), specific.reference) == set()
 
 
 def test_a_workflow_of_a_purpose_is_typed_with_its_purpose_class() -> None:

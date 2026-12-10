@@ -8,7 +8,8 @@
 # shape; a shape taken from the OOPS! pitfall catalogue (https://oops.linkeddata.es/catalogue.jsp)
 # carries the pitfall's code in its name and message, the others are house rules. Pitfalls the
 # house style rejects by design, or that VS-01 to VS-19 already check, have no shape here
-# (docs/components/process-governance.md, "Ontology quality checks").
+# (docs/components/process-governance.md, "Ontology quality checks"). VS-01 and VS-14, the
+# development rules about primary labels, run here too, as their section says.
 #
 # They read the graphs as written, not the OWL 2 RL closure: the closure adds the subclass and
 # equivalence triples a hierarchy smell is about. A shape about terms targets the local terms
@@ -78,6 +79,42 @@ vs:VS-22-NoRecordCodesInPublishedText a sh:NodeShape ;
                 FILTER (REGEX(STR(?value), CONCAT("(^|[^A-Za-z0-9-])(",
                     "([A-Z]{1,2}|[A-HJ-QTV-Z][A-Z]{2}|S[A-GI-Z][A-Z]|SH[B-Z]|U[A-SU-Z][A-Z]|UT[A-EG-Z]|I[A-RT-Z][A-Z]|IS[A-NP-Z]|R[A-EG-Z][A-Z]|RF[ABD-Z])-[0-9]+[a-z]?",
                     "|F[0-9]{2,3}|V[0-9]{1,2})([^A-Za-z0-9-]|$)")))
+            }""" ] .
+
+# ---------------------------------------------------------------- primary labels (as written)
+
+# VS-01 and VS-14 judge the rdfs:label values a term's file writes, so they run here, on the
+# graphs as written. On the OWL 2 RL closure, SKOS, which the project holds, makes every
+# skos:prefLabel, altLabel and hiddenLabel an rdfs:label too (SKOS Reference, 2009, S11): a
+# term's display words would read as a second label, and a filter that skips them also skips
+# a written label with the same words (review R3-4). A term whose only labels are SKOS
+# display words has no primary label, which V23's one label rule asks for.
+vs:VS-01-LabelsEnDe a sh:NodeShape ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
+    sh:sparql [
+        sh:message "VS-01: every local term has exactly one rdfs:label in English and one in German." ;
+        sh:prefixes vs:QualityPrefixes ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
+                { BIND ("en" AS ?lang) } UNION { BIND ("de" AS ?lang) }
+                FILTER (NOT EXISTS { $this rdfs:label ?l . FILTER (LANG(?l) = ?lang) }
+                    || EXISTS { $this rdfs:label ?a , ?b . FILTER (LANG(?a) = ?lang && LANG(?b) = ?lang && STR(?a) != STR(?b)) })
+            }""" ] .
+
+vs:VS-14-UniqueLabels a sh:NodeShape ;
+    sh:targetSubjectsOf rdfs:label ;
+    sh:sparql [
+        sh:message "VS-14: no two current local terms share a label in the same language." ;
+        sh:prefixes vs:QualityPrefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                FILTER (STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR($this), "https://w3id.org/hisqu/dmw/terms#"))
+                $this rdfs:label ?l . ?value rdfs:label ?l2 .
+                FILTER (STR(?l) = STR(?l2) && LANG(?l) = LANG(?l2) && $this != ?value)
+                FILTER (STRSTARTS(STR(?value), "https://w3id.org/hisqu/dmw/process#") || STRSTARTS(STR(?value), "https://w3id.org/hisqu/dmw/terms#"))
+                FILTER NOT EXISTS { $this owl:deprecated true }
+                FILTER NOT EXISTS { ?value owl:deprecated true }
             }""" ] .
 
 # ---------------------------------------------------------------- declarations (OOPS! P34, P35)

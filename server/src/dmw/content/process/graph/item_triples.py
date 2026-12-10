@@ -218,8 +218,8 @@ def _item_state(
 ) -> None:
     lifecycle = lifecycle_of(lifecycle_field(content))
     triples.types(item, DMWP.term("Item"), OWL["Class"])
-    # The item is the class of its versions, so it is a subclass of their kind's class
-    # (ADR-0038, audit F22): membership alone gives a version's kind.
+    # The item is the class of its versions, so it is a subclass of the class all of them
+    # are (ADR-0038, audit F22); each version states its own (`version_classes`).
     triples.add(item, RDFS["subClassOf"], item_kind_class(content))
     general = kind_of_field(content)
     if general is not None:

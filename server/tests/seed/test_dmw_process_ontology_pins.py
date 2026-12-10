@@ -65,6 +65,9 @@ BINDINGS_FILE: Final = Path("items") / "artifacts" / "dmw-process-ontology-bindi
 HELD_FILES: Final = tuple(
     Path("items") / "ontology-modules" / name for name in ("prov-o.ttl", "p-plan.ttl", "skos.ttl")
 )
+LATER_FILES: Final = (Path("items") / "shapes" / "ontology-quality-shapes.ttl",)
+"""Items made after the pins: the quality shapes (01a2587d, after the pins' 01a25845) judge
+the SKOS terms the drafts use as declared only where SKOS is held."""
 DMW_REPOSITORY: Final = "https://github.com/HisQu/datamodel-workflow"
 PROCESS_PATH: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
 TERMS_PATH: Final = "server/src/dmw/kernel/dmw-terms.ttl"
@@ -91,14 +94,14 @@ DMW_CHANGE: Final = (
 def _seed_copy(directory: Path, repository: str, *, pinned: bool) -> Path:
     """The seed with `repository` for DMW's own; without its pins (`pinned` false), as an
     installation loaded it before them, and so without the vocabularies the pins bring, which
-    only the pins make held (package held-imports)."""
+    only the pins make held (package held-imports), and without the items made after them."""
     seed = directory / ("pinned" if pinned else "before-pins") / SEED.name
     shutil.copytree(SEED, seed)
     pins = seed / PINS_FILE
     if not pinned:
         pins.unlink()
-        for held in HELD_FILES:
-            (seed / held).unlink()
+        for absent in (*HELD_FILES, *LATER_FILES):
+            (seed / absent).unlink()
         bindings = json.loads((seed / BINDINGS_FILE).read_bytes())
         del bindings["content"]["roles"]["upstream_modules"]
         (seed / BINDINGS_FILE).write_bytes(readable_json_bytes(bindings))

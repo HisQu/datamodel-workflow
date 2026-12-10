@@ -491,9 +491,10 @@ acceptance).**
   which holds the model and its examples together: CQ-05 and CQ-06 ask about DMW's ontology
   terms only, CQ-06 lets a standard term carry DMW's words only for V23's literal types and
   also reads the declarations of the vocabularies the project holds, VS-08 accepts the reason
-  anywhere in the scope note, and VS-01 counts no term's skos:prefLabel, altLabel or
-  hiddenLabel as a second label, since SKOS, which the project holds, makes each a kind of
-  rdfs:label. VS-15 and CQ-12 wait for
+  anywhere in the scope note, and VS-01 and VS-14 judge the rdfs:label values a file writes,
+  so they run with the quality shapes on the graphs as written: SKOS, which the project
+  holds, makes each skos:prefLabel, altLabel and hiddenLabel a kind of rdfs:label, and on
+  the closure a term's display words would read as second labels (review R3-4). VS-15 and CQ-12 wait for
   PROV-O and P-Plan in the closure (X-03, modules-and-pins' M-5); CQ-02 and the shapes' failing
   fixtures wait for test data that must fail (X-05). CQ-03 is VS-02's German half, so the
   shape keeps it. `run-checks.py` is retired by these items.

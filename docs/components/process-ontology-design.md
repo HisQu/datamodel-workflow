@@ -144,7 +144,10 @@ another version; `dmwp:reliesOn` does that. `pins` and `versionOf` are never tra
 
 Each item is the class of its versions (ADR-0038) and a subclass of its kind's class, which the
 writer states from the item's kind, not a version's narrower class (F22). The OWL 2 RL closure then
-gives a version known only as a member of its item that item's kind. Under the Direct Semantics
+gives a version known only as a member of its item that item's kind. An artifact item is a
+subclass of `dmwp:ItemVersion` only: its versions' schemas may differ, and an artifact may be a
+kind of one of another schema, while a curated file and bindings are disjoint (Q03), so each
+artifact version states its own kind. Under the Direct Semantics
 an item and its class are two views of one IRI and share nothing; DMW reasons with the RL rules
 (RDF-based semantics), where the class statements hold of the item's versions only.
 

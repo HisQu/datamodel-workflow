@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS
-from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.graph.item_classes import KIND_CLASSES
+from dmw.content.process.graph.item_terms import stored_kind_classes
 from dmw.content.process.value_kinds import ValueKind
 
 if TYPE_CHECKING:
@@ -28,21 +28,25 @@ def lineages_of(declaration: InputDeclaration, types: TypeModel) -> tuple[TypeLi
 def held_item_kinds(
     declaration: InputDeclaration, types: TypeModel
 ) -> frozenset[ProjectItemKind] | None:
-    """The item kinds a change-set input says it holds (`holds`): a kind whose class is a
-    held class or extends one; `None` when it names none, which holds any (G-C1)."""
+    """The item kinds a change-set input says it holds (`holds`): a kind one of whose
+    classes (`stored_kind_classes`) is a held class or extends one; `None` when it names
+    none, which holds any (G-C1)."""
     held = [iri for reference in declaration.accepts for iri in reference.holds]
     if not held:
         return None
     return frozenset(
-        kind for kind in KIND_CLASSES if any(types.is_a(item_class(kind), iri) for iri in held)
+        kind
+        for kind in KIND_CLASSES
+        if any(types.is_a(found.value, iri) for found in stored_kind_classes(kind) for iri in held)
     )
 
 
 def item_kinds_of(declaration: InputDeclaration, types: TypeModel) -> tuple[ProjectItemKind, ...]:
-    """The item kinds whose versions may fill one item of the input: a kind whose class is
-    an accepted type or extends it, or a kind an accepted project type extends (a review
-    Workflow is a Workflow). Whether a version of the kind carries the project type is
-    checked on the version when the step runs (`value_types._fits_item`)."""
+    """The item kinds whose versions may fill one item of the input: a kind one of whose
+    classes (`stored_kind_classes`) is an accepted type or extends it, or a kind an
+    accepted project type extends (a review Workflow is a Workflow). Whether a version of
+    the kind carries the project type is checked on the version when the step runs
+    (`value_types._fits_item`)."""
     wanted = [
         reference.type
         for reference in declaration.accepts
@@ -54,6 +58,8 @@ def item_kinds_of(declaration: InputDeclaration, types: TypeModel) -> tuple[Proj
         kind
         for kind in KIND_CLASSES
         if any(
-            types.is_a(item_class(kind), iri) or types.is_a(iri, item_class(kind)) for iri in wanted
+            types.is_a(found.value, iri) or types.is_a(iri, found.value)
+            for found in stored_kind_classes(kind)
+            for iri in wanted
         )
     )
