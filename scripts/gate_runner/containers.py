@@ -20,6 +20,7 @@ from .common import (
     CPU_LIMIT,
     MEMORY_LIMIT,
     READY_TIMEOUT_SECONDS,
+    ROOT,
     TEST_OUTCOMES,
     GateError,
     run,
@@ -150,6 +151,9 @@ def test_against_databases(
         ),
         "COMPOSE_PROJECT_NAME": gate_run.exchange_project,
         "DMW_NRESE_IMAGE": nrese_image,
+        # The snapshot is no Git work tree: a test that reads an earlier commit (the previous
+        # release, server/tests/api/previous_release.py) reads it from the gate's checkout.
+        "DMW_TEST_REPOSITORY": str(ROOT),
         # Progress as each test ends, not when a pipe buffer fills.
         "PYTHONUNBUFFERED": "1",
     }

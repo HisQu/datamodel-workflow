@@ -34,6 +34,7 @@ from tests.support import at, clear_dmw_environment, each
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    import httpx2
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
@@ -119,7 +120,7 @@ def shipped_library_starts(shipped_library_world: ShippedLibraryWorld) -> Shippe
     return shipped_library_world.starts
 
 
-def shipped_load_outcome(client: TestClient, headers: dict[str, str]) -> dict[str, JsonValue]:
+def shipped_load_outcome(client: httpx2.Client, headers: dict[str, str]) -> dict[str, JsonValue]:
     """This start's load of the shipped library once it has ended by its own state, within
     SHIPPED_LOAD_BOUND_SECONDS."""
     return _load_outcome(client, headers, within=SHIPPED_LOAD_BOUND_SECONDS)
@@ -194,7 +195,7 @@ def _item_versions(
 
 
 def _change_sets(
-    client: TestClient, headers: dict[str, str], project_id: str, state: str
+    client: httpx2.Client, headers: dict[str, str], project_id: str, state: str
 ) -> list[str]:
     listed = client.get(
         f"/api/projects/{project_id}/content/change-sets",
