@@ -194,7 +194,7 @@ and the list only shrinks.
 | ↳ `dmwp:proposesSuccessorOf` | tool step definition → the exact version its proposal follows | 0..1 | |
 | `dmwp:usesImplementation` | step definition or skill → `dmwp:ToolImplementation`, stored or built in | 0..n | above `dmwp:usesTool`, `dmwp:usesBuiltInTool` |
 | `dmwp:hasPart`, its inverse `dmwp:isPartOf` (both transitive) | a whole a process description holds → its parts, at any depth | none: a count over it counts parts of parts, so the shapes count the direct part properties | ⊑ `dcterms:hasPart`, `dcterms:isPartOf` |
-| ↳ `dmwp:hasStep` | Workflow → workflow step, the inverse of `p-plan:isStepOfPlan` | inferred, 0..n | ⊑ `wfdesc:hasSubProcess` |
+| ↳ `dmwp:hasStep` | plan → step, the inverse of `p-plan:isStepOfPlan`; no domain or range, so it narrows no other vocabulary's plans | inferred, 0..n | |
 | `dmwp:hasSlot` | step definition → `Parameter`, one per placeholder slot | 0..n | ⊑ `wfdesc:hasInput`, `dmwp:hasPart` |
 | `wfdesc:hasInput`, `wfdesc:hasOutput` (reused) | step definition, tool or Workflow → `Parameter` | 0..n | |
 | `dmwp:exports` | Workflow → `Parameter` | 0..n | ⊑ `wfdesc:hasOutput`, `dmwp:hasPart` |

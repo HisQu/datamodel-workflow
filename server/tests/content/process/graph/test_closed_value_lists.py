@@ -12,13 +12,16 @@ The lists are also concept schemes (audit F21), each holding exactly its class's
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from rdflib import Graph, URIRef
 from rdflib.collection import Collection
 from rdflib.namespace import DCAT, OWL, RDF, RDFS, SH, SKOS
 
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
+
+if TYPE_CHECKING:
+    from rdflib.term import Node
 
 CARDINALITIES: Final = (
     Path(__file__).resolve().parents[4]
@@ -54,13 +57,14 @@ def _closed_lists(ontology: Graph) -> dict[URIRef, frozenset[URIRef]]:
     }
 
 
-def _accepted_values(shapes: Graph) -> dict[URIRef, list[frozenset[URIRef]]]:
-    """Each property path with each `sh:in` list a property shape gives it."""
-    found: dict[URIRef, list[frozenset[URIRef]]] = {}
+def _accepted_values(shapes: Graph) -> dict[URIRef, list[frozenset[Node]]]:
+    """Each property path with each `sh:in` list a property shape gives it, every member
+    counted: a literal in the list is a value the shape accepts too."""
+    found: dict[URIRef, list[frozenset[Node]]] = {}
     for shape, listed in shapes.subject_objects(SH["in"]):
         path = shapes.value(shape, SH.path)
         if isinstance(path, URIRef):
-            values = frozenset(v for v in Collection(shapes, listed) if isinstance(v, URIRef))
+            values = frozenset(Collection(shapes, listed))
             found.setdefault(path, []).append(values)
     return found
 

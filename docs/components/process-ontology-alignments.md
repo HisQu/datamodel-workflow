@@ -66,7 +66,7 @@ quotes, line breaks) and the case of a quote's first letter.
 | PAV | 1 | 0 |
 | P-Plan | 3 | 1 |
 | EP-Plan | 1 | 0 |
-| wfdesc | 7 | 1 |
+| wfdesc | 6 | 1 |
 | SKOS | 11 | 0 |
 | schema.org | 9 | 5 |
 | Web Annotation | 2 | 1 |
@@ -75,7 +75,7 @@ quotes, line breaks) and the case of a quote's first letter.
 | Bioschemas | 1 | 1 |
 | Dublin Core | 6 | 0 |
 | OSLC | 1 | 0 |
-| **Total** | **52** (38 subclass, 14 subproperty) | **9** |
+| **Total** | **51** (38 subclass, 13 subproperty) | **9** |
 
 There are also 80 disjointness pairs, 6 close matches and 5 close classes.
 
@@ -186,7 +186,10 @@ dropped. It is listed here because earlier releases stated it.
 
 `dmwp:hasStep` is the inverse of `p-plan:isStepOfPlan` (`owl:inverseOf`), not a subproperty, so
 it adds no claim of its own to P-Plan's: a Workflow version has as its steps the workflow steps
-that are steps of it as a plan. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
+that are steps of it as a plan. It has no domain, no range and no other parent, because the exact
+inverse of a P-Plan property holds for every P-Plan plan and step: a narrower domain, or
+`wfdesc:hasSubProcess` as a parent, would make another vocabulary's plans DMW Workflows or wfdesc
+workflows. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
 
 ### `dmwp:Workflow` ⊑ `p-plan:Plan`
 
@@ -301,16 +304,6 @@ the snapshot's class as a close class (`rdfs:seeAlso`, see [Close matches](#clos
 - **Entailment.** 4 uses. True.
 - **Not equivalent.** Inputs that are no slots, such as binding inputs and tool inputs (4 more
   `wfdesc:hasInput` uses in the examples).
-
-### `dmwp:hasStep` ⊑ `wfdesc:hasSubProcess`
-
-- **Standard.** "This object property is used to specify that the given workflow contains the
-  given process as part of its definition." (wfdesc 0.1.1)
-- **Claim.** A workflow step is placed in exactly one Workflow version, which is a wfdesc
-  workflow, and is a `wfdesc:Process` (see `dmwp:WorkflowStep` ⊑ `wfdesc:Process`); it is part of
-  that version's definition.
-- **Entailment.** 4 uses. True.
-- **Not equivalent.** wfdesc's sub-workflows of a workflow that are no DMW workflow steps.
 
 ### `dmwp:exports` ⊑ `wfdesc:hasOutput`
 

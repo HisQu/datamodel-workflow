@@ -1,5 +1,5 @@
 {
-  "example_answer": "2: split and tag; the graph states p-plan:isStepOfPlan, whose forward reading dmwp:hasStep is a wfdesc:hasSubProcess.",
+  "example_answer": "2: split and tag; the graph states p-plan:isStepOfPlan, and dmwp:hasStep is its forward reading.",
   "expected_result": {
     "kind": "solutions",
     "rows": [
@@ -11,7 +11,7 @@
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a25fb9-5b99-7530-806f-03ffa84c5948",
-  "question": "CQ-18: Which workflow steps does \"Tag place names\" have, asked from the Workflow in wfdesc's words?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX schema: <https://schema.org/>\nPREFIX wfdesc: <http://purl.org/wf4ever/wfdesc#>\nSELECT ?key WHERE {\n    ?workflow a dmwp:Workflow ; schema:name \"Tag place names\" ; wfdesc:hasSubProcess ?step .\n    ?step dmwp:key ?key .\n}\n",
+  "question": "CQ-18: Which workflow steps does \"Tag place names\" have, asked from the Workflow?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX schema: <https://schema.org/>\nSELECT ?key WHERE {\n    ?workflow a dmwp:Workflow ; schema:name \"Tag place names\" ; dmwp:hasStep ?step .\n    ?step dmwp:key ?key .\n}\n",
   "tags": ["ontology-development"]
 }
