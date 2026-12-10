@@ -411,7 +411,7 @@ def test_real_run_binding_a_corpus_while_a_turn_is_open_writes_no_false_version_
         ),
         201,
     )
-    thread_id = str(at(created, "thread", "thread_id"))
+    thread_id = str(at(created, "thread_id"))
 
     # 1. Dispatch the turn with corpus_version=None, then disconnect before accepting it.
     with connected_connector(world) as connector:
@@ -457,7 +457,7 @@ def test_real_run_binding_a_corpus_while_a_turn_is_open_writes_no_false_version_
     # Confirm the real Thread log genuinely hit the PG2 path: no request names the corpus,
     # while the search_corpus tool call records corpus_version in references_read.
     entries = each(ok(client.get(f"/api/threads/{thread_id}/entries", headers=headers)), "entries")
-    requests = [e for e in entries if isinstance(e, dict) and e.get("kind") == "turn_requested"]
+    requests = [e for e in entries if at(e, "payload", "kind") == "turn_requested"]
     assert requests
     assert all(
         at(entry, "payload", "versions_used", "corpus_version") is None for entry in requests
@@ -465,9 +465,7 @@ def test_real_run_binding_a_corpus_while_a_turn_is_open_writes_no_false_version_
     tool_calls = [
         e
         for e in entries
-        if isinstance(e, dict)
-        and e.get("kind") == "tool_call"
-        and at(e, "payload", "tool") == "search_corpus"
+        if at(e, "payload", "kind") == "tool_call" and at(e, "payload", "tool") == "search_corpus"
     ]
     assert len(tool_calls) == 1
     assert corpus_version in each(tool_calls[0], "payload", "references_read")

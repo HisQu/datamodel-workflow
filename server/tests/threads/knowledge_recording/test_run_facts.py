@@ -384,7 +384,7 @@ def test_agent_tool_calls_builtin_tool_and_server_version_are_folded() -> None:
         ),
     )
     assert segment in agent_step.versions_used
-    assert agent_step.server_version == "0.1.0"
+    assert agent_step.server_version == "0.1.0-test"
     assert tool_step.builtin_tool == "builtin:fictional_convert@1"
     assert "builtin:fictional_convert@1" not in tool_step.versions_used
     assert tool_step.server_version == "0.1.0-test"
