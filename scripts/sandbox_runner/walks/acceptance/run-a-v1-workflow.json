@@ -81,7 +81,7 @@
         {"goto": "/workflows", "wait": 4000},
         {"click": "Build the annotation guideline", "nth": 0, "role": "link", "wait": 5000},
         {
-          "click": "Run this Workflow…",
+          "click": "Start a Run…",
           "dump": true,
           "full": true,
           "nth": 0,
