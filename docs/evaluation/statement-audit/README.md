@@ -319,6 +319,45 @@ deliberate faults (FB, FA and FC were 0 rows, whereas separate approvals and fau
 tested in `test_statement_audit.py`); and review coverage is still not recorded for built-in
 tools or corpus documents.
 
+## Repertorium Germanicum (RG): real-LLM audit (pre-run protocol)
+
+To show the same audit on real scholarly source material and a real project's process content
+instead of invented petitions, the walk
+[`statement-audit-rg.json`](../../../scripts/sandbox_runner/walks/statement-audit-rg.json) runs
+against the repository's RG seed (`seed-rg` + `seed-rg-demo`, sandbox recipe `rg-demo`) with RG's
+own provenance mapping ([`provenance-mapping.toml`](../../../server/seed/rg/provenance-mapping.toml),
+`dmw-provenance@3`: `fco:ExtractedContent`, `fco:hasSource`, `fco:Fragment`) bound on the server.
+Provisional upgrades (`rg-stack-upgrade`, `rg-daniel-import`) are not layered because they await
+acceptance. The walk runs RG's own Workflow *Extract a regest's instance data with the extraction
+profile* (which pins RG's extraction step, RG's `rg-extraction-profile` and `rg-worked-vitae`
+skills, RG's `Extract an RG entry in a checked draft` agent instructions, the DMW library's
+`Extract instance data from an entry` prompt, and RG's `corpus_description` and
+`ontology_conventions` role bindings) on `6.1 Sol` (`Codex · 6.1 Sol` checked before **Start**),
+with scripted curator acceptance (`Accept the knowledge data`, fictional sandbox accounts Ada and
+Konrad) and the thirteen audit queries unchanged.
+
+**Regest selection rule (fixed before the run).** From the 404 real RG regests in
+[`server/seed/rg/corpus/source.json`](../../../server/seed/rg/corpus/source.json)
+(`HisQu/RG_data@7683ba6d`, RG volumes 1–10), exclude the four worked-example sources present in
+the corpus (`10301482`, `10406680`, `10602029`, `10900109`), leaving 400 candidate regests.
+Partition them into three distinct structural shapes by subentry count — single-subentry
+(`subentries == 1`, 268 entries), two-subentry (`subentries == 2`, 52 entries), and multi-subentry
+(`3 <= subentries <= 4`, 42 entries) — sort each bucket by `(plain_text_length, key)` where
+`plain_text_length` is the character count of the header text plus all subentry texts, and take
+the median (`bucket[len(bucket) // 2]`), advancing only if a volume repeats an earlier pick. That
+rule selects three regests from three distinct volumes with no tie-break needed:
+
+- **`10300575`** (RG 3, 1 subentry, 175 chars, median index 134/268): *Eberhardus de Lapide*
+  (single-entry dispensation, 1410, Lateran Register).
+- **`10701838`** (RG 7, 2 subentries, 408 chars, median index 26/52): *Johannes (de) Spey*
+  (two-subentry *nova provisio*, 1456–1457, Supplication Registers).
+- **`10403762`** (RG 4, 3 subentries, 631 chars, median index 21/42): *Godefridus Dicbier*
+  (three-subentry sequence across four dioceses, 1419–1429, Supplication Registers).
+
+The expected answer sets for the seven checked queries (`expected/real-llm-rg/` plus the
+`extract` step's own pins and role selectors for A7) are fixed before the run; results will be
+recorded below once the run finishes.
+
 ## Rerunning
 
 From a package worktree: `just gate --tests tests/e2e/test_statement_audit.py --deadline 40`
