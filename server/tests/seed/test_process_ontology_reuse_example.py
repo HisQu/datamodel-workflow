@@ -136,7 +136,8 @@ def test_the_core_only_graph_fails_the_process_shapes_only_on_platform_propertie
     mapped: Graph, ontology: Graph, shapes: Graph
 ) -> None:
     """Finding R1: the published process shapes require four platform-module properties, so a
-    graph in core terms alone gets one violation per workflow step, agent step and tool."""
+    graph in core terms alone gets one violation per workflow step, agent step and tool, and
+    PS-15's warning on each pipeline version, which reads the platform's step role."""
     steps = [f"{plan}/steps/{key}" for plan in (P3, P4) for key in ("extract", "normalise")]
     role = "A workflow step is a main step or an input step."
     start = (
@@ -145,12 +146,16 @@ def test_the_core_only_graph_fails_the_process_shapes_only_on_platform_propertie
     )
     session = "An agent step runs in the Thread's session or an isolated one."
     model_use = f"Less than 1 values on <{TOOL}>->dmwp:hasModelUse"
+    no_main_step = (
+        "PS-15: this Workflow has no main step; mark the steps of its main pipeline main."
+    )
 
     assert AUDIT.shape_results(mapped, ontology, shapes) == STYLE_WARNINGS | {
         *(("Violation", step, role) for step in steps),
         *(("Violation", step, start) for step in steps),
         *(("Violation", step, session) for step in (EXTRACT_V1, EXTRACT_V2)),
         ("Violation", TOOL, model_use),
+        *(("Warning", plan, no_main_step) for plan in (P3, P4)),
     }
 
 

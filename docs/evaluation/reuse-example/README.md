@@ -82,7 +82,7 @@ When the ontology's rename sweep lands, `dmwp:ExtractionResult` becomes
 
 | Graph | Result |
 |---|---|
-| core terms only (`harbour.ttl`) | 11 violations, all for four platform properties: `dmwp:stepRole` and `dmwp:startMode` on each of the 4 workflow steps, `dmwp:sessionMode` on each of the 2 LLM step definitions, and `dmwp:hasModelUse` on the tool (R1) |
+| core terms only (`harbour.ttl`) | 11 violations, all for four platform properties: `dmwp:stepRole` and `dmwp:startMode` on each of the 4 workflow steps, `dmwp:sessionMode` on each of the 2 LLM step definitions, and `dmwp:hasModelUse` on the tool (R1); and PS-15's warning "no main step" on each pipeline version, which reads `dmwp:stepRole` too |
 | with `--platform-defaults` | no violation |
 | broken copy, with `--platform-defaults` | 1 violation: prompt version v3 has no `dmwp:versionOf` |
 
