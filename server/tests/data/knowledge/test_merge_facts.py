@@ -1,7 +1,7 @@
 """What module D takes from a merged change set (K-3, extended; built provisionally,
 awaiting acceptance): the merge's facts come from module B's record, with a check run only
-if it checked the head that was merged, and a change set that is not merged has no merge.
-Fictional IDs only."""
+if it checked the head that was merged and each approval only if it approved that head, and a
+change set that is not merged has no merge. Fictional IDs only."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from typing import Final
 import pytest
 
 from dmw.content.public.project import CheckRun, CheckRunId
+from dmw.content.public.reviews import ReviewDecision, ReviewDecisionId, ReviewDecisionKind
 from dmw.content.public.versioning import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
@@ -19,7 +20,7 @@ from dmw.content.public.versioning import (
     ChangeSetRecord,
     ChangeSetState,
 )
-from dmw.data import MergeFacts
+from dmw.data import MergeFacts, RecordedApproval
 from dmw.kernel.checks import CheckKind, CheckReport, CheckResult, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
@@ -80,9 +81,23 @@ def _check_run(record: ChangeSetRecord, commit: GitObjectId) -> CheckRun:
     )
 
 
+def _approval(record: ChangeSetRecord, head: GitObjectId) -> ReviewDecision:
+    return ReviewDecision(
+        decision_id=ReviewDecisionId.generate(),
+        change_set_id=record.change_set_id,
+        reviewed_head=head,
+        reviewer=AUTHOR if head == BASE else CURATOR,
+        kind=ReviewDecisionKind.APPROVE,
+        covered_items=frozenset(),
+        comment="",
+        acknowledgement=None,
+        at=AT - timedelta(minutes=30),
+    )
+
+
 def test_a_merge_is_who_merged_which_head_into_which_version_with_its_checks() -> None:
     record = _merged()
-    facts = MergeFacts.of(record, PROJECT, _check_run(record, HEAD))
+    facts = MergeFacts.of(record, PROJECT, _check_run(record, HEAD), ())
     assert (facts.base, facts.head, facts.merged) == tuple(
         str(CollectionVersionRef(COLLECTION, commit)) for commit in (BASE, HEAD, MERGED)
     )
@@ -95,11 +110,24 @@ def test_a_merge_is_who_merged_which_head_into_which_version_with_its_checks() -
 
 def test_a_check_run_of_another_head_is_not_the_merges() -> None:
     record = _merged()
-    assert MergeFacts.of(record, PROJECT, _check_run(record, BASE)).check_runs == ()
+    assert MergeFacts.of(record, PROJECT, _check_run(record, BASE), ()).check_runs == ()
+
+
+def test_a_merge_names_each_approval_of_the_merged_head_and_no_other() -> None:
+    record = _merged()
+    approval = _approval(record, HEAD)
+    facts = MergeFacts.of(record, PROJECT, None, (_approval(record, BASE), approval))
+    assert facts.approvals == (
+        RecordedApproval(
+            approval_id=str(approval.decision_id),
+            curator=str(CURATOR),
+            approved_at=approval.at,
+        ),
+    )
 
 
 def test_a_change_set_that_is_not_merged_has_no_merge() -> None:
     record = replace(_merged(), state=ChangeSetState.OPEN, merge=None, history=())
     with pytest.raises(DmwError) as raised:
-        MergeFacts.of(record, PROJECT, None)
+        MergeFacts.of(record, PROJECT, None, ())
     assert raised.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION

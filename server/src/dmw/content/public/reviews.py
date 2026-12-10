@@ -88,7 +88,7 @@ from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
 from dmw.content.reviews.rules import (
     SecondReviewerRequired,
-    merge_approvers,
+    merge_approvals,
     no_author,
     open_decisions,
 )
@@ -235,7 +235,7 @@ __all__ = [
     "findings_beside",
     "is_commit",
     "may_share_changed",
-    "merge_approvers",
+    "merge_approvals",
     "no_author",
     "open_decisions",
     "pin_changes",

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
+from dmw.content.reviews.rules import merge_approvals, merge_decision
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.reviews.model import ReviewDecision
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
@@ -200,6 +202,18 @@ class ProjectChangeSetReads:
         return await self._context.records.check_runs.latest_for(
             record.change_set_id, record.merge.change_set_head
         )
+
+    async def merged_head_approvals(self, record: ChangeSetRecord) -> tuple[ReviewDecision, ...]:
+        """Each curator's first approval of the head a merged change set merged, made before
+        its merge decision (`merge_approvals`); empty before its merge, or without a merge
+        decision. Decisions a stop left in the record count as logged ones. Writes nothing."""
+        if record.merge is None:
+            return ()
+        logged = await self._context.records.review_decisions.list_for(record.change_set_id)
+        by_id = {d.decision_id: d for d in (*logged, *record.pending_decisions)}
+        decisions = tuple(by_id.values())
+        merge = merge_decision(decisions, record.merge.change_set_head)
+        return () if merge is None else merge_approvals(merge, decisions)
 
     async def project_change_set(
         self, change_set_id: ChangeSetId
