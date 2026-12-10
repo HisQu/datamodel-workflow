@@ -68,10 +68,18 @@ class UpgradedStore:
         """A start of this release on the store, with the library it ships."""
         return _installing(self.settings, self.folder, LIBRARY)
 
-    def load_previous_seed(self, seed: str, *, project: str, email: str, password: str) -> str:
+    def load_previous_seed(
+        self, seed: str, *, project: str, email: str, password: str, flags: tuple[str, ...] = ()
+    ) -> str:
         """`load_seed` on the previous release's running server."""
         return load_seed(
-            self.server, self.port, seed, project=project, email=email, password=password
+            self.server,
+            self.port,
+            seed,
+            project=project,
+            email=email,
+            password=password,
+            flags=flags,
         )
 
 
@@ -150,7 +158,14 @@ def running(
 
 
 def load_seed(
-    server: Path, port: int, seed: str, *, project: str, email: str, password: str
+    server: Path,
+    port: int,
+    seed: str,
+    *,
+    project: str,
+    email: str,
+    password: str,
+    flags: tuple[str, ...] = (),
 ) -> str:
     """Load the previous release's seed `seed/<seed>` into the project named `project` with
     that release's own loader (`dmw-seed-processes`), as a person loads it on an installation;
@@ -162,6 +177,7 @@ def load_seed(
             "import sys; from dmw.seeding.command import main; sys.exit(main())",
             *("--project", project, "--email", email, "--password-stdin"),
             *("--server", f"http://127.0.0.1:{port}", "--seed-directory", f"seed/{seed}"),
+            *flags,
         ],
         cwd=server,
         env=_own_environment(server),

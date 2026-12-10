@@ -11,6 +11,7 @@ drafts of DMW's ontologies beside the library's core. The previous release runs 
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 from functools import partial
@@ -20,6 +21,7 @@ import pytest
 
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.kernel.checks import OPEN_CHECK_STATUSES
+from dmw.kernel.json_forms import readable_json_bytes
 from tests.api.previous_release import upgraded_store
 from tests.api.shipped_library import _change_sets
 from tests.api.test_dmw_library import _latest, _log_in_headers, _open_offers, _pins, _wait_for
@@ -37,6 +39,11 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 PROCESS_ONTOLOGY_PROJECT: Final = "DMW process ontology"
+RG_PROJECT: Final = "Fictional RG"
+MISSING_IMPORT: Final = "QP-13:"
+RG_MISSING_IMPORTS: Final = 5
+"""The imports RG's modules name that its data model does not hold (the orchestrator's count,
+10 Dec)."""
 _RECONCILED_WITHIN_SECONDS: Final = 300.0
 """The pin moves after publication, project by project, each move checked."""
 
@@ -101,6 +108,66 @@ def test_the_process_ontology_project_upgrades_with_the_library(
             assert _installed(client, headers) == library
             assert _change_sets(client, headers, project, "merged") == merged
             assert _change_sets(client, headers, project, "open") == []
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.library_install
+def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
+    tmp_path: Path,
+) -> None:
+    """RG's processes and data model as the previous release shipped them, without its corpus
+    (RG_data is no fleet input), as tests/mvp3/upstream.py loads them. Today's library adds
+    QP-13 (ontology-imports, 10 Dec): a warning for each import the data model does not hold."""
+    with upgraded_store(tmp_path) as store:
+        _without_corpus(store.server / "seed" / "rg")
+        with store.previous() as client:
+            administrator, _ = _administrator_with_project(client)
+            library = _installed(client, administrator)
+            store.load_previous_seed(
+                "rg",
+                project=RG_PROJECT,
+                email=ADMINISTRATOR_EMAIL,
+                password=PASSWORD,
+                flags=("--without-saved-runs",),
+            )
+            project = _project_named(client, administrator, RG_PROJECT)
+            before = _standing(client, administrator, project)
+
+        with store.candidate() as client:
+            headers = _log_in_headers(client)
+            assert _installed(client, headers) == library
+            shipped = _latest(client, headers, library)
+            _wait_for(
+                partial(_moved_or_offered, client, headers, project, {library: shipped}),
+                within=_RECONCILED_WITHIN_SECONDS,
+            )
+            after = _standing(client, headers, project)
+            assert (after.pins, _open_offers(client, headers, project)) == ({library: shipped}, [])
+
+    added = _without_missing_imports(after.model) - _without_missing_imports(before.model)
+    removed = _without_missing_imports(before.model) - _without_missing_imports(after.model)
+    assert not added, _difference(before.model, after.model)
+    assert not removed, _difference(before.model, after.model)
+    warned = {m for r in after.model for _s, m in r[3] if m.startswith(MISSING_IMPORT)}
+    assert len(warned) == RG_MISSING_IMPORTS, sorted(warned)
+
+
+def _without_corpus(rg: Path) -> None:
+    """RG's seed without its corpus: its processes, data model and history."""
+    manifest = json.loads((rg / "seed.json").read_text(encoding="utf-8"))
+    for key in ("corpus_source", "document_records"):
+        manifest.pop(key, None)
+    (rg / "seed.json").write_bytes(readable_json_bytes(manifest))
+
+
+def _without_missing_imports(results: frozenset[Finding]) -> frozenset[Finding]:
+    """The results with QP-13's findings left out, and its shapes graph's status with them."""
+    return frozenset(
+        (section, title, "" if missing else status, kept)
+        for section, title, status, findings in results
+        for kept in (tuple(f for f in findings if not f[1].startswith(MISSING_IMPORT)),)
+        for missing in (kept != findings,)
+    )
 
 
 def _shipped_before(standing: Standing) -> str:
