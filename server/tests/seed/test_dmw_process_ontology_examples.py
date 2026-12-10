@@ -45,22 +45,22 @@ PROCESS_SHAPES: Final = (
 QUESTIONS: Final = SEED / "items" / "competency-questions"
 
 
-def _stored(name: str) -> str:
-    return str(json.loads((EXAMPLES / name).read_bytes())["output_turtle"])
+def _stored(path: Path) -> str:
+    return str(json.loads(path.read_bytes())["output_turtle"])
 
 
-@pytest.mark.parametrize("name", sorted(WRITERS))
-def test_each_published_example_is_what_dmw_writes(name: str) -> None:
+@pytest.mark.parametrize("path", sorted(WRITERS), ids=lambda path: path.name)
+def test_each_published_example_is_what_dmw_writes(path: Path) -> None:
     """Hand-written examples drifted from the writers and failed the published shapes (8 Dec).
     A stored example states exactly the triples its writer writes for the fictional inputs,
     under a header naming the dmw-process version it follows;
     `python -m tests.seed.dmw_process_ontology_examples` writes them again."""
-    text = _stored(name)
-    stored, written = set(Graph().parse(data=text, format="turtle")), set(WRITERS[name]())
+    text = _stored(path)
+    stored, written = set(Graph().parse(data=text, format="turtle")), set(WRITERS[path]())
 
     assert stored - written == set()
     assert written - stored == set()
-    assert text.startswith(HEADERS[name])
+    assert text.startswith(HEADERS[path])
 
 
 def _item(kind: ProjectItemKind, path: Path) -> CheckedItemFile:

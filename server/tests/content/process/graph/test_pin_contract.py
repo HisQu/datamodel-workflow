@@ -100,7 +100,7 @@ def _hand_listed_by_file() -> dict[str, set[str]]:
 
 def _hand_listed_baseline() -> dict[str, str]:
     record = tomllib.loads(_HAND_LISTED_BASELINE.read_text(encoding="utf-8"))
-    return {str(entry["name"]): str(entry["reason"]) for entry in record["file"]}
+    return {str(entry["name"]): str(entry["reason"]) for entry in record.get("file", ())}
 
 
 def _pins_of(version: ProcessItemVersion, pin_properties: frozenset[str]) -> set[tuple[str, str]]:

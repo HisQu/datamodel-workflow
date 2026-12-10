@@ -42,7 +42,7 @@ export interface WorkflowGroup {
  * Workflows with no theme, one group per kind (P-19), in the order of their first Workflow:
  * a kind the project runs before one it doesn't, as for the Workflows themselves. A
  * Workflow's kind is the general Workflow it is a kind of, else its class where that is
- * narrower than `dmwp:Workflow`. The list titles these groups with the server's words and
+ * narrower than `dmwp:Workflow`; through a chain of kinds, the most general one. The list titles these groups with the server's words and
  * holds no list of areas or kinds. Each area or kind is a category, folded until opened (#251).
  */
 export function workflowGroups(workflows: readonly WorkflowSummary[], favourites: ReadonlySet<string>, recent: readonly string[], themeTitle: (theme: string) => string): readonly WorkflowGroup[] {
@@ -105,8 +105,10 @@ function kindOf(workflow: WorkflowSummary): WorkflowKind | null {
   if (workflow.theme !== null) {
     return { key: `theme:${workflow.theme}`, theme: workflow.theme };
   }
-  if (workflow.kindOf !== null) {
-    return { key: `item:${itemIdOf(workflow.kindOf.reference)}`, general: workflow.kindOf };
+  // The most general one, so every kind of it, however deep, is in one category.
+  const general = workflow.generalWorkflows.at(-1);
+  if (general !== undefined) {
+    return { key: `item:${itemIdOf(general.reference)}`, general };
   }
   return workflow.kindClass === processTerm("Workflow") ? null : { key: `class:${workflow.kindClass}`, classIri: workflow.kindClass };
 }

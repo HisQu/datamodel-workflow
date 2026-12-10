@@ -171,8 +171,6 @@ chain.
   file (package `ontology-imports`).
 - Later packages, decided on 10 Dec: Q07, impact answered from the cached graph; Q09, rules a
   graph can express published as shapes. The graph's scope (Q08) is with `graph-and-shapes`.
-- The library's questions PCQ-1, PCQ-4, PCQ-6, PCQ-7 and PCQ-9 still walk wrapper paths; asking
-  `dmwp:reliesOn` or `dmwp:usesDirectly` is proposed to their owner (`library-kinds`).
 
 ## Records
 

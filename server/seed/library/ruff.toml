@@ -11,3 +11,4 @@ extend-exclude = ["items/tools/*.py"]
 
 [lint.extend-per-file-ignores]
 "*/tools/*.py" = ["ERA001"]
+"example-items/*.py" = ["ERA001"]

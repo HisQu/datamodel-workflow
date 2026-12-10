@@ -34,11 +34,11 @@ it("splits the project's Workflows and the DMW basis by kind, each after its own
   const memories = processTerm("ReviewMemoriesWorkflow");
   const listed = [
     workflow("annotate"),
-    workflow("places", { kindOf: general }),
+    workflow("places", { generalWorkflows: [general] }),
     workflow("review-memories", { fromBasis: true, kindClass: memories }),
-    workflow("persons", { kindOf: { ...general, reference: "annotate@2" } }),
+    workflow("persons", { generalWorkflows: [{ ...general, reference: "annotate@2" }] }),
     workflow("modelling", { fromBasis: true }),
-    workflow("edit", { fromBasis: true, kindClass: processTerm("EditItemWorkflow"), kindOf: general }),
+    workflow("edit", { fromBasis: true, kindClass: processTerm("EditItemWorkflow"), generalWorkflows: [general] }),
   ];
   const groups = workflowGroups(listed, new Set(), [], NO_THEMES).map((group) => [group.name, group.kind?.key ?? null, group.workflows.map((item) => item.name)]);
   expect(groups).toEqual([
@@ -53,8 +53,19 @@ it("splits the project's Workflows and the DMW basis by kind, each after its own
   // #251: a kind is a category, folded until opened; the origin's own group stays open.
   expect(workflowGroups(listed, new Set(), [], NO_THEMES).map((group) => group.folded)).toEqual([false, true, false, true, true]);
   // A kind the project runs comes before one it doesn't, as its Workflows do.
-  const offered = [workflow("rare", { kindClass: memories, runsInProject: false }), workflow("places", { kindOf: general })];
+  const offered = [workflow("rare", { kindClass: memories, runsInProject: false }), workflow("places", { generalWorkflows: [general] })];
   expect(workflowGroups(offered, new Set(), [], NO_THEMES).map((group) => group.kind?.key)).toEqual(["item:annotate", `class:${memories}`]);
+});
+
+it("puts a kind of a kind under the most general Workflow it is a kind of (P-19, ADR-0038)", () => {
+  const annotate = { reference: "annotate@1", name: "Annotate entities" };
+  const places = { reference: "places@1", name: "Annotate places" };
+  const listed = [
+    workflow("places", { generalWorkflows: [annotate] }),
+    workflow("charter-places", { generalWorkflows: [places, annotate] }),
+  ];
+  const groups = workflowGroups(listed, new Set(), [], NO_THEMES).map((group) => [group.kind?.key ?? null, group.workflows.map((item) => item.name)]);
+  expect(groups).toEqual([["item:annotate", ["places", "charter-places"]]]);
 });
 
 it("offers the three Workflows started most recently, by item, a starred one among the favourites only (F123)", () => {
@@ -85,7 +96,7 @@ it("splits each origin by the work area its Workflows serve, the areas by name, 
     workflow("keep", { fromBasis: true, theme: area("MemoryWork"), kindClass: processTerm("KeepMemoryWorkflow") }),
     workflow("shapes", { fromBasis: true, theme: area("OntologyWork") }),
     workflow("own"),
-    workflow("places", { kindOf: { reference: "annotate@1", name: "Annotate entities" } }),
+    workflow("places", { generalWorkflows: [{ reference: "annotate@1", name: "Annotate entities" }] }),
   ];
   const groups = workflowGroups(listed, new Set(), [], (theme) => words[theme] ?? theme).map((group) => [group.name, group.kind?.key ?? null, group.workflows.map((item) => item.name)]);
   expect(groups).toEqual([

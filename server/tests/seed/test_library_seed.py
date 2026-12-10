@@ -47,30 +47,29 @@ from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import StepContent
 from dmw.content.process.workflows import WorkflowContent
-from dmw.content.project.competency_question_files import parse_competency_question
+from dmw.content.project.check_requests import CheckedItemFile, GraphChecks, version_checks
+from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
 from dmw.content.public.project import read_item_file
 from dmw.data import build_check_engine
 from dmw.kernel.checks import (
+    CheckKind,
     CheckRequest,
     CheckStatus,
-    CompetencyQuestionCheck,
     FindingSeverity,
-    InferenceMode,
     RdfGraphSource,
-    ShapesCheck,
 )
-from dmw.kernel.ids import CollectionId, ProjectId, UserId
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.json_forms.readable import readable_json_bytes
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.seeding import read_process_seed
 from dmw.seeding.process_seed import git_blob_id
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.conftest import settings_for
 from tests.seed.annual_reports_files import loaded_items
-from tests.seed.seed_files import run_seed_tool
+from tests.seed.seed_files import declared_item_id, run_seed_tool
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -105,18 +104,10 @@ SHAPES: Final = (
 )
 """The library's `graph: process` shapes: the process shapes and the exporter's."""
 QUESTIONS: Final = LIBRARY / "items" / "competency-questions"
-ASKED_ON_DEMAND: Final = frozenset(
-    {
-        "pcq-1-workflows-affected-by-a-tool",
-        "pcq-2-steps-that-change-the-ontology",
-        "pcq-4-pins-of-deprecated-items",
-        "pcq-6-workflows-reading-an-artifact",
-        "pcq-7-tools-that-call-a-model",
-        "pcq-9-results-of-withdrawn-items",
-        "pcq-10-kinds-of-an-item",
-    }
-)
-"""PG-4's questions with no expected result: asked on demand and in review, never checked."""
+TEST_DATA: Final = LIBRARY / "items" / "few-shot-examples"
+ASKED_ON_DEMAND: Final = frozenset({"pcq-9-results-of-withdrawn-items"})
+"""PG-4's question with no expected result: the re-review list every process check run counts
+(process-governance.md, "Re-review"), never checked."""
 CONVERTER_RULES: Final = (
     SEEDS.parents[1] / "tools" / "text-corpus" / "dmw_text_corpus" / "default_rules.json"
 )
@@ -130,6 +121,8 @@ GENERIC_KINDS: Final = frozenset(
         ProjectItemKind.ARTIFACT,
         ProjectItemKind.SHAPES,
         ProjectItemKind.COMPETENCY_QUESTION,
+        # The process test data its questions are asked over (X-05).
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
     }
 )
 IRIS: Final = InstanceIris("http://dmw.test/id")
@@ -356,45 +349,36 @@ SEED_GRAPHS: Final = {
 }
 
 
-def _shapes_checks() -> tuple[ShapesCheck, ...]:
-    """Each shapes item as a process check runs it: with the inference its header names."""
-    return tuple(
-        ShapesCheck(
-            path.stem,
-            RdfGraphSource(name=path.stem, turtle=path.read_bytes()),
-            read_rdf_item_header(path.read_bytes()).inference or InferenceMode.NONE,
-        )
-        for path in SHAPES
+def _process_checks() -> GraphChecks:
+    """The library's process shapes, questions and test data, as DMW builds a version's checks
+    (`version_checks`): a question takes the test data it names along (X-05). Check IDs are
+    the file names."""
+    files = (
+        *((ProjectItemKind.SHAPES, path) for path in SHAPES),
+        *((ProjectItemKind.COMPETENCY_QUESTION, path) for path in QUESTIONS.glob("*.json")),
+        *((ProjectItemKind.FEW_SHOT_EXAMPLE, path) for path in TEST_DATA.glob("*.json")),
     )
-
-
-def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
-    """Every process question of the library, with what it must give, if it says."""
-    return tuple(
-        CompetencyQuestionCheck(
-            check_id=path.stem,
-            title=question.question,
-            query=question.sparql,
-            expected=(
-                question.expected_result.to_expected_answer()
-                if question.expected_result is not None
-                else None
-            ),
-            inference=question.inference,
+    return version_checks(
+        CheckedItemFile(
+            kind=kind,
+            item_id=ItemId.parse(declared_item_id(path.read_bytes())),
+            reference=path.stem,
+            content=path.read_bytes(),
         )
-        for path in sorted(QUESTIONS.glob("*.json"))
-        for question in (parse_competency_question(path.read_bytes()).content,)
-    )
+        for kind, path in files
+    ).graph_checks(CheckedGraph.PROCESS)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", sorted(SEED_GRAPHS))
 async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, seed: str) -> None:
-    # Spec: PG-3, PG-4: the base shapes, the exporter's and the questions with an expected
-    # answer pass on each seed's process graph, on its OWL 2 RL closure (F72); H-01: the
-    # questions asked on demand, with no expected answer, run and are not checked.
+    # Spec: PG-3, PG-4: the base shapes and the exporter's pass on each seed's process graph,
+    # on its OWL 2 RL closure (F72); each question with test data gives its expected answer on
+    # that data, which conforms to the same shapes (X-05), whichever project asks; H-01: a
+    # question asked on demand, with no expected answer, runs and is not checked.
     layers, pins_library = SEED_GRAPHS[seed]
     graph = _graph(*layers, pins_library=pins_library)
+    checks = _process_checks()
     engine = build_check_engine(settings_for(tmp_path).data.checks)
     engine.start()
     try:
@@ -402,9 +386,10 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
             CheckRequest(
                 model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
                 data=(RdfGraphSource(name="process graph", turtle=graph),),
-                shapes_checks=_shapes_checks(),
-                competency_question_checks=_question_checks(),
+                shapes_checks=checks.shapes_checks,
+                competency_question_checks=checks.competency_question_checks,
                 run_consistency_checks=False,
+                test_data_checks=checks.test_data_checks,
             )
         )
     finally:
@@ -428,6 +413,70 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
     assert violations == []
     assert failed == []
     assert asked == dict.fromkeys(ASKED_ON_DEMAND, CheckStatus.NOT_CHECKED)
+    assert [result.check_id for result in report.results if result.kind is CheckKind.TEST_DATA] == [
+        "process-test-data"
+    ]
+
+
+@pytest.mark.asyncio
+async def test_the_re_review_report_lists_a_result_of_a_withdrawn_item_in_the_test_data(
+    tmp_path: Path,
+) -> None:
+    # Spec: PG-4 "Re-review": PCQ-9 stays a report that every process check run counts on the
+    # project's own graph, so the library's question names no test data. Asked as a test over
+    # that test data, its text lists the gazetteer made from the withdrawn draft, with the reason.
+    (report,) = ASKED_ON_DEMAND
+    (test_data,) = TEST_DATA.glob("process-test-data.json")
+    question = json.loads((QUESTIONS / f"{report}.json").read_bytes())
+    question["test_data"] = declared_item_id(test_data.read_bytes())
+    item = "<https://dmw.example.org/items/01a2c4a0-5e1d-7a00-8000-0000000000{}>"
+    question["expected_result"] = {
+        "kind": "solutions",
+        "rows": [
+            [
+                item.format("06"),
+                item.format("0b"),
+                '"Its spellings came from an unchecked transcription."',
+            ]
+        ],
+        "variables": ["result", "withdrawn", "reason"],
+    }
+    checks = version_checks(
+        (
+            CheckedItemFile(
+                kind=ProjectItemKind.COMPETENCY_QUESTION,
+                item_id=ItemId.parse(question["item_id"]),
+                reference=report,
+                content=readable_json_bytes(question),
+            ),
+            CheckedItemFile(
+                kind=ProjectItemKind.FEW_SHOT_EXAMPLE,
+                item_id=ItemId.parse(question["test_data"]),
+                reference=test_data.stem,
+                content=test_data.read_bytes(),
+            ),
+        )
+    ).graph_checks(CheckedGraph.PROCESS)
+    engine = build_check_engine(settings_for(tmp_path).data.checks)
+    engine.start()
+    try:
+        report_run = await engine.run_checks(
+            CheckRequest(
+                model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
+                data=(),
+                shapes_checks=(),
+                competency_question_checks=checks.competency_question_checks,
+                run_consistency_checks=False,
+                test_data_checks=checks.test_data_checks,
+            )
+        )
+    finally:
+        await engine.stop()
+
+    assert {result.check_id: result.status for result in report_run.results} == {
+        report: CheckStatus.PASSED,
+        test_data.stem: CheckStatus.PASSED,
+    }
 
 
 def test_select_eligible_examples_passes_the_named_pool_on_and_filters_nothing(

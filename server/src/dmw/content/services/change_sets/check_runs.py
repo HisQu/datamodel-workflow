@@ -22,6 +22,7 @@ from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import GraphUse, change_context
 from dmw.content.project.check_requests import (
     GraphChecks,
+    check_key,
     check_request_for,
     checks_for,
     process_check_request,
@@ -155,19 +156,34 @@ async def run_checks_at(
 
 def touches_process_checks(store: VersionStore, head: GitObjectId, change: ChangeScope) -> bool:
     """Whether the change touches what the process checks read: a kind of
-    PROCESS_CHECK_TRIGGERS, or an ontology module that extends the process ontology at its head
-    or its base (PG-3). A domain module alone does not: its edits never reach the process graph."""
+    PROCESS_CHECK_TRIGGERS, an ontology module that extends the process ontology, or test data
+    a process question is asked over (X-05), at its head or its base (PG-3). A domain module or
+    an example alone does not: its edits never reach the process graph."""
     if any(item.kind in PROCESS_CHECK_TRIGGERS for item in change.touched):
         return True
     modules = {
         item.item_id for item in change.touched if item.kind is ProjectItemKind.ONTOLOGY_MODULE
     }
-    return bool(modules) and any(
-        read_rdf_item_header(required_blob(store, item_file.file.blob)).graph
-        is CheckedGraph.PROCESS
-        for version in (head, change.base)
-        for item_file in list_item_files(store, version)
-        if item_file.location.item_id in modules
+    examples = {
+        item.item_id for item in change.touched if item.kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+    }
+    versions = (head, change.base)
+    return (
+        bool(modules)
+        and any(
+            read_rdf_item_header(required_blob(store, item_file.file.blob)).graph
+            is CheckedGraph.PROCESS
+            for version in versions
+            for item_file in list_item_files(store, version)
+            if item_file.location.item_id in modules
+        )
+    ) or (
+        bool(examples)
+        and any(
+            check_key(test_data.check_id) in examples
+            for version in versions
+            for test_data in checks_for(store, version, CheckedGraph.PROCESS).test_data_checks
+        )
     )
 
 

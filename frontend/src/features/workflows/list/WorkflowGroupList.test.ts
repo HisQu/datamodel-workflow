@@ -15,8 +15,8 @@ const LISTED = [
 /** Two kinds of the DMW basis: categories. */
 const CATEGORIES = [
   listedWorkflow("own"),
-  listedWorkflow("places", { fromBasis: true, kindOf: { reference: "annotate@1", name: "Annotate entities" } }),
-  listedWorkflow("persons", { fromBasis: true, kindOf: { reference: "annotate@1", name: "Annotate entities" } }),
+  listedWorkflow("places", { fromBasis: true, generalWorkflows: [{ reference: "annotate@1", name: "Annotate entities" }] }),
+  listedWorkflow("persons", { fromBasis: true, generalWorkflows: [{ reference: "annotate@1", name: "Annotate entities" }] }),
 ];
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 /** The person's settings: their starred Workflows by item ID, whether they are read, and whether a change is saving. */

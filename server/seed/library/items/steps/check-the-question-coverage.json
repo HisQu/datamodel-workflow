@@ -72,6 +72,7 @@
   },
   "item_id": "01a1a085-e143-704d-917c-b1c53d89f30f",
   "kind": "tool",
+  "kind_of": "01a19d9d-f145-73fd-a634-177e58df9da6@d46651a74cb8669db21634f1588daff73793a328",
   "limits": null,
   "name": "Check the question coverage",
   "parameters": {"coverage": "required"},
