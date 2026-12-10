@@ -484,7 +484,7 @@ acceptance).**
   DMW terms checks that draft, without the release the server otherwise adds to every model
   request, so the release can't mask it (Sol r1).
 - The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
-  one shapes item, CQ-01 and CQ-04 to CQ-25 but CQ-12, and two fictional test graphs as
+  one shapes item, CQ-01 and CQ-04 to CQ-26 but CQ-12, and two fictional test graphs as
   few-shot examples. A shape about terms targets the terms, so each finding names its term
   and the Data model page marks it. They run as the project's model checks, on every change set and as the
   version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,

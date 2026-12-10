@@ -66,6 +66,8 @@ WRITTEN_OUTSIDE_THE_PROCESS_GRAPH: Final = {
 AWAITING_THE_WRITER: Final[dict[str, str]] = {
     # Declared for package graph-and-shapes, whose process graph writer states them next
     # (audit rows in the value); each leaves this list in the commit that writes it.
+    "hasBindingInput": "audit F26 item 3 (proposal P11): `item_triples._wires` for a "
+    "definition binding, read by `declaration_reader._sinks_below` instead of the IRI prefix",
 }
 """Declared terms that instance data states, but not the process graph; `dmwp:abstract` is
 for terms no instance data states directly."""

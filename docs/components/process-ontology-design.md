@@ -176,6 +176,19 @@ chain.
   file (package `ontology-imports`).
 - Later packages, decided on 10 Dec: Q07, impact answered from the cached graph; Q09, rules a
   graph can express published as shapes. The graph's scope (Q08) is with `graph-and-shapes`.
+- New modelling that `graph-and-shapes` proposed (F16, its `ontology-proposals.md`), each
+  waiting for a package after the paper with its own competency question and reader:
+  - P6, run permissions: which built-in tools and skill servers an agent step may call, and how
+    a step may use a skill.
+  - P7, the model a tool runs: the model node (ML Schema's `mls:Model`), its id, revision,
+    location and embedding dimension.
+  - P8, items a source scope names: `dmwp:bindsItem` from the scope, and the kind of items it
+    reads.
+  - P9, a label list's labels as SKOS concepts of a scheme, each linked to the ontology term it
+    stands for.
+  - P10, maintained items: which tool step keeps a role's item up to date, from which output.
+  - P12, the items a competency question names: its test data and the questions folded into
+    it.
 
 ## Records
 
