@@ -40,7 +40,7 @@ from dmw.seeding.api_client import (
     ProjectSummary,
 )
 from dmw.seeding.command import main as command_main
-from dmw.seeding.draft_pins import pin_drafts
+from dmw.seeding.draft_pins import pin_drafts, pins_binding
 from dmw.seeding.item_replacement import replacement_for
 from dmw.seeding.process_seed import git_blob_id
 
@@ -402,3 +402,65 @@ def test_pin_drafts_refreshes_stale_hash_only_when_loader_owns_draft_and_pins() 
     written = UpstreamModules.model_validate(proposed_edits[0]["content"]["content"])  # type: ignore[index]
     assert written.pin_of(PROCESS_DRAFT).item_sha256 == hashlib.sha256(process_bytes).hexdigest()  # type: ignore[union-attr]
     assert written.pin_of(TERMS_DRAFT).item_sha256 == "0" * 64  # type: ignore[union-attr]
+
+
+def test_replace_seeded_adds_held_pins_while_keeping_draft_hashes() -> None:
+    seed = read_process_seed(SEED_ONTOLOGY, replace_seeded=True)
+    (pins_item,) = (item for item in seed.items if str(item.file.item_id) == ONTOLOGY_PINS)
+    assert isinstance(pins_item.file.content, ArtifactContent)
+    full_pins = UpstreamModules.model_validate(pins_item.file.content.content)
+    # Earlier release pins held only the two drafts (with recorded hashes), no held imports yet.
+    older_modules = tuple(
+        pin.model_copy(
+            update={"item_sha256": "1" * 64 if pin.module == PROCESS_DRAFT else "2" * 64}
+        )
+        for pin in full_pins.modules
+        if pin.module in {PROCESS_DRAFT, TERMS_DRAFT}
+    )
+    older_pins = readable_json_bytes(
+        {
+            **pins_item.file.content.model_dump(mode="json", by_alias=True),
+            "item_id": ONTOLOGY_PINS,
+            "format": "dmw-artifact/1",
+            "content": full_pins.model_copy(update={"modules": older_modules}).model_dump(
+                mode="json", exclude_none=True
+            ),
+        }
+    )
+    api = cast(
+        "DmwApiClient", _ReadOnlyApi({ONTOLOGY_PINS: older_pins}, {ONTOLOGY_PINS: LOADER_CS})
+    )
+    plan = replacement_for(
+        api,
+        ExistingItemPolicy.REPLACE_SEEDED,
+        f"{ONTOLOGY_PINS}@{git_blob_id(older_pins)}",
+        pins_item,
+    )
+
+    assert plan is not None
+    assert plan.content is not None
+    planned = UpstreamModules.model_validate(plan.content.content)
+    assert len(planned.modules) == 4
+    assert planned.pin_of(PROCESS_DRAFT).item_sha256 == "1" * 64  # type: ignore[union-attr]
+    assert planned.pin_of(TERMS_DRAFT).item_sha256 == "2" * 64  # type: ignore[union-attr]
+    held = [pin for pin in planned.modules if pin.module not in {PROCESS_DRAFT, TERMS_DRAFT}]
+    assert all(pin.item_sha256 is not None for pin in held)
+
+
+def test_pins_binding_skips_when_layer_already_plans_bindings() -> None:
+    artifacts = SEED_ONTOLOGY / "items" / "artifacts"
+    raw = read_item_file((artifacts / "dmw-process-ontology-bindings.json").read_bytes()).content
+    assert isinstance(raw, ArtifactContent)
+    unbound = readable_json_bytes(
+        {
+            **raw.model_dump(mode="json", by_alias=True),
+            "item_id": ONTOLOGY_BINDINGS,
+            "format": "dmw-artifact/1",
+            "content": {**raw.content, "roles": {}},  # type: ignore[dict-item]
+        }
+    )
+    api = cast("DmwApiClient", _ReadOnlyApi({ONTOLOGY_BINDINGS: unbound}, {}))
+    seed = read_process_seed(SEED_ONTOLOGY, replace_seeded=True)
+
+    assert pins_binding(api, PROJECT, seed, planned_item_ids=frozenset({ONTOLOGY_BINDINGS})) == ()
+    assert len(pins_binding(api, PROJECT, seed)) == 1
