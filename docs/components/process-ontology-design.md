@@ -123,8 +123,8 @@ a need. Shapes ask `dmwp:usesDirectly` over the closure (PS-6, PS-7, PS-11), not
 paths from a Workflow through its steps and bindings.
 
 A chain is added only where its owner and its target fit one sentence. There is one:
-`dmwp:usesDirectly` ⊑ (`dmwp:hasPart` `dmwp:usesDirectly`), "a whole uses directly what one of its
-parts uses directly". A part is a node of the same item version, so the chain never crosses to
+(`dmwp:hasPart` ∘ `dmwp:usesDirectly`) ⊑ `dmwp:usesDirectly`, "a whole uses directly what one of
+its parts uses directly". A part is a node of the same item version, so the chain never crosses to
 another version; `dmwp:reliesOn` does that. `pins` and `versionOf` are never transitive.
 
 Each item is the class of its versions (ADR-0038) and a subclass of its kind's class, which the
