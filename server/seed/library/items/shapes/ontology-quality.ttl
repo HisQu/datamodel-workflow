@@ -204,24 +204,35 @@ qp:TermHygiene a sh:NodeShape ;
                 }
             }""" ] .
 
+# QP-10 to QP-12 ask for the header of each of the model's own ontologies; an imported one's
+# header is its owner's, like its terms.
 qp:Ontologies a sh:NodeShape ;
     sh:targetClass owl:Ontology ;
-    sh:property [
-        sh:path [ sh:alternativePath ( dcterms:title rdfs:label ) ] ;
-        sh:minCount 1 ;
-        sh:severity sh:Warning ;
+    sh:severity sh:Warning ;
+    sh:sparql [
         sh:message "QP-10: give this ontology a title (dcterms:title or rdfs:label)." ;
-    ] , [
-        sh:path dcterms:license ;
-        sh:minCount 1 ;
-        sh:severity sh:Warning ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?importer owl:imports $this }
+                FILTER NOT EXISTS { $this dcterms:title|rdfs:label ?title }
+            }""" ] ,
+    [
         sh:message "QP-11: name this ontology's licence (dcterms:license)." ;
-    ] , [
-        sh:path [ sh:alternativePath ( owl:versionIRI owl:versionInfo ) ] ;
-        sh:minCount 1 ;
-        sh:severity sh:Warning ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?importer owl:imports $this }
+                FILTER NOT EXISTS { $this dcterms:license ?licence }
+            }""" ] ,
+    [
         sh:message "QP-12: name this ontology's version (owl:versionIRI or owl:versionInfo)." ;
-    ] .
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?importer owl:imports $this }
+                FILTER NOT EXISTS { $this owl:versionIRI|owl:versionInfo ?version }
+            }""" ] .
 
 # QP-13: an import the data model does not hold. DMW fetches no import (content D-8), so its
 # checks reason without the imported terms and axioms until the project holds the ontology as

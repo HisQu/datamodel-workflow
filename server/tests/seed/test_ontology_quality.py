@@ -141,12 +141,14 @@ def test_an_import_counts_as_held_by_its_ontology_iri_or_version_iri() -> None:
 def test_an_imported_ontologys_terms_are_left_to_it() -> None:
     # Spec: the orchestrator's decision of 10 Dec (package ontology-imports): an ontology the
     # model imports is another team's vocabulary, judged in its own project (ODK and ROBOT
-    # report on the edit file, not its imports); its unlabelled class is no finding here.
+    # report on the edit file, not its imports); neither its unlabelled class nor its header,
+    # which names no title, licence or version, is a finding here.
     result = _check(RdfGraphSource(name="faulty", turtle=FAULTY))
 
-    assert all(
-        finding.focus != "<http://example.invalid/held#Unlabelled>" for finding in result.findings
-    )
+    assert not {
+        "<http://example.invalid/held#Unlabelled>",
+        "<http://example.invalid/held>",
+    } & {finding.focus for finding in result.findings}
 
 
 def test_rgs_seed_model_keeps_its_findings_and_gains_only_qp_13() -> None:
