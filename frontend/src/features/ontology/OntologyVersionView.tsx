@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type OntologyModule, type OntologyTermListing } from "../../api/content/ontologyApi";
 import { useLoad } from "../../shared/loading/useLoad";
+import MissingImports from "./browse/MissingImports";
 import ModuleList from "./browse/ModuleList";
 import NoDataModelYet from "./NoDataModelYet";
 import { moduleShowing } from "./browse/moduleGroups";
@@ -105,6 +106,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
         />
         {isLatest && whole.upstreamRepositories.length > 0 ? <UpstreamImport projectId={projectId} commit={commit} contentVersion={whole.version} repositories={whole.upstreamRepositories} /> : null}
       </div>
+      <MissingImports modules={whole.modules} />
       {model === null ? (
         <NoDataModelYet projectId={projectId} />
       ) : (

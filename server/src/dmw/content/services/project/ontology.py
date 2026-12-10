@@ -16,7 +16,12 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.item_usage import connected_item_usages
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.ontology.model_graph import ModuleGraph, model_graph, module_release
+from dmw.content.ontology.model_graph import (
+    ModuleGraph,
+    missing_imports,
+    model_graph,
+    module_release,
+)
 from dmw.content.ontology.reads import ontology_slice
 from dmw.content.ontology.schema_graph import schema_graph
 from dmw.content.ontology.slice.render import slice_text
@@ -88,6 +93,8 @@ class OntologyModuleSummary:
     origin: ModuleOrigin
     release: str | None
     """The release the module names for itself (`model_graph.module_release`)."""
+    missing_imports: tuple[str, ...] = ()
+    """Its `owl:imports` targets no module of the view holds (`model_graph.missing_imports`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,6 +225,7 @@ class OntologyService:
         renders, and the Data model page with the whole view."""
         viewed = await self._viewed(content_version, view)
         model = _selected(viewed.model, modules)
+        missing = missing_imports(viewed.model)
         return OntologyTermListing(
             content_version=content_version,
             modules=tuple(
@@ -226,6 +234,7 @@ class OntologyService:
                     name=module.name,
                     origin=viewed.origins[module.reference],
                     release=module_release(module),
+                    missing_imports=missing.get(module.reference, ()),
                 )
                 for module in model.modules
             ),

@@ -105,7 +105,9 @@
         "passWithoutRuleSet": "No unsatisfiable class found by OWL 2 RL."
       }
     },
-    "title": "Checks of this version"
+    "title": "Checks of this version",
+    "upstreamOwners_one": "{{count}} finding is about a term from a vocabulary this change pins; it is that vocabulary's own and does not block merging",
+    "upstreamOwners_other": "{{count}} findings are about terms from a vocabulary this change pins; they are that vocabulary's own and do not block merging"
   },
   "collaboration": {
     "bulk": {

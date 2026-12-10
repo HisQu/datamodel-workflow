@@ -198,3 +198,21 @@ qp:Ontologies a sh:NodeShape ;
         sh:severity sh:Warning ;
         sh:message "QP-12: name this ontology's version (owl:versionIRI or owl:versionInfo)." ;
     ] .
+
+# QP-13: an import the data model does not hold. DMW fetches no import (content D-8), so its
+# checks reason without the imported terms and axioms until the project holds the ontology as
+# a module, by its ontology IRI or its version IRI (OWL 2 Structural Specification, section 3.4). A
+# warning: a curator sees it on every review and the Data model page names it, but it never
+# blocks a merge, since holding another team's vocabulary may be another project's change.
+qp:ImportsHeld a sh:NodeShape ;
+    sh:targetClass owl:Ontology ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "QP-13: the project does not hold {?value}, which this ontology imports, so the checks ran without its terms and axioms; add it as an ontology module." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this owl:imports ?value .
+                FILTER NOT EXISTS { ?value a owl:Ontology }
+                FILTER NOT EXISTS { ?held a owl:Ontology ; owl:versionIRI ?value }
+            }""" ] .

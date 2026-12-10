@@ -68,12 +68,14 @@ export default function CheckResultList({ results, split, terms = null }: {
           // B's split only where it placed every listed finding: a listed one it could not place (a cut list) is
           // never hidden or claimed; the check then reads as the plain list (Sol r1).
           const placed = split?.get(result.checkId);
-          const compared = placed !== undefined && placed.introduced.length + placed.preExisting.length === result.findings.length ? placed : undefined;
+          const placedCount = placed === undefined ? 0 : placed.introduced.length + placed.preExisting.length + placed.upstream.length;
+          const compared = placed !== undefined && placedCount === result.findings.length ? placed : undefined;
           const brought = shownFindings(compared?.introduced.map((entry) => entry.finding) ?? []);
           const already = shownFindings(compared?.preExisting.map((entry) => entry.finding) ?? []);
+          const theirs = shownFindings(compared?.upstream.map((entry) => entry.finding) ?? []);
           const lines = shownFindings(result.findings);
           // A compared check lists all B listed, new and already there; the rest are only counted.
-          const shown = compared !== undefined ? brought.length + already.length : Math.min(lines.length, SHOWN_FINDINGS);
+          const shown = compared !== undefined ? brought.length + already.length + theirs.length : Math.min(lines.length, SHOWN_FINDINGS);
           const counts = severityCounts([result]);
           const title = shownTitle(result);
           const summary = checkSummaryText(result, t);
@@ -106,12 +108,19 @@ export default function CheckResultList({ results, split, terms = null }: {
               {compared !== undefined ? (
                 <>
                   {listed(brought, Infinity)}
-                  {brought.length === 0 && compared.preExisting.length + compared.introduced.length === result.findingCount ? <span className="app-text-muted block text-xs">{t("reviews.checks.nothingNew")}</span> : null}
+                  {brought.length === 0 && placedCount === result.findingCount ? <span className="app-text-muted block text-xs">{t("reviews.checks.nothingNew")}</span> : null}
                   {/* Already at the base: folded and counted apart, never read as this change's (3 Dec 12:05). */}
                   {already.length > 0 ? (
                     <details className="app-text-muted text-xs">
                       <summary className="cursor-pointer">{t("reviews.checks.alreadyThere", { count: compared.preExisting.length })}</summary>
                       {listed(already, Infinity)}
+                    </details>
+                  ) : null}
+                  {/* A vocabulary this change pins brings its own faults: its owner's, folded apart, never blocking. */}
+                  {theirs.length > 0 ? (
+                    <details className="app-text-muted text-xs">
+                      <summary className="cursor-pointer">{t("reviews.checks.upstreamOwners", { count: compared.upstream.length })}</summary>
+                      {listed(theirs, Infinity)}
                     </details>
                   ) : null}
                 </>

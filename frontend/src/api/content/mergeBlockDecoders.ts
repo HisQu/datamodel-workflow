@@ -19,6 +19,8 @@ export interface ShapeViolation {
 export interface FindingSplit {
   readonly introduced: readonly ShapeViolation[];
   readonly preExisting: readonly ShapeViolation[];
+  /** About terms an upstream owner brings in this change (a pin it adds or moves): theirs, never blocking. */
+  readonly upstream: readonly ShapeViolation[];
   /** New findings the engine's counts prove beyond the listed ones; new violations among them block too. */
   readonly unlistedIntroduced: number;
   /** Checks neither the lists nor the counts could compare, or whose base did not run: they block nothing (R-3). */
@@ -28,7 +30,7 @@ export interface FindingSplit {
 export interface ShapeViolations extends FindingSplit {
   readonly nonBlocking: FindingSplit;
 }
-export const NO_FINDINGS: FindingSplit = { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] };
+export const NO_FINDINGS: FindingSplit = { introduced: [], preExisting: [], upstream: [], unlistedIntroduced: 0, uncomparedCheckIds: [] };
 /** The server's R-3 verdict; the web never infers it from the listed findings. */
 /** An item the change keeps up to date that the merge would land out of date (ADR-0044). */
 export interface MaintainedBlock {
@@ -95,6 +97,7 @@ function readFindingSplit(shapes: JsonObject): FindingSplit {
   return {
     introduced: readArray(shapes["introduced"], "introduced findings", readShapeViolation),
     preExisting: readArray(shapes["pre_existing"], "pre-existing findings", readShapeViolation),
+    upstream: shapes["upstream"] === undefined ? [] : readArray(shapes["upstream"], "upstream findings", readShapeViolation),
     unlistedIntroduced: readInteger(shapes, "unlisted_introduced"),
     uncomparedCheckIds: readStringList(shapes, "uncompared_check_ids"),
   };

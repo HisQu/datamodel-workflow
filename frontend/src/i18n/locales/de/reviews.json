@@ -109,7 +109,9 @@
         "passWithoutRuleSet": "OWL 2 RL fand keine unerfüllbare Klasse."
       }
     },
-    "title": "Prüfungen dieser Version"
+    "title": "Prüfungen dieser Version",
+    "upstreamOwners_one": "{{count}} Befund betrifft einen Begriff aus einem Vokabular, das diese Änderung festlegt; er gehört diesem Vokabular und verhindert das Übernehmen nicht",
+    "upstreamOwners_other": "{{count}} Befunde betreffen Begriffe aus einem Vokabular, das diese Änderung festlegt; sie gehören diesem Vokabular und verhindern das Übernehmen nicht"
   },
   "collaboration": {
     "bulk": {

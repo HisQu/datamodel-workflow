@@ -147,6 +147,10 @@ class OntologyModuleBody(_Body):
     upstream: UpstreamPinBody | None = Field(
         description="The upstream file the project pins it to (TA-2); null for an unpinned module."
     )
+    missing_imports: list[str] = Field(
+        description="The ontologies it imports (owl:imports) that no module of the version "
+        "holds, by IRI: DMW fetches no import, so their terms and axioms are not in the data model."
+    )
 
 
 class NamespaceBody(_Body):
@@ -228,6 +232,7 @@ class OntologyTermListingBody(_Body):
                     upstream=None
                     if pins is None or (pin := pins.pin_of(str(module.reference.item_id))) is None
                     else UpstreamPinBody.of(pin, modified=pin.module in modified),
+                    missing_imports=list(module.missing_imports),
                 )
                 for module in listing.modules
             ],

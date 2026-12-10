@@ -11152,6 +11152,11 @@ export interface components {
              * @description New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.
              */
             unlisted_introduced: number;
+            /**
+             * Upstream
+             * @description Findings about terms an upstream owner brings in this change, through a pin it adds or moves: theirs, listed, never blocking.
+             */
+            upstream: components["schemas"]["ShapeViolationBody"][];
         };
         /** FirstAdministratorSetupBody */
         FirstAdministratorSetupBody: {
@@ -14481,6 +14486,11 @@ export interface components {
             item_id: string;
             /** @description The pinned library it comes from; null for the project's own. */
             library: components["schemas"]["ModuleLibraryBody"] | null;
+            /**
+             * Missing Imports
+             * @description The ontologies it imports (owl:imports) that no module of the version holds, by IRI: DMW fetches no import, so their terms and axioms are not in the data model.
+             */
+            missing_imports: string[];
             /** Name */
             name: string;
             /** Reference */
@@ -19031,6 +19041,11 @@ export interface components {
              * @description New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.
              */
             unlisted_introduced: number;
+            /**
+             * Upstream
+             * @description Findings about terms an upstream owner brings in this change, through a pin it adds or moves: theirs, listed, never blocking.
+             */
+            upstream: components["schemas"]["ShapeViolationBody"][];
         };
         /** ShapesContent */
         ShapesContent: {

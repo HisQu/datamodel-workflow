@@ -463,3 +463,43 @@ def _run(model: tuple[CheckResult, ...], process: tuple[CheckResult, ...]) -> Ch
         report=report(model),
         process_report=report(process),
     )
+
+
+def test_a_finding_about_a_term_an_upstream_owner_brings_is_theirs_and_never_blocks() -> None:
+    # Spec: package ontology-imports, the orchestrator's decision of 10 Dec: a vocabulary the
+    # change pins (a third-party file the project now holds) brings its own faults; they are
+    # listed apart as the upstream owner's, and the project's own new violation still blocks.
+    theirs, own = (
+        "<http://example.invalid/vocabulary#Unlabelled>",
+        "<http://example.invalid/own#Term>",
+    )
+    warning = _finding(theirs, "add a definition", severity=FindingSeverity.WARNING)
+
+    split = shape_violations(
+        [_shapes(_violation(theirs), _violation(own), warning, violation_count=2)],
+        [_shapes(violation_count=0)],
+        same_item=IRIS.without_versions,
+        upstream_terms=frozenset({"http://example.invalid/vocabulary#Unlabelled"}),
+    )
+
+    assert [entry.finding.focus for entry in split.upstream] == [theirs]
+    assert [entry.finding.focus for entry in split.non_blocking.upstream] == [theirs]
+    assert [entry.finding.focus for entry in split.introduced] == [own]
+    assert split.non_blocking.introduced == ()
+    assert split.unlisted_introduced == 0
+
+
+def test_without_upstream_terms_the_split_is_unchanged() -> None:
+    # Spec: the same decision: a change that adds or moves no pin is judged as before (RG's
+    # ordinary change sets): the same finding is introduced and blocks.
+    focus = "<http://example.invalid/vocabulary#Unlabelled>"
+
+    split = shape_violations(
+        [_shapes(_violation(focus), violation_count=1)],
+        [_shapes(violation_count=0)],
+        same_item=IRIS.without_versions,
+    )
+
+    assert [entry.finding.focus for entry in split.introduced] == [focus]
+    assert split.upstream == ()
+    assert split.blocks

@@ -124,13 +124,27 @@ def aligned_new_terms(
     change with DMW's code, are reviewed there and released by Johannes, so a project that
     loads them is not asked again. Synchronous."""
     added = new_terms(base_model, head_model)
+    brought = pin_brought_terms(context, base, head, head_model)
+    return tuple(iri for iri in added if iri not in brought)
+
+
+def pin_brought_terms(
+    context: ContentContext,
+    base: CollectionVersionRef,
+    head: CollectionVersionRef,
+    head_model: ModelGraph,
+) -> frozenset[str]:
+    """The terms an upstream owner brings in the change from `base` to `head`: those of the
+    modules whose pin the change adds or moves to another source file (OMQ-8), and of the
+    modules that are a DMW ontology this server ships. The one rule both the alignment rules
+    and the merge blocks read: these terms are their owner's, so the change is not asked to
+    align them, and their shapes violations are listed but block nothing (package
+    ontology-imports, the orchestrator's decision of 10 Dec, built provisionally, awaiting
+    acceptance). Synchronous."""
     owned = moved_pins(
         upstream_modules(context, base), upstream_modules(context, head)
     ) | shipped_release_modules(head_model)
-    if not owned:
-        return added
-    imported = imported_terms(head_model, owned)
-    return tuple(iri for iri in added if iri not in imported)
+    return imported_terms(head_model, owned) if owned else frozenset()
 
 
 def shipped_release_modules(head: ModelGraph) -> frozenset[str]:

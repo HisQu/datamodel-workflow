@@ -8651,9 +8651,21 @@
             "description": "New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.",
             "title": "Unlisted Introduced",
             "type": "integer"
+          },
+          "upstream": {
+            "description": "Findings about terms an upstream owner brings in this change, through a pin it adds or moves: theirs, listed, never blocking.",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Upstream",
+            "type": "array"
           }
         },
-        "required": ["introduced", "pre_existing", "unlisted_introduced", "uncompared_check_ids"],
+        "required": [
+          "introduced",
+          "pre_existing",
+          "upstream",
+          "unlisted_introduced",
+          "uncompared_check_ids"
+        ],
         "title": "FindingSplitBody",
         "type": "object"
       },
@@ -13941,6 +13953,12 @@
             ],
             "description": "The pinned library it comes from; null for the project's own."
           },
+          "missing_imports": {
+            "description": "The ontologies it imports (owl:imports) that no module of the version holds, by IRI: DMW fetches no import, so their terms and axioms are not in the data model.",
+            "items": {"type": "string"},
+            "title": "Missing Imports",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "reference": {"title": "Reference", "type": "string"},
           "release": {
@@ -13967,7 +13985,8 @@
           "library",
           "core",
           "release",
-          "upstream"
+          "upstream",
+          "missing_imports"
         ],
         "title": "OntologyModuleBody",
         "type": "object"
@@ -21214,11 +21233,18 @@
             "description": "New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.",
             "title": "Unlisted Introduced",
             "type": "integer"
+          },
+          "upstream": {
+            "description": "Findings about terms an upstream owner brings in this change, through a pin it adds or moves: theirs, listed, never blocking.",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Upstream",
+            "type": "array"
           }
         },
         "required": [
           "introduced",
           "pre_existing",
+          "upstream",
           "unlisted_introduced",
           "uncompared_check_ids",
           "non_blocking"

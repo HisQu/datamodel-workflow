@@ -81,6 +81,9 @@ export interface OntologyModule {
   readonly release: string | null;
   /** The upstream file the project pins it to (checks.md TA-2); `null` for a module the project writes. */
   readonly upstream: UpstreamPin | null;
+  /** The ontologies it imports (`owl:imports`) that no module of the version holds, by IRI:
+   * DMW fetches no import, so their terms and axioms are not in the data model. */
+  readonly missingImports: readonly string[];
 }
 
 /** Where a pinned module comes from: one file of a repository at one commit. */
@@ -217,6 +220,7 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
               })(),
         release: readNullableString(module, "release"),
         upstream: module["upstream"] == null ? null : readUpstreamPin(module["upstream"]),
+        missingImports: module["missing_imports"] === undefined ? [] : readStringList(module, "missing_imports"),
       };
     }),
     terms: readArray(listing["terms"], "terms", readTermCard),

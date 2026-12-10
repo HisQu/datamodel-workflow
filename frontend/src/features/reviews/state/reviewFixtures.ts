@@ -112,6 +112,7 @@ export function fictionalBlockedReview(): Review {
     shapeViolations: {
       introduced: [violation],
       preExisting: [{ ...violation, finding: { ...violation.finding, focus: `<${EX}Abbey>`, message: "Name a founder." } }],
+      upstream: [],
       unlistedIntroduced: 2,
       uncomparedCheckIds: [],
       nonBlocking: NO_FINDINGS,

@@ -16,6 +16,8 @@ from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import compared_base_check_run
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.project.ontology import read_model_graph
+from dmw.content.services.project.term_alignments import pin_brought_terms
 from dmw.content.versioning.branch_operations import find_completed_merge
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -93,13 +95,20 @@ async def merge_blocks_at(
             context.main_branch,
         )
     )
+    base_version = CollectionVersionRef(collection_id=record.collection_id, commit=base)
     base_run = await compared_base_check_run(
-        context,
-        head_run=check_run,
-        base=CollectionVersionRef(collection_id=record.collection_id, commit=base),
-        project_id=collection.project_id,
+        context, head_run=check_run, base=base_version, project_id=collection.project_id
     )
-    return merge_blocks(check_run, base_run, same_item=context.instance_iris.without_versions)
+    head = check_run.version
+    upstream = await in_worker_thread(
+        lambda: pin_brought_terms(context, base_version, head, read_model_graph(context, head))
+    )
+    return merge_blocks(
+        check_run,
+        base_run,
+        same_item=context.instance_iris.without_versions,
+        upstream_terms=upstream,
+    )
 
 
 async def require_mergeable(

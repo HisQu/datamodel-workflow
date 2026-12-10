@@ -26,6 +26,13 @@ says which of them the change brought and which were already there (Johannes, 3 
 on warnings shown without their cause: "some of these warnigns do not make sense and are not
 actionable"). They never block. Their total is the check's finding count less its violations.
 
+A finding about a term an upstream owner brings in this change (`pin_brought_terms`: a pin the
+change adds or moves, such as a third-party vocabulary the project now holds) is that owner's:
+it is listed apart (`upstream`) and never counts as introduced, so holding a vocabulary never
+blocks on the vocabulary's own faults (package ontology-imports; the orchestrator's decision
+of 10 Dec, built provisionally, awaiting acceptance). Only listed findings can be set apart: in
+a list the engine cut, the counts still decide.
+
 Test data (checks.md X-05) is held to the same ratchet, by check (the orchestrator's D-3,
 30 Oct): an example whose expected violations held at the base and no longer hold at the head
 was broken by the change, so its findings block. One that already failed at the base is
@@ -43,7 +50,7 @@ from dmw.content.project.check_requests import check_key
 from dmw.kernel.checks import CheckKind, CheckStatus, FindingSeverity
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Callable, Collection, Iterable, Sequence
 
     from dmw.kernel.checks import CheckFinding, CheckResult
     from dmw.kernel.ids import ItemId
@@ -71,6 +78,8 @@ class FindingSplit:
     """Not at the base: the change brought them."""
     pre_existing: tuple[ShapeViolation, ...]
     """At the base already."""
+    upstream: tuple[ShapeViolation, ...] = ()
+    """About a term an upstream owner brings in this change: theirs, never blocking."""
     unlisted_introduced: int = 0
     """New findings the counts prove beyond the listed ones."""
     uncompared_check_ids: tuple[str, ...] = ()
@@ -83,6 +92,7 @@ class FindingSplit:
             self,
             introduced=(*self.introduced, *other.introduced),
             pre_existing=(*self.pre_existing, *other.pre_existing),
+            upstream=(*self.upstream, *other.upstream),
             unlisted_introduced=self.unlisted_introduced + other.unlisted_introduced,
             uncompared_check_ids=(*self.uncompared_check_ids, *other.uncompared_check_ids),
         )
@@ -128,10 +138,13 @@ def shape_violations(
     base: Sequence[CheckResult],
     *,
     same_item: Callable[[str], str],
+    upstream_terms: Collection[str] = frozenset(),
 ) -> ShapeViolations:
     """Split one report's shapes violations, the model's or the process graph's, against the
     same report at the base. `same_item` rewrites every item version IRI in a text to its
-    item's IRI (`InstanceIris.without_versions`)."""
+    item's IRI (`InstanceIris.without_versions`); a finding whose focus is one of
+    `upstream_terms` is set apart as the upstream owner's."""
+    head, upstream = _upstream_apart(head, upstream_terms)
     base_stopped = any(
         result.kind is CheckKind.RUN and result.status is CheckStatus.CANNOT_RUN for result in base
     )
@@ -140,13 +153,52 @@ def shape_violations(
         if result.kind is CheckKind.SHAPES:
             base_by_check.setdefault(check_key(result.check_id), []).append(result)
     violations = _split(head, base_by_check, base_stopped, same_item, blocking=True)
+    non_blocking = _split(head, base_by_check, base_stopped, same_item, blocking=False)
     return ShapeViolations(
         introduced=violations.introduced,
         pre_existing=violations.pre_existing,
+        upstream=tuple(entry for entry in upstream if _blocking(entry.finding)),
         unlisted_introduced=violations.unlisted_introduced,
         uncompared_check_ids=violations.uncompared_check_ids,
-        non_blocking=_split(head, base_by_check, base_stopped, same_item, blocking=False),
+        non_blocking=replace(
+            non_blocking,
+            upstream=tuple(entry for entry in upstream if not _blocking(entry.finding)),
+        ),
     )
+
+
+def _upstream_apart(
+    head: Sequence[CheckResult], upstream_terms: Collection[str]
+) -> tuple[tuple[CheckResult, ...], tuple[ShapeViolation, ...]]:
+    """`head` without the listed shapes findings whose focus is an upstream term, its counts
+    lowered by as many, and those findings."""
+    foci = {f"<{iri}>" for iri in upstream_terms}
+    if not foci:
+        return tuple(head), ()
+    kept: list[CheckResult] = []
+    apart: list[ShapeViolation] = []
+    for result in head:
+        theirs = [f for f in result.findings if result.kind is CheckKind.SHAPES and f.focus in foci]
+        if not theirs:
+            kept.append(result)
+            continue
+        apart.extend(ShapeViolation(result.check_id, result.title, f) for f in theirs)
+        violations = sum(1 for f in theirs if _blocking(f))
+        kept.append(
+            replace(
+                result,
+                findings=tuple(f for f in result.findings if f not in theirs),
+                finding_count=result.finding_count - len(theirs),
+                violation_count=(
+                    None if result.violation_count is None else result.violation_count - violations
+                ),
+            )
+        )
+    return tuple(kept), tuple(apart)
+
+
+def _blocking(finding: CheckFinding) -> bool:
+    return finding.severity is FindingSeverity.VIOLATION
 
 
 def _split(

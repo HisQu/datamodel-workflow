@@ -1,7 +1,9 @@
 """The DMW library's ontology quality profile (TG #1): labels, definitions, languages, IRIs and
-deprecation hygiene of a model's own terms. DMW's process ontology 1.0.0 meets all of it; a
-fictional ontology with one fault per rule trips each rule, so no rule passes by never
-firing (X-05); another vocabulary's terms are left to it."""
+deprecation hygiene of a model's own terms, and the imports it does not hold (QP-13, package
+ontology-imports). DMW's process ontology meets all of it but QP-13, which names the two
+ontologies it imports while they are not held beside it; a fictional ontology with one fault
+per rule trips each rule, so no rule passes by never firing (X-05); another vocabulary's terms
+are left to it."""
 
 from __future__ import annotations
 
@@ -40,7 +42,12 @@ FAULTY: Final = b"""
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
-<http://example.invalid/quality> a owl:Ontology .
+<http://example.invalid/quality> a owl:Ontology ;
+    owl:imports <http://example.invalid/missing> , <http://example.invalid/held> ,
+        <http://example.invalid/versioned/2.0> .
+<http://example.invalid/held> a owl:Ontology .
+<http://example.invalid/versioned> a owl:Ontology ;
+    owl:versionIRI <http://example.invalid/versioned/2.0> .
 ex:Unlabelled a owl:Class ; skos:definition "A fictional class without a label."@en .
 ex:TwoLabels a owl:Class ; rdfs:label "Abbey"@en , "Monastery"@en ;
     skos:definition "A fictional class with two English labels."@en .
@@ -88,19 +95,30 @@ def _check(*model: RdfGraphSource) -> CheckResult:
         return asyncio.run(run())
 
 
+def _unheld(iri: str) -> str:
+    return (
+        f"QP-13: the project does not hold {iri}, which this ontology imports, so the checks "
+        "ran without its terms and axioms; add it as an ontology module."
+    )
+
+
 def _rule(message: str) -> str:
     return message.split(":", 1)[0]
 
 
-def test_dmws_process_ontology_meets_the_whole_profile() -> None:
-    # Spec: TG #1 on DMW's own process ontology 1.0.0 ("built as if through DMW").
+def test_dmws_process_ontology_meets_the_profile_but_names_its_unheld_imports() -> None:
+    # Spec: TG #1 on DMW's own process ontology ("built as if through DMW"); alone, without
+    # PROV-O and P-Plan beside it, QP-13 warns of each, and nothing else is found.
     result = _check(RdfGraphSource(name="dmw-process", turtle=PROCESS_ONTOLOGY.read_bytes()))
 
     assert result.status is CheckStatus.PASSED
-    assert [finding.message for finding in result.findings] == []
+    assert sorted((finding.message, finding.severity) for finding in result.findings) == [
+        (_unheld("http://purl.org/net/p-plan#"), FindingSeverity.WARNING),
+        (_unheld("http://www.w3.org/ns/prov-o#"), FindingSeverity.WARNING),
+    ]
 
 
-@pytest.mark.parametrize("rule", [f"QP-{number}" for number in range(1, 13)])
+@pytest.mark.parametrize("rule", [f"QP-{number}" for number in range(1, 14)])
 def test_each_rule_fires_on_its_fault(rule: str) -> None:
     # Spec: X-05: a shape that never fires would look like a pass; QP-1 and QP-2 block.
     result = _check(RdfGraphSource(name="faulty", turtle=FAULTY))
@@ -108,6 +126,15 @@ def test_each_rule_fires_on_its_fault(rule: str) -> None:
     severities = {finding.severity for finding in result.findings if _rule(finding.message) == rule}
     expected = FindingSeverity.VIOLATION if rule in VIOLATIONS else FindingSeverity.WARNING
     assert severities == {expected}
+
+
+def test_an_import_counts_as_held_by_its_ontology_iri_or_version_iri() -> None:
+    # Spec: QP-13; OWL 2 Structural Specification, section 3.4: an import names either IRI.
+    result = _check(RdfGraphSource(name="faulty", turtle=FAULTY))
+
+    assert [f.message for f in result.findings if _rule(f.message) == "QP-13"] == [
+        _unheld("http://example.invalid/missing")
+    ]
 
 
 def test_another_vocabularys_terms_are_left_to_it() -> None:

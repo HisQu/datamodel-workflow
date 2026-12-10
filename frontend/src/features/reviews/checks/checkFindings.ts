@@ -45,10 +45,12 @@ export function shownFindings(findings: readonly ResultFinding[]): readonly Resu
   return [...lines.values()];
 }
 
-/** One shapes check's listed findings as module B split them against the base: what the change brought, what was there. */
+/** One shapes check's listed findings as module B split them against the base: what the change brought, what was there,
+ * and what a vocabulary the change pins brings, which is that vocabulary's owner's. */
 export interface CheckSplit {
   readonly introduced: readonly ShapeViolation[];
   readonly preExisting: readonly ShapeViolation[];
+  readonly upstream: readonly ShapeViolation[];
 }
 
 /**
@@ -57,17 +59,18 @@ export interface CheckSplit {
  */
 export function splitByCheck(shapes: ShapeViolations): ReadonlyMap<string, CheckSplit> {
   const uncompared = new Set([...shapes.uncomparedCheckIds, ...shapes.nonBlocking.uncomparedCheckIds]);
-  const split = new Map<string, { introduced: ShapeViolation[]; preExisting: ShapeViolation[] }>();
-  const add = (entries: readonly ShapeViolation[], side: "introduced" | "preExisting") => {
+  const split = new Map<string, { introduced: ShapeViolation[]; preExisting: ShapeViolation[]; upstream: ShapeViolation[] }>();
+  const add = (entries: readonly ShapeViolation[], side: keyof CheckSplit) => {
     for (const entry of entries) {
       if (uncompared.has(entry.checkId)) continue;
-      const check = split.get(entry.checkId) ?? { introduced: [], preExisting: [] };
+      const check = split.get(entry.checkId) ?? { introduced: [], preExisting: [], upstream: [] };
       check[side].push(entry);
       split.set(entry.checkId, check);
     }
   };
   add([...shapes.introduced, ...shapes.nonBlocking.introduced], "introduced");
   add([...shapes.preExisting, ...shapes.nonBlocking.preExisting], "preExisting");
+  add([...shapes.upstream, ...shapes.nonBlocking.upstream], "upstream");
   return split;
 }
 

@@ -71,6 +71,9 @@
     "allHint": "Die Begriffe der eigenen Ontologiemodule des Projekts zeigen",
     "dmwBasis": "DMW-Basis",
     "library": "Festgelegte Bibliothek",
+    "missingImportsOf": "{{name}} importiert",
+    "missingImportsTitle": "Importierte Ontologien, die dieses Projekt nicht enthält",
+    "missingImportsWhy": "DMW lädt sie nicht selbst, daher liefen die Prüfungen dieses Datenmodells ohne ihre Begriffe und Axiome. Fügen Sie jede als Ontologiemodul hinzu.",
     "none": "Diese Version hat kein Ontologiemodul.",
     "title": "Ontologiemodule",
     "turtleOf": "Turtle des Ontologiemoduls {{name}}"
