@@ -1,0 +1,13 @@
+# Johannes's words, 10 December 2026
+
+Recorded verbatim from the orchestrator thread. Times are Berlin time.
+
+## Live data steps, the paper and his credentials (00:44)
+
+Answering "Load the process ontology project on live. … Please reply "go" and give me the e-mail of the account that should own it":
+
+> Yes do that for me i ll start work tmr but get everything done for me that needs to be done for the paper pls its of utmost important dont get blocked i grantyaou permission to use my credentials till end of next week
+
+Answering "Make Daniel a curator. You do this in the app under Project → Members.":
+
+> You can do all those steps for me
