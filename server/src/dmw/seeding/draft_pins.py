@@ -123,11 +123,12 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
     )
 
 
-def pins_binding(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> JsonValue | None:
+def pins_binding(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tuple[JsonValue, ...]:
     """For the seed's `items/` layer, the edit `pin_drafts` would make binding the seed's pins,
-    earlier: in a project that already holds the seed's bindings and binds no pins. `None` for
-    a seed without pins, drafts or bindings, a project the layer writes the bindings in, or
-    bindings that bind pins."""
+    earlier: in a project that already holds the seed's bindings and binds no pins. None for a
+    seed without pins, drafts or bindings, a project the layer writes the bindings in, or
+    bindings that bind pins. A seed with drafts keeps a held bindings item as it is (it has no
+    history), so the layer never edits the bindings twice."""
     pins = _seed_artifact(seed, UPSTREAM_MODULES_SCHEMA)
     bindings = _seed_artifact(seed, BINDINGS_SCHEMA)
     if (
@@ -136,8 +137,9 @@ def pins_binding(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> JsonV
         or not _released_drafts(seed)
         or api.item_reference(project_id, str(bindings.file.item_id)) is None
     ):
-        return None
-    return _bound_pins(api, project_id, seed, str(pins.file.item_id))
+        return ()
+    bound = _bound_pins(api, project_id, seed, str(pins.file.item_id))
+    return () if bound is None else (bound,)
 
 
 def _bound_pins(
