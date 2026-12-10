@@ -1,4 +1,4 @@
-import type { DataModelReadiness, ModelVersionChecks } from "../../../api/content/ontologyApi";
+import type { DataModelReadiness, ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
 import type { CheckStatus } from "../../../api/content/reviewDecoders";
 import { CHECK_STATUS_TONE } from "../../reviews/checks/checkStatusTone";
 import type { ChipTone } from "../../../ui/styles/chipStyles";

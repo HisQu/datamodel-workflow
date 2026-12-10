@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ModelVersionChecks } from "../../../api/content/ontologyApi";
+import type { ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
 import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
 import { readinessVerdict, versionCheckSummary } from "./versionCheckSummary";
 import i18n from "../../../i18n";

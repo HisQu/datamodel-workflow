@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ModelVersionChecks } from "../../../api/content/ontologyApi";
+import type { ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
 import type { LoadState } from "../../../shared/loading/useLoad";
 import { chipClassName } from "../../../ui/styles/chipStyles";
 import { versionCheckSummary } from "./versionCheckSummary";
