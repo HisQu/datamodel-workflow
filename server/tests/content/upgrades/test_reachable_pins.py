@@ -5,6 +5,7 @@ read with, so an answer is kept for those types only. Fictional items only; no d
 
 from __future__ import annotations
 
+import hashlib
 from typing import TYPE_CHECKING, Final, cast
 
 import pytest
@@ -18,11 +19,19 @@ from dmw.content.upgrades.process_ontology_1.currentness import (
     is_current,
     reaches_old_terms,
 )
+from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState, preflight_project
 from dmw.content.versioning.ports import RepositoryPath, StoredFile
-from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.ids import CollectionId, ItemId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from tests.content.fictional_definitions import note_step
-from tests.content.upgrades.release_2 import STEP_FILE, STEP_ID, file_bytes, workflow_file
+from tests.content.upgrades.release_2 import (
+    PROCESS,
+    SHAPES_ID,
+    STEP_FILE,
+    STEP_ID,
+    file_bytes,
+    workflow_file,
+)
 from tests.seed.seed_files import item_file_codec
 
 if TYPE_CHECKING:
@@ -142,3 +151,105 @@ def test_what_a_default_pins_follows_the_types_each_version_reads_it_with() -> N
 
     assert is_current(store, COMMIT, codec, known, types=_choice_as(BaseType.STRING)) is True
     assert is_current(store, COMMIT, codec, known, types=_choice_as(BaseType.INTEGER)) is False
+
+
+class _Tree(_Blobs):
+    """A store with one commit whose tree holds the named files."""
+
+    def __init__(self, blobs: dict[GitObjectId, bytes], files: list[StoredFile]) -> None:
+        super().__init__(blobs)
+        self._files = files
+
+    def list_files(self, commit: GitObjectId, directory: RepositoryPath) -> list[StoredFile]:
+        assert commit == COMMIT
+        return [entry for entry in self._files if entry.path.segments[0] == directory.text]
+
+    def blob_id_of(self, content: bytes) -> GitObjectId:
+        header = f"blob {len(content)}\0".encode()
+        return GitObjectId(hashlib.sha1(header + content, usedforsecurity=False).hexdigest())
+
+
+def test_a_project_developing_the_process_ontology_keeps_its_domain_draft_untouched() -> None:
+    """Spec: J-15 a: a project whose own `graph: model` module declares the DMW process
+    ontology develops it as its domain data model, so the upgrade skips its domain-data-model
+    items while still upgrading its `graph: process` items."""
+    codec = item_file_codec()
+    module_id = ItemId.parse("019a1111-0000-7000-8000-0000000000d1")
+    example_id = ItemId.parse("019a1111-0000-7000-8000-0000000000d2")
+    shapes_id = ItemId.parse(SHAPES_ID)
+    draft_module = (
+        f"# dmw-ontology-module/1\n# item_id: {module_id}\n# name: DMW process ontology draft\n\n"
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+        f"@prefix dmwp: <{PROCESS}> .\n"
+        "<https://w3id.org/hisqu/dmw/process> a owl:Ontology .\n"
+        "dmwp:Artifact a owl:Class .\n"
+    ).encode()
+    domain_example = file_bytes(
+        {
+            "format": "dmw-few-shot-example/1",
+            "item_id": str(example_id),
+            "name": "Fictional process example",
+            "input_text": "One curated file.",
+            "output_turtle": (
+                f"@prefix dmwp: <{PROCESS}> .\n<https://example.invalid/x> a dmwp:Artifact .\n"
+            ),
+            "source": None,
+            "notes": "",
+            "tags": [],
+        }
+    )
+    process_shapes = (
+        f"# dmw-shapes/1\n# item_id: {shapes_id}\n# name: Fictional process shapes\n"
+        "# inference: owl_2_rl\n# graph: process\n\n"
+        f"@prefix dmwp: <{PROCESS}> .\n"
+        "@prefix sh: <http://www.w3.org/ns/shacl#> .\n"
+        "<https://example.invalid/s> a sh:NodeShape ; sh:targetClass dmwp:Artifact .\n"
+    ).encode()
+    mod_blob, ex_blob, sh_blob = (
+        GitObjectId("a" * 40),
+        GitObjectId("b" * 40),
+        GitObjectId("c" * 40),
+    )
+    mod_file = StoredFile(item_paths(ProjectItemKind.ONTOLOGY_MODULE, module_id)[0], mod_blob)
+    ex_file = StoredFile(item_paths(ProjectItemKind.FEW_SHOT_EXAMPLE, example_id)[0], ex_blob)
+    sh_file = StoredFile(item_paths(ProjectItemKind.SHAPES, shapes_id)[0], sh_blob)
+    collection = CollectionVersionRef(CollectionId.generate(), COMMIT)
+
+    # Draft ontology + domain example alone: current, untouched.
+    draft_only = cast(
+        "VersionStore",
+        _Tree({mod_blob: draft_module, ex_blob: domain_example}, [mod_file, ex_file]),
+    )
+    assert is_current(draft_only, COMMIT, codec, KnownAnswers(), types=TYPES) is True
+    found = preflight_project(
+        draft_only,
+        collection,
+        codec,
+        libraries=(),
+        closure_stores=(),
+        closure_modules=lambda: (),
+        types=TYPES,
+    )
+    assert found.state is UpgradeState.CURRENT
+    assert found.edits == ()
+
+    # Adding a stale `graph: process` shape: only the process shape is rewritten.
+    with_process = cast(
+        "VersionStore",
+        _Tree(
+            {mod_blob: draft_module, ex_blob: domain_example, sh_blob: process_shapes},
+            [mod_file, ex_file, sh_file],
+        ),
+    )
+    assert is_current(with_process, COMMIT, codec, KnownAnswers(), types=TYPES) is False
+    upgradable = preflight_project(
+        with_process,
+        collection,
+        codec,
+        libraries=(),
+        closure_stores=(),
+        closure_modules=lambda: (),
+        types=TYPES,
+    )
+    assert upgradable.state is UpgradeState.UPGRADABLE
+    assert [edit.item_id for edit in upgradable.edits] == [shapes_id]
