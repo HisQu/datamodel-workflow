@@ -2,8 +2,50 @@
   {
     "result": "{ortwin}",
     "run": "{ortwin_run}",
+    "step": "{examples_workflow}/steps/eligible",
+    "stepRun": "{ortwin_eligible_step_run}",
+    "workflow": "{examples_workflow}"
+  },
+  {
+    "result": "{ortwin}",
+    "run": "{ortwin_run}",
+    "step": "{examples_workflow}/steps/rank",
+    "stepRun": "{ortwin_rank_step_run}",
+    "workflow": "{examples_workflow}"
+  },
+  {
+    "result": "{ortwin}",
+    "run": "{ortwin_run}",
+    "step": "{unit_workflow}/steps/context",
+    "stepRun": "{ortwin_context_step_run}",
+    "workflow": "{unit_workflow}"
+  },
+  {
+    "result": "{ortwin}",
+    "run": "{ortwin_run}",
     "step": "{unit_workflow}/steps/extract",
     "stepRun": "{ortwin_step_run}",
+    "workflow": "{unit_workflow}"
+  },
+  {
+    "result": "{balduin}",
+    "run": "{balduin_run}",
+    "step": "{examples_workflow}/steps/eligible",
+    "stepRun": "{balduin_eligible_step_run}",
+    "workflow": "{examples_workflow}"
+  },
+  {
+    "result": "{balduin}",
+    "run": "{balduin_run}",
+    "step": "{examples_workflow}/steps/rank",
+    "stepRun": "{balduin_rank_step_run}",
+    "workflow": "{examples_workflow}"
+  },
+  {
+    "result": "{balduin}",
+    "run": "{balduin_run}",
+    "step": "{unit_workflow}/steps/context",
+    "stepRun": "{balduin_context_step_run}",
     "workflow": "{unit_workflow}"
   },
   {

@@ -1,9 +1,45 @@
 [
   {
+    "pinned": "{eligible_definition}",
+    "ran": "{eligible_definition}",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_eligible_step_run}"
+  },
+  {
+    "pinned": "{rank_definition}",
+    "ran": "{rank_definition}",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_rank_step_run}"
+  },
+  {
+    "pinned": "{context_definition}",
+    "ran": "{context_definition}",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_context_step_run}"
+  },
+  {
     "pinned": "{extract_definition}",
     "ran": "{extract_definition}",
     "result": "{ortwin}",
     "stepRun": "{ortwin_step_run}"
+  },
+  {
+    "pinned": "{eligible_definition}",
+    "ran": "{eligible_definition}",
+    "result": "{balduin}",
+    "stepRun": "{balduin_eligible_step_run}"
+  },
+  {
+    "pinned": "{rank_definition}",
+    "ran": "{rank_definition}",
+    "result": "{balduin}",
+    "stepRun": "{balduin_rank_step_run}"
+  },
+  {
+    "pinned": "{context_definition}",
+    "ran": "{context_definition}",
+    "result": "{balduin}",
+    "stepRun": "{balduin_context_step_run}"
   },
   {
     "pinned": "{extract_definition}",

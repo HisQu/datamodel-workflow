@@ -1,10 +1,50 @@
 [
   {
+    "kind": "\"tool\"",
+    "pinned": "{eligible_tool}",
+    "recorded": "{eligible_tool}",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_eligible_step_run}"
+  },
+  {
+    "kind": "\"tool\"",
+    "pinned": "{rank_tool}",
+    "recorded": "{rank_tool}",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_rank_step_run}"
+  },
+  {
+    "kind": "\"built-in tool\"",
+    "pinned": "{context_builtin}",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_context_step_run}"
+  },
+  {
     "kind": "\"prompt\"",
     "pinned": "{extract_prompt}",
     "recorded": "{extract_prompt}",
     "result": "{ortwin}",
     "stepRun": "{ortwin_step_run}"
+  },
+  {
+    "kind": "\"tool\"",
+    "pinned": "{eligible_tool}",
+    "recorded": "{eligible_tool}",
+    "result": "{balduin}",
+    "stepRun": "{balduin_eligible_step_run}"
+  },
+  {
+    "kind": "\"tool\"",
+    "pinned": "{rank_tool}",
+    "recorded": "{rank_tool}",
+    "result": "{balduin}",
+    "stepRun": "{balduin_rank_step_run}"
+  },
+  {
+    "kind": "\"built-in tool\"",
+    "pinned": "{context_builtin}",
+    "result": "{balduin}",
+    "stepRun": "{balduin_context_step_run}"
   },
   {
     "kind": "\"prompt\"",

@@ -1,5 +1,11 @@
 [
   {
+    "input": "{ortwin_rank_step_run}/inputs/records",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_rank_step_run}",
+    "version": "{example}"
+  },
+  {
     "input": "{ortwin_step_run}/inputs/corpus",
     "result": "{ortwin}",
     "stepRun": "{ortwin_step_run}",
@@ -10,6 +16,12 @@
     "result": "{ortwin}",
     "stepRun": "{ortwin_step_run}",
     "version": "{guideline}"
+  },
+  {
+    "input": "{balduin_rank_step_run}/inputs/records",
+    "result": "{balduin}",
+    "stepRun": "{balduin_rank_step_run}",
+    "version": "{example}"
   },
   {
     "input": "{balduin_step_run}/inputs/corpus",

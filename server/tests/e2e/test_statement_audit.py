@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.accounts.domain.permission_sets import SystemGroup
+from dmw.content.public.process import BuiltinToolRef
 from dmw.kernel.json_forms import readable_json_bytes, readable_json_text
 from dmw.seeding import DmwApiClient
 from tests.api.account_signup import signed_in_invitee
@@ -91,6 +92,7 @@ def test_the_audit_traces_accepted_statements_and_finds_what_is_wrong(
         collect(evidence, world, (world.project_id, library), release=members)
         base = _base(world)
         guideline = api.item_reference(world.project_id, GUIDELINE.item_id)
+        example = api.item_reference(world.project_id, EXAMPLE.item_id)
         values = {
             "base": base,
             "ada": f"{base}/users/{ada}",
@@ -98,10 +100,11 @@ def test_the_audit_traces_accepted_statements_and_finds_what_is_wrong(
             "corpus_v1": _version_iri(base, str(corpus_v1)),
             "corpus_v2": _version_iri(base, str(corpus_v2)),
             "guideline": _version_iri(base, str(guideline)),
+            "example": _version_iri(base, str(example)),
             "unit_workflow": _version_iri(base, str(api.item_reference(library, UNIT))),
             **_library_pins(base),
             **{name: f"{base}/change-sets/{identifier}" for name, identifier in changes.items()},
-            **_results(base, accepted),
+            **_results(world, base, accepted),
         }
         values |= _introduced_by(world, (world.project_id, library), values)
         latest = api.project_content(world.project_id).latest_version
@@ -264,16 +267,30 @@ def _collection_version_iri(base: str, reference: str) -> str:
 
 
 def _library_pins(base: str) -> dict[str, str]:
-    """What the repository's library files pin: the unit Workflow's extract step, that
-    step's prompt, and the tool of its eligible-examples step."""
+    """What the repository's library files pin: the unit Workflow's extract, context and
+    examples steps, the examples sub-workflow, and the prompt and tools they pin."""
     workflow = _seed(UNIT, "workflows")
-    extract = next(str(at(s, "step")) for s in each(workflow, "steps") if at(s, "key") == "extract")
+    steps = each(workflow, "steps")
+    extract = next(str(at(s, "step")) for s in steps if at(s, "key") == "extract")
+    context = next(str(at(s, "step")) for s in steps if at(s, "key") == "context")
+    examples = next(str(at(s, "workflow")) for s in steps if at(s, "key") == "examples")
+    example_steps = each(_seed(examples.split("@")[0], "workflows"), "steps")
+    eligible = next(str(at(s, "step")) for s in example_steps if at(s, "key") == "eligible")
+    rank = next(str(at(s, "step")) for s in example_steps if at(s, "key") == "rank")
     prompt = str(at(_seed(extract.split("@")[0], "steps"), "prompt"))
-    eligible = str(at(_seed("01a19dc6-5c02-7034-89b2-e51fab562e0d", "steps"), "tool"))
+    context_tool = BuiltinToolRef.parse(str(at(_seed(context.split("@")[0], "steps"), "tool")))
+    eligible_tool = str(at(_seed(eligible.split("@")[0], "steps"), "tool"))
+    rank_tool = str(at(_seed(rank.split("@")[0], "steps"), "tool"))
     return {
         "extract_definition": _version_iri(base, extract),
         "extract_prompt": _version_iri(base, prompt),
-        "eligible_tool": _version_iri(base, eligible),
+        "context_definition": _version_iri(base, context),
+        "context_builtin": f"{base}/builtin-tools/{context_tool.name}/{context_tool.version}",
+        "examples_workflow": _version_iri(base, examples),
+        "eligible_definition": _version_iri(base, eligible),
+        "eligible_tool": _version_iri(base, eligible_tool),
+        "rank_definition": _version_iri(base, rank),
+        "rank_tool": _version_iri(base, rank_tool),
     }
 
 
@@ -285,9 +302,9 @@ def _seed(item_id: str, folder: str) -> dict[str, JsonValue]:
     raise AssertionError(item_id)
 
 
-def _results(base: str, accepted: list[dict[str, JsonValue]]) -> dict[str, str]:
-    """Each accepted result's IRI, Run, extract step run, agent turn and head segment, as the
-    result's API description names them, by vita."""
+def _results(world: ApiWorld, base: str, accepted: list[dict[str, JsonValue]]) -> dict[str, str]:
+    """Each accepted result's IRI, Run, step runs, agent turn and head segment, as the
+    result's API description and Thread entries name them, by vita."""
     values: dict[str, str] = {}
     for record in accepted:
         name = "ortwin" if "Ortwin" in str(at(record, "facts")) else "balduin"
@@ -295,10 +312,23 @@ def _results(base: str, accepted: list[dict[str, JsonValue]]) -> dict[str, str]:
         generation = at(record, "facts", "generation")
         runs = f"{base}/threads/{thread}"
         document = _version_iri(base, str(at(record, "facts", "document")))
+        listed = world.client.get(f"/api/threads/{thread}/entries", headers=world.headers)
+        assert listed.status_code == 200, listed.text
+        step_runs = {
+            str(at(entry, "payload", "step_key")): (
+                f"{runs}/steps/{at(entry, 'payload', 'step_key')}/runs/{at(entry, 'number')}"
+            )
+            for entry in each(listed.json(), "entries")
+            if at(entry, "payload", "kind") in {"turn_requested", "tool_turn_requested"}
+            and at(entry, "payload", "step_key") is not None
+        }
         values |= {
             name: str(at(record, "iri")),
             f"{name}_run": runs,
             f"{name}_step_run": f"{runs}/steps/extract/runs/{at(generation, 'request_entry')}",
+            f"{name}_eligible_step_run": step_runs["examples.eligible"],
+            f"{name}_rank_step_run": step_runs["examples.rank"],
+            f"{name}_context_step_run": step_runs["context"],
             f"{name}_turn": f"{runs}/turns/{at(generation, 'turn_id')}",
             f"{name}_document": document,
             f"{name}_segment": f"{document}/segments/head",
@@ -328,7 +358,19 @@ def _introduced_by(
             for item in each(view.json(), "items"):
                 if (new := at(item, "new")) is not None:
                     introduced[_version_iri(values["base"], str(new))] = identifier
-    names = ("extract_definition", "extract_prompt", "unit_workflow", "guideline", "corpus_v1")
+    names = (
+        "extract_definition",
+        "extract_prompt",
+        "context_definition",
+        "examples_workflow",
+        "eligible_definition",
+        "eligible_tool",
+        "rank_definition",
+        "rank_tool",
+        "unit_workflow",
+        "guideline",
+        "corpus_v1",
+    )
     tool_change = values["tool_change"].rsplit("/", 1)[-1]
     (tool,) = (version for version, change in introduced.items() if change == tool_change)
     return {
