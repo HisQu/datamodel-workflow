@@ -74,6 +74,9 @@ LIBRARY_VERSIONS: Final = {
     "place-gazetteer.md": "6",
     "propose-place-classes-workflow.json": "7",
     "propose-place-classes-for-charters.json": "8",
+    "check-the-place-classes.json": "9",
+    "propose-and-check-place-classes.json": "a",
+    "place-gazetteer-draft.md": "b",
 }
 PROJECT: Final = "01a257cc-b63f-7335-bd94-309d6e8b1699"
 CURATOR: Final = "01a257cc-b63f-7335-bd94-309c4c1d20b0"

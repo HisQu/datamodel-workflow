@@ -1,0 +1,27 @@
+{
+  "derived_from": null,
+  "description": "Propose place classes, then check the instance data that uses them.",
+  "exports": {
+    "proposal": {"from_step": "propose", "part": "proposal"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a2c4a0-5e1d-7a00-8000-00000000000a",
+  "name": "Propose and check place classes",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2c4a0-5e1d-7a00-8000-000000000007@7777777777777777777777777777777777777777"
+    },
+    {
+      "input_bindings": {},
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2c4a0-5e1d-7a00-8000-000000000009@9999999999999999999999999999999999999999"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

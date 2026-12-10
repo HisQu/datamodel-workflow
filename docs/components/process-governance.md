@@ -566,7 +566,8 @@ writer from the fictional items in `seed/library/example-items`) and is asked ov
 and that data only (checks.md X-05), so its expected result holds in every project that pins
 the library; the process request carries the test data its questions name, and the model
 request leaves it out. PCQ-9 stays a report with no expected result: its count is the
-re-review list of every process check run ("Re-review", below). The MCP tool `item_usages`
+re-review list of every process check run ("Re-review", below); the library seed test asks its
+text over the same test data, where it lists a result of a withdrawn item. The MCP tool `item_usages`
 stays the fast path for single lookups; the questions are the reviewed, versioned form.
 
 ### PG-5 · Modules: a library of generic items, projects that bind them by role

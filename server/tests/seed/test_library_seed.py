@@ -55,6 +55,7 @@ from dmw.kernel.checks import (
 )
 from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.json_forms.readable import readable_json_bytes
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.seeding import read_process_seed
 from dmw.seeding.process_seed import git_blob_id
@@ -393,6 +394,67 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
     assert [result.check_id for result in report.results if result.kind is CheckKind.TEST_DATA] == [
         "process-test-data"
     ]
+
+
+@pytest.mark.asyncio
+async def test_the_re_review_report_lists_a_result_of_a_withdrawn_item_in_the_test_data(
+    tmp_path: Path,
+) -> None:
+    # Spec: PG-4 "Re-review": PCQ-9 stays a report that every process check run counts on the
+    # project's own graph, so the library's question names no test data. Asked as a test over
+    # that test data, its text lists the gazetteer made from the withdrawn draft, with the reason.
+    (report,) = ASKED_ON_DEMAND
+    (test_data,) = TEST_DATA.glob("process-test-data.json")
+    question = json.loads((QUESTIONS / f"{report}.json").read_bytes())
+    question["test_data"] = declared_item_id(test_data.read_bytes())
+    item = "<https://dmw.example.org/items/01a2c4a0-5e1d-7a00-8000-0000000000{}>"
+    question["expected_result"] = {
+        "kind": "solutions",
+        "rows": [
+            [
+                item.format("06"),
+                item.format("0b"),
+                '"Its spellings came from an unchecked transcription."',
+            ]
+        ],
+        "variables": ["result", "withdrawn", "reason"],
+    }
+    checks = version_checks(
+        (
+            CheckedItemFile(
+                kind=ProjectItemKind.COMPETENCY_QUESTION,
+                item_id=ItemId.parse(question["item_id"]),
+                reference=report,
+                content=readable_json_bytes(question),
+            ),
+            CheckedItemFile(
+                kind=ProjectItemKind.FEW_SHOT_EXAMPLE,
+                item_id=ItemId.parse(question["test_data"]),
+                reference=test_data.stem,
+                content=test_data.read_bytes(),
+            ),
+        )
+    ).graph_checks(CheckedGraph.PROCESS)
+    engine = build_check_engine(settings_for(tmp_path).data.checks)
+    engine.start()
+    try:
+        report_run = await engine.run_checks(
+            CheckRequest(
+                model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
+                data=(),
+                shapes_checks=(),
+                competency_question_checks=checks.competency_question_checks,
+                run_consistency_checks=False,
+                test_data_checks=checks.test_data_checks,
+            )
+        )
+    finally:
+        await engine.stop()
+
+    assert {result.check_id: result.status for result in report_run.results} == {
+        report: CheckStatus.PASSED,
+        test_data.stem: CheckStatus.PASSED,
+    }
 
 
 def test_select_eligible_examples_passes_the_named_pool_on_and_filters_nothing(
