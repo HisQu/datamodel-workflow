@@ -132,6 +132,23 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "A tool step that proposes a corpus import says how it is applied (D-7).",
         "A person step asks for one kind of response (W-11).",
         "An artifact the graph describes names its media type.",
+        "A parameter has at most one label of its own and one in each language.",
+        "A parameter has at most one description of its own and one in each language.",
+        "An abstract step accepts only classes of step definitions or Workflows (ADR-0043 D1).",
+        "A definition binding binds a version of a class its abstract step accepts (ADR-0043 D8).",
+        "An outcome condition belongs to one Workflow version.",
+        "An outcome condition reads one output.",
+        "An outcome condition is a check that passes, a change set that is merged or a choice "
+        "that is made (W-22).",
+        "An outcome condition reads an output of a step its own Workflow places (W-22, "
+        "ADR-0043 D7).",
+        "An outcome condition reads a part the placed step or Workflow gives (W-22).",
+        "A check-passes condition reads a part that gives only check reports (W-22).",
+        "A change-set-merged condition reads a part that gives only change sets (W-22).",
+        "Only a choice condition names an expected choice.",
+        "A choice condition names the option it expects.",
+        "A choice condition reads the choice of a person step, or the export of a Workflow that "
+        "holds one (W-22, ADR-0043 D7).",
     }
 
 

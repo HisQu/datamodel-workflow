@@ -126,6 +126,25 @@ dmwpc:AbstractStepPlacement a sh:NodeShape ;
         [ sh:path dmwp:usesDefinition ; sh:maxCount 0 ;
             sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts a class of definitions and places none (ADR-0043 D8)." ] .
 
+# What an abstract step accepts is a class of definitions, never of data (ADR-0043 D1). A value
+# the closure does not know as a class, such as a project's own type from its data model, is
+# left to the definition check; an item's class is left out until it has its kind as its upper
+# bound (F22), as items reach their kind only through their versions today.
+dmwpc:AbstractStepAcceptsDefinitions a sh:NodeShape ;
+    sh:targetClass dmwp:AbstractStep ;
+    sh:property [ sh:path dmwp:acceptsDefinition ; sh:nodeKind sh:IRI ] ;
+    sh:sparql [
+        sh:message "An abstract step accepts only classes of step definitions or Workflows (ADR-0043 D1)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:acceptsDefinition ?value .
+                FILTER EXISTS { ?value rdfs:subClassOf ?known }
+                FILTER NOT EXISTS { ?value a dmwp:Item }
+                FILTER NOT EXISTS { ?value rdfs:subClassOf* dmwp:StepDefinition }
+                FILTER NOT EXISTS { ?value rdfs:subClassOf* dmwp:Workflow }
+            }""" ] .
+
 dmwpc:WorkflowStepCardinality a sh:NodeShape ;
     sh:targetClass dmwp:WorkflowStep , dmwp:AbstractStep ;
     sh:property [ sh:path p-plan:isStepOfPlan ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Workflow ] ,
@@ -171,6 +190,26 @@ dmwpc:DefinitionBindingCardinality a sh:NodeShape ;
                 ?value dmwp:contentDigest ?digest .
                 FILTER NOT EXISTS { ?value a dmwp:StepDefinition }
                 FILTER NOT EXISTS { ?value a dmwp:Workflow }
+            }""" ] .
+
+# A bound version the graph describes is of a class its abstract step accepts (ADR-0043 D8). An
+# accepted class the closure does not know, such as a project's own type, is the definition
+# check's, with the repository.
+dmwpc:DefinitionBindingAdmissible a sh:NodeShape ;
+    sh:targetClass dmwp:DefinitionBinding ;
+    sh:sparql [
+        sh:message "A definition binding binds a version of a class its abstract step accepts (ADR-0043 D8)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:bindsAbstractStep ?step ;
+                    dmwp:bindsDefinition ?value .
+                ?value dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS {
+                    ?step dmwp:acceptsDefinition ?unknown .
+                    FILTER NOT EXISTS { ?unknown rdfs:subClassOf ?known }
+                }
+                FILTER NOT EXISTS { ?step dmwp:acceptsDefinition ?accepted . ?value a ?accepted }
             }""" ] .
 
 dmwpc:AgentStepDefinitionCardinality a sh:NodeShape ;
@@ -277,6 +316,112 @@ dmwpc:ToolStepDefinitionTool a sh:NodeShape ;
                 FILTER(EXISTS { $this dmwp:usesTool ?item } = EXISTS { $this dmwp:usesBuiltInTool ?builtIn })
             }""" ] .
 
+# ---------------------------------------------------------------- outcome conditions (W-22)
+
+# What a Workflow promises names its evidence: one kind of condition, one output it reads, of a
+# step its own Workflow places, and the kind of value that kind tests. A range or domain types
+# a node by inference, so the shapes ask for the stated kind and the read part's declared
+# types, not for classes the closure gives. The read part is judged where the graph describes
+# the placed version's outputs; a pin no tree holds is the definition check's.
+dmwpc:OutcomeConditionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:OutcomeCondition ;
+    sh:property [ sh:path [ sh:inversePath dmwp:outcomeCondition ] ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:message "An outcome condition belongs to one Workflow version." ] ,
+        [ sh:path dmwp:readsOutput ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+            sh:message "An outcome condition reads one output." ] ,
+        [ sh:path dmwp:expectedChoice ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:sparql [
+        sh:message "An outcome condition is a check that passes, a change set that is merged or a choice that is made (W-22)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS {
+                    $this a ?kind .
+                    FILTER (?kind IN (dmwp:CheckPassesCondition, dmwp:ChangeSetMergedCondition, dmwp:ChoiceMadeCondition))
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "An outcome condition reads an output of a step its own Workflow places (W-22, ADR-0043 D7)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:readsOutput ?value .
+                FILTER NOT EXISTS {
+                    ?workflow dmwp:outcomeCondition $this .
+                    ?value p-plan:isOutputVarOf ?step .
+                    ?step p-plan:isStepOfPlan ?workflow .
+                    FILTER NOT EXISTS { ?step a dmwp:AbstractStep }
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "An outcome condition reads a part the placed step or Workflow gives (W-22)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:readsOutput ?value .
+                ?value dmwp:key ?part ;
+                    p-plan:isOutputVarOf/dmwp:usesDefinition ?placed .
+                ?placed dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS {
+                    ?placed a dmwp:ToolStepDefinition .
+                    FILTER NOT EXISTS { ?placed (dmwp:usesTool|dmwp:usesBuiltInTool)/dmwp:hasModelUse ?use }
+                }
+                FILTER NOT EXISTS { ?placed wfdesc:hasOutput/dmwp:key ?part }
+            }""" ] .
+
+dmwpc:CheckPassesEvidence a sh:NodeShape ;
+    sh:targetClass dmwp:CheckPassesCondition ;
+    sh:property [ sh:path dmwp:expectedChoice ; sh:maxCount 0 ;
+        sh:message "Only a choice condition names an expected choice." ] ;
+    sh:sparql [
+        sh:message "A check-passes condition reads a part that gives only check reports (W-22)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:readsOutput ?output .
+                ?output dmwp:key ?part ;
+                    p-plan:isOutputVarOf/dmwp:usesDefinition/wfdesc:hasOutput ?given .
+                ?given dmwp:key ?part ;
+                    dmwp:typeAlternative/dmwp:valueType ?value .
+                FILTER NOT EXISTS { ?value rdfs:subClassOf* dmwp:CheckReport }
+            }""" ] .
+
+dmwpc:ChangeSetMergedEvidence a sh:NodeShape ;
+    sh:targetClass dmwp:ChangeSetMergedCondition ;
+    sh:property [ sh:path dmwp:expectedChoice ; sh:maxCount 0 ;
+        sh:message "Only a choice condition names an expected choice." ] ;
+    sh:sparql [
+        sh:message "A change-set-merged condition reads a part that gives only change sets (W-22)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:readsOutput ?output .
+                ?output dmwp:key ?part ;
+                    p-plan:isOutputVarOf/dmwp:usesDefinition/wfdesc:hasOutput ?given .
+                ?given dmwp:key ?part ;
+                    dmwp:typeAlternative/dmwp:valueType ?value .
+                FILTER NOT EXISTS { ?value rdfs:subClassOf* dmwp:ChangeSet }
+            }""" ] .
+
+# Which options a person step offers is not in the graph, so whether the expected choice is one
+# of them stays the definition check's.
+dmwpc:ChoiceMadeEvidence a sh:NodeShape ;
+    sh:targetClass dmwp:ChoiceMadeCondition ;
+    sh:property [ sh:path dmwp:expectedChoice ; sh:minCount 1 ;
+        sh:message "A choice condition names the option it expects." ] ;
+    sh:sparql [
+        sh:message "A choice condition reads the choice of a person step, or the export of a Workflow that holds one (W-22, ADR-0043 D7)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:readsOutput ?output .
+                ?output p-plan:isOutputVarOf/dmwp:usesDefinition ?value .
+                ?value dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS { ?value a dmwp:Workflow }
+                FILTER (NOT EXISTS { ?value a dmwp:HumanStepDefinition }
+                    || NOT EXISTS { ?output dmwp:key "choice" })
+            }""" ] .
+
 # ---------------------------------------------------------------- bindings and roles
 
 dmwpc:BindingCardinality a sh:NodeShape ;
@@ -323,8 +468,18 @@ dmwpc:ParameterCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Parameter ;
     sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
         [ sh:path schema:position ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
-        [ sh:path schema:name ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-        [ sh:path schema:description ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        # Its label and description: at most one of its own, untagged, and at most one in each
+        # language it is translated into, as an item version's name (processes.md P-21).
+        [ sh:path schema:name ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
+            sh:qualifiedMaxCount 1 ;
+            sh:message "A parameter has at most one label of its own and one in each language." ] ,
+        [ sh:path schema:name ; sh:uniqueLang true ;
+            sh:message "A parameter has at most one label of its own and one in each language." ] ,
+        [ sh:path schema:description ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
+            sh:qualifiedMaxCount 1 ;
+            sh:message "A parameter has at most one description of its own and one in each language." ] ,
+        [ sh:path schema:description ; sh:uniqueLang true ;
+            sh:message "A parameter has at most one description of its own and one in each language." ] ,
         [ sh:path schema:valueRequired ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
         [ sh:path schema:defaultValue ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ,
         [ sh:path dmwp:typeAlternative ; sh:class dmwp:TypeAlternative ] ,
@@ -340,6 +495,11 @@ dmwpc:TypeAlternativeCardinality a sh:NodeShape ;
         [ sh:path dmwp:holds ; sh:nodeKind sh:IRI ] ,
         [ sh:path dmwp:segmentType ; sh:maxCount 1 ; sh:datatype xsd:string ] .
 
+# A tool parameter's contract describes a form's field: its type, bounds, pattern, choices,
+# default, label and description. It borrows sh:datatype and sh:in as plain annotations; with no
+# sh:path and no target it is no SHACL shape, and no engine checks a value against it. This
+# shape checks the contract's own form only. Whether a run's value meets it is the tool step's
+# check, with the tool (processes.md P-2).
 dmwpc:ParameterContractCardinality a sh:NodeShape ;
     sh:targetClass schema:PropertyValueSpecification ;
     sh:property [ sh:path sh:datatype ; sh:minCount 1 ; sh:maxCount 1 ;
@@ -349,7 +509,16 @@ dmwpc:ParameterContractCardinality a sh:NodeShape ;
         [ sh:path schema:maxValue ; sh:maxCount 1 ] ,
         [ sh:path schema:valuePattern ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
         [ sh:path schema:defaultValue ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ,
-        [ sh:path schema:description ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path schema:name ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
+            sh:qualifiedMaxCount 1 ;
+            sh:message "A parameter has at most one label of its own and one in each language." ] ,
+        [ sh:path schema:name ; sh:uniqueLang true ;
+            sh:message "A parameter has at most one label of its own and one in each language." ] ,
+        [ sh:path schema:description ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
+            sh:qualifiedMaxCount 1 ;
+            sh:message "A parameter has at most one description of its own and one in each language." ] ,
+        [ sh:path schema:description ; sh:uniqueLang true ;
+            sh:message "A parameter has at most one description of its own and one in each language." ] ,
         [ sh:path sh:in ; sh:maxCount 1 ] .
 
 dmwpc:ParameterValueTypes a sh:NodeShape ;
