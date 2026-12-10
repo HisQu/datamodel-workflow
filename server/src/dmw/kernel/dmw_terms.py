@@ -78,7 +78,7 @@ PROVENANCE_MAPPING: Final = _term("provenanceMapping")
 
 DOCUMENT_VERSION: Final = _term("DocumentVersion")
 SEGMENT_VERSION: Final = _term("SegmentVersion")
-SEGMENT_TYPE: Final = _term("segmentType")
+SEGMENT_VERSION_TYPE: Final = _term("segmentVersionType")
 ORDINAL: Final = _term("ordinal")
 START: Final = _term("start")
 END: Final = _term("end")

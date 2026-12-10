@@ -1,11 +1,11 @@
 {
-  "example_answer": "Each tool, stored or built in, that calls an AI model itself, with the steps that run it or bundle it through a skill.",
+  "example_answer": "Each tool that calls an AI model itself, with the steps that run it or bundle it through a skill.",
   "expected_result": null,
   "format": "dmw-competency-question/1",
   "graph": "process",
   "inference": "owl_2_rl",
   "item_id": "01a158ff-b22d-7758-b3a3-0cb1242c018c",
   "question": "PCQ-7: Which tools call a model, and which steps reach them?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?tool ?modelUse ?step WHERE {\n  ?implementation dmwp:hasModelUse ?modelUse .\n  FILTER(?modelUse != dmwp:NoneModelUse)\n  OPTIONAL { ?implementation dmwp:versionOf ?item }\n  BIND(COALESCE(?item, ?implementation) AS ?tool)\n  OPTIONAL { ?step dmwp:usesImplementation|dmwp:usesSkill/dmwp:usesImplementation ?implementation }\n}\n",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?tool ?modelUse ?step WHERE {\n  ?toolVersion dmwp:hasModelUse ?modelUse ;\n    dmwp:versionOf ?tool .\n  FILTER(?modelUse != dmwp:NoneModelUse)\n  OPTIONAL { ?step dmwp:usesTool|dmwp:usesSkill/dmwp:usesTool ?toolVersion }\n}\n",
   "tags": ["models", "process"]
 }

@@ -30,7 +30,7 @@ consumer of the data should know about. No link is refuted.
 project (`server/seed/dmw-process-ontology/items/few-shot-examples/`): a Workflow with its steps,
 tools, prompt and bindings (`instance.json`), and the provenance of one run (`run.json`). Together
 they have 423 triples. The closure is computed with the `owlrl` reasoner (OWL 2 RL semantics)
-over the ontology, the examples, and the files of PROV-O, P-Plan, wfdesc 1.0, EP-Plan, SKOS,
+over the ontology, the examples, and the files of PROV-O, P-Plan, wfdesc (1.0.0-SNAPSHOT, a superset of the published 0.1.1), EP-Plan, SKOS,
 DCMI Metadata Terms, DCAT 3, the Web Annotation vocabulary, ADMS and schema.org. The closure has
 no instance of `owl:Nothing`.
 
@@ -40,7 +40,7 @@ no instance of `owl:Nothing`.
 |---|---|
 | PROV-O | `prov-o.ttl`, W3C Recommendation 2013-04-30 |
 | P-Plan | `p-plan.owl`, version 1.3 |
-| wfdesc | `wfdesc.owl` 1.0.0-SNAPSHOT from github.com/wf4ever/ro. The namespace IRI still serves 0.1.1, which lacks `wfdesc:ProcessImplementation`. |
+| wfdesc | `wfdesc.owl` 0.1.1, the file the namespace IRI serves, which defines every wfdesc term the ontology uses. `wfdesc.owl` 1.0.0-SNAPSHOT from github.com/wf4ever/ro only for the close match of `dmwp:ToolImplementation`. |
 | EP-Plan | `ep-plan.ttl`, version 1.0 (w3id.org/ep-plan) |
 | SKOS | `core.rdf`; SKOS Reference and SKOS Primer, W3C, 18 Aug 2009 |
 | schema.org | `schemaorg.ttl`, the current release, retrieved 9 Dec 2026 |
@@ -61,10 +61,10 @@ quotes, line breaks) and the case of a quote's first letter.
 
 | Vocabulary | Links | Qualified |
 |---|---|---|
-| PROV-O | 6 | 0 |
+| PROV-O | 7 | 0 |
 | P-Plan | 3 | 1 |
 | EP-Plan | 1 | 0 |
-| wfdesc | 8 | 3 |
+| wfdesc | 6 | 1 |
 | SKOS | 11 | 0 |
 | schema.org | 9 | 5 |
 | Web Annotation | 2 | 1 |
@@ -72,9 +72,9 @@ quotes, line breaks) and the case of a quote's first letter.
 | ADMS | 1 | 0 |
 | Bioschemas | 1 | 1 |
 | Dublin Core | 5 | 0 |
-| **Total** | **48** (38 subclass, 10 subproperty) | **11** |
+| **Total** | **47** (37 subclass, 10 subproperty) | **9** |
 
-There are also 13 disjointness pairs and 11 close matches.
+There are also 95 disjointness pairs and 12 close matches.
 
 ## PROV-O
 
@@ -118,6 +118,16 @@ There are also 13 disjointness pairs and 11 close matches.
 - **Entailment.** The 1 module of the examples, the project that holds the Workflow's 9 items, is
   an entity. True. So both ends of `dmwp:dependsOn`, a module and a content version, are entities.
 - **Not equivalent.** Items, item versions and content versions are entities and no modules.
+
+### `dmwp:ToolImplementation` ⊑ `prov:Entity`
+
+- **Standard.** As above.
+- **Claim.** A tool implementation is "code that a tool step runs or an agent calls as a tool, with
+  its declared inputs and outputs". Code is a digital thing, and its fixed aspects are its
+  interface and its identity: a stored tool's version, a built-in tool's name and version.
+- **Entailment.** The 2 tool versions of the examples are entities, as they already were as item
+  versions. True.
+- **Not equivalent.** Items, content versions and data that is no code.
 
 ### `dmwp:StepDefinition` ⊑ `prov:Plan`
 
@@ -248,27 +258,13 @@ dropped. It is listed here because earlier releases stated it.
   of `wfdesc:hasInput` and `wfdesc:hasOutput`. True.
 - **Not equivalent.** wfdesc configurations.
 
-### `dmwp:Tool` ⊑ `wfdesc:ProcessImplementation` (qualified)
+### Removed links: tools and `wfdesc:ProcessImplementation`
 
-- **Standard.** "The implementation that is invoked when running the wfdesc:Process, like a
-  wf4ever:Script or wf4ever:WebService."
-- **Claim.** A tool is "one version of a reviewed script that a workflow system runs".
-- **Qualification.** The class exists only in wfdesc 1.0.0-SNAPSHOT. The file served at the
-  namespace IRI is 0.1.1, which does not define it, so a consumer that dereferences the namespace
-  finds no definition.
-- **Entailment.** 2 instances. A tool version is also a `wfdesc:Process`, by the domain of
-  `wfdesc:hasInput`, because it declares its own interface. wfdesc lets one script both describe
-  and implement a process, and the class's scope note says so. True.
-- **Not equivalent.** Built-in tools and web services.
-
-### `dmwp:BuiltInTool` ⊑ `wfdesc:ProcessImplementation` (qualified)
-
-- **Standard.** As above.
-- **Claim.** A built-in tool is "a tool that ships with DMW and runs on the server": the code DMW's
-  server invokes when a tool step runs it.
-- **Qualification.** As for tools: the class is defined only in the 1.0 snapshot.
-- **Entailment.** No instance in the examples, so nothing further is derived.
-- **Not equivalent.** Tool versions.
+Up to 9 Dec 2026 the ontology stated `dmwp:Tool` and `dmwp:BuiltInTool` ⊑
+`wfdesc:ProcessImplementation`. That class is defined only in wfdesc 1.0.0-SNAPSHOT on GitHub. The
+file the wfdesc namespace serves, 0.1.1, does not define it, so a reader who follows the IRI finds
+nothing. Both tool kinds are now `dmwp:ToolImplementation` (proved under PROV-O above), which maps
+to the snapshot's class as a close match (see [Close matches](#close-matches)).
 
 ### `dmwp:hasSlot` ⊑ `wfdesc:hasInput`
 
@@ -677,6 +673,105 @@ reviewed agent step, in that step's own session, and is never placed in a Workfl
 a tool with its inputs. A step that mixes them is a Workflow of several steps, which is how DMW
 models it.
 
+### The kinds of item version
+
+- `dmwp:Artifact` ⊥ `dmwp:CapabilityOverrides`
+- `dmwp:Artifact` ⊥ `dmwp:CompetencyQuestion`
+- `dmwp:Artifact` ⊥ `dmwp:DerivationRule`
+- `dmwp:Artifact` ⊥ `dmwp:FewShotExample`
+- `dmwp:Artifact` ⊥ `dmwp:LabelList`
+- `dmwp:Artifact` ⊥ `dmwp:OntologyModule`
+- `dmwp:Artifact` ⊥ `dmwp:Prompt`
+- `dmwp:Artifact` ⊥ `dmwp:ShapesGraph`
+- `dmwp:Artifact` ⊥ `dmwp:Skill`
+- `dmwp:Artifact` ⊥ `dmwp:StepDefinition`
+- `dmwp:Artifact` ⊥ `dmwp:Tool`
+- `dmwp:Artifact` ⊥ `dmwp:Workflow`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:CompetencyQuestion`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:DerivationRule`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:FewShotExample`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:LabelList`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:OntologyModule`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:Prompt`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:ShapesGraph`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:Skill`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:StepDefinition`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:Tool`
+- `dmwp:CapabilityOverrides` ⊥ `dmwp:Workflow`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:DerivationRule`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:FewShotExample`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:LabelList`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:OntologyModule`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:Prompt`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:ShapesGraph`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:Skill`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:StepDefinition`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:Tool`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:Workflow`
+- `dmwp:DerivationRule` ⊥ `dmwp:FewShotExample`
+- `dmwp:DerivationRule` ⊥ `dmwp:LabelList`
+- `dmwp:DerivationRule` ⊥ `dmwp:OntologyModule`
+- `dmwp:DerivationRule` ⊥ `dmwp:Prompt`
+- `dmwp:DerivationRule` ⊥ `dmwp:ShapesGraph`
+- `dmwp:DerivationRule` ⊥ `dmwp:Skill`
+- `dmwp:DerivationRule` ⊥ `dmwp:StepDefinition`
+- `dmwp:DerivationRule` ⊥ `dmwp:Tool`
+- `dmwp:DerivationRule` ⊥ `dmwp:Workflow`
+- `dmwp:FewShotExample` ⊥ `dmwp:LabelList`
+- `dmwp:FewShotExample` ⊥ `dmwp:OntologyModule`
+- `dmwp:FewShotExample` ⊥ `dmwp:Prompt`
+- `dmwp:FewShotExample` ⊥ `dmwp:ShapesGraph`
+- `dmwp:FewShotExample` ⊥ `dmwp:Skill`
+- `dmwp:FewShotExample` ⊥ `dmwp:StepDefinition`
+- `dmwp:FewShotExample` ⊥ `dmwp:Tool`
+- `dmwp:FewShotExample` ⊥ `dmwp:Workflow`
+- `dmwp:LabelList` ⊥ `dmwp:OntologyModule`
+- `dmwp:LabelList` ⊥ `dmwp:Prompt`
+- `dmwp:LabelList` ⊥ `dmwp:ShapesGraph`
+- `dmwp:LabelList` ⊥ `dmwp:Skill`
+- `dmwp:LabelList` ⊥ `dmwp:StepDefinition`
+- `dmwp:LabelList` ⊥ `dmwp:Tool`
+- `dmwp:LabelList` ⊥ `dmwp:Workflow`
+- `dmwp:OntologyModule` ⊥ `dmwp:Prompt`
+- `dmwp:OntologyModule` ⊥ `dmwp:ShapesGraph`
+- `dmwp:OntologyModule` ⊥ `dmwp:Skill`
+- `dmwp:OntologyModule` ⊥ `dmwp:StepDefinition`
+- `dmwp:OntologyModule` ⊥ `dmwp:Tool`
+- `dmwp:OntologyModule` ⊥ `dmwp:Workflow`
+- `dmwp:Prompt` ⊥ `dmwp:ShapesGraph`
+- `dmwp:Prompt` ⊥ `dmwp:Skill`
+- `dmwp:Prompt` ⊥ `dmwp:StepDefinition`
+- `dmwp:Prompt` ⊥ `dmwp:Tool`
+- `dmwp:Prompt` ⊥ `dmwp:Workflow`
+- `dmwp:ShapesGraph` ⊥ `dmwp:Skill`
+- `dmwp:ShapesGraph` ⊥ `dmwp:StepDefinition`
+- `dmwp:ShapesGraph` ⊥ `dmwp:Tool`
+- `dmwp:ShapesGraph` ⊥ `dmwp:Workflow`
+- `dmwp:Skill` ⊥ `dmwp:StepDefinition`
+- `dmwp:Skill` ⊥ `dmwp:Tool`
+- `dmwp:Skill` ⊥ `dmwp:Workflow`
+- `dmwp:StepDefinition` ⊥ `dmwp:Tool`
+- `dmwp:StepDefinition` ⊥ `dmwp:Workflow`
+- `dmwp:Tool` ⊥ `dmwp:Workflow`
+- `dmwp:AnnotationSet` ⊥ `dmwp:Bindings`
+- `dmwp:AnnotationSet` ⊥ `dmwp:WorkBoard`
+- `dmwp:Bindings` ⊥ `dmwp:WorkBoard`
+
+A version is a version of one item, and an item is of one kind: a Workflow, a step definition, a
+prompt, a tool and so on. DMW writes one kind for each version, from its item's stored kind, and an
+item that is a more specific kind of another is of the same kind (ADR-0038 D2). The three kinds of
+artifact differ by their artifact schema, of which each artifact has one. The axioms make a pin of the
+wrong kind a contradiction: a step whose prompt names a tool version makes that version both a
+`dmwp:Prompt`, by the range of `dmwp:usesPrompt`, and a `dmwp:Tool`, and the consistency check reports
+it. The closure of the seed, the library and the fictional test versions has no such clash.
+
+### Tools a project stores and built-in tools
+
+- `dmwp:BuiltInTool` ⊥ `dmwp:Tool`
+
+A built-in tool ships with DMW and no project stores it, so it has no item, lifecycle or content
+digest; a tool is one version of an item a project stores.
+
 ### The two kinds of LLM route
 
 - `dmwp:AgentRoute` ⊥ `dmwp:ApiKeyRoute`
@@ -712,6 +807,7 @@ adds no OWL axiom. Each one below says why the terms are close, and why the mapp
 | `dmwp:ContentVersion` | `oslc_config:Baseline` | OSLC: "An immutable configuration with immutable selections of immutable resources, with immutable contributions that are themselves baselines." A content version is "the exact version of each of its items at that point". | OSLC builds a baseline from a stream and from contributions that are baselines. DMW has neither: a library a project pins is a `dmwp:dependsOn` link, not a contribution. |
 | `dmwp:ItemVersion` | `oslc_config:VersionResource` | OSLC: "This type is used as a marker for any version resource." Both are related to their concept resource with `dcterms:isVersionOf`. | OSLC marks the versions of any resource in any tool. A DMW item version is a version of a process item only, unchangeable and identified by its content digest. |
 | `dmwp:Module` | `oslc_config:Component` | OSLC: "A unit of organization consisting of a set of versioned resources. Components are the units of configurability, and form reusable assets or building blocks." A module is "the process items of one project, as a unit other projects may depend on". | A module holds process items only and is one project or library. An OSLC component may hold any versioned resources. |
+| `dmwp:ToolImplementation` | `wfdesc:ProcessImplementation` | wfdesc 1.0.0-SNAPSHOT: "The implementation that is invoked when running the wfdesc:Process, like a wf4ever:Script or wf4ever:WebService." A tool implementation is "code that a tool step runs or an agent calls as a tool". | The class exists only in an unreleased snapshot; the published wfdesc (0.1.1) does not define it. An agent may call a tool it is offered or not, so a tool is not always what runs when a process runs. |
 | `dmwp:Draft` | `pko:Draft` | Both are a procedure's or item's status before general use. PKO's class: "This class represents the Status of the Procedure (e.g.,draft, validated)." | PKO gives its values no definitions, so equality cannot be shown. DMW's draft is defined more narrowly: merged, hidden from pickers, and pinned only by other drafts. PKO's values are statuses of procedures, DMW's of items of any kind. |
 | `dmwp:Active` | `pko:Approved` | Both mean the procedure or item is released for use. | As for draft. DMW's active also says that new work may pin the item. |
 | `dmwp:Deprecated` | `pko:Deprecated` | Both mean the procedure or item should no longer be used for new work. | As for draft. DMW's deprecated item still runs and names a reason and a replacement or none. |

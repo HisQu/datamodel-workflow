@@ -1,0 +1,18 @@
+# Shapes and questions that still hand-list dmwp:pins sub-properties (Neon A3). Each entry
+# names the file and why it still does; a fixed or removed file leaves the list.
+
+[[file]]
+name = "pcq-1-workflows-affected-by-a-tool.json"
+reason = "Owned by package library-kinds; its new text (dmwp:pins closure, then dmwp:usesImplementation) is in the ontology-top-level hand-over."
+
+[[file]]
+name = "pcq-4-pins-of-deprecated-items.json"
+reason = "Owned by package library-kinds; its new text (dmwp:pins over the closure) is in the ontology-top-level hand-over."
+
+[[file]]
+name = "pcq-7-tools-that-call-a-model.json"
+reason = "Owned by package library-kinds; its new text (dmwp:usesImplementation) is in the ontology-top-level hand-over."
+
+[[file]]
+name = "pcq-9-results-of-withdrawn-items.json"
+reason = "Owned by package library-kinds; its new text (dmwp:pins over the closure) is in the ontology-top-level hand-over."
