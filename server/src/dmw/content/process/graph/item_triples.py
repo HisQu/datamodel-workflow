@@ -40,6 +40,7 @@ from dmw.content.process.graph.binding_triples import (
 from dmw.content.process.graph.board_triples import work_board
 from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import (
+    choice_option_statements,
     declaration_statements,
     llm_requirements_statements,
 )
@@ -57,6 +58,7 @@ from dmw.content.process.graph.item_terms import (
     SESSION_MODES,
     START_MODES,
     STEP_ROLES,
+    item_kind_class,
     project_types,
     version_class,
 )
@@ -216,10 +218,9 @@ def _item_state(
 ) -> None:
     lifecycle = lifecycle_of(lifecycle_field(content))
     triples.types(item, DMWP.term("Item"), OWL["Class"])
-    # The item is the class of its versions, so it is a subclass of their kind's class
-    # (ADR-0038, audit F22): membership alone gives a version's kind. The kind, not a step's
-    # or a Workflow's narrower class, which a later version may change.
-    triples.add(item, RDFS["subClassOf"], KIND_CLASSES[content.item_kind])
+    # The item is the class of its versions, so it is a subclass of the class all of them
+    # are (ADR-0038, audit F22); each version states its own (`version_classes`).
+    triples.add(item, RDFS["subClassOf"], item_kind_class(content))
     general = kind_of_field(content)
     if general is not None:
         # The item is the class of its versions; a more specific kind is its subclass (P-19).
@@ -422,6 +423,8 @@ def _human_step(
     _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
     response = definition.response
     triples.add(subject, DMWP.term("responseKind"), RESPONSE_KINDS[response.kind])
+    for statement in choice_option_statements(subject, response, definition.translations):
+        triples.add(*statement)
     reviewed = (
         definition.inputs.get(response.input)
         if isinstance(response, ReviewOutputResponse)
@@ -429,7 +432,7 @@ def _human_step(
     )
     if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
         # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
-        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
+        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractedStatements"))
 
 
 def _tool_step(
@@ -442,6 +445,10 @@ def _tool_step(
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
         triples.add(subject, DMWP.term("proposesOutput"), Literal(propose.output))
+        # The link form of the key: the output it names (F26), identified here, since an
+        # unresolved tool pin or a pinned-only step has no declarations to identify it.
+        output = _parameter(triples, subject.child("outputs", propose.output), propose.output)
+        triples.add(subject, DMWP.term("proposesParameter"), output)
         if isinstance(propose.target, CorpusProposalTarget):
             triples.add(subject, DMWP.term("importMode"), IMPORT_MODES[propose.target.mode])
 
@@ -460,7 +467,7 @@ def _proposals(triples: VersionTriples, subject: Iri, output: OutputContract) ->
         for kind in output.allowed_item_kinds:
             triples.add(subject, DMWP.term("proposes"), KIND_CLASSES[kind])
     elif isinstance(output, InstanceDataOutput):
-        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
+        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractedStatements"))
     elif isinstance(output, AnnotationsOutput):
         triples.add(
             subject, DMWP.term("proposes"), ANNOTATION_DESTINATION_CLASSES[output.destination]

@@ -14,31 +14,18 @@ from __future__ import annotations
 
 import json
 from dataclasses import fields
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
-from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import (
     DefinitionLimits,
     parse_definition,
     serialise_definition,
 )
 from dmw.content.process.definition_values import RoleItemSelector
-from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
-from dmw.content.process.graph.process_graph import (
-    LibraryGraphInput,
-    ProcessGraphInput,
-    process_graph,
-)
-from dmw.content.process.graph.resource_triples import (
-    RESOURCE_KINDS,
-    DescribedResource,
-    described_resource,
-)
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, SkillContent
@@ -58,27 +45,22 @@ from dmw.kernel.checks import (
     FindingSeverity,
     RdfGraphSource,
 )
-from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
-from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms.readable import readable_json_bytes
-from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.seeding import read_process_seed
 from dmw.seeding.process_seed import git_blob_id
-from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.conftest import settings_for
 from tests.seed.annual_reports_files import loaded_items
 from tests.seed.seed_files import declared_item_id, run_seed_tool
+from tests.seed.seed_graphs import LIBRARY, SEED_GRAPHS, SEEDS, checks_graph
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
     from dmw.content.process.definition_values import ItemSelector
     from tests.seed.seed_files import SeedItem
 
-BUILTIN_TOOLS: Final = ThreadsStepCatalogue().listing().builtin_tools
-"""The tools the server ships, which the process graph describes (V22)."""
-SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
-LIBRARY: Final = SEEDS / "library"
 RG_SEED: Final = SEEDS / "rg"
 BASICS: Final = {
     "accept_results": "Accept the knowledge data",
@@ -123,8 +105,6 @@ GENERIC_KINDS: Final = frozenset(
         ProjectItemKind.FEW_SHOT_EXAMPLE,
     }
 )
-IRIS: Final = InstanceIris("http://dmw.test/id")
-CURATOR: Final = UserId.generate()
 UNLIMITED: Final = DefinitionLimits(*(10**9 for _ in fields(DefinitionLimits)))
 REWRITTEN_TODAY: Final = {
     f"01a17d13-e68d-74dd-9105-{suffix}": (
@@ -139,14 +119,6 @@ REWRITTEN_TODAY: Final = {
 }
 """Versions the history records that a replay no longer builds, each with why: a ratchet
 baseline (AGENTS.md `ratchet-baselines`), which only shrinks."""
-
-
-def _versions(*layers: Path) -> tuple[ProcessItemVersion, ...]:
-    return tuple(
-        item.version
-        for item in loaded_items(*layers)
-        if isinstance(item.version, ProcessItemVersion) and item.kind in PROCESS_ITEM_KINDS
-    )
 
 
 def _library_items() -> tuple[SeedItem, ...]:
@@ -298,51 +270,6 @@ def test_library_items_read_project_data_only_by_role() -> None:
     assert floating == []
 
 
-def _resources(*layers: Path) -> tuple[DescribedResource, ...]:
-    """The ontology modules, shapes, questions, examples and rules the graph describes (Q08)."""
-    return tuple(
-        described_resource(item.version.reference, item.kind, item.path.read_bytes())
-        for item in loaded_items(*layers)
-        if item.kind in RESOURCE_KINDS
-    )
-
-
-def _graph(*layers: Path, pins_library: bool) -> bytes:
-    kinds = {kind: frozenset({CURATOR}) for kind in PROCESS_ITEM_KINDS}
-    library = LibraryGraphInput(
-        project_id=ProjectId.generate(),
-        content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("b" * 40)),
-        versions=_versions(LIBRARY / "items"),
-        curators=kinds,
-        resources=_resources(LIBRARY / "items"),
-    )
-    return process_graph(
-        ProcessGraphInput(
-            content_version=CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40)),
-            project_id=ProjectId.generate(),
-            versions=_versions(*layers),
-            types=core_types(),
-            curators=kinds,
-            libraries=(library,) if pins_library else (),
-            builtin_tools=BUILTIN_TOOLS,
-            resources=_resources(*layers),
-        ),
-        IRIS,
-    )
-
-
-SEED_GRAPHS: Final = {
-    "library": ((LIBRARY / "items",), False),
-    "processes": ((SEEDS / "processes" / "items",), True),
-    "annual-reports": (
-        (SEEDS / "annual-reports" / "items", SEEDS / "annual-reports" / "prepared"),
-        True,
-    ),
-    "text-corpus": ((SEEDS / "text-corpus" / "items",), True),
-    "rg": ((SEEDS / "rg" / "items", SEEDS / "rg" / "rg-derived" / "items"), True),
-}
-
-
 def _process_checks() -> GraphChecks:
     """The library's process shapes, questions and test data, as DMW builds a version's checks
     (`version_checks`): a question takes the test data it names along (X-05). Check IDs are
@@ -371,7 +298,7 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
     # that data, which conforms to the same shapes (X-05), whichever project asks; H-01: a
     # question asked on demand, with no expected answer, runs and is not checked.
     layers, pins_library = SEED_GRAPHS[seed]
-    graph = _graph(*layers, pins_library=pins_library)
+    graph = checks_graph(*layers, pins_library=pins_library)
     checks = _process_checks()
     engine = build_check_engine(settings_for(tmp_path).data.checks)
     engine.start()

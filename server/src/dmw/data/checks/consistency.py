@@ -23,7 +23,6 @@ from dmw.kernel.checks import (
     CheckFinding,
     CheckKind,
     FindingSeverity,
-    InferenceMode,
     InvolvedTriple,
     RuleSet,
 )
@@ -225,7 +224,7 @@ def _ran(rule_set: RuleSet) -> str:
 
 
 def _findings_of(rules: tuple[_FalseRule, ...], graphs: CheckGraphs) -> list[CheckFinding]:
-    default_graph = graphs.sparql_graphs(InferenceMode.OWL_2_RL)
+    default_graph = graphs.reasoning_graphs()
     store = graphs.sparql_store()
     findings: list[CheckFinding] = []
     for rule in rules:

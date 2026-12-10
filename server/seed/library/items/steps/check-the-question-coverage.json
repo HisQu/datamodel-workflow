@@ -5,7 +5,7 @@
         {
           "holds": [
             "https://w3id.org/hisqu/dmw/process#CompetencyQuestion",
-            "https://w3id.org/hisqu/dmw/process#Artifact"
+            "https://w3id.org/hisqu/dmw/process#CuratedFile"
           ],
           "type": "https://w3id.org/hisqu/dmw/process#ChangeSet"
         }

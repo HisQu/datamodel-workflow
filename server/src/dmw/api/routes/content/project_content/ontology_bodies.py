@@ -24,7 +24,12 @@ from dmw.content.public.reviews import is_commit, may_share_changed, pinned_repo
 from dmw.kernel.remote_addresses import public_remote
 
 if TYPE_CHECKING:
-    from dmw.content.public.project import OntologyTerm, TermRestriction, TermStatement
+    from dmw.content.public.project import (
+        OntologyHeader,
+        OntologyTerm,
+        TermRestriction,
+        TermStatement,
+    )
     from dmw.content.public.reviews import (
         ItemUsage,
         LicencePermission,
@@ -53,7 +58,10 @@ class TermCardBody(_Body):
     iri: str
     kind: OntologyTermKind
     labels: list[TermLabelBody]
-    definition: str | None
+    definition: str | None = Field(description="Untagged or English first, for agents.")
+    definitions: list[TermLabelBody] = Field(
+        description="The definition in every language its modules give."
+    )
     parents: list[str] = Field(description="Named superclasses or superproperties.")
     domain: list[str]
     range: list[str]
@@ -70,6 +78,10 @@ class TermCardBody(_Body):
                 TermLabelBody(text=label.text, language=label.language) for label in term.labels
             ],
             definition=term.definition,
+            definitions=[
+                TermLabelBody(text=value.text, language=value.language)
+                for value in term.definitions
+            ],
             parents=list(term.parents),
             domain=list(term.domain),
             range=list(term.range),
@@ -131,6 +143,35 @@ class UpstreamPinBody(_Body):
         )
 
 
+class OntologyHeaderBody(_Body):
+    """What a module's one owl:Ontology says of itself."""
+
+    iri: str
+    version_iri: str | None
+    titles: list[TermLabelBody] = Field(description="dcterms:title, dc:title, else rdfs:label.")
+    descriptions: list[TermLabelBody] = Field(
+        description="dcterms:description, dc:description, else rdfs:comment."
+    )
+    imports: list[str] = Field(description="Its owl:imports targets, by IRI.")
+    licence: str | None = Field(description="The licence it declares, by name; null for none.")
+
+    @classmethod
+    def of(cls, header: OntologyHeader, licence: str | None) -> Self:
+        return cls(
+            iri=header.iri,
+            version_iri=header.version_iri,
+            titles=[
+                TermLabelBody(text=value.text, language=value.language) for value in header.titles
+            ],
+            descriptions=[
+                TermLabelBody(text=value.text, language=value.language)
+                for value in header.descriptions
+            ],
+            imports=list(header.imports),
+            licence=licence,
+        )
+
+
 class OntologyModuleBody(_Body):
     reference: str
     item_id: str
@@ -154,6 +195,9 @@ class OntologyModuleBody(_Body):
     missing_imports: list[str] = Field(
         description="The ontologies it imports (owl:imports) that no module of the version "
         "holds, by IRI: DMW fetches no import, so their terms and axioms are not in the data model."
+    )
+    header: OntologyHeaderBody | None = Field(
+        description="Its ontology header; null where it declares no single owl:Ontology."
     )
 
 
@@ -237,6 +281,9 @@ class OntologyTermListingBody(_Body):
                     if pins is None or (pin := pins.pin_of(str(module.reference.item_id))) is None
                     else UpstreamPinBody.of(pin, modified=pin.module in modified),
                     missing_imports=list(module.missing_imports),
+                    header=None
+                    if module.header is None
+                    else OntologyHeaderBody.of(module.header, module.licence),
                 )
                 for module in listing.modules
             ],

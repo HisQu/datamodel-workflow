@@ -21,7 +21,8 @@ from old ones (PS-7).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.project_items import ProcessItemVersion
@@ -108,6 +109,30 @@ class ProcessGraphInput:
         )
 
 
+class GraphUse(StrEnum):
+    """Who reads the graph, which decides whether it states the resources (Q08)."""
+
+    CHECKS = "checks"
+    """The process checks: the process items alone. Shapes that target `dmwp:Item` or
+    `dmwp:ItemVersion` by class, as the library's recorded process shapes and a project's own
+    may, would otherwise judge ontology modules, shapes, questions, examples and rules too, and
+    a project's results would change with no edit of its own (user space)."""
+    READERS = "readers"
+    """The process-graph route, its variants and a Workflow crate: everything the graph
+    describes, the resources included."""
+
+
+def for_use(graph_input: ProcessGraphInput, use: GraphUse) -> ProcessGraphInput:
+    """The input as `use` reads it: without the resources for the checks."""
+    if use is GraphUse.READERS:
+        return graph_input
+    return replace(
+        graph_input,
+        resources=(),
+        libraries=tuple(replace(library, resources=()) for library in graph_input.libraries),
+    )
+
+
 def unheld_pins(graph_input: ProcessGraphInput) -> tuple[VersionRef, ...]:
     """Pins not yet resolved in the tree closure or its pinned dependency definitions, a
     declared default read with the input's `types`: what runs read (`RUN`). Where an item
@@ -153,13 +178,13 @@ def process_graph_quads(
     ]
     quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
     quads.extend(_module_items_of(quads_of, graph_input.versions))
-    quads.extend(_resources(graph_input.resources, iris, graph))
+    quads.extend(_resources(graph_input.resources, module, iris, graph))
     for library in graph_input.libraries:
         library_module = iris.project(library.project_id)
         quads.append(Quad(library_module, RDF_TYPE, MODULE_CLASSES[ModuleKind.LIBRARY], graph))
         quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
-        quads.extend(_resources(library.resources, iris, graph))
+        quads.extend(_resources(library.resources, library_module, iris, graph))
     for reference, content in graph_input.pinned_items.items():
         if content is not None:
             quads.extend(pinned_version_quads(ProcessItemVersion(reference, content), iris))
@@ -203,10 +228,10 @@ def _builtin_tools(
 
 
 def _resources(
-    resources: tuple[DescribedResource, ...], iris: InstanceIris, graph: Iri
+    resources: tuple[DescribedResource, ...], module: Iri, iris: InstanceIris, graph: Iri
 ) -> Iterable[Quad]:
     for resource in resources:
-        yield from resource_quads(resource, iris, graph)
+        yield from resource_quads(resource, module, iris, graph)
 
 
 def _module_items(

@@ -22,6 +22,11 @@ from dmw.content.process.graph.process_graph import (
     change_context,
     process_graph,
 )
+from dmw.content.process.graph.resource_triples import (
+    RESOURCE_KINDS,
+    DescribedResource,
+    described_resource,
+)
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.process.selectors import (
@@ -63,6 +68,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.kernel.checks import CheckReport, CompetencyQuestionCheck, ShapesCheck
     from dmw.kernel.config import DmwSettings
+    from tests.seed.seed_files import SeedItem
 
 IRIS: Final = InstanceIris("http://dmw.test/id")
 CONTENT_VERSION: Final = CollectionVersionRef(
@@ -376,8 +382,23 @@ def fictional_library() -> LibraryGraphInput:
     )
 
 
+def seed_resources() -> tuple[DescribedResource, ...]:
+    """One of each resource kind (Q08) the seed slice holds, read from its stored file."""
+    first: dict[ProjectItemKind, SeedItem] = {}
+    for item in seed_items():
+        if item.kind in RESOURCE_KINDS:
+            first.setdefault(item.kind, item)
+    return tuple(
+        described_resource(item.version.reference, item.kind, item.path.read_bytes())
+        for item in first.values()
+    )
+
+
 def graph_of(
-    versions: list[ProcessItemVersion], libraries: tuple[LibraryGraphInput, ...] = ()
+    versions: list[ProcessItemVersion],
+    libraries: tuple[LibraryGraphInput, ...] = (),
+    *,
+    resources: tuple[DescribedResource, ...] = (),
 ) -> bytes:
     return process_graph(
         ProcessGraphInput(
@@ -388,13 +409,19 @@ def graph_of(
             curators={kind: frozenset({CURATOR}) for kind in PROCESS_ITEM_KINDS},
             libraries=libraries,
             builtin_tools=ThreadsStepCatalogue().listing().builtin_tools,
+            resources=resources,
         ),
         IRIS,
     )
 
 
-def graph_with_library(extra: tuple[ProcessItemVersion, ...] = ()) -> bytes:
-    """The seed, fictional versions, and a project's bindings pinning a library."""
+def graph_with_library(
+    extra: tuple[ProcessItemVersion, ...] = (),
+    *,
+    resources: tuple[DescribedResource, ...] = (),
+) -> bytes:
+    """The seed, fictional versions, and a project's bindings pinning a library; with
+    `resources`, the graph its readers get (`GraphUse.READERS`)."""
     seed = seed_versions()
     guideline = next(version for version in seed if version.kind is ProjectItemKind.ARTIFACT)
     workflow = next(version for version in seed if version.kind is ProjectItemKind.WORKFLOW)
@@ -404,7 +431,11 @@ def graph_with_library(extra: tuple[ProcessItemVersion, ...] = ()) -> bytes:
         pins=True,
         workflows=(str(workflow.reference.item_id),),
     )
-    return graph_of([*seed, *fictional_versions(), bindings, *extra], (fictional_library(),))
+    return graph_of(
+        [*seed, *fictional_versions(), bindings, *extra],
+        (fictional_library(),),
+        resources=resources,
+    )
 
 
 async def checked(

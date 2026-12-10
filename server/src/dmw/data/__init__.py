@@ -109,7 +109,13 @@ from dmw.data.knowledge.domain.vita_assembly import (
     assemble_vita,
     vita_statements,
 )
-from dmw.data.knowledge.graphs.identifiers import (
+from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
+from dmw.data.knowledge.graphs.instance_assertions import (
+    DocumentUse,
+    named_triples,
+    uses_by_document,
+)
+from dmw.data.knowledge.graphs.iri_forms import (
     AgentIri,
     ChangeSetIri,
     CheckRunIri,
@@ -118,17 +124,11 @@ from dmw.data.knowledge.graphs.identifiers import (
     DatasetIri,
     ExtractionIri,
     ItemVersionIri,
-    KnowledgeIris,
     LlmRouteIri,
     ProjectIri,
     ResolvedIri,
     TermsIri,
     ThreadIri,
-)
-from dmw.data.knowledge.graphs.instance_assertions import (
-    DocumentUse,
-    named_triples,
-    uses_by_document,
 )
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.merge_provenance import merge_provenance_quads
@@ -177,6 +177,7 @@ from dmw.data.knowledge.services.extractions import (
     RecordedExtraction,
     TermUse,
 )
+from dmw.data.knowledge.services.publications import NanopublicationExport
 from dmw.data.knowledge.services.reading_rounds import (
     ItemRequest,
     ItemView,
@@ -266,6 +267,7 @@ __all__ = [
     "MissingItem",
     "MissingItemRow",
     "ModelModule",
+    "NanopublicationExport",
     "NativeComponentUnavailableError",
     "NativeThreadsState",
     "PackageFormat",

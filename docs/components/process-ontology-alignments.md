@@ -744,17 +744,20 @@ models it.
 
 ### The kinds of item version
 
-- `dmwp:Artifact` ⊥ `dmwp:CompetencyQuestion`
-- `dmwp:Artifact` ⊥ `dmwp:DerivationRule`
-- `dmwp:Artifact` ⊥ `dmwp:FewShotExample`
-- `dmwp:Artifact` ⊥ `dmwp:LabelList`
-- `dmwp:Artifact` ⊥ `dmwp:OntologyModule`
-- `dmwp:Artifact` ⊥ `dmwp:Prompt`
-- `dmwp:Artifact` ⊥ `dmwp:ShapesGraph`
-- `dmwp:Artifact` ⊥ `dmwp:Skill`
-- `dmwp:Artifact` ⊥ `dmwp:StepDefinition`
-- `dmwp:Artifact` ⊥ `dmwp:Tool`
-- `dmwp:Artifact` ⊥ `dmwp:Workflow`
+- `dmwp:AnnotationSet` ⊥ `dmwp:WorkBoard`
+- `dmwp:Bindings` ⊥ `dmwp:CompetencyQuestion`
+- `dmwp:Bindings` ⊥ `dmwp:CuratedFile`
+- `dmwp:Bindings` ⊥ `dmwp:DerivationRule`
+- `dmwp:Bindings` ⊥ `dmwp:FewShotExample`
+- `dmwp:Bindings` ⊥ `dmwp:LabelList`
+- `dmwp:Bindings` ⊥ `dmwp:OntologyModule`
+- `dmwp:Bindings` ⊥ `dmwp:Prompt`
+- `dmwp:Bindings` ⊥ `dmwp:ShapesGraph`
+- `dmwp:Bindings` ⊥ `dmwp:Skill`
+- `dmwp:Bindings` ⊥ `dmwp:StepDefinition`
+- `dmwp:Bindings` ⊥ `dmwp:Tool`
+- `dmwp:Bindings` ⊥ `dmwp:Workflow`
+- `dmwp:CompetencyQuestion` ⊥ `dmwp:CuratedFile`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:DerivationRule`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:FewShotExample`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:LabelList`
@@ -765,6 +768,16 @@ models it.
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:StepDefinition`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:Tool`
 - `dmwp:CompetencyQuestion` ⊥ `dmwp:Workflow`
+- `dmwp:CuratedFile` ⊥ `dmwp:DerivationRule`
+- `dmwp:CuratedFile` ⊥ `dmwp:FewShotExample`
+- `dmwp:CuratedFile` ⊥ `dmwp:LabelList`
+- `dmwp:CuratedFile` ⊥ `dmwp:OntologyModule`
+- `dmwp:CuratedFile` ⊥ `dmwp:Prompt`
+- `dmwp:CuratedFile` ⊥ `dmwp:ShapesGraph`
+- `dmwp:CuratedFile` ⊥ `dmwp:Skill`
+- `dmwp:CuratedFile` ⊥ `dmwp:StepDefinition`
+- `dmwp:CuratedFile` ⊥ `dmwp:Tool`
+- `dmwp:CuratedFile` ⊥ `dmwp:Workflow`
 - `dmwp:DerivationRule` ⊥ `dmwp:FewShotExample`
 - `dmwp:DerivationRule` ⊥ `dmwp:LabelList`
 - `dmwp:DerivationRule` ⊥ `dmwp:OntologyModule`
@@ -810,14 +823,15 @@ models it.
 - `dmwp:StepDefinition` ⊥ `dmwp:Tool`
 - `dmwp:StepDefinition` ⊥ `dmwp:Workflow`
 - `dmwp:Tool` ⊥ `dmwp:Workflow`
-- `dmwp:AnnotationSet` ⊥ `dmwp:WorkBoard`
 
 A version is a version of one item, and an item is of one kind: a Workflow, a step definition, a
 prompt, a tool and so on. DMW writes one kind for each version, from its item's stored kind, and an
-item that is a more specific kind of another is of the same kind (ADR-0038 D2). The three kinds of
-artifact differ by their artifact schema, of which each artifact has one. Only kinds of the same
-module are stated disjoint, because the core never names a platform term: `dmwp:CapabilityOverrides`
-and the platform's kinds of artifact, `dmwp:AnnotationSet` and `dmwp:WorkBoard`, have no axiom with a
+item that is a more specific kind of another is of the same kind (ADR-0038 D2). DMW stores four
+kinds as artifacts, told apart by the artifact's schema, of which each artifact has one: a curated
+file, and bindings, annotation sets and work boards, which have a format of their own and so are
+kinds of their own, no curated files (audit Q03, 10 Dec 2026). Only kinds of the same module are
+stated disjoint, because the core never names a platform term: `dmwp:CapabilityOverrides` and the
+platform's kinds stored as artifacts, `dmwp:AnnotationSet` and `dmwp:WorkBoard`, have no axiom with a
 core kind. The axioms make a pin of the wrong kind a contradiction: a step whose prompt names a tool version makes that version both a
 `dmwp:Prompt`, by the range of `dmwp:usesPrompt`, and a `dmwp:Tool`, and the consistency check reports
 it. The closure of the seed, the library and the fictional test versions has no such clash.

@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import ValidationError
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.ontology.model_graph import ModuleGraph, model_graph
+from dmw.content.ontology.model_graph import ModuleGraph, held_modules, model_graph
 from dmw.content.process.reference_vocabularies import (
     REFERENCE_VOCABULARIES_ROLE,
     TRIGGER_PROPERTY_ROLE,
@@ -37,6 +37,7 @@ from dmw.content.services.project.ontology import read_model_graph
 from dmw.content.services.project.upstream_pins import (
     changed_upstream_items,
     modified_upstream_items,
+    pinned_repositories,
     require_shareable_items,
     upstream_modules,
 )
@@ -119,12 +120,17 @@ def aligned_new_terms(
     head_model: ModelGraph,
 ) -> tuple[str, ...]:
     """The terms `head` adds that record an alignment: new terms, less those a pinned
-    upstream module brings in the change that adds or moves its pin (OMQ-8), and those a
-    module that is a DMW ontology this server ships brings (`shipped_release_modules`): they
-    change with DMW's code, are reviewed there and released by Johannes, so a project that
-    loads them is not asked again. Synchronous."""
+    upstream module brings in the change that adds or moves its pin (OMQ-8), those of a
+    module `head` holds (`held_modules`: another module imports it, pinned or not, as SKOS,
+    which has no Git source to pin), and those a module that is a DMW ontology this server
+    ships brings (`shipped_release_modules`): they change with DMW's code, are reviewed there
+    and released by Johannes, so a project that loads them is not asked again. Synchronous."""
     added = new_terms(base_model, head_model)
-    owned = _moved_pin_modules(context, base, head) | shipped_release_modules(head_model)
+    owned = (
+        _moved_pin_modules(context, base, head)
+        | shipped_release_modules(head_model)
+        | _held_module_ids(head_model, pinned_repositories(context, head))
+    )
     brought = imported_terms(head_model, owned) if owned else frozenset()
     return tuple(iri for iri in added if iri not in brought)
 
@@ -144,6 +150,16 @@ def pin_brought_terms(
     on its terms. Synchronous."""
     owned = _moved_pin_modules(context, base, head)
     return imported_terms(head_model, owned) if owned else frozenset()
+
+
+def _held_module_ids(model: ModelGraph, repositories: dict[str, str]) -> frozenset[str]:
+    """The item IDs of the modules `model` holds: reasoned on, never the project's own."""
+    if not repositories:
+        return frozenset()
+    return held_modules(
+        {str(module.reference.item_id): module.graph.triples for module in model.modules},
+        repositories,
+    )
 
 
 def _moved_pin_modules(

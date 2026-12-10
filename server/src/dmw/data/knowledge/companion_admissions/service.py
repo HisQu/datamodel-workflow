@@ -28,7 +28,8 @@ from dmw.data.knowledge.companion_admissions.translation import (
 from dmw.data.knowledge.domain.curation import CurationState
 from dmw.data.knowledge.domain.exports import ExportState
 from dmw.data.knowledge.domain.values import DatasetId
-from dmw.data.knowledge.graphs.identifiers import DatasetIri, KnowledgeIris
+from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
+from dmw.data.knowledge.graphs.iri_forms import DatasetIri
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.rdf import Iri

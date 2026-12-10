@@ -1,6 +1,6 @@
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import type { ModelVersionChecks } from "../../../api/content/ontologyApi";
+import type { ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
 import type { LoadState } from "../../../shared/loading/useLoad";
 import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";

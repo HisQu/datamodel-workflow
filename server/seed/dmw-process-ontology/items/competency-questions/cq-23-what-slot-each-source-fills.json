@@ -1,8 +1,16 @@
 {
-  "example_answer": "2: the step definition's input source glossary and Anna's bindings both name the role place_glossary. The Workflow's inputs join once the graph states which step input each fills.",
+  "example_answer": "4: the step definition's input source glossary and Anna's bindings both name the role place_glossary, and in both versions of the Workflow its input scan fills the input scan of its step split.",
   "expected_result": {
     "kind": "solutions",
     "rows": [
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/inputs/scan>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/steps/split/inputs/scan>"
+      ],
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57/versions/1111111111111111111111111111111111111111/inputs/scan>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57/versions/1111111111111111111111111111111111111111/steps/split/inputs/scan>"
+      ],
       [
         "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309543497020/versions/4444444444444444444444444444444444444444/bindings/glossary>",
         "<https://dmw.example.org/roles/place_glossary>"

@@ -42,7 +42,7 @@ from tests.support import at
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-RESULT_TYPE = {"type": "https://w3id.org/hisqu/dmw/process#RecordedResult"}
+RESULT_TYPE = {"type": "https://w3id.org/hisqu/dmw/process#ResultReference"}
 DECLARED = {
     "name": "result",
     "accepts": [RESULT_TYPE],

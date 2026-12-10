@@ -47,6 +47,7 @@ from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.graph.item_terms import MODEL_USES
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.requirements import AtLeastRequirement
+from dmw.content.process.step_responses import ChoiceResponse
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_parameters import (
     EnumParameter,
@@ -59,6 +60,7 @@ from dmw.content.process.tools import ToolContent
 from dmw.content.process.translations import ToolPart, ToolTranslation
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.instance_iris import workflow_step_of
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
@@ -82,7 +84,8 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
     from dmw.content.process.declarations.step_declarations import LlmRequirements
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.process.flattening import DefinitionReader
+    from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
+    from dmw.content.process.step_responses import HumanResponse
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tool_parameters import ToolParameter
     from dmw.content.process.tools import ToolInterface, ToolOutput
@@ -154,6 +157,26 @@ def llm_requirements_statements(
             yield node, SCHEMA["value"], integer_literal(requirement.equals)
         else:
             yield node, SCHEMA["value"], Literal(requirement.equals)
+
+
+def choice_option_statements(
+    subject: Iri, response: HumanResponse, translations: Mapping[str, Translation] | None
+) -> Iterator[Statement]:
+    """The options a person step `subject` offers when it asks for a choice (F23), in order,
+    each with its key and its label in every language its translations give."""
+    if not isinstance(response, ChoiceResponse):
+        return
+    for position, option in enumerate(response.options, 1):
+        node = subject.child("options", option.key)
+        yield subject, DMWP.term("offersOption"), node
+        yield node, RDF_TYPE, DMWP.term("ChoiceOption")
+        yield node, DMWP.term("key"), Literal(option.key)
+        yield node, SCHEMA["name"], Literal(option.label)
+        yield node, SCHEMA["position"], integer_literal(position)
+        for language, translation in sorted((translations or {}).items()):
+            label = (translation.choice_labels or {}).get(option.key)
+            if label is not None:
+                yield node, SCHEMA["name"], Literal(label, language=language)
 
 
 def tool_statements(
@@ -230,9 +253,9 @@ def pinned_declaration_statements(
 ) -> Iterator[Statement]:
     """What the steps and Workflows among `versions` and the resolved `pinned_items` declare
     once their pins resolve among them and the built-in tools: a tool step's declarations, a
-    Workflow's derived inputs and its exports' types. `versions`: a content version's items
-    and its libraries' (PG-5). A tool whose pin does not resolve leaves its parameters and
-    outputs out."""
+    Workflow's derived inputs, its inputs' wiring and its exports' types. `versions`: a
+    content version's items and its libraries' (PG-5). A tool whose pin does not resolve
+    leaves its parameters and outputs out."""
     contents = {version.reference: version.content for version in versions}
     resolved = {**pinned_items, **contents}
 
@@ -250,7 +273,7 @@ def pinned_declaration_statements(
                 translations=content.translations,
             )
         elif isinstance(content, WorkflowContent):
-            yield from _pinned_workflow(subject, reference, content, resolved, tool_of)
+            yield from _pinned_workflow(reference, content, resolved, tool_of, iris)
 
 
 def boolean_literal(value: bool) -> Literal:  # noqa: FBT001 - a value, not a switch
@@ -353,12 +376,13 @@ def _list(subject: Iri, predicate: Iri, members: Sequence[Literal]) -> Iterator[
 
 
 def _pinned_workflow(
-    subject: Iri,
     reference: VersionRef,
     workflow: WorkflowContent,
     contents: Mapping[VersionRef, ProcessContent | None],
     tool_of: Callable[[StepDefinition], ToolInterface | None],
+    iris: InstanceIris,
 ) -> Iterator[Statement]:
+    subject = iris.item_version(reference)
     try:
         flat = flatten_workflow(reference, contents.get, maximum_depth=len(contents))
     except DmwError as error:
@@ -372,6 +396,7 @@ def _pinned_workflow(
             for step in flat.steps
         }
         declarations = workflow_declarations(workflow, flat, steps, contents.get)
+        yield from _filled_inputs(subject, declarations.inputs, flat, iris)
     yield from declaration_statements(
         subject,
         declarations.inputs if declarations.inputs_derived else (),
@@ -379,6 +404,28 @@ def _pinned_workflow(
         outputs_are_exports=True,
         translations=workflow.translations,
     )
+
+
+def _filled_inputs(
+    subject: Iri, inputs: Iterable[InputDeclaration], flat: FlatWorkflow, iris: InstanceIris
+) -> Iterator[Statement]:
+    """Each Workflow input's link to the input it fills (F26), the link form of its stored
+    `dmwp:destination`: the input of the step's own placement, in the Workflow version that
+    places it, however deep (`FlatWorkflow.placement`)."""
+    for declaration in inputs:
+        if not isinstance(declaration, WorkflowInputDeclaration):
+            continue
+        step = flat.step(declaration.destination_step)
+        if step is None:
+            continue  # the definition check names a destination no step has
+        placed_by, key = flat.placement(step)
+        filled = workflow_step_of(iris.item_version(placed_by), key).child(
+            "inputs", declaration.destination_input
+        )
+        yield subject.child("inputs", declaration.name), DMWP.term("fillsInput"), filled
+        # An input no wire feeds has no node of its own yet: it gets its key here.
+        yield filled, RDF_TYPE, DMWP.term("Parameter")
+        yield filled, DMWP.term("key"), Literal(declaration.destination_input)
 
 
 def resolved_tool(

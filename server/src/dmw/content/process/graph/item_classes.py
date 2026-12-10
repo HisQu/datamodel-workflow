@@ -33,9 +33,8 @@ PROCESS_ITEM_KINDS: Final = frozenset(
     }
 )
 """The kinds the process graph describes (process-governance.md, Concepts). Capability
-overrides are configuration, not process. Bindings are
-artifacts of schema `dmw-bindings/1`, typed `dmwp:Bindings` as well (PG-5); a run's reviewed
-annotations, schema `dmw-annotation-set/1`, are typed `dmwp:AnnotationSet`."""
+overrides are configuration, not process. An artifact of a schema in
+`item_terms.ARTIFACT_SCHEMA_CLASSES` is a version of that schema's kind, not a curated file."""
 
 KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.WORKFLOW: DMWP.term("Workflow"),
@@ -43,7 +42,7 @@ KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.PROMPT: DMWP.term("Prompt"),
     ProjectItemKind.TOOL: DMWP.term("Tool"),
     ProjectItemKind.SKILL: DMWP.term("Skill"),
-    ProjectItemKind.ARTIFACT: DMWP.term("Artifact"),
+    ProjectItemKind.ARTIFACT: DMWP.term("CuratedFile"),
     ProjectItemKind.LABEL_LIST: DMWP.term("LabelList"),
     ProjectItemKind.ONTOLOGY_MODULE: DMWP.term("OntologyModule"),
     ProjectItemKind.SHAPES: DMWP.term("ShapesGraph"),
@@ -53,7 +52,9 @@ KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.CAPABILITY_OVERRIDES: DMWP.term("CapabilityOverrides"),
 }
 """The class of each item kind, as the object of `dmwp:proposes`. A step version is typed by
-its step kind instead (`STEP_KIND_CLASSES`)."""
+its step kind instead (`STEP_KIND_CLASSES`), an artifact of a schema with a kind of its own by
+that kind (`item_terms.ARTIFACT_SCHEMA_CLASSES`)."""
+
 
 ROUTE_KIND_CLASSES: Final[Mapping[OverrideRouteKind, Iri]] = {
     OverrideRouteKind.AGENT: DMWP.term("AgentRoute"),
