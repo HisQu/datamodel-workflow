@@ -89,8 +89,9 @@ share axioms, so the file stays in OWL 2 DL. `dmwp:BaseType` uses the same punni
 instances are classes. WINGS' component classes, EDAM and OBO type things by class the same way.
 **Decided (Q04, Council C5):** this stays; each item class gets the kind class of its versions as its upper
 bound, with a note on Direct versus RDF-based semantics, and `dmwpc:VersionPunningAgreement`
-(`dmw-process-cardinalities.ttl`) requires `rdf:type <item>` and `dmwp:versionOf <item>` to agree
-(while permitting super-items entailed along `rdfs:subClassOf*`).
+(`dmw-process-cardinalities.ttl`) requires `rdf:type <item>` on described versions and requires
+every `rdf:type <item>` to agree with `dmwp:versionOf <item>` (permitting super-items entailed
+along `rdfs:subClassOf*`).
 
 ## Why some classes have no parent
 

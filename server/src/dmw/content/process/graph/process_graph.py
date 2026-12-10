@@ -49,7 +49,7 @@ from dmw.content.process.graph.resource_triples import DescribedResource, resour
 from dmw.content.process.graph.step_axis_triples import step_axis_statements
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.kernel.rdf import Literal, Quad, canonical_n_triples
-from dmw.kernel.rdf_vocabularies import OWL, PAV, RDF_TYPE, SCHEMA
+from dmw.kernel.rdf_vocabularies import PAV, RDF_TYPE, SCHEMA
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -285,11 +285,8 @@ def change_context(
     quads = [Quad(graph, RDF_TYPE, DMWP.term("ContentVersion"), graph)]
     for reference, previous in sorted(touched.items(), key=lambda pair: str(pair[0])):
         version = iris.item_version(reference)
-        item = iris.item(reference.item_id)
         quads.append(Quad(version, DMWP.term("touchedIn"), graph, graph))
-        quads.append(Quad(item, RDF_TYPE, OWL["Class"], graph))
-        quads.append(Quad(version, RDF_TYPE, item, graph))
-        quads.append(Quad(version, DMWP.term("versionOf"), item, graph))
+        quads.append(Quad(version, DMWP.term("versionOf"), iris.item(reference.item_id), graph))
         if previous is not None and previous != reference:
             quads.append(Quad(version, PAV["previousVersion"], iris.item_version(previous), graph))
     return canonical_n_triples(quads)

@@ -226,11 +226,9 @@ def _item_state(
         # The item is the class of its versions; a more specific kind is its subclass (P-19).
         reference = VersionRef.parse(general)
         general_item = iris.item(reference.item_id)
-        general_version = iris.item_version(reference)
         triples.add(item, RDFS["subClassOf"], general_item)
         triples.types(general_item, OWL["Class"])
-        triples.types(general_version, general_item)
-        triples.add(general_version, DMWP.term("versionOf"), general_item)
+        triples.add(iris.item_version(reference), DMWP.term("versionOf"), general_item)
     triples.add(item, DMWP.term("lifecycle"), LIFECYCLE_STATES[lifecycle.state])
     if lifecycle.state.ended:
         triples.add(item, OWL["deprecated"], _TRUE)
@@ -249,11 +247,7 @@ def _version_of(triples: VersionTriples, text: str, iris: InstanceIris) -> None:
         reference = VersionRef.parse(text)
     except DmwError:
         return
-    version = iris.item_version(reference)
-    item = iris.item(reference.item_id)
-    triples.types(item, OWL["Class"])
-    triples.types(version, item)
-    triples.add(version, DMWP.term("versionOf"), item)
+    triples.add(iris.item_version(reference), DMWP.term("versionOf"), iris.item(reference.item_id))
 
 
 def _workflow(
@@ -309,11 +303,8 @@ def _derived_from(
     """The exact versions a Workflow or step version was derived from (P-16, FR-WF-7)."""
     for reference in sources:
         target = iris.item_version(reference)
-        item = iris.item(reference.item_id)
         triples.add(subject, PROV["wasDerivedFrom"], target)
-        triples.types(item, OWL["Class"])
-        triples.types(target, item)
-        triples.add(target, DMWP.term("versionOf"), item)
+        triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
 
 
 def _wires(

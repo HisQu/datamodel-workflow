@@ -97,6 +97,10 @@ dmwpc:DescribedItemVersionCardinality a sh:NodeShape ;
 
 # Council C5: punning stays (ADR-0038, Q04); a shape requires rdf:type <item> and
 # dmwp:versionOf <item> to agree, allowing super-items entailed via rdfs:subClassOf*.
+# Requiring rdf:type <item> is scoped to described versions (dmwp:contentDigest), matching
+# DescribedItemVersionCardinality: unheld versions referred to only via pins or prov:wasDerivedFrom
+# omit rdf:type <item> so OWL 2 RL does not entail a kind class (such as dmwp:Workflow) on a node
+# whose body is absent from the graph.
 dmwpc:VersionPunningAgreement a sh:NodeShape ;
     sh:targetClass dmwp:ItemVersion ;
     sh:sparql [
@@ -104,7 +108,8 @@ dmwpc:VersionPunningAgreement a sh:NodeShape ;
         sh:prefixes dmwpc:prefixes ;
         sh:select """
             SELECT $this ?value WHERE {
-                $this dmwp:versionOf ?value .
+                $this dmwp:contentDigest ?digest ;
+                    dmwp:versionOf ?value .
                 FILTER NOT EXISTS { $this a ?value }
             }""" ] ;
     sh:sparql [
