@@ -184,7 +184,9 @@ class EmbeddedCheckEngine:
                 ),
             )
         try:
-            held = self._held_vocabularies.of(request.held, self._limits, budget)
+            held = self._held_vocabularies.of(
+                request.held, request.derivation_rules, self._limits, budget
+            )
             graphs = CheckGraphs(
                 (*request.model, *request.data),
                 self._limits,

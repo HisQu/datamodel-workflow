@@ -19,10 +19,13 @@ from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
     HELD_GRAPH_IRI,
     BooleanAnswer,
+    CannotRunReason,
     CheckReport,
     CheckRequest,
     CheckStatus,
     CompetencyQuestionCheck,
+    ContextGraph,
+    DerivationRule,
     InferenceMode,
     RdfGraphSource,
     ReasoningProfile,
@@ -70,6 +73,29 @@ ex:Labelled a sh:NodeShape ;
     sh:targetClass owl:Class ;
     sh:property [ sh:path rdfs:label ; sh:minCount 1 ] .
 """
+PARENTS_LABELLED: Final = f"""{PREFIXES}
+ex:ParentsLabelled a sh:NodeShape ;
+    sh:targetObjectsOf rdfs:subClassOf ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ] .
+"""
+HELD_ONTOLOGIES_NAMED: Final = f"""{PREFIXES}
+ex:ImportsHeld a sh:NodeShape ;
+    sh:targetClass owl:Ontology ;
+    sh:sparql [
+        sh:message "{{$this}} imports {{?value}}, which nothing holds" ;
+        sh:select '''
+            SELECT $this ?value WHERE {{
+                $this <http://www.w3.org/2002/07/owl#imports> ?value .
+                FILTER NOT EXISTS {{ GRAPH <{HELD_GRAPH_IRI}> {{
+                    ?value a <http://www.w3.org/2002/07/owl#Ontology> }} }}
+            }}''' ;
+    ] .
+"""
+TAG_WORK: Final = DerivationRule(
+    name="tag work",
+    construct="CONSTRUCT { ?work <https://fictional.example/model#tagged> true } "
+    "WHERE { ?work a <https://fictional.example/reference#Work> }",
+)
 WORK_NOTED: Final = f"""{PREFIXES}
 ex:WorkNoted a sh:NodeShape ;
     sh:targetClass ref:Work ;
@@ -83,6 +109,9 @@ async def _run(
     shapes: tuple[ShapesCheck, ...] = (),
     questions: tuple[CompetencyQuestionCheck, ...] = (),
     consistency: bool = False,
+    held: tuple[RdfGraphSource, ...] = (HELD,),
+    rules: tuple[DerivationRule, ...] = (),
+    context: tuple[ContextGraph, ...] = (),
 ) -> CheckReport:
     engine = EmbeddedCheckEngine(
         LIMITS,
@@ -99,7 +128,9 @@ async def _run(
                 shapes_checks=shapes,
                 competency_question_checks=questions,
                 run_consistency_checks=consistency,
-                held=(HELD,),
+                held=held,
+                derivation_rules=rules,
+                context_graphs=context,
             )
         )
     finally:
@@ -135,6 +166,50 @@ async def test_shapes_never_target_what_the_held_vocabulary_holds_or_entails_alo
 
     # ref:Work, ref:Harvest and ref:Rest have no label, but only ex:Reaping is the model's.
     assert [result.status for result in report.results] == [CheckStatus.PASSED] * len(InferenceMode)
+
+
+async def test_no_target_reaches_a_node_only_the_held_vocabulary_states() -> None:
+    report = await _run(shapes=(_shapes("parents", PARENTS_LABELLED, InferenceMode.NONE),))
+
+    # ex:Reaping's parent ref:Harvest is unlabelled, but it is the held vocabulary's term.
+    (result,) = report.results
+    assert result.status is CheckStatus.PASSED
+
+
+async def test_what_the_rules_derive_from_the_held_vocabulary_alone_stays_its_own() -> None:
+    report = await _run(
+        rules=(TAG_WORK,),
+        questions=(
+            _ask("model", "ASK { ex:oneReaping ex:tagged true }", expected=True),
+            _ask("held", "ASK { ref:oneWork ex:tagged true }", expected=False),
+        ),
+    )
+
+    assert [result.status for result in report.results] == [CheckStatus.PASSED] * 2
+
+
+async def test_a_query_may_name_the_held_graph_in_a_run_without_one() -> None:
+    report = await _run(
+        held=(), shapes=(_shapes("named", HELD_ONTOLOGIES_NAMED, InferenceMode.NONE),)
+    )
+
+    (result,) = report.results
+    assert result.status is CheckStatus.FAILED
+    assert [finding.focus for finding in result.findings] == [
+        "<https://fictional.example/model#model>"
+    ]
+
+
+async def test_a_context_graph_may_not_take_the_held_graphs_name() -> None:
+    impostor = ContextGraph(iri=HELD_GRAPH_IRI, sources=(HELD,))
+
+    report = await _run(
+        context=(impostor,), shapes=(_shapes("noted", WORK_NOTED, InferenceMode.NONE),)
+    )
+
+    (result,) = report.results
+    assert result.status is CheckStatus.CANNOT_RUN
+    assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
 
 
 async def test_the_closure_reasons_on_the_held_axioms_and_checks_only_the_model() -> None:
@@ -180,15 +255,18 @@ async def test_a_held_vocabulary_is_reasoned_on_once_for_the_same_bytes() -> Non
     cache = HeldVocabularyCache()
     budget = RunBudget(deadline=time.monotonic() + 60, clock=time.monotonic, maximum_run_seconds=60)
 
-    first = cache.of((HELD,), LIMITS, budget)
-    again = cache.of((RdfGraphSource(name="renamed", turtle=HELD.turtle),), LIMITS, budget)
+    first = cache.of((HELD,), (), LIMITS, budget)
+    again = cache.of((RdfGraphSource(name="renamed", turtle=HELD.turtle),), (), LIMITS, budget)
     changed = cache.of(
         (RdfGraphSource(name="held", turtle=HELD.turtle + b"ref:Idle a owl:Class .\n"),),
+        (),
         LIMITS,
         budget,
     )
+    with_rules = cache.of((HELD,), (TAG_WORK,), LIMITS, budget)
 
     assert first is not None
     assert again is first
     assert changed is not first
-    assert cache.of((), LIMITS, budget) is None
+    assert with_rules is not first
+    assert cache.of((), (), LIMITS, budget) is None

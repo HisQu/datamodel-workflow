@@ -9,10 +9,11 @@
   `?x rdf:type owl:Thing`, and triples about the W3C vocabularies' own terms.
 - **held vocabularies** (`CheckRequest.held`, package held-imports): parsed apart from the
   asserted graph and reasoned on with it, so the closure holds their axioms and what follows
-  from them; the closure the checks read leaves out what they hold or entail alone (an
-  asserted triple stays), and the consistency checks read the whole of it. Checks may read
-  them as a context graph, `HELD_GRAPH_IRI`. A run gets them, with their own closure, from
-  `held_graphs.HeldVocabularyCache`.
+  from them; the closure the checks read leaves out what they hold or entail alone, with the
+  run's derivation rules (an asserted triple stays), and the consistency checks read the
+  whole of it. A shape's finding about a node only they state is dropped (`is_held_node`), so
+  no target reaches them. Checks may read them as a context graph, `HELD_GRAPH_IRI`. A run
+  gets them, with their own closure, from `held_graphs.HeldVocabularyCache`.
 - **SPARQL store:** an in-memory Oxigraph store with the asserted graph and the closure as
   two named graphs. A query picks its default graph by inference mode, and a finding can
   tell whether a triple was asserted.
@@ -39,6 +40,7 @@ from typing import TYPE_CHECKING, Final, Self
 import pyoxigraph
 import reasonable
 from rdflib import OWL, RDF, BNode, Dataset, Graph, URIRef
+from rdflib.namespace import NamespaceManager
 
 from dmw.data.checks.derivation import MAXIMUM_DERIVATION_ROUNDS, no_fixpoint, rule_triples
 from dmw.data.checks.outcomes import CheckCannotRun
@@ -87,10 +89,20 @@ class _ContextDataset(Dataset):
 
     pySHACL sets `default_union` on a dataset so that it validates the union of its graphs;
     here it stays off, so shapes target, and plain patterns match, the checked graph only.
+    With `prefixes`, it resolves those alone, as the checked graph would by itself.
     """
 
-    def __init__(self, checked: Graph, context: dict[str, Graph]) -> None:
+    def __init__(
+        self,
+        checked: Graph,
+        context: dict[str, Graph],
+        prefixes: Sequence[tuple[str, URIRef]] | None = None,
+    ) -> None:
         super().__init__(default_union=False)
+        if prefixes is not None:
+            self.namespace_manager = NamespaceManager(self, bind_namespaces="none")
+            for prefix, namespace in prefixes:
+                self.bind(prefix, namespace, override=True, replace=True)
         default = self.graph(self.default_graph.identifier)
         for triple in checked:
             default.add(triple)
@@ -126,6 +138,8 @@ class HeldVocabularies:
 
     graph: Graph
     closure: frozenset[tuple[Node, Node, Node]]
+    subjects: frozenset[Node]
+    """The nodes they state something about."""
 
 
 class CheckGraphs:
@@ -153,6 +167,11 @@ class CheckGraphs:
         self.context: dict[str, Graph] = {} if held is None else {HELD_GRAPH_IRI: held.graph}
         triple_count = len(self.asserted) + held_count
         for context_graph in context_graphs:
+            if context_graph.iri == HELD_GRAPH_IRI:
+                raise CheckCannotRun(
+                    CannotRunReason.INVALID_INPUT,
+                    f"The context graph name {HELD_GRAPH_IRI} is the held vocabularies'.",
+                )
             if context_graph.problem is not None:
                 raise CheckCannotRun(
                     CannotRunReason.INVALID_INPUT,
@@ -203,14 +222,17 @@ class CheckGraphs:
         return self.asserted if inference is InferenceMode.NONE else self.closure()
 
     def shapes_graph_for(self, inference: InferenceMode) -> Graph:
-        """The graph shapes validate: the checked graph, with the context graphs beside it
-        as named graphs if there are any. Built once per inference mode."""
+        """The graph shapes validate: the checked graph as a dataset's default graph, with the
+        context graphs beside it as named graphs, so a query may name a graph even in a run
+        without any (rdflib answers `GRAPH` only on a dataset). Without context graphs, it
+        resolves the checked graph's own prefixes, as the graph alone did. Built once per
+        inference mode."""
         checked = self.graph_for(inference)
-        if not self.context:
-            return checked
         graph = self._shapes_graphs.get(inference)
         if graph is None:
-            graph = _ContextDataset(checked, self.context)
+            graph = _ContextDataset(
+                checked, self.context, None if self.context else tuple(checked.namespaces())
+            )
             self._shapes_graphs[inference] = graph
         return graph
 
@@ -234,6 +256,15 @@ class CheckGraphs:
             else self.graph_for(inference)
         )
         return {prefix: str(namespace) for prefix, namespace in source.namespaces()}
+
+    def is_held_node(self, node: Node) -> bool:
+        """Whether only the held vocabularies state something about `node`: no shape of the
+        run judges it, whatever target reached it."""
+        return (
+            self._held is not None
+            and node in self._held.subjects
+            and next(self.asserted.triples((node, None, None)), None) is None
+        )
 
     def context_graph_nodes(self) -> list[pyoxigraph.NamedNode | pyoxigraph.BlankNode]:
         """The context graphs a query may name (they are in the store)."""

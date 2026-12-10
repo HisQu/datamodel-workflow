@@ -133,6 +133,10 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(
     assert {(module["name"], module["graph"], module["library"] is None) for module in own} == {
         (PROCESS_MODULE, "model", True),
         (TERMS_MODULE, "model", True),
+        # Held because the process ontology imports them (package held-imports): shown on
+        # the page with their own terms, never checked.
+        ("PROV-O 2013-04-30", "model", True),
+        ("P-Plan 1.3", "model", True),
         (PROCESS_MODULE, "process", False),
         (TERMS_MODULE, "model", False),
     }

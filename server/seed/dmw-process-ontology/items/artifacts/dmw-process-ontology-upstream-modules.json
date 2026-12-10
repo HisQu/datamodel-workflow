@@ -39,7 +39,7 @@
     "transformation": "Each draft is its file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1): the same triples in other bytes. A change merged here goes back as operations on values placed into the file, every other byte kept. PROV-O is read the same way; P-Plan's file is RDF/XML, parsed as RDF/XML and stored as canonical Turtle with the namespaces its file declares. No triple is added, removed or changed."
   },
   "derived_from": [],
-  "description": "Where the project's modules come from: the process ontology and the DMW terms in DMW's own repository, followed on branch v2, and PROV-O and P-Plan, which the process ontology imports, at their published versions.",
+  "description": "Where the project's modules come from: its two drafts from DMW's own repository on branch v2, and PROV-O and P-Plan, which the process ontology imports, as published.",
   "format": "dmw-artifact/1",
   "item_id": "01a25845-275d-7201-a033-e0003365f2f8",
   "media_type": "application/json",
