@@ -49,7 +49,7 @@ DISPLAY_TERMS: Final = {
 
 
 def _triples(source: str) -> tuple[RdfTriple, ...]:
-    return OxigraphRdfSyntax().parse_turtle(source.encode(), maximum_triples=1000).triples
+    return OxigraphRdfSyntax().parse_turtle(source.encode(), maximum_triples=100_000).triples
 
 
 def _parts(source: str) -> tuple[tuple[RdfTriple, ...], ReleaseParts]:
@@ -132,3 +132,38 @@ def test_an_ontology_without_modules_has_no_parts() -> None:
 def test_an_ambiguous_part_is_refused(changed: str, problem: str) -> None:
     with pytest.raises(DmwError, match=problem):
         _parts(changed)
+
+
+def test_a_reused_term_is_declared_where_it_is_needed() -> None:
+    # F34: a reused term's declaration goes to the one module whose statements alone name
+    # it; one the core names, or nothing names (the instance data's vocabulary), stays in the
+    # core.
+    reused = """
+<http://example.invalid/other#Shown> a <http://www.w3.org/2002/07/owl#Class> .
+<http://example.invalid/other#Named> a <http://www.w3.org/2002/07/owl#Class> .
+<http://example.invalid/other#unused> a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+"""
+    extended = SOURCE.replace(
+        "ex:Abbot a owl:Class ;",
+        "ex:Abbot a owl:Class ; rdfs:seeAlso <http://example.invalid/other#Named> ;",
+    ).replace(
+        "ex:shownAs a owl:AnnotationProperty ;",
+        "ex:shownAs a owl:AnnotationProperty ; rdfs:range <http://example.invalid/other#Shown> ;",
+    )
+    _, parts = _parts(extended + reused)
+    assert parts.core is not None
+    (display,) = parts.modules
+
+    def declared(triples: tuple[RdfTriple, ...]) -> set[str]:
+        return {
+            t.subject.value
+            for t in triples
+            if isinstance(t.subject, Iri)
+            and t.subject.value.startswith("http://example.invalid/other#")
+        }
+
+    assert declared(display.triples) == {"http://example.invalid/other#Shown"}
+    assert declared(parts.core.triples) == {
+        "http://example.invalid/other#Named",
+        "http://example.invalid/other#unused",
+    }

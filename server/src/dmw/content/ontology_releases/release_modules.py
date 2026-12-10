@@ -14,6 +14,11 @@ each with its own `owl:Ontology` header: the core (`<ontology IRI>/core`, every 
 names no module term, under a copy of the ontology's header) and each module, which imports
 the core's version. A triple goes to a module when it names one of the module's terms or the
 module itself, as subject, predicate or object; triples joined by a blank node stay together.
+A reused class or property's declaration goes where it is needed: to the one module whose
+statements alone name it (`schema:PropertyValueSpecification`, the range of a platform
+property), else to the core. A term no statement names stays in the core: it is the vocabulary
+the core's instance data uses, such as the process graph's `schema:name`, and its declaration
+keeps that data in OWL 2 DL; so does every reused annotation property.
 The core's copy renames the header only: a statement about the ontology in one of the core's own
 terms keeps the ontology's IRI.
 A term defined by two documents, a triple that names terms of two modules, or a module named
@@ -46,6 +51,7 @@ if TYPE_CHECKING:
 IS_PART_OF: Final = Iri("http://purl.org/dc/terms/isPartOf")
 _IS_DEFINED_BY: Final = Iri(f"{RDFS_NAMESPACE}isDefinedBy")
 _ONTOLOGY: Final = Iri(f"{OWL_NAMESPACE}Ontology")
+_ANNOTATION_PROPERTY: Final = Iri(f"{OWL_NAMESPACE}AnnotationProperty")
 _VERSION_IRI: Final = Iri(f"{OWL_NAMESPACE}versionIRI")
 _VERSION_INFO: Final = Iri(f"{OWL_NAMESPACE}versionInfo")
 _IMPORTS: Final = Iri(f"{OWL_NAMESPACE}imports")
@@ -112,18 +118,9 @@ def release_parts(triples: Sequence[RdfTriple], header: ReleaseHeader) -> Releas
         (document,) = documents
         if document in names:
             owner[term] = document
-    parts: dict[str, list[RdfTriple]] = {module: [] for module in modules}
-    core: list[RdfTriple] = []
-    for group in _joined_by_blank_nodes(triples):
-        named = {
-            owner[term]
-            for t in group
-            for term in (t.subject, t.predicate, t.object)
-            if isinstance(term, Iri) and term in owner
-        }
-        if len(named) > 1:
-            _refuse(f"A statement names terms of {len(named)} modules: {sorted(named)}.")
-        (parts[named.pop()] if named else core).extend(group)
+    own = frozenset({*definers, ontology, *owner})
+    parts = _split(triples, owner, own)
+    core = parts.get(None, [])
     if not modules:
         return ReleaseParts(main=tuple(triples), core=None, modules=())
     own_terms = frozenset(
@@ -134,7 +131,7 @@ def release_parts(triples: Sequence[RdfTriple], header: ReleaseHeader) -> Releas
         main=tuple(triples),
         core=released_core,
         modules=tuple(
-            _released(module, names[module], parts[module], header, released_core)
+            _released(module, names[module], parts.get(module, []), header, released_core)
             for module in modules
         ),
     )
@@ -180,6 +177,58 @@ def _released(
     return ReleasedModule(
         name=name, iri=module, version_iri=version_iri, triples=(*module_header, *triples)
     )
+
+
+def _split(
+    triples: Sequence[RdfTriple], owner: dict[Iri, str], own: frozenset[Iri]
+) -> dict[str | None, list[RdfTriple]]:
+    """The triples by the module they go to, `None` for the core: a group of triples joined by
+    blank nodes goes to the module whose terms it names; a reused class or property's
+    declaration to the one module that alone names it; the rest to the core."""
+    parts: dict[str | None, list[RdfTriple]] = {}
+    declarations: dict[Iri, list[RdfTriple]] = {}
+    users: dict[Iri, set[str | None]] = {}
+    for group in _joined_by_blank_nodes(triples):
+        named = {
+            owner[term]
+            for t in group
+            for term in (t.subject, t.predicate, t.object)
+            if isinstance(term, Iri) and term in owner
+        }
+        if len(named) > 1:
+            _refuse(f"A statement names terms of {len(named)} modules: {sorted(named)}.")
+        declared = _declared_external(group, own)
+        if declared is not None and not named:
+            declarations.setdefault(declared, []).extend(group)
+            continue
+        part = named.pop() if named else None
+        parts.setdefault(part, []).extend(group)
+        for term in {term for t in group for term in (t.subject, t.predicate, t.object)}:
+            if isinstance(term, Iri) and term not in own:
+                users.setdefault(term, set()).add(part)
+    for term, group in declarations.items():
+        needed_by = users.get(term, set())
+        parts.setdefault(next(iter(needed_by)) if len(needed_by) == 1 else None, []).extend(group)
+    return parts
+
+
+def _declared_external(group: list[RdfTriple], own: frozenset[Iri]) -> Iri | None:
+    """The reused class or property a group of statements declares, such as
+    `schema:PropertyValueSpecification a owl:Class`: every statement is about one IRI that is
+    neither the ontology, a module nor one of their terms, and names none of them. `None` for
+    any other group, and for an annotation property, which instance data of every part may
+    carry (`dcterms:isReplacedBy`), so it stays in the core."""
+    subjects = {t.subject for t in group}
+    if len(subjects) != 1:
+        return None
+    (subject,) = subjects
+    if not isinstance(subject, Iri) or subject in own:
+        return None
+    if any(term in own for t in group for term in (t.predicate, t.object)):
+        return None
+    if RdfTriple(subject, RDF_TYPE, _ANNOTATION_PROPERTY) in group:
+        return None
+    return subject
 
 
 def _joined_by_blank_nodes(triples: Sequence[RdfTriple]) -> list[list[RdfTriple]]:

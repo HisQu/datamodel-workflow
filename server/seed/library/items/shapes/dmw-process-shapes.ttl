@@ -115,8 +115,8 @@ dmwps:PS-2-unused-outputs a sh:NodeShape ;
                 FILTER NOT EXISTS { ?step dmwp:proposesOutput ?value }
                 FILTER NOT EXISTS {
                     ?link wfdesc:hasSource ?source .
-                    ?source dmwp:key ?value .
-                    FILTER(STRSTARTS(STR(?source), CONCAT(STR(?use), "/outputs/")))
+                    ?source dmwp:key ?value ;
+                        p-plan:isOutputVarOf ?use .
                 }
             }
         """ ;
@@ -399,9 +399,10 @@ dmwps:PS-13-untouched a sh:NodeShape ;
 
 # PS-14 · A more specific kind keeps the contract of the general item (processes.md P-19):
 # each required input and each output of the general item's version, by key, so it can stand
-# where the general one is asked for. An input may become optional. No two items are kinds of
-# each other. A violation where the change set touches the items, a warning for what was
-# already there.
+# where the general one is asked for. An input may become optional. A Workflow's exports are
+# its outputs here: `dmwp:exports` is a sub-property of `wfdesc:hasOutput`, which the closure
+# states. No two items are kinds of each other. A violation where the change set touches the
+# items, a warning for what was already there.
 dmwps:PS-14 a sh:NodeShape ;
     sh:targetSubjectsOf dmwp:contentDigest ;
     sh:sparql [
@@ -525,7 +526,7 @@ dmwps:PS-16 a sh:NodeShape ;
         sh:select """
             SELECT $this ?path WHERE {
                 $this ?path ?value .
-                FILTER (?path IN (p-plan:hasInputVar, p-plan:hasOutputVar, p-plan:isStepOfPlan, p-plan:isPreceededBy))
+                FILTER (?path IN (p-plan:hasInputVar, p-plan:hasOutputVar, p-plan:isStepOfPlan, p-plan:isPrecededBy))
             }
         """ ;
     ] .

@@ -5,7 +5,9 @@
     "dry_run": true,
     "files": {
       "base": ["public/dmw/process-base.ttl", "public/dmw/process/{version}-base.ttl"],
+      "catalogue": ["public/dmw/process/{version}/catalog-v001.xml"],
       "documentation": ["public/dmw/process/index.html", "public/dmw/process/{version}.html"],
+      "example": ["public/dmw/process/{version}/examples/{name}.ttl"],
       "full": ["public/dmw/process-full.ttl", "public/dmw/process/{version}-full.ttl"],
       "main": ["public/dmw/process.ttl", "public/dmw/process/{version}.ttl"],
       "main_jsonld": ["public/dmw/process.jsonld", "public/dmw/process/{version}.jsonld"],
@@ -19,8 +21,11 @@
         "public/dmw/process/{module}.rdf",
         "public/dmw/process/{module}/{version}.rdf"
       ],
+      "process_shapes": ["public/dmw/process/{version}/process-shapes.ttl"],
+      "query": ["public/dmw/process/{version}/queries/{name}.rq"],
       "question_page": ["public/dmw/process/{version}-cqs.html"],
       "questions": ["public/dmw/process/{version}-cqs.json"],
+      "readme": ["public/dmw/process/{version}/README.md"],
       "report": ["public/dmw/process/{version}-report.md"],
       "shapes": ["public/dmw/process/{version}-shapes.ttl"]
     },

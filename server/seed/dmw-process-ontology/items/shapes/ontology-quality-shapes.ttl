@@ -148,10 +148,15 @@ vs:VS-27-P22-NamingConvention a sh:NodeShape ;
                         && !REGEX(?name, "^[a-z][A-Za-z0-9]*$")))
             }""" ] .
 
+# VS-30 reads each axiom that says what a core term is: its type, its parents, domain and
+# range, an equivalence, identity, inverse or disjointness either way, and the members of a
+# list it is defined by (a property chain, a union, intersection or enumeration, a key). An
+# owl:differentFrom between a core and a module individual is no such axiom: it says the two
+# are distinct, which the module states, as the release writes it there (F34).
 vs:VS-30-CoreNamesNoModuleTerm a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , owl:NamedIndividual ;
     sh:sparql [
-        sh:message "VS-30: the core of an ontology never needs one of its modules: no axiom of a core term (rdfs:isDefinedBy the ontology) names a term of a module (rdfs:isDefinedBy a part, dcterms:isPartOf the ontology), and no core term is typed with a module's class; an equivalence, inverse or disjointness is read both ways." ;
+        sh:message "VS-30: the core of an ontology never needs one of its modules: no axiom of a core term (rdfs:isDefinedBy the ontology) names a term of a module (rdfs:isDefinedBy a part, dcterms:isPartOf the ontology), and no core term is typed with a module's class; an equivalence, identity, inverse or disjointness is read both ways, and a list a core term is defined by is read member by member." ;
         sh:prefixes vs:QualityPrefixes ;
         sh:select """
             SELECT DISTINCT $this ?path ?value WHERE {
@@ -159,10 +164,14 @@ vs:VS-30-CoreNamesNoModuleTerm a sh:NodeShape ;
                 $this rdfs:isDefinedBy ?ontology .
                 FILTER (STR(?ontology) = STRBEFORE(STR($this), "#"))
                 { $this ?path ?value .
-                  FILTER (?path IN (rdf:type, rdfs:subClassOf, rdfs:subPropertyOf, rdfs:domain, rdfs:range, owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
+                  FILTER (?path IN (rdf:type, rdfs:subClassOf, rdfs:subPropertyOf, rdfs:domain, rdfs:range, owl:equivalentClass, owl:equivalentProperty, owl:sameAs, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
                 UNION
                 { ?value ?path $this .
-                  FILTER (?path IN (owl:equivalentClass, owl:equivalentProperty, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
+                  FILTER (?path IN (owl:equivalentClass, owl:equivalentProperty, owl:sameAs, owl:inverseOf, owl:disjointWith, owl:propertyDisjointWith)) }
+                UNION
+                { $this ?path ?list .
+                  FILTER (?path IN (owl:propertyChainAxiom, owl:unionOf, owl:intersectionOf, owl:oneOf, owl:hasKey))
+                  ?list rdf:rest*/rdf:first ?value . }
                 ?value rdfs:isDefinedBy ?module .
                 ?module dcterms:isPartOf ?ontology .
             }""" ] .

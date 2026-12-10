@@ -1,0 +1,86 @@
+"""The versioned resources a process is checked and fed with, in the process graph (audit
+Q08): ontology modules, shapes graphs, competency questions, few-shot examples and
+derivation rules. Pure.
+
+The graph states each such version's class, its item, its name, and the item's lifecycle
+(these kinds keep no lifecycle field, so their items are active). Not `dmwp:contentDigest` and
+not `dmwp:inModule`: those mark the process items the graph describes, which DMW's shapes and
+a project's own shapes judge (a description, curators, orphans), so they would start judging
+these kinds and block merges they let through before. Their digest and module wait for terms
+of their own (graph-and-shapes proposal P5). What a step reads of them is a pin or a floating
+binding (`pin_triples.py`, `binding_triples.py`), which now ends at a version or item of a
+known kind. What a shapes graph checks or a question asks stays in the item.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.process.graph.item_classes import KIND_CLASSES, LIFECYCLE_STATES
+from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.lifecycle import LifecycleState
+from dmw.content.project.competency_question_files import parse_competency_question
+from dmw.content.project.derivation_rule_files import parse_derivation_rule
+from dmw.content.project.few_shot_example_files import parse_few_shot_example
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.rdf_item_files import read_rdf_item_header
+from dmw.kernel.rdf import Literal, Quad
+from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, SCHEMA
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from dmw.kernel.instance_iris import InstanceIris
+    from dmw.kernel.rdf import Iri
+    from dmw.kernel.refs import VersionRef
+
+RESOURCE_KINDS: Final = frozenset(
+    {
+        ProjectItemKind.ONTOLOGY_MODULE,
+        ProjectItemKind.SHAPES,
+        ProjectItemKind.COMPETENCY_QUESTION,
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.DERIVATION_RULE,
+    }
+)
+"""The item kinds besides the process kinds that the process graph describes (Q08)."""
+
+
+@dataclass(frozen=True, slots=True)
+class DescribedResource:
+    """A version of a `RESOURCE_KINDS` item, as the graph names it."""
+
+    reference: VersionRef
+    kind: ProjectItemKind
+    name: str
+
+
+def described_resource(
+    reference: VersionRef, kind: ProjectItemKind, content: bytes
+) -> DescribedResource:
+    """The stored file of a `RESOURCE_KINDS` item of `kind`, as the graph names it; the
+    parsers' own `STORED_CONTENT_INVALID` for a file that is none."""
+    match kind:
+        case ProjectItemKind.COMPETENCY_QUESTION:
+            name = parse_competency_question(content).content.question
+        case ProjectItemKind.FEW_SHOT_EXAMPLE:
+            name = parse_few_shot_example(content).content.name
+        case ProjectItemKind.DERIVATION_RULE:
+            name = parse_derivation_rule(content).content.name
+        case _:
+            name = read_rdf_item_header(content).name
+    return DescribedResource(reference, kind, name)
+
+
+def resource_quads(resource: DescribedResource, iris: InstanceIris, graph: Iri) -> Iterator[Quad]:
+    """The version, its item and the item's state."""
+    subject = iris.item_version(resource.reference)
+    item = iris.item(resource.reference.item_id)
+    yield Quad(subject, RDF_TYPE, KIND_CLASSES[resource.kind], graph)
+    yield Quad(subject, RDF_TYPE, item, graph)
+    yield Quad(subject, DMWP.term("versionOf"), item, graph)
+    yield Quad(subject, SCHEMA["name"], Literal(resource.name), graph)
+    yield Quad(item, RDF_TYPE, DMWP.term("Item"), graph)
+    yield Quad(item, RDF_TYPE, OWL["Class"], graph)
+    yield Quad(item, DMWP.term("lifecycle"), LIFECYCLE_STATES[LifecycleState.ACTIVE], graph)

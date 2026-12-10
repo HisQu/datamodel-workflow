@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
 CORE: Final = URIRef(PROCESS_ONTOLOGY)
 PLATFORM: Final = URIRef(f"{PROCESS_ONTOLOGY}/platform")
+IS_DEFINED_BY_IRI: Final = Iri(str(RDFS.isDefinedBy))
 
 
 def _graph() -> Graph:
@@ -76,6 +77,33 @@ def test_the_released_core_names_no_platform_term() -> None:
     assert [module.iri for module in parts.modules] == [str(PLATFORM)]
     assert _headers(parts.core.triples) == [f"{PROCESS_ONTOLOGY}/core"]
     assert [t for t in parts.core.triples if {t.subject, t.predicate, t.object} & platform] == []
+
+
+def test_a_reused_term_only_the_platform_module_needs_is_declared_there() -> None:
+    """F34: the core carries no declaration of a reused term only platform terms name, such as
+    schema:PropertyValueSpecification, the range of dmwp:toolParameter; the platform module,
+    which imports the core, declares it."""
+    parts = released_parts()
+    assert parts.core is not None
+    (platform,) = parts.modules
+    documents = {Iri(PROCESS_ONTOLOGY), Iri(platform.iri)}
+    own = {
+        t.subject for t in parts.main if t.predicate == IS_DEFINED_BY_IRI and t.object in documents
+    }
+    reused_in_platform = {
+        t.subject
+        for t in platform.triples
+        if isinstance(t.subject, Iri) and t.subject not in own and t.subject.value != platform.iri
+    }
+    named_by_core = {
+        term
+        for t in parts.core.triples
+        for term in (t.subject, t.predicate, t.object)
+        if isinstance(term, Iri)
+    }
+
+    assert Iri("https://schema.org/PropertyValueSpecification") in reused_in_platform
+    assert reused_in_platform & named_by_core == set()
 
 
 def test_the_released_core_carries_the_type_system() -> None:

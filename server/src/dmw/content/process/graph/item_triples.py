@@ -127,6 +127,21 @@ _FALSE: Final = Literal("false", XSD_BOOLEAN)
 def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
     """The version, its item's state, and everything it pins, binds, exports and proposes,
     in the version's own named graph, so the quads depend on nothing but the version."""
+    return _version_quads(version, iris, described=True)
+
+
+def pinned_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
+    """A version an item pins that no module's tree holds, such as an older step: what its
+    pinners follow, the roles and items it reads and what it pins in turn, without its digest
+    or its item's state. So the shapes judge only the versions the graph describes, and the
+    item's version in the tree gives the item's state (`tool_triples.py` does the same for a
+    tool)."""
+    return _version_quads(version, iris, described=False)
+
+
+def _version_quads(
+    version: ProcessItemVersion, iris: InstanceIris, *, described: bool
+) -> tuple[Quad, ...]:
     subject = iris.item_version(version.reference)
     triples = VersionTriples(subject)
     item = iris.item(version.reference.item_id)
@@ -145,8 +160,9 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
             triples.add(
                 subject, SCHEMA["description"], Literal(translation.description, language=language)
             )
-    triples.add(subject, DMWP.term("contentDigest"), Literal(content_digest(content)))
-    _item_state(triples, item, content, iris)
+    if described:
+        triples.add(subject, DMWP.term("contentDigest"), Literal(content_digest(content)))
+        _item_state(triples, item, content, iris)
     match content:
         case WorkflowContent():
             _workflow(triples, subject, content, iris)
@@ -249,7 +265,7 @@ def _workflow(
         triples.add(step_use, P_PLAN["isStepOfPlan"], subject)
         triples.add(step_use, DMWP.term("key"), Literal(use.key))
         if previous is not None:
-            triples.add(step_use, P_PLAN["isPreceededBy"], previous)
+            triples.add(step_use, P_PLAN["isPrecededBy"], previous)
         previous = step_use
         triples.add(step_use, DMWP.term("stepRole"), STEP_ROLES[use.role])
         match use:
@@ -261,7 +277,10 @@ def _workflow(
                 _definition_bindings(triples, subject, step_use, use, iris)
             case AbstractStepUse():
                 _abstract_step(triples, subject, step_use, use)
-    for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
+    declared = declaration_statements(
+        subject, workflow.declared_inputs or (), (), translations=workflow.translations
+    )
+    for statement in declared:
         triples.add(*statement)
     for statement in outcome_statements(subject, workflow.outcome_conditions or ()):
         triples.add(*statement)
@@ -369,7 +388,9 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
     # A tool step's declarations need its tool, so they come with the pins.
     declarations = step_declarations(definition, None)
     if not isinstance(definition, ToolStepDefinition):
-        for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
+        for statement in declaration_statements(
+            subject, declarations.inputs, declarations.outputs, translations=step.translations
+        ):
             triples.add(*statement)
         for statement in llm_requirements_statements(subject, declarations.llm_requirements):
             triples.add(*statement)

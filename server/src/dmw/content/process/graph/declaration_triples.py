@@ -56,6 +56,7 @@ from dmw.content.process.tool_parameters import (
 )
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
+from dmw.content.process.translations import ToolPart, ToolTranslation
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
@@ -85,6 +86,7 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tool_parameters import ToolParameter
     from dmw.content.process.tools import ToolInterface, ToolOutput
+    from dmw.content.process.translations import Translation
     from dmw.kernel.instance_iris import InstanceIris
     from dmw.kernel.refs import VersionRef
 
@@ -99,12 +101,17 @@ XSD_DOUBLE: Final = XSD["double"]
 
 def declaration_statements(
     subject: Iri,
-    inputs: Iterable[InputDeclaration],
+    inputs: Sequence[InputDeclaration],
     outputs: Iterable[OutputDeclaration],
     *,
     outputs_are_exports: bool = False,
+    translations: Mapping[str, Translation] | None = None,
 ) -> Iterator[Statement]:
-    """The statements of these inputs and outputs of the version `subject`."""
+    """The statements of these inputs and outputs of the version `subject`, with the labels
+    its `translations` give its inputs."""
+    yield from _translated_texts(
+        subject, translations, {"inputs": [declaration.name for declaration in inputs]}
+    )
     for position, declaration in enumerate(inputs, 1):
         parameter = subject.child("inputs", declaration.name)
         yield subject, WFDESC["hasInput"], parameter
@@ -150,13 +157,26 @@ def llm_requirements_statements(
 
 
 def tool_statements(
-    subject: Iri, interface: ToolInterface, outputs: Mapping[str, ToolOutput]
+    subject: Iri,
+    interface: ToolInterface,
+    outputs: Mapping[str, ToolOutput],
+    translations: Mapping[str, ToolTranslation] | None = None,
 ) -> Iterator[Statement]:
     """A tool's interface, item or built-in: each input with the types of its stored short
     names, whether it is required, its label and description; each parameter's contract; each
-    output with its type and, from the item's `outputs`, its label and description; and
-    whether it calls an AI model itself."""
+    output with its type and, from the item's `outputs`, its label and description; each of
+    these texts in the languages an item tool's `translations` give; and whether it calls an
+    AI model itself."""
     yield subject, DMWP.term("hasModelUse"), MODEL_USES[interface.model_use]
+    yield from _translated_texts(
+        subject,
+        translations,
+        {
+            "inputs": list(interface.inputs),
+            "parameters": list(interface.parameters),
+            "outputs": list(interface.outputs),
+        },
+    )
     for name, tool_input in sorted(interface.inputs.items()):
         parameter = subject.child("inputs", name)
         yield subject, WFDESC["hasInput"], parameter
@@ -223,7 +243,12 @@ def pinned_declaration_statements(
         subject = iris.item_version(reference)
         if isinstance(content, StepContent) and isinstance(content.definition, ToolStepDefinition):
             declarations = step_declarations(content.definition, tool_of(content.definition))
-            yield from declaration_statements(subject, declarations.inputs, declarations.outputs)
+            yield from declaration_statements(
+                subject,
+                declarations.inputs,
+                declarations.outputs,
+                translations=content.translations,
+            )
         elif isinstance(content, WorkflowContent):
             yield from _pinned_workflow(subject, reference, content, resolved, tool_of)
 
@@ -266,6 +291,44 @@ def _label(subject: Iri, label: str | None) -> Iterator[Statement]:
     """A tool part's own label, where it gives one; a step input's is always stated."""
     if label:
         yield subject, SCHEMA["name"], Literal(label)
+
+
+_TRANSLATED_PARTS: Final = {
+    "inputs": ToolPart.INPUT,
+    "parameters": ToolPart.SETTING,
+    "outputs": ToolPart.OUTPUT,
+}
+"""Where each kind of part a translation names has its node: `<version>/<folder>/<name>`."""
+
+
+def _translated_texts(
+    subject: Iri,
+    translations: Mapping[str, Translation] | None,
+    parts: Mapping[str, Sequence[str]],
+) -> Iterator[Statement]:
+    """Each translation's labels and descriptions of the parts the graph has, by folder, as
+    `schema:name` and `schema:description` tagged with its language (processes.md P-21): a
+    step's or Workflow's labels its inputs; a tool's also describes them, and labels and
+    describes its settings and outputs. A name the version does not have is left out."""
+    for language, translation in sorted((translations or {}).items()):
+        for folder, names in parts.items():
+            part = _TRANSLATED_PARTS[folder]
+            if isinstance(translation, ToolTranslation):
+                labels, descriptions = translation.texts(part)
+            elif part is ToolPart.INPUT:
+                labels, descriptions = translation.input_labels or {}, {}
+            else:
+                continue
+            for name in sorted(names):
+                node = subject.child(folder, name)
+                if name in labels:
+                    yield node, SCHEMA["name"], Literal(labels[name], language=language)
+                if name in descriptions:
+                    yield (
+                        node,
+                        SCHEMA["description"],
+                        Literal(descriptions[name], language=language),
+                    )
 
 
 def _description(subject: Iri, description: str | None) -> Iterator[Statement]:
@@ -314,6 +377,7 @@ def _pinned_workflow(
         declarations.inputs if declarations.inputs_derived else (),
         declarations.outputs,
         outputs_are_exports=True,
+        translations=workflow.translations,
     )
 
 

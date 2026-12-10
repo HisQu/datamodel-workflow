@@ -41,12 +41,14 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_parameters import EnumParameter, NumberParameter
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent, ToolInterface, ToolOutput, parse_tool
+from dmw.content.process.translations import Translation
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.instance_iris import InstanceIris
-from dmw.kernel.rdf import Quad
+from dmw.kernel.rdf import Literal, Quad
+from dmw.kernel.rdf_vocabularies import SCHEMA
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.fictional_definitions import new_reference, propose_annotation_workflow
@@ -375,3 +377,33 @@ def test_a_declaration_with_every_field_reads_back() -> None:
     statements = declaration_statements(subject, inputs, outputs)
     quads = [Quad(*statement, graph) for statement in statements]
     assert DeclarationReader(quads).declarations(subject) == GraphDeclarations(inputs, outputs)
+
+
+def test_translated_labels_reach_the_graph_and_the_declaration_keeps_its_own() -> None:
+    # Spec: processes.md P-21: a translation's input labels are the inputs' schema:name in
+    # its language; the declaration reads back with its own words. A label for an input the
+    # version does not declare is left out.
+    subject = IRIS.base.child("items", "fictional-step", "v1")
+    inputs = (
+        InputDeclaration(
+            name="letter",
+            accepts=(TypeRef.of_base(BaseType.CORPUS_ENTRY),),
+            required=True,
+            label="Letter",
+            description="",
+        ),
+    )
+    translations = {
+        "de": Translation(
+            name="Ein Schritt",
+            description="",
+            input_labels={"letter": "Brief", "absent": "Fehlt"},
+        )
+    }
+    graph = IRIS.base.child("graph")
+    statements = list(declaration_statements(subject, inputs, (), translations=translations))
+    letter = subject.child("inputs", "letter")
+    assert (letter, SCHEMA["name"], Literal("Brief", language="de")) in statements
+    assert all(node != subject.child("inputs", "absent") for node, _, _ in statements)
+    quads = [Quad(*statement, graph) for statement in statements]
+    assert DeclarationReader(quads).declarations(subject) == GraphDeclarations(inputs, ())

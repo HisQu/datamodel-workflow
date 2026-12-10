@@ -251,12 +251,12 @@ PLACED_DEFINITIONS = "".join(
         ("def2", RDF_TYPE, f"{PROCESS_NAMESPACE}ToolStepDefinition"),
         ("def2", f"<{_PPLAN}isStepOfPlan>", f"{_EX}wf1"),
         ("def3", RDF_TYPE, f"{PROCESS_NAMESPACE}HumanStepDefinition"),
-        ("def3", f"<{_PPLAN}isPreceededBy>", f"{_EX}def1"),
+        ("def3", f"<{_PPLAN}isPrecededBy>", f"{_EX}def1"),
     )
 ).encode()
 """Three step definitions modelled as placements (ESWC review round 3, B1): one with a step's
 input variable, one as a step of a plan, one after another step (P-Plan spells it
-isPreceededBy)."""
+isPrecededBy)."""
 
 
 @pytest.mark.asyncio

@@ -38,7 +38,7 @@ reuse first ([campaign](../demo/rg/campaign.md#task-0-teach-the-process-engineer
 |---|---|
 | **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list` or `bindings` (new, PG-5). |
 | **DMW process ontology** | The OWL ontology (`dmw-process` 1.0.0, prefix `dmwp:`, IRI `https://w3id.org/hisqu/dmw/process`) that names process item kinds, their relations and the data types steps pass (PG-1). Called the process vocabulary until V18. |
-| **Process graph** | The RDF description of every process item at one content version, in that ontology. Derived, never stored as truth (PG-2). |
+| **Process graph** | The RDF description of every process item at one content version, and of the ontology modules, shapes graphs, competency questions, few-shot examples and derivation rules beside them, in that ontology. Derived, never stored as truth (PG-2). |
 | **Process shapes** | SHACL shapes items whose target is the process graph (PG-3). |
 | **Process competency question** | A competency question item whose SPARQL runs on the process graph (PG-4). |
 | **Library** | A project whose process items other projects reuse. Its items bind data by role (PG-5). |
@@ -119,7 +119,7 @@ and the server's reading of the file are as before.
 | Vocabulary | URL | What DMW reuses |
 |---|---|---|
 | PROV-O | <https://www.w3.org/TR/prov-o/> | `owl:imports`ed. Every item version is a `prov:Entity` (through `dmwp:Data`); `derived_from` is `prov:wasDerivedFrom`, with no DMW subproperty; a step definition is a `prov:Plan`; a curator is a `prov:Agent`; the properties written on a run (`dmwp:ranDefinition`, `dmwp:runsWith`) have the domain `prov:Activity`. Runs are PROV activities (V6): a Thread follows its Workflow (`prov:hadPlan`), and each step execution, attempt, agent turn, tool call and person's answer is an activity of its own. Today's turns as in [knowledge-data K-3](knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o). |
-| P-Plan | <https://www.opmw.org/model/p-plan/> (namespace `http://purl.org/net/p-plan#`) | `owl:imports`ed. A Workflow version is a `p-plan:Plan`; each workflow step in it is a `p-plan:Step` (`p-plan:isStepOfPlan`, order by `p-plan:isPreceededBy`, spelled as in the spec). P-Plan's variable properties (`p-plan:hasInputVar`, `p-plan:isOutputVarOf`) are only on workflow steps, their domain. A step definition is not a `p-plan:Step`: `dmwp:ItemVersion` is disjoint with it, so a reasoner reports the mix-up (VR-4). A run's step execution `p-plan:correspondsToStep` its workflow step (V6). |
+| P-Plan | <https://www.opmw.org/model/p-plan/> (namespace `http://purl.org/net/p-plan#`) | `owl:imports`ed. A Workflow version is a `p-plan:Plan`; each workflow step in it is a `p-plan:Step` (`p-plan:isStepOfPlan`, order by `p-plan:isPrecededBy`, as P-Plan 1.3 spells it). P-Plan's variable properties (`p-plan:hasInputVar`, `p-plan:isOutputVarOf`) are only on workflow steps, their domain. A step definition is not a `p-plan:Step`: `dmwp:ItemVersion` is disjoint with it, so a reasoner reports the mix-up (VR-4). A run's step execution `p-plan:correspondsToStep` its workflow step (V6). |
 | wfdesc / wfprov (Research Object) | <https://w3id.org/ro/2016-01-28/wfdesc> (namespace `http://purl.org/wf4ever/wfdesc#`); wfprov `http://purl.org/wf4ever/wfprov#` | `wfdesc:Workflow`, `wfdesc:Process` (a workflow step), `wfdesc:Parameter`, `wfdesc:hasInput`/`wfdesc:hasOutput` for every input and output, `wfdesc:DataLink` with `wfdesc:hasSource`/`wfdesc:hasSink` for wiring. Tools are `dmwp:ToolImplementation`, close to `wfdesc:ProcessImplementation` (`rdfs:seeAlso`), which the published wfdesc 0.1.1 lacks. wfprov puts a run's activities into the Thread (V6, GW-11). |
 | Bioschemas ComputationalWorkflow, schema.org | <https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE>, <https://schema.org/> | `schema:name`, `schema:description` on every item version; `schema:CreativeWork` for every item version; `schema:SoftwareSourceCode` and `schema:runtimePlatform` for tools; `bioschemas:FormalParameter` (`https://bioschemas.org/terms/`, as the RO-Crate 1.3 context resolves it) for every input and output definition, with `schema:valueRequired`, `schema:defaultValue` (an `rdf:JSON` literal) and `schema:multipleValues`; `schema:creativeWorkStatus` for the lifecycle; `schema:DefinedTerm` for its states. Run status in an export is schema.org action status (V6). |
 | PAV, DCAT, Web Annotation | <https://pav-ontology.github.io/pav/>, <https://www.w3.org/TR/vocab-dcat-3/>, <https://www.w3.org/TR/annotation-vocab/> | `pav:previousVersion` in the change context (PG-2, VR-5); `dcat:Dataset` for a release; `oa:Annotation` for annotations and memories. |
@@ -376,7 +376,15 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   Nothing is written to Git.
 - **What it contains:** every process item at the content version, the pinned closure of
   library items (PG-5) with their module, each item's lifecycle, curators as user IRIs
-  (`dmwp:hasCurator`; IDs only, as K-4), and the process ontology itself. The graph's own
+  (`dmwp:hasCurator`; IDs only, as K-4), and the process ontology itself. The ontology
+  modules, shapes graphs, competency questions, few-shot examples and derivation rules of each
+  module are stated too, with their class, item, name and lifecycle (active: they keep no
+  lifecycle field), so a pin or binding to one ends at a known kind (audit Q08). They carry
+  neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
+  describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
+  their results. Their digest and module wait for terms of their own. A version an item pins
+  that no tree holds, such as an older step, gives what its pinners follow (its pins and the
+  roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
   (VR-5).
 - **Change context:** for a change-set head, a small second graph names the item versions
@@ -502,7 +510,7 @@ are kept on purpose, and the test lists them with reasons, so a new one shows.
 | VS-27 | Classes in UpperCamelCase, properties in lowerCamelCase | OOPS! P22 | violation |
 | VS-28 | A current class is connected to the rest | OOPS! P04 | warning |
 | VS-29 | A class with exactly one subclass | house rule | warning |
-| VS-30 | No axiom of a core term names a term of a module on top of the core (the platform module) | house rule | violation |
+| VS-30 | No axiom of a core term names a term of a module on top of the core (the platform module): its type, parents, domain and range, an equivalence, identity, inverse or disjointness either way, or a member of a list it is defined by; an `owl:differentFrom` between a core and a module individual goes with the module | house rule | violation |
 
 Not checked here: missing labels, definitions and examples, domains and ranges, same labels,
 equivalences, functional properties and release metadata are VS-01 to VS-19 already (the rest
@@ -534,7 +542,7 @@ lifecycle. No rule lives in both places.
 | PS-13 | Every use of a step that proposes new terms (`dmwp:OntologyModule`, with a required input) feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)); imports of pinned upstream modules are left out. | violation (touched); warning (untouched) |
 | PS-14 | An item that is a more specific kind of another (`kind_of`, [processes.md P-19](processes.md#p-19--an-item-is-a-more-specific-kind-of-another)) keeps the general item's contract: each required input and each output of the general item's version, by key. An input may become optional. No two items are kinds of each other. Built provisionally, awaiting acceptance (ADR-0038). | violation (either item touched); warning (untouched) |
 | PS-15 | A Workflow has a main step: its view draws the main pipeline, so one whose steps all prepare inputs shows none when it runs on its own; a parent may still place it as an input ([processes.md P-13](processes.md), DR-D-11). | warning |
-| PS-16 | A definition is no placement: no item version carries `p-plan:hasInputVar`, `p-plan:hasOutputVar`, `p-plan:isStepOfPlan` or `p-plan:isPreceededBy` (P-Plan's spelling). The ontology's disjointness of item versions and `p-plan:Step` catches this only with P-Plan's domain axioms loaded, which DMW's checks do not load (SH-3); the shape catches it without them, and CQ-01 checks only what the closure entails (ESWC review round 3, B1). | violation |
+| PS-16 | A definition is no placement: no item version carries `p-plan:hasInputVar`, `p-plan:hasOutputVar`, `p-plan:isStepOfPlan` or `p-plan:isPrecededBy` (P-Plan 1.3's spelling). The ontology's disjointness of item versions and `p-plan:Step` catches this only with P-Plan's domain axioms loaded, which DMW's checks do not load (SH-3); the shape catches it without them, and CQ-01 checks only what the closure entails (ESWC review round 3, B1). | violation |
 
 **Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
 through review there. A project adds its own `graph: process` shapes items (stricter

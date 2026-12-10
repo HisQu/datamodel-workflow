@@ -6,9 +6,11 @@ same bytes. Derived data, never stored as truth; the service caches it.
 
 Each version's own triples come from `item_triples.py` (cached per blob by the caller);
 this adds what depends on the content version: the module every item is in, the curators
-of its kind, the pinned closure of library items (PG-5) with their modules, and the
+of its kind, the pinned closure of library items (PG-5) with their modules, the ontology
+modules, shapes graphs, questions, examples and derivation rules beside them
+(`resource_triples.py`, Q08), the
 declared inputs and outputs that need pins resolved (`declaration_triples.py`), the two
-step axes (`step_axis_triples.py`), the tool
+step axes (`step_axis_triples.py`), the
 versions the items pin that no tree holds, with what their pinners rely on, and the
 built-in tools the server ships, each with its interface (V22). The
 project's own module is a `dmwp:Library` if its bindings say so, else a `dmwp:Project`;
@@ -22,6 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import (
     ModuleKind,
@@ -35,12 +38,15 @@ from dmw.content.process.graph.declaration_triples import (
     tool_statements,
 )
 from dmw.content.process.graph.item_classes import MODULE_CLASSES
-from dmw.content.process.graph.item_triples import builtin_tool_iri, item_version_quads
+from dmw.content.process.graph.item_triples import (
+    builtin_tool_iri,
+    item_version_quads,
+    pinned_version_quads,
+)
 from dmw.content.process.graph.pin_triples import default_pin_statements
+from dmw.content.process.graph.resource_triples import DescribedResource, resource_quads
 from dmw.content.process.graph.step_axis_triples import step_axis_statements
-from dmw.content.process.graph.tool_triples import pinned_tool_quads
 from dmw.content.process.graph.vocabulary import DMWP
-from dmw.content.process.tools import ToolContent
 from dmw.kernel.rdf import Literal, Quad, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import PAV, RDF_TYPE, SCHEMA
 from dmw.kernel.refs import VersionRef
@@ -48,7 +54,6 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
-    from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.catalogue import CatalogueBuiltinTool
     from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_files import ProcessContent
@@ -69,6 +74,7 @@ class LibraryGraphInput:
     content_version: CollectionVersionRef
     versions: tuple[ProcessItemVersion, ...]
     curators: Mapping[ProjectItemKind, frozenset[UserId]] = field(default_factory=dict)
+    resources: tuple[DescribedResource, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +95,9 @@ class ProcessGraphInput:
     pinned_items: Mapping[VersionRef, ProcessContent | None] = field(default_factory=dict)
     """The `unheld_pins` as repositories hold them; `None` for a pin that does not resolve.
     Dependency facts only: these are not current items or their lifecycle states."""
+    resources: tuple[DescribedResource, ...] = ()
+    """The ontology modules, shapes graphs, questions, examples and derivation rules at the
+    content version (Q08)."""
 
     @property
     def closure(self) -> tuple[ProcessItemVersion, ...]:
@@ -144,14 +153,16 @@ def process_graph_quads(
     ]
     quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
     quads.extend(_module_items_of(quads_of, graph_input.versions))
+    quads.extend(_resources(graph_input.resources, iris, graph))
     for library in graph_input.libraries:
         library_module = iris.project(library.project_id)
         quads.append(Quad(library_module, RDF_TYPE, MODULE_CLASSES[ModuleKind.LIBRARY], graph))
         quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
+        quads.extend(_resources(library.resources, iris, graph))
     for reference, content in graph_input.pinned_items.items():
-        if isinstance(content, ToolContent):
-            quads.extend(pinned_tool_quads(reference, content, iris))
+        if content is not None:
+            quads.extend(pinned_version_quads(ProcessItemVersion(reference, content), iris))
     for pinned in _pinned_libraries(graph_input.versions):
         pinned_version = iris.collection_version(pinned)
         quads.append(Quad(module, DMWP.term("dependsOn"), pinned_version, graph))
@@ -189,6 +200,13 @@ def _builtin_tools(
         yield Quad(subject, SCHEMA["description"], Literal(tool.description), graph)
         for statement in tool_statements(subject, tool.interface, {}):
             yield Quad(*statement, graph)
+
+
+def _resources(
+    resources: tuple[DescribedResource, ...], iris: InstanceIris, graph: Iri
+) -> Iterable[Quad]:
+    for resource in resources:
+        yield from resource_quads(resource, iris, graph)
 
 
 def _module_items(
@@ -243,8 +261,6 @@ def change_context(
     for reference, previous in sorted(touched.items(), key=lambda pair: str(pair[0])):
         version = iris.item_version(reference)
         quads.append(Quad(version, DMWP.term("touchedIn"), graph, graph))
-        # A touched shapes graph or question is no process item, so the graph does not
-        # describe it; the context still says which item it is a version of.
         quads.append(Quad(version, DMWP.term("versionOf"), iris.item(reference.item_id), graph))
         if previous is not None and previous != reference:
             quads.append(Quad(version, PAV["previousVersion"], iris.item_version(previous), graph))
