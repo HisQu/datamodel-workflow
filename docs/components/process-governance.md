@@ -36,7 +36,7 @@ reuse first ([campaign](../demo/rg/campaign.md#task-0-teach-the-process-engineer
 
 | Term | Meaning |
 |---|---|
-| **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list`, `cookbook` or `bindings` (new, PG-5). |
+| **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list` or `bindings` (new, PG-5). |
 | **DMW process ontology** | The OWL ontology (`dmw-process` 1.0.0, prefix `dmwp:`, IRI `https://w3id.org/hisqu/dmw/process`) that names process item kinds, their relations and the data types steps pass (PG-1). Called the process vocabulary until V18. |
 | **Process graph** | The RDF description of every process item at one content version, and of the ontology modules, shapes graphs, competency questions, few-shot examples and derivation rules beside them, in that ontology. Derived, never stored as truth (PG-2). |
 | **Process shapes** | SHACL shapes items whose target is the process graph (PG-3). |
@@ -118,9 +118,9 @@ and the server's reading of the file are as before.
 
 | Vocabulary | URL | What DMW reuses |
 |---|---|---|
-| PROV-O | <https://www.w3.org/TR/prov-o/> | `owl:imports`ed. Every item version is a `prov:Entity` (through `dmwp:Data`); `derived_from` is `prov:wasDerivedFrom`, with no DMW subproperty; a step definition is a `prov:Plan`; `dmwp:Role` is a `prov:Role`; a curator is a `prov:Agent`. Runs are PROV activities (V6): a Thread follows its Workflow (`prov:hadPlan`), and each step execution, attempt, agent turn, tool call and person's answer is an activity of its own. Today's turns as in [knowledge-data K-3](knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o). |
+| PROV-O | <https://www.w3.org/TR/prov-o/> | `owl:imports`ed. Every item version is a `prov:Entity` (through `dmwp:Data`); `derived_from` is `prov:wasDerivedFrom`, with no DMW subproperty; a step definition is a `prov:Plan`; a curator is a `prov:Agent`; the properties written on a run (`dmwp:ranDefinition`, `dmwp:runsWith`) have the domain `prov:Activity`. Runs are PROV activities (V6): a Thread follows its Workflow (`prov:hadPlan`), and each step execution, attempt, agent turn, tool call and person's answer is an activity of its own. Today's turns as in [knowledge-data K-3](knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o). |
 | P-Plan | <https://www.opmw.org/model/p-plan/> (namespace `http://purl.org/net/p-plan#`) | `owl:imports`ed. A Workflow version is a `p-plan:Plan`; each workflow step in it is a `p-plan:Step` (`p-plan:isStepOfPlan`, order by `p-plan:isPrecededBy`, as P-Plan 1.3 spells it). P-Plan's variable properties (`p-plan:hasInputVar`, `p-plan:isOutputVarOf`) are only on workflow steps, their domain. A step definition is not a `p-plan:Step`: `dmwp:ItemVersion` is disjoint with it, so a reasoner reports the mix-up (VR-4). A run's step execution `p-plan:correspondsToStep` its workflow step (V6). |
-| wfdesc / wfprov (Research Object) | <https://w3id.org/ro/2016-01-28/wfdesc> (namespace `http://purl.org/wf4ever/wfdesc#`); wfprov `http://purl.org/wf4ever/wfprov#` | `wfdesc:Workflow`, `wfdesc:Process` (a workflow step), `wfdesc:Parameter`, `wfdesc:hasInput`/`wfdesc:hasOutput` for every input and output, `wfdesc:DataLink` with `wfdesc:hasSource`/`wfdesc:hasSink` for wiring. Tools are `dmwp:ToolImplementation`, a close match of `wfdesc:ProcessImplementation`, which the published wfdesc 0.1.1 lacks. wfprov puts a run's activities into the Thread (V6, GW-11). |
+| wfdesc / wfprov (Research Object) | <https://w3id.org/ro/2016-01-28/wfdesc> (namespace `http://purl.org/wf4ever/wfdesc#`); wfprov `http://purl.org/wf4ever/wfprov#` | `wfdesc:Workflow`, `wfdesc:Process` (a workflow step), `wfdesc:Parameter`, `wfdesc:hasInput`/`wfdesc:hasOutput` for every input and output, `wfdesc:DataLink` with `wfdesc:hasSource`/`wfdesc:hasSink` for wiring. Tools are `dmwp:ToolImplementation`, close to `wfdesc:ProcessImplementation` (`rdfs:seeAlso`), which the published wfdesc 0.1.1 lacks. wfprov puts a run's activities into the Thread (V6, GW-11). |
 | Bioschemas ComputationalWorkflow, schema.org | <https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE>, <https://schema.org/> | `schema:name`, `schema:description` on every item version; `schema:CreativeWork` for every item version; `schema:SoftwareSourceCode` and `schema:runtimePlatform` for tools; `bioschemas:FormalParameter` (`https://bioschemas.org/terms/`, as the RO-Crate 1.3 context resolves it) for every input and output definition, with `schema:valueRequired`, `schema:defaultValue` (an `rdf:JSON` literal) and `schema:multipleValues`; `schema:creativeWorkStatus` for the lifecycle; `schema:DefinedTerm` for its states. Run status in an export is schema.org action status (V6). |
 | PAV, DCAT, Web Annotation | <https://pav-ontology.github.io/pav/>, <https://www.w3.org/TR/vocab-dcat-3/>, <https://www.w3.org/TR/annotation-vocab/> | `pav:previousVersion` in the change context (PG-2, VR-5); `dcat:Dataset` for a release; `oa:Annotation` for annotations and memories. |
 | RO-Crate 1.3, Workflow RO-Crate 1.1, Workflow Run RO-Crate (Provenance Run Crate 0.6) | <https://w3id.org/ro/crate/1.3>, <https://w3id.org/workflowhub/workflow-ro-crate/1.1>, <https://w3id.org/ro/wfrun/provenance/0.6> | Packaging, not the graph: a Workflow version with its pinned closure as a Workflow RO-Crate (`HowTo` with `HowToStep`s); a Thread's run as a Workflow Run RO-Crate (V6, GW-11). No local run classes. |
@@ -140,7 +140,7 @@ and the server's reading of the file are as before.
 | `dmwp:Bindings` | a project's bindings item (PG-5) | `dmwp:Artifact` |
 | `dmwp:AnnotationSet` | "a set of annotations proposed or accepted together" (AR-09): an artifact of schema `dmw-annotation-set/1`; review status is the review record's, not the class's | `dmwp:Artifact` |
 | `dmwp:ContentVersion` | "the versions of a project's items at one saved content state" (AR-09): a commit, a pinned library version, a change-set head | `prov:Entity` |
-| `dmwp:Role` | the project data role in which a step execution uses a project item, a PROV qualified usage; not a permission such as curator (V3) | `prov:Role` |
+| `dmwp:Role` | the project data role in which a step execution uses a project item, a PROV qualified usage; not a permission such as curator (V3) | none: not a `prov:Role`, which PROV-O defines as the function of an entity or agent in an activity (since 1.2.0-dev) |
 | `dmwp:Binding` | what fills one placeholder or input: selector kind and version, its targets | none |
 | `dmwp:Parameter` | an input or output definition: a slot, tool input, output part, export, or declared input or output (V1). What fills it (a `Binding`, a data link) is not one | `p-plan:Variable`, `bioschemas:FormalParameter`, `wfdesc:Parameter` |
 | `dmwp:Data` (abstract) and its subclasses | what a step reads and gives, by entity class (V2): `Annotation`, `ExtractionResult`, `TextUnit`, `RankedReference`, `TermCard`, `OntologySlice`, `CheckReport`, `DerivedData`, `WorkspaceFile`, `CorpusImport`, `SourceVersion`, `ChangeSet`, `CorpusEntry` (`Document`, `Segment`), `Corpus`, `Memory`, `ReleaseRequest`, `Release`, `HtmlPage`, and every item version | `prov:Entity` |
@@ -183,7 +183,9 @@ and the list only shrinks.
 
 | Relation | From → to | Cardinality | Aligned with |
 |---|---|---|---|
-| `dmwp:pins` | definition → exact version (`VersionRef`) | as below | ⊑ `dcterms:requires` |
+| `dmwp:reliesOn` (transitive) | a process resource → anything it needs, at any depth | none: transitive, never counted | ⊑ `dcterms:requires` |
+| ↳ `dmwp:usesDirectly` | a process resource → what it or one of its own parts names and needs; a chain lifts a part's uses to its whole | inferred | |
+| `dmwp:pins` | definition → exact version (`VersionRef`) | as below | ⊑ `dmwp:usesDirectly` |
 | ↳ `dmwp:usesDefinition` | workflow step → step definition or sub-workflow version | exactly 1 | |
 | ↳ `dmwp:usesPrompt` | agent step definition → prompt | exactly 1 | |
 | ↳ `dmwp:usesTool` | tool step definition → tool: at most 1; agent step definition → tool (`item_tools`): 0..n; skill → tool (bundled): 0..n | | |
@@ -192,12 +194,14 @@ and the list only shrinks.
 | ↳ `dmwp:usesDefaultValue` | step definition or Workflow → the item version a declared input takes by default, where the input takes an item | 0..n | |
 | ↳ `dmwp:builtWith` | maintained artifact → the step definition its rebuild runs (ADR-0044) | 0..1 | |
 | ↳ `dmwp:proposesSuccessorOf` | tool step definition → the exact version its proposal follows | 0..1 | |
-| `dmwp:usesImplementation` | step definition or skill → `dmwp:ToolImplementation`, stored or built in | 0..n | above `dmwp:usesTool`, `dmwp:usesBuiltInTool` |
-| `dmwp:hasSlot` | step definition → `Parameter`, one per placeholder slot | 0..n | ⊑ `wfdesc:hasInput` |
+| `dmwp:usesImplementation` | step definition or skill → `dmwp:ToolImplementation`, stored or built in | 0..n | above `dmwp:usesTool`, `dmwp:usesBuiltInTool`; ⊑ `dmwp:usesDirectly` |
+| `dmwp:hasPart`, its inverse `dmwp:isPartOf` (both transitive) | a whole a process description holds → its parts, at any depth | none: a count over it counts parts of parts, so the shapes count the direct part properties | ⊑ `dcterms:hasPart`, `dcterms:isPartOf` |
+| ↳ `dmwp:hasStep` | plan → step, the inverse of `p-plan:isStepOfPlan`; no domain or range, so it narrows no other vocabulary's plans | inferred, 0..n | |
+| `dmwp:hasSlot` | step definition → `Parameter`, one per placeholder slot | 0..n | ⊑ `wfdesc:hasInput`, `dmwp:hasPart` |
 | `wfdesc:hasInput`, `wfdesc:hasOutput` (reused) | step definition, tool or Workflow → `Parameter` | 0..n | |
-| `dmwp:exports` | Workflow → `Parameter` | 0..n | ⊑ `wfdesc:hasOutput` |
-| `dmwp:binds` | step definition, skill or bindings item → `Binding` | exactly 1 per placeholder or input that a selector fills | |
-| ↳ target | `dmwp:bindsItem` (a floating item), `dmwp:bindsVersion` (a fixed version, a pin; several where the selector reads several) or `dmwp:bindsRole` (PG-5) | at least 1; a project's role binding names exactly one item (AR-02) | |
+| `dmwp:exports` | Workflow → `Parameter` | 0..n | ⊑ `wfdesc:hasOutput`, `dmwp:hasPart` |
+| `dmwp:binds` | step definition, skill or bindings item → `Binding` | exactly 1 per placeholder or input that a selector fills | ⊑ `dmwp:hasPart` |
+| ↳ target | `dmwp:bindsItem` (a floating item), `dmwp:bindsVersion` (a fixed version, a pin; several where the selector reads several), both `dmwp:bindsFiller` (⊑ `dmwp:usesDirectly`), or `dmwp:bindsRole` (PG-5), a `dmwp:bindsSlot` | at least 1; a project's role binding names exactly one item (AR-02) | |
 | `dmwp:bindsWorkflow` | bindings → a library Workflow the project runs | 0..n | |
 | `dmwp:proposes` | step definition → item kind or data class (`allowed_item_kinds`, `propose.as.kind`, `destination: content_change_set`, corpus imports) | 0..n | |
 | `dmwp:holds` | `Parameter` → item class a change set may hold | 0..n | |
@@ -205,9 +209,12 @@ and the list only shrinks.
 | supersedes | item → item | 0..1, from a deprecated item | `dcterms:isReplacedBy` (reused) |
 | `dmwp:lifecycle` | item → state (PG-6) | exactly 1 | ⊑ `adms:status` (as DCAT 3 and PKO), `schema:creativeWorkStatus`; `owl:deprecated true` mirrored |
 | `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
-| `dmwp:inModule` | item → module | exactly 1 | ⊑ `dcterms:isPartOf` |
-| `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf` |
-| `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dcterms:requires`; like `owl:imports` of a version IRI |
+| `dmwp:inModule` | process item → module | exactly 1 | ⊑ `dmwp:isPartOf`; the items of ontology modules, shapes graphs, questions, examples and derivation rules state `dmwp:isPartOf` their module instead (Q08) |
+| `dmwp:offersOption` | person step definition → `dmwp:ChoiceOption` (key `dmwp:key`, label `schema:name`) | 0..n | ⊑ `dmwp:hasPart` (F23) |
+| `dmwp:fillsInput` | Workflow input → the placed step's input it fills | exactly 1 per Workflow input | ⊑ `dmwp:bindsSlot`; the link form of `dmwp:destination` (F26) |
+| `dmwp:proposesParameter` | tool step definition → the output it proposes | 0..1 | the link form of `dmwp:proposesOutput` (F26) |
+| `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf`; its inverse `dmwp:hasVersion` ⊑ `pav:hasVersion`, `dcat:hasVersion`. No version is an item's current one: a content version selects which one a context uses |
+| `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dmwp:usesDirectly`; like `owl:imports` of a version IRI |
 | `dmwp:touchedIn` | item version → `ContentVersion` (change context, PG-2) | 0..n | |
 
 **Recorded values** on a `Parameter`: `dmwp:key`, `dmwp:valueType` (each data type it accepts
@@ -219,9 +226,12 @@ model it calls itself, a `dmwp:ModelUse` term). On a binding a selector fills:
 `dmwp:hasSelectorKind` (a `dmwp:SelectorKind` term, one per kind in `selectors.py`) and
 `dmwp:selectorVersion`; a role binding and a skill's bundled artifact have neither. Since
 1.2.0-dev the text properties `dmwp:modelUse` and `dmwp:selectorKind` are deprecated and no
-longer written (Johannes, 8 Dec). On an item version:
+longer written (Johannes, 8 Dec); they stay declared, because stored items written under 1.0.0
+name them. On an item version:
 `dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
-D-4, for exact copies). On an item:
+D-4, for exact copies); for ontology modules, shapes graphs, questions, examples and derivation
+rules `dmwp:fileDigest` instead, the digest of the stored content without its header and name
+(Q08). On an item:
 `dmwp:lifecycleReason`, `dmwp:noReplacement`. A step definition's `dmwp:proposesOutput`
 names the output part a tool step proposes. A tool's pinned dependencies and limits are
 definition checks in code (PS-9), not recorded values.
@@ -378,10 +388,10 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
   lifecycle field), so a pin or binding to one ends at a known kind (audit Q08). They carry
   neither `dmwp:contentDigest` nor `dmwp:inModule`: those two mark the process items the graph
   describes, which DMW's shapes and a project's own shapes judge, so a project's checks keep
-  their results. Their digest and module wait for terms of their own. Only readers see them
-  (the route, its variants, a Workflow crate): the graph the process checks read leaves them
-  out (`GraphUse.CHECKS`), as the library's recorded process shapes and a project's own may
-  target `dmwp:Item` or `dmwp:ItemVersion` by class and would judge them too. A version an item pins
+  their results. Their digest is `dmwp:fileDigest` and their module `dmwp:isPartOf`, which the shapes do not take as
+  those marks. Only readers see them (the route, its variants, a Workflow crate): the graph the process checks read
+  leaves them out (`GraphUse.CHECKS`), as the library's recorded process shapes and a project's own may target
+  `dmwp:Item` or `dmwp:ItemVersion` by class and would judge them too. A version an item pins
   that no tree holds, such as an older step, gives what its pinners follow (its pins and the
   roles and items it reads), without its digest or its item's state. The graph's own
   IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
@@ -474,7 +484,7 @@ acceptance).**
   DMW terms checks that draft, without the release the server otherwise adds to every model
   request, so the release can't mask it (Sol r1).
 - The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
-  one shapes item, CQ-01 and CQ-04 to CQ-14 but CQ-12, and two fictional test graphs as
+  one shapes item, CQ-01 and CQ-04 to CQ-25 but CQ-12, and two fictional test graphs as
   few-shot examples. A shape about terms targets the terms, so each finding names its term
   and the Data model page marks it. They run as the project's model checks, on every change set and as the
   version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,

@@ -1,0 +1,19 @@
+{
+  "example_answer": "4: its two step definitions, the prompt \"Mark place names\" the step definition \"Tag place names\" uses, and the tool split_letters the other one runs; dmwp:reliesOn is transitive over dmwp:usesDirectly.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      ["\"Mark place names\""],
+      ["\"Split the scan into letters\""],
+      ["\"Tag place names\""],
+      ["\"split_letters\""]
+    ],
+    "variables": ["name"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fd5-afcc-7692-a936-0c473b5e6b2e",
+  "question": "CQ-20: What does the Workflow \"Tag place names\" rely on in the end?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX schema: <https://schema.org/>\nSELECT ?name WHERE {\n    ?workflow a dmwp:Workflow ; schema:name \"Tag place names\" ; dmwp:reliesOn ?needed .\n    ?needed schema:name ?name .\n}\n",
+  "tags": ["ontology-development"]
+}

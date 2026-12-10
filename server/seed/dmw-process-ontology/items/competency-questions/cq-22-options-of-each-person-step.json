@@ -1,0 +1,14 @@
+{
+  "example_answer": "None in the example: its Workflow has no person step. A step that asks to keep or drop a letter offers the keys keep and drop.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [],
+    "variables": ["step", "key"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fff-3b6a-722a-8f53-c5af70f8b97e",
+  "question": "CQ-22: Which options does each person step that asks for a choice offer?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT ?step ?key WHERE {\n    ?step dmwp:offersOption ?option .\n    ?option dmwp:key ?key .\n}\n",
+  "tags": ["ontology-development"]
+}

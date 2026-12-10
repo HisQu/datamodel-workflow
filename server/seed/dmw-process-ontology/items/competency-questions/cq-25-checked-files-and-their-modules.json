@@ -1,0 +1,14 @@
+{
+  "example_answer": "None in the example: its project holds no such item. A project's shapes graph is one row, with the project as its module.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [],
+    "variables": ["version", "module", "digest"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fff-3b6b-746e-88be-16278e8d4561",
+  "question": "CQ-25: Which ontology modules, shapes graphs, questions, examples and derivation rules does the graph describe, in which module, with which file digest?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT ?version ?module ?digest WHERE {\n    ?version dmwp:fileDigest ?digest ; dmwp:versionOf ?item .\n    ?item dmwp:isPartOf ?module .\n    ?module a dmwp:Module .\n}\n",
+  "tags": ["ontology-development"]
+}

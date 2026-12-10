@@ -1,0 +1,18 @@
+{
+  "example_answer": "1: its one version in the graph, the item's version that the project holds; the graph states dmwp:versionOf, and the forward PAV and DCAT links follow from it.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222>"
+      ]
+    ],
+    "variables": ["version"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fb9-5b98-7228-9512-afb11cb6716e",
+  "question": "CQ-15: Which versions of the Workflow \"Tag place names\" does the graph hold, asked from its item in PAV's and DCAT's words?",
+  "sparql": "PREFIX dcat: <http://www.w3.org/ns/dcat#>\nPREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX pav: <http://purl.org/pav/>\nPREFIX schema: <https://schema.org/>\nSELECT ?version WHERE {\n    ?named a dmwp:Workflow ; schema:name \"Tag place names\" ; dmwp:versionOf ?item .\n    ?item pav:hasVersion ?version ; dcat:hasVersion ?version .\n}\n",
+  "tags": ["ontology-development"]
+}

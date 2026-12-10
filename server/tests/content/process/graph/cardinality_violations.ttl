@@ -94,6 +94,16 @@ ex:anna a dmwp:Project .
 <https://dmw.example.org/items/step-w/v1> a dmwp:HumanStepDefinition ;
     dmwp:versionOf <https://dmw.example.org/items/step-w> ; schema:name "W" ; dmwp:contentDigest "d9" .
 
+# HumanStepDefinitionCardinality: a person step that asks for text and offers a talk step,
+# which only a review offers.
+<https://dmw.example.org/items/step-talker> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/step-talker/v1> a dmwp:HumanStepDefinition ;
+    dmwp:versionOf <https://dmw.example.org/items/step-talker> ; schema:name "Talker" ;
+    dmwp:contentDigest "d-talker" ; dmwp:responseKind dmwp:TextResponse ;
+    dmwp:offersTalk <https://dmw.example.org/items/talk-offered/v1> .
+<https://dmw.example.org/items/talk-offered> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/talk-offered/v1> dmwp:versionOf <https://dmw.example.org/items/talk-offered> .
+
 # WorkflowStepPlacement: an abstract step that accepts no class of definitions (ADR-0043 D8).
 <https://dmw.example.org/items/wf-c/v1/steps/a> a dmwp:WorkflowStep , dmwp:AbstractStep ;
     p-plan:isStepOfPlan <https://dmw.example.org/items/wf-c/v1> ; dmwp:key "a" ; dmwp:stepRole dmwp:MainStep ;

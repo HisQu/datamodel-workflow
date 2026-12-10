@@ -10,6 +10,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 import pytest
+import reasonable
+from rdflib import RDF, Graph, URIRef
 
 from dmw.content.process.definition_files import kind_of_field
 from dmw.content.process.definition_rules import (
@@ -151,7 +153,26 @@ def test_each_item_is_the_class_of_its_versions_and_a_subclass_of_its_general_it
     assert f"{specific_item} {SUBCLASS_OF} {general_item}" in triples
     assert f"{specific_version} {RDF_TYPE} {specific_item}" in triples
     assert f"{general_item} {RDF_TYPE} {OWL_CLASS}" in triples
-    assert not any(line.startswith(f"{general_item} {SUBCLASS_OF}") for line in triples)
+    prompt = f"<{DMWP.term('Prompt').value}>"
+    assert {line for line in triples if line.startswith(f"{general_item} {SUBCLASS_OF}")} == {
+        f"{general_item} {SUBCLASS_OF} {prompt}"
+    }, "a general item is below its kind's class only"
+    assert f"{specific_item} {SUBCLASS_OF} {prompt}" in triples
+
+
+def test_a_version_known_only_as_a_member_of_its_item_is_of_the_items_kind() -> None:
+    # Spec: ADR-0038 and audit F22: each item is a subclass of its kind's class, so a version
+    # stated only as a member of its item has that kind under the OWL 2 RL closure.
+    version = new_version(PROMPT)
+    asserted = Graph().parse(data=DMWP.turtle, format="turtle")
+    asserted.parse(data=graph_of([version]).decode(), format="nt")
+    member = URIRef("https://dmw.example.org/fictional/members/1")
+    asserted.add((member, RDF.type, URIRef(IRIS.item(version.reference.item_id).value)))
+    reasoner = reasonable.PyReasoner()
+    reasoner.from_graph(asserted)
+    closure = set(reasoner.reason())
+    for kind in ("Prompt", "ItemVersion"):
+        assert (member, RDF.type, URIRef(DMWP.term(kind).value)) in closure, kind
 
 
 def test_a_workflow_of_a_purpose_is_typed_with_its_purpose_class() -> None:

@@ -25,13 +25,7 @@ _HELD_IMPORTS: Final = (
     "Declared by PROV-O or P-Plan 1.3, which the process ontology imports and DMW does not "
     "hold yet; they wait for the held-imports package, and QP-13 names them as missing."
 )
-_NOT_HELD: Final = (
-    "Declared by no file DMW holds or plans to hold (decision Q01 of 10 Dec holds PROV-O, "
-    "P-Plan 1.3 and SKOS): DMW's own ontology needs a bare typing declaration for it."
-)
 UNDECLARED: Final = {
-    "http://purl.org/dc/terms/source": _NOT_HELD,
-    "http://purl.org/dc/terms/type": _NOT_HELD,
     "http://purl.org/net/p-plan#Activity": _HELD_IMPORTS,
     "http://purl.org/net/p-plan#correspondsToStep": _HELD_IMPORTS,
     "http://purl.org/net/p-plan#hasInputVar": _HELD_IMPORTS,
@@ -40,6 +34,10 @@ UNDECLARED: Final = {
     "http://purl.org/net/p-plan#isStepOfPlan": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#Activity": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#Association": _HELD_IMPORTS,
+    "http://www.w3.org/ns/prov#Entity": (
+        "dmw-terms.ttl 1.0.0 declared it; 1.1.0 states nothing about another vocabulary's "
+        "terms, since DMW adds that file to every project's model. " + _HELD_IMPORTS
+    ),
     "http://www.w3.org/ns/prov#Person": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#Plan": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#SoftwareAgent": _HELD_IMPORTS,
@@ -50,9 +48,6 @@ UNDECLARED: Final = {
     "http://www.w3.org/ns/prov#generatedAtTime": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#hadPlan": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#hadRole": _HELD_IMPORTS,
-    "http://www.w3.org/ns/prov#has_provenance": (
-        "PROV-AQ's term, not PROV-O's, so holding PROV-O does not declare it. " + _NOT_HELD
-    ),
     "http://www.w3.org/ns/prov#qualifiedAssociation": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#startedAtTime": _HELD_IMPORTS,
     "http://www.w3.org/ns/prov#used": _HELD_IMPORTS,
