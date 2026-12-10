@@ -60,6 +60,8 @@ class DatasetIri:
 @dataclass(frozen=True, slots=True)
 class CurationDecisionIri:
     decision_id: CurationDecisionId
+    provenance: bool = False
+    """True for `curation-decisions/<id>/provenance`, the named graph of an acceptance."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -67,6 +67,10 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
     (IRIS.dataset_package(DATASET, 3), DatasetIri(DATASET, 3)),
     (IRIS.dataset_catalogue(DATASET), DatasetIri(DATASET, None)),
     (IRIS.curation_decision(DECISION), CurationDecisionIri(DECISION)),
+    (
+        IRIS.acceptance_provenance_graph(DECISION),
+        CurationDecisionIri(DECISION, provenance=True),
+    ),
     (IRIS.item(DOCUMENT.item_id), ItemIri(DOCUMENT.item_id)),
     (IRIS.item_version(DOCUMENT), ItemVersionIri(DOCUMENT, None, None)),
     (IRIS.segment(SEGMENT), ItemVersionIri(DOCUMENT, SEGMENT, None)),

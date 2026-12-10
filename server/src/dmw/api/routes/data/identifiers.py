@@ -33,7 +33,9 @@ from dmw.data import (
     ChangeSetIri,
     CheckRunIri,
     CollectionVersionIri,
+    CurationDecisionId,
     CurationDecisionIri,
+    CurationDecisionKind,
     DatasetIri,
     ExtractionIri,
     ItemIri,
@@ -44,6 +46,7 @@ from dmw.data import (
     ResolvedIri,
     TermsIri,
     ThreadIri,
+    acceptance_quads,
     merge_provenance_quads,
     run_provenance_quads,
     serialise_package,
@@ -154,6 +157,13 @@ async def _rdf(  # noqa: PLR0911 - one case per IRI form
             if merge is None:
                 return None
             return _graph(merge_provenance_quads(merge, iris), package_format)
+        case CurationDecisionIri(decision_id=decision_id, provenance=provenance):
+            _, decision = await caller.curation_decision(decision_id)
+            if decision.kind is not CurationDecisionKind.ACCEPT:
+                if provenance:
+                    raise _no_acceptance_provenance(decision_id)
+                return None
+            return _graph(acceptance_quads(decision, iris), package_format)
         case _:
             return None
 
@@ -199,8 +209,19 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _described(
                 iri, "dataset_version", f"{dataset_id}/{number}", dataset.project_id, path, rdf=True
             )
-        case CurationDecisionIri(decision_id=decision_id):
-            return _described(iri, "curation_decision", str(decision_id), None, None)
+        case CurationDecisionIri(decision_id=decision_id, provenance=provenance):
+            record, decision = await caller.curation_decision(decision_id)
+            accepted = decision.kind is CurationDecisionKind.ACCEPT
+            if provenance and not accepted:
+                raise _no_acceptance_provenance(decision_id)
+            source = record.facts.key
+            path = f"/knowledge-data/extractions/{source.thread_id}/{source.entry_number}"
+            if record.facts.revision:
+                path += f"?revision={record.facts.revision}"
+            kind = "acceptance_provenance" if provenance else "curation_decision"
+            return _described(
+                iri, kind, str(decision_id), record.facts.project_id, path, rdf=accepted
+            )
         case ItemIri(item_id=item_id):
             return _described(iri, "item", str(item_id), None, None)
         case ItemVersionIri(reference=reference, workflow_step=str() as key):
@@ -273,6 +294,14 @@ def _thread_description(
     if turn_id is not None:
         return _described(iri, "turn", turn_id, None, f"/threads/{thread_id}")
     return _described(iri, "thread", thread_id, None, f"/threads/{thread_id}", rdf=True)
+
+
+def _no_acceptance_provenance(decision_id: CurationDecisionId) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "This curation decision is not an acceptance, so it has no acceptance provenance.",
+        details={"resource_kind": "curation_decision", "decision_id": str(decision_id)},
+    )
 
 
 def _described(  # noqa: PLR0913 - the description's fields

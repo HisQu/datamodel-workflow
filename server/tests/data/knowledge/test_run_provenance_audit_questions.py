@@ -16,6 +16,9 @@ import pyoxigraph
 
 from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data import (
+    CurationDecision,
+    CurationDecisionId,
+    CurationDecisionKind,
     GeneratedValue,
     KnowledgeIris,
     MergeFacts,
@@ -26,9 +29,11 @@ from dmw.data import (
     RunFacts,
     StepRunFacts,
     UsedValue,
+    acceptance_quads,
     merge_provenance_quads,
     run_provenance_quads,
 )
+from dmw.data.knowledge.graphs.provenance import provenance_quads
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ThreadId, UserId
 from dmw.kernel.rdf import canonical_n_quads
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
@@ -356,3 +361,45 @@ def test_every_covering_approval_ended_before_the_step_run_started_by_the_server
         (STEP_RUN, _version(fictional.PROMPT), "true"),
         (STEP_RUN, _version(GUIDELINE), "true"),
     }
+
+
+ACCEPTANCE_BEFORE_RELEASE: Final = """
+SELECT DISTINCT ?result ?curator ?acceptedAfterRunStart WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result ; prov:endedAtTime ?at ;
+              prov:qualifiedAssociation ?association .
+  ?association prov:agent ?curator ; prov:hadRole dmwt:CuratorRole .
+  ?result prov:wasGeneratedBy/dcterms:isPartOf/dcterms:isPartOf ?run .
+  ?run dcterms:type dmwt:Run ; prov:startedAtTime ?start .
+  BIND (?at > ?start AS ?acceptedAfterRunStart)
+}
+"""
+"""Gap 7 (G7, same pattern as statement-audit A9): who accepted a result and whether that
+came after the run started, from the standalone acceptance graph before any release."""
+
+
+def test_an_acceptance_answers_a9_before_any_dataset_release() -> None:
+    facts = fictional.agent_facts(output_entry=5)
+    assert facts.generation.kind == "agent_turn"
+    aligned = facts.model_copy(
+        update={
+            "generation": facts.generation.model_copy(
+                update={"request_entry": 4, "step_key": "extract"}
+            )
+        }
+    )
+    decision = CurationDecision(
+        decision_id=str(CurationDecisionId.generate()),
+        extraction=f"{fictional.THREAD}#5",
+        kind=CurationDecisionKind.ACCEPT,
+        curator=fictional.REVIEWER,
+        comment="",
+        at=fictional.AT + timedelta(minutes=5),
+    )
+    quads = [
+        *run_provenance_quads(_run(), IRIS),
+        *provenance_quads(aligned, IRIS),
+        *acceptance_quads(decision, IRIS),
+    ]
+    result = IRIS.extraction(ThreadEntryRef(THREAD, 5)).value
+    curator = IRIS.user(UserId.parse(fictional.REVIEWER)).value
+    assert _rows(ACCEPTANCE_BEFORE_RELEASE, quads) == {(result, curator, "true")}

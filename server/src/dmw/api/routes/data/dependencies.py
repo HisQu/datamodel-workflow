@@ -34,6 +34,8 @@ from dmw.content import ContentModule
 from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState
 from dmw.data import (
     KNOWLEDGE_DATA_CURATION_KIND,
+    CurationDecision,
+    CurationDecisionId,
     DatasetId,
     DatasetRecord,
     ExtractionRecord,
@@ -109,6 +111,20 @@ class DataCaller:
             )
         await self.require(action, project_id)
         return record
+
+    async def curation_decision(
+        self, decision_id: CurationDecisionId
+    ) -> tuple[ExtractionRecord, CurationDecision]:
+        """The result and its curation decision, if the caller may read its project."""
+        record, decision = await self.knowledge.extractions.decision(decision_id)
+        project_id = ProjectId.parse(record.facts.project_id)
+        if not await self.may(Action.READ_PROJECT, project_id):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No curation decision has this ID.",
+                details={"resource_kind": "curation_decision", "decision_id": str(decision_id)},
+            )
+        return record, decision
 
     async def run(self, thread_id: ThreadId) -> ThreadRecord:
         """The Run, if the caller may read it (`readable_run`); otherwise not found."""

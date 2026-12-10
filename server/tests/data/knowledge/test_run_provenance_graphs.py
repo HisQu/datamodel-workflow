@@ -11,11 +11,16 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 import pyoxigraph
+import pytest
 
 from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
 from dmw.content.public.process import DMWP
 from dmw.data import (
+    ACCEPTANCE_MAPPING,
     RUN_PROVENANCE_MAPPING,
+    CurationDecision,
+    CurationDecisionId,
+    CurationDecisionKind,
     GeneratedValue,
     KnowledgeIris,
     RecordedAgent,
@@ -26,8 +31,10 @@ from dmw.data import (
     RunFacts,
     StepRunFacts,
     UsedValue,
+    acceptance_quads,
     run_provenance_quads,
 )
+from dmw.data.knowledge.graphs.packages import acceptance_triples
 from dmw.kernel.dmw_terms import (
     DMW_TERMS_TURTLE,
     DMWT_NAMESPACE,
@@ -39,6 +46,7 @@ from dmw.kernel.dmw_terms import (
     USED_LLM,
     ProvenanceRole,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ThreadId, UserId
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
@@ -358,13 +366,49 @@ def test_a_collection_bound_outside_step_requests_gets_no_false_version_of() -> 
     assert _objects(quads, false_item, DMWP.term("versionOf")) == set()
 
 
+def test_acceptance_quads_reuses_acceptance_triples_and_refuses_rejections() -> None:
+    """Gap 7: a curator's acceptance has a standalone provenance graph before any dataset
+    release, written by reusing `acceptance_triples`; non-acceptances are refused."""
+    decision_id = CurationDecisionId.generate()
+    decision = CurationDecision(
+        decision_id=str(decision_id),
+        extraction=_entry(9),
+        kind=CurationDecisionKind.ACCEPT,
+        curator=fictional.REVIEWER,
+        comment="",
+        at=fictional.AT + timedelta(minutes=5),
+    )
+    quads = acceptance_quads(decision, IRIS)
+    graph = IRIS.acceptance_provenance_graph(decision_id)
+    assert {quad.graph for quad in quads} == {graph}
+    assert _objects(quads, graph, PROVENANCE_MAPPING) == {Literal(ACCEPTANCE_MAPPING)}
+    assert {(q.subject, q.predicate, q.object) for q in quads if q.subject != graph} == set(
+        acceptance_triples(decision, IRIS)
+    )
+
+    rejection = decision.model_copy(
+        update={"kind": CurationDecisionKind.REJECT, "comment": "Fictional defect."}
+    )
+    with pytest.raises(DmwError) as rejected:
+        acceptance_quads(rejection, IRIS)
+    assert rejected.value.code is ErrorCode.INVALID_VALUE
+
+
 def test_every_term_is_declared_and_every_iri_under_the_base_resolves() -> None:
     declared = {
         quad.subject.value
         for quad in pyoxigraph.parse(DMW_TERMS_TURTLE, pyoxigraph.RdfFormat.TURTLE)
         if isinstance(quad.subject, pyoxigraph.NamedNode)
     }
-    quads = run_provenance_quads(_run(), IRIS)
+    decision = CurationDecision(
+        decision_id=str(CurationDecisionId.generate()),
+        extraction=_entry(9),
+        kind=CurationDecisionKind.ACCEPT,
+        curator=fictional.REVIEWER,
+        comment="",
+        at=fictional.AT + timedelta(minutes=5),
+    )
+    quads = [*run_provenance_quads(_run(), IRIS), *acceptance_quads(decision, IRIS)]
     iris = {
         term.value
         for quad in quads

@@ -31,7 +31,7 @@ if TYPE_CHECKING:
         StatementVerdict,
     )
     from dmw.data.knowledge.domain.result_keys import ResultReference
-    from dmw.data.knowledge.domain.values import DatasetId
+    from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
     from dmw.data.knowledge.researchspace.domain import Publication, PublicationEvent
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 
@@ -45,6 +45,10 @@ class ExtractionRecords(Protocol):
         ...
 
     async def find(self, source: ResultReference) -> ExtractionRecord | None: ...
+
+    async def find_by_decision(
+        self, decision_id: CurationDecisionId
+    ) -> ExtractionRecord | None: ...
 
     async def find_many(self, sources: Sequence[ResultReference]) -> list[ExtractionRecord]:
         """The results that exist of `sources`, by key."""

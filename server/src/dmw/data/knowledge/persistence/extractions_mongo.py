@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.data.knowledge.domain.result_keys import ResultReference
+    from dmw.data.knowledge.domain.values import CurationDecisionId
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
@@ -98,6 +99,10 @@ class MongoExtractionRecords:
                 ("facts.documents", SortDirection.ASCENDING),
             ),
         ),
+        IndexDefinition(
+            name="decision_id",
+            keys=(("decisions.decision_id", SortDirection.ASCENDING),),
+        ),
     )
 
     def __init__(self, collection: DocumentCollection) -> None:
@@ -110,6 +115,10 @@ class MongoExtractionRecords:
 
     async def find(self, source: ResultReference) -> ExtractionRecord | None:
         document = await self._collection.find_one({"_id": str(source)})
+        return _record(document) if document is not None else None
+
+    async def find_by_decision(self, decision_id: CurationDecisionId) -> ExtractionRecord | None:
+        document = await self._collection.find_one({"decisions.decision_id": str(decision_id)})
         return _record(document) if document is not None else None
 
     async def find_many(self, sources: Sequence[ResultReference]) -> list[ExtractionRecord]:

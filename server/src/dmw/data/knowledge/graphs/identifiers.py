@@ -141,6 +141,10 @@ class KnowledgeIris(InstanceIris):
     def curation_decision(self, decision_id: CurationDecisionId) -> Iri:
         return self._base.child("curation-decisions", str(decision_id))
 
+    def acceptance_provenance_graph(self, decision_id: CurationDecisionId) -> Iri:
+        """The named graph of one curation acceptance before any dataset release."""
+        return self.curation_decision(decision_id).child("provenance")
+
     def blank_node(self, reference: VersionRef, label: str) -> Iri:
         """The IRI that stands for a blank node of an item version's graph (RDF 1.1
         skolemisation), named by its canonical label."""
@@ -237,6 +241,8 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             _,
         ):
             return CurationDecisionIri(CurationDecisionId.parse(decision))
+        case ("curation-decisions", decision, "provenance"):
+            return CurationDecisionIri(CurationDecisionId.parse(decision), provenance=True)
         case ("items", item):
             return ItemIri(ItemId.parse(item))
         case ("items", item, "versions", blob, *rest):

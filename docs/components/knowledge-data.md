@@ -240,7 +240,14 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
   refuses an item both sides changed, so the merge commit holds exactly that version. The
   other versions a content version selects are its process graph's to state.
 
-Both graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction
+- `<…/curation-decisions/{id}/provenance>` (also served at `<…/curation-decisions/{id}>`
+  when RDF is requested): for a curator's acceptance (`CurationDecisionKind.ACCEPT`), the
+  standalone acceptance graph (`dmw-acceptance@1`, `packages.py:acceptance_quads`) reuses
+  `acceptance_triples` directly so a result's acceptance is available as RDF before any
+  dataset release, with no change to stored records or digests. Access needs `read_project`
+  on the result's project; a non-acceptance decision has no acceptance graph.
+
+These computed graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction
 graphs keep the step version as `prov:hadPlan`. The run graph reads P-Plan's plan as the
 Workflow version (review B7).
 
