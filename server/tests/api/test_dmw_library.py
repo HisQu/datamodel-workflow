@@ -371,15 +371,20 @@ def _dmw_project(client: TestClient, headers: dict[str, str]) -> dict[str, JsonV
     return None
 
 
-def _pins(client: httpx2.Client, headers: dict[str, str], project_id: str) -> object | None:
-    """The libraries the project's bindings pin, once it has bindings."""
+def _pins(
+    client: httpx2.Client,
+    headers: dict[str, str],
+    project_id: str,
+    bindings: str = "Project bindings",
+) -> object | None:
+    """The libraries the project's bindings (the item named `bindings`) pin, once it has them."""
     listing = client.get(f"/api/projects/{project_id}/content/items", headers=headers)
     if listing.status_code != 200:
         return None
     items = {str(at(item, "name")): item for item in each(listing.json(), "items")}
-    if "Project bindings" not in items:
+    if bindings not in items:
         return None
-    return at(_item_file(client, headers, items["Project bindings"]), "content", "libraries")
+    return at(_item_file(client, headers, items[bindings]), "content", "libraries")
 
 
 def _open_offers(
