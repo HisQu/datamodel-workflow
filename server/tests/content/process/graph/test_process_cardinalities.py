@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
@@ -34,7 +35,7 @@ from tests.content.fictional_definitions import new_reference
 from tests.content.process.graph.process_graph_inputs import checked, seed_versions
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.process.test_project_libraries import merged
-from tests.threads.process_support import tool_step
+from tests.threads.process_support import tool_step, use, workflow
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -102,6 +103,78 @@ async def test_a_step_pinning_an_older_tool_version_gets_that_versions_facts(
     item = iris.item(pinned.item_id).value
     assert text.count(f"<{item}> <{DMWP.term('lifecycle').value}> ") == 1
     assert f"<{item}> <{DMWP.term('lifecycle').value}> <{DMWP.term('Deprecated').value}> ." in text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("declared", [False, True], ids=["derived", "explicit"])
+async def test_a_workflow_pinning_an_older_tool_step_keeps_its_slot_keys_and_conforms(
+    settings: DmwSettings, content_module: ContentModule, *, declared: bool
+) -> None:
+    """A Workflow keeps its exact pin to an older tool step while the tree holds a newer
+    version of that step: the pinned step's slot declarations (derived or explicit) enter the
+    graph with their `dmwp:key`, without a content digest, and the cardinality shapes conform."""
+    project = ProjectId.generate()
+    tool = parse_tool(TOOL_FILE.encode()).content
+    created_tool = await merged(content_module, project, [CreateItem(tool)])
+    tool_ref = VersionRef.parse(new_reference(created_tool, ProjectItemKind.TOOL, tool.name))
+    producer = tool_step(str(tool_ref), name="Prepare fictional text")
+    base = tool_step(
+        str(tool_ref),
+        name="Expand fictional units",
+        inputs={"units": {"source": "input", "input": "units"}},
+        input_slots={"units": {"accepts": ["text_units"], "required": True}},
+    )
+    older = (
+        base.model_copy(
+            update={
+                "definition": base.definition.model_copy(
+                    update={
+                        "declared_inputs": step_declarations(
+                            base.definition, tool.interface()
+                        ).inputs
+                    }
+                )
+            }
+        )
+        if declared
+        else base
+    )
+    created_steps = await merged(content_module, project, [CreateItem(producer), CreateItem(older)])
+    producer_ref = VersionRef.parse(
+        new_reference(created_steps, ProjectItemKind.STEP, producer.name)
+    )
+    older_ref = VersionRef.parse(new_reference(created_steps, ProjectItemKind.STEP, older.name))
+    pipeline = workflow(
+        [
+            use("prepare", str(producer_ref)),
+            use(
+                "expand",
+                str(older_ref),
+                {"units": {"from_step": "prepare", "part": "expanded"}},
+            ),
+        ]
+    )
+    await merged(content_module, project, [CreateItem(pipeline)])
+    newer = older.model_copy(
+        update={"definition": older.definition.model_copy(update={"description": "Newer."})}
+    )
+    await merged(content_module, project, [ReplaceItem(older_ref.item_id, newer)])
+    latest = await content_module.project_content.latest_version(project)
+
+    graph = await content_module.process_graphs.process_graph(latest)
+
+    result = await _cardinalities(settings, graph)
+    assert result.status is CheckStatus.PASSED, [finding.message for finding in result.findings]
+    iris = InstanceIris(settings.data.identifiers.iri_base)
+    older_iri = iris.item_version(older_ref).value
+    text = graph.decode()
+    assert f"<{older_iri}> <{DMWP.term('hasSlot').value}> <{older_iri}/inputs/units> ." in text
+    assert f'<{older_iri}/inputs/units> <{DMWP.term("key").value}> "units" .' in text
+    assert f"<{older_iri}> <{WFDESC['hasInput'].value}> <{older_iri}/inputs/units> ." in text
+    assert (
+        f"<{older_iri}> <{WFDESC['hasInput'].value}> <{older_iri}/inputs/case_sensitive> ." in text
+    )
+    assert f"<{older_iri}> <{DMWP.term('contentDigest').value}> " not in text
 
 
 @pytest.mark.asyncio
