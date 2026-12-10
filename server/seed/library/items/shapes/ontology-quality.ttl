@@ -6,14 +6,17 @@
 # The standard ontology quality profile (TG #1): labels, definitions, languages, IRIs and
 # deprecation hygiene, after ROBOT's report queries, for every project's model. It reads
 # the model as written. A term is the model's own when an ontology in the model defines it
-# (rdfs:isDefinedBy), or when its IRI lies under an ontology's IRI or preferred namespace,
-# and no ontology of the model imports that ontology or the one the term names as its
-# definer, by its IRI or its version IRI (OWL 2 Structural Specification, section 3.4). An imported ontology is another team's vocabulary the model builds on, judged in
-# its own project, as ODK and ROBOT report on the edit file, not its imports (the
-# orchestrator's decision of 10 Dec, package ontology-imports, built provisionally, awaiting
-# acceptance); other vocabularies' terms are theirs to keep. A missing or repeated label
-# breaks every view of a term, so it is a violation; the rest are warnings: they ask a
-# curator's look, never block a merge.
+# (rdfs:isDefinedBy), or when its IRI lies under an ontology's IRI or preferred namespace;
+# other vocabularies' terms are theirs to keep. An ontology another ontology of the model
+# imports, by its IRI or its version IRI (OWL 2 Structural Specification, section 3.4), is
+# another team's vocabulary, judged in its own project, as ODK and ROBOT report on the edit
+# file, not its imports: its header (QP-10 to QP-12) is not asked for here. Its terms are to
+# be left to it by the check engine, which holds them apart, reasoned on and never checked
+# (the held-imports package), not by a test in each rule below, which doubled the profile's
+# time on RG's model (the
+# orchestrator's decisions of 10 Dec, package ontology-imports, built provisionally,
+# awaiting acceptance). A missing or repeated label breaks every view of a term, so it is a
+# violation; the rest are warnings: they ask a curator's look, never block a merge.
 
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix obo: <http://purl.obolibrary.org/obo/> .
@@ -49,8 +52,6 @@ qp:TermLabels a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 FILTER NOT EXISTS { $this rdfs:label|skos:prefLabel ?label }
             }""" ] ,
@@ -64,8 +65,6 @@ qp:TermLabels a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 $this ?property ?value , ?other .
                 FILTER (?property IN (rdfs:label, skos:prefLabel))
@@ -85,8 +84,6 @@ qp:TermHygiene a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 FILTER NOT EXISTS { $this owl:deprecated true }
                 FILTER NOT EXISTS { $this obo:IAO_0000115|skos:definition ?definition }
@@ -101,8 +98,6 @@ qp:TermHygiene a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 FILTER NOT EXISTS { $this owl:deprecated true }
                 $this rdfs:label ?label .
@@ -114,8 +109,6 @@ qp:TermHygiene a sh:NodeShape ;
                     { ?value rdfs:isDefinedBy ?ontology2 . ?ontology2 a owl:Ontology }
                     UNION { ?ontology2 a owl:Ontology . FILTER (isIRI(?ontology2) && STRSTARTS(STR(?value), STR(?ontology2))) }
                     UNION { ?ontology2 vann:preferredNamespaceUri ?namespace2 . FILTER (STRSTARTS(STR(?value), STR(?namespace2))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology2 }
-                    FILTER NOT EXISTS { ?value rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
             }""" ] ,
     [
@@ -128,8 +121,6 @@ qp:TermHygiene a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 $this ?property ?value .
                 FILTER (?property IN (rdfs:label, skos:prefLabel, obo:IAO_0000115, skos:definition))
@@ -146,8 +137,6 @@ qp:TermHygiene a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 $this ?property ?value .
                 FILTER (?property IN (rdfs:label, skos:prefLabel, obo:IAO_0000115, skos:definition))
@@ -163,8 +152,6 @@ qp:TermHygiene a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 $this owl:deprecated true .
                 FILTER NOT EXISTS { $this dcterms:isReplacedBy|obo:IAO_0100001|skos:editorialNote ?replacement }
@@ -179,8 +166,6 @@ qp:TermHygiene a sh:NodeShape ;
                     { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
                     UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
                     UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
-                    FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?ontology }
-                    FILTER NOT EXISTS { $this rdfs:isDefinedBy ?definer . ?importer owl:imports|owl:imports/^owl:versionIRI ?definer }
                 }
                 {
                     FILTER NOT EXISTS { $this owl:deprecated true }

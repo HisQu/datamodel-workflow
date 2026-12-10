@@ -46,10 +46,8 @@ FAULTY: Final = b"""
     owl:imports <http://example.invalid/missing> , <http://example.invalid/held> ,
         <http://example.invalid/versioned/2.0> .
 <http://example.invalid/held> a owl:Ontology .
-<http://example.invalid/held#Unlabelled> a owl:Class .
 <http://example.invalid/versioned> a owl:Ontology ;
     owl:versionIRI <http://example.invalid/versioned/2.0> .
-<http://example.invalid/versioned#Unlabelled> a owl:Class .
 ex:Unlabelled a owl:Class ; skos:definition "A fictional class without a label."@en .
 ex:TwoLabels a owl:Class ; rdfs:label "Abbey"@en , "Monastery"@en ;
     skos:definition "A fictional class with two English labels."@en .
@@ -139,26 +137,23 @@ def test_an_import_counts_as_held_by_its_ontology_iri_or_version_iri() -> None:
     ]
 
 
-def test_an_imported_ontologys_terms_are_left_to_it() -> None:
-    # Spec: the orchestrator's decision of 10 Dec (package ontology-imports): an ontology the
+def test_an_imported_ontologys_header_is_left_to_it() -> None:
+    # Spec: the orchestrator's decisions of 10 Dec (package ontology-imports): an ontology the
     # model imports is another team's vocabulary, judged in its own project (ODK and ROBOT
-    # report on the edit file, not its imports); neither its unlabelled class nor its header,
-    # which names no title, licence or version, is a finding here.
+    # report on the edit file, not its imports); its header, which names no title, licence or
+    # version, is no finding here. One is imported by its version IRI, which section 3.4
+    # allows (Sol review of 10 Dec).
     result = _check(RdfGraphSource(name="faulty", turtle=FAULTY))
 
-    # One is imported by its version IRI, which section 3.4 allows (Sol review of 10 Dec).
-    assert not {
-        "<http://example.invalid/held#Unlabelled>",
-        "<http://example.invalid/held>",
-        "<http://example.invalid/versioned#Unlabelled>",
-        "<http://example.invalid/versioned>",
-    } & {finding.focus for finding in result.findings}
+    assert not {"<http://example.invalid/held>", "<http://example.invalid/versioned>"} & {
+        finding.focus for finding in result.findings
+    }
 
 
 def test_rgs_seed_model_keeps_its_findings_and_gains_only_qp_13() -> None:
     # Spec: the orchestrator's decisions of 10 Dec (package ontology-imports): leaving imported
-    # ontologies to their owners changes nothing in RG's shipped model (only FCO is imported
-    # there, and its terms had no finding), and QP-13 adds one warning per import RG does not
+    # ontologies' headers to their owners changes nothing in RG's shipped model (only FCO is
+    # imported there, and its header is complete), and QP-13 adds one warning per import RG does not
     # hold: OA and PROV for FCO, HiCO and PROV for FCX, PROV for RGO. Before: 37 warnings.
     modules = sorted(
         (SERVER / "seed" / "rg" / "rg-derived" / "items" / "ontology-modules").glob("*.ttl")
