@@ -207,8 +207,24 @@ def test_after_walk_resolves_revision_chains_and_ontology_terms_selectors() -> N
         "/api/projects/p1/content/items/by-id/guide-1": {"reference": "guide-1@v1"},
         "/api/projects/p1/content/ontology/terms": {
             "modules": [
-                {"graph": "domain", "item_id": "ont-1", "reference": "ont-1@v1"},
-                {"graph": "process", "item_id": "dmw-proc", "reference": "dmw-proc@v1"},
+                {
+                    "graph": "model",
+                    "item_id": "ont-1",
+                    "library": None,
+                    "reference": "ont-1@v1",
+                },
+                {
+                    "graph": "model",
+                    "item_id": "lib-ont",
+                    "library": {"project_id": "lib-1", "version": "lib-1@v1"},
+                    "reference": "lib-ont@v1",
+                },
+                {
+                    "graph": "process",
+                    "item_id": "dmw-proc",
+                    "library": None,
+                    "reference": "dmw-proc@v1",
+                },
             ]
         },
     }

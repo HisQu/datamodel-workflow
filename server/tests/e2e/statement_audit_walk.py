@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.public.project import CheckedGraph
 from dmw.kernel.json_forms import readable_json_bytes
 from tests.e2e.acceptance_demo import PROJECT
 from tests.e2e.extraction_script import EXTRACTION_WORKFLOW
@@ -176,7 +177,7 @@ def _read_versions(session: ApiSession, project: str, base: str, step: JsonValue
             allowed = {str(module) for module in selected}
             listing = _get(session, f"/api/projects/{project}/content/ontology/terms")
             for module in each(listing, "modules"):
-                if at(module, "graph") != "domain":
+                if at(module, "graph") != CheckedGraph.MODEL or at(module, "library") is not None:
                     continue
                 if allowed and str(at(module, "item_id")) not in allowed:
                     continue
