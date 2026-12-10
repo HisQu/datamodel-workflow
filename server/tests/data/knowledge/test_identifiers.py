@@ -61,6 +61,8 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
     (IRIS.quote_selector(SOURCE, 2), ExtractionIri(SOURCE, "quote", 2)),
     (IRIS.dataset(DATASET), DatasetIri(DATASET, None)),
     (IRIS.dataset_version(DATASET, 3), DatasetIri(DATASET, 3)),
+    (IRIS.dataset_package(DATASET, 3), DatasetIri(DATASET, 3)),
+    (IRIS.dataset_catalogue(DATASET), DatasetIri(DATASET, None)),
     (IRIS.curation_decision(DECISION), CurationDecisionIri(DECISION)),
     (IRIS.item_version(DOCUMENT), ItemVersionIri(DOCUMENT, None, None)),
     (IRIS.segment(SEGMENT), ItemVersionIri(DOCUMENT, SEGMENT, None)),

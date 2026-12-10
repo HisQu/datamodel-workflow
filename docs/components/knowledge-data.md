@@ -328,6 +328,41 @@ only, as Git authors are (content D-3); no names or e-mail addresses enter the g
 - The package is built from the recorded facts, not read back from Oxigraph: Oxigraph
   canonicalises typed literals (a probe on 2026-10-19 stored `"7"^^xsd:nonNegativeInteger`
   as `xsd:integer` and `.120Z` as `.12Z`), so reading back would not be byte-stable.
+- The dataset's **catalogue** `<{base}/datasets/{d}/catalogue>` (ontology audit F38,
+  `graphs/catalogue.py`, mapping `dmw-dataset-catalogue@1`): DCAT 3's version relations,
+  computed from the versions' records on each read and never part of a package or its
+  digest. The dataset `dcat:hasVersion` each version; each version is a `dcat:Dataset` with
+  `dcat:version` and `dcat:previousVersion` its direct predecessor (DCAT 3 declares both
+  relations equivalent to PAV's); its N-Quads package is its `dcat:Distribution`
+  `<…/versions/{n}/package>`, reached at the version's IRI, with the stored package digest
+  as `spdx:checksum`; its nanopublication export (below) is a second distribution
+  `<…/versions/{n}/nanopublications>`, TriG, with that file's digest as checksum and
+  `dcterms:hasPart` its root index. No `dcat:hasCurrentVersion` (audit Q12). Served at
+  `GET /datasets/{d}/catalogue` and as the RDF of the dataset's IRI (`services/publications.py`).
+- **Nanopublications** (the owner's choice of 10 Dec 2026, investigation option (a);
+  `graphs/nanopublications.py`, `graphs/trusty_uris.py`, profile `dmw-nanopublications@1`):
+  an additional export of a version's accepted results, computed on read; results, their
+  digests and the packages stay as they are. One unsigned nanopublication per accepted
+  member with statements, named `<{base}/datasets/{d}/nanopubs/RA…>` with a trusty URI
+  (module RA) and the graphs `…/Head`, `…/assertion`, `…/provenance`, `…/pubinfo`. The
+  assertion graph holds the result's assertion triples as written, with DMW's entity IRIs and
+  source references; the provenance graph holds its provenance, the assertion's
+  `prov:wasDerivedFrom` the original result, and the frozen acceptance as a PROV activity of
+  the curator. The publication information is fixed before hashing: `dcterms:created` the
+  event of the first version of the dataset that held the result, `dcterms:creator` the
+  project, `dcterms:license` that version's recorded licence, `dmwt:provenanceMapping` the
+  profile, and `npx:supersedes` the issued nanopublication of the nearest accepted
+  predecessor along the recorded lineage (proposals between are passed over; nothing an
+  earlier version did not issue is named). A later version reuses an issued nanopublication,
+  so one release exports the same bytes every time. A result is issued only with an
+  acceptance frozen in its release; its graphs must still have the frozen digests
+  (`stored_data_invalid` otherwise). An `npx:NanopubIndex` lists exactly the issued members;
+  above 1,000 the root lists subindexes of 1,000. A member without statements is left out
+  and counted (`DMW-Left-Out-Without-Statements`); a version with none to issue is
+  `dataset_member_invalid`. Served as one canonical TriG file at
+  `GET /datasets/{d}/versions/{n}/nanopublications` and at that IRI. Not built: signing, a
+  publisher key, publishing to the nanopublication network, and nanopublications of refused
+  proposals or of decisions.
 
 ### K-6 · Storage: Oxigraph on disk behind a port
 
@@ -765,6 +800,7 @@ and its parts, and the types in their signatures. Errors are `DmwError`; not fou
 | `datasets.list` · `view` · `versions_of` | project · dataset | not found | yes |
 | `datasets.freeze` | dataset record, members, expected latest, model version, actor → version with its check report; `Releases` is its one caller | `dataset_version_conflict`, `dataset_member_invalid`, `dataset_checks_failed`, `content_limit_exceeded` | no |
 | `datasets.package` | version, format → bytes | `stored_data_invalid` | yes |
+| `publications.catalogue` · `nanopublications` | dataset, format → its catalogue graph (K-5) · version → its nanopublication export, TriG, with counts | not found, `stored_data_invalid` · `dataset_member_invalid` | yes |
 | `exports.push` | version, target, actor → export record | not found, `dataset_version_unchecked`, `export_target_changed`, `export_target_failed` | no (but repeatable) |
 | `releases.release` · `list_of` | project, metadata, members, model version, expected latest, actor → version (K-12) · project → releases with their ResearchSpace state | as `freeze` | no · yes |
 | `researchspace.view` · `rule_changed` | project → availability, rule, live release · project: re-apply when module A changed the rule (K-13) | none | yes |
@@ -776,7 +812,7 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 
 | Route | Needs |
 |---|---|
-| `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
+| `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/catalogue` · `…/versions/{n}` · `…/nanopublications` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
 | `POST …/versions/{n}/exports` | `propose_change` (Q-76) |
 | `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1); after the switch to groups as permission sets, the group permission "Make and publish releases" (accounts.md GS-2) |

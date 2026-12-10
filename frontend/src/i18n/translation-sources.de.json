@@ -1294,6 +1294,7 @@
   "data.dataset.versionFacts_you_other": "dbb7faddcfea5436",
   "data.dataset.versions": "f89ea27036ac1d31",
   "data.dataset.versionsImmutable": "414408b2e3d323b9",
+  "data.export.formats.nanopublications": "d0342ec7ca02f1e2",
   "data.export.formats.nquads": "5430ff95649dbbd9",
   "data.export.formats.trig": "54b46a2bc944db22",
   "data.export.quads_one": "438d6c0895202976",
