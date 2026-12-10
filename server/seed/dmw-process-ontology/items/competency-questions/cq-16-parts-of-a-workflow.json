@@ -1,0 +1,27 @@
+{
+  "example_answer": "4: its workflow steps split and tag, its export places and that export's one type alternative. Its input scan is stated with wfdesc:hasInput alone, which this ontology does not place below dmwp:hasPart, so it is not listed.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/exports/places/types/1>"
+      ],
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/exports/places>"
+      ],
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/steps/split>"
+      ],
+      [
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c/versions/2222222222222222222222222222222222222222/steps/tag>"
+      ]
+    ],
+    "variables": ["part"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fb9-5b98-7228-9512-afb209dc3afa",
+  "question": "CQ-16: What does the Workflow \"Tag place names\" consist of, at any depth?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX schema: <https://schema.org/>\nSELECT ?part WHERE {\n    ?workflow a dmwp:Workflow ; schema:name \"Tag place names\" ; dmwp:hasPart ?part .\n}\n",
+  "tags": ["ontology-development"]
+}

@@ -4,7 +4,8 @@ This document justifies every link from the DMW process ontology
 (`server/src/dmw/content/process/graph/dmw-process.ttl`, namespace
 `dmwp: <https://w3id.org/hisqu/dmw/process#>`) to a term of another vocabulary. It covers
 each `rdfs:subClassOf` and `rdfs:subPropertyOf` axiom whose object is not a DMW term, each
-class disjointness, and each `skos:closeMatch` mapping. It describes the file at commit
+class disjointness, each `skos:closeMatch` mapping and each class only close to another
+vocabulary's (`rdfs:seeAlso`). It describes the file at commit
 `bcdba3d3b`. A check lists the axioms in the file and the entries here and fails on any
 difference (see [Keeping this document complete](#keeping-this-document-complete)).
 
@@ -59,19 +60,26 @@ quotes, line breaks) and the case of a quote's first letter.
 | Vocabulary | Links | Qualified |
 |---|---|---|
 | PROV-O | 5 | 0 |
+| PAV | 1 | 0 |
 | P-Plan | 3 | 1 |
 | EP-Plan | 1 | 0 |
-| wfdesc | 8 | 3 |
+| wfdesc | 9 | 3 |
 | SKOS | 10 | 0 |
 | schema.org | 8 | 4 |
 | Web Annotation | 2 | 1 |
-| DCAT | 1 | 0 |
+| DCAT | 2 | 0 |
 | ADMS | 1 | 0 |
 | Bioschemas | 1 | 1 |
-| Dublin Core | 5 | 0 |
-| **Total** | **45** (35 subclass, 10 subproperty) | **10** |
+| Dublin Core | 6 | 0 |
+| OSLC | 1 | 0 |
+| **Total** | **50** (36 subclass, 14 subproperty) | **10** |
 
-There are also 13 disjointness pairs and 11 close matches.
+There are also 13 disjointness pairs, 6 close matches and 4 close classes.
+
+The examples' closure here is the OWL 2 RL closure of this file and the two examples alone, as
+DMW's checks build it, for the links added on 10 Dec 2026 (`dmwp:hasVersion`, `dmwp:hasPart`,
+`dmwp:isPartOf`, `dmwp:hasStep`, `dmwp:ItemVersion` ⊑ `oslc_config:VersionResource`); it has no
+instance of `owl:Nothing`.
 
 ## PROV-O
 
@@ -133,7 +141,25 @@ of a library Workflow, which the project's bindings fill. It exists before and w
 activity, and an item fills it rather than functioning in it. The link was false, so it was
 dropped. It is listed here because earlier releases stated it.
 
+## PAV
+
+### `dmwp:hasVersion` ⊑ `pav:hasVersion`
+
+- **Standard.** "This resource has a more specific, versioned resource. This property is intended
+  for relating a non-versioned or abstract resource to several versioned resources, e.g.
+  snapshots." (PAV 2.3.1)
+- **Claim.** `dmwp:hasVersion` is the inverse of `dmwp:versionOf`: it links an item, which no
+  version is, to each of its unchangeable versions.
+- **Entailment.** 9 uses, one for each `dmwp:versionOf`. True. PAV states no current version here:
+  which version a context uses is what its content version selects.
+- **Not equivalent.** A web page and its dated snapshots, PAV's own example, are no item and
+  versions.
+
 ## P-Plan
+
+`dmwp:hasStep` is the inverse of `p-plan:isStepOfPlan` (`owl:inverseOf`), not a subproperty, so
+it adds no claim of its own to P-Plan's: a Workflow version has as its steps the workflow steps
+that are steps of it as a plan. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
 
 ### `dmwp:Workflow` ⊑ `p-plan:Plan`
 
@@ -263,6 +289,16 @@ dropped. It is listed here because earlier releases stated it.
 - **Not equivalent.** Inputs that are no slots, such as binding inputs and tool inputs (4 more
   `wfdesc:hasInput` uses in the examples).
 
+### `dmwp:hasStep` ⊑ `wfdesc:hasSubProcess`
+
+- **Standard.** "This object property is used to specify that the given workflow contains the
+  given process as part of its definition." (wfdesc 0.1.1)
+- **Claim.** A workflow step is placed in exactly one Workflow version, which is a wfdesc
+  workflow, and is a `wfdesc:Process` (see `dmwp:WorkflowStep` ⊑ `wfdesc:Process`); it is part of
+  that version's definition.
+- **Entailment.** 4 uses. True.
+- **Not equivalent.** wfdesc's sub-workflows of a workflow that are no DMW workflow steps.
+
 ### `dmwp:exports` ⊑ `wfdesc:hasOutput`
 
 - **Standard.** "This object property is used to specify the wfdesc:Output parameter of a given
@@ -283,8 +319,9 @@ standard SKOS vocabulary elements by using the rdfs:subPropertyOf and rdfs:subCl
 
 SKOS has no axiom that an instance of such a subclass could break. Its only class axioms make
 `skos:Concept` disjoint with `skos:ConceptScheme` and `skos:Collection`, and no DMW value is either.
-SKOS requires no `skos:inScheme`. Each closed list is one class whose values are named
-individuals of it.
+Each closed list is one class whose values are named individuals of it, and also a
+`skos:ConceptScheme` its values are `skos:inScheme` of; no scheme is a value, so SKOS's
+disjointness of concepts and schemes holds.
 
 Entailment, for all ten. The closure types each named value as a `skos:Concept`, and each is one
 idea. The examples use 8 values as objects: active, deprecated, draft, no AI model, item selector,
@@ -499,6 +536,14 @@ relationships associated with an Annotation."
 
 ## DCAT
 
+### `dmwp:hasVersion` ⊑ `dcat:hasVersion`
+
+- **Standard.** "This resource has a more specific, versioned resource [PAV]." DCAT 3 makes the
+  property equivalent to `pav:hasVersion`.
+- **Claim.** As for `dmwp:hasVersion` ⊑ `pav:hasVersion`.
+- **Entailment.** 9 uses. True.
+- **Not equivalent.** A dataset and its versions.
+
 ### `dmwp:Release` ⊑ `dcat:Dataset`
 
 - **Standard.** DCAT 3, section 6.6: "A collection of data, published or curated by a single agent,
@@ -544,7 +589,7 @@ relationships associated with an Annotation."
 ## Dublin Core
 
 DCMI's properties have no domain. `dcterms:identifier` has range `rdfs:Literal`, and the other
-four are meant for non-literal values, so DMW's declarations as object and datatype properties
+five are meant for non-literal values, so DMW's declarations as object and datatype properties
 match them.
 
 ### `dmwp:dependsOn` ⊑ `dcterms:requires`
@@ -584,15 +629,31 @@ match them.
   "scan" and "letters" recur across parents (5 times each) and are unambiguous within each. True.
 - **Not equivalent.** A DOI or an ISBN.
 
-### `dmwp:inModule` ⊑ `dcterms:isPartOf`
+### `dmwp:hasPart` ⊑ `dcterms:hasPart`
+
+- **Standard.** "A related resource that is included either physically or logically in the
+  described resource."
+- **Claim.** Each direct part property below `dmwp:hasPart` names something its subject's
+  description holds and that has no existence of its own outside it: a Workflow version's workflow
+  steps, exports and outcome conditions, a step definition's wired inputs, an input's type
+  alternatives, a workflow step's definition bindings and a work board's columns, each with an IRI
+  under its whole's. A part of a part is included in the whole too, so `dmwp:hasPart` is
+  transitive, which DCMI leaves open.
+- **Entailment.** 40 uses, among them each Workflow version's type alternatives of its exports,
+  through the exports. True.
+- **Not equivalent.** A book's chapters.
+
+### `dmwp:isPartOf` ⊑ `dcterms:isPartOf`
 
 - **Standard.** "A related resource in which the described resource is physically or logically
   included."
-- **Claim.** A module is "the process items of one project, as a unit other projects may depend
-  on", so every item is logically included in its module.
-- **Entailment.** 9 uses. True.
+- **Claim.** The inverse of `dmwp:hasPart`, so as above. Its one direct property of its own is
+  `dmwp:inModule`: a module is "the process items of one project, as a unit other projects may
+  depend on", so every item is logically included in its module.
+- **Entailment.** 40 uses, 9 of them from `dmwp:inModule`. True.
 - **Not equivalent.** In the run example, a step run is part of its run, an agent turn part of its
-  step run, and an extraction part of its project (3 uses), and none is a module link.
+  step run, and an extraction part of its project (3 uses), and none is a part of a process
+  description.
 
 ### `dmwp:versionOf` ⊑ `dcterms:isVersionOf`
 
@@ -605,6 +666,19 @@ match them.
   the same relation (quoted under `dmwp:Item` above).
 - **Entailment.** 9 uses. True.
 - **Not equivalent.** An edition of a book.
+
+## OSLC
+
+### `dmwp:ItemVersion` ⊑ `oslc_config:VersionResource`
+
+- **Standard.** "This type is used as a marker for any version resource." The Versioned Resources
+  specification relates a version resource to its concept resource with `dcterms:isVersionOf`.
+- **Claim.** An item version is "one unchangeable version of an item", related to its item with
+  `dmwp:versionOf` ⊑ `dcterms:isVersionOf`. The class is a marker without axioms, so the link
+  states that and no part of OSLC's configuration protocol.
+- **Entailment.** 9 item versions become version resources. True.
+- **Not equivalent.** The versions of any other tool's resources. Until 10 Dec 2026 this was a
+  close match.
 
 ## Disjointness
 
@@ -671,15 +745,17 @@ A Workflow that needs two of them states two conditions.
 
 ## Close matches
 
-`skos:closeMatch` is an annotation property in this ontology, as in OBO ontologies, so a mapping
-adds no OWL axiom. Each one below says why the terms are close, and why the mapping is not exact.
+`skos:closeMatch` is SKOS's own object property, and only a value of one of the ontology's closed
+lists has one, to a PKO value. A class that is only close to another vocabulary's class names it
+with `rdfs:seeAlso` and an `rdfs:comment` that says how the two differ; the first four rows are
+those, the last six the close matches. Each says why the terms are close, and why the link is not
+exact.
 
 | DMW term | Close match | Why close | Why not exact |
 |---|---|---|---|
 | `dmwp:AbstractStep` | `cwl:Operation` | CWL: "This record describes an abstract operation. It is a potential step of a workflow that has not yet been bound to a concrete implementation." A DMW abstract step is "a workflow step with no definition of its own", which a nesting Workflow binds to an exact version. | A CWL operation is a process, a sibling of command-line tools and workflows; an abstract step is a placement in one Workflow. CWL types an operation by its input and output signature, DMW by the classes of definition that may fill the step. |
 | `dmwp:ChangeSet` | `oslc_config:ChangeSet` | OSLC: "A change set configuration represents a set of changes (including additions and removals) to some other configuration." A DMW change set is "proposed changes to items at an exact head". | An OSLC change set is itself a configuration. A DMW change set is a proposal its curators review before it merges, and it is not a configuration. |
 | `dmwp:ContentVersion` | `oslc_config:Baseline` | OSLC: "An immutable configuration with immutable selections of immutable resources, with immutable contributions that are themselves baselines." A content version is "the exact version of each of its items at that point". | OSLC builds a baseline from a stream and from contributions that are baselines. DMW has neither: a library a project pins is a `dmwp:dependsOn` link, not a contribution. |
-| `dmwp:ItemVersion` | `oslc_config:VersionResource` | OSLC: "This type is used as a marker for any version resource." Both are related to their concept resource with `dcterms:isVersionOf`. | OSLC marks the versions of any resource in any tool. A DMW item version is a version of a process item only, unchangeable and identified by its content digest. |
 | `dmwp:Module` | `oslc_config:Component` | OSLC: "A unit of organization consisting of a set of versioned resources. Components are the units of configurability, and form reusable assets or building blocks." A module is "the process items of one project, as a unit other projects may depend on". | A module holds process items only and is one project or library. An OSLC component may hold any versioned resources. |
 | `dmwp:Draft` | `pko:Draft` | Both are a procedure's or item's status before general use. PKO's class: "This class represents the Status of the Procedure (e.g.,draft, validated)." | PKO gives its values no definitions, so equality cannot be shown. DMW's draft is defined more narrowly: merged, hidden from pickers, and pinned only by other drafts. PKO's values are statuses of procedures, DMW's of items of any kind. |
 | `dmwp:Active` | `pko:Approved` | Both mean the procedure or item is released for use. | As for draft. DMW's active also says that new work may pin the item. |
@@ -691,7 +767,8 @@ adds no OWL axiom. Each one below says why the terms are close, and why the mapp
 ## Keeping this document complete
 
 A script lists every alignment axiom (`rdfs:subClassOf` or `rdfs:subPropertyOf` from a DMW term to
-a non-DMW term), every `owl:disjointWith` pair and every `skos:closeMatch` in the ontology file. It
+a non-DMW term), every `owl:disjointWith` pair, every `skos:closeMatch` and every `rdfs:seeAlso`
+of a class in the ontology file. It
 then reads this document by three stable patterns and fails on any axiom without an entry, or any
 entry without an axiom:
 
@@ -699,6 +776,6 @@ entry without an axiom:
   "(qualified)" after it;
 - a disjointness pair is a list item of the form ``- `A` ⊥ `B` `` under
   [Disjointness](#disjointness), with the two terms in alphabetical order;
-- a close match is a table row that starts with ``| `dmwp:X` | `prefix:Y` | ``.
+- a close match or a close class is a table row that starts with ``| `dmwp:X` | `prefix:Y` | ``.
 
 A change to the ontology's alignments therefore needs a change to this document in the same commit.

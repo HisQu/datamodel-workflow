@@ -11,7 +11,8 @@ Both directions, as a ratchet:
   those values, the terms under that class are the mapping's terms, no more and no fewer.
 - Every `dmwp:` term has a meaning in code: server or web app code names it through
   `DMWP.term("X")`, `processTerm("X")` or the namespace, a mapping in `_PROJECTIONS` gives it
-  to a value, or it is the class or the super-term of such a term. A quoted word alone is no
+  to a value, or it is the class, the super-term, the inverse or the concept scheme of such a
+  term, or another vocabulary's property read the other way. A quoted word alone is no
   meaning (DR-B-09). A deprecated term is kept for what was written before, so it needs none,
   and code names it nowhere: DMW writes only its replacement.
 
@@ -70,7 +71,7 @@ from dmw.content.process.graph.item_terms import (
     STEP_ROLES,
 )
 from dmw.content.process.graph.outcome_triples import CHECK_OUTCOMES, OUTCOME_CONDITION_CLASSES
-from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.requirements import CapabilityKey
 from dmw.content.process.selectors import Selector
@@ -102,7 +103,8 @@ BASELINE: Final = Path(__file__).with_name("process_model_terms_baseline.toml")
 _RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 _SUBCLASS_OF: Final = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
 _SUBPROPERTY_OF: Final = "http://www.w3.org/2000/01/rdf-schema#subPropertyOf"
-_IS_DEFINED_BY: Final = "http://www.w3.org/2000/01/rdf-schema#isDefinedBy"
+_INVERSE_OF: Final = "http://www.w3.org/2002/07/owl#inverseOf"
+_IN_SCHEME: Final = "http://www.w3.org/2004/02/skos/core#inScheme"
 
 _FORMAT_ROOTS: Final = (*PROCESS_CONTENT_TYPES, ProjectBindings)
 """The process item formats, and the bindings artifact's own (PG-5)."""
@@ -196,13 +198,18 @@ class Ontology:
     members: Mapping[str, frozenset[str]]
     """Each `dmwp:` term's individuals and direct subclasses, as local names."""
     parents: Mapping[str, frozenset[str]]
-    """Each `dmwp:` term's `dmwp:` classes, superclasses and superproperties."""
+    """Each `dmwp:` term's `dmwp:` classes, superclasses and superproperties, its inverse and
+    the concept scheme it is in: the terms that have a meaning when it has one."""
+    inverses_of_external: frozenset[str]
+    """`dmwp:` terms that are another vocabulary's property read the other way, such as
+    `dmwp:hasStep` of `p-plan:isStepOfPlan`: the other vocabulary's term gives the meaning."""
 
 
 @cache
 def _ontology() -> Ontology:
     triples = OxigraphRdfSyntax().parse_turtle(DMWP.turtle, maximum_triples=5000).triples
     external: set[str] = set()
+    inverses_of_external: set[str] = set()
     members: dict[str, set[str]] = {}
     parents: dict[str, set[str]] = {}
     for triple in triples:
@@ -210,22 +217,30 @@ def _ontology() -> Ontology:
         if not isinstance(subject, SyntaxIri) or not isinstance(object_, SyntaxIri):
             continue
         predicate = triple.predicate.value
-        if predicate == _IS_DEFINED_BY and object_.value != PROCESS_ONTOLOGY:
+        if predicate == _RDF_TYPE and not subject.value.startswith(PROCESS_NAMESPACE):
             external.add(subject.value)
         both_own = subject.value.startswith(PROCESS_NAMESPACE) and object_.value.startswith(
             PROCESS_NAMESPACE
         )
-        if predicate in {_RDF_TYPE, _SUBCLASS_OF, _SUBPROPERTY_OF} and both_own:
-            child = subject.value.removeprefix(PROCESS_NAMESPACE)
-            parent = object_.value.removeprefix(PROCESS_NAMESPACE)
+        own_subject = subject.value.startswith(PROCESS_NAMESPACE)
+        if predicate == _INVERSE_OF and own_subject and not both_own:
+            inverses_of_external.add(subject.value.removeprefix(PROCESS_NAMESPACE))
+        if not both_own:
+            continue
+        child = subject.value.removeprefix(PROCESS_NAMESPACE)
+        parent = object_.value.removeprefix(PROCESS_NAMESPACE)
+        if predicate in {_RDF_TYPE, _SUBCLASS_OF, _SUBPROPERTY_OF, _IN_SCHEME, _INVERSE_OF}:
             parents.setdefault(child, set()).add(parent)
-            if predicate != _SUBPROPERTY_OF:
-                members.setdefault(parent, set()).add(child)
+        if predicate == _INVERSE_OF:
+            parents.setdefault(parent, set()).add(child)
+        if predicate in {_RDF_TYPE, _SUBCLASS_OF}:
+            members.setdefault(parent, set()).add(child)
     own = {f"{PROCESS_NAMESPACE}{name}" for name in DMWP.declared}
     return Ontology(
         terms=frozenset(own | external | set(DMWP.literal_types)),
         members={name: frozenset(found) for name, found in members.items()},
         parents={name: frozenset(found) for name, found in parents.items()},
+        inverses_of_external=frozenset(inverses_of_external),
     )
 
 
@@ -349,7 +364,7 @@ def test_the_baseline_lists_only_open_gaps() -> None:
 
 def test_every_term_has_a_meaning_in_code() -> None:
     ontology = _ontology()
-    meant = set(_named_in_code()) & DMWP.declared
+    meant = (set(_named_in_code()) & DMWP.declared) | ontology.inverses_of_external
     meant |= {
         iri.removeprefix(PROCESS_NAMESPACE)
         for projection in _PROJECTIONS.values()

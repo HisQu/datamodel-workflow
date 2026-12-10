@@ -1,0 +1,51 @@
+{
+  "example_answer": "9: the project \"Letters of Anna\" is made of all nine items of the example; the graph states dmwp:inModule, a kind of dmwp:isPartOf.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30922f5eb73c>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309338d9cd57>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30943cd39b97>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309543497020>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30968271dd8b>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30970a21cc6f>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309848737035>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-30992ee99df7>"
+      ],
+      [
+        "<https://dmw.example.org/projects/01a257cc-b63f-7335-bd94-309d6e8b1699>",
+        "<https://dmw.example.org/items/01a257cc-b63f-7335-bd94-309a2558b8b2>"
+      ]
+    ],
+    "variables": ["module", "item"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a25fb9-5b98-7228-9512-afb3e7425c37",
+  "question": "CQ-17: Which items is each module made of?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nSELECT ?module ?item WHERE {\n    ?item a dmwp:Item ; dmwp:isPartOf ?module .\n    ?module a dmwp:Module .\n}\n",
+  "tags": ["ontology-development"]
+}

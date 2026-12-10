@@ -131,7 +131,7 @@ async def test_the_examples_conform_to_the_process_shapes_and_answer_the_questio
         if finding.severity is FindingSeverity.VIOLATION
     ]
     assert violations == []
-    assert len(questions) == 11
+    assert len(questions) == 15
     assert {result.title: result.status for result in questions} == {
         result.title: CheckStatus.PASSED for result in questions
     }

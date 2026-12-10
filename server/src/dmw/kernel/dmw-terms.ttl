@@ -10,6 +10,12 @@
 # rdfs:label, obo:IAO_0000115 (definition) and obo:IAO_0000112 (usage example) in English and
 # German, and rdfs:isDefinedBy this vocabulary, as the process ontology's house style has it.
 #
+# Reuse, as in the process ontology: PROV-O and SKOS are imported whole (owl:imports), each
+# from its pinned source; this vocabulary needs no term of the process ontology to be read.
+# Every other reused term is only typed, by the OWL kind its use needs, with no label,
+# definition or rdfs:isDefinedBy written by DMW. The SKOS terms are typed as well, as SKOS
+# types them, because DMW's own checks read the file without its imports.
+#
 # Examples use the fictional prefix ex: <https://dmw.example.org/>.
 
 @prefix dcterms: <http://purl.org/dc/terms/> .
@@ -24,13 +30,13 @@
 
 <https://w3id.org/hisqu/dmw/terms> a owl:Ontology ;
     owl:versionInfo "1.1.0-dev" ;
-    owl:priorVersion <https://w3id.org/hisqu/dmw/terms/1.0.0> ;
+    owl:imports <http://www.w3.org/ns/prov-o#> , <http://www.w3.org/2004/02/skos/core> ;
     rdfs:label "DMW terms"@en , "DMW-Begriffe"@de ;
     dcterms:title "DMW terms"@en , "DMW-Begriffe"@de ;
     dcterms:description "The terms DMW records about a project's own ontology terms (how each aligns with the reference vocabularies, where its trigger forms occur, what a check run's context graphs say) and about its knowledge data (the activities, roles and recorded values of its provenance, and the documents a release carries)."@en ,
         "Die Begriffe, die DMW über die eigenen Ontologiebegriffe eines Projekts festhält (wie jeder an den Referenzvokabularen ausgerichtet ist, wo seine Auslöseformen vorkommen, was die Kontextgraphen eines Prüflaufs aussagen) und über seine Wissensdaten (die Tätigkeiten, Rollen und festgehaltenen Werte ihrer Provenienz und die Dokumente, die eine Veröffentlichung enthält)."@de ;
     dcterms:created "2026-10-20"^^xsd:date ;
-    dcterms:modified "2026-12-09"^^xsd:date ;
+    dcterms:modified "2026-12-10"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
@@ -43,8 +49,8 @@
     vann:preferredNamespacePrefix "dmwt" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/terms#" .
 
-obo:IAO_0000115 a owl:AnnotationProperty ; rdfs:label "definition"@en , "Definition"@de .
-obo:IAO_0000112 a owl:AnnotationProperty ; rdfs:label "example of usage"@en , "Verwendungsbeispiel"@de .
+obo:IAO_0000115 a owl:AnnotationProperty .
+obo:IAO_0000112 a owl:AnnotationProperty .
 
 # ---------------------------------------------------------------- alignment (checks.md TA-3)
 
@@ -90,17 +96,30 @@ dmwt:TriggerProperty a owl:Class ;
         "ex:triggerPhrase a dmwt:TriggerProperty ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
-# ---------------------------------------------------------------- external terms used (light MIREOT)
+# ---------------------------------------------------------------- other vocabularies' terms used
+#
+# Typed only (see Reuse above).
 
-skos:ConceptScheme a owl:Class ; rdfs:label "Concept scheme (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
-skos:Concept a owl:Class ; rdfs:label "Concept (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
-skos:inScheme a owl:ObjectProperty ; rdfs:label "is in scheme (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
-skos:scopeNote a owl:AnnotationProperty ; rdfs:label "scope note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
-skos:altLabel a owl:AnnotationProperty ; rdfs:label "alternative label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
-skos:hiddenLabel a owl:AnnotationProperty ; rdfs:label "hidden label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
-skos:editorialNote a owl:AnnotationProperty ; rdfs:label "editorial note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
-prov:Role a owl:Class ; rdfs:label "Role (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
-prov:Entity a owl:Class ; rdfs:label "Entity (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+skos:ConceptScheme a owl:Class .
+skos:Concept a owl:Class .
+skos:inScheme a owl:ObjectProperty .
+skos:scopeNote a owl:AnnotationProperty .
+skos:changeNote a owl:AnnotationProperty .
+skos:altLabel a owl:AnnotationProperty .
+skos:hiddenLabel a owl:AnnotationProperty .
+skos:editorialNote a owl:AnnotationProperty .
+vann:preferredNamespacePrefix a owl:AnnotationProperty .
+vann:preferredNamespaceUri a owl:AnnotationProperty .
+dcterms:title a owl:AnnotationProperty .
+dcterms:description a owl:AnnotationProperty .
+dcterms:created a owl:AnnotationProperty .
+dcterms:modified a owl:AnnotationProperty .
+dcterms:license a owl:AnnotationProperty .
+dcterms:publisher a owl:AnnotationProperty .
+dcterms:creator a owl:AnnotationProperty .
+dcterms:language a owl:AnnotationProperty .
+dcterms:bibliographicCitation a owl:AnnotationProperty .
+dcterms:identifier a owl:DatatypeProperty .
 
 # ---------------------------------------------------------------- provenance: activity types (K-3, ID-6)
 #
@@ -267,72 +286,79 @@ dmwt:CuratorRole a owl:NamedIndividual , prov:Role ;
 # Plain values a turn, a carry-forward or a dataset version records.
 
 dmwt:inputDigest a owl:DatatypeProperty ;
+    rdfs:domain prov:Activity ;
     rdfs:range xsd:string ;
     rdfs:label "input digest"@en , "Eingabe-Prüfsumme"@de ;
     obo:IAO_0000115 "The SHA-256 of a turn's canonical input, so two runs on the same input can be told apart from runs on different ones."@en ,
         "Die SHA-256-Prüfsumme der kanonischen Eingabe eines Zugs, sodass sich Läufe mit gleicher Eingabe von Läufen mit anderer unterscheiden lassen."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
+    skos:scopeNote "The domain is prov:Activity: it is written on an activity only."@en ,
+        "Der Definitionsbereich ist prov:Activity: Er wird nur an einer Aktivität geschrieben."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:serverVersion a owl:DatatypeProperty ;
+    rdfs:domain prov:Activity ;
     rdfs:range xsd:string ;
     rdfs:label "server version"@en , "Serverversion"@de ;
     obo:IAO_0000115 "The version of the DMW server that recorded a turn."@en ,
         "Die Version des DMW-Servers, der einen Zug festgehalten hat."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
+    skos:scopeNote "The domain is prov:Activity: it is written on an activity only."@en ,
+        "Der Definitionsbereich ist prov:Activity: Er wird nur an einer Aktivität geschrieben."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:requestedLlm a owl:DatatypeProperty ;
+    rdfs:domain prov:Activity ;
     rdfs:range xsd:string ;
     rdfs:label "requested LLM"@en , "angefragtes LLM"@de ;
     obo:IAO_0000115 "The LLM a turn's route asked for; without it, the agent ran its default LLM."@en ,
         "Das LLM, das die Route eines Zugs angefragt hat; ohne Angabe nutzte der Agent sein Standard-LLM."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
+    skos:scopeNote "The domain is prov:Activity: it is written on an activity only."@en ,
+        "Der Definitionsbereich ist prov:Activity: Er wird nur an einer Aktivität geschrieben."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:usedLlm a owl:DatatypeProperty ;
+    rdfs:domain prov:Activity ;
     rdfs:range xsd:string ;
     rdfs:label "used LLM"@en , "genutztes LLM"@de ;
     obo:IAO_0000115 "The LLM that actually ran a turn, as the connector reported it; it may differ from the requested one, or name the agent's default."@en ,
         "Das LLM, das einen Zug tatsächlich ausgeführt hat, wie der Connector es meldete; es kann vom angefragten abweichen oder das Standard-LLM des Agenten nennen."@de ;
     obo:IAO_0000112 "ex:threads/t5/steps/tag/runs/5 dmwt:usedLlm \"gpt-6.1\" ."@en ,
         "ex:threads/t5/steps/tag/runs/5 dmwt:usedLlm \"gpt-6.1\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow. Absent when the connector reported no LLM."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt. Fehlt, wenn der Connector kein LLM meldete."@de ;
+    skos:scopeNote "The domain is prov:Activity: it is written on an activity only. Absent when the connector reported no LLM."@en ,
+        "Der Definitionsbereich ist prov:Activity: Er wird nur an einer Aktivität geschrieben. Fehlt, wenn der Connector kein LLM meldete."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:agentName a owl:DatatypeProperty ;
+    rdfs:domain prov:Activity ;
     rdfs:range xsd:string ;
     rdfs:label "agent name"@en , "Name des Agenten"@de ;
     obo:IAO_0000115 "The name the agent that ran a turn reported for itself."@en ,
         "Der Name, den der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
+    skos:scopeNote "The domain is prov:Activity: it is written on an activity only."@en ,
+        "Der Definitionsbereich ist prov:Activity: Er wird nur an einer Aktivität geschrieben."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:agentVersion a owl:DatatypeProperty ;
+    rdfs:domain prov:Activity ;
     rdfs:range xsd:string ;
     rdfs:label "agent version"@en , "Version des Agenten"@de ;
     obo:IAO_0000115 "The version the agent that ran a turn reported for itself."@en ,
         "Die Version, die der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
+    skos:scopeNote "The domain is prov:Activity: it is written on an activity only."@en ,
+        "Der Definitionsbereich ist prov:Activity: Er wird nur an einer Aktivität geschrieben."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:changeSetId a owl:DatatypeProperty ;
+    rdfs:domain prov:Activity ;
     rdfs:subPropertyOf dcterms:identifier ;
     rdfs:range xsd:string ;
     rdfs:label "change set ID"@en , "Kennung des Änderungssatzes"@de ;
@@ -340,8 +366,8 @@ dmwt:changeSetId a owl:DatatypeProperty ;
         "Die Kennung des übernommenen Änderungssatzes, wegen dessen ein Ergebnis übertragen wurde."@de ;
     obo:IAO_0000112 "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@en ,
         "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@de ;
-    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow."@en ,
-        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt."@de ;
+    skos:scopeNote "The domain is prov:Activity: it is written on an activity only."@en ,
+        "Der Definitionsbereich ist prov:Activity: Er wird nur an einer Aktivität geschrieben."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:provenanceMapping a owl:DatatypeProperty ;

@@ -1,19 +1,8 @@
 {
-  "example_answer": "dmwp:modelUse and dmwp:selectorKind, replaced by dmwp:hasModelUse and dmwp:hasSelectorKind; neither is an equivalence, as the range changes from text to terms.",
+  "example_answer": "None: the first public release holds no deprecated term. From then on a deprecated term stays in the file with what replaces it, equivalent to it only as a pure rename.",
   "expected_result": {
     "kind": "solutions",
-    "rows": [
-      [
-        "<https://w3id.org/hisqu/dmw/process#modelUse>",
-        "<https://w3id.org/hisqu/dmw/process#hasModelUse>",
-        "\"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
-      ],
-      [
-        "<https://w3id.org/hisqu/dmw/process#selectorKind>",
-        "<https://w3id.org/hisqu/dmw/process#hasSelectorKind>",
-        "\"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
-      ]
-    ],
+    "rows": [],
     "variables": ["term", "replacement", "equivalent"]
   },
   "format": "dmw-competency-question/1",

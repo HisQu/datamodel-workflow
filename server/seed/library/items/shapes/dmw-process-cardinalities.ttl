@@ -14,7 +14,13 @@
 # such as an older version a step pins, so completeness is asked only of the records the graph
 # describes: item versions with a `dmwp:contentDigest`, items with a `dmwp:inModule`. Whether
 # a reference resolves is the definition check's job, with the repository, not a shape's.
+#
+# A value of a closed list is checked against the list's values (sh:in), never by its class:
+# a property's range would make any IRI a member of the class in the closure. Each sh:in names
+# exactly the named individuals of the property's range class in the ontology, which a test
+# compares (test_process_cardinalities.py).
 
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
 @prefix dmwpc: <https://w3id.org/hisqu/dmw/process/cardinality-shapes#> .
@@ -45,7 +51,8 @@ dmwpc:ItemCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Item ;
     sh:property [ sh:path dmwp:inModule ; sh:maxCount 1 ; sh:class dmwp:Module ;
             sh:message "An item is in one module." ] ,
-        [ sh:path dmwp:lifecycle ; sh:maxCount 1 ; sh:class dmwp:LifecycleState ;
+        [ sh:path dmwp:lifecycle ; sh:maxCount 1 ;
+            sh:in ( dmwp:Draft dmwp:Active dmwp:Deprecated dmwp:Retired dmwp:Withdrawn ) ;
             sh:message "An item has one lifecycle state." ] ,
         [ sh:path [ sh:inversePath dmwp:versionOf ] ; sh:minCount 1 ;
             sh:message "An item has at least one version in the graph." ] ,
@@ -185,7 +192,10 @@ dmwpc:HumanStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:HumanStepDefinition ;
     sh:property [ sh:path dmwp:offersTalk ; sh:maxCount 1 ;
         sh:message "A review step offers at most one talk step." ] ,
-        [ sh:path dmwp:responseKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:ResponseKind ;
+        [ sh:path dmwp:responseKind ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:in ( dmwp:TextResponse dmwp:ChoiceResponse dmwp:ReviewOutputResponse dmwp:WorkspaceFileResponse dmwp:ReviewChangeSetResponse
+                dmwp:DecideResultsResponse dmwp:ProposeChangeResponse dmwp:ReleasePartResponse dmwp:KeepMemoryResponse
+                dmwp:ReviewMemoryResponse ) ;
             sh:message "A person step asks for one kind of response (W-11)." ] .
 
 dmwpc:TalkStepDefinitionCardinality a sh:NodeShape ;
@@ -204,7 +214,7 @@ dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:ToolStepDefinition ;
     sh:property [ sh:path dmwp:usesTool ; sh:maxCount 1 ] ,
         [ sh:path dmwp:proposesOutput ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-        [ sh:path dmwp:importMode ; sh:maxCount 1 ; sh:class dmwp:ImportMode ] ;
+        [ sh:path dmwp:importMode ; sh:maxCount 1 ; sh:in ( dmwp:ReplaceAllImport dmwp:UpsertImport ) ] ;
     sh:sparql [
         sh:message "A tool step that proposes a corpus import says how it is applied (D-7)." ;
         sh:prefixes dmwpc:prefixes ;
@@ -238,6 +248,11 @@ dmwpc:StepDefinitionProposals a sh:NodeShape ;
                 FILTER NOT EXISTS { ?value rdfs:subClassOf dmwp:Data }
             }""" ] .
 
+dmwpc:WorkflowWorkArea a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:property [ sh:path dcat:theme ;
+        sh:in ( dmwp:CorpusWork dmwp:OntologyWork dmwp:KnowledgeDataWork dmwp:MemoryWork dmwp:ProcessWork ) ] .
+
 dmwpc:WorkflowDerivation a sh:NodeShape ;
     sh:targetClass dmwp:Workflow ;
     sh:sparql [
@@ -253,12 +268,12 @@ dmwpc:WorkflowDerivation a sh:NodeShape ;
 dmwpc:ToolCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Tool ;
     sh:property [ sh:path schema:runtimePlatform ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-        [ sh:path dmwp:hasModelUse ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:ModelUse ] .
+        [ sh:path dmwp:hasModelUse ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( dmwp:NoneModelUse dmwp:EmbeddingModelUse ) ] .
 
 dmwpc:BuiltInToolCardinality a sh:NodeShape ;
     sh:targetClass dmwp:BuiltInTool ;
     sh:property [ sh:path schema:name ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-        [ sh:path dmwp:hasModelUse ; sh:maxCount 1 ; sh:class dmwp:ModelUse ] .
+        [ sh:path dmwp:hasModelUse ; sh:maxCount 1 ; sh:in ( dmwp:NoneModelUse dmwp:EmbeddingModelUse ) ] .
 
 dmwpc:DescribedBuiltInToolCardinality a sh:NodeShape ;
     sh:targetSubjectsOf dmwp:hasModelUse ;
@@ -281,7 +296,11 @@ dmwpc:ToolStepDefinitionTool a sh:NodeShape ;
 
 dmwpc:BindingCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Binding ;
-    sh:property [ sh:path dmwp:hasSelectorKind ; sh:maxCount 1 ; sh:class dmwp:SelectorKind ] ,
+    sh:property [ sh:path dmwp:hasSelectorKind ; sh:maxCount 1 ;
+            sh:in ( dmwp:SubjectTextSelector dmwp:LabelListSelector dmwp:OntologyTermsSelector dmwp:CompetencyQuestionsSelector
+                dmwp:ItemSelector dmwp:FewShotExamplesSelector dmwp:SourceScopeSelector dmwp:SourceVersionSelector
+                dmwp:EarlierResultsSelector dmwp:AcceptedInstanceDataSelector dmwp:ReferenceVocabulariesSelector
+                dmwp:DerivedRecordsSelector dmwp:CorpusDocumentsSelector ) ] ,
         [ sh:path dmwp:selectorVersion ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
         [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
         [ sh:path dmwp:bindsRole ; sh:class dmwp:Role ] ,
