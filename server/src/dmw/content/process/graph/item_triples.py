@@ -64,6 +64,7 @@ from dmw.content.process.graph.item_terms import (
 )
 from dmw.content.process.graph.outcome_triples import outcome_statements
 from dmw.content.process.graph.pin_triples import pin_statements
+from dmw.content.process.graph.renamed_classes import current_class_iri
 from dmw.content.process.graph.tool_triples import tool_facts
 from dmw.content.process.graph.version_triples import VersionTriples
 from dmw.content.process.graph.vocabulary import DMWP
@@ -337,7 +338,7 @@ def _abstract_step(
     (ADR-0043 D8)."""
     triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
     for accepted in use.accepts:
-        triples.add(step_use, DMWP.term("acceptsDefinition"), Iri(accepted))
+        triples.add(step_use, DMWP.term("acceptsDefinition"), Iri(current_class_iri(accepted)))
     triples.add(step_use, SCHEMA["valueRequired"], _TRUE if use.required else _FALSE)
     triples.add(step_use, SCHEMA["name"], Literal(use.label))
     if use.description:

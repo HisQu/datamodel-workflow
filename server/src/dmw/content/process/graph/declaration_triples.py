@@ -45,6 +45,7 @@ from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.graph.item_terms import MODEL_USES
+from dmw.content.process.graph.renamed_classes import current_class_iri
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.step_responses import ChoiceResponse
@@ -302,10 +303,10 @@ def _parameter(
         yield parameter, DMWP.term("typeAlternative"), alternative
         yield alternative, RDF_TYPE, DMWP.term("TypeAlternative")
         yield alternative, SCHEMA["position"], integer_literal(position)
-        yield alternative, DMWP.term("valueType"), Iri(reference.type)
+        yield alternative, DMWP.term("valueType"), Iri(current_class_iri(reference.type))
         yield alternative, SCHEMA["multipleValues"], boolean_literal(reference.many)
         for held in reference.holds:
-            yield alternative, DMWP.term("holds"), Iri(held)
+            yield alternative, DMWP.term("holds"), Iri(current_class_iri(held))
         if reference.segment_type is not None:
             yield alternative, DMWP.term("segmentType"), Literal(reference.segment_type)
 

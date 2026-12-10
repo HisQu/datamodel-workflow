@@ -15,6 +15,8 @@ from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.fitting import fills
+from dmw.content.process.declarations.model import InputDeclaration
+from dmw.content.process.graph.declaration_triples import declaration_statements
 from dmw.content.process.graph.renamed_classes import RENAMED_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.project.item_contents import (
@@ -28,6 +30,7 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.search.attached import AttachedKind
 from dmw.content.upgrades.process_ontology_1.rewrites import rewrite_item
 from dmw.content.upgrades.undeclared_process_terms import undeclared_process_terms
+from dmw.kernel.rdf import Iri
 from dmw.seeding.change_set_history import read_history_folder
 from tests.seed.seed_files import item_file_codec
 
@@ -177,3 +180,33 @@ def test_the_upgrade_rewrites_the_library_where_it_names_an_old_class(
         "StepContent",
         "WorkflowContent",
     } <= rewritten_kinds
+
+
+def test_declaration_triples_project_renamed_classes_as_their_replacements() -> None:
+    # Spec: Q03, Q10: stored and historical versions keep their old IRIs byte for byte, while
+    # the process graph speaks today's process ontology so cardinality checks conform on
+    # upgrades and historical pins.
+    subject = Iri("https://dmw.example.org/items/wf/versions/1")
+    inputs = (
+        InputDeclaration(
+            name="result",
+            label="Result",
+            description="A stored pre-rename input.",
+            accepts=(
+                TypeRef(type=f"{OLD}RecordedResult"),
+                TypeRef(type=DMWP.term("ChangeSet").value, holds=(f"{OLD}Artifact",)),
+            ),
+            required=True,
+        ),
+    )
+    triples = list(declaration_statements(subject, inputs, ()))
+    values = {
+        obj.value
+        for _s, pred, obj in triples
+        if pred in {DMWP.term("valueType"), DMWP.term("holds")} and isinstance(obj, Iri)
+    }
+
+    assert DMWP.term("ResultReference").value in values
+    assert DMWP.term("CuratedFile").value in values
+    assert f"{OLD}RecordedResult" not in values
+    assert f"{OLD}Artifact" not in values
