@@ -204,6 +204,7 @@ export const processVocabulary = {
     "usesAgentInstructions",
     "usesBuiltInTool",
     "usesDefinition",
+    "usesImplementation",
     "usesPrompt",
     "usesSkill",
     "usesTool",

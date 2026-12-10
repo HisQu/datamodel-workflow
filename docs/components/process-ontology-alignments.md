@@ -4,9 +4,12 @@ This document justifies every link from the DMW process ontology
 (`server/src/dmw/content/process/graph/dmw-process.ttl`, namespace
 `dmwp: <https://w3id.org/hisqu/dmw/process#>`) to a term of another vocabulary. It covers
 each `rdfs:subClassOf` and `rdfs:subPropertyOf` axiom whose object is not a DMW term, each
-class disjointness, and each `skos:closeMatch` mapping. It describes the file at commit
-`bcdba3d3b`. A check lists the axioms in the file and the entries here and fails on any
+class disjointness, and each `skos:closeMatch` mapping. It describes the file as of 10 Dec 2026
+(first written at commit `bcdba3d3b`). A check lists the axioms in the file and the entries here and fails on any
 difference (see [Keeping this document complete](#keeping-this-document-complete)).
+
+Why the top level is built as it is, and why some classes have no parent, is in
+[the design note](process-ontology-design.md).
 
 ## Method
 
@@ -58,18 +61,18 @@ quotes, line breaks) and the case of a quote's first letter.
 
 | Vocabulary | Links | Qualified |
 |---|---|---|
-| PROV-O | 5 | 0 |
+| PROV-O | 6 | 0 |
 | P-Plan | 3 | 1 |
 | EP-Plan | 1 | 0 |
 | wfdesc | 8 | 3 |
-| SKOS | 10 | 0 |
-| schema.org | 8 | 4 |
+| SKOS | 11 | 0 |
+| schema.org | 9 | 5 |
 | Web Annotation | 2 | 1 |
 | DCAT | 1 | 0 |
 | ADMS | 1 | 0 |
 | Bioschemas | 1 | 1 |
 | Dublin Core | 5 | 0 |
-| **Total** | **45** (35 subclass, 10 subproperty) | **10** |
+| **Total** | **48** (38 subclass, 10 subproperty) | **11** |
 
 There are also 13 disjointness pairs and 11 close matches.
 
@@ -101,6 +104,20 @@ There are also 13 disjointness pairs and 11 close matches.
   change, so all its aspects are fixed.
 - **Entailment.** 1 instance. True.
 - **Not equivalent.** Items.
+
+### `dmwp:Module` ⊑ `prov:Entity`
+
+- **Standard.** As above.
+- **Claim.** A module is "the process items of one project, as a unit other projects may depend
+  on". It is a digital thing. Its identity and its kind (project or library) stay fixed while its
+  items change, and another module depends on it at an exact content version (`dmwp:dependsOn`).
+  It is not a `prov:Agent`: PROV-O defines an agent as something that "bears some form of
+  responsibility for an activity taking place", and in DMW the people of a project act, not the
+  project. It is not a `prov:Collection` either, for the reason a content version is none: the graph
+  states no members, since each item names its module with `dmwp:inModule`.
+- **Entailment.** The 1 module of the examples, the project that holds the Workflow's 9 items, is
+  an entity. True. So both ends of `dmwp:dependsOn`, a module and a content version, are entities.
+- **Not equivalent.** Items, item versions and content versions are entities and no modules.
 
 ### `dmwp:StepDefinition` ⊑ `prov:Plan`
 
@@ -235,7 +252,7 @@ dropped. It is listed here because earlier releases stated it.
 
 - **Standard.** "The implementation that is invoked when running the wfdesc:Process, like a
   wf4ever:Script or wf4ever:WebService."
-- **Claim.** A tool is "one version of a reviewed script the connector runs".
+- **Claim.** A tool is "one version of a reviewed script that a workflow system runs".
 - **Qualification.** The class exists only in wfdesc 1.0.0-SNAPSHOT. The file served at the
   namespace IRI is 0.1.1, which does not define it, so a consumer that dereferences the namespace
   finds no definition.
@@ -274,7 +291,7 @@ dropped. It is listed here because earlier releases stated it.
 
 ## SKOS
 
-The standard, for all ten links. SKOS `core.rdf` defines `skos:Concept` as "An idea or notion; a
+The standard, for all eleven links. SKOS `core.rdf` defines `skos:Concept` as "An idea or notion; a
 unit of thought." The SKOS Reference, section 3.1, adds: "A SKOS concept can be viewed as an idea
 or notion; a unit of thought. However, what constitutes a unit of thought is subjective, and this
 definition is meant to be suggestive, rather than restrictive." The SKOS Primer, section 4.7,
@@ -286,16 +303,21 @@ SKOS has no axiom that an instance of such a subclass could break. Its only clas
 SKOS requires no `skos:inScheme`. Each closed list is one class whose values are named
 individuals of it.
 
-Entailment, for all ten. The closure types each named value as a `skos:Concept`, and each is one
+Entailment, for all eleven. The closure types each named value as a `skos:Concept`, and each is one
 idea. The examples use 8 values as objects: active, deprecated, draft, no AI model, item selector,
 isolated session, automatic start, main step. None is the subject of a statement in the examples.
 
-Not equivalent, for all ten: a value of any other list, and the concepts of any thesaurus.
+Not equivalent, for all eleven: a value of any other list, and the concepts of any thesaurus.
 
 ### `dmwp:AttachmentState` ⊑ `skos:Concept`
 
 - **Claim.** Each of its 2 values (accepted, proposed) is one idea that search filters by: whether
   attached data is part of the project's data.
+
+### `dmwp:CheckOutcome` ⊑ `skos:Concept`
+
+- **Claim.** Each of its 4 values (passed, failed, could not run, not checked) is one idea of how a
+  check came out.
 
 ### `dmwp:ImportMode` ⊑ `skos:Concept`
 
@@ -382,7 +404,7 @@ definition alone, and an unmet expectation shows no error.
 
 - **Standard.** "Computer programming source code. Example: Full (compile ready) solutions, code
   snippet samples, scripts, templates."
-- **Claim.** A tool is "one version of a reviewed script the connector runs". DMW's tool runner has
+- **Claim.** A tool is "one version of a reviewed script that a workflow system runs". DMW's tool runner has
   exactly two runtimes, a Python script (`.py`) and a JavaScript module (`.mjs`), so every tool is
   source code and never a binary.
 - **Entailment.** 2 instances, one Python and one Node script. True.
@@ -427,6 +449,15 @@ definition alone, and an unmet expectation shows no error.
   property takes an attachment state, and DMW's search reads the state without writing it into
   the process graph, so the link entails nothing any data uses.
 - **Entailment.** The 2 values are defined terms. True.
+- **Not equivalent.** As above.
+
+### `dmwp:CheckOutcome` ⊑ `schema:DefinedTerm` (qualified)
+
+- **Standard.** As above.
+- **Claim.** As for lifecycle states, for the 4 values.
+- **Qualification.** The same missing `schema:name` and `schema:description`, and no schema.org
+  property takes a check outcome; `dmwp:checkOutcome` is DMW's own.
+- **Entailment.** No use in the examples; the 4 values are defined terms. True.
 - **Not equivalent.** As above.
 
 ### `dmwp:CapabilityRequirement` ⊑ `schema:PropertyValue` (qualified)

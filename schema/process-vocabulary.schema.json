@@ -209,6 +209,7 @@
         "usesAgentInstructions",
         "usesBuiltInTool",
         "usesDefinition",
+        "usesImplementation",
         "usesPrompt",
         "usesSkill",
         "usesTool",
