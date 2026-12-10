@@ -37,21 +37,44 @@ describe("the version's check chip (design pass section 9)", () => {
     });
   });
 
-  it("names the most urgent of all four states: a failure, then a check that could not run, then an unchecked question", () => {
+  // Spec: F30 (orchestrator, 10 Dec): the chip's wording follows the aggregate's priority (`overall_status`: a
+  // failure, then a check that could not run, then a pass, then questions alone), and tells a question without an
+  // expected answer apart from a passed or failed check.
+  it("names the status the aggregate names, in the aggregate's order", () => {
     const all = [result("a", "pass"), result("b", "not_checked"), result("c", "cannot_run"), result("d", "fail")];
     expect(versionCheckSummary(checks(all, [])).key).toBe("fail");
     expect(versionCheckSummary(checks(all.slice(0, 3), [])).key).toBe("notRun");
-    expect(versionCheckSummary(checks(all.slice(0, 2), [])).key).toBe("notChecked");
-    // does not call a question without a query passed: the chip counts it as not checked, as the list does.
+    expect(versionCheckSummary(checks(all.slice(0, 2), [])).key).toBe("passWithQuestions");
+    expect(versionCheckSummary(checks([result("b", "not_checked")], [])).key).toBe("questions");
+  });
+
+  it("counts the questions without an expected answer apart from the passing checks", () => {
     expect(
       versionCheckSummary(checks([result("a", "pass"), result("b", "not_checked")], [result("c", "not_checked")])),
-    ).toEqual({ tone: "neutral", key: "notChecked", count: 2 });
-    // says all pass only when every check passed.
+    ).toEqual({ tone: "success", key: "passWithQuestions", count: 2 });
+    expect(versionCheckSummary(checks([result("b", "not_checked")], [result("c", "not_checked")]))).toEqual({
+      tone: "neutral",
+      key: "questions",
+      count: 2,
+    });
+  });
+
+  it("says all pass only when every check passed", () => {
     expect(versionCheckSummary(checks([result("a", "pass")], [result("b", "pass")]))).toEqual({
       tone: "success",
       key: "pass",
-      count: 2,
+      count: 0,
     });
+  });
+
+  it.each([
+    ["en", "Checks: pass · 1 question without expected answer"],
+    ["de", "Prüfungen: bestanden · 1 Frage ohne erwartete Antwort"],
+  ] as const)("words a question without an expected answer in the page's language (%s)", async (language, expected) => {
+    await i18n.changeLanguage(language);
+    const summary = versionCheckSummary(checks([result("a", "pass"), result("b", "not_checked")], []));
+
+    expect(i18n.t(`ontologyViewer.checks.chip.${summary.key}`, { count: summary.count })).toBe(expected);
   });
 
   // Spec: #216 (ADR-0045): readiness is a claim about the version for its examples, no merge rule; the chip counts
