@@ -35572,7 +35572,7 @@ export interface operations {
     list_documents_api_corpora__corpus_id__versions__commit__documents_get: {
         parameters: {
             query?: {
-                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
+                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractedStatements`) each document must have attached; or `none` alone, for documents with nothing attached. */
                 attached?: string[];
                 /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment. */
                 label?: string[];
@@ -46266,7 +46266,7 @@ export interface operations {
     search_corpora_api_projects__project_id__search_get: {
         parameters: {
             query: {
-                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
+                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractedStatements`) each document must have attached; or `none` alone, for documents with nothing attached. */
                 attached?: string[];
                 /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment. */
                 label?: string[];

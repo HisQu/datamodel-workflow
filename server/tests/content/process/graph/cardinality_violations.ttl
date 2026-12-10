@@ -122,7 +122,7 @@ ex:anna a dmwp:Project .
 
 # ArtifactCardinality: an artifact the graph describes without its media type.
 <https://dmw.example.org/items/glossary-x> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
-<https://dmw.example.org/items/glossary-x/v1> a dmwp:Artifact ;
+<https://dmw.example.org/items/glossary-x/v1> a dmwp:CuratedFile ;
     dmwp:versionOf <https://dmw.example.org/items/glossary-x> ; schema:name "X" ; dmwp:contentDigest "d10" .
 
 # ParameterCardinality: an input with two labels of its own and two descriptions in German.

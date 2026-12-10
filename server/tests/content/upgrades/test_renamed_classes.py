@@ -1,8 +1,7 @@
 """Renamed process classes (audit Q03, Q10; `renamed_classes.py`): a stored version that
 names a renamed class's old IRI is read with its replacement, and the process ontology
-upgrade rewrites the text that names it. The rename sweep fills the table; until then each
-test renames today's classes to fictional old IRIs, so the mechanism is proved on the
-library's own history before any class is renamed."""
+upgrade rewrites the text that names it. The library's history names the old classes as it
+recorded them, so the mechanism is proved on it."""
 
 from __future__ import annotations
 
@@ -12,14 +11,17 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.datatypes.base_types import BaseType
+from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
-from dmw.content.process.graph import renamed_classes
+from dmw.content.process.graph.renamed_classes import RENAMED_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.project.item_contents import (
     FewShotExampleContent,
     OntologyModuleContent,
     ShapesContent,
 )
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.project import read_item_file
 from dmw.content.search.attached import AttachedKind
 from dmw.content.upgrades.process_ontology_1.rewrites import rewrite_item
@@ -33,20 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_files import ItemFileCodec
 
 LIBRARY: Final = Path(__file__).resolve().parents[3] / "seed" / "library"
-SWEEP_CLASSES: Final = ("Artifact", "ExtractionResult", "RecordedResult", "DerivedData")
-"""Today's names of the classes the sweep renames, which the library history names."""
-
-
-def _old(name: str) -> str:
-    return f"{name}Before"
-
-
-@pytest.fixture
-def renamed(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
-    """Each sweep class as if it had been renamed from a fictional old name to today's."""
-    table = {f"{PROCESS_NAMESPACE}{_old(name)}": DMWP.term(name).value for name in SWEEP_CLASSES}
-    monkeypatch.setattr(renamed_classes, "RENAMED_CLASSES", table)
-    return table
+OLD: Final = PROCESS_NAMESPACE
 
 
 @pytest.fixture(scope="module")
@@ -54,30 +43,46 @@ def codec() -> ItemFileCodec:
     return item_file_codec()
 
 
-def test_a_type_reference_to_an_old_class_reads_as_its_replacement(
-    renamed: dict[str, str],
-) -> None:
-    # Spec: Q03: a stored version keeps the IRI it was written with and still fits.
-    old = f"{PROCESS_NAMESPACE}{_old('RecordedResult')}"
-    current = renamed[old]
-    held = f"{PROCESS_NAMESPACE}{_old('Artifact')}"
+def test_each_old_class_names_a_class_the_ontology_declares() -> None:
+    # Spec: Q03, Q10: the five renames, and the ontology keeps none of the old names.
+    assert {
+        old.removeprefix(OLD): new.removeprefix(OLD) for old, new in RENAMED_CLASSES.items()
+    } == {
+        "Artifact": "CuratedFile",
+        "ExtractionResult": "ExtractedStatements",
+        "RecordedResult": "ResultReference",
+        "DerivedData": "HostDerivedData",
+        "DerivedRecords": "CorpusDerivedRecords",
+    }
+    assert {new.removeprefix(OLD) for new in RENAMED_CLASSES.values()} <= DMWP.declared
+    assert not {old.removeprefix(OLD) for old in RENAMED_CLASSES} & DMWP.declared
 
-    assert TypeRef.model_validate({"type": old}).type == current
-    given = GivenType.model_validate({"types": [old]})
-    assert given.types == (current,)
+
+def test_a_type_reference_keeps_an_old_class_and_fits_as_its_replacement() -> None:
+    # Spec: Q03: a stored version keeps the IRI it was written with, so it writes back byte
+    # for byte, and the type model reads it as its replacement, so it still fits.
+    old, held = f"{OLD}RecordedResult", f"{OLD}Artifact"
+    types = core_types()
+
+    assert TypeRef.model_validate({"type": old}).type == old
+    assert GivenType.model_validate({"types": [old]}).types == (old,)
     change_set = TypeRef.model_validate({"type": DMWP.term("ChangeSet").value, "holds": [held]})
-    assert change_set.holds == (renamed[held],)
+    assert change_set.holds == (held,)
+    assert types.base_of(old) is BaseType.RECORDED_RESULT
+    assert types.is_a(old, DMWP.term("ResultReference").value)
+    assert types.is_a(DMWP.term("ResultReference").value, old)
+    assert types.is_a(item_class(ProjectItemKind.ARTIFACT), held)
 
 
-def test_an_old_search_link_names_the_same_attached_kind(renamed: dict[str, str]) -> None:
+def test_an_old_search_link_names_the_same_attached_kind() -> None:
     # Spec: Q03: the search filter `attached` takes a class IRI the web app sent before.
-    old = f"{PROCESS_NAMESPACE}{_old('ExtractionResult')}"
-    assert renamed[old] == AttachedKind.EXTRACTION_RESULT.iri.value
-    assert AttachedKind.of_iri(old) is AttachedKind.EXTRACTION_RESULT
+    assert AttachedKind.of_iri(f"{OLD}ExtractionResult") is AttachedKind.EXTRACTION_RESULT
+    assert AttachedKind.EXTRACTION_RESULT.iri == DMWP.term("ExtractedStatements")
 
 
 def _library_files() -> Iterator[bytes]:
-    """Every item version the library's history records, and its current items."""
+    """Every item version the library's history records, and its current items as a server
+    holds them from before the sweep: with the old names."""
     for history in read_history_folder(LIBRARY / "history"):
         for change_set in history.change_sets:
             for item in change_set.items:
@@ -85,47 +90,51 @@ def _library_files() -> Iterator[bytes]:
                     yield item.file.encode()
     for path in sorted((LIBRARY / "items").rglob("*")):
         if path.is_file():
-            yield path.read_bytes()
+            yield _renamed(path.read_bytes(), {new: old for old, new in RENAMED_CLASSES.items()})
 
 
-def _with_old_names(file: bytes) -> bytes:
+def _renamed(file: bytes, names: dict[str, str]) -> bytes:
     text = file.decode()
-    for name in SWEEP_CLASSES:
-        pattern = rf"(dmwp:|{re.escape(PROCESS_NAMESPACE)}){name}(?![\w-])"
-        text = re.sub(pattern, rf"\g<1>{_old(name)}", text)
+    for old, new in names.items():
+        name, current = old.removeprefix(OLD), new.removeprefix(OLD)
+        pattern = rf"(dmwp:|{re.escape(OLD)}){name}(?![\w-])"
+        text = re.sub(pattern, rf"\g<1>{current}", text)
     return text.encode()
 
 
+def _with_new_names(file: bytes) -> bytes:
+    """The file as it is written today: each old class by its new name."""
+    return _renamed(file, dict(RENAMED_CLASSES))
+
+
 def test_the_upgrade_rewrites_the_library_where_it_names_an_old_class(
-    renamed: dict[str, str],  # noqa: ARG001 - the fixture renames the classes
     codec: ItemFileCodec,
 ) -> None:
-    # Spec: Q03: the upgrade rewrites text that names an old class, release 2's terms with
-    # it, and reading takes care of type references; each library version, history
+    # Spec: Q03: the upgrade rewrites a current item that names an old class, in type
+    # references and in text, release 2's terms with it; each library version, history
     # included, then names only declared terms, and means what it meant.
     rewritten_kinds: set[str] = set()
-    read_kinds: set[str] = set()
     for file in _library_files():
-        old_file = _with_old_names(file)
-        if old_file == file:
+        today = _with_new_names(file)
+        if today == file:
             continue
-        as_written = not undeclared_process_terms(file, codec)
-        item = read_item_file(old_file)
-        rewrite = rewrite_item(old_file, codec)
+        as_written = not undeclared_process_terms(today, codec)
+        item = read_item_file(file)
+        rewrite = rewrite_item(file, codec)
 
         assert rewrite.judgements == (), type(item.content).__name__
-        if rewrite.content is None:
-            # Only type references name an old class, which reading already replaces.
-            assert read_item_file(file).content == item.content
-            read_kinds.add(type(item.content).__name__)
-            continue
+        assert rewrite.content is not None, type(item.content).__name__
         upgraded = codec.serialise(item.item_id, rewrite.content)
         assert not undeclared_process_terms(upgraded, codec)
         if as_written and not isinstance(
             rewrite.content, ShapesContent | OntologyModuleContent | FewShotExampleContent
         ):
-            assert rewrite.content == read_item_file(file).content
+            assert rewrite.content == read_item_file(today).content
         rewritten_kinds.add(type(item.content).__name__)
 
-    assert {"CompetencyQuestionContent", "ShapesContent"} <= rewritten_kinds
-    assert "WorkflowContent" in read_kinds
+    assert {
+        "CompetencyQuestionContent",
+        "ShapesContent",
+        "StepContent",
+        "WorkflowContent",
+    } <= rewritten_kinds

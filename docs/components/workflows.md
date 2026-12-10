@@ -1342,7 +1342,7 @@ already reviewed or corrected result reviews that result and not the latest outp
 step key. A fork at an entry without a result binds nothing. Definitions accept it at any
 place (its kind is known only at the fork); the process graph draws no data link for it.
 The library Workflow "Correct knowledge data" uses it. A human `review_output` step whose
-reviewed input accepts only `instance_data` now `dmwp:proposes dmwp:ExtractionResult` in the
+reviewed input accepts only `instance_data` now `dmwp:proposes dmwp:ExtractedStatements` in the
 process graph, because its confirmed result is knowledge data (K-1, K-9; PS-2 counts it).
 
 ## W-15 · Selected entries and the plan executor (lane X design, 2026-10-21)

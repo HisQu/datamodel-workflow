@@ -162,10 +162,15 @@ chain.
   its method: definition, claim, entailment on the examples, and why it is no equivalence.
 - **A general property** is added when two or more properties answer the same question.
 - **A renamed class** keeps no old name in the ontology. Its old IRI goes into
-  `content/process/graph/renamed_classes.py`: stored type references, history included, read it
-  as the new class and keep their bytes, and the search filter takes it; the process ontology
-  upgrade rewrites text that names it (queries, shapes, modules, prose), with release 2's
-  terms. Its release 2 judgements apply only to items that name a release 2 term.
+  `content/process/graph/renamed_classes.py`. Stored versions, history included, keep and parse
+  the IRI as written, so a replay writes each back byte for byte; the type model reads it as
+  the new class, so the version still fits, and the search filter takes it. The process
+  ontology upgrade rewrites current items that name it (type references, queries, shapes,
+  modules, prose), with release 2's terms. Its release 2 judgements apply only to items that
+  name a release 2 term. Renamed on 10 Dec (audit Q03, Q10): Artifact to `CuratedFile`,
+  ExtractionResult to `ExtractedStatements`, RecordedResult to `ResultReference`, DerivedData
+  to `HostDerivedData`, DerivedRecords to `CorpusDerivedRecords`; `Bindings`, `AnnotationSet`
+  and `WorkBoard` became kinds of item version of their own.
 - **Restrictions on data** go into SHACL (`dmw-process-shapes.ttl`), never into OWL. The file
   stays in the overlap of OWL 2 RL and OWL 2 DL: no functional properties, unions or owl:Class
   ranges, and no blank nodes but a property chain's list.

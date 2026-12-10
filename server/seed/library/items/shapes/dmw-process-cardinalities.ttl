@@ -282,8 +282,10 @@ dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
                 FILTER NOT EXISTS { $this dmwp:proposesParameter/dmwp:key ?key }
             }""" ] .
 
+# Every kind DMW stores as an artifact: curated files, and bindings, annotation sets and work
+# boards, which are kinds of their own (audit Q03).
 dmwpc:ArtifactCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:Artifact ;
+    sh:targetClass dmwp:CuratedFile , dmwp:Bindings , dmwp:AnnotationSet , dmwp:WorkBoard ;
     sh:property [ sh:path dcterms:format ; sh:maxCount 1 ; sh:class dcterms:MediaType ] ;
     sh:sparql [
         sh:message "An artifact the graph describes names its media type." ;

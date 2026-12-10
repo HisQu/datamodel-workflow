@@ -58,6 +58,7 @@ from dmw.content.process.graph.item_terms import (
     SESSION_MODES,
     START_MODES,
     STEP_ROLES,
+    item_kind_class,
     project_types,
     version_class,
 )
@@ -218,9 +219,8 @@ def _item_state(
     lifecycle = lifecycle_of(lifecycle_field(content))
     triples.types(item, DMWP.term("Item"), OWL["Class"])
     # The item is the class of its versions, so it is a subclass of their kind's class
-    # (ADR-0038, audit F22): membership alone gives a version's kind. The kind, not a step's
-    # or a Workflow's narrower class, which a later version may change.
-    triples.add(item, RDFS["subClassOf"], KIND_CLASSES[content.item_kind])
+    # (ADR-0038, audit F22): membership alone gives a version's kind.
+    triples.add(item, RDFS["subClassOf"], item_kind_class(content))
     general = kind_of_field(content)
     if general is not None:
         # The item is the class of its versions; a more specific kind is its subclass (P-19).
@@ -432,7 +432,7 @@ def _human_step(
     )
     if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
         # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
-        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
+        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractedStatements"))
 
 
 def _tool_step(
@@ -467,7 +467,7 @@ def _proposals(triples: VersionTriples, subject: Iri, output: OutputContract) ->
         for kind in output.allowed_item_kinds:
             triples.add(subject, DMWP.term("proposes"), KIND_CLASSES[kind])
     elif isinstance(output, InstanceDataOutput):
-        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
+        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractedStatements"))
     elif isinstance(output, AnnotationsOutput):
         triples.add(
             subject, DMWP.term("proposes"), ANNOTATION_DESTINATION_CLASSES[output.destination]

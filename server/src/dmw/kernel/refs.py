@@ -331,7 +331,7 @@ class ResultKey:
     """A recorded result, curated as knowledge data: the Thread entry that made it, and the
     revision a curator carried it forward as, if any. Its text form is the entry's,
     `<thread id>#<entry number>`, with `/r<n>` for revision n. Module D records results by
-    it; a step input takes one by it (`dmwp:RecordedResult`)."""
+    it; a step input takes one by it (`dmwp:ResultReference`)."""
 
     thread_id: ThreadId
     entry_number: int

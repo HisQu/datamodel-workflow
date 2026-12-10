@@ -2,7 +2,7 @@
   "declared_inputs": [
     {
       "accepts": [
-        {"type": "https://w3id.org/hisqu/dmw/process#RecordedResult"}
+        {"type": "https://w3id.org/hisqu/dmw/process#ResultReference"}
       ],
       "default": null,
       "description": "The result to decide.",

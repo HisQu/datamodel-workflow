@@ -33,7 +33,7 @@ vi.mock("../../workflows/inputCards/itemFacts", () => ({
 
 const TEXT = { type: literalType("string"), many: false, segmentType: null, holds: [] };
 const ITEM_VERSION = { type: processTerm("ItemVersion"), many: false, segmentType: null, holds: [] };
-const RESULT = { type: processTerm("RecordedResult"), many: false, segmentType: null, holds: [] };
+const RESULT = { type: processTerm("ResultReference"), many: false, segmentType: null, holds: [] };
 const LABEL_LIST = { type: processTerm("LabelList"), many: false, segmentType: null, holds: [] };
 const ANNOTATIONS = { type: processTerm("Annotation"), many: true, segmentType: null, holds: [] };
 const DEFAULT_GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;

@@ -135,10 +135,10 @@ and the server's reading of the file are as before.
 | `dmwp:Workflow` | a Workflow version | `dmwp:ItemVersion`, `p-plan:Plan`, `wfdesc:Workflow` |
 | `dmwp:WorkflowStep` | one keyed step of one Workflow version | `p-plan:Step`, `wfdesc:Process` |
 | `dmwp:StepDefinition` (abstract), with `dmwp:AgentStepDefinition`, `dmwp:HumanStepDefinition`, `dmwp:ToolStepDefinition` | a step version, reusable in many Workflows. A tool step definition is "a step that runs a tool with its specified inputs" (AR-09) | `dmwp:ItemVersion`, `prov:Plan` |
-| `dmwp:Prompt`, `dmwp:Skill`, `dmwp:Artifact`, `dmwp:LabelList`, `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion`, `dmwp:FewShotExample`, `dmwp:CapabilityOverrides` | those versions; data items steps bind and propose | `dmwp:ItemVersion` |
+| `dmwp:Prompt`, `dmwp:Skill`, `dmwp:CuratedFile`, `dmwp:LabelList`, `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion`, `dmwp:FewShotExample`, `dmwp:CapabilityOverrides` | those versions; data items steps bind and propose | `dmwp:ItemVersion` |
 | `dmwp:Tool` | a tool version | `dmwp:ItemVersion`, `schema:SoftwareSourceCode`, `dmwp:ToolImplementation` |
-| `dmwp:Bindings` | a project's bindings item (PG-5) | `dmwp:Artifact` |
-| `dmwp:AnnotationSet` | "a set of annotations proposed or accepted together" (AR-09): an artifact of schema `dmw-annotation-set/1`; review status is the review record's, not the class's | `dmwp:Artifact` |
+| `dmwp:Bindings` | a project's bindings item (PG-5) | `dmwp:ItemVersion` |
+| `dmwp:AnnotationSet` | "a set of annotations proposed or accepted together" (AR-09): an artifact of schema `dmw-annotation-set/1`; review status is the review record's, not the class's | `dmwp:ItemVersion` |
 | `dmwp:ContentVersion` | "the versions of a project's items at one saved content state" (AR-09): a commit, a pinned library version, a change-set head | `prov:Entity` |
 | `dmwp:Role` | the project data role in which a step execution uses a project item, a PROV qualified usage; not a permission such as curator (V3) | none: not a `prov:Role`, which PROV-O defines as the function of an entity or agent in an activity (since 1.2.0-dev) |
 | `dmwp:Binding` | what fills one placeholder or input: selector kind and version, its targets | none |
@@ -1025,7 +1025,7 @@ app's generated types and curator assignments, while an artifact schema needs no
 them, the same way `dmw-term-properties/1` came in; artifact curators review it. `module`
 is new: a library declares itself, so PS-4 and PS-11 apply to it, and its definition checks
 know that a floating item ID in it names project data (below). The graph types the artifact
-`dmwp:Bindings` (now a subclass of `dmwp:Artifact`), each role binding a `dmwp:Binding`
+`dmwp:Bindings` (a kind of item version of its own since audit Q03), each role binding a `dmwp:Binding`
 with `bindsRole` and `bindsItem`; PS-6 no longer reports bindings as orphans.
 
 - **Definition checks:** each role names an item of the project. In a project, a skill's

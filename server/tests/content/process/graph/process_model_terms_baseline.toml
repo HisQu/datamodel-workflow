@@ -45,7 +45,7 @@ reason = "Unprojected rendering option of a selector: how the subject text reach
 [[concept]]
 name = "dmw.content.process.steps.OutputContract"
 values = ["annotations", "change_set", "instance_data", "text"]
-reason = "Projected through its effects: the type of the step's result output (dmwp:Annotation, dmwp:ExtractionResult, dmwp:ChangeSet, none for text) and dmwp:proposes. A term for the output kind would state the same fact a second time."
+reason = "Projected through its effects: the type of the step's result output (dmwp:Annotation, dmwp:ExtractedStatements, dmwp:ChangeSet, none for text) and dmwp:proposes. A term for the output kind would state the same fact a second time."
 
 [[concept]]
 name = "dmw.content.process.steps.SkillUseMode"
@@ -94,3 +94,7 @@ reason = "Unprojected: a reviewer's mark on one reviewed unit, a record of a run
 # ---------------------------------------------------------------- terms awaiting their writer (10 Dec)
 # Declared by ontology-relations for package graph-and-shapes, whose process graph writer
 # names them next; each entry goes in the commit that writes its term.
+
+[[term]]
+name = "hasBindingInput"
+reason = "F26 item 3 (proposal P11): a definition binding's wired inputs; the process graph writer states it in item_triples._wires, and declaration_reader._sinks_below reads it instead of the IRI prefix."

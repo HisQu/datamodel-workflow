@@ -32,7 +32,7 @@ class AttachedFilterFields(BaseModel):
     attached: list[str] = Field(
         default_factory=list,
         description="IRIs of DMW process ontology data classes (`dmwp:Annotation`, "
-        "`dmwp:ExtractionResult`) each document must have attached; or `none` alone, for "
+        "`dmwp:ExtractedStatements`) each document must have attached; or `none` alone, for "
         "documents with nothing attached.",
     )
     label: list[str] = Field(

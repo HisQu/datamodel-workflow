@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.import_input import ImportMode
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent, ArtifactMediaType
-from dmw.content.process.bindings import project_bindings_of
+from dmw.content.process.bindings import BINDINGS_SCHEMA
 from dmw.content.process.graph.item_classes import (
     KIND_CLASSES,
     STEP_KIND_CLASSES,
@@ -22,7 +22,6 @@ from dmw.content.process.steps import AnnotationDestination, SessionMode, StepCo
 from dmw.content.process.tools import ModelUse
 from dmw.content.process.work_items.boards import WORK_BOARD_SCHEMA
 from dmw.content.process.workflows import StepStart, WorkflowContent, WorkflowRole
-from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.rdf import Iri
 
 if TYPE_CHECKING:
@@ -68,9 +67,18 @@ IMPORT_MODES: Final[Mapping[ImportMode, Iri]] = {
 }
 """How a tool step's corpus import is applied (D-7)."""
 
+ARTIFACT_SCHEMA_CLASSES: Final[Mapping[str, Iri]] = {
+    BINDINGS_SCHEMA: DMWP.term("Bindings"),
+    ANNOTATION_SET_SCHEMA: DMWP.term("AnnotationSet"),
+    WORK_BOARD_SCHEMA: DMWP.term("WorkBoard"),
+}
+"""The kinds of item version DMW stores as artifacts of one schema: each has a format of its
+own, so it is a kind of its own beside `dmwp:CuratedFile` (audit Q03; PG-5, J-XD4)."""
+
 ANNOTATION_DESTINATION_CLASSES: Final[Mapping[AnnotationDestination, Iri]] = {
-    AnnotationDestination.CONTENT_CHANGE_SET: KIND_CLASSES[ProjectItemKind.ARTIFACT],
-    AnnotationDestination.KNOWLEDGE_DATA: DMWP.term("ExtractionResult"),
+    # Saved as an artifact of schema dmw-annotation-set/1, a kind of its own (audit Q03).
+    AnnotationDestination.CONTENT_CHANGE_SET: DMWP.term("AnnotationSet"),
+    AnnotationDestination.KNOWLEDGE_DATA: DMWP.term("ExtractedStatements"),
     AnnotationDestination.THREAD_LOG: DMWP.term("Annotation"),
 }
 """What an annotation step proposes, by where its result goes (Q-43, G2)."""
@@ -102,16 +110,23 @@ def version_class(content: ProcessContent) -> Iri:
     match content:
         case StepContent(definition=definition):
             return STEP_KIND_CLASSES[definition.kind]
-        case ArtifactContent() if project_bindings_of(content) is not None:
-            return DMWP.term("Bindings")
-        case ArtifactContent(schema_name=schema) if schema == ANNOTATION_SET_SCHEMA:
-            return DMWP.term("AnnotationSet")
-        case ArtifactContent(schema_name=schema) if schema == WORK_BOARD_SCHEMA:
-            return DMWP.term("WorkBoard")
+        case ArtifactContent(schema_name=schema) if schema in ARTIFACT_SCHEMA_CLASSES:
+            return ARTIFACT_SCHEMA_CLASSES[schema]
         case WorkflowContent(purpose=purpose) if purpose is not None:
             return WORKFLOW_PURPOSE_CLASSES[purpose]
         case _:
             return KIND_CLASSES[content.item_kind]
+
+
+def item_kind_class(content: ProcessContent) -> Iri:
+    """The kind every version of the item is, which bounds the item as their class (audit
+    F22): its kind's class, and for an artifact its schema's kind, since bindings, annotation
+    sets and work boards are kinds of their own and no curated file (audit Q03). Not a step's
+    or a Workflow's narrower class, which a later version may change; no stored artifact item
+    changes its schema between versions."""
+    if isinstance(content, ArtifactContent):
+        return version_class(content)
+    return KIND_CLASSES[content.item_kind]
 
 
 def version_classes(content: ProcessContent) -> tuple[str, ...]:
