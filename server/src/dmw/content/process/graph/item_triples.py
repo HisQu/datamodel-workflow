@@ -268,7 +268,10 @@ def _workflow(
                 _definition_bindings(triples, subject, step_use, use, iris)
             case AbstractStepUse():
                 _abstract_step(triples, subject, step_use, use)
-    for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
+    declared = declaration_statements(
+        subject, workflow.declared_inputs or (), (), translations=workflow.translations
+    )
+    for statement in declared:
         triples.add(*statement)
     for statement in outcome_statements(subject, workflow.outcome_conditions or ()):
         triples.add(*statement)
@@ -377,7 +380,9 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
     # A tool step's declarations need its tool, so they come with the pins.
     declarations = step_declarations(definition, None)
     if not isinstance(definition, ToolStepDefinition):
-        for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
+        for statement in declaration_statements(
+            subject, declarations.inputs, declarations.outputs, translations=step.translations
+        ):
             triples.add(*statement)
         for statement in llm_requirements_statements(subject, declarations.llm_requirements):
             triples.add(*statement)

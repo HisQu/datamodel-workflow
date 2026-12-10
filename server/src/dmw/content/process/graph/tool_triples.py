@@ -47,9 +47,10 @@ def tool_pins(content: ProcessContent) -> tuple[VersionRef, ...]:
 
 
 def tool_facts(triples: VersionTriples, subject: Iri, tool: ToolContent) -> None:
-    """A tool version's runtime and interface, its outputs' labels and descriptions included."""
+    """A tool version's runtime and interface, its outputs' labels and descriptions and its
+    translations of them included."""
     triples.add(subject, SCHEMA["runtimePlatform"], Literal(tool.runtime.value))
-    for statement in tool_statements(subject, tool.interface(), tool.outputs):
+    for statement in tool_statements(subject, tool.interface(), tool.outputs, tool.translations):
         triples.add(*statement)
 
 

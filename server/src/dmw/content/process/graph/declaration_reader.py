@@ -362,10 +362,22 @@ class DeclarationReader:
         return self._iri(subject, predicate) if self._has(subject, predicate) else None
 
     def _text(self, subject: Iri, predicate: Iri) -> str:
-        return _text(self._one(subject, predicate))
+        text = self._optional_text(subject, predicate)
+        if text is None:
+            raise _malformed(subject, predicate)
+        return text
 
     def _optional_text(self, subject: Iri, predicate: Iri) -> str | None:
-        return self._text(subject, predicate) if self._has(subject, predicate) else None
+        """The value of its own, if any; a translation, tagged with its language, is not the
+        declaration's (processes.md P-21)."""
+        own = [
+            object_
+            for object_ in self._objects.get((subject, predicate), ())
+            if not (isinstance(object_, Literal) and object_.language)
+        ]
+        if len(own) > 1:
+            raise _malformed(subject, predicate)
+        return _text(own[0]) if own else None
 
     def _boolean(self, subject: Iri, predicate: Iri) -> bool:
         return self._text(subject, predicate) == "true"
