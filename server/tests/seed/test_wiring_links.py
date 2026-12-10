@@ -6,15 +6,17 @@ options in order (`dmwp:offersOption`). Over the library and processes seeds; fi
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
-from rdflib import Graph, Literal, URIRef
+from rdflib import RDF, Graph, Literal, URIRef
 
 from dmw.content.process.graph.process_graph import process_graph
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.step_responses import ChoiceResponse
 from dmw.content.process.steps import HumanStepDefinition, StepContent
+from dmw.content.process.tools import ToolContent
 from tests.seed.seed_graphs import IRIS, SEED_GRAPHS, graph_input
 
 if TYPE_CHECKING:
@@ -98,3 +100,32 @@ def test_a_choice_step_offers_its_options_in_order(seed: str) -> None:
             assert (node, _NAME, Literal(option.label)) in graph
     if seed == "library":
         assert choices > 0, "the library has person steps that ask for a choice"
+
+
+@pytest.mark.parametrize("tools_resolve", [True, False], ids=["tools-resolve", "tools-unresolved"])
+def test_a_version_held_only_as_a_pin_states_the_same_links(tools_resolve: bool) -> None:  # noqa: FBT001
+    # Spec: PG-2: a version a Workflow pins that no tree holds, such as an older step or
+    # sub-workflow, is described as its pinners follow it; its links are those of a held
+    # version. Its Workflow inputs fill what they fill. A proposed output is a keyed Parameter
+    # even where the tool pin does not resolve, since the cardinality shapes compare its key
+    # with `dmwp:proposesOutput`.
+    seed_input, held = _seed("library")
+    pinned = {
+        version.reference: (
+            None
+            if isinstance(version.content, ToolContent) and not tools_resolve
+            else version.content
+        )
+        for version in seed_input.versions
+    }
+    only_pinned = replace(seed_input, versions=(), pinned_items=pinned)
+    graph = Graph().parse(data=process_graph(only_pinned, IRIS), format="turtle")
+
+    fills = _term("fillsInput")
+    assert set(graph.subject_objects(fills)) == set(held.subject_objects(fills)) != set()
+    proposing = list(graph.subject_objects(_term("proposesOutput")))
+    assert proposing, "the library's proposing tool steps are described as pins too"
+    for step, key in proposing:
+        (output,) = graph.objects(step, _term("proposesParameter"))
+        assert (output, RDF.type, _term("Parameter")) in graph
+        assert list(graph.objects(output, _term("key"))) == [key]

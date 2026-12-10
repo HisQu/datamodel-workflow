@@ -445,8 +445,9 @@ def _tool_step(
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
         triples.add(subject, DMWP.term("proposesOutput"), Literal(propose.output))
-        # The link form of the key: the output it names (F26).
-        output = subject.child("outputs", propose.output)
+        # The link form of the key: the output it names (F26), identified here, since an
+        # unresolved tool pin or a pinned-only step has no declarations to identify it.
+        output = _parameter(triples, subject.child("outputs", propose.output), propose.output)
         triples.add(subject, DMWP.term("proposesParameter"), output)
         if isinstance(propose.target, CorpusProposalTarget):
             triples.add(subject, DMWP.term("importMode"), IMPORT_MODES[propose.target.mode])

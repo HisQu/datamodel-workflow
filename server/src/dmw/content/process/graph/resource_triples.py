@@ -16,6 +16,7 @@ readers' graph states them (`process_graph.GraphUse`): shapes that target `dmwp:
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -23,7 +24,10 @@ from dmw.content.process.graph.item_classes import KIND_CLASSES, LIFECYCLE_STATE
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.project.competency_question_files import parse_competency_question
-from dmw.content.project.derivation_rule_files import parse_derivation_rule
+from dmw.content.project.derivation_rule_files import (
+    derivation_rule_body,
+    parse_derivation_rule,
+)
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import rdf_item_body, read_rdf_item_header
@@ -34,8 +38,6 @@ from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, SCHEMA
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-
-    from pydantic import BaseModel
 
     from dmw.kernel.instance_iris import InstanceIris
     from dmw.kernel.rdf import Iri
@@ -62,7 +64,8 @@ class DescribedResource:
     name: str
     file_digest: str
     """Of the stored content without its header and name (`dmwp:fileDigest`): the Turtle body
-    of an RDF item; of a JSON item, its fields but the name, as RFC 8785 text."""
+    of an RDF item, the SPARQL of a derivation rule; of a JSON item, its stored fields but the
+    header and the name, as RFC 8785 text."""
 
 
 def described_resource(
@@ -72,24 +75,27 @@ def described_resource(
     parsers' own `STORED_CONTENT_INVALID` for a file that is none."""
     match kind:
         case ProjectItemKind.COMPETENCY_QUESTION:
-            question = parse_competency_question(content).content
-            return _json_resource(reference, kind, question.question, question, "question")
+            name = parse_competency_question(content).content.question
+            return DescribedResource(reference, kind, name, _json_digest(content, "question"))
         case ProjectItemKind.FEW_SHOT_EXAMPLE:
-            example = parse_few_shot_example(content).content
-            return _json_resource(reference, kind, example.name, example, "name")
+            name = parse_few_shot_example(content).content.name
+            return DescribedResource(reference, kind, name, _json_digest(content, "name"))
         case ProjectItemKind.DERIVATION_RULE:
-            rule = parse_derivation_rule(content).content
-            return _json_resource(reference, kind, rule.name, rule, "name")
+            name = parse_derivation_rule(content).content.name
+            body = derivation_rule_body(content)
+            return DescribedResource(reference, kind, name, sha256_digest(body))
         case _:
             name = read_rdf_item_header(content).name
             return DescribedResource(reference, kind, name, sha256_digest(rdf_item_body(content)))
 
 
-def _json_resource(
-    reference: VersionRef, kind: ProjectItemKind, name: str, content: BaseModel, name_field: str
-) -> DescribedResource:
-    fields = content.model_dump(mode="json", exclude={"kind", name_field})
-    return DescribedResource(reference, kind, name, jcs_digest(fields))
+def _json_digest(content: bytes, name_field: str) -> str:
+    """The stored fields as stored, but the header (`format`, `item_id`) and the name, as
+    RFC 8785 text. `content` has passed its format's parser."""
+    fields = json.loads(content)
+    for header_field in ("format", "item_id", name_field):
+        del fields[header_field]
+    return jcs_digest(fields)
 
 
 def resource_quads(

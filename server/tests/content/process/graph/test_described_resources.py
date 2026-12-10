@@ -4,6 +4,8 @@ Seed and fictional items only."""
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -11,6 +13,7 @@ import pytest
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
+from dmw.content.process.graph.resource_triples import described_resource
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.workflows import (
     SequenceStructure,
@@ -19,7 +22,12 @@ from dmw.content.process.workflows import (
     WorkflowContent,
     WorkflowRole,
 )
+from dmw.content.project.competency_question_files import serialise_competency_question
+from dmw.content.project.derivation_rule_files import serialise_derivation_rule
+from dmw.content.project.item_contents import CompetencyQuestionContent, DerivationRuleContent
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.checks import CheckStatus
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from tests.content.process.graph.process_graph_inputs import fictional_library, seed_resources
 from tests.content.process.graph.process_shape_cases import (
@@ -81,6 +89,40 @@ def test_each_resource_version_is_stated_with_its_kind_but_judged_by_no_process_
         assert f"{item} <{DMWP.term('isPartOf').value}> <{IRIS.project(PROJECT).value}>" in graph
         assert not any(f"<{DMWP.term('contentDigest').value}>" in line for line in lines)
         assert f"{item} <{DMWP.term('inModule').value}>" not in graph
+
+
+def test_a_file_digest_hashes_the_stored_content_without_header_and_name() -> None:
+    # Spec: `dmwp:fileDigest` is "the SHA-256 digest of an item version's stored content
+    # without its header and name". Expected values are computed here from the stored bytes,
+    # not by the writer's code: a JSON item's stored fields but format, item_id and its name,
+    # in RFC 8785 form (plain strings and integers, so sorted compact JSON is that form); a
+    # derivation rule's SPARQL after its comment header.
+    item_id = ItemId.generate()
+    asked = CompetencyQuestionContent(
+        kind="competency_question",
+        question="Who holds the benefice?",
+        sparql="SELECT ?who WHERE { ?who a <http://example.org/Person> }",
+        example_answer=None,
+        expected_result=None,
+        tags=(),
+    )
+    question = serialise_competency_question(item_id, asked)
+    remaining = json.loads(question)
+    for header in ("format", "item_id", "question"):
+        del remaining[header]
+    # Not DMW's own JCS writer, which the digest under test uses.
+    compact = json.dumps(remaining, sort_keys=True, separators=(",", ":"), ensure_ascii=False)  # noqa: TID251
+    sparql = "CONSTRUCT { ?a <http://example.org/b> ?c } WHERE { ?a <http://example.org/d> ?c }"
+    rule = serialise_derivation_rule(
+        item_id, DerivationRuleContent(kind="derivation_rule", name="Rule", sparql=sparql)
+    )
+    reference = VersionRef(item_id=item_id, version=GitObjectId("c" * 40))
+
+    stated = described_resource(reference, ProjectItemKind.COMPETENCY_QUESTION, question)
+    assert "provenance" not in remaining, "a stored question without provenance stores none"
+    assert stated.file_digest == "sha256-jcs:" + hashlib.sha256(compact.encode()).hexdigest()
+    rule_digest = described_resource(reference, ProjectItemKind.DERIVATION_RULE, rule).file_digest
+    assert rule_digest == "sha256:" + hashlib.sha256(f"{sparql}\n".encode()).hexdigest()
 
 
 @pytest.mark.asyncio
