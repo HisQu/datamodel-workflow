@@ -82,21 +82,19 @@ def made_trusty(quads: Sequence[Quad], resource: Iri) -> tuple[str, list[Quad]]:
 
 def _order(quad: Quad) -> tuple[str, str, str, int, str, str, str]:
     """The specification's order: graph, subject, predicate; IRI objects before literals;
-    then the IRI or literal label, a missing datatype first, a missing language first."""
+    then the IRI or literal label, then the datatype, then the language. As RDF 1.1 and the
+    reference comparator (trustyuri-java `StatementComparator`) read them, a literal without
+    a language has a datatype, `xsd:string` if none is written, and a language-tagged one has
+    none, so it comes first; languages compare in lower case."""
     graph, subject, predicate = _iri(quad.graph), _iri(quad.subject), _iri(quad.predicate)
     match quad.object:
         case Iri():
             return (graph, subject, predicate, 0, _iri(quad.object), "", "")
         case Literal(lexical=lexical, datatype=datatype, language=language):
-            return (
-                graph,
-                subject,
-                predicate,
-                1,
-                lexical,
-                datatype.value if datatype is not None else "",
-                language or "",
-            )
+            if language is not None:
+                return (graph, subject, predicate, 1, lexical, "", language.lower())
+            effective = datatype.value if datatype is not None else _XSD_STRING
+            return (graph, subject, predicate, 1, lexical, f" {effective}", "")
 
 
 def _iri(iri: Iri) -> str:
