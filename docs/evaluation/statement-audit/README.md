@@ -183,34 +183,82 @@ one was covered by its curator's merge, and the changed corpus description also 
 curator's separate approval. It is not answered for the agent's built-in tools or for corpus
 documents, and it does not say under which project rule a merge's own coverage counted.
 
-## A Run with a real LLM: attempted, not yet shown
+## A Run with a real LLM: ran on 6.1 Sol, revealed a review-revision gap
 
 Everything above was produced by a scripted agent: the fake connector played the PC and the
-LLM, and Ada and Bo were scripted API callers. To show the same record for a real LLM, the walk
+LLM, and Ada and Bo were scripted API callers. To test the same record with a real LLM, the walk
 [`statement-audit-real-llm.json`](../../../scripts/sandbox_runner/walks/statement-audit-real-llm.json)
 does the following in `acceptance_world`:
-- Codex, on Ada's paired PC under the fleet account's own sign-in, headless, runs the extract
-  step of "Extraction mode: extract knowledge" on the fictional entry V12/0002.
-- Ada confirms and accepts the result in the browser.
+- Opens **Change** on the start form, picks `6.1 Sol` under **All**, and checks that the form
+  reads `Codex · 6.1 Sol` before clicking **Start**.
+- Codex (`gpt-6.1-sol`), on Ada's paired PC under the fleet account's own sign-in, headless,
+  runs the `extract` step of "Extraction mode: extract knowledge" on the fictional entry
+  V12/0002.
+- Ada confirms and accepts the result in the browser until the Run shows "Outcome met".
 
 Then its `after` module,
 [`statement_audit_walk.py`](../../../server/tests/e2e/statement_audit_walk.py), reads every
-graph and runs the twelve queries. It checks as sets what is known before the Run: A2, A3, A4,
-A7, A9, no pin mismatch (FA) and no superseded version (FC), against `expected/real-llm/`. It
-reports, without judging, what the LLM stated (A1) and which LLM ran (A6). The world's other
-Runs, the PC's tool turns and the curator's clicks stay fixtures or scripted.
+graph and runs the twelve queries unchanged. It checks as sets what is known before the Run:
+A2, A3, A4, A7, A9, no pin mismatch (FA) and no superseded version (FC), against
+`expected/real-llm/`. It reports, without judging, what the LLM stated (A1) and which LLM ran
+(A6). The world's other Runs, the PC's tool turns and the curator's clicks stay fixtures or
+scripted.
 
-Two runs were allowed on 10 Dec. Neither reached the LLM:
-- Run 1, job `dmw-sandbox-statement-audit-real-llm-588a38da-af63`, stopped at action 6. The
-  Workflow page's button is now "Start a Run…", not "Run this Workflow…"
-  (`locator.click: Timeout`). The walk was fixed.
-- Run 2, job `dmw-sandbox-statement-audit-real-llm-22204a06-76f3`, stopped at action 10,
-  before Start. The start form reads "Runs with Codex · Default (6.2 Sol)", and the walk
-  requires 6.1 Sol, the only Sol the owner allows. Starting would have run gpt-6.2-sol.
+Four runs ran on 10 Dec on `khaleesi-wsl`:
+- Run 1 (`dmw-sandbox-statement-audit-real-llm-588a38da-af63`) stopped at action 6: the
+  Workflow page's button is now "Start a Run…", not "Run this Workflow…". Fixed in the walk.
+- Run 2 (`dmw-sandbox-statement-audit-real-llm-22204a06-76f3`) stopped at action 10, before
+  Start: the start form read "Runs with Codex · Default (6.2 Sol)", and the walk requires
+  `6.1 Sol` (no run may start on `gpt-6.2-sol`). The walk was updated to pick `6.1 Sol` under
+  Change and check `Codex · 6.1 Sol` before Start.
+- Run 3 (`dmw-sandbox-statement-audit-real-llm-7323a800-7594`, commit `7323a800b`) picked
+  `6.1 Sol`, extracted 27 statements (33 asserted triples) for V12/0002, confirmed and accepted
+  them, and collected 16 graphs (6,447 distinct quads). Action 20 timed out waiting for
+  "Process schema completed." (step 5 is optional/on-request, so the app shows "Outcome met"),
+  and `statement_audit_walk.py` failed with `KeyError: 'request_entry'` before running the
+  queries because the accepted extraction came from the `review_extraction` human review step
+  (`reviewed_output` pointing to the agent's extraction). Both were fixed in `4051807b5`
+  without weakening any expected set or changing any query.
+- Run 4 (`dmw-sandbox-statement-audit-real-llm-4051807b-8898`, commit `4051807b5`) completed
+  all 20 walk actions in 226 s (324 s total). Its `after` step released a dataset version,
+  collected 16 graphs (6,453 distinct quads), and ran all twelve queries unchanged.
 
-In both runs the after step signed in, then failed because no statement had been accepted;
-no graph was kept. So no real-LLM provenance is shown here yet. The next attempt has to pick
-6.1 Sol in the start form ("Change"), or the fleet account's Codex default has to be 6.1 Sol.
+What Run 4's `after` step found:
+- **Matched fixed expected sets (3 of 7):** A9 (1 row: Ada accepted after Run start,
+  `"true"^^xsd:boolean`), FA (0 rows: no pin mismatch) and FC (0 rows: no superseded version).
+- **Unchecked queries:** A1 returned 36 rows (27 statements, 33 asserted triples across
+  segments `head` and `petition.1`, quoting V12/0002 passages such as `"Gerlach Nirgendwer"`,
+  `"presb."`, `"Sonst. dioc."`, `"1. prov."`, `"perp. vic."` and `"Reg. Pet. 14 102."`). A6
+  returned 0 rows (A5, A8 and FB also returned 0 rows).
+- **Mismatches against fixed expected sets (4 of 7, finding):** A2 returned
+  `review_extraction/runs/20` instead of `extract/runs/6`; A3 returned `review_extraction`'s
+  definition (ran equal to pinned) instead of `extract`'s; A4 returned 0 rows instead of
+  `extract`'s pinned prompt (`review_extraction` pins no prompt); A7 returned 2 rows
+  (`review_extraction`'s definition and the Workflow version, both covered by Ada's merge
+  before the Run) instead of the 4 versions expected for `extract` (its definition, prompt,
+  Workflow and guideline).
+
+Why A2, A3, A4, A6 and A7 stopped at `review_extraction`: unlike the fake-connector test
+(*Extraction (new)*, which accepts the agent's extraction directly), "Extraction mode: extract
+knowledge" places a `review_extraction` person step between `extract` and `accept`. Ada's
+confirmation creates a revised extraction (`#21`, `human_review`) that `accept` accepts.
+DMW's provenance writer (`server/src/dmw/data/knowledge/graphs/provenance.py`) links `#21` to
+the agent's extraction (`#17`) with `prov:wasRevisionOf` only, without also writing its PROV-O
+superproperty `prov:wasDerivedFrom`. Because Oxigraph evaluates the queries without RDFS
+entailment, `prov:wasDerivedFrom*` in A2–A5, A7, A8 and FC stops at `review_extraction`, and
+A6's direct `?result prov:wasGeneratedBy ?turn` returns 0 rows. The Run graph (`016.nq`) and
+the unreviewed extraction's provenance graph (`005.nq`) do record the real LLM: route
+`agent/codex/gpt-6.1-sol`, agent `@agentclientprotocol/codex-acp` `2.12.0`,
+`dmwt:requestedLlm "gpt-6.1-sol"`, and (on `steps/extract/runs/6`)
+`dmwt:usedLlm "gpt-6.1-sol"`.
+
+What is shown now: a real LLM (`gpt-6.1-sol`) extracted statements from V12/0002 end-to-end
+through the browser and server, Ada confirmed and accepted them, A1 recovered the accepted
+triples and their source passages, A9 recovered the acceptance, FA/FC reported no pin mismatch
+or superseded version, and the Run and unreviewed extraction graphs recorded `gpt-6.1-sol`.
+Tracing from a human-reviewed accepted result across `prov:wasRevisionOf` back to the upstream
+`extract` step and its LLM (A2–A4, A6, A7) is not yet shown by the unchanged queries without
+RDFS entailment or explicit revision traversal.
 
 ## Rerunning
 
