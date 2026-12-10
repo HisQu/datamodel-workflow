@@ -85,6 +85,7 @@ def merge_blocks(
     base_run: CheckRun | None,
     *,
     same_item: Callable[[str], str],
+    upstream_terms: Collection[str] = frozenset(),
 ) -> MergeBlocks:
     """What blocks a merge of the head outright, whatever is acknowledged (R-3): failing
     consistency checks of the model (Q-40, decided 2026-10-20), shapes violations of the
@@ -93,7 +94,8 @@ def merge_blocks(
     for it compares with an empty base. Other open findings need an
     acknowledgement, failing process consistency checks among them (PG-3). A head no check
     run covers blocks: it cannot show it is consistent until its checks are requested
-    (D-13)."""
+    (D-13). A model finding about one of `upstream_terms`, the terms an upstream owner brings
+    in this change, is theirs and blocks nothing (`shape_violations`)."""
     if check_run is None:
         return _UNCHECKED
     return MergeBlocks(
@@ -108,6 +110,7 @@ def merge_blocks(
             check_run.report.results,
             base_run.report.results if base_run is not None else (),
             same_item=same_item,
+            upstream_terms=upstream_terms,
         )
         + shape_violations(
             _process_results(check_run),

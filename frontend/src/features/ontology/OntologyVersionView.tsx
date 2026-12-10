@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type OntologyModule, type OntologyTermListing } from "../../api/content/ontologyApi";
 import { useLoad } from "../../shared/loading/useLoad";
+import MissingImports from "./browse/MissingImports";
 import ModuleList from "./browse/ModuleList";
 import NoDataModelYet from "./NoDataModelYet";
 import { moduleShowing } from "./browse/moduleGroups";
@@ -60,7 +61,10 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
     () => (loaded === null ? null : slice === null ? loaded.shown : { ...loaded.whole, terms: loaded.whole.terms.filter((term) => slice.iris.has(term.iri)) }),
     [loaded, slice],
   );
-  const model = useMemo(() => (shown === null ? null : buildOntologyViewerModel(shown, i18n.language)), [shown, i18n.language]);
+  const model = useMemo(
+    () => (shown === null || loaded === null ? null : buildOntologyViewerModel(shown, i18n.language, loaded.whole)),
+    [shown, loaded, i18n.language],
+  );
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />;
   const { whole } = state.value;
@@ -105,6 +109,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
         />
         {isLatest && whole.upstreamRepositories.length > 0 ? <UpstreamImport projectId={projectId} commit={commit} contentVersion={whole.version} repositories={whole.upstreamRepositories} /> : null}
       </div>
+      <MissingImports modules={whole.modules} />
       {model === null ? (
         <NoDataModelYet projectId={projectId} />
       ) : (

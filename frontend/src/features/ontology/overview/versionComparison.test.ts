@@ -13,6 +13,7 @@ const module = (itemId: string, blob: string, release: string | null): OntologyM
   library: null,
   release,
   upstream: null,
+  missingImports: [],
 });
 
 describe("what a version holds against the version before (issue #247)", () => {

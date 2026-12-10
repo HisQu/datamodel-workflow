@@ -124,13 +124,32 @@ def aligned_new_terms(
     change with DMW's code, are reviewed there and released by Johannes, so a project that
     loads them is not asked again. Synchronous."""
     added = new_terms(base_model, head_model)
-    owned = moved_pins(
-        upstream_modules(context, base), upstream_modules(context, head)
-    ) | shipped_release_modules(head_model)
-    if not owned:
-        return added
-    imported = imported_terms(head_model, owned)
-    return tuple(iri for iri in added if iri not in imported)
+    owned = _moved_pin_modules(context, base, head) | shipped_release_modules(head_model)
+    brought = imported_terms(head_model, owned) if owned else frozenset()
+    return tuple(iri for iri in added if iri not in brought)
+
+
+def pin_brought_terms(
+    context: ContentContext,
+    base: CollectionVersionRef,
+    head: CollectionVersionRef,
+    head_model: ModelGraph,
+) -> frozenset[str]:
+    """The terms an upstream owner brings in the change from `base` to `head`: those of the
+    modules whose pin the change adds or moves to another source file (OMQ-8), by the
+    alignment rules' own `imported_terms`. Their shapes violations are their owner's: listed
+    but never counted as introduced (package ontology-imports, the orchestrator's decision
+    2(a) of 10 Dec, built provisionally, awaiting acceptance). A shipped DMW ontology, which
+    the alignment rules also leave out, is not among them: a change's new shape still blocks
+    on its terms. Synchronous."""
+    owned = _moved_pin_modules(context, base, head)
+    return imported_terms(head_model, owned) if owned else frozenset()
+
+
+def _moved_pin_modules(
+    context: ContentContext, base: CollectionVersionRef, head: CollectionVersionRef
+) -> frozenset[str]:
+    return moved_pins(upstream_modules(context, base), upstream_modules(context, head))
 
 
 def shipped_release_modules(head: ModelGraph) -> frozenset[str]:

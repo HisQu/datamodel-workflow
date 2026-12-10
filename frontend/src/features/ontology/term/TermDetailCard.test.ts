@@ -11,7 +11,7 @@ import { TermDetailsView } from "./TermDetailCard";
 
 vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 
-const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null, release: null, upstream: null };
+const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null, release: null, upstream: null, missingImports: [] };
 const BASIS: OntologyModule = {
   reference: "basis@1",
   itemId: "basis",
@@ -21,11 +21,12 @@ const BASIS: OntologyModule = {
   library: { projectId: "fictional-library", version: "library-content@1" },
   release: null,
   upstream: null,
+  missingImports: [],
 };
 
 const details = (declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): TermDetails => ({
   version: "content@1",
-  term: { iri: "https://example.invalid/fictional#Letter", kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: declaredIn[0] ?? "" },
+  term: { iri: "https://example.invalid/fictional#Letter", kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: declaredIn[0] ?? "", deprecated: false, replacedBy: [] },
   declaredIn,
   labels: [{ predicate: "http://www.w3.org/2000/01/rdf-schema#label", text: "Letter", language: "en", datatype: null, modules: labelIn }],
   definitions: [],

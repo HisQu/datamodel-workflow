@@ -25,14 +25,16 @@ from dmw.content.process.graph.resource_triples import (
     DescribedResource,
     described_resource,
 )
+from dmw.content.project.check_requests import PROCESS_GRAPH_SOURCE
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import version_types
+from dmw.content.services.process.model_closure import model_closure, version_types
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.process.run_versions import definition_reader
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.process.workflow_crates import workflow_crate_at
 from dmw.content.versioning.blob_reads import required_blob
+from dmw.kernel.checks import RdfGraphSource
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
@@ -65,6 +67,32 @@ class ProcessGraphService:
         return await in_worker_thread(
             lambda: process_graph_at(self._context, reference, project_id, curators)
         )
+
+    async def inferred_triples(self, reference: CollectionVersionRef) -> bytes:
+        """What the OWL 2 RL closure adds about the graph of a project content version, as
+        sorted canonical N-Triples: the version's process ontology closure (its core and
+        process extensions, as the process checks reason on it) applied to the graph, by the
+        check engine's derivation (checks.md DR-2), with nothing about the ontology's own
+        terms. Rebuilt on every call, never stored. `CONTENT_LIMIT_EXCEEDED` if the closure
+        cannot be built within the engine's limits."""
+        project_id, curators, _summary = await self._content_version(reference)
+        context = self._context
+
+        def sources() -> tuple[tuple[RdfGraphSource, ...], bytes]:
+            graph = process_graph_at(context, reference, project_id, curators)
+            return model_closure(context, reference).process_sources(), graph
+
+        model, graph = await in_worker_thread(sources)
+        derived = await context.check_engine.derive(
+            model, (RdfGraphSource(name=PROCESS_GRAPH_SOURCE, turtle=graph),), ()
+        )
+        if derived.problem is not None:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                f"The process graph's OWL 2 RL closure could not be built: {derived.problem}",
+                details={"version": str(reference)},
+            )
+        return derived.n_triples
 
     async def workflow_crate(self, reference: CollectionVersionRef, workflow: VersionRef) -> bytes:
         """One Workflow version at a content version as a draft Workflow RO-Crate zip, with

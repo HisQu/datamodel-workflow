@@ -12,9 +12,12 @@ import {
  * The viewer's model from the server's term cards: one tree per kind of term.
  *
  * Each tree hangs below its root (owl:Thing, the top properties, or a grouping root). A
- * term is placed below each parent of the same kind that the version declares; a term
- * with no such parent sits directly below the root, and so does a term caught in a cycle
- * of parents that never reaches the root, so every term can be found in its tree.
+ * term is placed below each of its parents; a parent no module of the version declares is a
+ * stub marked as not held, below the root, so a class keeps the parents its ontology gives it
+ * (prov:Entity, p-plan:Step) while their vocabulary is missing; once the project holds it, the
+ * parent is a term with its own labels and definition. A term with no parent sits directly
+ * below the root, and so does a term caught in a cycle of parents that never reaches the
+ * root, so every term can be found in its tree.
  */
 
 const ENTITY_TYPE_OF_KIND: Record<TermKind, OntologyEntityType> = {
@@ -29,7 +32,10 @@ export function entityTypeOfKind(kind: TermKind): OntologyEntityType {
   return ENTITY_TYPE_OF_KIND[kind];
 }
 
-export function buildOntologyViewerModel(listing: OntologyTermListing, preferredLanguage: string): OntologyViewerModel {
+/** `whole` is the listing of every module the version sees: a parent it declares is held even
+ * when `listing` shows only one module or a slice. */
+export function buildOntologyViewerModel(listing: OntologyTermListing, preferredLanguage: string, whole: OntologyTermListing = listing): OntologyViewerModel {
+  const declaredAnywhere = new Set(whole.terms.map((term) => term.iri));
   const entitiesByType = Object.fromEntries(
     ONTOLOGY_ENTITY_TYPES.map((type) => [
       type,
@@ -37,13 +43,14 @@ export function buildOntologyViewerModel(listing: OntologyTermListing, preferred
         type,
         listing.terms.filter((term) => entityTypeOfKind(term.kind) === type),
         preferredLanguage,
+        declaredAnywhere,
       ),
     ]),
   ) as Record<OntologyEntityType, OntologyEntity[]>;
   return { source: { version: listing.version }, entitiesByType };
 }
 
-function buildTree(type: OntologyEntityType, terms: readonly TermCard[], preferredLanguage: string): OntologyEntity[] {
+function buildTree(type: OntologyEntityType, terms: readonly TermCard[], preferredLanguage: string, declaredAnywhere: ReadonlySet<string>): OntologyEntity[] {
   const rootIri = ONTOLOGY_ROOT_IRIS[type];
   const declared = new Set(terms.map((term) => term.iri));
   const entities = new Map<string, OntologyEntity>(
@@ -56,13 +63,20 @@ function buildTree(type: OntologyEntityType, terms: readonly TermCard[], preferr
           type,
           label: orderedLabels(term.labels, preferredLanguage),
           definition: term.definition === null ? [] : [{ value: term.definition }],
-          parents: term.parents.filter((parent) => parent !== term.iri && (declared.has(parent) || parent === rootIri)),
+          // A parent declared as another kind of term belongs to another tree.
+          parents: term.parents.filter((parent) => parent !== term.iri && (declared.has(parent) || parent === rootIri || !declaredAnywhere.has(parent))),
           children: [],
           domain: [...term.domain],
           range: [...term.range],
+          deprecated: term.deprecated,
+          replacedBy: term.replacedBy,
         },
       ]),
   );
+  for (const parent of new Set(terms.flatMap((term) => term.parents))) {
+    if (declaredAnywhere.has(parent) || parent === rootIri) continue;
+    entities.set(parent, { iri: parent, type, label: [], definition: [], parents: [], children: [], domain: [], range: [], notHeld: true });
+  }
   const root: OntologyEntity = {
     iri: rootIri,
     type,

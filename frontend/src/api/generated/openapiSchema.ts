@@ -11152,6 +11152,11 @@ export interface components {
              * @description New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.
              */
             unlisted_introduced: number;
+            /**
+             * Upstream
+             * @description Findings about terms an upstream owner brings in this change, through a pin it adds or moves: theirs, listed, never blocking.
+             */
+            upstream: components["schemas"]["ShapeViolationBody"][];
         };
         /** FirstAdministratorSetupBody */
         FirstAdministratorSetupBody: {
@@ -14481,6 +14486,11 @@ export interface components {
             item_id: string;
             /** @description The pinned library it comes from; null for the project's own. */
             library: components["schemas"]["ModuleLibraryBody"] | null;
+            /**
+             * Missing Imports
+             * @description The ontologies it imports (owl:imports) that no module of the version holds, by IRI: DMW fetches no import, so their terms and axioms are not in the data model.
+             */
+            missing_imports: string[];
             /** Name */
             name: string;
             /** Reference */
@@ -15725,6 +15735,11 @@ export interface components {
             status: components["schemas"]["CheckStatus"];
         };
         ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
+        /**
+         * ProcessGraphVariant
+         * @enum {string}
+         */
+        ProcessGraphVariant: "asserted" | "inferred" | "full";
         /** ProcessSearchHit */
         ProcessSearchHit: {
             /** Description */
@@ -19031,6 +19046,11 @@ export interface components {
              * @description New findings the engine's counts prove beyond the listed ones; new violations among them block the merge too.
              */
             unlisted_introduced: number;
+            /**
+             * Upstream
+             * @description Findings about terms an upstream owner brings in this change, through a pin it adds or moves: theirs, listed, never blocking.
+             */
+            upstream: components["schemas"]["ShapeViolationBody"][];
         };
         /** ShapesContent */
         ShapesContent: {
@@ -20130,6 +20150,11 @@ export interface components {
         TermCardBody: {
             /** Definition */
             definition: string | null;
+            /**
+             * Deprecated
+             * @description owl:deprecated true in some module: retired.
+             */
+            deprecated: boolean;
             /** Domain */
             domain: string[];
             /** Iri */
@@ -20149,6 +20174,11 @@ export interface components {
             parents: string[];
             /** Range */
             range: string[];
+            /**
+             * Replaced By
+             * @description The terms that replace a retired one.
+             */
+            replaced_by: string[];
         };
         /** TermChangeBody */
         TermChangeBody: {
@@ -20251,15 +20281,8 @@ export interface components {
         };
         /** TermSearchHitBody */
         TermSearchHitBody: {
-            /** Deprecated */
-            deprecated: boolean;
             /** @description Why the term matched. */
             matched: components["schemas"]["TermMatchBody"];
-            /**
-             * Replaced By
-             * @description The terms that replace a retired one.
-             */
-            replaced_by: string[];
             term: components["schemas"]["TermCardBody"];
         };
         /** TermSearchResultBody */
@@ -41252,6 +41275,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version. */
                 version?: string | null;
+                /** @description `asserted`: the graph as written; `inferred`: what the OWL 2 RL closure of the version's process ontology adds about it, nothing about the ontology's own terms; `full`: both. */
+                variant?: components["schemas"]["ProcessGraphVariant"];
             };
             header?: never;
             path: {

@@ -54,7 +54,7 @@ describe("the one list of check results", () => {
     const entry = (iri: string) => ({ checkId: "shapes@head", checkTitle: "Quality", finding: { message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null } });
     const findings = ["Priory", "Abbey", "Grange"].map((iri) => entry(iri).finding);
     const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings, findingCount: 3 };
-    const split = new Map([["shapes@head", { introduced: [entry("Priory")], preExisting: [entry("Abbey"), entry("Grange")] }]]);
+    const split = new Map([["shapes@head", { introduced: [entry("Priory")], preExisting: [entry("Abbey"), entry("Grange")], upstream: [] }]]);
 
     const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [result], split }));
     const folded = /<details[^>]*>.*<\/details>/su.exec(markup)?.[0] ?? "";
@@ -73,7 +73,7 @@ describe("the one list of check results", () => {
   it("shows a check's plain list where B could not place every listed finding", () => {
     const finding = (iri: string) => ({ message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null });
     const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings: [finding("Abbey"), finding("Grange")], findingCount: 4 };
-    const split = new Map([["shapes@head", { introduced: [], preExisting: [{ checkId: "shapes@head", checkTitle: "Quality", finding: finding("Abbey") }] }]]);
+    const split = new Map([["shapes@head", { introduced: [], preExisting: [{ checkId: "shapes@head", checkTitle: "Quality", finding: finding("Abbey") }], upstream: [] }]]);
 
     const markup = splitText(result, split);
 

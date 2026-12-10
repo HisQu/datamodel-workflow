@@ -71,6 +71,9 @@
     "allHint": "Show the terms of the project's own ontology modules",
     "dmwBasis": "DMW basis",
     "library": "Pinned library",
+    "missingImportsOf": "{{name}} imports",
+    "missingImportsTitle": "Imported ontologies this project does not hold",
+    "missingImportsWhy": "DMW does not fetch them, so this data model's checks ran without their terms and axioms. Add each as an ontology module.",
     "none": "This version has no ontology module.",
     "title": "Ontology modules",
     "turtleOf": "Turtle of the ontology module {{name}}"
@@ -87,6 +90,8 @@
   "noProjectBody": "The ontology belongs to a project. Choose one in the top bar.",
   "noProjectTitle": "Choose a project first",
   "noRange": "Not restricted.",
+  "notHeld": "not held",
+  "notHeldDetail": "This project does not hold the vocabulary that defines this term, so only its address is known. A term of the project names it as a parent; add that vocabulary as an ontology module to see its labels and definition.",
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",

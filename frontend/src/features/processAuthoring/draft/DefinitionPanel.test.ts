@@ -20,6 +20,7 @@ const violation = (message: string): ShapeViolation => ({
 const shapes = (introduced: readonly ShapeViolation[], preExisting: readonly ShapeViolation[]): ShapeViolations => ({
   introduced,
   preExisting,
+  upstream: [],
   unlistedIntroduced: 0,
   uncomparedCheckIds: [],
   nonBlocking: NO_FINDINGS,

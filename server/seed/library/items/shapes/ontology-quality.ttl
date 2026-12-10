@@ -7,9 +7,16 @@
 # deprecation hygiene, after ROBOT's report queries, for every project's model. It reads
 # the model as written. A term is the model's own when an ontology in the model defines it
 # (rdfs:isDefinedBy), or when its IRI lies under an ontology's IRI or preferred namespace;
-# other vocabularies' terms are theirs to keep. A missing or repeated label breaks every
-# view of a term, so it is a violation; the rest are warnings: they ask a curator's look,
-# never block a merge.
+# other vocabularies' terms are theirs to keep. An ontology another ontology of the model
+# imports, by its IRI or its version IRI (OWL 2 Structural Specification, section 3.4), is
+# another team's vocabulary, judged in its own project, as ODK and ROBOT report on the edit
+# file, not its imports: its header (QP-10 to QP-12) is not asked for here. Its terms are to
+# be left to it by the check engine, which holds them apart, reasoned on and never checked
+# (the held-imports package), not by a test in each rule below, which doubled the profile's
+# time on RG's model (the
+# orchestrator's decisions of 10 Dec, package ontology-imports, built provisionally,
+# awaiting acceptance). A missing or repeated label breaks every view of a term, so it is a
+# violation; the rest are warnings: they ask a curator's look, never block a merge.
 
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix obo: <http://purl.obolibrary.org/obo/> .
@@ -30,7 +37,8 @@ qp:Prefixes a owl:Ontology ;
         [ sh:prefix "vann" ; sh:namespace "http://purl.org/vocab/vann/"^^xsd:anyURI ] .
 
 # Every SPARQL constraint below starts with the same test that $this is one of the model's
-# own terms; SHACL Core has no shared filter, so each repeats it.
+# own terms; SHACL Core has no shared filter, so each repeats it (DMW's SHACL engines run
+# SHACL Core with SPARQL constraints, not SHACL-AF, whose SPARQL targets could state it once).
 
 qp:TermLabels a sh:NodeShape ;
     sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
@@ -174,27 +182,57 @@ qp:TermHygiene a sh:NodeShape ;
             SELECT $this ?value WHERE {
                 FILTER (isIRI($this))
                 $this rdfs:isDefinedBy ?value . ?value a owl:Ontology .
+                FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI ?value }
                 FILTER (isIRI(?value) && !STRSTARTS(STR($this), STR(?value)))
                 FILTER NOT EXISTS {
                     ?value vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace)))
                 }
             }""" ] .
 
+# QP-10 to QP-12 ask for the header of each of the model's own ontologies; an imported one's
+# header is its owner's, like its terms.
 qp:Ontologies a sh:NodeShape ;
     sh:targetClass owl:Ontology ;
-    sh:property [
-        sh:path [ sh:alternativePath ( dcterms:title rdfs:label ) ] ;
-        sh:minCount 1 ;
-        sh:severity sh:Warning ;
+    sh:severity sh:Warning ;
+    sh:sparql [
         sh:message "QP-10: give this ontology a title (dcterms:title or rdfs:label)." ;
-    ] , [
-        sh:path dcterms:license ;
-        sh:minCount 1 ;
-        sh:severity sh:Warning ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI $this }
+                FILTER NOT EXISTS { $this dcterms:title|rdfs:label ?title }
+            }""" ] ,
+    [
         sh:message "QP-11: name this ontology's licence (dcterms:license)." ;
-    ] , [
-        sh:path [ sh:alternativePath ( owl:versionIRI owl:versionInfo ) ] ;
-        sh:minCount 1 ;
-        sh:severity sh:Warning ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI $this }
+                FILTER NOT EXISTS { $this dcterms:license ?licence }
+            }""" ] ,
+    [
         sh:message "QP-12: name this ontology's version (owl:versionIRI or owl:versionInfo)." ;
-    ] .
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?importer owl:imports|owl:imports/^owl:versionIRI $this }
+                FILTER NOT EXISTS { $this owl:versionIRI|owl:versionInfo ?version }
+            }""" ] .
+
+# QP-13: an import the data model does not hold. DMW fetches no import (content D-8), so its
+# checks reason without the imported terms and axioms until the project holds the ontology as
+# a module, by its ontology IRI or its version IRI (OWL 2 Structural Specification, section 3.4). A
+# warning: a curator sees it on every review and the Data model page names it, but it never
+# blocks a merge, since holding another team's vocabulary may be another project's change.
+qp:ImportsHeld a sh:NodeShape ;
+    sh:targetClass owl:Ontology ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "QP-13: the project does not hold {?value}, which this ontology imports, so the checks ran without its terms and axioms; add it as an ontology module." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this owl:imports ?value .
+                FILTER NOT EXISTS { ?value a owl:Ontology }
+                FILTER NOT EXISTS { ?held a owl:Ontology ; owl:versionIRI ?value }
+            }""" ] .

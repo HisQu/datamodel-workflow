@@ -17,7 +17,7 @@ const REGISTER = "http://fictional.example.invalid/register#";
 const ENTITY = "http://dmw.example.invalid/id/extractions/t1/4/entities/";
 const COMMIT = "c".repeat(40);
 const card = (iri: string, kind: TermCard["kind"], de: string, en: string, parents: string[] = []): TermCard => ({
-  iri, kind, labels: [{ text: de, language: "de" }, { text: en, language: "en" }], definition: null, parents, domain: [], range: [], module: "module@commit",
+  iri, kind, labels: [{ text: de, language: "de" }, { text: en, language: "en" }], definition: null, parents, domain: [], range: [], module: "module@commit", deprecated: false, replacedBy: [],
 });
 const CARDS: TermCard[] = [
   card(`${FACTOIDS}Factoid`, "class", "Faktoid", "Factoid"),

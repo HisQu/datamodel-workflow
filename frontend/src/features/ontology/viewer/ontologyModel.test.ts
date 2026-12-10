@@ -15,6 +15,8 @@ function card(name: string, kind: TermCard["kind"], parents: string[] = []): Ter
     domain: [],
     range: [],
     module: "m@1",
+    deprecated: false,
+    replacedBy: [],
   };
 }
 
@@ -26,7 +28,7 @@ const childrenOf = (entities: { iri: string; children: string[] }[], iri: string
   entities.find((entity) => entity.iri === iri)?.children.toSorted();
 
 describe("buildOntologyViewerModel", () => {
-  it("hangs each term below its declared parents of the same kind, the rest below the root", () => {
+  it("hangs each term below its parents of the same kind, an undeclared parent as a stub not held, the rest below the root", () => {
     const model = buildOntologyViewerModel(
       listing([
         card("Person", "class"),
@@ -40,12 +42,28 @@ describe("buildOntologyViewerModel", () => {
     const classes = model.entitiesByType.classes;
 
     expect(classes[0]?.iri).toBe(ONTOLOGY_ROOT_IRIS.classes);
-    expect(childrenOf(classes, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}Person`]);
+    // Spec (D12, package ontology-imports): a parent no module declares, such as prov:Entity while PROV-O is not
+    // held, stays a parent: a stub marked not held, below the root.
+    expect(childrenOf(classes, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}External`, `${EX}Person`]);
     expect(childrenOf(classes, `${EX}Person`)).toEqual([`${EX}Monk`]);
-    expect(classes.find((entity) => entity.iri === `${EX}Monk`)?.parents).toEqual([`${EX}Person`]);
+    expect(childrenOf(classes, `${EX}External`)).toEqual([`${EX}Monk`]);
+    expect(classes.find((entity) => entity.iri === `${EX}Monk`)?.parents).toEqual([`${EX}Person`, `${EX}External`]);
+    expect(classes.find((entity) => entity.iri === `${EX}External`)?.notHeld).toBe(true);
+    // A parent declared as another kind (a class named as a property's parent) is no stub in the property tree.
     expect(childrenOf(model.entitiesByType.objectProperties, ONTOLOGY_ROOT_IRIS.objectProperties)).toEqual([`${EX}livesIn`]);
     expect(childrenOf(model.entitiesByType.individuals, ONTOLOGY_ROOT_IRIS.individuals)).toEqual([`${EX}gerold`]);
     expect(model.entitiesByType.dataProperties.map((entity) => entity.iri)).toEqual([ONTOLOGY_ROOT_IRIS.dataProperties]);
+  });
+
+  it("never marks a parent as not held when another module of the version declares it", () => {
+    // Spec (D12; Sol review of 10 Dec): one module shown alone, its parent declared in another module the version
+    // holds. The parent is no stub, and the term sits below the root, as it did before D12.
+    const monk = card("Monk", "class", ["Person"]);
+    const model = buildOntologyViewerModel(listing([monk]), "en", listing([card("Person", "class"), monk]));
+    const classes = model.entitiesByType.classes;
+
+    expect(classes.some((entity) => entity.notHeld === true)).toBe(false);
+    expect(childrenOf(classes, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}Monk`]);
   });
 
   it("keeps terms in a cycle of parents reachable from the root", () => {

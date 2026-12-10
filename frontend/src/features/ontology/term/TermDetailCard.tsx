@@ -119,6 +119,7 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
         badge={
           <>
             <Chip>{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>
+            {term.deprecated ? <Chip>{t("reviews.lifecycle.state.deprecated")}</Chip> : null}
             <AskInChatButton projectId={projectId} subject={subject} />
           </>
         }
@@ -134,6 +135,11 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
             </span>
           ))}
         </p>
+        {term.replacedBy.length > 0 ? (
+          <p className="app-text-muted text-xs">
+            {t("reviews.lifecycle.replacedBy")} {term.replacedBy.map(compactIri).join(", ")}
+          </p>
+        ) : null}
       </EntityHeader>
 
       {saved !== null && saved.kind !== "nothingToChange" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
