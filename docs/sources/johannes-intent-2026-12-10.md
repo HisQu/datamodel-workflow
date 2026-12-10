@@ -15,3 +15,11 @@ Answering "Make Daniel a curator. You do this in the app under Project → Membe
 ## A Neon reviewer for the paper (01:42)
 
 > you may also use one Neon reviewer to check everyxthign we have so far for the paper and iterate on what it may find
+
+## The class hierarchy: no uncontrolled growth, unified properties (11:09–11:10)
+
+Answering the briefing's line "Every workflow, step definition, prompt, skill, tool and rule is an item with fixed versions.":
+
+> i thought we have these all under the artefact subclass? can you explain to me the hierarchy how thigns are modelled because i don'T want wildwuchs and want to make sure reasoning over the stuff is actually possible by unified properties where it makes sense
+
+> ok becuase in the graphic i did not see Artifact
