@@ -31,7 +31,7 @@ from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
 from . import SandboxError, connectors, keychain, seeds
-from .mapping_input import MappingInput, read_mapping
+from .mapping_input import MappingInput, from_file, read_mapping
 from .stack import Service, Stack
 from .walks import Walk, digest
 
@@ -164,9 +164,12 @@ def prepared_app(app_commit: str, tool_commit: str, *, browser: bool) -> Iterato
 
 def configure_provenance(stack: Stack, recipe: seeds.SeedRecipe) -> MappingInput | None:
     """Reapply the declared bytes before seeding or the existing up/hold handoff."""
-    mapping = read_mapping(
-        stack.files, recipe.module if isinstance(recipe, seeds.StagedSeed) else None
-    )
+    if isinstance(recipe, seeds.StagedSeed):
+        mapping = read_mapping(stack.files, recipe.module)
+    elif recipe.provenance_mapping_file is not None:
+        mapping = from_file(stack.files, recipe.provenance_mapping_file)
+    else:
+        mapping = None
     if mapping is not None:
         mapping_file = stack.scratch / "fixture-provenance.toml"
         if os.path.lexists(mapping_file):

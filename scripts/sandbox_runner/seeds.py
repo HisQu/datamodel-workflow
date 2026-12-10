@@ -62,6 +62,7 @@ SEED_WRITERS: Final = tuple(
     for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
 )
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
+RG_PROVENANCE_MAPPING: Final = "server/seed/rg/provenance-mapping.toml"
 # A staged seed's command writes the seed files into this folder.
 SEED_OUT_VARIABLE: Final = "SANDBOX_SEED_OUT"
 SEED_SECONDS: Final = 1200
@@ -75,6 +76,7 @@ class SeededProject:
     recipe: str
     project: str
     historian_group: str
+    follow_up_recipes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +87,7 @@ class ApiSeed:
     projects: tuple[SeededProject, ...]
     # The RG seed's descriptor, which names the RG_data commit the job brings along.
     rg_source: str | None
+    provenance_mapping_file: str | None = None
     # The justfile holds the seed recipes and what they read (`rg_per_volume`, for one).
     keyed_paths: tuple[str, ...] = ("server/src", "server/seed", "tools/rg", "justfile")
 
@@ -126,6 +129,21 @@ RECIPES: Final[dict[str, SeedRecipe]] = {
             ),
         ),
         rg_source=RG_SOURCE,
+    ),
+    # RG with its shipped demo extraction workflows and worked vitae (`seed-rg` + `seed-rg-demo`)
+    # and RG's own provenance mapping (`server/seed/rg/provenance-mapping.toml`).
+    "rg-demo": ApiSeed(
+        name="rg-demo",
+        projects=(
+            SeededProject(
+                recipe="seed-rg",
+                project="RG",
+                historian_group="contributors",
+                follow_up_recipes=("seed-rg-demo",),
+            ),
+        ),
+        rg_source=RG_SOURCE,
+        provenance_mapping_file=RG_PROVENANCE_MAPPING,
     ),
 }
 # A walk names a staged seed by its module, so a new world needs no change here.
@@ -262,11 +280,12 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
             }
             just = shutil.which("just") or "just"
             for seeded in projects:
-                argv = [just, seeded.recipe, accounts.administrator.email, seeded.project]
                 password = accounts.administrator.password + "\n"
-                run_seed_command(
-                    [*argv, "--password-stdin"], stack.files, stack.logs, environment, password
-                )
+                for recipe_name in (seeded.recipe, *seeded.follow_up_recipes):
+                    argv = [just, recipe_name, accounts.administrator.email, seeded.project]
+                    run_seed_command(
+                        [*argv, "--password-stdin"], stack.files, stack.logs, environment, password
+                    )
                 add_member(stack.origin, accounts, seeded.project, seeded.historian_group)
             stack.stop_app()
     if not (seed_files / ACCOUNTS_FILE).is_file():
