@@ -26,8 +26,11 @@ from tests.api.previous_release import upgraded_store
 from tests.api.shipped_library import _change_sets
 from tests.api.test_dmw_library import _latest, _log_in_headers, _open_offers, _pins, _wait_for
 from tests.api.test_dmw_library_upgrade import (
+    _LIBRARY_LOGGER,
+    _RECONCILED_WITHIN_SECONDS,
     _administrator_with_project,
     _installed,
+    _pin_moved,
     _process_ontology,
 )
 from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
@@ -49,11 +52,6 @@ MISSING_IMPORT: Final = "QP-13:"
 RG_MISSING_IMPORTS: Final = 5
 """The imports RG's modules name that its data model does not hold (the orchestrator's count,
 10 Dec)."""
-_RECONCILED_WITHIN_SECONDS: Final = 300.0
-"""The pin moves after publication, project by project, each move checked."""
-_LIBRARY_LOGGER: Final = "dmw.api.dmw_library"
-_PIN_UPDATED: Final = "The DMW library's pin in a project"
-_PIN_NOT_KEPT: Final = "The DMW library's pin was not kept in a project"
 
 Finding = tuple[str, str, str, tuple[tuple[str, str, str], ...]]
 """A check result as compared: its section, its title (or kind), its status, and its findings
@@ -103,6 +101,7 @@ def test_the_process_ontology_project_upgrades_with_the_library(
                     {library: shipped},
                     PROCESS_ONTOLOGY_PROJECT,
                     caplog=caplog,
+                    bindings=BINDINGS[PROCESS_ONTOLOGY_PROJECT],
                 ),
                 within=_RECONCILED_WITHIN_SECONDS,
                 failure=(
@@ -167,6 +166,7 @@ def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
                     {library: shipped},
                     RG_PROJECT,
                     caplog=caplog,
+                    bindings=BINDINGS[RG_PROJECT],
                 ),
                 within=_RECONCILED_WITHIN_SECONDS,
                 failure=f"{RG_PROJECT} did not pin {shipped} within {_RECONCILED_WITHIN_SECONDS}s.",
@@ -217,47 +217,6 @@ def _project_named(client: httpx2.Client, headers: dict[str, str], name: str) ->
     assert listed.status_code == 200, listed.text
     (project,) = [str(p["id"]) for p in listed.json() if p["name"] == name]
     return project
-
-
-def _pin_moved(
-    client: httpx2.Client,
-    headers: dict[str, str],
-    project: str,
-    pins: dict[str, str],
-    name: str,
-    *,
-    caplog: pytest.LogCaptureFixture,
-) -> bool | None:
-    """True once the project pins `pins`; fails fast when the library owner's log records a
-    refusal or error for `project`, instead of waiting out the timeout."""
-    if _pins(client, headers, project, BINDINGS[name]) == pins:
-        return True
-    for record in list(caplog.records):
-        if record.name != _LIBRARY_LOGGER:
-            continue
-        message = record.getMessage()
-        if record.levelno >= logging.ERROR:
-            pytest.fail(
-                f"The DMW library background task failed while moving {name}'s pin: {message}"
-            )
-        fields: object = getattr(record, "dmw_fields", None)
-        if not isinstance(fields, dict) or fields.get("project") != project:
-            continue
-        if message == _PIN_UPDATED and fields.get("update") in {"applied", "current"}:
-            actual = _pins(client, headers, project, BINDINGS[name])
-            if actual == pins:
-                return True
-            pytest.fail(
-                f"{name}'s pin log recorded {fields}, but its bindings hold {actual} "
-                f"instead of {pins}."
-            )
-        if message in {_PIN_UPDATED, _PIN_NOT_KEPT}:
-            offers = _open_offers(client, headers, project)
-            pytest.fail(
-                f"The installation did not move {name}'s pin: {message} ({fields}); "
-                f"open offers: {offers}"
-            )
-    return None
 
 
 def _standing(client: httpx2.Client, headers: dict[str, str], project: str, name: str) -> Standing:

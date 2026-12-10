@@ -10,15 +10,20 @@ library; fictional people and project."""
 
 from __future__ import annotations
 
+import json
+import logging
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
+from dmw.kernel.checks import OPEN_CHECK_STATUSES
 from dmw.kernel.ids import ProjectId
+from dmw.seeding.process_seed import git_blob_id
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, open_conflicts, review_path
+from tests.api.library_extraction import LIBRARY
 from tests.api.previous_release import upgraded_store
 from tests.api.shipped_library import _change_sets, shipped_load_outcome
 from tests.api.test_dmw_library import (
@@ -37,6 +42,16 @@ if TYPE_CHECKING:
     import httpx2
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
+
+_LIBRARY_LOGGER: Final = "dmw.api.dmw_library"
+_PIN_UPDATED: Final = "The DMW library's pin in a project"
+_PIN_NOT_KEPT: Final = "The DMW library's pin was not kept in a project"
+_RECONCILED_WITHIN_SECONDS: Final = 300.0
+"""The pin moves after publication, project by project, each move checked."""
+_OLDER_COVERAGE_HISTORY: Final = "21-items-982840f85f53.json"
+_COVERAGE_STEP_ID: Final = "01a1a085-e143-704d-917c-b1c53d89f30f"
+_OLDER_CHECKS_HISTORY: Final = "01-2b8326c0d4ba.json"
+_CHECKS_STEP_ID: Final = "01a15806-d722-75c5-a78e-28b99d10f224"
 
 
 @pytest.mark.mongo_integration
@@ -71,6 +86,180 @@ def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: 
             assert _merged(client, headers, (library, project)) == merged
             for project_id in merged:
                 assert _change_sets(client, headers, project_id, "open") == []
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.library_install
+def test_a_project_pinning_an_older_library_tool_step_upgrades_with_the_library(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A project created on the previous release holds a Workflow pinning real older versions
+    of library tool steps from `server/seed/library/history` (one with explicit declarations
+    and an older tool pin, one with derived declarations). After restarting on this release,
+    the pin moves automatically and the checks route answers 200 with no failing process check."""
+    older_coverage = _historical_step_ref(_OLDER_COVERAGE_HISTORY, _COVERAGE_STEP_ID)
+    older_checks = _historical_step_ref(_OLDER_CHECKS_HISTORY, _CHECKS_STEP_ID)
+    with upgraded_store(tmp_path) as store:
+        with store.previous() as client:
+            administrator, project = _administrator_with_project(client)
+            library = _installed(client, administrator)
+            shipped_before = _latest(client, administrator, library)
+            _wait_for(partial(_pins, client, administrator, project))
+            assert _pins(client, administrator, project) == {library: shipped_before}
+            _merge_workflow(
+                client,
+                administrator,
+                project,
+                _older_tool_step_workflow(older_coverage, older_checks),
+            )
+            before_checks = client.get(
+                f"/api/projects/{project}/content/ontology/checks", headers=administrator
+            )
+            assert before_checks.status_code == 200, before_checks.text
+
+        with caplog.at_level(logging.INFO, logger=_LIBRARY_LOGGER), store.candidate() as client:
+            headers = _log_in_headers(client)
+            assert _installed(client, headers) == library
+            shipped = _latest(client, headers, library)
+            assert shipped != shipped_before, "this release ships another library version"
+            _wait_for(
+                partial(
+                    _pin_moved,
+                    client,
+                    headers,
+                    project,
+                    {library: shipped},
+                    "Fictional letters",
+                    caplog=caplog,
+                ),
+                within=_RECONCILED_WITHIN_SECONDS,
+                failure=(
+                    f"Fictional letters did not pin {shipped} within {_RECONCILED_WITHIN_SECONDS}s."
+                ),
+            )
+            assert _open_offers(client, headers, project) == []
+            assert _process_ontology(client, project) in {None, UpgradeState.CURRENT}
+            after_checks = client.get(
+                f"/api/projects/{project}/content/ontology/checks", headers=headers
+            )
+            assert after_checks.status_code == 200, after_checks.text
+            process_results = after_checks.json()["process"]["results"]
+            failing = [r for r in process_results if r["status"] in OPEN_CHECK_STATUSES]
+            assert failing == [], failing
+
+
+def _historical_step_ref(history_file: str, item_id: str) -> str:
+    """A real older library step's `item_id@blob` from `server/seed/library/history`."""
+    data = json.loads((LIBRARY / "history" / history_file).read_text(encoding="utf-8"))
+    for change_set in data["change_sets"]:
+        for item in change_set["items"]:
+            if item.get("item_id") == item_id and item.get("kind") == "step":
+                blob = git_blob_id(str(item["file"]).encode("utf-8"))
+                return f"{item_id}@{blob}"
+    pytest.fail(f"Step {item_id} not found in {history_file}")
+
+
+def _older_tool_step_workflow(older_coverage: str, older_checks: str) -> dict[str, JsonValue]:
+    return {
+        "kind": "workflow",
+        "name": "Fictional older tool-step pins",
+        "description": "Pins older versions of library tool steps from library history.",
+        "derived_from": None,
+        "structure": {"kind": "sequence"},
+        "steps": [
+            {
+                "key": "coverage",
+                "role": "main",
+                "start": "automatic",
+                "step": older_coverage,
+                "input_bindings": {},
+            },
+            {
+                "key": "check",
+                "role": "main",
+                "start": "automatic",
+                "step": older_checks,
+                "input_bindings": {
+                    "change_set": {"from_step": "coverage", "part": "consolidated"},
+                },
+            },
+        ],
+        "exports": {
+            "report": {"from_step": "check", "part": "report"},
+            "matches": {"from_step": "coverage", "part": "matches"},
+            "coverage_report": {"from_step": "coverage", "part": "report"},
+        },
+        "outcome_conditions": [
+            {"kind": "check_passes", "step": "check", "part": "report"},
+        ],
+    }
+
+
+def _merge_workflow(
+    client: httpx2.Client,
+    headers: dict[str, str],
+    project: str,
+    workflow: dict[str, JsonValue],
+) -> None:
+    proposed = client.post(
+        f"/api/projects/{project}/content/change-sets",
+        json={
+            "title": "Add fictional older tool-step Workflow",
+            "edits": [{"operation": "create", "content": workflow}],
+        },
+        headers=headers,
+    )
+    assert proposed.status_code == 201, proposed.text
+    view = proposed.json()
+    change_set = view["change_set"]["change_set_id"]
+    merged = client.post(
+        f"/api/content/change-sets/{change_set}/merge",
+        json={"reviewed_head": view["head"], "reason": "Fictional older pin."},
+        headers=headers,
+    )
+    assert merged.status_code == 200, merged.text
+
+
+def _pin_moved(
+    client: httpx2.Client,
+    headers: dict[str, str],
+    project: str,
+    pins: dict[str, str],
+    name: str,
+    *,
+    caplog: pytest.LogCaptureFixture,
+    bindings: str = "Project bindings",
+) -> bool | None:
+    """True once the project pins `pins`; fails fast when the library owner's log records a
+    refusal or error for `project`, instead of waiting out the timeout."""
+    if _pins(client, headers, project, bindings) == pins:
+        return True
+    for record in list(caplog.records):
+        if record.name != _LIBRARY_LOGGER:
+            continue
+        message = record.getMessage()
+        if record.levelno >= logging.ERROR:
+            pytest.fail(
+                f"The DMW library background task failed while moving {name}'s pin: {message}"
+            )
+        fields: object = getattr(record, "dmw_fields", None)
+        if not isinstance(fields, dict) or fields.get("project") != project:
+            continue
+        if message == _PIN_UPDATED and fields.get("update") in {"applied", "current"}:
+            actual = _pins(client, headers, project, bindings)
+            if actual == pins:
+                return True
+            pytest.fail(
+                f"{name}'s pin log recorded {fields}, but its bindings hold {actual} "
+                f"instead of {pins}."
+            )
+        if message in {_PIN_UPDATED, _PIN_NOT_KEPT}:
+            offers = _open_offers(client, headers, project)
+            pytest.fail(
+                f"The installation did not move {name}'s pin: {message} ({fields}); "
+                f"open offers: {offers}"
+            )
+    return None
 
 
 def _merged(
