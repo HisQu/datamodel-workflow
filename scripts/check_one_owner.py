@@ -221,6 +221,9 @@ RULES: Final = (
             # The upgrade's old-to-new map names release 2's terms, which the ontology no
             # longer declares; it is deleted with the upgrade (V15, V21).
             "server/src/dmw/content/upgrades/process_ontology_1/term_map.py",
+            # Renamed classes' old IRIs, which stored versions keep and the ontology no
+            # longer declares (audit Q03, Q10).
+            "server/src/dmw/content/process/graph/renamed_classes.py",
         ),
         fix=(
             "name the term through DMWP.term (server) or processTerm (web app); an alignment "
