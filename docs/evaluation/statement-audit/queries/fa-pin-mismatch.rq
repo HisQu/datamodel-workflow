@@ -1,13 +1,11 @@
-# Failure case (a). Every step run, of any Run, whose recorded step definition differs from
-# the one its Workflow step pins, or that recorded a prompt, skill or tool version other than
-# the one its definition pins for the same item, or none for a pin.
+# Failure case (a). Every step run, of any Run, whose recorded step definition differs from the
+# one its Workflow step pins; that recorded using another version of an item (dmwp:versionOf)
+# whose version the pinned definition pins; or that recorded no version of a pinned item at all.
+# Portable: core terms, PROV-O and P-Plan only. A version no graph names the item of cannot be
+# matched to its item: it is reported as the pinned version not recorded.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
-PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
-PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX oa: <http://www.w3.org/ns/oa#>
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT DISTINCT ?stepRun ?kind ?pinned ?recorded WHERE {
   {
     ?stepRun dmwp:ranDefinition ?recorded ;
@@ -16,17 +14,23 @@ SELECT DISTINCT ?stepRun ?kind ?pinned ?recorded WHERE {
     BIND ("definition" AS ?kind)
   } UNION {
     VALUES (?pin ?kind) { (dmwp:usesPrompt "prompt") (dmwp:usesSkill "skill") (dmwp:usesTool "tool") }
-    ?stepRun dmwp:ranDefinition ?ran ; prov:used ?recorded .
-    ?ran ?pin ?pinned .
-    FILTER (?recorded != ?pinned
-            && STRBEFORE(STR(?recorded), "/versions/") = STRBEFORE(STR(?pinned), "/versions/"))
+    ?stepRun pplan:correspondsToStep/dmwp:usesDefinition ?definition ; prov:used ?recorded .
+    ?definition ?pin ?pinned .
+    ?pinned dmwp:versionOf ?item .
+    ?recorded dmwp:versionOf ?item .
+    FILTER (?recorded != ?pinned)
   } UNION {
     VALUES (?pin ?kind) {
       (dmwp:usesPrompt "prompt not recorded") (dmwp:usesSkill "skill not recorded")
       (dmwp:usesTool "tool not recorded")
     }
-    ?stepRun dmwp:ranDefinition ?ran .
-    ?ran ?pin ?pinned .
+    ?stepRun pplan:correspondsToStep/dmwp:usesDefinition ?definition .
+    ?definition ?pin ?pinned .
     FILTER NOT EXISTS { ?stepRun prov:used ?pinned }
+    FILTER NOT EXISTS {
+      ?pinned dmwp:versionOf ?item .
+      ?stepRun prov:used ?other .
+      ?other dmwp:versionOf ?item .
+    }
   }
 }

@@ -1,6 +1,26 @@
 [
-  {"input": "{ortwin_step_run}/inputs/corpus", "result": "{ortwin}", "version": "{corpus_v1}"},
-  {"input": "{ortwin_step_run}/inputs/guideline", "result": "{ortwin}", "version": "{guideline}"},
-  {"input": "{balduin_step_run}/inputs/corpus", "result": "{balduin}", "version": "{corpus_v2}"},
-  {"input": "{balduin_step_run}/inputs/guideline", "result": "{balduin}", "version": "{guideline}"}
+  {
+    "input": "{ortwin_step_run}/inputs/corpus",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_step_run}",
+    "version": "{corpus_v1}"
+  },
+  {
+    "input": "{ortwin_step_run}/inputs/guideline",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_step_run}",
+    "version": "{guideline}"
+  },
+  {
+    "input": "{balduin_step_run}/inputs/corpus",
+    "result": "{balduin}",
+    "stepRun": "{balduin_step_run}",
+    "version": "{corpus_v2}"
+  },
+  {
+    "input": "{balduin_step_run}/inputs/guideline",
+    "result": "{balduin}",
+    "stepRun": "{balduin_step_run}",
+    "version": "{guideline}"
+  }
 ]

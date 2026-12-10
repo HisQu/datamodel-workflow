@@ -3,12 +3,14 @@
     "kind": "prompt",
     "pinned": "{extract_prompt}",
     "recorded": "{extract_prompt}",
-    "result": "{ortwin}"
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_step_run}"
   },
   {
     "kind": "prompt",
     "pinned": "{extract_prompt}",
     "recorded": "{extract_prompt}",
-    "result": "{balduin}"
+    "result": "{balduin}",
+    "stepRun": "{balduin_step_run}"
   }
 ]

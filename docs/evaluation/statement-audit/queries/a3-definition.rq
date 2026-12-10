@@ -1,14 +1,17 @@
-# A3. The step definition version the step run recorded running, and the one its Workflow
-# step pins.
+# A3. For each step run behind a result: the step definition version it recorded running, and
+# the one its Workflow step pins.
+# Portable: core terms, PROV-O and P-Plan only. The results audited are the parameter
+# <urn:dmw-audit:result>; the step runs behind a result are those that generated it or an entity
+# it was derived from (prov:wasDerivedFrom), directly or through an activity that is part of the
+# step run.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
-PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX oa: <http://www.w3.org/ns/oa#>
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT DISTINCT ?result ?stepRun ?ran ?pinned WHERE {
-  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
-  ?result prov:wasGeneratedBy/dcterms:isPartOf ?stepRun .
-  ?stepRun dmwp:ranDefinition ?ran ; pplan:correspondsToStep/dmwp:usesDefinition ?pinned .
+  VALUES ?result { <urn:dmw-audit:result> }
+  ?result prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  ?stepRun pplan:correspondsToStep ?step .
+  ?stepRun dmwp:ranDefinition ?ran .
+  ?step dmwp:usesDefinition ?pinned .
 }

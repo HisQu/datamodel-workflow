@@ -1,5 +1,7 @@
 # A6. The route each accepted result's agent turn ran with, the LLM it asked for (none when
 # it kept the agent's default), and the agent and LLM the connector reported running.
+# DMW records: it needs DMW's own terms (dmwt:) for the acceptance, the agent turn and the LLM
+# requested and run.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>

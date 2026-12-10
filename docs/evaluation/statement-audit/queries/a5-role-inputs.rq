@@ -1,17 +1,20 @@
-# A5. The item versions the step run read through the project's bindings (role fillers such
-# as the corpus description), by the input that read them.
+# A5. For each step run behind a result: the item versions it read through an input value, such
+# as the role fillers the project's bindings give (the corpus description): an entity the step
+# run used that is no item version itself and was derived from one (dmwp:versionOf).
+# Portable: core terms, PROV-O and P-Plan only. The results audited are the parameter
+# <urn:dmw-audit:result>; the step runs behind a result are those that generated it or an entity
+# it was derived from (prov:wasDerivedFrom), directly or through an activity that is part of the
+# step run.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
-PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX oa: <http://www.w3.org/ns/oa#>
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-SELECT DISTINCT ?result ?input ?version WHERE {
-  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
-  ?result prov:wasGeneratedBy/dcterms:isPartOf ?stepRun .
+SELECT DISTINCT ?result ?stepRun ?input ?version WHERE {
+  VALUES ?result { <urn:dmw-audit:result> }
+  ?result prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  ?stepRun pplan:correspondsToStep ?step .
   ?stepRun prov:used ?input .
   ?input prov:wasDerivedFrom ?version .
-  FILTER (STRSTARTS(STR(?input), CONCAT(STR(?stepRun), "/inputs/"))
-          && CONTAINS(STR(?version), "/versions/") && !CONTAINS(STR(?version), "/segments/"))
+  ?version dmwp:versionOf ?item .
+  FILTER NOT EXISTS { ?input dmwp:versionOf ?anyItem }
 }

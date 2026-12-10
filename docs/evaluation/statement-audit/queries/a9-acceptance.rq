@@ -1,5 +1,6 @@
 # A9. The curator's decision that accepted each result, and whether it came after the Run
 # that produced the result started.
+# DMW records: it needs DMW's own terms (dmwt:) for the acceptance and the Run.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>

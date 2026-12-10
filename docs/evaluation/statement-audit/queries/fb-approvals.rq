@@ -3,6 +3,7 @@
 # the approval or the merge itself, who made it, and whether it came no later than the merge.
 # A merge's own coverage is what the merging curator recorded covering; whether the project's
 # rules counted it (an author's own coverage of executable work does not count) is not stated.
+# DMW records: it needs DMW's own terms (dmwt:) for the merge, its approvals and what each covered.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
 PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>

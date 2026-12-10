@@ -107,7 +107,8 @@ def test_the_audit_traces_accepted_statements_and_finds_what_is_wrong(
         latest = api.project_content(world.project_id).latest_version
         content_version = f"{base}/collections/{latest.replace('@', '/versions/')}"
         names = sorted(path.stem for path in QUERIES.glob("*.rq"))
-        answers = {name: evidence.select(name, content_version) for name in names}
+        results = (values["ortwin"], values["balduin"])
+        answers = {name: evidence.select(name, content_version, results) for name in names}
         answers |= _mutations(world, evidence, values)
         mismatches = {
             name: {

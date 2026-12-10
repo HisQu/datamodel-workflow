@@ -1,5 +1,7 @@
 # A1. For each accepted result: its statements, each asserted triple, and the passage that
 # says it (the segment version and the exact quote).
+# DMW records: it needs DMW's own terms (dmwt:) for the acceptance, and the statements and passage as DMW's
+# result graph writes them.
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX pplan: <http://purl.org/net/p-plan#>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>

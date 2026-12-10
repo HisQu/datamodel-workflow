@@ -22,7 +22,7 @@ from dmw.kernel.json_forms import readable_json_bytes
 from tests.support import at, each
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from pydantic import JsonValue
 
@@ -33,7 +33,9 @@ EVALUATION: Final = Path(__file__).resolve().parents[3] / "docs" / "evaluation" 
 QUERIES: Final = EVALUATION / "queries"
 EXPECTED: Final = EVALUATION / "expected"
 CONTENT_VERSION: Final = "urn:dmw-audit:content-version"
-"""The one query parameter: the content version an audit is read against."""
+"""A DMW-records query's parameter: the content version an audit is read against."""
+RESULTS: Final = "<urn:dmw-audit:result>"
+"""The parameter of a portable query about given results, in its `VALUES ?result`."""
 N_QUADS: Final = "application/n-quads"
 _PLACEHOLDER: Final = re.compile(r"\{([a-z0-9_]+)\}")
 _PROV: Final = "http://www.w3.org/ns/prov#"
@@ -71,11 +73,11 @@ class Evidence:
         copy.store.bulk_load(body, pyoxigraph.RdfFormat.N_QUADS)
         return copy
 
-    def select(self, name: str, content_version: str = CONTENT_VERSION) -> list[dict[str, str]]:
-        """The answer of the evaluation's query `name`, one dict per solution of its bound
-        variables (an IRI without brackets, a literal's lexical form)."""
-        text = (QUERIES / f"{name}.rq").read_text(encoding="utf-8")
-        return _rows(self.store, text.replace(CONTENT_VERSION, content_version))
+    def select(
+        self, name: str, content_version: str = CONTENT_VERSION, results: Sequence[str] = ()
+    ) -> list[dict[str, str]]:
+        """The answer of the evaluation's query `name` (`answer`)."""
+        return answer(self.store, name, content_version=content_version, results=results)
 
     def save(self, directory: Path, answers: dict[str, list[dict[str, str]]]) -> None:
         """Every graph as the server sent it, and every answer, for the method note."""
@@ -160,10 +162,35 @@ def mutated_run(
     return graph, serialise_package(quads, PackageFormat.N_QUADS)
 
 
-def expected(name: str, values: dict[str, str]) -> set[Row]:
-    """The evaluation's expected answer of query `name`, every `{placeholder}` filled from
-    `values`, which the test read from the API and the repository, apart from any graph."""
-    rows: list[dict[str, str]] = json.loads((EXPECTED / f"{name}.json").read_text("utf-8"))
+def query_text(name: str) -> str:
+    return (QUERIES / f"{name}.rq").read_text(encoding="utf-8")
+
+
+def portable(name: str) -> bool:
+    """Whether query `name` says it needs only the core terms, PROV-O and P-Plan; every
+    other one says it needs DMW's own records."""
+    return "\n# Portable:" in query_text(name)
+
+
+def answer(
+    store: pyoxigraph.Store,
+    name: str,
+    *,
+    content_version: str = CONTENT_VERSION,
+    results: Sequence[str] = (),
+) -> list[dict[str, str]]:
+    """The answer of the evaluation's query `name` over `store`, with its parameter filled:
+    `results` for a portable query, `content_version` for one of DMW's records. One dict per
+    solution of its bound variables (an IRI without brackets, a literal's lexical form)."""
+    text = query_text(name).replace(CONTENT_VERSION, content_version)
+    return _rows(store, text.replace(RESULTS, " ".join(f"<{result}>" for result in results)))
+
+
+def expected(name: str, values: dict[str, str], folder: Path = EXPECTED) -> set[Row]:
+    """The evaluation's expected answer of query `name` in `folder`, every `{placeholder}`
+    filled from `values`, which the test read from the API and the repository or the reuse
+    example's records, apart from any graph."""
+    rows: list[dict[str, str]] = json.loads((folder / f"{name}.json").read_text("utf-8"))
     return {
         tuple(
             sorted(
