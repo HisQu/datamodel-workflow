@@ -8,8 +8,10 @@ from typing import Final
 import pytest
 
 from dmw.api.routes.data.browser_identifiers import prefers_html
+from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data import (
     AgentIri,
+    ChangeSetIri,
     CollectionVersionIri,
     CurationDecisionId,
     CurationDecisionIri,
@@ -28,7 +30,7 @@ from dmw.data import (
 from dmw.data.knowledge.graphs.packages import extraction_graphs
 from dmw.kernel.dmw_terms import ProvenanceRole
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
@@ -46,6 +48,8 @@ CONNECTOR: Final = ConnectorId.generate()
 DOCUMENT: Final = VersionRef.parse(fictional.DOCUMENT)
 SEGMENT: Final = SegmentRef.parse(f"{fictional.DOCUMENT}#subentry.2/sentence.1")
 COLLECTION: Final = CollectionVersionRef.parse(fictional.CONTENT_VERSION)
+CHANGE_SET: Final = ChangeSetId.generate()
+APPROVAL: Final = IRIS.approval(CHANGE_SET, str(ReviewDecisionId.generate()))
 
 CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
     (IRIS.project(PROJECT), ProjectIri(PROJECT)),
@@ -93,6 +97,12 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
         IRIS.association(IRIS.answer(SOURCE), ProvenanceRole.REVIEWER, IRIS.user(USER)),
         ThreadIri(THREAD, None, None, answer=SOURCE),
     ),
+    # An approval of a merged head is stated in the merge's graph and described as the merge.
+    (APPROVAL, ChangeSetIri(CHANGE_SET, "merge")),
+    (
+        IRIS.association(APPROVAL, ProvenanceRole.CURATOR, IRIS.user(USER)),
+        ChangeSetIri(CHANGE_SET, "merge"),
+    ),
 ]
 
 
@@ -126,7 +136,14 @@ def test_every_node_of_the_graphs_is_an_iri_the_server_resolves() -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["/nothing/here", "/extractions/not-a-thread/7", "/datasets/x/versions/0", "/threads"],
+    [
+        "/nothing/here",
+        "/extractions/not-a-thread/7",
+        "/datasets/x/versions/0",
+        "/threads",
+        # A fixed ID: xdist workers must collect the same test names.
+        "/change-sets/01a25dcd-27a1-748e-a277-c3d70b90ca51/approvals/not-a-decision",
+    ],
 )
 def test_a_path_dmw_never_issues_is_an_invalid_identifier(path: str) -> None:
     with pytest.raises(DmwError) as raised:

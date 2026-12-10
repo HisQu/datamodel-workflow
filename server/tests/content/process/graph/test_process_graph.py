@@ -20,6 +20,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.checks import CompetencyQuestionCheck, InferenceMode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
+from tests.content.process.graph.pin_cases import pins_the_seed_lacks
 from tests.content.process.graph.process_graph_inputs import (
     CONTENT_VERSION,
     DERIVED_TYPE,
@@ -163,7 +164,7 @@ def test_a_runs_reviewed_annotations_are_an_annotation_set() -> None:
 
 
 def test_every_written_term_is_declared_and_every_declared_term_is_written() -> None:
-    graph = graph_with_library()
+    graph = graph_with_library(pins_the_seed_lacks())
     context = seed_change_context()
     written = set(_NAMESPACE_TERM.findall((graph + context).decode()))
     assert written <= DMWP.declared, written - DMWP.declared

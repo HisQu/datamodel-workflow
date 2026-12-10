@@ -3,7 +3,10 @@ acceptance), in a named graph of its own, as a pure function of the facts and th
 
 The merge is a `prov:Activity` of type `dmwt:Merge`, associated with the curator who merged.
 It used the change set, the content version it started from, the head that was checked and
-that head's check reports; it generated the new content version, the merge commit. That
+that head's check reports; it generated the new content version, the merge commit. It
+`prov:wasInformedBy` each curator's approval of that head made before it: an activity of type
+`dmwt:Approval` that used the head, associated with its curator, named by its review
+decision (`merge_approvals`); an approval of another head never counts. That
 commit's first parent, the target's head at the merge, is not recorded with the change set,
 so no `prov:wasRevisionOf` is stated.
 Each check run used the head it checked and generated its report; the report and each check's
@@ -18,14 +21,18 @@ from dmw.content.public.process import DMWP
 from dmw.content.public.project import CHECK_OUTCOMES
 from dmw.data.knowledge.graphs.provenance_writer import ProvenanceGraphWriter
 from dmw.data.knowledge.graphs.run_provenance import RUN_PROVENANCE_MAPPING
-from dmw.kernel.dmw_terms import MERGE, PROVENANCE_MAPPING, ProvenanceRole
+from dmw.kernel.dmw_terms import APPROVAL, MERGE, PROVENANCE_MAPPING, ProvenanceRole
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.rdf import Literal
 from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE, date_time_literal
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.domain.run_facts import MergeFacts, RecordedCheckRun
+    from dmw.data.knowledge.domain.run_facts import (
+        MergeFacts,
+        RecordedApproval,
+        RecordedCheckRun,
+    )
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Iri, Quad
 
@@ -62,8 +69,21 @@ class _MergeWriter(ProvenanceGraphWriter):
         self.add(merged, PROV["wasGeneratedBy"], merge)
         curator = self.person(iris.user(UserId.parse(facts.curator)))
         self.associate(merge, ProvenanceRole.CURATOR, curator, plan=None)
+        for approval in facts.approvals:
+            self.add(merge, PROV["wasInformedBy"], self._approval(approval, change_set_id, head))
         for check_run in facts.check_runs:
             self.add(merge, PROV["used"], self._check_run(check_run))
+
+    def _approval(self, facts: RecordedApproval, change_set_id: ChangeSetId, head: Iri) -> Iri:
+        """A curator's approval of the merged head, an activity that used it."""
+        approval = self._iris.approval(change_set_id, facts.approval_id)
+        self.add(approval, RDF_TYPE, PROV["Activity"])
+        self.add(approval, DCTERMS["type"], APPROVAL)
+        self.add(approval, PROV["used"], head)
+        self.add(approval, PROV["endedAtTime"], date_time_literal(facts.approved_at))
+        curator = self.person(self._iris.user(UserId.parse(facts.curator)))
+        self.associate(approval, ProvenanceRole.CURATOR, curator, plan=None)
+        return approval
 
     def _content_version(self, text: str) -> Iri:
         version = self.entity(self._iris.collection_version(CollectionVersionRef.parse(text)))

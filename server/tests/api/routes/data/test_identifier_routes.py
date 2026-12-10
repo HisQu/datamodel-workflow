@@ -11,7 +11,7 @@ import pytest
 
 from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
 from dmw.data import DatasetId
-from dmw.kernel.dmw_terms import MERGE
+from dmw.kernel.dmw_terms import APPROVAL, MERGE
 from tests.api.browser_tab import expire_every_session
 from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.api.routes.data.knowledge_world import annotated, curated, member, ok
@@ -216,7 +216,7 @@ def test_run_and_change_set_iris_answer_project_readers_only(api_world: ApiWorld
         headers={**world.headers, "Accept": "application/n-quads"},
     )
     assert run.status_code == 200, run.text
-    assert "dmw-run-provenance@1" in run.text
+    assert "dmw-run-provenance@2" in run.text
     listing = client.get(
         f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers
     ).json()
@@ -241,7 +241,8 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
     api_world: ApiWorld,
 ) -> None:
     """Review r2 P3-4 (9 Dec): a merged change set's merge graph answers whoever may read its
-    project; a caller outside it gets not-found, as for an ID no change set has."""
+    project; a caller outside it gets not-found, as for an ID no change set has. The graph
+    names the approval of the merged head that came before the merge, and its IRI resolves."""
     world = api_world
     client = world.client
     # Curators are assigned explicitly in this world: the administrator curates prompts.
@@ -269,6 +270,13 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
     )
     assert proposed.status_code == 201, proposed.text
     change_set = str(proposed.json()["change_set"]["change_set_id"])
+    approved = client.post(
+        f"/api/content/change-sets/{change_set}/decisions",
+        json={"kind": "approve", "reviewed_head": proposed.json()["head"]},
+        headers=world.headers,
+    )
+    assert approved.status_code == 200, approved.text
+    approval = str(at(approved.json(), "decisions", 0, "decision_id"))
     merged = client.post(
         f"/api/content/change-sets/{change_set}/merge",
         json={"reviewed_head": proposed.json()["head"], "reason": "Fictional."},
@@ -280,8 +288,14 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
 
     graph = client.get(path, headers={**world.headers, "Accept": nquads})
     assert graph.status_code == 200, graph.text
-    assert "dmw-run-provenance@1" in graph.text
+    assert "dmw-run-provenance@2" in graph.text
     assert f"<{MERGE.value}>" in graph.text
+    assert f"<{APPROVAL.value}>" in graph.text
+    approval_path = f"/id/change-sets/{change_set}/approvals/{approval}"
+    assert f"{approval_path}>" in graph.text
+    described = client.get(approval_path, headers={**world.headers, "Accept": "application/json"})
+    assert described.status_code == 200, described.text
+    assert described.json()["kind"] == "change_set_merge"
 
     outsider, _ = member(world, "dee.outsider@example.invalid", None)
     refused = client.get(path, headers={**outsider, "Accept": nquads})

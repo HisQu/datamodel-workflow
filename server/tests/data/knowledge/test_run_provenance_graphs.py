@@ -1,8 +1,8 @@
 """The provenance of a run and of a merge (K-3, extended; built provisionally, awaiting
 acceptance): every step run is plain PROV-O and P-Plan of the process, the lineage between
 steps joins at the entries DMW already issues, the LLM that ran is a fact of its own, a merge
-names what it replaced and made with the outcome of each check of the merged head, and every
-IRI DMW writes there resolves. Fictional facts only."""
+names what it replaced and made with the outcome of each check of the merged head and who
+approved that head, and every IRI DMW writes there resolves. Fictional facts only."""
 
 from __future__ import annotations
 
@@ -15,12 +15,14 @@ import pyoxigraph
 from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
 from dmw.content.public.process import DMWP
 from dmw.content.public.project import CHECK_OUTCOMES, CheckRunId
+from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data import (
     RUN_PROVENANCE_MAPPING,
     GeneratedValue,
     KnowledgeIris,
     MergeFacts,
     RecordedAgent,
+    RecordedApproval,
     RecordedCheckResult,
     RecordedCheckRun,
     RecordedFile,
@@ -44,7 +46,7 @@ from dmw.kernel.dmw_terms import (
     ProvenanceRole,
 )
 from dmw.kernel.ids import ChangeSetId, CollectionId, ThreadId, UserId
-from dmw.kernel.rdf import Iri, Literal
+from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
 from dmw.kernel.rdf_vocabularies import DCTERMS, OA, P_PLAN, PROV
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
@@ -58,6 +60,8 @@ TOOL: Final = f"{fictional.STEP.split('@')[0]}@{'9' * 40}"
 COLLECTION: Final = CollectionId.generate()
 CHANGE_SET: Final = str(ChangeSetId.generate())
 CHECK_RUN: Final = str(CheckRunId.generate())
+APPROVER: Final = str(UserId.generate())
+APPROVALS: Final = (str(ReviewDecisionId.generate()), str(ReviewDecisionId.generate()))
 STATUSES: Final = (
     CheckStatus.PASSED,
     CheckStatus.FAILED,
@@ -156,6 +160,18 @@ def _merge() -> MergeFacts:
         merged=_version("3"),
         curator=fictional.REVIEWER,
         merged_at=fictional.AT,
+        approvals=(
+            RecordedApproval(
+                approval_id=APPROVALS[0],
+                curator=APPROVER,
+                approved_at=fictional.AT - timedelta(hours=1),
+            ),
+            RecordedApproval(
+                approval_id=APPROVALS[1],
+                curator=fictional.REVIEWER,
+                approved_at=fictional.AT - timedelta(minutes=10),
+            ),
+        ),
         check_runs=(
             RecordedCheckRun(
                 check_run_id=CHECK_RUN,
@@ -321,6 +337,37 @@ def test_a_merge_names_what_it_replaced_and_made_and_each_check_outcome() -> Non
         for n in range(1, 5)
     ]
     assert outcomes == [{CHECK_OUTCOMES[status]} for status in STATUSES]
+
+
+WHO_APPROVED_THE_MERGED_VERSION: Final = """
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?head ?curator WHERE {
+  ?merge dcterms:type dmwt:Merge ; prov:generated ?merged ;
+         prov:used ?head ; prov:wasInformedBy ?approval .
+  ?approval dcterms:type dmwt:Approval ; prov:used ?head ; prov:endedAtTime ?approvedAt ;
+            prov:qualifiedAssociation ?association .
+  ?association prov:hadRole dmwt:CuratorRole ; prov:agent ?curator .
+}
+ORDER BY ?approvedAt
+"""
+"""The reader's question (docs/components/knowledge-data.md, K-3): who approved the version
+that was merged, in the order they did."""
+
+
+def test_who_approved_the_merged_version_is_one_query_over_the_merge_graph() -> None:
+    """Every approval that let the change set merge is stated, each tied to the head it
+    approved, not only the curator who merged."""
+    store = pyoxigraph.Store()
+    quads = merge_provenance_quads(_merge(), IRIS)
+    store.load(canonical_n_quads(quads), pyoxigraph.RdfFormat.N_QUADS)
+    solutions = store.query(WHO_APPROVED_THE_MERGED_VERSION, use_default_graph_as_union=True)
+    assert isinstance(solutions, pyoxigraph.QuerySolutions)
+    rows = [tuple(term.value for term in solution if term is not None) for solution in solutions]
+    head = IRIS.collection_version(CollectionVersionRef.parse(_version("2"))).value
+    curators = (APPROVER, fictional.REVIEWER)
+    assert rows == [(head, IRIS.user(UserId.parse(curator)).value) for curator in curators]
 
 
 def test_every_term_is_declared_and_every_iri_under_the_base_resolves() -> None:

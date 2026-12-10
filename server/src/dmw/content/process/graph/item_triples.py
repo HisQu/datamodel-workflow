@@ -13,8 +13,9 @@ outputs with `wfdesc:hasOutput`;
 P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4). A
 workflow step has its start mode and step role (V22), a person step its response kind, a
 corpus import its mode and an artifact its media type. Declared inputs and outputs, and a
-tool's interface, are `declaration_triples.py`'s, a tool version's facts and the tools a
-version pins `tool_triples.py`'s, a Workflow's outcome conditions `outcome_triples.py`'s;
+tool's interface, are `declaration_triples.py`'s, a tool version's facts `tool_triples.py`'s,
+every exact version an item pins `pin_triples.py`'s, a Workflow's outcome conditions
+`outcome_triples.py`'s;
 this adds only what no declaration says. What
 depends on more than the version (the module, curators, the change context) is added by
 `process_graph.py`. The quads sit in the version's own named graph.
@@ -60,14 +61,15 @@ from dmw.content.process.graph.item_terms import (
     version_class,
 )
 from dmw.content.process.graph.outcome_triples import outcome_statements
-from dmw.content.process.graph.tool_triples import tool_facts, tool_pins
+from dmw.content.process.graph.pin_triples import pin_statements
+from dmw.content.process.graph.tool_triples import tool_facts
 from dmw.content.process.graph.version_triples import VersionTriples
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import BundledArtifact, SkillContent
-from dmw.content.process.step_responses import ReviewOutputResponse, offered_talk
+from dmw.content.process.step_responses import ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationsOutput,
@@ -76,7 +78,6 @@ from dmw.content.process.steps import (
     InstanceDataOutput,
     StepContent,
 )
-from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import (
     BuiltinToolRef,
     CorpusProposalTarget,
@@ -159,8 +160,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
             _artifact(triples, subject, content, iris)
         case _:
             pass
-    for tool in tool_pins(content):
-        _pin(triples, subject, DMWP.term("usesTool"), str(tool), iris)
+    pin_statements(triples, subject, content, iris)
     return tuple(triples.quads)
 
 
@@ -219,15 +219,6 @@ def _item_state(
         triples.add(item, DCTERMS["isReplacedBy"], iris.item(ItemId.parse(lifecycle.replaced_by)))
 
 
-def _pin(
-    triples: VersionTriples, subject: Iri, predicate: Iri, text: str, iris: InstanceIris
-) -> None:
-    reference = VersionRef.parse(text)
-    target = iris.item_version(reference)
-    triples.add(subject, predicate, target)
-    triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
-
-
 def _version_of(triples: VersionTriples, text: str, iris: InstanceIris) -> None:
     """`dmwp:versionOf` for a source that is an item version, so questions find what was
     made from any version of an item (PCQ-9)."""
@@ -260,10 +251,8 @@ def _workflow(
         match use:
             case StepUse():
                 triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
-                _pin(triples, step_use, DMWP.term("usesDefinition"), use.step, iris)
                 _wires(triples, subject, step_use, use.input_bindings, input_vars=True)
             case SubWorkflowUse():
-                _pin(triples, step_use, DMWP.term("usesDefinition"), use.workflow, iris)
                 _wires(triples, subject, step_use, use.input_bindings or {}, input_vars=True)
                 _definition_bindings(triples, subject, step_use, use, iris)
             case AbstractStepUse():
@@ -351,7 +340,6 @@ def _definition_bindings(
         triples.add(node, DMWP.term("key"), Literal(key))
         triples.add(step_use, DMWP.term("hasDefinitionBinding"), node)
         triples.add(node, DMWP.term("bindsAbstractStep"), workflow_step_of(nested, key))
-        _pin(triples, node, DMWP.term("bindsDefinition"), binding.definition, iris)
         _wires(triples, workflow, node, binding.input_bindings or {}, input_vars=False)
 
 
@@ -395,27 +383,14 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
             _parameter(triples, parameter, name, required=slot.required)
     match definition:
         case AgentStepDefinition():
-            _pin(triples, subject, DMWP.term("usesPrompt"), definition.prompt, iris)
-            if definition.agent_instructions is not None:
-                _pin(
-                    triples,
-                    subject,
-                    DMWP.term("usesAgentInstructions"),
-                    definition.agent_instructions,
-                    iris,
-                )
             triples.add(subject, DMWP.term("sessionMode"), SESSION_MODES[definition.session.mode])
-            for use in definition.skills:
-                _pin(triples, subject, DMWP.term("usesSkill"), use.skill, iris)
             selector_bindings(triples, subject, definition.placeholders, iris)
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
         case HumanStepDefinition():
-            _human_step(triples, subject, definition, declared_outputs, iris)
+            _human_step(triples, subject, definition, declared_outputs)
         case ToolStepDefinition():
             _tool_step(triples, subject, definition, iris)
-        case TalkStepDefinition():
-            _pin(triples, subject, DMWP.term("usesPrompt"), definition.prompt, iris)
 
 
 def _human_step(
@@ -423,7 +398,6 @@ def _human_step(
     subject: Iri,
     definition: HumanStepDefinition,
     declared_outputs: AbstractSet[str],
-    iris: InstanceIris,
 ) -> None:
     _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
     response = definition.response
@@ -436,16 +410,13 @@ def _human_step(
     if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
         # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
         triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
-    talk = offered_talk(response)
-    if talk is not None:
-        _pin(triples, subject, DMWP.term("offersTalk"), talk, iris)
 
 
 def _tool_step(
     triples: VersionTriples, subject: Iri, definition: ToolStepDefinition, iris: InstanceIris
 ) -> None:
     reference = definition.tool_reference
-    if isinstance(reference, BuiltinToolRef):  # an item tool is one of the `tool_pins`
+    if isinstance(reference, BuiltinToolRef):  # an item tool is a pin (`pin_triples.py`)
         triples.add(subject, DMWP.term("usesBuiltInTool"), builtin_tool_iri(iris, reference))
     selector_bindings(triples, subject, definition.inputs, iris)
     if (propose := definition.propose) is not None:
@@ -482,7 +453,7 @@ def builtin_tool_iri(iris: InstanceIris, reference: BuiltinToolRef) -> Iri:
 
 
 def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:
-    for bundled in skill.files:  # a bundled tool is one of the `tool_pins`
+    for bundled in skill.files:  # a bundled tool is a pin (`pin_triples.py`)
         if isinstance(bundled, BundledArtifact):
             binding = subject.child("bindings", quote(bundled.path, safe=""))
             triples.types(binding, DMWP.term("Binding"))

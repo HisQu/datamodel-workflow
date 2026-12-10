@@ -96,7 +96,7 @@
     dcterms:description "The kinds of DMW process items, their versions, pins, inputs and outputs, and the data types steps pass, aligned with PROV-O, P-Plan, wfdesc, Bioschemas and schema.org."@en ,
         "Die Arten der DMW-Prozesselemente, ihre Versionen, Festlegungen, Ein- und Ausgaben und die Datentypen, die Schritte weitergeben, ausgerichtet an PROV-O, P-Plan, wfdesc, Bioschemas und schema.org."@de ;
     dcterms:created "2026-10-20"^^xsd:date ;
-    dcterms:modified "2026-12-09"^^xsd:date ;
+    dcterms:modified "2026-12-10"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     # VR-8 (decided 28 Oct): one creator; no contributors.
@@ -105,8 +105,8 @@
     dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution; IRIs and semantics are unchanged. Display words (skos:prefLabel): a Workflow and its kinds are a process schema (Prozessschema in German), a workflow step a process schema step, an input slot an input (Eingabe), capability overrides capability corrections (Fähigkeitskorrekturen). New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name; the common class of the review response kinds (dmwp:ReviewResponseKind), so every review may offer a talk step and ask for a comment, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk); whether a run may skip a placed step, as no later step requires what it delivers (dmwp:skippable); a project's work board of typed artifacts, its columns by derived status (dmwp:WorkBoard, dmwp:BoardColumn, dmwp:hasColumn, dmwp:itemSchema, dmwp:statusKey). Also: a step definition is stated as a wfdesc:Process, as wfdesc defines it; sibling kinds of step definition, LLM route, corpus entry and outcome condition are disjoint; skos:prefLabel is declared, so the file is in OWL 2 RL and DL; references to DMW's design records moved from rdfs:comment and definitions to skos:editorialNote; definitions of several terms say what the term is rather than repeat its name. dmwp:Role is no longer a subclass of prov:Role: a project-dependent input slot is not the function an agent or entity has in an activity, which is how PROV-O defines a role; by the version rule this is a redefinition, so the next release is a major one. Twenty-one terms carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, so that a search in another field's words finds them. Every closed list of values is a subclass of skos:Concept. An outcome condition is an EP-Plan constraint; an item's lifecycle state is also its adms:status, as in DCAT 3 and PKO; eleven terms are mapped (skos:closeMatch) to OSLC Configuration Management, CWL and PKO; an item is a schema:CreativeWork, as its versions are. The kinds of selector and the kinds of AI model a tool calls are terms (dmwp:SelectorKind and its thirteen kinds with dmwp:hasSelectorKind; dmwp:ModelUse, dmwp:NoneModelUse and dmwp:EmbeddingModelUse with dmwp:hasModelUse); the text properties dmwp:selectorKind and dmwp:modelUse are deprecated and replaced by them; an input source that no selector fills, a role a project's bindings fill or a skill's bundled artifact, states no selector kind and no selector format version. The terms only DMW's own software needs form a platform module on top of the core (rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform>); a release publishes the whole ontology at the namespace document and the core and the module beside it; IRIs are unchanged. The type system is core: dmwp:BaseType and dmwp:literalType moved from the platform module to the core, so the core alone says which classes and datatypes may type an input; core definitions and scope notes no longer name DMW's own software. A workspace file may carry key-value metadata that a person, a run's start or a step states, each key a Web Annotation of the file with a schema:PropertyValue body (dmwp:WorkspaceFile). A check's outcome is a term (dmwp:CheckOutcome and its four values, dmwp:checkOutcome), so a check report states what dmwp:CheckPassesCondition reads; a step run names the step definition version it ran (dmwp:ranDefinition), as its plan is the Workflow version."@en ,
-        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Anzeigewörter (skos:prefLabel): ein Workflow und seine Arten sind ein Prozessschema (process schema auf Englisch), ein Workflow-Schritt ein Prozessschemaschritt, ein Eingang eine Eingabe, Capability-Overrides Fähigkeitskorrekturen. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält; die gemeinsame Klasse der Antwortarten einer Prüfung (dmwp:ReviewResponseKind), sodass jede Prüfung einen Gesprächsschritt anbieten und einen Kommentar verlangen kann, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk); ob ein Lauf einen platzierten Schritt überspringen darf, weil kein späterer Schritt braucht, was er liefert (dmwp:skippable); die Arbeitstafel eines Projekts aus typisierten Artefakten, ihre Spalten nach abgeleitetem Status (dmwp:WorkBoard, dmwp:BoardColumn, dmwp:hasColumn, dmwp:itemSchema, dmwp:statusKey). Außerdem: Eine Schrittdefinition ist als wfdesc:Process ausgesagt, wie wfdesc ihn definiert; Geschwisterarten von Schrittdefinition, LLM-Route, Korpuseintrag und Ergebnisbedingung sind disjunkt; skos:prefLabel ist erklärt, sodass die Datei in OWL 2 RL und DL liegt; Verweise auf DMWs Entwurfsunterlagen stehen statt in rdfs:comment und Definitionen in skos:editorialNote; die Definitionen mehrerer Begriffe sagen, was der Begriff ist, statt seinen Namen zu wiederholen. dmwp:Role ist keine Unterklasse von prov:Role mehr: eine projektabhängige Eingabestelle ist nicht die Funktion, die ein Agent oder eine Entität in einer Aktivität hat, wie PROV-O eine Rolle definiert; nach der Versionsregel ist das eine Neudefinition, die nächste Veröffentlichung ist also eine Hauptversion. Einundzwanzig Begriffe tragen die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel, sodass eine Suche mit den Wörtern eines anderen Fachs sie findet. Jede geschlossene Werteliste ist eine Unterklasse von skos:Concept. Eine Ergebnisbedingung ist eine Einschränkung (Constraint) von EP-Plan; der Lebenszyklusstatus eines Elements ist auch sein adms:status, wie in DCAT 3 und PKO; elf Begriffe sind (skos:closeMatch) auf OSLC Configuration Management, CWL und PKO abgebildet; ein Element ist ein schema:CreativeWork, wie seine Versionen. Die Arten von Selektoren und die Arten von KI-Modellen, die ein Werkzeug aufruft, sind Begriffe (dmwp:SelectorKind und seine dreizehn Arten mit dmwp:hasSelectorKind; dmwp:ModelUse, dmwp:NoneModelUse und dmwp:EmbeddingModelUse mit dmwp:hasModelUse); die Text-Properties dmwp:selectorKind und dmwp:modelUse sind abgekündigt und durch sie ersetzt; eine Eingabequelle, die kein Selektor füllt, eine Rolle, die die Bindungen eines Projekts füllen, oder ein gebündeltes Artefakt eines Skills, gibt keine Selektorart und keine Selektor-Formatversion an. Die Begriffe, die nur DMWs eigene Software braucht, bilden ein Plattformmodul auf dem Kern (rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform>); eine Veröffentlichung gibt die ganze Ontologie im Namensraumdokument heraus und den Kern und das Modul daneben; IRIs bleiben unverändert. Das Typsystem gehört zum Kern: dmwp:BaseType und dmwp:literalType sind vom Plattformmodul in den Kern gewandert, sodass der Kern allein sagt, welche Klassen und Datentypen eine Eingabe typisieren dürfen; Definitionen und Hinweise des Kerns nennen DMWs eigene Software nicht mehr. Eine Arbeitsbereichsdatei kann Metadaten als Schlüssel und Wert tragen, die eine Person, der Start eines Durchlaufs oder ein Schritt aussagt, jeder Schlüssel eine Web-Annotation der Datei mit einem schema:PropertyValue als Inhalt (dmwp:WorkspaceFile). Das Ergebnis einer Prüfung ist ein Begriff (dmwp:CheckOutcome und seine vier Werte, dmwp:checkOutcome), sodass ein Prüfbericht aussagt, was dmwp:CheckPassesCondition liest; ein Schrittdurchlauf nennt die Version der Schrittdefinition, die er ausgeführt hat (dmwp:ranDefinition), da sein Plan die Workflow-Version ist."@de ,
+    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution; IRIs and semantics are unchanged. Display words (skos:prefLabel): a Workflow and its kinds are a process schema (Prozessschema in German), a workflow step a process schema step, an input slot an input (Eingabe), capability overrides capability corrections (Fähigkeitskorrekturen). New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name; the common class of the review response kinds (dmwp:ReviewResponseKind), so every review may offer a talk step and ask for a comment, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk); whether a run may skip a placed step, as no later step requires what it delivers (dmwp:skippable); a project's work board of typed artifacts, its columns by derived status (dmwp:WorkBoard, dmwp:BoardColumn, dmwp:hasColumn, dmwp:itemSchema, dmwp:statusKey). Also: a step definition is stated as a wfdesc:Process, as wfdesc defines it; sibling kinds of step definition, LLM route, corpus entry and outcome condition are disjoint; skos:prefLabel is declared, so the file is in OWL 2 RL and DL; references to DMW's design records moved from rdfs:comment and definitions to skos:editorialNote; definitions of several terms say what the term is rather than repeat its name. dmwp:Role is no longer a subclass of prov:Role: a project-dependent input slot is not the function an agent or entity has in an activity, which is how PROV-O defines a role; by the version rule this is a redefinition, so the next release is a major one. Twenty-one terms carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, so that a search in another field's words finds them. Every closed list of values is a subclass of skos:Concept. An outcome condition is an EP-Plan constraint; an item's lifecycle state is also its adms:status, as in DCAT 3 and PKO; eleven terms are mapped (skos:closeMatch) to OSLC Configuration Management, CWL and PKO; an item is a schema:CreativeWork, as its versions are. The kinds of selector and the kinds of AI model a tool calls are terms (dmwp:SelectorKind and its thirteen kinds with dmwp:hasSelectorKind; dmwp:ModelUse, dmwp:NoneModelUse and dmwp:EmbeddingModelUse with dmwp:hasModelUse); the text properties dmwp:selectorKind and dmwp:modelUse are deprecated and replaced by them; an input source that no selector fills, a role a project's bindings fill or a skill's bundled artifact, states no selector kind and no selector format version. The terms only DMW's own software needs form a platform module on top of the core (rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform>); a release publishes the whole ontology at the namespace document and the core and the module beside it; IRIs are unchanged. The type system is core: dmwp:BaseType and dmwp:literalType moved from the platform module to the core, so the core alone says which classes and datatypes may type an input; core definitions and scope notes no longer name DMW's own software. A workspace file may carry key-value metadata that a person, a run's start or a step states, each key a Web Annotation of the file with a schema:PropertyValue body (dmwp:WorkspaceFile). A check's outcome is a term (dmwp:CheckOutcome and its four values, dmwp:checkOutcome), so a check report states what dmwp:CheckPassesCondition reads; a step run names the step definition version it ran (dmwp:ranDefinition), as its plan is the Workflow version. A module is a prov:Entity, and each class without a parent says why in its scope note. One property says which tools a step definition or skill uses, stored or built in (dmwp:usesImplementation, above dmwp:usesTool and dmwp:usesBuiltInTool), and its range is the new dmwp:ToolImplementation, the parent of both kinds of tool: wfdesc:ProcessImplementation is not in the published wfdesc, so it is now a close match. Every exact version a run reads is pinned: an input source fixed to a version pins it with dmwp:bindsVersion, a default value with dmwp:usesDefaultValue, a maintained artifact's build step with dmwp:builtWith, a tool step's fixed proposal target with dmwp:proposesSuccessorOf, and dmwp:bindsItem names items only (audit D1, D2). The kinds of item version of the core are pairwise disjoint (audit D5)."@en ,
+        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Anzeigewörter (skos:prefLabel): ein Workflow und seine Arten sind ein Prozessschema (process schema auf Englisch), ein Workflow-Schritt ein Prozessschemaschritt, ein Eingang eine Eingabe, Capability-Overrides Fähigkeitskorrekturen. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält; die gemeinsame Klasse der Antwortarten einer Prüfung (dmwp:ReviewResponseKind), sodass jede Prüfung einen Gesprächsschritt anbieten und einen Kommentar verlangen kann, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk); ob ein Lauf einen platzierten Schritt überspringen darf, weil kein späterer Schritt braucht, was er liefert (dmwp:skippable); die Arbeitstafel eines Projekts aus typisierten Artefakten, ihre Spalten nach abgeleitetem Status (dmwp:WorkBoard, dmwp:BoardColumn, dmwp:hasColumn, dmwp:itemSchema, dmwp:statusKey). Außerdem: Eine Schrittdefinition ist als wfdesc:Process ausgesagt, wie wfdesc ihn definiert; Geschwisterarten von Schrittdefinition, LLM-Route, Korpuseintrag und Ergebnisbedingung sind disjunkt; skos:prefLabel ist erklärt, sodass die Datei in OWL 2 RL und DL liegt; Verweise auf DMWs Entwurfsunterlagen stehen statt in rdfs:comment und Definitionen in skos:editorialNote; die Definitionen mehrerer Begriffe sagen, was der Begriff ist, statt seinen Namen zu wiederholen. dmwp:Role ist keine Unterklasse von prov:Role mehr: eine projektabhängige Eingabestelle ist nicht die Funktion, die ein Agent oder eine Entität in einer Aktivität hat, wie PROV-O eine Rolle definiert; nach der Versionsregel ist das eine Neudefinition, die nächste Veröffentlichung ist also eine Hauptversion. Einundzwanzig Begriffe tragen die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel, sodass eine Suche mit den Wörtern eines anderen Fachs sie findet. Jede geschlossene Werteliste ist eine Unterklasse von skos:Concept. Eine Ergebnisbedingung ist eine Einschränkung (Constraint) von EP-Plan; der Lebenszyklusstatus eines Elements ist auch sein adms:status, wie in DCAT 3 und PKO; elf Begriffe sind (skos:closeMatch) auf OSLC Configuration Management, CWL und PKO abgebildet; ein Element ist ein schema:CreativeWork, wie seine Versionen. Die Arten von Selektoren und die Arten von KI-Modellen, die ein Werkzeug aufruft, sind Begriffe (dmwp:SelectorKind und seine dreizehn Arten mit dmwp:hasSelectorKind; dmwp:ModelUse, dmwp:NoneModelUse und dmwp:EmbeddingModelUse mit dmwp:hasModelUse); die Text-Properties dmwp:selectorKind und dmwp:modelUse sind abgekündigt und durch sie ersetzt; eine Eingabequelle, die kein Selektor füllt, eine Rolle, die die Bindungen eines Projekts füllen, oder ein gebündeltes Artefakt eines Skills, gibt keine Selektorart und keine Selektor-Formatversion an. Die Begriffe, die nur DMWs eigene Software braucht, bilden ein Plattformmodul auf dem Kern (rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform>); eine Veröffentlichung gibt die ganze Ontologie im Namensraumdokument heraus und den Kern und das Modul daneben; IRIs bleiben unverändert. Das Typsystem gehört zum Kern: dmwp:BaseType und dmwp:literalType sind vom Plattformmodul in den Kern gewandert, sodass der Kern allein sagt, welche Klassen und Datentypen eine Eingabe typisieren dürfen; Definitionen und Hinweise des Kerns nennen DMWs eigene Software nicht mehr. Eine Arbeitsbereichsdatei kann Metadaten als Schlüssel und Wert tragen, die eine Person, der Start eines Durchlaufs oder ein Schritt aussagt, jeder Schlüssel eine Web-Annotation der Datei mit einem schema:PropertyValue als Inhalt (dmwp:WorkspaceFile). Das Ergebnis einer Prüfung ist ein Begriff (dmwp:CheckOutcome und seine vier Werte, dmwp:checkOutcome), sodass ein Prüfbericht aussagt, was dmwp:CheckPassesCondition liest; ein Schrittdurchlauf nennt die Version der Schrittdefinition, die er ausgeführt hat (dmwp:ranDefinition), da sein Plan die Workflow-Version ist. Ein Modul ist eine prov:Entity, und jede Klasse ohne Oberklasse sagt in ihrem Hinweis, warum. Eine Property sagt, welche Werkzeuge eine Schrittdefinition oder ein Skill verwendet, gespeichert oder eingebaut (dmwp:usesImplementation, über dmwp:usesTool und dmwp:usesBuiltInTool), und ihr Wertebereich ist die neue dmwp:ToolImplementation, die Oberklasse beider Arten von Werkzeug: wfdesc:ProcessImplementation steht nicht im veröffentlichten wfdesc und ist daher nun eine nahe Entsprechung. Jede genaue Version, die ein Durchlauf liest, ist festgelegt: Eine auf eine Version festgelegte Eingabequelle legt sie mit dmwp:bindsVersion fest, ein Standardwert mit dmwp:usesDefaultValue, der Erstellungsschritt eines gepflegten Artefakts mit dmwp:builtWith, das feste Vorschlagsziel eines Werkzeugschritts mit dmwp:proposesSuccessorOf, und dmwp:bindsItem nennt nur Elemente (Audit D1, D2). Die Arten von Elementversion des Kerns sind paarweise disjunkt (Audit D5)."@de ,
         "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by the maintainer's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
         "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Entscheidung des Maintainers vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
         "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
@@ -202,7 +202,6 @@ schema:creativeWorkStatus a owl:ObjectProperty ; rdfs:label "creative work statu
 bioschemas:FormalParameter a owl:Class ; rdfs:label "Formal parameter (Bioschemas)"@en ; rdfs:isDefinedBy <https://bioschemas.org/terms/> .
 wfdesc:Workflow a owl:Class ; rdfs:label "Workflow (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
 wfdesc:Process a owl:Class ; rdfs:label "Process (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
-wfdesc:ProcessImplementation a owl:Class ; rdfs:label "Process implementation (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
 wfdesc:Parameter a owl:Class ; rdfs:label "Parameter (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
 wfdesc:Input a owl:Class ; rdfs:label "Input (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
 wfdesc:Output a owl:Class ; rdfs:label "Output (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
@@ -353,8 +352,8 @@ dmwp:DefinitionBinding a owl:Class ;
         "Womit der Workflow-Schritt eines Unter-Workflows einen abstrakten Schritt des verschachtelten Workflows füllt: eine genaue Schritt- oder Workflow-Version und die Verdrahtung ihrer offenen Eingaben."@de ;
     obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce ."@en ,
         "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce ."@de ;
-    skos:scopeNote "A node, so its own wiring has a subject for its wfdesc:DataLinks. Only a Workflow version binds; no run, value or agent answer does."@en ,
-        "Ein Knoten, damit seine eigene Verdrahtung ein Subjekt für ihre wfdesc:DataLinks hat. Nur eine Workflow-Version bindet; kein Lauf, Wert oder Agentenantwort."@de ;
+    skos:scopeNote "A node, so its own wiring has a subject for its wfdesc:DataLinks. Only a Workflow version binds; no run, value or agent answer does. No parent class: it is part of a Workflow version's description, as a p-plan:Variable is part of a plan's, and neither P-Plan nor wfdesc names the filling of a template step."@en ,
+        "Ein Knoten, damit seine eigene Verdrahtung ein Subjekt für ihre wfdesc:DataLinks hat. Nur eine Workflow-Version bindet; kein Lauf, Wert oder Agentenantwort. Keine Oberklasse: Sie ist Teil der Beschreibung einer Workflow-Version, wie eine p-plan:Variable Teil der eines Plans ist, und weder P-Plan noch wfdesc benennt das Füllen eines Vorlagenschritts."@de ;
     skos:editorialNote "ADR-0043 D2, D8. Also: ADR-0032 D11."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -442,8 +441,21 @@ dmwp:LabelList a owl:Class ;
         "Nicht automatisch ein SKOS-Begriffsschema."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:ToolImplementation a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "tool implementation"@en , "Werkzeugimplementierung"@de ;
+    obo:IAO_0000115 "Code that a tool step runs or an agent calls as a tool, with its declared inputs and outputs: a tool version a project stores, or a built-in tool."@en ,
+        "Code, den ein Werkzeugschritt ausführt oder ein Agent als Werkzeug aufruft, mit seinen erklärten Ein- und Ausgaben: eine Werkzeugversion, die ein Projekt speichert, oder ein eingebautes Werkzeug."@de ;
+    obo:IAO_0000112 "ex:items/tool-split-letters/v1 a dmwp:Tool . A tool implementation a project stores."@en ,
+        "ex:items/tool-split-letters/v1 a dmwp:Tool . Eine Werkzeugimplementierung, die ein Projekt speichert."@de ;
+    skos:scopeNote "Not a step definition, which places a tool's work in Workflows, and not the run of a tool. A close match of wfdesc:ProcessImplementation, not a subclass: that class is defined only in an unreleased snapshot of wfdesc (1.0.0-SNAPSHOT), and the file its namespace serves (0.1.1) does not define it."@en ,
+        "Keine Schrittdefinition, die die Arbeit eines Werkzeugs in Workflows bringt, und nicht der Lauf eines Werkzeugs. Eine nahe Entsprechung von wfdesc:ProcessImplementation, keine Unterklasse: Diese Klasse ist nur in einem unveröffentlichten Stand von wfdesc (1.0.0-SNAPSHOT) definiert, und die Datei, die sein Namensraum ausliefert (0.1.1), definiert sie nicht."@de ;
+    rdfs:comment "wfdesc 1.0.0-SNAPSHOT (github.com/wf4ever/ro) defines a process implementation as \"the implementation that is invoked when running the wfdesc:Process, like a wf4ever:Script or wf4ever:WebService\"."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
 dmwp:Tool a owl:Class ;
-    rdfs:subClassOf dmwp:ItemVersion , schema:SoftwareSourceCode , wfdesc:ProcessImplementation ;
+    rdfs:subClassOf dmwp:ItemVersion , dmwp:ToolImplementation , schema:SoftwareSourceCode ;
     rdfs:label "tool"@en , "Werkzeug"@de ;
     obo:IAO_0000115 "One version of a reviewed script that a workflow system runs, with its declared interface, runtime and limits."@en ,
         "Eine Version eines geprüften Skripts, das ein Workflow-System ausführt, mit erklärter Schnittstelle, Laufzeitumgebung und Grenzen."@de ;
@@ -451,7 +463,6 @@ dmwp:Tool a owl:Class ;
         "ex:items/tool-split-letters/v1 schema:runtimePlatform \"python\" . Ein Python-Skript."@de ;
     skos:scopeNote "A tool version declares its own inputs and outputs, so the domain of wfdesc:hasInput also makes it a wfdesc:Process: in wfdesc one script may both describe and implement a process. Not a step definition: a tool step definition places the tool's work in Workflows."@en ,
         "Eine Werkzeugversion erklärt ihre eigenen Ein- und Ausgaben, daher macht der Definitionsbereich von wfdesc:hasInput sie auch zu einem wfdesc:Process: in wfdesc darf ein Skript einen Prozess zugleich beschreiben und implementieren. Keine Schrittdefinition: eine Werkzeugschritt-Definition bringt die Arbeit des Werkzeugs in Workflows."@de ;
-    rdfs:comment "wfdesc 1.0 (github.com/wf4ever/ro) defines a process implementation as \"the implementation that is invoked when running the wfdesc:Process, like a wf4ever:Script or wf4ever:WebService\"; the file the wfdesc namespace still serves (0.1.1) predates that class."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Bindings a owl:Class ;
@@ -492,6 +503,8 @@ dmwp:BoardColumn a owl:Class ;
         "Eine Spalte einer Arbeitstafel: der Status der Karten, die sie zeigt, ihr Name und ihre Position."@de ;
     obo:IAO_0000112 "ex:items/anna-issues-board/v1/columns/open dmwp:statusKey \"open\" ."@en ,
         "ex:items/anna-issues-board/v1/columns/open dmwp:statusKey \"open\" ."@de ;
+    skos:scopeNote "No parent class: it is part of a work board version, which is the entity, and no reused vocabulary names a board column."@en ,
+        "Keine Oberklasse: Sie ist Teil einer Arbeitstafel-Version, die die Entität ist, und kein wiederverwendetes Vokabular benennt eine Tafelspalte."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
 dmwp:OntologyModule a owl:Class ;
@@ -565,7 +578,8 @@ dmwp:ContentVersion a owl:Class ;
 #
 # Pairwise owl:disjointWith, since owl:AllDisjointClasses needs a list (blank nodes). A step
 # definition is of exactly one kind, a run uses one kind of LLM route, a corpus entry is a
-# document or a segment, and an outcome condition reads one kind of output.
+# document or a segment, an outcome condition reads one kind of output, and an item version is
+# of one kind.
 
 dmwp:AgentStepDefinition owl:disjointWith dmwp:HumanStepDefinition , dmwp:TalkStepDefinition , dmwp:ToolStepDefinition .
 dmwp:HumanStepDefinition owl:disjointWith dmwp:TalkStepDefinition , dmwp:ToolStepDefinition .
@@ -574,6 +588,23 @@ dmwp:AgentRoute owl:disjointWith dmwp:ApiKeyRoute .
 dmwp:Document owl:disjointWith dmwp:Segment .
 dmwp:CheckPassesCondition owl:disjointWith dmwp:ChangeSetMergedCondition , dmwp:ChoiceMadeCondition .
 dmwp:ChangeSetMergedCondition owl:disjointWith dmwp:ChoiceMadeCondition .
+
+# The kinds of item version: a version is of exactly one kind, so a pin whose range names one
+# kind and whose object is of another is a contradiction the consistency check reports. Only
+# kinds of one module are stated disjoint: the core never names a platform term (VS-30), so
+# dmwp:CapabilityOverrides, the platform's kind, is left out.
+dmwp:Artifact owl:disjointWith dmwp:CompetencyQuestion , dmwp:DerivationRule , dmwp:FewShotExample , dmwp:LabelList , dmwp:OntologyModule , dmwp:Prompt , dmwp:ShapesGraph , dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:CompetencyQuestion owl:disjointWith dmwp:DerivationRule , dmwp:FewShotExample , dmwp:LabelList , dmwp:OntologyModule , dmwp:Prompt , dmwp:ShapesGraph , dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:DerivationRule owl:disjointWith dmwp:FewShotExample , dmwp:LabelList , dmwp:OntologyModule , dmwp:Prompt , dmwp:ShapesGraph , dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:FewShotExample owl:disjointWith dmwp:LabelList , dmwp:OntologyModule , dmwp:Prompt , dmwp:ShapesGraph , dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:LabelList owl:disjointWith dmwp:OntologyModule , dmwp:Prompt , dmwp:ShapesGraph , dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:OntologyModule owl:disjointWith dmwp:Prompt , dmwp:ShapesGraph , dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:Prompt owl:disjointWith dmwp:ShapesGraph , dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:ShapesGraph owl:disjointWith dmwp:Skill , dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:Skill owl:disjointWith dmwp:StepDefinition , dmwp:Tool , dmwp:Workflow .
+dmwp:StepDefinition owl:disjointWith dmwp:Tool , dmwp:Workflow .
+dmwp:Tool owl:disjointWith dmwp:Workflow .
+dmwp:AnnotationSet owl:disjointWith dmwp:WorkBoard .
 
 # ---------------------------------------------------------------- kinds of Workflow (1.1.0, item-specialization)
 #
@@ -726,8 +757,8 @@ dmwp:Role a owl:Class ;
         "Ein benannter Datenplatz, den Bibliothekselemente lesen und den jedes Projekt mit einem eigenen Element füllt."@de ;
     obo:IAO_0000112 "ex:roles/place_glossary a dmwp:Role . Each project brings its own glossary."@en ,
         "ex:roles/place_glossary a dmwp:Role . Jedes Projekt bringt sein eigenes Glossar."@de ;
-    skos:scopeNote "A data slot, read by the input sources that name it (dmwp:bindsRole). Not a permission such as curator, and not a prov:Role, which PROV-O defines as \"the function of an entity or agent with respect to an activity\": a project data role belongs to no activity, but is a slot of a library that each project fills before any run. A run's reads are recorded with prov:used, without the role they filled."@en ,
-        "Ein Datenplatz, gelesen von den Eingabequellen, die ihn nennen (dmwp:bindsRole). Keine Berechtigung wie Kurator:in und keine prov:Role, die PROV-O als Funktion einer Entität oder eines Agenten in Bezug auf eine Tätigkeit definiert: Eine Projektdatenrolle gehört zu keiner Tätigkeit, sondern ist ein Platz einer Bibliothek, den jedes Projekt vor jedem Lauf füllt. Die Lesezugriffe eines Laufs werden mit prov:used festgehalten, ohne die Rolle, die sie füllten."@de ;
+    skos:scopeNote "A data slot, read by the input sources that name it (dmwp:bindsRole). Not a permission such as curator, and not a prov:Role, which PROV-O defines as \"the function of an entity or agent with respect to an activity\": a project data role belongs to no activity, but is a slot of a library that each project fills before any run. A run's reads are recorded with prov:used, without the role they filled. No parent class: a p-plan:Variable describes the input of one planned step, while a role belongs to a whole library, and wfdesc has no slot above its processes either."@en ,
+        "Ein Datenplatz, gelesen von den Eingabequellen, die ihn nennen (dmwp:bindsRole). Keine Berechtigung wie Kurator:in und keine prov:Role, die PROV-O als Funktion einer Entität oder eines Agenten in Bezug auf eine Tätigkeit definiert: Eine Projektdatenrolle gehört zu keiner Tätigkeit, sondern ist ein Platz einer Bibliothek, den jedes Projekt vor jedem Lauf füllt. Die Lesezugriffe eines Laufs werden mit prov:used festgehalten, ohne die Rolle, die sie füllten. Keine Oberklasse: Eine p-plan:Variable beschreibt die Eingabe eines geplanten Schritts, eine Rolle dagegen gehört einer ganzen Bibliothek, und auch wfdesc hat keinen Platz oberhalb seiner Prozesse."@de ;
     skos:editorialNote "Up to 1.1.0 a subclass of prov:Role; the link was dropped in 1.2.0-dev because it entailed that a library slot is a function in an activity (owner decision of 8 Dec 2026)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -737,8 +768,8 @@ dmwp:Binding a owl:Class ;
         "Wie ein Platzhalter, eine Werkzeugeingabe oder eine Rolle gefüllt wird: durch einen Selektor, der ein Element, eine Elementversion oder eine Rolle liest."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} reads the role."@en ,
         "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} liest die Rolle."@de ;
-    skos:scopeNote "Neither a parameter nor a data link: it says how a parameter is filled from content, not what it is. Not the run context either: a run's content version, corpus, subject and source versions are what a run is bound to, which input sources read, not input sources themselves."@en ,
-        "Weder ein Parameter noch eine Datenverbindung: Sie sagt, wie ein Parameter aus Inhalten gefüllt wird, nicht was er ist. Auch nicht der Durchlauf-Kontext: Inhaltsversion, Korpus, Gegenstand und Quellversionen eines Durchlaufs sind das, woran ein Durchlauf gebunden ist und was Eingabequellen lesen, keine Eingabequellen selbst."@de ;
+    skos:scopeNote "Neither a parameter nor a data link: it says how a parameter is filled from content, not what it is. Not the run context either: a run's content version, corpus, subject and source versions are what a run is bound to, which input sources read, not input sources themselves. No parent class: it is part of a definition's description, as a p-plan:Variable or a wfdesc:DataLink is part of a plan's, and no standard names how an input is filled from stored content."@en ,
+        "Weder ein Parameter noch eine Datenverbindung: Sie sagt, wie ein Parameter aus Inhalten gefüllt wird, nicht was er ist. Auch nicht der Durchlauf-Kontext: Inhaltsversion, Korpus, Gegenstand und Quellversionen eines Durchlaufs sind das, woran ein Durchlauf gebunden ist und was Eingabequellen lesen, keine Eingabequellen selbst. Keine Oberklasse: Sie ist Teil der Beschreibung einer Definition, wie eine p-plan:Variable oder ein wfdesc:DataLink Teil der eines Plans ist, und kein Standard benennt, wie eine Eingabe aus gespeicherten Inhalten gefüllt wird."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Parameter a owl:Class ;
@@ -760,8 +791,8 @@ dmwp:TypeAlternative a owl:Class ;
         "Ein Typ, den eine Eingabe annimmt oder eine Ausgabe geben kann, mit eigener Kardinalität, eigenem Segmenttyp und den Elementklassen, die ein Änderungssatz enthalten darf. Ein Wert einer beliebigen Alternative passt."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4/inputs/subject/types/3 dmwp:valueType dmwp:CorpusEntry ; schema:multipleValues true . The third alternative takes several corpus entries; the first two take one value each."@en ,
         "ex:items/step-tag/v4/inputs/subject/types/3 dmwp:valueType dmwp:CorpusEntry ; schema:multipleValues true . Die dritte Alternative nimmt mehrere Korpuseinträge; die ersten beiden nehmen je einen Wert."@de ;
-    skos:scopeNote "Follows a member of a CWL type union (type: [Document, \"CorpusEntry[]\"]); CWL, wfdesc and schema.org have no RDF term for a union member with its own cardinality. Ordered by schema:position, from 1. Not a sh:or member: the process graph describes inputs; it does not check values."@en ,
-        "Folgt einem Glied einer CWL-Typvereinigung (type: [Document, \"CorpusEntry[]\"]); CWL, wfdesc und schema.org haben keinen RDF-Begriff für ein Glied mit eigener Kardinalität. Geordnet nach schema:position, ab 1. Kein sh:or-Glied: Der Prozessgraph beschreibt Eingaben; er prüft keine Werte."@de ;
+    skos:scopeNote "Follows a member of a CWL type union (type: [Document, \"CorpusEntry[]\"]); CWL, wfdesc and schema.org have no RDF term for a union member with its own cardinality. Ordered by schema:position, from 1. Not a sh:or member: the process graph describes inputs; it does not check values. So it has no parent class; like a p-plan:Variable, it is part of a plan's description."@en ,
+        "Folgt einem Glied einer CWL-Typvereinigung (type: [Document, \"CorpusEntry[]\"]); CWL, wfdesc und schema.org haben keinen RDF-Begriff für ein Glied mit eigener Kardinalität. Geordnet nach schema:position, ab 1. Kein sh:or-Glied: Der Prozessgraph beschreibt Eingaben; er prüft keine Werte. Sie hat daher keine Oberklasse; wie eine p-plan:Variable ist sie Teil der Beschreibung eines Plans."@de ;
     skos:editorialNote "V22 (AR-06); ADR-0032 D2, D6."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -826,7 +857,7 @@ dmwp:InputStep a owl:NamedIndividual , dmwp:StepRole ;
     owl:differentFrom dmwp:MainStep .
 
 dmwp:BuiltInTool a owl:Class ;
-    rdfs:subClassOf wfdesc:ProcessImplementation ;
+    rdfs:subClassOf dmwp:ToolImplementation ;
     rdfs:label "built-in tool"@en , "eingebautes Werkzeug"@de ;
     obo:IAO_0000115 "A tool that ships with DMW and runs on the server, named builtin:<name>@<version>, with its declared inputs and outputs."@en ,
         "Ein Werkzeug, das mit DMW ausgeliefert wird und auf dem Server läuft, benannt builtin:<name>@<version>, mit seinen erklärten Ein- und Ausgaben."@de ;
@@ -847,10 +878,13 @@ dmwp:BuiltInTool a owl:Class ;
 dmwp:Data a owl:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:label "data"@en , "Daten"@de ;
-    obo:IAO_0000115 "Anything with an identity of its own that a step takes or gives; plain text, numbers and yes or no are literals instead."@en ,
-        "Alles mit eigener Identität, was ein Schritt nimmt oder gibt; einfacher Text, Zahlen und Ja/Nein sind stattdessen Literale."@de ;
+    obo:IAO_0000115 "Anything with an identity of its own that a step can take or give; plain text, numbers and yes or no are literals instead."@en ,
+        "Alles mit eigener Identität, was ein Schritt nehmen oder geben kann; einfacher Text, Zahlen und Ja/Nein sind stattdessen Literale."@de ;
     obo:IAO_0000112 "dmwp:Document rdfs:subClassOf dmwp:CorpusEntry . A document is data with an identity."@en ,
         "dmwp:Document rdfs:subClassOf dmwp:CorpusEntry . Ein Dokument ist Daten mit Identität."@de ;
+    skos:scopeNote "A type, not a role: a thing is data because a step can take or give it, whether or not any run ever does, so nothing becomes data by being used or stops being data when a run ends. The type system needs it (a data type is a class whose subclass chain reaches it); a document or an item version is data for its whole existence."@en ,
+        "Ein Typ, keine Rolle: Etwas ist Daten, weil ein Schritt es nehmen oder geben kann, ob ein Lauf es je tut oder nicht; nichts wird also Daten, indem es verwendet wird, oder hört auf, Daten zu sein, wenn ein Lauf endet. Das Typsystem braucht ihn (ein Datentyp ist eine Klasse, deren Unterklassenkette ihn erreicht); ein Dokument oder eine Elementversion ist Daten, solange es existiert."@de ;
+    skos:editorialNote "ADR-0032 D1; the reasoning is in docs/components/process-ontology-design.md."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
@@ -860,8 +894,8 @@ dmwp:BaseType a owl:Class ;
         "Eine Datenklasse, deren Werte Schritte als solche nehmen und geben, sodass Software, die Workflows ausführt, sie nach dieser Klasse prüfen, weiterleiten und binden kann; jeder Datentyp hat genau einen spezifischsten Grundtyp."@de ;
     obo:IAO_0000112 "dmwp:Document a dmwp:BaseType . A step can take a document as its input."@en ,
         "dmwp:Document a dmwp:BaseType . Ein Schritt kann ein Dokument als Eingabe nehmen."@de ;
-    skos:scopeNote "A metaclass: its instances are classes (OWL 2 punning). Only this ontology declares base types; projects add meaning by subclassing one."@en ,
-        "Eine Metaklasse: Ihre Instanzen sind Klassen (OWL-2-Punning). Nur diese Ontologie erklärt Grundtypen; Projekte fügen Bedeutung durch Unterklassen hinzu."@de ;
+    skos:scopeNote "A metaclass: its instances are classes (OWL 2 punning). Only this ontology declares base types; projects add meaning by subclassing one. No parent class: a subclass of owl:Class would take the file out of OWL 2 DL."@en ,
+        "Eine Metaklasse: Ihre Instanzen sind Klassen (OWL-2-Punning). Nur diese Ontologie erklärt Grundtypen; Projekte fügen Bedeutung durch Unterklassen hinzu. Keine Oberklasse: Eine Unterklasse von owl:Class führte die Datei aus OWL 2 DL hinaus."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
@@ -1172,8 +1206,8 @@ dmwp:LlmRoute a owl:Class ;
         "Über welchen Agenten-Harness oder welche API-Route und mit welchem LLM ein Lauf eines Agentenschritts läuft."@de ;
     obo:IAO_0000112 "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . A coding agent on a paired PC with its default LLM."@en ,
         "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . Ein Coding-Agent auf einem gekoppelten PC mit seinem Standard-LLM."@de ;
-    skos:scopeNote "Not data: a step never reads it as an input. The run's settings choose it, for each step or as the run's default. The agent that acted in a run is a prov:SoftwareAgent."@en ,
-        "Keine Daten: Ein Schritt liest sie nie als Eingabe. Die Einstellungen des Durchlaufs wählen sie, für jeden Schritt oder als Standard des Durchlaufs. Der Agent, der in einem Lauf handelte, ist ein prov:SoftwareAgent."@de ;
+    skos:scopeNote "Not data: a step never reads it as an input. The run's settings choose it, for each step or as the run's default. The agent that acted in a run is a prov:SoftwareAgent. No parent class: a route is neither that agent nor an entity the run used, P-Plan and wfdesc name no execution environment, and CWL's requirements, the nearest notion, have no RDF terms."@en ,
+        "Keine Daten: Ein Schritt liest sie nie als Eingabe. Die Einstellungen des Durchlaufs wählen sie, für jeden Schritt oder als Standard des Durchlaufs. Der Agent, der in einem Lauf handelte, ist ein prov:SoftwareAgent. Keine Oberklasse: Eine Route ist weder dieser Agent noch eine Entität, die der Lauf nutzte, P-Plan und wfdesc benennen keine Ausführungsumgebung, und CWLs requirements, der nächste Begriff, haben keine RDF-Begriffe."@de ;
     skos:editorialNote "F106, Design C."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> ;
     dmwp:abstract true .
@@ -1238,13 +1272,14 @@ dmwp:runsWith a owl:ObjectProperty ;
 # ---------------------------------------------------------------- modules
 
 dmwp:Module a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
     rdfs:label "module"@en , "Modul"@de ;
     obo:IAO_0000115 "The process items of one project, as a unit other projects may depend on."@en ,
         "Die Prozesselemente eines Projekts, als Einheit, von der andere Projekte abhängen können."@de ;
     obo:IAO_0000112 "ex:anna a dmwp:Project . Anna's project is a module."@en ,
         "ex:anna a dmwp:Project . Annas Projekt ist ein Modul."@de ;
-    skos:scopeNote "Not an ontology module (dmwp:OntologyModule), an item of a project's data model, and not a software module."@en ,
-        "Kein Ontologiemodul (dmwp:OntologyModule), ein Element des Datenmodells eines Projekts, und kein Softwaremodul."@de ;
+    skos:scopeNote "Not an ontology module (dmwp:OntologyModule), an item of a project's data model, and not a software module. Not a prov:Collection, for the reason a content version is none: the graph lists no members, since each item names its module (dmwp:inModule). Not a prov:Agent: the people of a project act, not the project."@en ,
+        "Kein Ontologiemodul (dmwp:OntologyModule), ein Element des Datenmodells eines Projekts, und kein Softwaremodul. Keine prov:Collection, aus demselben Grund wie eine Inhaltsversion: Der Graph listet keine Mitglieder, da jedes Element sein Modul nennt (dmwp:inModule). Kein prov:Agent: Es handeln die Personen eines Projekts, nicht das Projekt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
@@ -1423,12 +1458,12 @@ dmwp:pins a owl:ObjectProperty ;
     rdfs:subPropertyOf dcterms:requires ;
     rdfs:range dmwp:ItemVersion ;
     rdfs:label "uses exact version"@en , "verwendet genaue Version"@de ;
-    obo:IAO_0000115 "Links a definition or a workflow step to an exact item version it needs to run."@en ,
-        "Verknüpft eine Definition oder einen Workflow-Schritt mit einer genauen Elementversion, die sie zum Laufen braucht."@de ;
+    obo:IAO_0000115 "Links a definition, or one of its workflow steps, definition bindings or input sources, to an exact item version it needs to run."@en ,
+        "Verknüpft eine Definition oder einen ihrer Workflow-Schritte, ihrer Definitionsbindungen oder ihrer Eingabequellen mit einer genauen Elementversion, die sie zum Laufen braucht."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:pins ex:items/prompt-tag/v3 . Inferred from dmwp:usesPrompt."@en ,
         "ex:items/step-tag/v4 dmwp:pins ex:items/prompt-tag/v3 . Gefolgert aus dmwp:usesPrompt."@de ;
-    skos:scopeNote "No rdfs:domain: its subjects are workflow steps, step definitions, skills and Workflows, which share no class but owl:Thing; an rdfs:domain dmwp:ItemVersion would make every workflow step an item version."@en ,
-        "Kein rdfs:domain: Seine Subjekte sind Workflow-Schritte, Schrittdefinitionen, Skills und Workflows, die keine gemeinsame Klasse außer owl:Thing haben; ein rdfs:domain dmwp:ItemVersion machte jeden Workflow-Schritt zur Elementversion."@de ;
+    skos:scopeNote "No rdfs:domain: its subjects are workflow steps, definition bindings, input sources, step definitions, skills and Workflows, which share no class but owl:Thing; an rdfs:domain dmwp:ItemVersion would make every workflow step an item version. Every exact version a run reads is the object of one of its sub-properties: DMW writes them from the same reading of a definition that runs use."@en ,
+        "Kein rdfs:domain: Seine Subjekte sind Workflow-Schritte, Definitionsbindungen, Eingabequellen, Schrittdefinitionen, Skills und Workflows, die keine gemeinsame Klasse außer owl:Thing haben; ein rdfs:domain dmwp:ItemVersion machte jeden Workflow-Schritt zur Elementversion. Jede genaue Version, die ein Durchlauf liest, ist Objekt einer ihrer Unterproperties: DMW schreibt sie aus derselben Lesart einer Definition, die Durchläufe verwenden."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
@@ -1528,8 +1563,20 @@ dmwp:usesAgentInstructions a owl:ObjectProperty ;
     skos:editorialNote "Design decision of 30 Oct 2026 (VA-05); sent as its own block since 31 Oct 2026 (WD-1+3 D-2)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:usesImplementation a owl:ObjectProperty ;
+    rdfs:range dmwp:ToolImplementation ;
+    rdfs:label "uses implementation"@en , "verwendet Implementierung"@de ;
+    obo:IAO_0000115 "Links a step definition or skill to a tool, stored as an item or built in, that it runs, lets its agent call, or bundles."@en ,
+        "Verknüpft eine Schrittdefinition oder einen Skill mit einem Werkzeug, als Element gespeichert oder eingebaut, das sie ausführt, ihren Agenten aufrufen lässt oder mitliefert."@de ;
+    obo:IAO_0000112 "ex:items/step-run-checks/v1 dmwp:usesImplementation ex:builtin-tools/run_checks/1 . Inferred from dmwp:usesBuiltInTool."@en ,
+        "ex:items/step-run-checks/v1 dmwp:usesImplementation ex:builtin-tools/run_checks/1 . Gefolgert aus dmwp:usesBuiltInTool."@de ;
+    skos:scopeNote "The one property for \"which tools does this use\": dmwp:usesTool and dmwp:usesBuiltInTool are its kinds. Not under dmwp:pins, because a built-in tool is no item version. No rdfs:domain: its subjects are step definitions and skills, which share no narrower class than dmwp:ItemVersion; SHACL, not OWL, says which use tools. Not wfdesc:hasImplementation, whose domain wfdesc:Process would make every skill that bundles a tool a process description, and which names what runs when the process runs, while an agent step only offers its tools to its agent."@en ,
+        "Die eine Property für „welche Werkzeuge verwendet dies“: dmwp:usesTool und dmwp:usesBuiltInTool sind ihre Arten. Nicht unter dmwp:pins, weil ein eingebautes Werkzeug keine Elementversion ist. Kein rdfs:domain: Ihre Subjekte sind Schrittdefinitionen und Skills, die keine engere Klasse als dmwp:ItemVersion teilen; SHACL, nicht OWL, sagt, welche Werkzeuge verwenden. Nicht wfdesc:hasImplementation, dessen Definitionsbereich wfdesc:Process jeden Skill, der ein Werkzeug mitliefert, zur Prozessbeschreibung machte, und das nennt, was läuft, wenn der Prozess läuft, während ein Agentenschritt seinem Agenten seine Werkzeuge nur anbietet."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
 dmwp:usesTool a owl:ObjectProperty ;
-    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:subPropertyOf dmwp:pins , dmwp:usesImplementation ;
     rdfs:domain dmwp:ItemVersion ;
     rdfs:range dmwp:Tool ;
     rdfs:label "uses tool"@en , "verwendet Werkzeug"@de ;
@@ -1570,12 +1617,66 @@ dmwp:bindsItem a owl:ObjectProperty ;
     rdfs:domain dmwp:Binding ;
     rdfs:range prov:Entity ;
     rdfs:label "selects item"@en , "wählt Element"@de ;
-    obo:IAO_0000115 "Links an input source to the item (floating) or item version (pinned) it reads, or fills a role with."@en ,
-        "Verknüpft eine Eingabequelle mit dem Element (gleitend) oder der Elementversion (fest), die sie liest oder mit der sie eine Rolle füllt."@de ;
+    obo:IAO_0000115 "Links an input source to the item it reads at the run's content version (floating), or fills a role with."@en ,
+        "Verknüpft eine Eingabequelle mit dem Element, das sie in der Inhaltsversion des Durchlaufs liest (gleitend), oder mit dem sie eine Rolle füllt."@de ;
     obo:IAO_0000112 "ex:items/anna-bindings/v7/bindings/place_glossary dmwp:bindsItem ex:items/glossary-places . Anna fills the role with her glossary."@en ,
         "ex:items/anna-bindings/v7/bindings/place_glossary dmwp:bindsItem ex:items/glossary-places . Anna füllt die Rolle mit ihrem Glossar."@de ;
-    skos:scopeNote "The range is prov:Entity, the nearest class an item and an item version share; SHACL allows only those two."@en ,
-        "Der Wertebereich ist prov:Entity, die nächste Klasse, die Element und Elementversion teilen; SHACL erlaubt nur diese beiden."@de ;
+    skos:scopeNote "A floating input source is resolved before a step runs, to the item's version at the run's content version, and the run records the version it read. The process graph states the item only, so it is no dmwp:pins; an input source that names an exact version is dmwp:bindsVersion. The range stays prov:Entity: a floating source may name an item the graph does not describe, and the cardinality shapes ask a version of every item the graph types."@en ,
+        "Eine gleitende Eingabequelle wird aufgelöst, bevor ein Schritt läuft, zur Version des Elements in der Inhaltsversion des Durchlaufs, und der Durchlauf hält die gelesene Version fest. Der Prozessgraph nennt nur das Element, daher ist sie kein dmwp:pins; eine Eingabequelle, die eine genaue Version nennt, ist dmwp:bindsVersion. Der Wertebereich bleibt prov:Entity: Eine gleitende Quelle kann ein Element nennen, das der Graph nicht beschreibt, und die Kardinalitätsformen verlangen eine Version jedes Elements, das der Graph typisiert."@de ;
+    skos:editorialNote "Up to 1.2.0-dev of 9 Dec 2026 it also named exact versions; they moved to dmwp:bindsVersion so that dmwp:pins reaches them (audit D1, D2)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:bindsVersion a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:Binding ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "selects exact version"@en , "wählt genaue Version"@de ;
+    obo:IAO_0000115 "Links an input source to the exact item version it reads (pinned)."@en ,
+        "Verknüpft eine Eingabequelle mit der genauen Elementversion, die sie liest (fest)."@de ;
+    obo:IAO_0000112 "ex:items/skill-dating/v2/bindings/references%2Fglossary.md dmwp:bindsVersion ex:items/glossary-places/v5 . The skill bundles version 5 of the glossary."@en ,
+        "ex:items/skill-dating/v2/bindings/references%2Fglossary.md dmwp:bindsVersion ex:items/glossary-places/v5 . Der Skill liefert Version 5 des Glossars mit."@de ;
+    skos:scopeNote "A pin from the input source, not from the definition: the definition reaches it with dmwp:binds/dmwp:bindsVersion."@en ,
+        "Eine Festlegung der Eingabequelle, nicht der Definition: Die Definition erreicht sie mit dmwp:binds/dmwp:bindsVersion."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:usesDefaultValue a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:ItemVersion ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "uses default version"@en , "verwendet Standardversion"@de ;
+    obo:IAO_0000115 "Links a step definition or Workflow to an exact item version that one of its declared inputs takes when nothing else fills it."@en ,
+        "Verknüpft eine Schrittdefinition oder einen Workflow mit einer genauen Elementversion, die eine ihrer erklärten Eingaben nimmt, wenn nichts anderes sie füllt."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2 dmwp:usesDefaultValue ex:items/labels-place-types/v1 . The label list the Workflow uses unless its run names another."@en ,
+        "ex:items/wf-tag-places/v2 dmwp:usesDefaultValue ex:items/labels-place-types/v1 . Die Labelliste, die der Workflow verwendet, wenn sein Durchlauf keine andere nennt."@de ;
+    skos:scopeNote "The domain is dmwp:ItemVersion because step definitions and Workflows share no narrower class. The default itself stays schema:defaultValue on the input."@en ,
+        "Der Definitionsbereich ist dmwp:ItemVersion, weil Schrittdefinitionen und Workflows keine engere gemeinsame Klasse haben. Der Standardwert selbst bleibt schema:defaultValue an der Eingabe."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:builtWith a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:ItemVersion ;
+    rdfs:range dmwp:StepDefinition ;
+    rdfs:label "built with"@en , "erstellt mit"@de ;
+    obo:IAO_0000115 "Links a maintained item version to the exact step definition version DMW's rebuild made it with."@en ,
+        "Verknüpft eine gepflegte Elementversion mit der genauen Schrittdefinitionsversion, mit der DMWs Neuaufbau sie erstellt hat."@de ;
+    obo:IAO_0000112 "ex:items/place-glossary/v5 dmwp:builtWith ex:items/step-build-glossary/v2 . The glossary as the build step made it."@en ,
+        "ex:items/place-glossary/v5 dmwp:builtWith ex:items/step-build-glossary/v2 . Das Glossar, wie der Erstellungsschritt es gemacht hat."@de ;
+    skos:scopeNote "A pin, not lineage: a rebuild runs this step again, and an upgrade moves it like any other pin. What the item was made from is prov:wasDerivedFrom; today only artifacts are maintained."@en ,
+        "Eine Festlegung, keine Herkunft: Ein Neuaufbau führt diesen Schritt wieder aus, und ein Upgrade verschiebt ihn wie jede andere Festlegung. Woraus das Element gemacht wurde, ist prov:wasDerivedFrom; heute werden nur Artefakte gepflegt."@de ;
+    skos:editorialNote "Maintained items: ADR-0044; audit D1, D2."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:proposesSuccessorOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:ToolStepDefinition ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "proposes a successor of"@en , "schlägt eine Nachfolgerin vor von"@de ;
+    obo:IAO_0000115 "Links a tool step definition to the exact item version whose next version its proposal is."@en ,
+        "Verknüpft eine Werkzeugschrittdefinition mit der genauen Elementversion, deren nächste Version ihr Vorschlag ist."@de ;
+    obo:IAO_0000112 "ex:items/step-refresh-glossary/v1 dmwp:proposesSuccessorOf ex:items/place-glossary/v5 . Its output becomes the glossary's next version."@en ,
+        "ex:items/step-refresh-glossary/v1 dmwp:proposesSuccessorOf ex:items/place-glossary/v5 . Seine Ausgabe wird die nächste Version des Glossars."@de ;
+    skos:scopeNote "Only for a target fixed to a version; a target named by its item follows the content version and pins nothing. The kind of item proposed stays dmwp:proposes."@en ,
+        "Nur für ein auf eine Version festgelegtes Ziel; ein über sein Element benanntes Ziel folgt der Inhaltsversion und legt nichts fest. Die Art des vorgeschlagenen Elements bleibt dmwp:proposes."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:bindsRole a owl:ObjectProperty ;
@@ -1749,6 +1850,7 @@ dmwp:stepRole a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
 dmwp:usesBuiltInTool a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:usesImplementation ;
     rdfs:domain dmwp:ToolStepDefinition ;
     rdfs:range dmwp:BuiltInTool ;
     rdfs:label "uses built-in tool"@en , "verwendet eingebautes Werkzeug"@de ;
@@ -1756,8 +1858,8 @@ dmwp:usesBuiltInTool a owl:ObjectProperty ;
         "Verknüpft eine Werkzeugschritt-Definition mit dem eingebauten Werkzeug, das sie ausführt."@de ;
     obo:IAO_0000112 "ex:items/step-run-checks/v1 dmwp:usesBuiltInTool ex:builtin-tools/run_checks/1 ."@en ,
         "ex:items/step-run-checks/v1 dmwp:usesBuiltInTool ex:builtin-tools/run_checks/1 ."@de ;
-    skos:scopeNote "Not a sub-property of dmwp:pins: a built-in tool is no item version; the server ships it."@en ,
-        "Keine Unterproperty von dmwp:pins: Ein eingebautes Werkzeug ist keine Elementversion; der Server liefert es aus."@de ;
+    skos:scopeNote "A dmwp:usesImplementation, as dmwp:usesTool is, but not a sub-property of dmwp:pins: a built-in tool is no item version; the server ships it."@en ,
+        "Eine dmwp:usesImplementation, wie dmwp:usesTool, aber keine Unterproperty von dmwp:pins: Ein eingebautes Werkzeug ist keine Elementversion; der Server liefert es aus."@de ;
     skos:editorialNote "V22 (AR-06); processes.md P-3."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
@@ -1870,8 +1972,8 @@ dmwp:segmentType a owl:DatatypeProperty ;
         "Der Name, unter dem das gebundene Korpus die Art von Segment führt, die eine Eingabe nimmt, etwa „letter“ oder „page“."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4/inputs/letter/types/1 dmwp:segmentType \"letter\" ."@en ,
         "ex:items/step-tag/v4/inputs/letter/types/1 dmwp:segmentType \"letter\" ."@de ;
-    skos:scopeNote "A key of the corpus, not a class or a format."@en ,
-        "Ein Schlüssel des Korpus, keine Klasse und kein Format."@de ;
+    skos:scopeNote "A key of the corpus, not a class or a format. Not dmwt:segmentType, the type a released segment has."@en ,
+        "Ein Schlüssel des Korpus, keine Klasse und kein Format. Nicht dmwt:segmentType, der Typ, den ein veröffentlichtes Segment hat."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:destination a owl:DatatypeProperty ;
@@ -1896,15 +1998,15 @@ dmwp:expectedChoice a owl:DatatypeProperty ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:modelUse a owl:DatatypeProperty ;
-    rdfs:domain wfdesc:ProcessImplementation ;
+    rdfs:domain dmwp:ToolImplementation ;
     rdfs:range xsd:string ;
     rdfs:label "AI model use as text"@en , "KI-Modellnutzung als Text"@de ;
     obo:IAO_0000115 "What kind of AI model a tool calls itself, as its name in text: none, or an embedding model."@en ,
         "Welche Art KI-Modell ein Werkzeug selbst aufruft, als ihr Name in Textform: keines oder ein Einbettungsmodell."@de ;
     obo:IAO_0000112 "ex:items/tool-embed/v1 dmwp:modelUse \"embedding\" ."@en ,
         "ex:items/tool-embed/v1 dmwp:modelUse \"embedding\" ."@de ;
-    skos:scopeNote "The domain is wfdesc:ProcessImplementation, which item tools and built-in tools share."@en ,
-        "Der Definitionsbereich ist wfdesc:ProcessImplementation, die Werkzeug-Elemente und eingebaute Werkzeuge teilen."@de ;
+    skos:scopeNote "The domain is dmwp:ToolImplementation, which item tools and built-in tools share."@en ,
+        "Der Definitionsbereich ist dmwp:ToolImplementation, die Werkzeug-Elemente und eingebaute Werkzeuge teilen."@de ;
     owl:deprecated true ;
     dcterms:isReplacedBy dmwp:hasModelUse ;
     skos:editorialNote "Deprecated in 1.2.0-dev: the uses are terms (dmwp:ModelUse), stated with dmwp:hasModelUse; DMW no longer writes this property (owner decision of 8 Dec 2026). Not a pure rename: the range changes from text to terms. PCQ-7 read it."@en ,
@@ -2532,15 +2634,15 @@ dmwp:EmbeddingModelUse a owl:NamedIndividual , dmwp:ModelUse ;
     owl:differentFrom dmwp:NoneModelUse .
 
 dmwp:hasModelUse a owl:ObjectProperty ;
-    rdfs:domain wfdesc:ProcessImplementation ;
+    rdfs:domain dmwp:ToolImplementation ;
     rdfs:range dmwp:ModelUse ;
     rdfs:label "has AI model use"@en , "hat KI-Modellnutzung"@de ;
     obo:IAO_0000115 "Links a tool to the kind of AI model it calls itself."@en ,
         "Verknüpft ein Werkzeug mit der Art KI-Modell, die es selbst aufruft."@de ;
     obo:IAO_0000112 "ex:items/tool-embed/v1 dmwp:hasModelUse dmwp:EmbeddingModelUse ."@en ,
         "ex:items/tool-embed/v1 dmwp:hasModelUse dmwp:EmbeddingModelUse ."@de ;
-    skos:scopeNote "The domain is wfdesc:ProcessImplementation, which item tools and built-in tools share. Stated for every tool the graph describes, also when it calls none."@en ,
-        "Der Definitionsbereich ist wfdesc:ProcessImplementation, die Werkzeug-Elemente und eingebaute Werkzeuge teilen. Für jedes Werkzeug angegeben, das der Graph beschreibt, auch wenn es keines aufruft."@de ;
+    skos:scopeNote "The domain is dmwp:ToolImplementation, which item tools and built-in tools share. Stated for every tool the graph describes, also when it calls none."@en ,
+        "Der Definitionsbereich ist dmwp:ToolImplementation, die Werkzeug-Elemente und eingebaute Werkzeuge teilen. Für jedes Werkzeug angegeben, das der Graph beschreibt, auch wenn es keines aufruft."@de ;
     skos:editorialNote "PCQ-7. Replaces dmwp:modelUse (owner decision of 8 Dec 2026)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .
 
@@ -2676,3 +2778,4 @@ dmwp:Deprecated skos:closeMatch pko:Deprecated .
 dmwp:Retired skos:closeMatch pko:Archived .
 dmwp:Accepted skos:closeMatch pko:Accepted .
 dmwp:Proposed skos:closeMatch pko:Pending .
+dmwp:ToolImplementation skos:closeMatch wfdesc:ProcessImplementation .

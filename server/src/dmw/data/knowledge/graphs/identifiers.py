@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Final, Literal
 from urllib.parse import quote, unquote
 
 from dmw.content.public.project import CheckRunId
+from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, ThreadId, TurnId, UserId
@@ -106,7 +107,8 @@ class ThreadIri:
 
 @dataclass(frozen=True, slots=True)
 class ChangeSetIri:
-    """A change set, its merge, or the named graph of the merge's provenance."""
+    """A change set, its merge (or an approval that informed it), or the named graph of the
+    merge's provenance."""
 
     change_set_id: ChangeSetId
     part: Literal["change_set", "merge", "provenance"]
@@ -239,6 +241,11 @@ class KnowledgeIris(InstanceIris):
         """The merge of a change set, an activity."""
         return self.change_set(change_set_id).child("merge")
 
+    def approval(self, change_set_id: ChangeSetId, approval_id: str) -> Iri:
+        """A curator's approval of a change set head, an activity, named by its review
+        decision's ID."""
+        return self.change_set(change_set_id).child("approvals", approval_id)
+
     def merge_provenance_graph(self, change_set_id: ChangeSetId) -> Iri:
         return self.change_set(change_set_id).child("provenance")
 
@@ -331,6 +338,18 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             _,
             _,
         ):
+            return ChangeSetIri(ChangeSetId.parse(change_set), "merge")
+        case ("change-sets", change_set, "approvals", approval) | (
+            "change-sets",
+            change_set,
+            "approvals",
+            approval,
+            "associations",
+            _,
+            _,
+        ):
+            # An approval is stated in, and described as, the merge it informed.
+            ReviewDecisionId.parse(approval)
             return ChangeSetIri(ChangeSetId.parse(change_set), "merge")
         case ("change-sets", change_set, "provenance"):
             return ChangeSetIri(ChangeSetId.parse(change_set), "provenance")

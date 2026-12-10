@@ -156,7 +156,7 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
 
 **Run and merge graphs (ADR-0013 extension, 9 Dec 2026; accepted by Johannes 9 Dec
 18:07).** Two more named graphs, computed on read and never stored. Each is a pure
-function of recorded facts, one mapping version for both (`dmw-run-provenance@1`,
+function of recorded facts, one mapping version for both (`dmw-run-provenance@2`,
 `dmwt:provenanceMapping` on each graph) and the IRI base
 (`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
 
@@ -179,6 +179,22 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@1`
   the role `dmwt:CuratorRole`. Each check result states its `dmwp:checkOutcome`, a closed list
   that maps the check engine's statuses. No `prov:wasRevisionOf` is stated, because the
   target head the merge built on is not recorded.
+  The merge `prov:wasInformedBy` each curator's approval of the merged head made before it
+  (`@2`; built provisionally, awaiting acceptance, 10 Dec 2026):
+  `<…/change-sets/{id}/approvals/{review decision}>`, a `prov:Activity` with `dcterms:type
+  dmwt:Approval` that `prov:used` that head, `prov:endedAtTime` its time, and its curator
+  associated in `dmwt:CuratorRole`. These are the approvals the merge rule counted
+  (reviews.md R-2), the merge record's `merge_approvers`: an approval of an earlier head never
+  counts, and a curator who approved twice counts once. Who approved the version that was
+  merged:
+
+  ```sparql
+  SELECT ?head ?curator WHERE {
+    ?merge dcterms:type dmwt:Merge ; prov:used ?head ; prov:wasInformedBy ?approval .
+    ?approval dcterms:type dmwt:Approval ; prov:used ?head ; prov:endedAtTime ?approvedAt ;
+              prov:qualifiedAssociation [ prov:hadRole dmwt:CuratorRole ; prov:agent ?curator ] .
+  } ORDER BY ?approvedAt
+  ```
 
 Both graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction
 graphs keep the step version as `prov:hadPlan`. The run graph reads P-Plan's plan as the

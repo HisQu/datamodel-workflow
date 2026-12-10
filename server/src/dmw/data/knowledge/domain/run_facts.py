@@ -2,7 +2,7 @@
 built provisionally, awaiting acceptance).
 
 As for an extraction result (`facts.py`), module C folds its log into `RunFacts` and module
-B's change set record and check runs become `MergeFacts`; D builds the graphs from these
+B's change set record, check runs and approvals become `MergeFacts`; D builds the graphs from these
 values alone and never reads the log or the content repository. Every field is a fact the
 server recorded. Neither is stored: the graphs are rebuilt from the facts on each read, so
 no stored digest depends on them.
@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self
 from pydantic import Field, StringConstraints
 
 from dmw.content.public.process import FlatStepKey
+from dmw.content.public.reviews import ReviewDecisionId
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data.knowledge.domain.facts import (
     RecordedAgent,
@@ -39,7 +40,10 @@ from dmw.kernel.reference_texts import (
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content.public.project import CheckRun
+    from dmw.content.public.reviews import ReviewDecision
     from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.ids import ProjectId
 
@@ -148,9 +152,18 @@ class RecordedCheckRun(KnowledgeModel):
     results: tuple[RecordedCheckResult, ...]
 
 
+class RecordedApproval(KnowledgeModel):
+    """A curator's approval of the head that was merged, made before the merge: their
+    first, by its review decision (`merge_approvals`)."""
+
+    approval_id: Annotated[str, parsed_by(ReviewDecisionId.parse)]
+    curator: UserIdText
+    approved_at: datetime
+
+
 class MergeFacts(KnowledgeModel):
-    """A merged change set: what it replaced, what it made, who merged it, and the checks of
-    the head that was merged."""
+    """A merged change set: what it replaced, what it made, who merged it, who approved the
+    head that was merged, and that head's checks."""
 
     project_id: ProjectIdText
     change_set_id: Annotated[str, parsed_by(ChangeSetId.parse)]
@@ -162,13 +175,21 @@ class MergeFacts(KnowledgeModel):
     """The new content version the merge made."""
     curator: UserIdText
     merged_at: datetime
+    approvals: tuple[RecordedApproval, ...]
+    """In the order they were made."""
     check_runs: tuple[RecordedCheckRun, ...]
 
     @classmethod
-    def of(cls, record: ChangeSetRecord, project_id: ProjectId, check_run: CheckRun | None) -> Self:
+    def of(
+        cls,
+        record: ChangeSetRecord,
+        project_id: ProjectId,
+        check_run: CheckRun | None,
+        approvals: Sequence[ReviewDecision],
+    ) -> Self:
         """The facts of a merged change set as module B records it, in the project
-        `project_id`, with `check_run` if it checked the head that was merged;
-        `illegal_state_transition` for a change set that is not merged."""
+        `project_id`, with `check_run` and each of `approvals` only if it is of the head that
+        was merged; `illegal_state_transition` for a change set that is not merged."""
         merged = next(
             (entry for entry in reversed(record.history) if entry.event is ChangeSetEvent.MERGE),
             None,
@@ -189,6 +210,15 @@ class MergeFacts(KnowledgeModel):
             merged=str(CollectionVersionRef(collection, record.merge.merge_commit)),
             curator=str(merged.actor),
             merged_at=merged.at,
+            approvals=tuple(
+                RecordedApproval(
+                    approval_id=str(approval.decision_id),
+                    curator=str(approval.reviewer),
+                    approved_at=approval.at,
+                )
+                for approval in approvals
+                if approval.reviewed_head == head
+            ),
             check_runs=(
                 (_check_run(check_run),)
                 if check_run is not None and check_run.version.commit == head

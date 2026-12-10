@@ -92,6 +92,7 @@ from dmw.data.knowledge.domain.result_keys import ResultReference
 from dmw.data.knowledge.domain.run_facts import (
     GeneratedValue,
     MergeFacts,
+    RecordedApproval,
     RecordedCheckResult,
     RecordedCheckRun,
     RecordedFile,
@@ -277,6 +278,7 @@ __all__ = [
     "ReadingRound",
     "RecordedAgent",
     "RecordedAnnotation",
+    "RecordedApproval",
     "RecordedCheckResult",
     "RecordedCheckRun",
     "RecordedEvidence",
