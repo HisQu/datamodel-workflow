@@ -251,12 +251,11 @@ def pinned_declaration_statements(
     builtin_tools: BuiltinTools,
     pinned_items: Mapping[VersionRef, ProcessContent | None],
 ) -> Iterator[Statement]:
-    """What the steps and Workflows among `versions` declare once their pins resolve among
-    them, the definitions they pin that no tree holds (`pinned_items`) and the built-in
-    tools: a tool step's declarations, a Workflow's derived inputs, its inputs' wiring and
-    its exports' types. `versions`: a content version's items and its libraries' (PG-5); the
-    pinned items the graph describes declare too. A tool whose pin does not resolve leaves
-    its parameters and outputs out."""
+    """What the steps and Workflows among `versions` and the resolved `pinned_items` declare
+    once their pins resolve among them and the built-in tools: a tool step's declarations, a
+    Workflow's derived inputs, its inputs' wiring and its exports' types. `versions`: a
+    content version's items and its libraries' (PG-5). A tool whose pin does not resolve
+    leaves its parameters and outputs out."""
     contents = {version.reference: version.content for version in versions}
     resolved = {**pinned_items, **contents}
 
