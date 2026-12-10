@@ -284,7 +284,7 @@ it("colours a statement's bars by its kind's class, the same in every language, 
   // follow a statement through all parts that contain its anchors.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   Element.prototype.scrollIntoView = vi.fn();
-  termsShown.list = [{ iri: `${MODEL}Petition`, kind: "class", labels: [{ text: "Supplik", language: "de" }, { text: "Petition", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "m@c" }];
+  termsShown.list = [{ iri: `${MODEL}Petition`, kind: "class", labels: [{ text: "Supplik", language: "de" }, { text: "Petition", language: "en" }], definitions: [], parents: [], domain: [], range: [], module: "m@c" }];
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
   const twoParts = { ...source, fullText: ["Ada petitions.", "Ada again."].join(String.fromCharCode(10)), segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }, { segmentPath: "paragraph.2", segmentType: "paragraph", start: 15, end: 25, text: "Ada again." }] };
   const claim: FixtureStatement = {

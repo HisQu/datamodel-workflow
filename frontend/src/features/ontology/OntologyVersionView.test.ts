@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 /** The DMW basis a new project inherits: a library's module, none of the project's own. */
-const INHERITED: OntologyModule = { reference: `fictional-basis@${"b".repeat(40)}`, itemId: "fictional-basis", name: "DMW basis", graph: "model", core: true, library: { projectId: "fictional-library", version: "1" }, release: null, upstream: null, missingImports: [] };
+const INHERITED: OntologyModule = { reference: `fictional-basis@${"b".repeat(40)}`, itemId: "fictional-basis", name: "DMW basis", graph: "model", core: true, library: { projectId: "fictional-library", version: "1" }, release: null, upstream: null, missingImports: [], header: null };
 
 it.each([["no module at all", []], ["only inherited modules", [INHERITED]]] as const)("offers a new Run where a project has no data model yet: %s", async (_case, modules) => {
   vi.mocked(listOntologyTerms).mockResolvedValue({ version: `fictional@${"a".repeat(40)}`, modules, terms: [], namespaces: [], upstreamRepositories: [] });

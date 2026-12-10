@@ -72,6 +72,12 @@
     "all": "All ({{count}})",
     "allHint": "Show the terms of the project's own ontology modules",
     "dmwBasis": "DMW basis",
+    "header": {
+      "imports": "Imports",
+      "label": "Ontology header of {{name}}",
+      "licence": "Licence",
+      "versionIri": "Version IRI"
+    },
     "library": "Pinned library",
     "missingImportsOf": "{{name}} imports",
     "missingImportsTitle": "Imported ontologies this project does not hold",

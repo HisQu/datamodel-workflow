@@ -72,6 +72,12 @@
     "all": "Alle ({{count}})",
     "allHint": "Die Begriffe der eigenen Ontologiemodule des Projekts zeigen",
     "dmwBasis": "DMW-Basis",
+    "header": {
+      "imports": "Importiert",
+      "label": "Kopfdaten der Ontologie {{name}}",
+      "licence": "Lizenz",
+      "versionIri": "Versions-IRI"
+    },
     "library": "Festgelegte Bibliothek",
     "missingImportsOf": "{{name}} importiert",
     "missingImportsTitle": "Importierte Ontologien, die dieses Projekt nicht enthält",

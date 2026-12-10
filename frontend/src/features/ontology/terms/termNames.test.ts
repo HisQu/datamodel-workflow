@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { OntologyTermListing, TermCard } from "../../../api/content/ontologyApi";
 import { declaredNamespaces, termCardsOf } from "./termNames";
 
-const card: TermCard = { iri: "https://example.invalid/fictional-model#Person", kind: "class", labels: [], definition: null, parents: [], domain: [], range: [], module: "core@a", deprecated: false, replacedBy: [] };
+const card: TermCard = { iri: "https://example.invalid/fictional-model#Person", kind: "class", labels: [], definitions: [], parents: [], domain: [], range: [], module: "core@a", deprecated: false, replacedBy: [] };
 const listing: OntologyTermListing = {
   version: "content@" + "c".repeat(40),
   modules: [],

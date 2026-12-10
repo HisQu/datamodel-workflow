@@ -51,7 +51,8 @@ export interface TermCard {
   readonly iri: string;
   readonly kind: TermKind;
   readonly labels: readonly TermLabel[];
-  readonly definition: string | null;
+  /** Its definition in every language its modules give; the viewer picks its own language first (F29). */
+  readonly definitions: readonly TermLabel[];
   /** Named superclasses or superproperties. */
   readonly parents: readonly string[];
   readonly domain: readonly string[];
@@ -88,6 +89,18 @@ export interface OntologyModule {
   /** The ontologies it imports (`owl:imports`) that no module of the version holds, by IRI:
    * DMW fetches no import, so their terms and axioms are not in the data model. */
   readonly missingImports: readonly string[];
+  /** What its one `owl:Ontology` says of itself (F29); `null` where it declares none or several. */
+  readonly header: OntologyHeader | null;
+}
+
+/** A module's ontology header: its names, licence and imports, in every language it gives. */
+export interface OntologyHeader {
+  readonly iri: string;
+  readonly versionIri: string | null;
+  readonly titles: readonly TermLabel[];
+  readonly descriptions: readonly TermLabel[];
+  readonly imports: readonly string[];
+  readonly licence: string | null;
 }
 
 /** Where a pinned module comes from: one file of a repository at one commit. */
@@ -225,6 +238,7 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
         release: readNullableString(module, "release"),
         upstream: module["upstream"] == null ? null : readUpstreamPin(module["upstream"]),
         missingImports: module["missing_imports"] === undefined ? [] : readStringList(module, "missing_imports"),
+        header: module["header"] == null ? null : readOntologyHeader(module["header"]),
       };
     }),
     terms: readArray(listing["terms"], "terms", readTermCard),
@@ -356,13 +370,25 @@ export function readTermLabel(value: unknown): TermLabel {
   return { text: readString(label, "text"), language: readNullableString(label, "language") };
 }
 
+function readOntologyHeader(value: unknown): OntologyHeader {
+  const header = readObject(value, "ontology header");
+  return {
+    iri: readString(header, "iri"),
+    versionIri: readNullableString(header, "version_iri"),
+    titles: readArray(header["titles"], "titles", readTermLabel),
+    descriptions: readArray(header["descriptions"], "descriptions", readTermLabel),
+    imports: readStringList(header, "imports"),
+    licence: readNullableString(header, "licence"),
+  };
+}
+
 export function readTermCard(value: unknown): TermCard {
   const card = readObject(value, "term card");
   return {
     iri: readString(card, "iri"),
     kind: readOneOf(card, "kind", TERM_KINDS),
     labels: readArray(card["labels"], "labels", readTermLabel),
-    definition: readNullableString(card, "definition"),
+    definitions: readArray(card["definitions"], "definitions", readTermLabel),
     parents: readStringList(card, "parents"),
     domain: readStringList(card, "domain"),
     range: readStringList(card, "range"),
