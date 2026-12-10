@@ -13413,6 +13413,29 @@ export interface components {
             snippet: components["schemas"]["SearchSnippetBody"] | null;
         };
         /**
+         * LicencePermissionBody
+         * @description The licensor's permission for a use beyond the licence.
+         */
+        LicencePermissionBody: {
+            /**
+             * Allows Publishing Changes
+             * @description Whether it covers publishing versions changed in DMW.
+             */
+            allows_publishing_changes: boolean;
+            /** Granted By */
+            granted_by: string;
+            /**
+             * Granted On
+             * Format: date
+             */
+            granted_on: string;
+            /**
+             * Scope
+             * @description What it covers, and where it is recorded.
+             */
+            scope: string;
+        };
+        /**
          * LifecycleState
          * @enum {string}
          */
@@ -14113,6 +14136,11 @@ export interface components {
              */
             item_version: string | null;
             /**
+             * Licence
+             * @description The pin's licence after: an import takes the one its files declare.
+             */
+            licence: string | null;
+            /**
              * Module
              * @description The ontology module item's ID.
              */
@@ -14131,6 +14159,11 @@ export interface components {
              * @description Null: the module is pinned for the first time.
              */
             old_commit: string | null;
+            /**
+             * Old Licence
+             * @description The pin's licence before; null for none.
+             */
+            old_licence: string | null;
             /**
              * Old Ref
              * @description The branch or tag the pin followed before.
@@ -17814,6 +17847,11 @@ export interface components {
             review: components["schemas"]["ChangeSetViewBody"];
             review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
             summary: components["schemas"]["ReviewSummaryBody"];
+            /**
+             * Upstream Changes
+             * @description The pinned items this change changes away from their upstream file.
+             */
+            upstream_changes?: components["schemas"]["UpstreamChangeBody"][];
         };
         /** RewrittenItemBody */
         RewrittenItemBody: {
@@ -21888,16 +21926,51 @@ export interface components {
              */
             workflow: string;
         };
+        /**
+         * UpstreamChangeBody
+         * @description A pinned item the change set changes away from its upstream file.
+         */
+        UpstreamChangeBody: {
+            /**
+             * Licence
+             * @description The pin's licence; null for none recorded.
+             */
+            licence: string | null;
+            /**
+             * Module
+             * @description The pinned item's ID.
+             */
+            module: string;
+            /** Name */
+            name: string;
+            permission: components["schemas"]["LicencePermissionBody"] | null;
+            /**
+             * Shareable
+             * @description Whether a publication may carry it changed: its licence allows derivatives, or the licensor gave permission (permission).
+             */
+            shareable: boolean;
+        };
         /** UpstreamPinBody */
         UpstreamPinBody: {
             /** Commit */
             commit: string;
             /** Licence */
             licence: string | null;
+            /**
+             * Modified
+             * @description Whether the item was changed in DMW since its import from the file.
+             */
+            modified: boolean;
             /** Path */
             path: string;
+            permission: components["schemas"]["LicencePermissionBody"] | null;
             /** Repository */
             repository: string;
+            /**
+             * Shareable
+             * @description Whether a publication may carry it changed: its licence allows derivatives, or the licensor gave permission.
+             */
+            shareable: boolean;
         };
         /** UpstreamRepositoryBody */
         UpstreamRepositoryBody: {

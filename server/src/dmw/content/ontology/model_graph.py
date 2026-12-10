@@ -165,17 +165,30 @@ def module_release(module: ModuleGraph) -> str | None:
     """The release the module names for itself: the `owl:versionInfo` of the one ontology it
     declares, such as `0.8.1`; `None` where it declares no ontology, several, or no single
     version. Its owner writes it, so it holds for the pinned file (Daniel's D-4)."""
-    ontologies = ontology_headers(module.graph.triples)
+    return declared_release(module.graph.triples)
+
+
+def declared_release(triples: Iterable[RdfTriple]) -> str | None:
+    """`module_release` of a module's triples."""
+    return header_value(triples, frozenset({OWL_VERSION_INFO}))
+
+
+def header_value(triples: Iterable[RdfTriple], predicates: frozenset[Iri]) -> str | None:
+    """The one value the one ontology the triples declare gives for `predicates`: a literal's
+    lexical form or an IRI; `None` where they declare no ontology, several, or no single
+    value."""
+    stated = tuple(triples)
+    ontologies = ontology_headers(stated)
     if len(ontologies) != 1:
         return None
-    versions = {
-        triple.object.lexical_form
-        for triple in module.graph.triples
+    values = {
+        triple.object.lexical_form if isinstance(triple.object, Literal) else triple.object.value
+        for triple in stated
         if triple.subject in ontologies
-        and triple.predicate == OWL_VERSION_INFO
-        and isinstance(triple.object, Literal)
+        and triple.predicate in predicates
+        and isinstance(triple.object, Literal | Iri)
     }
-    return next(iter(versions)) if len(versions) == 1 else None
+    return next(iter(values)) if len(values) == 1 else None
 
 
 def _declared_kind(triple: RdfTriple) -> OntologyTermKind | None:

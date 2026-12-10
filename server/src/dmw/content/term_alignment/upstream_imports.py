@@ -7,7 +7,9 @@ repository and a branch, tag or commit; a branch, tag or commit of the pinned re
 nothing, which takes the repository and the branch or tag its pins follow. DMW reads each pinned
 path at that version itself; `planned_import` then says what changes: the pinned items
 (modules, guides, worked examples) whose source file changed, and the pins, which name the
-new commit for every item of that repository. An item of another repository keeps its pin.
+new commit for every item of that repository, and the licence its files declare. An item of
+another repository keeps its pin. An imported module's name follows its file's release
+(`upstream_items.imported_item`), as an edit of the change set the reviewer sees.
 
 Pure: the rules. Reading the files and storing the items are the callers'.
 """
@@ -97,34 +99,49 @@ def source_text(raw: bytes, path: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def planned_import(
+def planned_import(  # noqa: PLR0913 - one import's facts, by keyword
     pins: UpstreamModules,
     *,
     version: RequestedVersion,
     commit: str,
     files: Mapping[str, bytes],
     item_sha256: Callable[[UpstreamModule, str], str],
+    licence_of: Callable[[UpstreamModule, str], str | None],
 ) -> PlannedImport:
     """The pins and changed modules after reading `files` of `version` at `commit`.
-    `item_sha256` gives the stored item file's hash for a module's new source text. Every
+    `item_sha256` gives the stored item file's hash for a module's new source text, and
+    `licence_of` the licence its file declares itself (`declared_licence`), if any. Every
     pin of the repository names `commit`; the `ref` it follows becomes the named branch or
-    tag, and stays as it was for a named commit. `INVALID_VALUE` when the pins already name
-    this version."""
+    tag, and stays as it was for a named commit. Its `licence` becomes its file's, else the one
+    licence the import's other files declare, else stays (`upstream_licences.py`).
+    `INVALID_VALUE` when the pins already name this version."""
     follows = None if is_commit(version.ref) else version.ref
+    imported = pins_of(pins, version.repository)
+    texts: dict[str, str] = {}
+    for pin in imported:
+        raw = files.get(pin.path)
+        if raw is None:
+            _refuse(f"{pin.path} is not in {shown_remote(version.repository)} at {version.ref}.")
+        texts[pin.module] = source_text(raw, pin.path)
+    declared = {pin.module: licence_of(pin, texts[pin.module]) for pin in imported}
+    licences = {licence for licence in declared.values() if licence is not None}
+    shared = next(iter(licences)) if len(licences) == 1 else None
     modules: list[UpstreamModule] = []
     changed: list[ModuleSource] = []
-    imported = pins_of(pins, version.repository)
     for pin in pins.modules:
         if pin not in imported:
             modules.append(pin)
             continue
-        raw = files.get(pin.path)
-        if raw is None:
-            _refuse(f"{pin.path} is not in {shown_remote(version.repository)} at {version.ref}.")
-        text = source_text(raw, pin.path)
+        text = texts[pin.module]
         digest = hashlib.sha256(text.encode()).hexdigest()
+        licence = declared[pin.module] or shared or pin.licence
         moved = pin.model_copy(
-            update={"commit": commit, "ref": follows or pin.ref, "sha256": digest}
+            update={
+                "commit": commit,
+                "ref": follows or pin.ref,
+                "sha256": digest,
+                "licence": licence,
+            }
         )
         if digest != pin.sha256:
             changed.append(ModuleSource(pin=moved, text=text))

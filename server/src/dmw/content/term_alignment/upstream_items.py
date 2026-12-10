@@ -20,6 +20,7 @@ An item of any other kind takes no file. Pure.
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
@@ -37,7 +38,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from pydantic import JsonValue
 
@@ -78,6 +79,31 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
                 "example or a skill follows an upstream file.",
                 details={"rule": "pinned_kind", "item": item_id},
             )
+
+
+def imported_item(
+    item_id: str, content: AnyItemContent, text: str, release_of: Callable[[str], str | None]
+) -> AnyItemContent:
+    """What an import stores: `content` holding the upstream file `text`
+    (`with_upstream_file`), a module renamed to the release its new file names
+    (`refreshed_name`); `release_of` reads a module's Turtle's release (built provisionally
+    2026-12-09, awaiting acceptance)."""
+    taken = with_upstream_file(item_id, content, text)
+    if not isinstance(content, OntologyModuleContent):
+        return taken
+    name = refreshed_name(content.name, release_of(content.turtle), release_of(text))
+    return taken.model_copy(update={"name": name})
+
+
+def refreshed_name(name: str, old_release: str | None, new_release: str | None) -> str:
+    """An imported item's name for its new file: the release the old file named
+    (`owl:versionInfo`), where the name says it as a whole word, replaced by the one the new
+    file names, so "Core 0.8.1" holding release 0.12.1 becomes "Core 0.12.1". A name that
+    doesn't say the old release, or a file that names none, keeps the name."""
+    if old_release is None or new_release is None or old_release == new_release:
+        return name
+    said = re.compile(rf"(?<![0-9A-Za-z.]){re.escape(old_release)}(?![0-9A-Za-z])")
+    return said.sub(lambda _: new_release, name, count=1)
 
 
 def derived_item_sha256(

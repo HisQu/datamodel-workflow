@@ -287,7 +287,8 @@ derived per run, never stored.
 OM-P-2 and OMQ-8 in [ontology-move.md](../demo/rg/ontology-move.md), awaiting Johannes). A
 project that builds on another team's ontology records each module item's upstream file
 (repository, commit, path, the source file's SHA-256, licence), optionally the stored item's
-SHA-256 (`item_sha256`) and the named `transformation` from source to item, in an artifact of
+SHA-256 (`item_sha256`), the licensor's `permission` with its scope, and the named
+`transformation` from source to item, in an artifact of
 schema `dmw-upstream-modules/1`, bound by the role `upstream_modules`
 (`content/term_alignment/upstream_modules.py`). In the change set that adds or moves a
 module's pin to another source file (an import or a repin; a new `item_sha256` alone moves
@@ -374,6 +375,33 @@ imported (`item_sha256`), as stored, and as derived from the new file
 (`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
 with the rule `local_edits`; an edit the new file holds moves on. Pins without `item_sha256`
 can't tell an edit apart, so only a new file that gives the stored item exactly is taken.
+An import's change set is checked like every change set: the whole model at its head, with the
+project's few-shot examples without expected violations as data, so a new file that makes a
+worked example contradictory fails the consistency check and blocks the merge (Q-40).
+
+**Licences of pinned files** (built provisionally 2026-12-09, awaiting acceptance; the
+orchestrator's contract and its reading of the CC ND 4.0 legal code, §2(a)(1)(B), that day).
+An import writes into each pin the licence its file's ontology header declares
+(`dcterms:license` or `cc:license`), else the one licence the import's other files declare (an
+ontology split over files declares it in one header), else the pin keeps its own; a Creative
+Commons licence IRI is kept by its short name (`CC BY-NC-ND 4.0`). The review lists a changed
+licence beside the module's releases, and renames an imported module whose name says its old
+release (`owl:versionInfo`) to the new one, as an edit of the import's change set
+(`term_alignment/upstream_licences.py`, `upstream_imports.refreshed_name`). A pinned item may
+be edited in DMW; it then differs from its upstream file (its stored file is not the pin's
+`item_sha256`; a pin without one counts as differing), which the module overview and the
+review of the change that made it show. A licence that forbids derivatives (a Creative Commons
+`ND` licence) forbids sharing changed copies, not making them: no ontology release
+(`OntologyReleaseService.prepare`) and no dataset release, package download or export (they
+carry every module of their content version, through `ReleaseSources.model_modules`) carries a
+pinned item that differs under such a licence; they are refused with the rule
+`no_derivatives`, naming the items and licences. An unchanged item is published as its owners
+published it. A licence binds licensees, not its licensor: a project's own, unpinned modules
+are never refused, and a pin may record the licensor's permission (`permission`: who granted
+it, when, its scope, and whether it allows publishing changes, which it does not unless it says
+so). Use within the project needs no permission; only one that allows publishing changes lifts
+the refusal for its item. A non-commercial licence
+needs no mechanism; the pin shows it.
 Addresses are read, shown, admitted and compared
 by one owner (`kernel/remote_addresses.py`), shared with module A's GitHub locator and
 connection leases and with corpus seeds: host names without case, an IPv6 host with its

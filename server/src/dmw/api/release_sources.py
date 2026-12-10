@@ -99,7 +99,12 @@ class ContentReleaseSources:
         *,
         blank_node: Callable[[VersionRef, str], rdf.Iri],
     ) -> Sequence[ModelModule]:
+        """Every module a release carries, so a pinned one changed in DMW under a licence
+        that forbids sharing derivatives refuses the release (`require_shareable`)."""
         model = await self._content.ontology.model_graph(content_version)
+        await self._content.term_alignments.require_shareable(
+            content_version, [module.reference.item_id for module in model.modules]
+        )
         return [
             ModelModule(
                 reference=module.reference,

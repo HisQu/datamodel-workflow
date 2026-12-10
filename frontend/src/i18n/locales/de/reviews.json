@@ -521,8 +521,14 @@
     },
     "from": "Aus",
     "label": "Was diese Änderung ist und was jetzt zu tun ist",
+    "licence": "Lizenz {{licences}}",
     "none": "neu",
-    "ref": "Branch oder Tag {{ref}}"
+    "notPublished": "Solange es abweicht, veröffentlicht DMW es nicht: Seine Lizenz erlaubt keine geänderten Kopien.",
+    "permission": "Erlaubnis seiner Urheber ({{grantedBy}}, {{date}}): {{scope}}",
+    "permitted": "Die Erlaubnis seiner Urheber deckt ab, es geändert zu veröffentlichen.",
+    "ref": "Branch oder Tag {{ref}}",
+    "upstreamChanged": "weicht jetzt von der übernommenen Datei ab.",
+    "upstreamChangedUnder": "weicht jetzt von der übernommenen Datei ab ({{licence}})."
   },
   "fold": {
     "fold": "Darin zusammenfassen",

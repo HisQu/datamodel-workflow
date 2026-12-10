@@ -508,8 +508,14 @@
     },
     "from": "From",
     "label": "What this change is and what to do now",
+    "licence": "licence {{licences}}",
     "none": "new",
-    "ref": "branch or tag {{ref}}"
+    "notPublished": "While it differs, DMW won't publish it: its licence allows no changed copies.",
+    "permission": "Its owners' permission ({{grantedBy}}, {{date}}): {{scope}}",
+    "permitted": "Its owners' permission covers publishing it changed.",
+    "ref": "branch or tag {{ref}}",
+    "upstreamChanged": "now differs from the upstream file it was taken from.",
+    "upstreamChangedUnder": "now differs from the upstream file it was taken from ({{licence}})."
   },
   "fold": {
     "fold": "Consolidate into it",

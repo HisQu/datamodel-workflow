@@ -58,7 +58,12 @@ async def list_ontology_terms(
         view=ClosureView.WHOLE,
     )
     pins = await caller.content.term_alignments.upstream_pins(model_version)
-    return OntologyTermListingBody.of(listing, pins)
+    modified = (
+        frozenset()
+        if pins is None
+        else await caller.content.term_alignments.modified_upstream(model_version)
+    )
+    return OntologyTermListingBody.of(listing, pins, modified)
 
 
 @ontology_router.post(
