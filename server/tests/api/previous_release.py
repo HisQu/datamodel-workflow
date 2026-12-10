@@ -4,9 +4,11 @@ Python, on a test's own settings file and database. So a test can install the li
 release shipped, with that release's code, and then start this release over the same store, as
 a deploy does (docs/deploy.md D-12). Fictional data only.
 
-A fleet job's checkout carries every commit its own reaches (scripts/gate_runner/
-checkout_commit.py), and the previous release is an ancestor of every later one. When the
-dependencies of the two releases differ, the child fails to start, and says so."""
+It reads the commit from the repository `DMW_TEST_REPOSITORY` names: the gate's checkout, as
+its snapshot is no Git work tree (scripts/gate_runner/local_run.py). A fleet job's checkout
+carries every commit its own reaches (checkout_commit.py), and the previous release is an
+ancestor of every later one. Elsewhere it reads this checkout's. When the dependencies of the
+two releases differ, the child fails to start, and says so."""
 
 from __future__ import annotations
 
@@ -30,7 +32,8 @@ if TYPE_CHECKING:
 PREVIOUS_RELEASE: Final = "1f40f14289f7baf32e60211dc9578a8034f72550"
 """The release live runs (deployed 10 Dec 2026): each deploy moves this to the release it
 installs, so the next candidate is tested against what live will run before it."""
-_REPOSITORY: Final = Path(__file__).resolve().parents[3]
+REPOSITORY_VARIABLE: Final = "DMW_TEST_REPOSITORY"
+_THIS_CHECKOUT: Final = Path(__file__).resolve().parents[3]
 _STARTED_WITHIN_SECONDS: Final = 180.0
 _STOPPED_WITHIN_SECONDS: Final = 120.0
 _LOG_LINES_SHOWN: Final = 40
@@ -40,7 +43,7 @@ def previous_server(directory: Path) -> Path:
     """The previous release's `server/` folder, written into `directory` from its Git object."""
     archive = subprocess.run(  # noqa: S603 - git, on this repository, a fixed commit
         ["git", "archive", "--format=tar", PREVIOUS_RELEASE, "server"],  # noqa: S607
-        cwd=_REPOSITORY,
+        cwd=os.environ.get(REPOSITORY_VARIABLE) or _THIS_CHECKOUT,
         capture_output=True,
         check=False,
     )

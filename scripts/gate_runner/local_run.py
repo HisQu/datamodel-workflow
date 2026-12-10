@@ -12,7 +12,7 @@ import sys
 import tempfile
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import docker_labels
 import mongo_search
@@ -61,6 +61,9 @@ from .windows_toolchain import bring_own_just, uv_folders
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+REPOSITORY_VARIABLE: Final = "DMW_TEST_REPOSITORY"
+"""The Git checkout the gate runs from, for tests in its snapshot that read another commit."""
+
 
 def git_show(repository: Path, commit: str, name: str) -> str:
     return run([tool("git"), "show", f"{commit}:{name}"], repository, quiet=True)
@@ -88,6 +91,10 @@ def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int
     cache = fleet.HOST_CACHE.expanduser()
     folders = uv_folders(fleet_job=fleet_job, platform=sys.platform, cache=cache)
     os.environ.update(folders)
+    # The snapshot is no Git work tree; a test that reads an earlier commit (the previous
+    # release, tests/api/previous_release.py) reads it from this checkout, which the fleet
+    # stages with every commit its own reaches (checkout_commit.py).
+    os.environ[REPOSITORY_VARIABLE] = str(ROOT)
     if folders and not dry_run:
         bring_own_just(cache)
     # A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
