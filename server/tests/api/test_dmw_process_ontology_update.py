@@ -70,7 +70,6 @@ _RECONCILED_WITHIN_SECONDS: Final = 300.0
 _CHANGE_SET_ID_RE: Final = re.compile(
     r"The seed's change set ([0-9a-f-]{36}) needs a curator's look"
 )
-_logger: Final = logging.getLogger(__name__)
 
 
 def _run_cli(
@@ -188,12 +187,16 @@ def _expect_conflict_stop(
     assert all(f["kind"] == "term_used" for f in conflicts)
     blocks = body["merge_blocks"]
     assert isinstance(blocks, dict)
+    assert blocks["blocked"] is False
     assert blocks["inconsistency_check_ids"] == []
-    assert blocks["shape_violations"]["blocks"] is False
-    _logger.info(
-        "Stopped on %s term_used conflicts (0 failing checks, 0 candidates): %s",
-        findings["conflict_finding_count"],
-        err.strip(),
+    shape_violations = blocks["shape_violations"]
+    assert isinstance(shape_violations, dict)
+    assert shape_violations["introduced"] == []
+    assert findings["conflict_finding_count"] == 23
+    assert err == (
+        f"Seeding stopped: The seed's change set {cs_id} needs a curator's look before merging: "
+        "failing checks none, not runnable none, 23 conflicts, 0 open duplicate candidates. "
+        "Open it in Reviews.\n"
     )
     return cs_id, body
 
@@ -215,7 +218,7 @@ def _verify_scrap(
         json={
             "kind": "scrap",
             "reviewed_head": head,
-            "reason": "Proof of scrapping a stopped seed change set by exact ID.",
+            "comment": "Proof of scrapping a stopped seed change set by exact ID.",
         },
     )
     assert scrap.status_code == 200, scrap.text
@@ -316,7 +319,8 @@ def _verify_repeatability_and_local_edit_refusal(
 
     curated_bytes = (
         api.item_file(updated_ref) + b"\n<https://w3id.org/hisqu/dmw/process#Workflow> "
-        b'<http://www.w3.org/2004/02/skos/core#altLabel> "curator note"@en .\n'
+        b"<http://www.w3.org/2004/02/skos/core#altLabel> "
+        b'"curator note"@en , "Kuratorhinweis"@de .\n'
     )
     curated_item = read_item_file(curated_bytes)
     curated_cs = api.propose_change_set(
@@ -418,15 +422,30 @@ def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
 
             code3, out3, err3 = _run_cli(client, monkeypatch, capsys, project_id)
             assert code3 == 0, f"expected clean completion:\nout={out3}\nerr={err3}"
-            assert "Items in items/: 0 added, 0 replaced, 32 already there" in out3
-            assert "Draft pins: 2 drafts recorded" in out3
+            assert err3 == ""
+            assert out3 == (
+                f"Project {project_id!r} ({project_id}): found\n"
+                "Curator of: nothing new\n"
+                "Corpus: none in this seed\n"
+                "Items in items/: 0 added, 0 replaced, 32 already there\n"
+                "Merged change sets: none needed\n"
+                f"Library pinned: DMW library at {shipped}\n"
+                "Draft pins: 2 drafts recorded\n"
+            )
 
             merged_after_run3 = _change_sets(client, headers, project_id, "merged")
             code4, out4, err4 = _run_cli(client, monkeypatch, capsys, project_id)
             assert code4 == 0, f"expected idempotent no-op:\nout={out4}\nerr={err4}"
-            assert "Items in items/: 0 added, 0 replaced, 32 already there" in out4
-            assert "Merged change sets: none needed" in out4
-            assert "Draft pins: 0 drafts recorded" in out4
+            assert err4 == ""
+            assert out4 == (
+                f"Project {project_id!r} ({project_id}): found\n"
+                "Curator of: nothing new\n"
+                "Corpus: none in this seed\n"
+                "Items in items/: 0 added, 0 replaced, 32 already there\n"
+                "Merged change sets: none needed\n"
+                f"Library pinned: DMW library at {shipped}\n"
+                "Draft pins: 0 drafts recorded\n"
+            )
             assert _change_sets(client, headers, project_id, "merged") == merged_after_run3
             assert _change_sets(client, headers, project_id, "open") == []
 
