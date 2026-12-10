@@ -51,10 +51,13 @@ RG_MISSING_IMPORTS: Final = 5
 10 Dec)."""
 _RECONCILED_WITHIN_SECONDS: Final = 300.0
 """The pin moves after publication, project by project, each move checked."""
+_LIBRARY_LOGGER: Final = "dmw.api.dmw_library"
+_PIN_UPDATED: Final = "The DMW library's pin in a project"
+_PIN_NOT_KEPT: Final = "The DMW library's pin was not kept in a project"
 
-Finding = tuple[str, str, str, tuple[tuple[str, str], ...]]
+Finding = tuple[str, str, str, tuple[tuple[str, str, str], ...]]
 """A check result as compared: its section, its title (or kind), its status, and its findings
-as (severity, message); never its ID, which names the checked item's version."""
+as (severity, focus, message); never its ID, which names the checked item's version."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,20 +90,25 @@ def test_the_process_ontology_project_upgrades_with_the_library(
             before = _standing(client, administrator, project, PROCESS_ONTOLOGY_PROJECT)
         assert before.pins == {library: _shipped_before(before)}
 
-        with store.candidate() as client:
+        with caplog.at_level(logging.INFO, logger=_LIBRARY_LOGGER), store.candidate() as client:
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             shipped = _latest(client, headers, library)
             _wait_for(
                 partial(
-                    _moved_or_offered,
+                    _pin_moved,
                     client,
                     headers,
                     project,
                     {library: shipped},
                     PROCESS_ONTOLOGY_PROJECT,
+                    caplog=caplog,
                 ),
                 within=_RECONCILED_WITHIN_SECONDS,
+                failure=(
+                    f"{PROCESS_ONTOLOGY_PROJECT} did not pin {shipped} "
+                    f"within {_RECONCILED_WITHIN_SECONDS}s."
+                ),
             )
             after = _standing(client, headers, project, PROCESS_ONTOLOGY_PROJECT)
             errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
@@ -125,7 +133,7 @@ def test_the_process_ontology_project_upgrades_with_the_library(
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
 def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
-    tmp_path: Path,
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """RG's processes and data model as the previous release shipped them, without its corpus
     (RG_data is no fleet input), as tests/mvp3/upstream.py loads them. Today's library adds
@@ -145,15 +153,22 @@ def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
             project = _project_named(client, administrator, RG_PROJECT)
             before = _standing(client, administrator, project, RG_PROJECT)
 
-        with store.candidate() as client:
+        with caplog.at_level(logging.INFO, logger=_LIBRARY_LOGGER), store.candidate() as client:
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             shipped = _latest(client, headers, library)
             _wait_for(
                 partial(
-                    _moved_or_offered, client, headers, project, {library: shipped}, RG_PROJECT
+                    _pin_moved,
+                    client,
+                    headers,
+                    project,
+                    {library: shipped},
+                    RG_PROJECT,
+                    caplog=caplog,
                 ),
                 within=_RECONCILED_WITHIN_SECONDS,
+                failure=f"{RG_PROJECT} did not pin {shipped} within {_RECONCILED_WITHIN_SECONDS}s.",
             )
             after = _standing(client, headers, project, RG_PROJECT)
             assert (after.pins, _open_offers(client, headers, project)) == ({library: shipped}, [])
@@ -162,7 +177,12 @@ def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
     removed = _without_missing_imports(before.model) - _without_missing_imports(after.model)
     assert not added, _difference(before.model, after.model)
     assert not removed, _difference(before.model, after.model)
-    warned = {m for r in after.model for _s, m in r[3] if m.startswith(MISSING_IMPORT)}
+    warned = {
+        (focus, message)
+        for r in after.model
+        for _s, focus, message in r[3]
+        if message.startswith(MISSING_IMPORT)
+    }
     assert len(warned) == RG_MISSING_IMPORTS, sorted(warned)
 
 
@@ -179,7 +199,7 @@ def _without_missing_imports(results: frozenset[Finding]) -> frozenset[Finding]:
     return frozenset(
         (section, title, "" if missing else status, kept)
         for section, title, status, findings in results
-        for kept in (tuple(f for f in findings if not f[1].startswith(MISSING_IMPORT)),)
+        for kept in (tuple(f for f in findings if not f[2].startswith(MISSING_IMPORT)),)
         for missing in (kept != findings,)
     )
 
@@ -197,12 +217,45 @@ def _project_named(client: httpx2.Client, headers: dict[str, str], name: str) ->
     return project
 
 
-def _moved_or_offered(
-    client: httpx2.Client, headers: dict[str, str], project: str, pins: dict[str, str], name: str
+def _pin_moved(
+    client: httpx2.Client,
+    headers: dict[str, str],
+    project: str,
+    pins: dict[str, str],
+    name: str,
+    *,
+    caplog: pytest.LogCaptureFixture,
 ) -> bool | None:
-    """True once the project pins `pins` or an offer to move it waits."""
-    moved = _pins(client, headers, project, BINDINGS[name]) == pins
-    return True if moved or _open_offers(client, headers, project) else None
+    """True once the project pins `pins`; fails fast when the library owner's log records a
+    refusal or error for `project`, instead of waiting out the timeout."""
+    if _pins(client, headers, project, BINDINGS[name]) == pins:
+        return True
+    for record in list(caplog.records):
+        if record.name != _LIBRARY_LOGGER:
+            continue
+        message = record.getMessage()
+        if record.levelno >= logging.ERROR:
+            pytest.fail(
+                f"The DMW library background task failed while moving {name}'s pin: {message}"
+            )
+        fields: object = getattr(record, "dmw_fields", None)
+        if not isinstance(fields, dict) or fields.get("project") != project:
+            continue
+        if message == _PIN_UPDATED and fields.get("update") in {"applied", "current"}:
+            actual = _pins(client, headers, project, BINDINGS[name])
+            if actual == pins:
+                return True
+            pytest.fail(
+                f"{name}'s pin log recorded {fields}, but its bindings hold {actual} "
+                f"instead of {pins}."
+            )
+        if message in {_PIN_UPDATED, _PIN_NOT_KEPT}:
+            offers = _open_offers(client, headers, project)
+            pytest.fail(
+                f"The installation did not move {name}'s pin: {message} ({fields}); "
+                f"open offers: {offers}"
+            )
+    return None
 
 
 def _standing(client: httpx2.Client, headers: dict[str, str], project: str, name: str) -> Standing:
@@ -232,7 +285,7 @@ def _results(section: str, results: list[JsonValue]) -> frozenset[Finding]:
                 str(result.get("status")),
                 tuple(
                     sorted(
-                        (str(f["severity"]), str(f["message"]))
+                        (str(f["severity"]), str(f.get("focus") or ""), str(f["message"]))
                         for f in (findings if isinstance(findings, list) else [])
                         if isinstance(f, dict)
                     )
