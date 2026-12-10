@@ -26,14 +26,15 @@ from dmw.content.process.definition_rules import (
 )
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.refs import VersionRef
 from dmw.seeding import read_process_seed
+from dmw.seeding.process_seed import git_blob_id
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import content_defaults, item_file_codec
 
 if TYPE_CHECKING:
     from dmw.content.project.item_contents import FewShotExampleContent
-    from dmw.kernel.refs import VersionRef
 
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 DEMO: Final = SEEDS / "rg" / "rg-derived" / "rg-demo-examples"
@@ -149,10 +150,37 @@ def test_each_example_anchors_its_quotes_and_groups_its_attestations() -> None:
         assert attested <= grouped, (content.name, sorted(map(str, attested - grouped)))
 
 
+def _library_history() -> dict[VersionRef, ProcessItemVersion]:
+    """Every definition version the library's history builds: a pin to an earlier library
+    version resolves on a server (PG-5), so a project's item that pins one stays valid when
+    the library moves on (library-kinds, 10 Dec: the project's content is not changed)."""
+    codec = item_file_codec()
+    found: dict[VersionRef, ProcessItemVersion] = {}
+    for history in read_process_seed(LIBRARY_ITEMS.parent).history:
+        for change_set in history.change_sets:
+            for items in (change_set.items, *(revision.items for revision in change_set.revisions)):
+                for item in items:
+                    if item.file is None:
+                        continue
+                    content = item.file.encode()
+                    reference = VersionRef.parse(f"{item.item_id}@{git_blob_id(content)}")
+                    version = codec.item_version(reference, content)
+                    if isinstance(version, ProcessItemVersion):
+                        found[reference] = version
+    return found
+
+
 def test_definitions_pass_the_cross_item_checks_with_rg_and_the_library() -> None:
     items = loaded_items(LIBRARY_ITEMS, *RG_LAYERS, DEMO_ITEMS)
-    contents = definitions_of(items)
-    kinds = {item.version.reference: item.version.kind for item in items}
+    history = _library_history()
+    contents = {
+        **{reference: version.content for reference, version in history.items()},
+        **definitions_of(items),
+    }
+    kinds = {
+        **{reference: version.kind for reference, version in history.items()},
+        **{item.version.reference: item.version.kind for item in items},
+    }
     edited = [
         EditedDefinition(edit_index=index, item_id=reference.item_id, content=content)
         for index, (reference, content) in enumerate(
