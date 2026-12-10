@@ -10,7 +10,10 @@ import hashlib
 from typing import TYPE_CHECKING, final
 
 from dmw.content.process.definition_references import ReferencePurpose, structured_references
+from dmw.content.process.graph import renamed_classes
 from dmw.content.process.graph.ontology_core import PROCESS_ONTOLOGY_MENTION, is_process_ontology
+from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
+from dmw.content.process.tools import ToolContent
 from dmw.content.project.item_contents import (
     CheckedGraph,
     CompetencyQuestionContent,
@@ -156,11 +159,13 @@ def reaches_old_terms(
     known: MutableMapping[GitObjectId, bool],
     types: TypeModel,
 ) -> bool:
-    """Whether an item version needs a next version, or a version it pins does, however far
-    down: what a run of it reads (AR-01's reachable references). A version none of `stores`
-    holds, or that does not read as an item, counts as current; `known` caches by blob the
-    answers read with these `types` (`KnownAnswers.of`), only answers that do not rest on
-    such a version, since a wider set of stores may hold it."""
+    """Whether a pinned version cannot keep its bytes as history, or a version it pins cannot,
+    however far down (`_pinned_needs_replacement`): what a run of it reads (AR-01's reachable
+    references). Renamed classes (`renamed_classes.py`) are aliased at the type model and
+    process graph, so an older pinned definition naming only those stays runnable. A version
+    none of `stores` holds, or that does not read as an item, counts as current; `known`
+    caches by blob the answers read with these `types` (`KnownAnswers.of`), only answers that
+    do not rest on such a version, since a wider set of stores may hold it."""
     return _reaches(blob, stores, codec, known, types) is True
 
 
@@ -190,7 +195,7 @@ def _answer(
     types: TypeModel,
 ) -> bool | None:
     try:
-        if needs_next_version(content, codec):
+        if _pinned_needs_replacement(content, codec):
             return True
         pins = exact_pins(read_item_file(content).content, types)
     except DmwError:
@@ -223,6 +228,30 @@ def needs_next_version(content: bytes, codec: ItemFileCodec) -> bool:
     return bool(undeclared_process_terms(content, codec)) or has_leftover_inference(
         read_item_file(content).content
     )
+
+
+def _pinned_needs_replacement(content: bytes, codec: ItemFileCodec) -> bool:
+    """Whether an older pinned version cannot keep its bytes as history: it keeps leftover
+    `inference`, names an undeclared process term outside the renamed-class aliases
+    (`renamed_classes.RENAMED_CLASSES`), or is a tool or RDF/query item whose code, triples
+    or SPARQL are not read through the type-model alias."""
+    item = read_item_file(content).content
+    if has_leftover_inference(item):
+        return True
+    undeclared = undeclared_process_terms(content, codec)
+    if not undeclared:
+        return False
+    if isinstance(
+        item,
+        OntologyModuleContent
+        | ShapesContent
+        | CompetencyQuestionContent
+        | FewShotExampleContent
+        | ToolContent,
+    ):
+        return True
+    aliased = {iri.removeprefix(PROCESS_NAMESPACE) for iri in renamed_classes.RENAMED_CLASSES}
+    return bool(undeclared - aliased)
 
 
 def develops_process_ontology(

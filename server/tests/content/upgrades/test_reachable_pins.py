@@ -253,3 +253,140 @@ def test_a_project_developing_the_process_ontology_keeps_its_domain_draft_untouc
     )
     assert upgradable.state is UpgradeState.UPGRADABLE
     assert [edit.item_id for edit in upgradable.edits] == [shapes_id]
+
+
+def test_an_older_pinned_step_naming_only_a_renamed_class_stays_current() -> None:
+    """Spec: Q03/Q10 (`renamed_classes.py`): stored historical versions keep old renamed-class
+    IRIs byte for byte and fit through the type model and process graph. A Workflow pinning an
+    older step that names only a renamed class is not held, while a current top-level copy of
+    that step still upgrades, and an older tool naming it in code still holds."""
+    codec = item_file_codec()
+    renamed_step = file_bytes(
+        {
+            "format": "dmw-step/2",
+            "item_id": STEP_ID,
+            "kind": "human",
+            "name": "Review curated files",
+            "description": "Checks a pre-rename change set.",
+            "instructions": "Review the change set.",
+            "inputs": {},
+            "declared_inputs": [
+                {
+                    "name": "change",
+                    "label": "Change",
+                    "description": "Pre-rename input.",
+                    "accepts": [
+                        {
+                            "type": f"{PROCESS}ChangeSet",
+                            "holds": [f"{PROCESS}Artifact"],
+                        }
+                    ],
+                    "required": True,
+                    "default": None,
+                }
+            ],
+            "response": {"kind": "text"},
+        }
+    )
+    tool_id = ItemId.parse("019a1111-0000-7000-8000-0000000000e1")
+    renamed_tool = (
+        "// /// dmw-tool\n"
+        '// format = "dmw-tool/1"\n'
+        f'// item_id = "{tool_id}"\n'
+        '// name = "pre_rename_tool"\n'
+        '// description = "Reads an old class IRI in code."\n'
+        '// runtime = "node"\n'
+        '// model_use = "none"\n'
+        "//\n"
+        "// [outputs.result]\n"
+        '// kind = "text"\n'
+        "//\n"
+        "// [limits]\n"
+        "// timeout_seconds = 60\n"
+        "// memory_megabytes = 128\n"
+        "// output_megabytes = 16\n"
+        "// ///\n"
+        f'const CLASS = "{PROCESS}Artifact";\n'
+    ).encode()
+    tool_step_id = ItemId.parse("019a1111-0000-7000-8000-0000000000e2")
+    tool_blob = GitObjectId("d" * 40)
+    tool_step = file_bytes(
+        {
+            "format": "dmw-step/2",
+            "item_id": str(tool_step_id),
+            "kind": "tool",
+            "name": "Run pre-rename tool",
+            "description": "Pins a pre-rename tool.",
+            "tool": f"{tool_id}@{tool_blob}",
+            "input_slots": {},
+            "inputs": {},
+            "parameters": {},
+            "propose": None,
+            "limits": None,
+            "requirements": [],
+        }
+    )
+    step_blob = GitObjectId("e" * 40)
+    tool_step_blob = GitObjectId("f" * 40)
+    wf_id = ItemId.parse("019a1111-0000-7000-8000-0000000000e3")
+    wf_step = file_bytes({**workflow_file(f"{STEP_ID}@{step_blob}"), "item_id": str(wf_id)})
+    wf_tool = file_bytes(
+        {**workflow_file(f"{tool_step_id}@{tool_step_blob}"), "item_id": str(wf_id)}
+    )
+    wf_blob = GitObjectId("7" * 40)
+    wf_file = StoredFile(item_paths(ProjectItemKind.WORKFLOW, wf_id)[0], wf_blob)
+    step_file = StoredFile(item_paths(ProjectItemKind.STEP, ItemId.parse(STEP_ID))[0], step_blob)
+    collection = CollectionVersionRef(CollectionId.generate(), COMMIT)
+
+    # 1. Workflow pinning an older step that names only a renamed class: current, not held.
+    pinned_only = cast(
+        "VersionStore", _Tree({wf_blob: wf_step, step_blob: renamed_step}, [wf_file])
+    )
+    assert reaches_old_terms(wf_blob, (pinned_only,), codec, {}, TYPES) is False
+    assert is_current(pinned_only, COMMIT, codec, KnownAnswers(), types=TYPES) is True
+    found = preflight_project(
+        pinned_only,
+        collection,
+        codec,
+        libraries=(),
+        closure_stores=(),
+        closure_modules=lambda: (),
+        types=TYPES,
+    )
+    assert found.state is UpgradeState.CURRENT
+
+    # 2. The exact same step as a current top-level item still upgrades.
+    top_level = cast("VersionStore", _Tree({step_blob: renamed_step}, [step_file]))
+    assert is_current(top_level, COMMIT, codec, KnownAnswers(), types=TYPES) is False
+    upgradable = preflight_project(
+        top_level,
+        collection,
+        codec,
+        libraries=(),
+        closure_stores=(),
+        closure_modules=lambda: (),
+        types=TYPES,
+    )
+    assert upgradable.state is UpgradeState.UPGRADABLE
+    assert [edit.item_id for edit in upgradable.edits] == [ItemId.parse(STEP_ID)]
+
+    # 3. Workflow pinning an older tool whose code names the renamed class still holds.
+    pinned_tool = cast(
+        "VersionStore",
+        _Tree(
+            {wf_blob: wf_tool, tool_step_blob: tool_step, tool_blob: renamed_tool},
+            [wf_file],
+        ),
+    )
+    assert reaches_old_terms(wf_blob, (pinned_tool,), codec, {}, TYPES) is True
+    held = preflight_project(
+        pinned_tool,
+        collection,
+        codec,
+        libraries=(),
+        closure_stores=(),
+        closure_modules=lambda: (),
+        types=TYPES,
+    )
+    assert held.state is UpgradeState.HELD
+    assert [finding.location.item_id for finding in held.findings] == [wf_id]

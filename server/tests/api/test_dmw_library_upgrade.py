@@ -146,6 +146,20 @@ def test_a_project_pinning_an_older_library_tool_step_upgrades_with_the_library(
             process_results = after_checks.json()["process"]["results"]
             failing = [r for r in process_results if r["status"] in OPEN_CHECK_STATUSES]
             assert failing == [], failing
+            # The older tool-step pins stayed untouched after the library pin moved.
+            items = client.get(f"/api/projects/{project}/content/items", headers=headers)
+            assert items.status_code == 200, items.text
+            (workflow_entry,) = [
+                entry
+                for entry in items.json()["items"]
+                if entry["name"] == "Fictional older tool-step pins"
+            ]
+            workflow_file = client.get(
+                f"/api/content/items/{workflow_entry['reference']}/file", headers=headers
+            )
+            assert workflow_file.status_code == 200, workflow_file.text
+            pinned_steps = [step["step"] for step in json.loads(workflow_file.content)["steps"]]
+            assert pinned_steps == [older_coverage, older_checks]
 
 
 def _historical_step_ref(history_file: str, item_id: str) -> str:
