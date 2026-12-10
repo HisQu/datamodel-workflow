@@ -236,6 +236,7 @@ pav:hasVersion a owl:ObjectProperty .
 pav:previousVersion a owl:ObjectProperty .
 oslc_config:VersionResource a owl:Class .
 ep-plan:Constraint a owl:Class .
+pko:ChangeOfStatus a owl:Class .
 adms:status a owl:ObjectProperty .
 dcterms:isVersionOf a owl:ObjectProperty .
 dcterms:requires a owl:ObjectProperty .
@@ -597,6 +598,64 @@ dmwp:ContentVersion a owl:Class ;
         "Keine prov:Collection: Der Graph listet keine Mitglieder, denn sein benannter Graph ist schon die Inhaltsversion. Ein Änderungssatz ist ein Vorschlag, keine Inhaltsversion; sein Stand ist eine, als Ziel von dmwp:touchedIn."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+# ---------------------------------------------------------------- review decisions
+
+dmwp:ReviewDecision a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "review decision"@en , "Prüfentscheidung"@de ;
+    obo:IAO_0000115 "A curator's recorded decision in a review process: an approval of a change set's head, the merge of that head, or the acceptance of a knowledge-data result."@en ,
+        "Eine festgehaltene Entscheidung einer Kuratorin oder eines Kurators in einem Prüfverfahren: eine Freigabe eines Stands eines Änderungssatzes, die Übernahme dieses Stands oder die Annahme eines Wissensdaten-Ergebnisses."@de ;
+    obo:IAO_0000112 "ex:change-sets/c4/approvals/d2 a dmwp:Approval . Every approval, merge and acceptance is a review decision."@en ,
+        "ex:change-sets/c4/approvals/d2 a dmwp:Approval . Jede Freigabe, Übernahme und Annahme ist eine Prüfentscheidung."@de ;
+    skos:scopeNote "Abstract parent of dmwp:Approval, dmwp:Merge and dmwp:Acceptance; instance data states one of those three subclasses directly. Not a person step's answer inside a run, and not the older SKOS activity-type concepts used as dcterms:type."@en ,
+        "Abstrakte Oberklasse von dmwp:Approval, dmwp:Merge und dmwp:Acceptance; Instanzdaten sagen direkt eine dieser drei Unterklassen aus. Keine Antwort eines Personenschritts innerhalb eines Durchlaufs und nicht die älteren SKOS-Konzepte für Tätigkeitsarten, die als dcterms:type stehen."@de ;
+    rdfs:comment "Aligns to PKO 2.0.0: dmwp:Merge and dmwp:Acceptance are subclasses of pko:ChangeOfStatus, while dmwp:Approval models a curator's confirmation as an activity rather than PKO's pko:wasConfirmedBy property."@en ;
+    skos:editorialNote "Council of 10 Dec 2026 (C1); computed provenance graphs only."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:Approval a owl:Class ;
+    rdfs:subClassOf dmwp:ReviewDecision ;
+    rdfs:label "change set approval"@en , "Änderungssatz-Freigabe"@de ;
+    skos:altLabel "approval"@en , "pull request approval"@en , "Freigabe"@de ;
+    obo:IAO_0000115 "A curator's approval of exactly one head of a change set: it uses that head and names the changed item versions at that head that the decision covered."@en ,
+        "Die Freigabe genau eines Stands eines Änderungssatzes durch eine Kuratorin oder einen Kurator: Sie verwendet diesen Stand und nennt die geänderten Elementversionen an diesem Stand, die die Entscheidung abdeckte."@de ;
+    obo:IAO_0000112 "ex:change-sets/c4/approvals/d2 a dmwp:Approval ; dmwp:coversVersion ex:items/prompt-tag/versions/v4 . Anna approves prompt v4 before it is merged."@en ,
+        "ex:change-sets/c4/approvals/d2 a dmwp:Approval ; dmwp:coversVersion ex:items/prompt-tag/versions/v4 . Anna gibt Prompt v4 frei, bevor er übernommen wird."@de ;
+    skos:scopeNote "Uses the approved head (prov:used), records its time (prov:endedAtTime) and curator (prov:wasAssociatedWith), and names each covered version with dmwp:coversVersion. Does not by itself change a change set's or item's status, so it is no pko:ChangeOfStatus; a merge of that head is prov:wasInformedBy each approval made before it. First-class activity class superseding bare dcterms:type dmwt:Approval."@en ,
+        "Verwendet den freigegebenen Stand (prov:used), hält Zeitpunkt (prov:endedAtTime) und Kurator:in (prov:wasAssociatedWith) fest und nennt jede abgedeckte Version mit dmwp:coversVersion. Ändert für sich genommen keinen Status eines Änderungssatzes oder Elements und ist daher kein pko:ChangeOfStatus; eine Übernahme dieses Stands ist prov:wasInformedBy jeder früheren Freigabe. Eigenständige Aktivitätsklasse, die bloßes dcterms:type dmwt:Approval ablöst."@de ;
+    rdfs:comment "In PKO 2.0.0, confirmation is a property (pko:wasConfirmedBy) from an activity to a confirming agent; dmwp:Approval models the curator's confirmation as a PROV activity so it carries its time, head and covered item versions."@en ;
+    skos:editorialNote "Council of 10 Dec 2026 (C1); replaces bare dcterms:type dmwt:Approval in computed merge provenance graphs."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Merge a owl:Class ;
+    rdfs:subClassOf dmwp:ReviewDecision , pko:ChangeOfStatus ;
+    rdfs:label "change set merge"@en , "Änderungssatz-Übernahme"@de ;
+    skos:altLabel "merge"@en , "pull request merge"@en , "Übernahme"@de ;
+    obo:IAO_0000115 "A curator's merge of a change set: it uses the base content version, the checked head, the change set and its check reports, generates the new content version, and names the changed item versions at that head that the merging curator covered."@en ,
+        "Die Übernahme eines Änderungssatzes durch eine Kuratorin oder einen Kurator: Sie verwendet die Ausgangs-Inhaltsversion, den geprüften Stand, den Änderungssatz und seine Prüfberichte, erzeugt die neue Inhaltsversion und nennt die geänderten Elementversionen an diesem Stand, die die übernehmende Person abdeckte."@de ;
+    obo:IAO_0000112 "ex:change-sets/c4/merge a dmwp:Merge ; dmwp:coversVersion ex:items/prompt-tag/versions/v4 . Prompt v4 becomes part of the project's content."@en ,
+        "ex:change-sets/c4/merge a dmwp:Merge ; dmwp:coversVersion ex:items/prompt-tag/versions/v4 . Prompt v4 wird Teil der Inhalte des Projekts."@de ;
+    skos:scopeNote "A pko:ChangeOfStatus because every merge moves its change set from open to merged and admits its changes into the new content version. Informed (prov:wasInformedBy) by each prior dmwp:Approval of the merged head. First-class activity class superseding bare dcterms:type dmwt:Merge."@en ,
+        "Ein pko:ChangeOfStatus, weil jede Übernahme ihren Änderungssatz von offen auf übernommen setzt und seine Änderungen in die neue Inhaltsversion aufnimmt. Beeinflusst (prov:wasInformedBy) von jeder früheren dmwp:Approval des übernommenen Stands. Eigenständige Aktivitätsklasse, die bloßes dcterms:type dmwt:Merge ablöst."@de ;
+    rdfs:comment "PKO 2.0.0 defines pko:ChangeOfStatus as a prov:Activity representing a change from one status to another."@en ;
+    skos:editorialNote "Council of 10 Dec 2026 (C1); replaces bare dcterms:type dmwt:Merge in computed merge provenance graphs."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Acceptance a owl:Class ;
+    rdfs:subClassOf dmwp:ReviewDecision , pko:ChangeOfStatus ;
+    rdfs:label "result acceptance"@en , "Ergebnisannahme"@de ;
+    skos:altLabel "acceptance"@en , "Annahme"@de ;
+    obo:IAO_0000115 "A curator's decision that accepts a knowledge-data result into a project's accepted knowledge data."@en ,
+        "Die Entscheidung einer Kuratorin oder eines Kurators, ein Wissensdaten-Ergebnis in die angenommenen Wissensdaten eines Projekts aufzunehmen."@de ;
+    obo:IAO_0000112 "ex:curation-decisions/d1 a dmwp:Acceptance . The places extracted from letter 3 are accepted."@en ,
+        "ex:curation-decisions/d1 a dmwp:Acceptance . Die aus Brief 3 extrahierten Orte werden angenommen."@de ;
+    skos:scopeNote "A pko:ChangeOfStatus because every acceptance moves the result from proposed to accepted knowledge data. Uses the accepted result (prov:used) and records its time (prov:endedAtTime) and curator. First-class activity class superseding bare dcterms:type dmwt:Acceptance."@en ,
+        "Ein pko:ChangeOfStatus, weil jede Annahme das Ergebnis von vorgeschlagenen zu angenommenen Wissensdaten bewegt. Verwendet das angenommene Ergebnis (prov:used) und hält Zeitpunkt (prov:endedAtTime) und Kurator:in fest. Eigenständige Aktivitätsklasse, die bloßes dcterms:type dmwt:Acceptance ablöst."@de ;
+    rdfs:comment "PKO 2.0.0 defines pko:ChangeOfStatus as a prov:Activity representing a change from one status to another."@en ;
+    skos:editorialNote "Council of 10 Dec 2026 (C1); replaces bare dcterms:type dmwt:Acceptance in computed acceptance provenance graphs."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 # ---------------------------------------------------------------- kinds that exclude each other
 #
 # Pairwise owl:disjointWith, since owl:AllDisjointClasses needs a list (blank nodes). A step
@@ -611,6 +670,8 @@ dmwp:AgentRoute owl:disjointWith dmwp:ApiKeyRoute .
 dmwp:Document owl:disjointWith dmwp:Segment .
 dmwp:CheckPassesCondition owl:disjointWith dmwp:ChangeSetMergedCondition , dmwp:ChoiceMadeCondition .
 dmwp:ChangeSetMergedCondition owl:disjointWith dmwp:ChoiceMadeCondition .
+dmwp:Acceptance owl:disjointWith dmwp:Approval , dmwp:Merge .
+dmwp:Approval owl:disjointWith dmwp:Merge .
 
 # The kinds of item version: a version is of exactly one kind, so a pin whose range names one
 # kind and whose object is of another is a contradiction the consistency check reports. Only
@@ -1956,6 +2017,20 @@ dmwp:touchedIn a owl:ObjectProperty ;
     skos:editorialNote "PS-7: the change context."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:coversVersion a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:domain dmwp:ReviewDecision ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "covers version"@en , "deckt Version ab"@de ;
+    obo:IAO_0000115 "Links a curator's approval of a change set's head, or the merge of that head, to the version at that head of an item the change set changes that the decision covered, as recorded."@en ,
+        "Verknüpft die Freigabe eines Stands eines Änderungssatzes durch eine Kuratorin oder einen Kurator, oder die Übernahme dieses Stands, mit der Version eines Elements an diesem Stand, das der Änderungssatz ändert und das die Entscheidung abdeckte, wie festgehalten."@de ;
+    obo:IAO_0000112 "ex:change-sets/c4/approvals/d2 dmwp:coversVersion ex:items/prompt-tag/versions/v4 . Anna's approval covers prompt v4, not the tool the same change set changes."@en ,
+        "ex:change-sets/c4/approvals/d2 dmwp:coversVersion ex:items/prompt-tag/versions/v4 . Annas Freigabe deckt Prompt v4 ab, nicht das Werkzeug, das derselbe Änderungssatz ändert."@de ;
+    skos:scopeNote "Subproperty of prov:used because the review decision inspects and acts on that item version. Records the coverage the decision stated: for an approval, the changed items its curator curated; for a merge, also what the merging person covered under the project's rules, which the record does not tell apart. An item removed at the head has no version there, so the coverage of a removal is not stated."@en ,
+        "Unterproperty von prov:used, weil die Prüfentscheidung diese Elementversion prüft und über sie entscheidet. Hält die Abdeckung fest, die die Entscheidung angab: für eine Freigabe die geänderten Elemente, die ihre Kuratorin oder ihr Kurator kuratierte; für eine Übernahme auch, was die übernehmende Person nach den Regeln des Projekts abdeckte, was der Datensatz nicht unterscheidet. Ein am Stand entferntes Element hat dort keine Version, daher ist die Abdeckung einer Entfernung nicht angegeben."@de ;
+    skos:editorialNote "Council of 10 Dec 2026 (C1); supersedes the provisional dmwt:coversVersion proposal of wt/statement-audit (R-2 in reviews.md)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 dmwp:lifecycle a owl:ObjectProperty ;
     rdfs:subPropertyOf adms:status , schema:creativeWorkStatus ;
     rdfs:comment "ADMS defines status as \"the status of the Asset in the context of a particular workflow process\", with a skos:Concept as value; DCAT 3 and PKO 2.0.0 state life-cycle status with it."@en ;
@@ -3189,6 +3264,8 @@ dmwp:ToolImplementation rdfs:seeAlso wfdesc:ProcessImplementation .
 dmwp:AbstractStep rdfs:seeAlso cwl:Operation ;
     rdfs:comment "Close to CWL's Operation, a potential workflow step not yet bound to a concrete implementation, but no subclass of it: a CWL operation is a process description of its own, an abstract step a placement in one Workflow version."@en .
 dmwp:hasStep rdfs:seeAlso pko:hasStep .
+dmwp:ReviewDecision rdfs:seeAlso pko:ChangeOfStatus , pko:wasConfirmedBy .
+dmwp:Approval rdfs:seeAlso pko:wasConfirmedBy .
 dmwp:Draft skos:closeMatch pko:Draft .
 dmwp:Active skos:closeMatch pko:Approved .
 dmwp:Deprecated skos:closeMatch pko:Deprecated .

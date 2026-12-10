@@ -142,8 +142,8 @@ dmwt:ActivityType a skos:ConceptScheme ;
         "Die Arten von Tätigkeiten, die DMW in der Provenienz seiner Wissensdaten festhält, jede der dcterms:type einer prov:Activity."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn ."@en ,
         "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn ."@de ;
-    skos:scopeNote "Concepts, not classes: DMW declares no run classes of its own, so an activity's class stays prov:Activity or p-plan:Activity."@en ,
-        "Konzepte, keine Klassen: DMW deklariert keine eigenen Laufklassen, die Klasse einer Tätigkeit bleibt also prov:Activity oder p-plan:Activity."@de ;
+    skos:scopeNote "Concepts used as dcterms:type on prov:Activity or p-plan:Activity. For curator review decisions, dmwp:Approval, dmwp:Merge and dmwp:Acceptance are the first-class activity classes; dmwt:Approval, dmwt:Merge and dmwt:Acceptance stay as the older dcterms:type form already written."@en ,
+        "Konzepte als dcterms:type an prov:Activity oder p-plan:Activity. Für kuratorische Prüfentscheidungen sind dmwp:Approval, dmwp:Merge und dmwp:Acceptance die eigenständigen Aktivitätsklassen; dmwt:Approval, dmwt:Merge und dmwt:Acceptance bleiben als ältere bereits geschriebene dcterms:type-Form."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:AgentTurn a skos:Concept ;
@@ -180,6 +180,9 @@ dmwt:Acceptance a skos:Concept ;
         "Die Entscheidung einer Kuratorin oder eines Kurators, ein Ergebnis in die Wissensdaten des Projekts aufzunehmen."@de ;
     obo:IAO_0000112 "ex:curation-decisions/d1 dcterms:type dmwt:Acceptance . The places of letter 3 are accepted."@en ,
         "ex:curation-decisions/d1 dcterms:type dmwt:Acceptance . Die Orte von Brief 3 werden angenommen."@de ;
+    skos:scopeNote "Older form kept as the dcterms:type value already written in provenance graphs; the first-class activity class is dmwp:Acceptance."@en ,
+        "Ältere Form, beibehalten als bereits in Provenienzgraphen geschriebener dcterms:type-Wert; die eigenständige Aktivitätsklasse ist dmwp:Acceptance."@de ;
+    rdfs:seeAlso dmwp:Acceptance ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:Merge a skos:Concept ;
@@ -189,6 +192,9 @@ dmwt:Merge a skos:Concept ;
         "Die Übernahme eines Änderungssatzes durch eine Kuratorin oder einen Kurator: Sie verwendet die Inhaltsversion, von der der Änderungssatz ausging, und den geprüften Stand und erzeugt die neue Inhaltsversion."@de ;
     obo:IAO_0000112 "ex:change-sets/c4/merge dcterms:type dmwt:Merge . Prompt v4 becomes part of the project's content."@en ,
         "ex:change-sets/c4/merge dcterms:type dmwt:Merge . Prompt v4 wird Teil der Inhalte des Projekts."@de ;
+    skos:scopeNote "Older form kept as the dcterms:type value already written in provenance graphs; the first-class activity class is dmwp:Merge."@en ,
+        "Ältere Form, beibehalten als bereits in Provenienzgraphen geschriebener dcterms:type-Wert; die eigenständige Aktivitätsklasse ist dmwp:Merge."@de ;
+    rdfs:seeAlso dmwp:Merge ;
     skos:altLabel "pull request merge"@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
@@ -199,6 +205,9 @@ dmwt:Approval a skos:Concept ;
         "Die Freigabe genau eines Stands eines Änderungssatzes durch eine Kuratorin oder einen Kurator: Sie verwendet diesen Stand. Eine Übernahme dieses Stands ist von jeder Freigabe vor ihr beeinflusst."@de ;
     obo:IAO_0000112 "ex:change-sets/c4/approvals/d2 dcterms:type dmwt:Approval . Anna approves prompt v4 before it is merged."@en ,
         "ex:change-sets/c4/approvals/d2 dcterms:type dmwt:Approval . Anna gibt Prompt v4 frei, bevor er übernommen wird."@de ;
+    skos:scopeNote "Older form kept as the dcterms:type value already written in provenance graphs; the first-class activity class is dmwp:Approval."@en ,
+        "Ältere Form, beibehalten als bereits in Provenienzgraphen geschriebener dcterms:type-Wert; die eigenständige Aktivitätsklasse ist dmwp:Approval."@de ;
+    rdfs:seeAlso dmwp:Approval ;
     skos:altLabel "pull request approval"@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 

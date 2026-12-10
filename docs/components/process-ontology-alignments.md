@@ -62,9 +62,10 @@ quotes, line breaks) and the case of a quote's first letter.
 
 | Vocabulary | Links | Qualified |
 |---|---|---|
-| PROV-O | 7 | 0 |
+| PROV-O | 9 | 0 |
 | PAV | 1 | 0 |
 | P-Plan | 3 | 1 |
+| PKO | 2 | 0 |
 | EP-Plan | 1 | 0 |
 | wfdesc | 6 | 1 |
 | SKOS | 11 | 0 |
@@ -75,9 +76,9 @@ quotes, line breaks) and the case of a quote's first letter.
 | Bioschemas | 1 | 1 |
 | Dublin Core | 5 | 0 |
 | OSLC | 1 | 0 |
-| **Total** | **50** (38 subclass, 12 subproperty) | **9** |
+| **Total** | **54** (41 subclass, 13 subproperty) | **9** |
 
-There are also 80 disjointness pairs, 4 close matches and 6 close terms (`rdfs:seeAlso`).
+There are also 83 disjointness pairs, 4 close matches and 9 close terms (`rdfs:seeAlso`).
 
 The examples' closure here is the OWL 2 RL closure of this file and the two examples alone, as
 DMW's checks build it, for the links added on 10 Dec 2026 (`dmwp:hasVersion`, `dmwp:hasPart`,
@@ -160,6 +161,31 @@ instance of `owl:Nothing`.
 - **Not equivalent.** PROV also uses specialization for an entity in a context or a period, which
   is no version.
 
+### `dmwp:ReviewDecision` ⊑ `prov:Activity`
+
+- **Standard.** "An activity is something that occurs over a period of time and acts upon or with
+  entities; it may include consuming, processing, transforming, modifying, relocating, using, or
+  generating entities."
+- **Claim.** A review decision (an approval of a change set's head, the merge of that head, or the
+  acceptance of a knowledge-data result) occurs at a recorded time (`prov:endedAtTime`), is
+  carried out by an associated curator, and uses the head, item versions or result it decides on
+  (and for a merge, generates the new content version).
+- **Entailment.** Every `dmwp:Approval`, `dmwp:Merge` and `dmwp:Acceptance` is a `prov:Activity`.
+  True.
+- **Not equivalent.** Workflow runs, step runs and agent turns are activities and no review
+  decisions.
+
+### `dmwp:coversVersion` ⊑ `prov:used`
+
+- **Standard.** "Usage is the beginning of utilizing an entity by an activity. Before usage, the
+  activity had not begun to utilize this entity and could not have been affected by the entity."
+- **Claim.** A curator's approval or merge of a change set's head reviews and decides on each
+  changed item version at that head that it covers, so the decision utilizes that item version.
+- **Entailment.** Every `dmwp:coversVersion` link entails `prov:used` between the review decision
+  (`prov:Activity`) and the item version (`dmwp:ItemVersion` ⊑ `prov:Entity`). True.
+- **Not equivalent.** An agent turn uses a document or prompt, and a merge uses the base content
+  version and check reports; none of those is `dmwp:coversVersion`.
+
 ### Removed link: `dmwp:Role` and `prov:Role`
 
 The ontology no longer states `dmwp:Role ⊑ prov:Role`. PROV-O defines a role as "the function
@@ -231,6 +257,30 @@ plans. 4 entailed uses, one for each `p-plan:isStepOfPlan`.
   properties are used only on workflow steps.
 - **Entailment.** 21 instances. True.
 - **Not equivalent.** The variables of other plans.
+
+## PKO
+
+### `dmwp:Merge` ⊑ `pko:ChangeOfStatus`
+
+- **Standard.** PKO 2.0.0 (`pko.ttl`): "This class represents a change from one Status to another
+  Status." Scope note: "this class represents a change from one Status to another Status, e.g., a
+  change of status of procedures or procedure executions." (`pko:ChangeOfStatus` ⊑ `prov:Activity`.)
+- **Claim.** Every change set merge moves its change set from open to merged and admits its
+  changed item versions (and any lifecycle changes they carry) into the new content version.
+- **Entailment.** Every `dmwp:Merge` is a `pko:ChangeOfStatus` (and `prov:Activity`). PKO states
+  no disjointness or restrictions on `pko:ChangeOfStatus`. True.
+- **Not equivalent.** Status transitions of PKO procedures or executions, and `dmwp:Acceptance`.
+
+### `dmwp:Acceptance` ⊑ `pko:ChangeOfStatus`
+
+- **Standard.** As above.
+- **Claim.** Every result acceptance moves a knowledge-data result from proposed to accepted in
+  the project's knowledge data.
+- **Entailment.** Every `dmwp:Acceptance` is a `pko:ChangeOfStatus` (and `prov:Activity`). True.
+- **Not equivalent.** Status transitions of PKO procedures, and `dmwp:Merge`. (`dmwp:Approval` is
+  *not* a subclass of `pko:ChangeOfStatus`, because approving a change set's head does not by
+  itself change the change set's or item's status; it is linked to `pko:wasConfirmedBy` via
+  `rdfs:seeAlso` below.)
 
 ## EP-Plan
 
@@ -856,6 +906,15 @@ with a key and one named LLM, never both.
 A segment is a part of a document, never a document of its own; splitting a document gives
 segments, not documents.
 
+### The three kinds of review decision
+
+- `dmwp:Acceptance` ⊥ `dmwp:Approval`
+- `dmwp:Acceptance` ⊥ `dmwp:Merge`
+- `dmwp:Approval` ⊥ `dmwp:Merge`
+
+Approving a change set's head, merging that head into a new content version, and accepting a
+knowledge-data result are three distinct curator acts recorded as separate activities.
+
 ### The three kinds of outcome condition
 
 - `dmwp:ChangeSetMergedCondition` ⊥ `dmwp:CheckPassesCondition`
@@ -887,6 +946,9 @@ for data attached to a document, not statuses of a procedure-modification reques
 | `dmwp:Module` | `oslc_config:Component` | OSLC: "A unit of organization consisting of a set of versioned resources. Components are the units of configurability, and form reusable assets or building blocks." A module is "the process items of one project, as a unit other projects may depend on". | A module holds process items only and is one project or library. An OSLC component may hold any versioned resources. |
 | `dmwp:ToolImplementation` | `wfdesc:ProcessImplementation` | wfdesc 1.0.0-SNAPSHOT: "The implementation that is invoked when running the wfdesc:Process, like a wf4ever:Script or wf4ever:WebService." A tool implementation is "code that a tool step runs or an agent calls as a tool". | The class exists only in an unreleased snapshot; the published wfdesc (0.1.1) does not define it. An agent may call a tool it is offered or not, so a tool is not always what runs when a process runs. |
 | `dmwp:hasStep` | `pko:hasStep` | Both are declared `owl:inverseOf p-plan:isStepOfPlan`, so in any merged graph with PKO 2.0.0 they have the same extension. | `pko:hasStep` declares the union domain `p-plan:MultiStep` ⊔ `pko:Procedure`, which leaves OWL 2 RL and narrows external P-Plan plans; `dmwp:hasStep` keeps no domain and no range. |
+| `dmwp:ReviewDecision` | `pko:ChangeOfStatus` | Two of its three subclasses (`dmwp:Merge`, `dmwp:Acceptance`) are status transitions and subclass `pko:ChangeOfStatus`. | `dmwp:Approval` records a curator's confirmation without changing status on its own, so the parent class is not a subclass of `pko:ChangeOfStatus`. |
+| `dmwp:ReviewDecision` | `pko:wasConfirmedBy` | Both express curator confirmation in procedural governance. | `pko:wasConfirmedBy` is an object property from an activity to a confirming agent; DMW models review decisions as PROV activities so each carries its time, head and covered versions. |
+| `dmwp:Approval` | `pko:wasConfirmedBy` | Both record that an agent confirmed procedural work. | `pko:wasConfirmedBy` is a property on the confirmed activity; `dmwp:Approval` is a PROV activity of its own with `prov:endedAtTime`, `prov:used` (head) and `dmwp:coversVersion` (covered item versions). |
 | `dmwp:Draft` | `pko:Draft` | Both are a procedure's or item's status before general use. PKO's class: "This class represents the Status of the Procedure (e.g.,draft, validated)." | PKO gives its values no definitions, so equality cannot be shown. DMW's draft is defined more narrowly: merged, hidden from pickers, and pinned only by other drafts. PKO's values are statuses of procedures, DMW's of items of any kind. |
 | `dmwp:Active` | `pko:Approved` | Both are the sole released-for-use status in their lifecycle list (PKO's `ProcedureStatus` has `Draft`, `Validation`, `Approval`, `Approved`, `Deprecated`, `Archived`). | PKO names the approval gate rather than active usability; DMW's `dmwp:Active` means the item is released and new work may pin it, while approval itself is recorded as a provenance activity. |
 | `dmwp:Deprecated` | `pko:Deprecated` | Both mean the procedure or item should no longer be used for new work. | As for draft. DMW's deprecated item still runs and names a reason and a replacement or none. |

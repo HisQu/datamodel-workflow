@@ -50,6 +50,14 @@ flowchart BT
 are the other nodes under `prov:Entity`. `ToolImplementation` replaces `wfdesc:ProcessImplementation`,
 which only the wfdesc 1.0 snapshot defines, not the published 0.1.1, and names it as a close class (`rdfs:seeAlso`).
 
+- **Review decisions (`dmwp:ReviewDecision` ⊑ `prov:Activity`)** make the governance chain
+  first-class in computed provenance graphs: `dmwp:Approval` (a curator's approval of a change
+  set's head, `rdfs:seeAlso pko:wasConfirmedBy`), `dmwp:Merge` (⊑ `pko:ChangeOfStatus`), and
+  `dmwp:Acceptance` (⊑ `pko:ChangeOfStatus`), pairwise disjoint, with `dmwp:coversVersion`
+  (⊑ `prov:used`, domain `dmwp:ReviewDecision`, range `dmwp:ItemVersion`) naming each changed
+  version a decision covered. The older SKOS concepts (`dmwt:Approval`, `dmwt:Merge`,
+  `dmwt:Acceptance`) stay as the `dcterms:type` values already written.
+
 ## Why `Data` is an engineering type, and the OntoClean objection
 
 `Data` exists for the type system. A data type is a class whose subclass chain reaches
