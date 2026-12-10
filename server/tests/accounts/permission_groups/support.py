@@ -34,13 +34,19 @@ async def refusal_code(call: Awaitable[object]) -> ErrorCode:
 async def leads(
     accounts: AccountsModule, admin: Principal, project: Project, lead: User
 ) -> GroupId:
-    """A project group right below Administrators, with View, Propose and Manage people."""
+    """A project group right below Administrators, with View, See others' Runs, Propose and
+    Manage people: what the starter groups below it give, so its members may give them."""
     leads = await accounts.groups.create(
         admin,
         GroupName("Fictional leads"),
         project_id=project.id,
         parent_id=None,
-        grants=grants_of(Permission.VIEW, Permission.PROPOSE, Permission.MANAGE_PEOPLE),
+        grants=grants_of(
+            Permission.VIEW,
+            Permission.SEE_OTHERS_RUNS,
+            Permission.PROPOSE,
+            Permission.MANAGE_PEOPLE,
+        ),
     )
     await accounts.group_members.add_member(admin, leads.id, lead.id)
     view = await accounts.access_lists.project_list(admin, project.id)

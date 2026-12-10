@@ -96,7 +96,10 @@ async def test_a_signed_in_account_joins_the_links_group_and_the_access_page_lis
     assert preview.group_system is SystemGroup.READERS
     # Spec: round 4 of 16 Nov, item 1: the offer says what joining gives, as an invitation's
     # does (F133), so the page names the permissions in full.
-    assert {grant.permission for grant in preview.holding.grants} == {Permission.VIEW}
+    assert {grant.permission for grant in preview.holding.grants} == {
+        Permission.VIEW,
+        Permission.SEE_OTHERS_RUNS,
+    }
     assert set(preview.names.values()) == {"Readers"}
 
     await accounts.join_links.join(principal_of(bea), issued.secret, HERE)

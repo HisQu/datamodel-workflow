@@ -329,9 +329,9 @@ async def test_an_invitations_preview_says_what_its_account_will_hold(
     # Carrying Readers, the included group adds proposing and curating its kind.
     assert isinstance(preview, InvitationPreview)
     assert preview.holding is not None
-    assert preview.holding.grants == grants_of(Permission.VIEW, Permission.PROPOSE) | {
-        Grant(Permission.CURATE, kind)
-    }
+    assert preview.holding.grants == grants_of(
+        Permission.VIEW, Permission.SEE_OTHERS_RUNS, Permission.PROPOSE
+    ) | {Grant(Permission.CURATE, kind)}
     assert preview.holding.groups == (readers, historians.id)
     assert preview.joins == ("Fictional everyone", "Fictional historians", "Readers")
 

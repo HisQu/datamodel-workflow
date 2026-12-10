@@ -268,7 +268,7 @@ async def test_the_invitation_form_offers_only_the_groups_the_inviter_may_manage
         GroupName("Fictional coordinators"),
         project_id=project.id,
         parent_id=None,
-        grants=grants_of(Permission.VIEW, Permission.MANAGE_PEOPLE),
+        grants=grants_of(Permission.VIEW, Permission.SEE_OTHERS_RUNS, Permission.MANAGE_PEOPLE),
     )
     staff = await accounts.groups.create(
         admin, GroupName("Fictional staff"), project_id=None, parent_id=None, grants=frozenset()

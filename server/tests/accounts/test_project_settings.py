@@ -238,7 +238,9 @@ async def test_installation_and_project_settings_change_with_a_reason(
         ] == [frozenset(ProjectRuleName), frozenset({ProjectRuleName.MERGE_RULES})]
         # Rule records leave what the fold says people hold alone.
         now = await accounts.permission_history.permissions_at(admin, early.id, clock.now())
-        assert now.held[cleo.id] == grants_of(Permission.VIEW, Permission.PROPOSE)
+        assert now.held[cleo.id] == grants_of(
+            Permission.VIEW, Permission.SEE_OTHERS_RUNS, Permission.PROPOSE
+        )
 
 
 @pytest.mark.mongo_integration
