@@ -1,7 +1,7 @@
 import type { Permission } from "../../../api/access/accessModel";
 
 /**
- * How the screens sort the thirteen permissions (accounts.md GS-2): five project categories,
+ * How the screens sort the fourteen permissions (accounts.md GS-2): five project categories,
  * and the installation's own. The record makes a new server permission fail the build until
  * it has its place here.
  */
@@ -9,6 +9,7 @@ export type PermissionCategory = "content" | "curation" | "releases" | "agents" 
 
 const CATEGORY_OF: Readonly<Record<Permission, PermissionCategory>> = {
   view: "content",
+  see_others_runs: "content",
   propose: "content",
   curate: "curation",
   release: "releases",

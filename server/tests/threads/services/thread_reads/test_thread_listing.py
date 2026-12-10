@@ -98,7 +98,7 @@ async def _append_notes(world: World, thread_id: ThreadId, prefix: str, count: i
 
 
 async def _listed(world: World, thread_id: ThreadId) -> ThreadListing:
-    listings = await world.threads.reads.list_threads(world.project_id, limit=50)
+    listings = await world.threads.reads.list_threads(world.project_id, reader=world.host, limit=50)
     (listed,) = [listing for listing in listings if listing.thread_id == str(thread_id)]
     return listed
 

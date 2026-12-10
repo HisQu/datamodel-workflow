@@ -18,6 +18,7 @@ from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads import AgentRoute
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.run_scope import RunScope
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST
 from tests.content.mongo_support import (
@@ -200,7 +201,12 @@ async def test_on_demand_waits_for_a_request_after_the_source_moves(
         current = await connection_view(world, initial)
         assert current.upstream == commit_b
         assert current.connection.requests == ()
-        assert await world.threads.storage.threads.list_of_project(world.project_id, limit=50) == []
+        assert (
+            await world.threads.storage.threads.list_of_project(
+                world.project_id, runs=RunScope.whole([world.project_id]), limit=50
+            )
+            == []
+        )
         assert socket.of_type("turn.start") == []
         await update_now(world, initial)
         await world.threads.source_updates.sweep()

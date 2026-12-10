@@ -1,6 +1,7 @@
 """Module A behind module C's `PeoplePermissions` and `RunPermissions` ports: who among a Run's
-people may comment, propose, curate or do what its Workflow needs, and what would open what they
-lack (GS-8). Beside `threads_ports.py`, the other ports C's composition root fills from A."""
+people may comment, propose, curate, see others' Runs or do what its Workflow needs, and what
+would open what they lack (GS-8). Beside `threads_ports.py`, the other ports C's composition root
+fills from A."""
 
 from __future__ import annotations
 
@@ -103,6 +104,11 @@ class AccountsPeoplePermissions:
         for action in RUN_ERASURE_NEEDS:
             allowed &= await self._permitted(action, project_id, allowed)
         return allowed
+
+    async def see_others_runs(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        return await self._permitted(Action.READ_OTHERS_RUNS, project_id, people)
 
     async def lacking_run(
         self, project_id: ProjectId, people: Collection[UserId], needs: Collection[RunPermission]

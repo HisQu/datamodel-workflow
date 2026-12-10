@@ -126,7 +126,7 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
         with pytest.raises(ValidationError):
             ThreadBindings.model_validate({**bindings.model_dump(), "selection": selection})
     assert "selection" not in world.bindings.model_dump()
-    await world.threads.starts.check_bindings(world.project_id, bindings)
+    await world.threads.starts.check_bindings(world.project_id, bindings, reader=world.host)
     selector = SubjectTextSelector.model_validate(
         {
             "kind": "subject_text",
@@ -201,7 +201,7 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
         update={"selection": (bindings.selection[0], f"{world.document}#missing")}
     )
     with pytest.raises(DmwError):
-        await world.threads.starts.check_bindings(world.project_id, missing)
+        await world.threads.starts.check_bindings(world.project_id, missing, reader=world.host)
 
 
 async def test_both_submission_tools_anchor_in_either_document_and_report_outside_indices(

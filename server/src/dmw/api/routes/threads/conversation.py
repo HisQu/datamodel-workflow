@@ -105,7 +105,11 @@ async def prepare_start(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     prepared = await caller.threads.starts.prepare_start(
-        project, VersionRef.parse(body.workflow), body.bindings, body.input_values
+        project,
+        VersionRef.parse(body.workflow),
+        body.bindings,
+        body.input_values,
+        reader=caller.principal.user_id,
     )
     return PreparedWorkflowBody.of(prepared, language)
 
@@ -124,7 +128,9 @@ async def list_threads(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     following = None if workflow is None else ItemId.parse(workflow)
-    return await caller.threads.reads.list_threads(project, limit=limit, following=following)
+    return await caller.threads.reads.list_threads(
+        project, reader=caller.principal.user_id, limit=limit, following=following
+    )
 
 
 @threads_router.get(
@@ -228,7 +234,7 @@ async def read_fork_point(
 )
 async def list_forks(thread_id: str, caller: Caller) -> list[ThreadListing]:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
-    return await caller.threads.reads.forks_of(thread.thread_id)
+    return await caller.threads.reads.forks_of(thread.thread_id, reader=caller.principal.user_id)
 
 
 @threads_router.get(
@@ -243,7 +249,9 @@ async def search_threads(
 ) -> list[SearchHitBody]:
     projects = await caller.accounts.projects.list_readable(caller.principal)
     readable = [project.id for project in projects]
-    hits = await caller.threads.reads.search(readable, query, limit=limit)
+    reads = caller.threads.reads
+    runs = await reads.visibility.scope(caller.principal.user_id, readable)
+    hits = await reads.search(runs, query, limit=limit)
     return [SearchHitBody.of(hit) for hit in hits]
 
 

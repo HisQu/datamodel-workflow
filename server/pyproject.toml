@@ -390,7 +390,8 @@ type = "layers"
 containers = ["dmw.threads.services"]
 layers = [
     "mcp_calls | thread_actions | thread_reads",
-    "dependencies | tool_turns",
+    # Which Runs a reader reads: reads, starts and the agent's tools ask it alike.
+    "dependencies | run_visibility | tool_turns",
     # Shared admission checks of structured outputs: agent submissions, a person's edits and
     # the check_annotations built-in all run them (W-6); they read module B and the domain only.
     "output_checks",

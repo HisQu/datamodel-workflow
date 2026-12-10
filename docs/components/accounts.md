@@ -762,17 +762,18 @@ nothing denies, so nothing needs resolving.
   permission, and in every project what account administrators may today: read and clone
   without comment, manage people and groups, rules, delete; no content work, Q-29) and
   **Everyone** (pinned last; every active account, without membership records); and each
-  project's **Administrators** (pinned on top; View, Propose, Manage people and groups,
-  Change rules and Delete fixed, so nobody locks a project; Releases switchable).
+  project's **Administrators** (pinned on top; View, See others' Runs, Propose, Manage people
+  and groups, Change rules and Delete fixed, so nobody locks a project; Releases switchable).
 
 ### GS-2 · Permissions
 
-Thirteen, each covering actions of the one check (`PERMISSION_ACTIONS`); every `Action`
+Fourteen, each covering actions of the one check (`PERMISSION_ACTIONS`); every `Action`
 needs exactly one, except `report_problem`, which every signed-in person may take.
 
 | Permission | Actions |
 |---|---|
 | View, comment and clone | `read_project`, `comment`, `read_repository` |
+| See others' Runs | `read_others_runs` |
 | Propose changes | `propose_change`, `push_repository` |
 | Curate, per item kind | `review_change` |
 | Make and publish releases | `make_release` |
@@ -788,6 +789,16 @@ needs exactly one, except `report_problem`, which every signed-in person may tak
 
 Every project permission counts only for someone who may view the project, as reviewing
 needed a role before. Item curators (one person, one item) stay as they are (FR-ACCESS-3).
+
+**See others' Runs** (built provisionally, awaiting acceptance; Johannes, 9 Dec 16:02: "we
+also need thread visibility controls for subannotators so that they can't see the threads of
+each other"). Every starter group holds it, Curators too, as they review others' work. A
+start once gave it to every existing group that gives View, to every Curators group and to
+every inclusion that switches View on (`see_others_runs_2026_12_09`), so nothing changed where nobody switches it off. Without it, a
+person reads only the Runs they started, host or wrote in: in the list, search, forks, batches,
+the kept HTML pages, the live socket, the agent's tools and a start's bound outputs (module
+C's `RunVisibility`). The installation's Administrators and a project's Administrators group
+read every Run whatever the other groups say.
 
 ### GS-3 · The order and who manages whom
 

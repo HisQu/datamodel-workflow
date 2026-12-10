@@ -49,6 +49,7 @@ from dmw.accounts.services.permission_groups.guard import GroupGuard
 from dmw.accounts.services.permission_groups.installation_start import InstallationStart
 from dmw.accounts.services.permission_groups.lists import GroupListService
 from dmw.accounts.services.permission_groups.members import GroupMemberService
+from dmw.accounts.services.permission_groups.see_others_runs_update import SeeOthersRunsUpdate
 from dmw.accounts.services.permission_groups.starter import StarterGroups
 from dmw.accounts.services.permission_history import PermissionHistoryService
 from dmw.accounts.services.permission_reader import PermissionReader
@@ -319,6 +320,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         defaults_update=PermissionDefaultsUpdate(
             storage=storage, installed=installed, history=history, events=events, clock=clock
         ),
+        others_runs_update=SeeOthersRunsUpdate(storage=storage, history=history, clock=clock),
     )
     connector_pairing = ConnectorPairingService(
         storage=storage,

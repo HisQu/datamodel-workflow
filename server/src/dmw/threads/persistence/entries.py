@@ -15,18 +15,21 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
+from dmw.kernel.ids import ThreadId
 from dmw.kernel.json_forms import JcsDigest, jcs_digest
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.turn_entries import without_echoed_words
+from dmw.threads.persistence.thread_records import run_scope_query
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+    from dmw.kernel.ids import ProjectId, TurnId, UserId
     from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.domain.run_scope import RunScope
     from dmw.threads.screening import SecretScreening
 
 ENTRIES_COLLECTION_NAME: Final = "threads_entries"
@@ -161,8 +164,44 @@ class EntryRepository:
                     keys=(("turn_id", SortDirection.ASCENDING), ("kind", SortDirection.ASCENDING)),
                     partial_filter={"turn_id": {"$type": "binData"}},
                 ),
+                IndexDefinition(
+                    name="person_writer",
+                    keys=(
+                        ("author.user_id", SortDirection.ASCENDING),
+                        ("project_id", SortDirection.ASCENDING),
+                        ("thread_id", SortDirection.ASCENDING),
+                    ),
+                    partial_filter={"author.user_id": {"$type": "string"}},
+                ),
                 TextIndexDefinition(name="search_text", fields=("search_text",)),
             ]
+        )
+
+    async def written_in(
+        self, project_ids: Sequence[ProjectId], writer: UserId
+    ) -> frozenset[ThreadId]:
+        """The projects' Threads the person wrote an entry in."""
+        found = await self._collection.find_many(
+            {
+                "author.user_id": str(writer),
+                "project_id": {"$in": [project_id.value for project_id in project_ids]},
+            },
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+            fields=("thread_id",),
+        )
+        return frozenset(ThreadId.parse(str(document["thread_id"])) for document in found)
+
+    async def wrote_in(self, thread_id: ThreadId, project_id: ProjectId, writer: UserId) -> bool:
+        """Whether the person wrote an entry in the Thread itself, not on its fork's path."""
+        return bool(
+            await self._collection.count(
+                {
+                    "author.user_id": str(writer),
+                    "project_id": project_id.value,
+                    "thread_id": thread_id.value,
+                }
+            )
         )
 
     async def last_number(self, thread_id: ThreadId) -> int | None:
@@ -214,7 +253,7 @@ class EntryRepository:
 
     async def search(
         self,
-        project_ids: Sequence[ProjectId],
+        runs: RunScope,
         query: str,
         *,
         limit: int,
@@ -222,9 +261,7 @@ class EntryRepository:
         exclude_thread: ThreadId | None = None,
     ) -> list[StoredSearchEntry]:
         """Entries whose search text matches, best first, without decoding their payloads."""
-        filters: dict[str, object] = {
-            "project_id": {"$in": [project_id.value for project_id in project_ids]}
-        }
+        filters: dict[str, object] = run_scope_query(runs, run_field="thread_id")
         if exclude_thread is not None:
             filters["thread_id"] = {"$ne": exclude_thread.value}
         found = await self._collection.find_text(

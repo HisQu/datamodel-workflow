@@ -18,6 +18,7 @@ from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
 from dmw.api.routes.content.dependencies import CONTENT_WRITE_RESPONSES, Caller
+from dmw.api.run_reading import readable_run
 from dmw.content.public.process import StepStart
 from dmw.kernel.ids import ThreadId
 from dmw.threads import SavedWorkflow, WorkflowPick
@@ -90,7 +91,9 @@ async def save_as_workflow(
     thread_id: str, body: WorkflowSaveBody, request: Request, caller: Caller
 ) -> SavedWorkflowBody:
     threads = application_resources(request).threads
-    thread = await threads.reads.record(ThreadId.parse(thread_id))
+    thread = await readable_run(
+        caller.accounts, threads, caller.principal, ThreadId.parse(thread_id)
+    )
     await caller.require(Action.PROPOSE_CHANGE, thread.project_id)
     saved = await threads.workflow_saving.save_as_workflow(
         thread.thread_id,

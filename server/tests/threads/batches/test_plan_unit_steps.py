@@ -476,5 +476,5 @@ async def test_a_large_batch_needs_a_released_model_and_a_pilot(processes_world:
     assert problem is not None
     assert problem.code == ErrorCode.ILLEGAL_STATE_TRANSITION.identifier
     assert not await world.threads.batches.storage.batches.list_of_project(
-        world.project_id, limit=10
+        world.project_id, started_by=None, limit=10
     ), "no batch exists"

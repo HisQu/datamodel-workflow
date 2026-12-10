@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from dmw.kernel.ids import BatchId, ProjectId, ThreadId
+    from dmw.kernel.ids import BatchId, ProjectId, ThreadId, UserId
     from dmw.threads.batches.domain.progress import BatchProgress
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.chunks import ChunkRecord
@@ -123,10 +123,15 @@ class BatchReads:
             batch_id, from_index=max(from_index, 0), limit=page_limit, states=states
         )
 
-    async def list_of_project(self, project_id: ProjectId, *, limit: int) -> list[BatchListing]:
+    async def list_of_project(
+        self, project_id: ProjectId, *, started_by: UserId | None, limit: int
+    ) -> list[BatchListing]:
+        """The project's batches, or only those `started_by` started."""
         await self._storage.ensure_ready()
         page_limit = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        batches = await self._storage.batches.list_of_project(project_id, limit=page_limit)
+        batches = await self._storage.batches.list_of_project(
+            project_id, started_by=started_by, limit=page_limit
+        )
         return [
             BatchListing(
                 batch=batch,

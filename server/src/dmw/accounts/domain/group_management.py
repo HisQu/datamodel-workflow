@@ -294,8 +294,8 @@ def check_grants_fit(
         raise invalid_value(
             field="grants",
             rule="fixed_grants",
-            message="A project's Administrators keep View, Propose, Manage people and groups, "
-            "Change rules and Delete, so nobody locks the project.",
+            message="A project's Administrators keep View, See others' Runs, Propose, Manage "
+            "people and groups, Change rules and Delete, so nobody locks the project.",
         )
 
 

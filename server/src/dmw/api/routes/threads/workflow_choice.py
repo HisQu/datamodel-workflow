@@ -38,7 +38,9 @@ async def start_workflows(
 ) -> StartWorkflowsBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    workflows = await caller.threads.starts.start_workflows(project, body.bindings)
+    workflows = await caller.threads.starts.start_workflows(
+        project, body.bindings, reader=caller.principal.user_id
+    )
     return StartWorkflowsBody(workflows=[str(reference) for reference in workflows])
 
 
@@ -54,7 +56,9 @@ async def annotation_set_choices(
 ) -> AnnotationSetChoiceListBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    await caller.threads.starts.check_bindings(project, body.bindings)
+    await caller.threads.starts.check_bindings(
+        project, body.bindings, reader=caller.principal.user_id
+    )
     choices = await caller.threads.reads.annotation_set_choices(body.bindings)
     return AnnotationSetChoiceListBody(
         items=[AnnotationSetChoiceBody.of(choice) for choice in choices]

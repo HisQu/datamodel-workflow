@@ -146,7 +146,7 @@ class Hosting:
         bindings = loaded.view.bindings
         carried = None if chosen is None else CarriedSettings(settings=chosen, bindings=bindings)
         if carried is not None:
-            await self._check_settings(loaded, carried.settings, carried.bindings)
+            await self._check_settings(loaded, carried.settings, carried.bindings, actor)
 
         # With settings, one decision on the log they were chosen on (Sol S3); without, on
         # the log the host saw when they named it (Sol r1 on e4e54e4ba, R6).
@@ -274,7 +274,7 @@ class Hosting:
         actor: UserId,
     ) -> ThreadEntry:
         """The checked `settings_changed` entry, nothing run after it."""
-        await self._check_settings(loaded, settings, bindings)
+        await self._check_settings(loaded, settings, bindings, actor)
         appended = await self._context.log.append(
             loaded.thread,
             EntryDraft(
@@ -291,7 +291,7 @@ class Hosting:
         return appended.entry
 
     async def _check_settings(
-        self, loaded: LoadedThread, settings: ThreadSettings, bindings: ThreadBindings
+        self, loaded: LoadedThread, settings: ThreadSettings, bindings: ThreadBindings, host: UserId
     ) -> None:
         """What a host's settings and bindings must pass before they are stored."""
         if loaded.view.state is ThreadState.CLOSED:
@@ -299,7 +299,7 @@ class Hosting:
         check_preamble_method(settings.history_preamble)
         await self._starts.check_references(loaded.thread.project_id, settings=settings)
         if bindings != loaded.view.bindings:
-            await self._starts.check_bindings(loaded.thread.project_id, bindings)
+            await self._starts.check_bindings(loaded.thread.project_id, bindings, reader=host)
 
     async def rename(
         self, thread_id: ThreadId, *, title: str, expected_last_entry: int, actor: UserId

@@ -283,7 +283,9 @@ async def test_a_version_the_project_lacks_is_refused_before_anything_is_written
             )
         }
     )
-    listed_before = await world.threads.reads.list_threads(world.project_id, limit=50)
+    listed_before = await world.threads.reads.list_threads(
+        world.project_id, reader=world.host, limit=50
+    )
 
     with pytest.raises(DmwError) as refused:
         await world.threads.imports.import_recording(_request(world, recorded, edited))
@@ -292,7 +294,9 @@ async def test_a_version_the_project_lacks_is_refused_before_anything_is_written
     unresolved = refused.value.details["unresolved"]
     assert isinstance(unresolved, list)
     assert unknown in unresolved
-    listed_after = await world.threads.reads.list_threads(world.project_id, limit=50)
+    listed_after = await world.threads.reads.list_threads(
+        world.project_id, reader=world.host, limit=50
+    )
     assert len(listed_after) == len(listed_before)
 
 

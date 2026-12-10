@@ -867,10 +867,10 @@ partly open (Q-42); the proposal:
 | Route | Needs |
 |---|---|
 | `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer, `POST /threads/{t}/host-requests` | `propose_change` (hosting runs an agent that may propose changes) |
-| `GET /projects/{p}/threads` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project` |
+| `GET /projects/{p}/threads` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project`; another's Run also `read_others_runs`, unless the reader started, hosts or wrote in it (`RunVisibility`; built provisionally, awaiting acceptance) |
 | `POST /threads/{t}/messages` · `…/human-inputs` · `…/turns` · `…/turns/{u}/cancel` | `comment`, plus T-8's rule (only the host while saved) |
 | `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` · `POST /host-offers/{o}/approve` | the host (close also project administrators) |
-| `GET /threads/live` (WebSocket) | `read_project` per subscribed Thread |
+| `GET /threads/live` (WebSocket) | as the reads above, per subscribed Thread and listed line, rechecked while it stays open |
 
 New error codes (kernel registry): `thread_log_conflict` (409), `idempotency_key_conflict`
 (409), `thread_not_live` (409), `thread_busy` (409), `invalid_fork_point` (409),

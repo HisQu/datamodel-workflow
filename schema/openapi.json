@@ -610,6 +610,7 @@
           "create_project",
           "manage_accounts",
           "read_project",
+          "read_others_runs",
           "comment",
           "propose_change",
           "manage_members",
@@ -14567,9 +14568,10 @@
         "type": "object"
       },
       "Permission": {
-        "description": "The thirteen permissions, in five categories (permissions revision 3, R3-2).",
+        "description": "The fourteen permissions, in five categories (permissions revision 3, R3-2).",
         "enum": [
           "view",
+          "see_others_runs",
           "propose",
           "curate",
           "release",

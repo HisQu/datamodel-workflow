@@ -110,20 +110,20 @@ def test_every_signed_in_person_reads_what_new_projects_start_with(tmp_path: Pat
             assert plain == {
                 "project_administrators": {
                     "view",
+                    "see_others_runs",
                     "propose",
                     "release",
                     "manage_people",
                     "change_rules",
                     "delete_project",
                 },
-                "curators": set(),
-                "contributors": {"view", "propose"},
-                "readers": {"view"},
+                "curators": {"see_others_runs"},
+                "contributors": {"view", "see_others_runs", "propose"},
+                "readers": {"view", "see_others_runs"},
             }
             (curators,) = (group for group in starter if at(group, "system") == "curators")
-            assert {at(grant, "item_kind") for grant in each(curators, "grants")} == set(kinds), (
-                "Curate for every kind"
-            )
+            curated = {at(grant, "item_kind") for grant in each(curators, "grants")} - {None}
+            assert curated == set(kinds), "Curate for every kind"
             assert anonymous.status_code == 401, anonymous.text
     finally:
         release_test_database(settings)
@@ -269,7 +269,7 @@ def _invitation_preview(
     assert {
         (at(grant, "permission"), at(grant, "item_kind"))
         for grant in each(preview, "holding", "grants")
-    } == {("view", None), ("propose", None), ("curate", "tool")}
+    } == {("view", None), ("see_others_runs", None), ("propose", None), ("curate", "tool")}
     assert at(preview, "holding", "groups") == ["Readers", "Editors"]
     words = at(preview, "kind_words")
     tool = at(words, "item_kinds", "tool")

@@ -274,9 +274,15 @@ class BatchRepository:
         )
         return [BatchRecord.of(StoredBatch.from_document(document)) for document in found]
 
-    async def list_of_project(self, project_id: ProjectId, *, limit: int) -> list[BatchRecord]:
+    async def list_of_project(
+        self, project_id: ProjectId, *, started_by: UserId | None, limit: int
+    ) -> list[BatchRecord]:
+        """The project's batches, newest first; with `started_by`, only that person's."""
+        query: dict[str, object] = {"project_id": project_id.value}
+        if started_by is not None:
+            query["created_by"] = started_by.value
         found = await self._collection.find_many(
-            {"project_id": project_id.value},
+            query,
             sort=[("created_at", SortDirection.DESCENDING)],
             limit=limit,
         )

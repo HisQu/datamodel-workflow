@@ -29,6 +29,7 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
+from dmw.api.run_reading import readable_run
 from dmw.content import ContentModule
 from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState
 from dmw.data import (
@@ -44,7 +45,7 @@ from dmw.data import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId
 from dmw.kernel.refs import VersionRef
-from dmw.threads import ThreadsModule, thread_not_found
+from dmw.threads import ThreadRecord, ThreadsModule
 
 LABEL_LIST_ITEM_KIND: Final = ItemKindName("label_list")
 
@@ -109,11 +110,13 @@ class DataCaller:
         await self.require(action, project_id)
         return record
 
+    async def run(self, thread_id: ThreadId) -> ThreadRecord:
+        """The Run, if the caller may read it (`readable_run`); otherwise not found."""
+        return await readable_run(self.accounts, self.threads, self.principal, thread_id)
+
     async def run_facts(self, thread_id: ThreadId) -> RunFacts:
-        """The Thread's facts as a run, if the caller may read its project."""
-        record = await self.threads.reads.record(thread_id)
-        if not await self.may(Action.READ_PROJECT, record.project_id):
-            raise thread_not_found(str(thread_id))
+        """The Thread's facts as a run, if the caller may read the Run."""
+        await self.run(thread_id)
         return await self.threads.knowledge.handoff.run_facts(thread_id)
 
     async def change_set(self, change_set_id: ChangeSetId) -> tuple[ChangeSetRecord, ProjectId]:

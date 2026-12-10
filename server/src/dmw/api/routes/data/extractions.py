@@ -37,7 +37,6 @@ from dmw.data import CurationState, ExtractionRecord, HumanGeneration, ResultKey
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import VersionRef
-from dmw.threads import thread_not_found
 
 extractions_router = APIRouter(tags=["knowledge data"])
 
@@ -171,9 +170,7 @@ async def open_review(
     responses=DATA_WRITE_RESPONSES,
 )
 async def record_thread_output(thread_id: str, entry: int, caller: Caller) -> ExtractionBody:
-    thread = await caller.threads.reads.record(ThreadId.parse(thread_id))
-    if not await caller.may(Action.READ_PROJECT, thread.project_id):
-        raise thread_not_found(thread_id)
+    thread = await caller.run(ThreadId.parse(thread_id))
     await caller.require(Action.PROPOSE_CHANGE, thread.project_id)
     facts = await caller.threads.knowledge.handoff.require_facts_at(thread.thread_id, entry)
     recorded = await caller.knowledge.extractions.record(facts)

@@ -104,6 +104,7 @@ async def list_html_pages(  # noqa: PLR0913, PLR0917 - path, four filters, page 
             output=output,
             document=str(ItemId.parse(document)) if document is not None else None,
         ),
+        reader=caller.principal.user_id,
         limit=limit,
     )
     return [HtmlPageBody.of(listing) for listing in listings]

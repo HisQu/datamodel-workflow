@@ -26,25 +26,28 @@ from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.services.thread_reads.listings import listings_of
 from dmw.threads.services.thread_reads.read_values import (
+    SNIPPET_CHARACTERS,
     ConnectorStatus,
     SearchHit,
     ThreadSearchPage,
+    search_snippet,
 )
 from dmw.threads.services.thread_reads.request_translations import RequestTranslationFill
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
 
     from pydantic import JsonValue
 
     from dmw.content.public.process import StepPlan
     from dmw.content.public.project import AnnotationSetChoice
     from dmw.content.public.services import StartHold
-    from dmw.kernel.ids import ItemId, ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.threads.domain.capability_basis import RouteUnavailability
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.recordings import ImportedExample
+    from dmw.threads.domain.run_scope import RunScope
     from dmw.threads.domain.settings import StepRoute, ThreadBindings
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.live.messages import ThreadListing
@@ -52,9 +55,9 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.preparation.prompt_parts import PromptParts
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
-SNIPPET_CHARACTERS: Final = 160
 SEARCH_LIMIT_MAXIMUM: Final = 100
 RECENT_WORKFLOWS_LIMIT: Final = 10
 """The most recently started Workflows one request may ask for: each is one indexed read."""
@@ -129,10 +132,12 @@ class ThreadStepPlan:
 
 @final
 class ThreadReads:
-    __slots__ = ("_context", "_translations")
+    __slots__ = ("_context", "_translations", "visibility")
 
-    def __init__(self, context: ServiceContext) -> None:
+    def __init__(self, context: ServiceContext, visibility: RunVisibility) -> None:
         self._context = context
+        self.visibility: Final = visibility
+        """Which Runs a reader reads; every list and search here reads through it."""
         self._translations = RequestTranslationFill(context.content)
 
     async def overview(self, thread_id: ThreadId) -> ThreadOverview:
@@ -272,12 +277,23 @@ class ThreadReads:
         )
 
     async def list_threads(
-        self, project_id: ProjectId, *, limit: int, following: ItemId | None = None
+        self,
+        project_id: ProjectId,
+        *,
+        reader: UserId,
+        limit: int,
+        following: ItemId | None = None,
     ) -> list[ThreadListing]:
-        """The project's Threads as the list shows them, or only `following`'s Runs (#192)."""
+        """The project's Threads the reader reads as the list shows them, or only `following`'s
+        Runs (#192)."""
         storage = self._context.storage
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        found = await storage.threads.list_of_project(project_id, limit=page, following=following)
+        found = await storage.threads.list_of_project(
+            project_id,
+            runs=await self.visibility.scope(reader, (project_id,)),
+            limit=page,
+            following=following,
+        )
         return await listings_of(storage, found)
 
     async def count_following(self, project_id: ProjectId, workflow: ItemId) -> int:
@@ -307,11 +323,14 @@ class ThreadReads:
         return listed
 
     async def html_pages(
-        self, project_id: ProjectId, filters: HtmlPageFilter, *, limit: int
+        self, project_id: ProjectId, filters: HtmlPageFilter, *, reader: UserId, limit: int
     ) -> list[HtmlPageListing]:
-        """The project's rendered pages that `filters` keeps, newest first."""
+        """The rendered pages of the project's Runs the reader reads that `filters` keeps,
+        newest first."""
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        return await self._context.storage.html_pages.newest(project_id, filters, limit=page)
+        return await self._context.storage.html_pages.newest(
+            project_id, filters, runs=await self.visibility.scope(reader, (project_id,)), limit=page
+        )
 
     async def html_page(self, thread_id: ThreadId, entry_number: int) -> KeptHtmlPage:
         """The page an output entry names."""
@@ -324,25 +343,26 @@ class ThreadReads:
             )
         return found
 
-    async def forks_of(self, thread_id: ThreadId) -> list[ThreadListing]:
+    async def forks_of(self, thread_id: ThreadId, *, reader: UserId) -> list[ThreadListing]:
+        """The forks of the Thread the reader reads."""
         storage = self._context.storage
-        return await listings_of(storage, await storage.threads.list_forks_of(thread_id))
+        runs = await self.visibility.scope(reader, ((await self.record(thread_id)).project_id,))
+        return await listings_of(storage, await storage.threads.list_forks_of(thread_id, runs=runs))
 
-    async def search(
-        self, project_ids: Sequence[ProjectId], query: str, *, limit: int
-    ) -> list[SearchHit]:
-        return list((await self.search_page(project_ids, query, limit=limit)).hits)
+    async def search(self, runs: RunScope, query: str, *, limit: int) -> list[SearchHit]:
+        return list((await self.search_page(runs, query, limit=limit)).hits)
 
     async def search_page(
         self,
-        project_ids: Sequence[ProjectId],
+        runs: RunScope,
         query: str,
         *,
         limit: int,
         offset: int = 0,
         exclude_thread: ThreadId | None = None,
     ) -> ThreadSearchPage:
-        """Titles, then owning entries, each once, with one bounded lookahead.
+        """Titles, then owning entries, each once, with one bounded lookahead, of the Runs
+        `runs` covers (`RunVisibility.scope`).
 
         Text-score ties use the stored ID. New writes may change subsequent search pages;
         exact entry reads always name immutable references.
@@ -359,17 +379,17 @@ class ThreadReads:
                 "A search page starts at offset 0 or later.",
                 details={"field": "offset"},
             )
-        if not project_ids:
+        if not runs.whole_projects and not runs.own_runs:
             return ThreadSearchPage((), None)
         bounded = min(max(limit, 1), SEARCH_LIMIT_MAXIMUM)
         storage = self._context.storage
         title_count = await storage.threads.count_title_matches(
-            project_ids, query, exclude_thread=exclude_thread
+            runs, query, exclude_thread=exclude_thread
         )
         titles = (
             (
                 await storage.threads.search_titles(
-                    project_ids,
+                    runs,
                     query,
                     limit=bounded + 1,
                     offset=offset,
@@ -394,7 +414,7 @@ class ThreadReads:
         remaining = bounded + 1 - len(hits)
         matches = (
             await storage.entries.search(
-                project_ids,
+                runs,
                 query,
                 limit=remaining,
                 offset=max(offset - title_count, 0),
@@ -416,7 +436,7 @@ class ThreadReads:
                     thread_title=titles_by_id[thread_id],
                     author_user_id=author if isinstance(author, str) else None,
                     at=stored.at.isoformat(),
-                    snippet=_snippet(stored.search_text or "", query),
+                    snippet=search_snippet(stored.search_text or "", query),
                 )
             )
         return ThreadSearchPage(
@@ -473,16 +493,3 @@ def _turn_of(entry: ThreadEntry) -> str | None:
     if isinstance(payload, TurnFinishedPayload | ToolCallPayload | StepOutputPayload):
         return payload.turn_id
     return None
-
-
-def _snippet(text: str, query: str) -> str:
-    folded = text.casefold()
-    positions = [folded.find(word.casefold()) for word in query.split()]
-    found = [position for position in positions if position >= 0]
-    start = max(min(found) - SNIPPET_CHARACTERS // 3, 0) if found else 0
-    snippet = text[start : start + SNIPPET_CHARACTERS]
-    return (
-        ("…" if start > 0 else "")
-        + snippet
-        + ("…" if start + SNIPPET_CHARACTERS < len(text) else "")
-    )

@@ -65,7 +65,7 @@ async def test_segment_subject_renders_only_its_pinned_text_and_records_provenan
         actor=world.host,
     )
     subject = await SelectorReader(world.content).subject(bindings)
-    await world.threads.starts.check_bindings(world.project_id, bindings)
+    await world.threads.starts.check_bindings(world.project_id, bindings, reader=world.host)
     assert subject is not None
     assert subject.text == "1. Asks for a benefice in Sonstwo; granted."
     assert (
@@ -117,5 +117,5 @@ async def test_annotations_map_segment_quotes_to_absolute_document_offsets(world
 async def test_nonexistent_subject_segment_is_rejected_before_start(world: World) -> None:
     bindings = world.bindings.model_copy(update={"subject": f"{world.document}#subentry.999"})
     with pytest.raises(DmwError) as error:
-        await world.threads.starts.check_bindings(world.project_id, bindings)
+        await world.threads.starts.check_bindings(world.project_id, bindings, reader=world.host)
     assert error.value.code is ErrorCode.RESOURCE_NOT_FOUND

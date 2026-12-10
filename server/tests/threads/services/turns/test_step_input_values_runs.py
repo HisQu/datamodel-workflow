@@ -251,7 +251,7 @@ async def test_a_start_is_prepared_only_on_the_projects_own_content(world: World
     loaded, _ = await _started(world)
     workflow = VersionRef.parse(str(loaded.view.workflow))
     prepared = await world.threads.starts.prepare_start(
-        world.project_id, workflow, loaded.view.bindings, {"comment.note": NOTE}
+        world.project_id, workflow, loaded.view.bindings, {"comment.note": NOTE}, reader=world.host
     )
     assert [(item.step_key, item.destination) for item in prepared.asked] == [
         ("comment", "comment.note")
@@ -262,5 +262,7 @@ async def test_a_start_is_prepared_only_on_the_projects_own_content(world: World
         update={"content_version": f"{ItemId.generate()}@{commit}"}
     )
     with pytest.raises(DmwError) as refused:
-        await world.threads.starts.prepare_start(world.project_id, workflow, elsewhere, {})
+        await world.threads.starts.prepare_start(
+            world.project_id, workflow, elsewhere, {}, reader=world.host
+        )
     assert refused.value.details["field"] == "bindings.content_version"

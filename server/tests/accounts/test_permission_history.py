@@ -67,7 +67,7 @@ def _event(
 
 def test_the_fold_answers_who_held_what_at_each_time() -> None:
     """A role held is its starter group's grants, a kind-wide curation Curate for that kind
-    (GS-10's mapping)."""
+    (GS-10's mapping). Every role sees others' Runs, as everyone did before that permission."""
     project = ProjectId.generate()
     bo = UserId.generate()
     question = ItemId.generate()
@@ -89,10 +89,11 @@ def test_the_fold_answers_who_held_what_at_each_time() -> None:
         return START + timedelta(minutes=minutes)
 
     assert permissions_at(project, events, at(-1)).held == {}
-    assert permissions_at(project, events, at(5)).held == {bo: grants_of(Permission.VIEW)}
+    seeing = grants_of(Permission.VIEW, Permission.SEE_OTHERS_RUNS)
+    assert permissions_at(project, events, at(5)).held == {bo: seeing}
     during = permissions_at(project, events, at(25))
     assert during.held == {
-        bo: grants_of(Permission.VIEW, Permission.PROPOSE) | {Grant(Permission.CURATE, QUESTIONS)}
+        bo: seeing | grants_of(Permission.PROPOSE) | {Grant(Permission.CURATE, QUESTIONS)}
     }
     assert during.curators_of(QUESTIONS, question) == {bo}
     assert permissions_at(project, events, at(30)).curators_of(QUESTIONS, question) == set()

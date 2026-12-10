@@ -4,7 +4,7 @@ search's hits (`reads.py`)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.protocol.capabilities import CapabilityReport
+
+SNIPPET_CHARACTERS: Final = 160
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,3 +42,16 @@ class SearchHit:
 class ThreadSearchPage:
     hits: tuple[SearchHit, ...]
     next_offset: int | None
+
+
+def search_snippet(text: str, query: str) -> str:
+    folded = text.casefold()
+    positions = [folded.find(word.casefold()) for word in query.split()]
+    found = [position for position in positions if position >= 0]
+    start = max(min(found) - SNIPPET_CHARACTERS // 3, 0) if found else 0
+    snippet = text[start : start + SNIPPET_CHARACTERS]
+    return (
+        ("…" if start > 0 else "")
+        + snippet
+        + ("…" if start + SNIPPET_CHARACTERS < len(text) else "")
+    )

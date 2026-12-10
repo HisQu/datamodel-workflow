@@ -22,6 +22,7 @@ from dmw.content.public.git_host import ConnectionState, UpdateRequestState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ThreadId
 from dmw.kernel.refs import GitObjectId
+from dmw.threads.domain.run_scope import RunScope
 from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST
 from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 from tests.threads.hub_support import connected
@@ -132,7 +133,12 @@ async def test_removing_an_update_run_withdraws_its_request_once(
     assert current.connection.requests == ()
     assert current.connection.available == request.new_commit, "the branch head"
     assert current.state is ConnectionState.UPDATE_AVAILABLE, "Update now is offered again"
-    assert await world.threads.storage.threads.list_of_project(world.project_id, limit=50) == []
+    assert (
+        await world.threads.storage.threads.list_of_project(
+            world.project_id, runs=RunScope.whole([world.project_id]), limit=50
+        )
+        == []
+    )
     assert _logged(caplog) == [
         (
             "INFO",
@@ -193,7 +199,12 @@ async def test_an_update_that_can_never_start_fails_once_with_its_reason(
         .requests
     )
     assert (request.state, request.detail) == (UpdateRequestState.FAILED, failure)
-    assert await world.threads.storage.threads.list_of_project(world.project_id, limit=50) == []
+    assert (
+        await world.threads.storage.threads.list_of_project(
+            world.project_id, runs=RunScope.whole([world.project_id]), limit=50
+        )
+        == []
+    )
     assert _logged(caplog) == [
         (
             "WARNING",
@@ -225,7 +236,9 @@ async def test_retrying_a_failed_update_starts_exactly_one_new_run(
     (again,) = (await connection_view(world, initial)).connection.requests
     assert again.state is UpdateRequestState.STARTED
     assert again.thread not in {None, failed}
-    runs = await world.threads.storage.threads.list_of_project(world.project_id, limit=50)
+    runs = await world.threads.storage.threads.list_of_project(
+        world.project_id, runs=RunScope.whole([world.project_id]), limit=50
+    )
     assert sorted(str(run.thread_id) for run in runs) == sorted([failed, str(again.thread)])
 
 
@@ -241,7 +254,9 @@ async def test_a_start_cut_off_before_its_request_said_so_goes_on_with_its_run(
     await _sweeps(world.restarted())
     (resumed,) = (await connection_view(world, initial)).connection.requests
     assert (resumed.state, resumed.thread) == (UpdateRequestState.STARTED, request.thread)
-    runs = await world.threads.storage.threads.list_of_project(world.project_id, limit=50)
+    runs = await world.threads.storage.threads.list_of_project(
+        world.project_id, runs=RunScope.whole([world.project_id]), limit=50
+    )
     assert [str(run.thread_id) for run in runs] == [request.thread]
 
 
@@ -272,5 +287,7 @@ async def test_retrying_an_update_whose_resumed_start_failed_starts_a_new_run(
     (again,) = (await connection_view(world, initial)).connection.requests
     assert again.state is UpdateRequestState.STARTED
     assert again.thread not in {None, made}
-    runs = await world.threads.storage.threads.list_of_project(world.project_id, limit=50)
+    runs = await world.threads.storage.threads.list_of_project(
+        world.project_id, runs=RunScope.whole([world.project_id]), limit=50
+    )
     assert len(runs) == 2

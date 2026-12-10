@@ -104,13 +104,15 @@ class BatchPlanning:
             )
         return await self._resolve(corpus_version, scope)
 
-    async def takes_units(
+    async def takes_units(  # noqa: PLR0913 - one scope's facts, then who asks
         self,
         project_id: ProjectId,
         workflow: VersionRef,
         content_version: CollectionVersionRef,
         corpus_version: CollectionVersionRef,
         resolved: ResolvedScope,
+        *,
+        reader: UserId,
     ) -> bool:
         """Whether the Workflow takes each unit as the subject its child Run is bound to
         (`unit_bindings`), as a Run's start on that entry is prepared (`prepare_start`, F101):
@@ -122,7 +124,9 @@ class BatchPlanning:
             if kind in asked:
                 continue
             asked.add(kind)
-            prepared = await self._starts.prepare_start(project_id, workflow, bindings, {})
+            prepared = await self._starts.prepare_start(
+                project_id, workflow, bindings, {}, reader=reader
+            )
             if prepared.readiness.lacks_subject:
                 return False
         return True
@@ -159,6 +163,7 @@ class BatchPlanning:
             request.content_version,
             request.corpus_version,
             resolved,
+            reader=request.actor,
         ):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -301,6 +306,7 @@ class BatchPlanning:
                 corpus_version=str(request.corpus_version),
                 subject=None,
             ),
+            reader=request.actor,
         )
         await starts.check_references(
             request.project_id, request.workflow, settings=request.thread_settings

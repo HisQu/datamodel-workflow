@@ -89,8 +89,11 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
 
     @override
     async def run(self, context: ToolContext, arguments: SearchThreadsInput) -> ToolResult:
-        page = await context.threads.reads.search_page(
-            [context.loaded.thread.project_id],
+        reads = context.threads.reads
+        page = await reads.search_page(
+            await reads.visibility.scope(
+                context.principal.user_id, (context.loaded.thread.project_id,)
+            ),
             arguments.query,
             limit=min(arguments.limit, context.settings.maximum_search_results),
             offset=arguments.offset,
@@ -207,7 +210,9 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
     async def run(self, context: ToolContext, arguments: ReadEntriesInput) -> ToolResult:
         reference = ThreadEntryRef.parse_on(arguments.entry, context.loaded.thread.thread_id)
         record = await context.threads.reads.record(reference.thread_id)
-        if record.project_id != ProjectId.parse(str(context.loaded.thread.project_id)):
+        if record.project_id != ProjectId.parse(
+            str(context.loaded.thread.project_id)
+        ) or not await context.threads.reads.visibility.sees(context.principal.user_id, record):
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "This project has no Thread entry with this reference.",

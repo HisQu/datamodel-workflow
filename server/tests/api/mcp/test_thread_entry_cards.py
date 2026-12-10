@@ -20,14 +20,18 @@ from dmw.api.mcp.tools.threads import (
     ReadEntriesInput,
     ReadEntriesOutput,
     ReadThreadEntries,
+    SearchThreads,
+    SearchThreadsInput,
     ShortenedValue,
     ValuePiece,
 )
-from dmw.kernel.errors import DmwError
-from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, TurnId
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, TurnId, UserId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.run_scope import RunScope
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
+from dmw.threads.services.thread_reads.read_values import ThreadSearchPage
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
@@ -52,7 +56,10 @@ PIECE_CHARACTERS: Final = 20_000
 
 
 def _context(
-    entries: list[ThreadEntry], *, answer_characters: int = ANSWER_CHARACTERS
+    entries: list[ThreadEntry],
+    *,
+    answer_characters: int = ANSWER_CHARACTERS,
+    host_reads_it: bool = True,
 ) -> ToolContext:
     project = ProjectId.generate()
     thread = SimpleNamespace(thread_id=entries[0].thread_id, project_id=project)
@@ -61,13 +68,16 @@ def _context(
         return [entry for entry in entries if after < entry.number <= after + limit]
 
     reads = SimpleNamespace(
-        record=AsyncMock(return_value=SimpleNamespace(project_id=project)), entries=read
+        record=AsyncMock(return_value=SimpleNamespace(project_id=project)),
+        entries=read,
+        visibility=SimpleNamespace(sees=AsyncMock(return_value=host_reads_it)),
     )
     return cast(
         "ToolContext",
         SimpleNamespace(
             loaded=SimpleNamespace(thread=thread),
             threads=SimpleNamespace(reads=reads),
+            principal=SimpleNamespace(user_id=UserId.generate()),
             settings=SimpleNamespace(
                 maximum_tool_result_characters=answer_characters,
                 maximum_inline_result_characters=answer_characters,
@@ -118,6 +128,37 @@ async def _read_as_told(context: ToolContext, entry: str, value: str) -> str:
     if all(shortened.value != value for shortened in card.shortened):
         return card.text.removeprefix(f"{value}: ")
     return "".join(await _pieces(context, entry, value))
+
+
+async def test_an_agent_reads_no_entry_of_a_run_its_host_does_not_read() -> None:
+    """Brief of 9 Dec (run-visibility): the agent acts with its host's rights, so an entry of
+    another member's Run is not found for it, as for the host."""
+    context = _context(_started({"intent.comment": INTENT}), host_reads_it=False)
+    with pytest.raises(DmwError) as refused:
+        await _answer(context, {"entry": "#1"})
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+
+async def test_an_agent_searches_only_the_runs_its_host_reads() -> None:
+    """The same brief: the agent's search covers the Runs its host reads in the project."""
+    host, project = UserId.generate(), ProjectId.generate()
+    runs = RunScope(frozenset(), frozenset())
+    reads = SimpleNamespace(
+        visibility=SimpleNamespace(scope=AsyncMock(return_value=runs)),
+        search_page=AsyncMock(return_value=ThreadSearchPage((), None)),
+    )
+    context = cast(
+        "ToolContext",
+        SimpleNamespace(
+            loaded=SimpleNamespace(thread=SimpleNamespace(thread_id=None, project_id=project)),
+            threads=SimpleNamespace(reads=reads),
+            principal=SimpleNamespace(user_id=host),
+            settings=SimpleNamespace(maximum_search_results=10),
+        ),
+    )
+    await SearchThreads().run(context, SearchThreadsInput(query="heron"))
+    reads.visibility.scope.assert_awaited_once_with(host, (project,))
+    assert reads.search_page.await_args.args[0] is runs
 
 
 async def test_a_start_card_names_each_start_value_by_its_input() -> None:

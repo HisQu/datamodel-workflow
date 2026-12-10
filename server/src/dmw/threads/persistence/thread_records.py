@@ -25,8 +25,19 @@ from dmw.threads.persistence.thread_projection import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.kernel.persistence.documents import Document
     from dmw.threads.domain.placements import ThreadActivity
+    from dmw.threads.domain.run_scope import RunScope
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
+
+
+def run_scope_query(runs: RunScope, *, run_field: str) -> Document:
+    """The documents of the Runs `runs` covers, their Run named by `run_field`: every one in
+    its whole projects, and its own Runs elsewhere."""
+    whole: Document = {"project_id": {"$in": [project.value for project in runs.whole_projects]}}
+    if not runs.own_runs:
+        return whole
+    return {"$or": [whole, {run_field: {"$in": [run.value for run in runs.own_runs]}}]}
 
 
 class StoredThread(StoredDocument):
