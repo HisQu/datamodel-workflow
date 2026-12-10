@@ -9,23 +9,33 @@ every answer in full.
 
 ## Run it
 
-You need Python 3.10 or later and a copy of this repository. The times below were measured
-on one Windows PC on 10 Dec 2026, with Python 3.13 in a fresh virtual environment.
+You need Python 3.10 or later and a copy of this repository. Run each line from this
+folder, `docs/evaluation/reuse-example`. The times were measured on one Windows PC on
+10 Dec 2026, with Python 3.13, in a fresh virtual environment.
+
+In bash or zsh:
 
 ```sh
-python -m venv .venv && .venv/bin/pip install rdflib pyshacl          # 12 s
-cd docs/evaluation/reuse-example
-python map_records.py records > harbour.ttl                            # under 1 s
-python audit.py harbour.ttl \
-  --ontology ../../../server/src/dmw/content/process/graph/dmw-process.ttl \
-  --shapes ../../../server/seed/library/items/shapes/dmw-process-shapes.ttl \
-           ../../../server/seed/library/items/shapes/dmw-process-cardinalities.ttl \
-  --queries queries \
-  --questions ../../../server/seed/library/items/competency-questions  # 28 s
+python3 -m venv .venv
+.venv/bin/python -m pip install rdflib pyshacl
+.venv/bin/python map_records.py records --output harbour.ttl
+.venv/bin/python audit.py harbour.ttl --ontology ../../../server/src/dmw/content/process/graph/dmw-process.ttl --shapes ../../../server/seed/library/items/shapes/dmw-process-shapes.ttl ../../../server/seed/library/items/shapes/dmw-process-cardinalities.ttl --queries queries --questions ../../../server/seed/library/items/competency-questions
 ```
 
-On Windows, use `.venv\Scripts\pip`. Of the 28 s, pySHACL's validation takes 24 s and the
-OWL 2 RL closure 3 s. In all, a stranger needs about a minute after cloning.
+In Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install rdflib pyshacl
+.venv\Scripts\python.exe map_records.py records --output harbour.ttl
+.venv\Scripts\python.exe audit.py harbour.ttl --ontology ../../../server/src/dmw/content/process/graph/dmw-process.ttl --shapes ../../../server/seed/library/items/shapes/dmw-process-shapes.ttl ../../../server/seed/library/items/shapes/dmw-process-cardinalities.ttl --queries queries --questions ../../../server/seed/library/items/competency-questions
+```
+
+Creating the environment and installing take TIME_INSTALL s, the mapping under 1 s, and the
+audit TIME_AUDIT s. Of the audit, pySHACL's validation takes most; the OWL 2 RL closure takes
+about 3 s. In all, a stranger needs about a minute after cloning. `audit.py` prints the
+shape results, then each question's answer, and says for each path form whether it gave
+the same answer.
 
 Once the ontology is released, the release bundle holds the same inputs. Use its
 `process.ttl`, `process-shapes.ttl` and `queries/` folder in place of the three repository
@@ -33,9 +43,10 @@ paths. Nothing is released yet, so the paths above are today's.
 
 Two variants of the mapping:
 
-- `python map_records.py records --platform-defaults` adds the four platform-module values
-  the shapes require (finding R1).
-- `python map_records.py records --broken` writes the deliberately broken copy (see below).
+- `map_records.py records --platform-defaults --output complete.ttl` adds the four
+  platform-module values the shapes require (finding R1).
+- `map_records.py records --broken --platform-defaults --output broken.ttl` writes the
+  deliberately broken copy (see below).
 
 ## The team's records
 
@@ -45,8 +56,9 @@ Two variants of the mapping:
   `normalise_dates` 0.3.1, and pipeline versions 3 and 4 of `harbour-arrivals`. Each has
   two steps: `extract` sends a prompt to an LLM, and `normalise` runs the tool. Version 3
   uses prompt v1; version 4 uses v2.
-- `runs.jsonl`: run-0007 of pipeline version 3 and run-0008 of version 4. Each line has
-  the prompt, tool and LLM each step used, and each step's input and output file.
+- `runs.jsonl`: run-0007 of pipeline version 3 and run-0008 of version 4, both on the
+  same scan. Each line has the prompt, tool and LLM each step used, and each step's input
+  and output file.
 - `decisions.json`: pull request 14, which brought prompt v2 and pipeline version 4, with
   Omar's approval and Lena's merge; and Omar's acceptance of run-0008's result.
 
@@ -103,10 +115,16 @@ run with its plan (R3). The questions catch it.
 Each question is a SPARQL file in `queries/`. A `NAME.rq` file runs on the OWL 2 RL closure
 of the data with the ontology. A `NAME.paths.rq` file beside it runs on the data as
 written, with no reasoner and no ontology loaded. For Q1, Q2 and Q4 both give the same
-answer; the test checks this. Without a reasoner, a query must spell out the
-sub-properties that the reasoner follows, such as every kind of `dmwp:pins`. The test fails
-if a later ontology release adds a core sub-property that the path form does not name.
-Q3 and Q5 need only PROV-O, so one form serves both cases.
+answer on this example and its broken copy; the test checks this. Without a reasoner, a
+query must spell out what the reasoner follows: every core sub-property of
+`dmwp:usesDirectly`, `dmwp:pins` and `dmwp:hasPart`, and of `dmwp:isPartOf` read
+backwards. The test fails if a later ontology release adds a core sub-property that a path
+form does not name, and it checks a part stated from the part's side. The path forms hold
+for data stated with the core's own properties. They do not follow a reuser's own
+sub-properties, and they assume each pipeline version is typed `dmwp:Workflow` in the data
+(directly or through an item class), not only inferred from a property's domain. Where
+that does not hold, use the reasoned form. Q3 and Q5 need only PROV-O, so one form serves
+both cases.
 
 | Question | Answer on `harbour.ttl` |
 |---|---|
@@ -155,8 +173,9 @@ hold the files.
 
 - **R1. The published process shapes require four platform terms.** The shapes are
   `dmw-process-cardinalities.ttl` (`dmwp:stepRole`, `dmwp:startMode`, `dmwp:sessionMode`,
-  `dmwp:hasModelUse`, each `sh:minCount 1`) and PS-15, which reads `dmwp:stepRole`. All
-  four terms are in the platform module. So a graph in core terms alone can't conform.
+  `dmwp:hasModelUse`, the first, third and fourth with `sh:minCount 1`; `dmwp:startMode` by a SPARQL
+  constraint for a step that places a step definition) and PS-15, which reads
+  `dmwp:stepRole`. All four terms are in the platform module. So a graph in core terms alone can't conform.
   Smallest input: one `dmwp:WorkflowStep` with `p-plan:isStepOfPlan`, `dmwp:key` and
   `dmwp:usesDefinition` gets a `dmwp:stepRole` violation. One `dmwp:Tool` gets a
   `dmwp:hasModelUse` violation. Proposal: move these four constraints into a
@@ -166,15 +185,17 @@ hold the files.
   the audit queries match them there. The release bundle holds neither the terms file nor
   a pointer to it. The example uses the four `dmwt:` IRIs as plain IRIs. Proposal: name
   them in the bundle README, or add these activity types to the core.
-- **R3. No shape checks a run against its plan.** Smallest input: a `p-plan:Activity`
-  with `p-plan:correspondsToStep` a step that has `dmwp:usesDefinition <d1>`, and with
-  `dmwp:ranDefinition <d2>`. No shape result follows. Only Q4 shows the deviation. This may
-  be by design, since shapes check form; if so, the release should ship Q4.
+- **R3. No shape checks a run against its plan.** Witness: the broken copy with
+  `--platform-defaults`. Its run-0008 `extract` step has `dmwp:ranDefinition` the
+  definition with prompt v1 and `prov:used` prompt v1, while its plan's step pins the
+  definition with prompt v2. The shapes report one violation, and it is about prompt v3's
+  missing item; nothing about the run. Only Q4 shows the deviation. This may be by design,
+  since shapes check form; if so, the release should ship Q4.
 - **R4. The bundle ships none of the questions a reuser most needs.** The bundle's
   `queries/` holds the nine library process questions. "Uses directly", "relies on", "what
   each step pins" and "step runs of a run" are the ontology project's design questions
-  CQ-19, CQ-20, CQ-07 and CQ-11. They are not shipped, and they name the fictional Workflow
-  "Tag place names" literally. Nothing asks which results came from a prompt version or
+  CQ-19, CQ-20, CQ-07 and CQ-11. They are not shipped; CQ-19, CQ-20 and CQ-07 also name
+  the fictional Workflow "Tag place names" literally. Nothing asks which results came from a prompt version or
   whether a run used what its plan pinned. Proposal: publish Q1 to Q5 as process questions,
   with their path forms.
 - **R5. The example cannot ship in the bundle without changing other packages' files.**
@@ -189,17 +210,20 @@ hold the files.
   - (b) let the release writer publish this folder beside the bundle.
 - **R6. The statement audit's queries assume DMW's own IRIs and record shapes.** These
   are the queries in `docs/evaluation/statement-audit/queries/` on branch
-  `wt/statement-audit`. On this example, A1 to A9 and FC return no rows. They need
+  `wt/statement-audit`, checked at `ef618a89b`; that package is still changing them. On
+  this example none of them answers correctly. A1 to A9 and FC return no rows: they need
   `dmwt:AgentTurn` inside a step run, `dmwt:Run`, and a named graph per content version or
-  result. FA (pin mismatch) matches "the same item" by `STRBEFORE(STR(?x), "/versions/")`.
-  On the correct graph it reports 2 false deviations: each normalise step run "used" its
-  input file in place of tool 0.3.1. On the broken copy it misses the prompt deviation.
-  Smallest input:
+  result. FB returns no rows: it needs `dmwt:coversVersion`, a further DMW terms property,
+  on the merge or the approval. FA (pin mismatch) matches "the same item" by
+  `STRBEFORE(STR(?x), "/versions/")`, which is empty for any IRI without `/versions/`. On
+  the correct graph it reports 4 false deviations: each step run "used" its input file in
+  place of its pinned prompt or tool. On the broken copy it finds the definition deviation
+  but no prompt deviation. Smallest input:
   `<r> dmwp:ranDefinition <d1> ; prov:used <tool/1>, <input.txt> . <d1> dmwp:usesTool <tool/1> .`
-  gives the row `(r, "tool", tool/1, input.txt)`. Q4's form, which matches by
-  `dmwp:versionOf`, does not depend on IRIs. Only FB (approvals of merges) answers
-  correctly here.
+  gives the row `(r, "tool", tool/1, input.txt)`. Q4 matches by `dmwp:versionOf` and does
+  not depend on IRIs.
 - **R7. Completeness is asked only of nodes with DMW's markers.** PS-1, PS-6, PS-12, PS-14
   and the completeness cardinalities target only nodes with `dmwp:contentDigest` or
-  `dmwp:inModule`. The shapes file says so. A reuser who leaves those out gets no error,
-  and also no completeness check. The bundle README should say this.
+  `dmwp:inModule`. The shapes file says so. A reuser who leaves those out gets no error
+  from those checks, and also no completeness check; the class cardinalities, such as
+  `dmwp:versionOf` on every `dmwp:ItemVersion`, still apply. The bundle README should say this.

@@ -1,10 +1,12 @@
-# Q2 without a reasoner: one or more steps of Q1's path.
+# Q2 without a reasoner: one or more steps of Q1's path, or of a stated dmwp:reliesOn.
+# It assumes, as Q1's path form does, that each pipeline version is typed in the data.
 PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
 PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX p-plan: <http://purl.org/net/p-plan#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?plan ?needed WHERE {
-  ?plan a dmwp:Workflow ;
-    ((dmwp:hasPart|dmwp:hasStep|^p-plan:isStepOfPlan|dmwp:binds|dmwp:exports|dmwp:hasSlot|dmwp:hasBindingInput|dmwp:hasDefinitionBinding|dmwp:offersOption|dmwp:outcomeCondition|dmwp:typeAlternative)*/(dmwp:usesDirectly|dmwp:pins|dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesTool|dmwp:usesSkill|dmwp:usesImplementation|dmwp:usesDefaultValue|dmwp:bindsDefinition|dmwp:bindsVersion|dmwp:bindsItem|dmwp:bindsFiller|dmwp:builtWith|dmwp:proposesSuccessorOf|dmwp:offersTalk|dmwp:dependsOn))+ ?needed .
+  ?plan a/rdfs:subClassOf* dmwp:Workflow ;
+    ((dmwp:hasPart|^dmwp:isPartOf|^dmwp:inModule|dmwp:hasStep|^p-plan:isStepOfPlan|dmwp:binds|dmwp:exports|dmwp:hasSlot|dmwp:hasBindingInput|dmwp:hasDefinitionBinding|dmwp:offersOption|dmwp:outcomeCondition|dmwp:typeAlternative)*/(dmwp:usesDirectly|dmwp:pins|dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesTool|dmwp:usesSkill|dmwp:usesImplementation|dmwp:usesDefaultValue|dmwp:bindsDefinition|dmwp:bindsVersion|dmwp:bindsItem|dmwp:bindsFiller|dmwp:builtWith|dmwp:proposesSuccessorOf|dmwp:offersTalk|dmwp:dependsOn)|dmwp:reliesOn)+ ?needed .
 }

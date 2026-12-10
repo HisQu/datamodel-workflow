@@ -201,19 +201,40 @@ def test_each_question_answers_the_same_with_and_without_a_reasoner(
 
 def test_the_path_forms_spell_out_every_core_sub_property(ontology: Graph) -> None:
     """A path query stays equal to its reasoned query only while it names every core
-    sub-property the reasoner would follow; a new one in the ontology fails here."""
+    sub-property the reasoner would follow, a part relation read backwards with `^`; a new
+    one in the ontology fails here."""
     queries = AUDIT.queries(EXAMPLE / "queries")
+    parts = (("usesDirectly", ""), ("hasPart", ""), ("isPartOf", "^"))
     for name, parents in {
-        "q1-uses-directly.paths": ("usesDirectly", "hasPart"),
-        "q4-run-against-plan.paths": ("pins",),
+        "q1-uses-directly.paths": parts,
+        "q2-relies-on.paths": (*parts, ("reliesOn", "")),
+        "q4-run-against-plan.paths": (("pins", ""),),
     }.items():
-        named = set(re.findall(r"dmwp:(\w+)", queries[name]))
-        for parent in parents:
+        named = set(re.findall(r"\^?dmwp:\w+", queries[name]))
+        for parent, direction in parents:
             subs = ontology.transitive_subjects(RDFS.subPropertyOf, URIRef(DMWP + parent))
             core = {
-                str(s).removeprefix(DMWP) for s in subs if (s, RDFS.isDefinedBy, CORE) in ontology
+                direction + "dmwp:" + str(sub).removeprefix(DMWP)
+                for sub in subs
+                if (sub, RDFS.isDefinedBy, CORE) in ontology
             }
             assert core - named == set(), (name, parent)
+
+
+@pytest.mark.parametrize("name", ["q1-uses-directly", "q2-relies-on"])
+def test_the_path_forms_follow_a_part_stated_from_the_part(name: str, ontology: Graph) -> None:
+    """A whole uses what its part uses, also when the data states the part's dmwp:isPartOf
+    and not the whole's dmwp:hasPart: both forms answer alike on such data."""
+    data = Graph().parse(
+        format="turtle",
+        data=f"""@prefix dmwp: <{DMWP}> .
+        <{lab("plan")}> a dmwp:Workflow .
+        <{lab("part")}> dmwp:isPartOf <{lab("plan")}> ; dmwp:usesPrompt <{lab("prompt")}> .""",
+    )
+    expected = {(lab("plan"), lab("prompt"))}
+
+    assert _ask(AUDIT.closure(data, ontology), name) == expected
+    assert _ask(data, f"{name}.paths") == expected
 
 
 def test_results_trace_to_prompt_versions_and_the_accepted_result_to_its_approvals(

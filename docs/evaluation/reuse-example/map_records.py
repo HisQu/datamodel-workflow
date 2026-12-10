@@ -4,9 +4,9 @@ Harbour Lab is a fictional team that runs its own LLM pipeline. It keeps plain r
 registry of prompt, tool and pipeline versions, a run log, and its pull requests and accepted
 results (`records/`). This script turns them into RDF with rdflib alone; it uses no DMW code.
 
-    python map_records.py records > harbour.ttl
+    python map_records.py records --output harbour.ttl
 
-`--platform-defaults` adds the three platform-module statements the published process shapes
+`--platform-defaults` adds the four platform-module values the published process shapes
 require (see README.md, finding R1). Without it the graph uses only core terms, PROV-O, P-Plan,
 DCMI Terms and schema.org, plus the four DMW terms IRIs for approvals and acceptance (R2).
 """
@@ -17,7 +17,6 @@ import argparse
 import copy
 import hashlib
 import json
-import sys
 from pathlib import Path
 from typing import Any, Final
 
@@ -270,10 +269,11 @@ def main() -> None:
     parser.add_argument("records", type=Path, help="the folder with the three record files")
     parser.add_argument("--platform-defaults", action="store_true")
     parser.add_argument("--broken", action="store_true", help="write the broken copy instead")
+    parser.add_argument("--output", type=Path, required=True, help="the Turtle file to write")
     arguments = parser.parse_args()
     mapping = broken_copy if arguments.broken else map_records
     graph = mapping(read_records(arguments.records), platform_defaults=arguments.platform_defaults)
-    sys.stdout.write(graph.serialize(format="turtle"))
+    graph.serialize(destination=arguments.output, format="turtle", encoding="utf-8")
 
 
 if __name__ == "__main__":

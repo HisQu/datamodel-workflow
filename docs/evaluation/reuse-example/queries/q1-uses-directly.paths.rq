@@ -1,12 +1,15 @@
 # Q1 without a reasoner: the same answer on the data as written. The paths spell out what the
 # ontology says: every core sub-property of dmwp:usesDirectly, and that a whole uses what its
-# parts (every core sub-property of dmwp:hasPart, and a plan's steps) use.
+# parts use: every core sub-property of dmwp:hasPart, read forwards, and of dmwp:isPartOf,
+# read backwards, and a plan's steps. It assumes each pipeline version is typed dmwp:Workflow
+# in the data (directly, or through an item class), not only inferred from a domain.
 PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
 PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX p-plan: <http://purl.org/net/p-plan#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?plan ?used WHERE {
-  ?plan a dmwp:Workflow ;
-    (dmwp:hasPart|dmwp:hasStep|^p-plan:isStepOfPlan|dmwp:binds|dmwp:exports|dmwp:hasSlot|dmwp:hasBindingInput|dmwp:hasDefinitionBinding|dmwp:offersOption|dmwp:outcomeCondition|dmwp:typeAlternative)*/(dmwp:usesDirectly|dmwp:pins|dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesTool|dmwp:usesSkill|dmwp:usesImplementation|dmwp:usesDefaultValue|dmwp:bindsDefinition|dmwp:bindsVersion|dmwp:bindsItem|dmwp:bindsFiller|dmwp:builtWith|dmwp:proposesSuccessorOf|dmwp:offersTalk|dmwp:dependsOn) ?used .
+  ?plan a/rdfs:subClassOf* dmwp:Workflow ;
+    (dmwp:hasPart|^dmwp:isPartOf|^dmwp:inModule|dmwp:hasStep|^p-plan:isStepOfPlan|dmwp:binds|dmwp:exports|dmwp:hasSlot|dmwp:hasBindingInput|dmwp:hasDefinitionBinding|dmwp:offersOption|dmwp:outcomeCondition|dmwp:typeAlternative)*/(dmwp:usesDirectly|dmwp:pins|dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesAgentInstructions|dmwp:usesTool|dmwp:usesSkill|dmwp:usesImplementation|dmwp:usesDefaultValue|dmwp:bindsDefinition|dmwp:bindsVersion|dmwp:bindsItem|dmwp:bindsFiller|dmwp:builtWith|dmwp:proposesSuccessorOf|dmwp:offersTalk|dmwp:dependsOn) ?used .
 }
