@@ -41,6 +41,7 @@ from tests.support import at, each
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    import httpx2
     from pydantic import JsonValue
 
     from dmw.kernel.config import DmwSettings
@@ -342,7 +343,7 @@ def _wait_for[T](found: Callable[[], T | None], *, within: float = _INSTALLED_WI
 
 
 def _load_outcome(
-    client: TestClient, headers: dict[str, str], *, within: float = _INSTALLED_WITHIN_SECONDS
+    client: httpx2.Client, headers: dict[str, str], *, within: float = _INSTALLED_WITHIN_SECONDS
 ) -> dict[str, JsonValue]:
     """This start's library load once it has ended, by its own state (ADR-0037): `installed`
     or `failed` with its reason, never `loading`."""
@@ -365,7 +366,7 @@ def _dmw_project(client: TestClient, headers: dict[str, str]) -> dict[str, JsonV
     return None
 
 
-def _pins(client: TestClient, headers: dict[str, str], project_id: str) -> object | None:
+def _pins(client: httpx2.Client, headers: dict[str, str], project_id: str) -> object | None:
     """The libraries the project's bindings pin, once it has bindings."""
     listing = client.get(f"/api/projects/{project_id}/content/items", headers=headers)
     if listing.status_code != 200:
@@ -377,13 +378,13 @@ def _pins(client: TestClient, headers: dict[str, str], project_id: str) -> objec
 
 
 def _open_offers(
-    client: TestClient, headers: dict[str, str], project_id: str
+    client: httpx2.Client, headers: dict[str, str], project_id: str
 ) -> list[dict[str, JsonValue]]:
     return _library_change_sets(client, headers, project_id, "open")
 
 
 def _library_change_sets(
-    client: TestClient, headers: dict[str, str], project_id: str, state: str
+    client: httpx2.Client, headers: dict[str, str], project_id: str, state: str
 ) -> list[dict[str, JsonValue]]:
     listed = client.get(
         f"/api/projects/{project_id}/content/change-sets",
@@ -394,7 +395,7 @@ def _library_change_sets(
     return [entry for entry in listed.json() if entry["title"] == "Pin the DMW library"]
 
 
-def _log_in_headers(client: TestClient) -> dict[str, str]:
+def _log_in_headers(client: httpx2.Client) -> dict[str, str]:
     started = client.post(
         "/api/accounts/sessions",
         json={"email": ADMINISTRATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
@@ -419,7 +420,7 @@ def _older_project(client: TestClient, headers: dict[str, str], name: str) -> st
     return str(created.json()["id"])
 
 
-def _latest(client: TestClient, headers: dict[str, str], project_id: str) -> str:
+def _latest(client: httpx2.Client, headers: dict[str, str], project_id: str) -> str:
     content = client.get(f"/api/projects/{project_id}/content", headers=headers)
     assert content.status_code == 200, content.text
     return str(content.json()["latest_version"])
@@ -431,7 +432,9 @@ def _items(client: TestClient, headers: dict[str, str], project_id: str) -> dict
     return {str(at(item, "name")): item for item in each(listing.json(), "items")}
 
 
-def _item_file(client: TestClient, headers: dict[str, str], item: object) -> dict[str, JsonValue]:
+def _item_file(
+    client: httpx2.Client, headers: dict[str, str], item: object
+) -> dict[str, JsonValue]:
     read = client.get(f"/api/content/items/{at(item, 'reference')}/file", headers=headers)
     assert read.status_code == 200, read.text
     content: dict[str, JsonValue] = json.loads(read.content)
