@@ -6,34 +6,49 @@
       "name": "Mitschunas, Johannes",
       "orcid": "0009-0004-3579-1399"
     },
-    {"affiliation": "Friedrich Schiller University Jena", "name": "Motz, Daniel"},
-    {"affiliation": "Friedrich Schiller University Jena", "name": "Beckstein, Clemens"}
+    {
+      "affiliation": "Friedrich Schiller University Jena",
+      "name": "Motz, Daniel",
+      "orcid": "0009-0005-5380-5464"
+    },
+    {
+      "affiliation": "Friedrich Schiller University Jena",
+      "name": "Stahl, Patrick",
+      "orcid": "0009-0009-8832-2517"
+    },
+    {
+      "affiliation": "Friedrich Schiller University Jena",
+      "name": "Beckstein, Clemens",
+      "orcid": "0000-0001-9099-7569"
+    }
   ],
-  "description": "<p>DMW treats the process behind LLM-assisted knowledge engineering as data. Workflows of people, LLM agents and tools are versioned, reviewed and queryable like the data models they produce, and every change to a data model or a process enters only through a reviewed, checked change set. This archive holds the DMW platform (server, web app and connector) and the DMW process ontology, which extends PROV-O and P-Plan.</p><p>The ontology's persistent IRI is <a href=\"https://w3id.org/hisqu/dmw/process\">https://w3id.org/hisqu/dmw/process</a>; its documentation and its Turtle, JSON-LD and RDF/XML serialisations are published there.</p>",
+  "description": "<p>Datamodel Workflow (DMW) treats the process behind LLM-assisted ontology engineering and knowledge graph construction as data. Workflows of people, LLM agents and tools are versioned items, each step pins the exact versions of the items it uses, and every change enters only through checked change sets and curator decisions. This archive holds the DMW platform (MIT), the DMW process ontology (2.0.0) and provenance vocabulary (1.1.0) specialising PROV-O and P-Plan (CC BY 4.0), SHACL shapes, SPARQL competency questions, the workflow library and standalone evaluation artefacts.</p><p>The ontology's persistent IRI is <a href=\"https://w3id.org/hisqu/dmw/process\">https://w3id.org/hisqu/dmw/process</a> (and <a href=\"https://w3id.org/hisqu/dmw/terms\">https://w3id.org/hisqu/dmw/terms</a> for the terms vocabulary); documentation and Turtle, JSON-LD and RDF/XML serialisations are published there.</p>",
   "keywords": [
-    "knowledge graph construction",
     "ontology engineering",
     "workflow provenance",
     "PROV-O",
     "P-Plan",
-    "large language models",
+    "FAIR provenance",
+    "LLM agents",
+    "knowledge graph construction",
+    "human-in-the-loop",
     "governance",
     "digital humanities"
   ],
   "language": "eng",
   "license": "MIT",
-  "notes": "The software is under the MIT License (LICENSE). The DMW process ontology, DMW's own seed data and the documentation are under CC BY 4.0 (LICENSE-CC-BY-4.0.txt).",
+  "notes": "The software is under the MIT License (LICENSE). The DMW process ontology, provenance vocabulary, workflow library, fictional demonstration project and documentation are under CC BY 4.0 (LICENSE-CC-BY-4.0.txt).",
   "related_identifiers": [
     {
-      "identifier": "https://w3id.org/hisqu/dmw/process",
+      "identifier": "https://w3id.org/hisqu/dmw/process/2.0.0",
       "relation": "isSupplementedBy",
-      "resource_type": "other",
+      "resource_type": "dataset",
       "scheme": "url"
     },
     {
-      "identifier": "https://w3id.org/hisqu/dmw/terms",
+      "identifier": "https://w3id.org/hisqu/dmw/terms/1.1.0",
       "relation": "isSupplementedBy",
-      "resource_type": "other",
+      "resource_type": "dataset",
       "scheme": "url"
     }
   ],

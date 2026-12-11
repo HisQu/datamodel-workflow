@@ -12,13 +12,13 @@
 [dmw-process]
 file = "content/process/graph/dmw-process.ttl"
 name = "DMW process ontology"
-version = "1.1.0"
-sha256 = "4a05837818783ca006298bc3d97e874f4f618d29bf86860d1ea4fbcdfeba6f2c"
-released_from = "1.1.0, batch 16's terms on 1.0.0, authorised by Johannes on 28 Oct 2026 (1.1.0 as it is)."
+version = "2.0.0"
+sha256 = "734fc2b0c7c424e6a3f28cd694c8b6e6c789fb75db4ec8b4fe5df81d559de190"
+released_from = "2.0.0, ESWC 2027 release (redefinition of dmwp:Role, unifying relation layer, C1 review chain, renames), prepared on b271 830276b9a."
 
 [dmw-terms]
 file = "kernel/dmw-terms.ttl"
 name = "DMW terms"
-version = "1.0.0"
-sha256 = "3d0b30706f250af8df88a656fb2d151d74a139d79474d9e9c1859f7a93164f75"
-released_from = "The first release with labels, definitions and examples, the development project's first version."
+version = "1.1.0"
+sha256 = "dfa54fb7562f292116ba9e4a1f641a3f99036b12d0b6df2701bbcadacdd10ee6"
+released_from = "1.1.0, ESWC 2027 release (run/merge provenance and release document terms), prepared on b271 830276b9a."
