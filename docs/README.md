@@ -29,6 +29,7 @@ flowchart LR
 | [outlines/](outlines/README.md) | The structures Claude sorts notes into (requirements, architecture, component). Not filled in directly. |
 | [carry-over/](carry-over/README.md) | v1 inventory, retrospective, digest of v1 requirements; later, the carry-over matrix |
 | [adr/](adr/README.md) | Decisions that are hard to reverse |
+| [publication/](publication/README.md) | Making DMW public, resolvable and citable: licences, the public repository, ontology releases, w3id.org, Zenodo, FAIR checks |
 | [glossary.md](glossary.md) | One meaning per term; seeded from v1, unconfirmed |
 | [open-questions.md](open-questions.md) | Decisions waiting for Johannes, with Claude's input |
 

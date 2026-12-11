@@ -1,0 +1,40 @@
+# How to cite DMW. GitHub shows it as "Cite this repository"; Zenodo reads .zenodo.json first.
+# Draft for the release the ESWC 2027 paper cites (docs/publication/README.md). Before that
+# release: set version and date-released, and add the DOIs Zenodo mints under identifiers.
+cff-version: 1.2.0
+message: "If you use DMW or the DMW process ontology, please cite this software and the ontology release you used."
+title: "DMW: Datamodel Workflow, with the DMW process ontology"
+type: software
+version: "2.0.0"
+date-released: "2026-12-14"
+license:
+  - MIT
+  - CC-BY-4.0
+authors:
+  - family-names: "Mitschunas"
+    given-names: "Johannes"
+    affiliation: "Friedrich Schiller University Jena"
+    orcid: "https://orcid.org/0009-0004-3579-1399"
+  - family-names: "Motz"
+    given-names: "Daniel"
+    affiliation: "Friedrich Schiller University Jena"
+  - family-names: "Beckstein"
+    given-names: "Clemens"
+    affiliation: "Friedrich Schiller University Jena"
+url: "https://w3id.org/hisqu/dmw/process"
+identifiers:
+  - type: url
+    value: "https://w3id.org/hisqu/dmw/process"
+    description: "The DMW process ontology; each release is https://w3id.org/hisqu/dmw/process/<version>"
+  - type: url
+    value: "https://w3id.org/hisqu/dmw/terms"
+    description: "The DMW terms vocabulary"
+keywords:
+  - knowledge graph construction
+  - ontology engineering
+  - workflow provenance
+  - PROV-O
+  - P-Plan
+  - large language models
+  - governance
+  - digital humanities
