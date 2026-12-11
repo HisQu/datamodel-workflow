@@ -148,17 +148,18 @@ tool's version and `ok`. On a fresh PC the first run of a recipe also lets uv
 download Python 3.13; that is expected. You can check a single tool by hand with
 `git --version`, `uv --version`, `node --version` (24 or newer), `just --version`.
 
-**API-key routes only:** the connector calls model APIs through GTA, HisQu's provider
-layer, which lives in a private GitHub repository ([ADR-0020](docs/adr/0020-llm-api-access-through-gta.md)).
-Installing it needs your GitHub account's SSH access to `HisQu/GTA`. `just check-prerequisites`
-shows it as `GTA access`; by hand:
+**API-key routes only:** the connector calls model APIs through GTA, HisQu's MIT-licensed
+provider layer (`https://github.com/HisQu/GTA`, [ADR-0020](docs/adr/0020-llm-api-access-through-gta.md)).
+By default it installs over SSH (`git+ssh://git@github.com/HisQu/GTA.git`); `just check-prerequisites`
+shows it as `GTA access`, or by hand:
 
 ```sh
 git ls-remote git@github.com:HisQu/GTA.git
 ```
 
-It prints a list of commits when your SSH key has access. Agents (Claude Code, Codex) work
-without it.
+Without a GitHub SSH key, override `[gta] requirement` in `.local/dmw/connector.toml` to use
+`git+https://github.com/HisQu/GTA.git@91174b24bb852709bb8df0482eb5a0e511e4affb`. Agents
+(Claude Code, Codex) work without GTA.
 
 #### A2. Get the code [`just check-prerequisites`]
 
