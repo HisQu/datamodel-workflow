@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import DmwApiClient
+    from dmw.seeding.process_seed import ProcessSeed
 
 _CHANGE_SETS_PAGE: Final = 500
 """The change-set listing's page limit; a library with more is refused, not truncated."""
@@ -116,6 +117,35 @@ class ProjectPins:
         reason = f"{title}, by dmw-seed-processes."
         merge_loader_change_set(api, proposed.change_set.change_set_id, reason)
         return True
+
+
+def pin_libraries(
+    api: DmwApiClient, project_id: str, seed: ProcessSeed, target: ProjectPins | None
+) -> tuple[str, ...]:
+    """Pin each library the seed names at its latest content version in the project's
+    bindings artifact, as one merged change set, a library bump on later runs (PG-5).
+    `SeedingFailedError` if the seed has no bindings or a library is not loaded yet."""
+    if not seed.libraries:
+        return ()
+    if target is None:
+        message = f"The seed {seed.name} names libraries but has no {BINDINGS_SCHEMA} artifact."
+        raise SeedingFailedError(message)
+    reference = api.item_reference(project_id, target.item_id)
+    if reference is None:
+        message = f"The project lacks the seed's bindings artifact {target.item_id}."
+        raise SeedingFailedError(message)
+    current = read_item_file(api.item_file(reference)).content
+    assert isinstance(current, ArtifactContent)  # noqa: S101 - the seed's own item, by ID
+    libraries = dict(ProjectBindings.model_validate(current.content).libraries)
+    pins: list[str] = []
+    for library_seed in seed.libraries:
+        library = api.library_named(library_seed.project)
+        latest = api.project_content(library.id).latest_version
+        libraries[library.id] = latest
+        pins.append(f"{library_seed.project} at {latest}")
+    names = [library_seed.project for library_seed in seed.libraries]
+    target.write(api, project_id, libraries, title=pin_title(seed.name, names, as_recorded=False))
+    return tuple(pins)
 
 
 def recorded_pins(api: DmwApiClient, project_id: str, commit: str) -> tuple[LibraryPin, ...]:

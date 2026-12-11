@@ -53,3 +53,11 @@ Load it after the server has installed the DMW library:
 ```sh
 just seed-dmw-process-ontology <curator e-mail>
 ```
+
+On an installation that cannot fetch upstream yet, bring an existing project's repository-owned
+items to this release's seed (stopping before any write if a differing item was edited outside
+the loader):
+
+```sh
+just deploy-load https://<domain> seed-dmw-process-ontology-update <curator e-mail> <project ID> --password-stdin
+```

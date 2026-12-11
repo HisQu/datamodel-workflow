@@ -109,6 +109,7 @@ from dmw.content.project.item_kinds import (
     ProjectItemKind,
 )
 from dmw.content.project.question_folds import QuestionFold
+from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import SKOS_NAMESPACE, BlankNode, RdfTriple, n_triples_line
@@ -194,6 +195,8 @@ __all__ = [
     "PublicationTarget",
     "QuestionFold",
     "RdfIri",
+    "RdfItemCodec",
+    "RdfItemLimits",
     "RdfItemVersion",
     "RdfLiteral",
     "RdfTriple",

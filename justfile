@@ -208,6 +208,10 @@ seed-text-corpus email project="texts" *flags:
 seed-dmw-process-ontology email project="DMW process ontology" *flags:
     uv run --directory server dmw-seed-processes --project "{{project}}" --email {{email}} --server {{origin}} --seed-directory seed/dmw-process-ontology {{flags}}
 
+# Update an existing "DMW process ontology" project to this release's seed (dmw-process.ttl, dmw-terms.ttl, shapes, questions, examples, publication), replacing only items whose current version was made by a seed load (stops before writing if any differing item was edited outside the loader): `just seed-dmw-process-ontology-update <email> <project ID>`; asks for the password.
+seed-dmw-process-ontology-update email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/dmw-process-ontology --replace-seeded {{flags}}
+
 # The folder that holds the shared checkout and the components beside it, from the shared checkout or from a package worktree, which `just wt new` makes at .local/wt/<package> in it (scripts/worktrees.py). A match and joins only, which no path fails: just evaluates every assignment for every recipe, a gate's snapshot has no git, and a build container's checkout sits right under `/`, which has no parent or file name (batch 61; test_rg_data_location.py).
 _checkout_folder := if justfile_directory() =~ '[\\/]\.local[\\/]wt[\\/][^\\/]+$' { justfile_directory() / ".." / ".." / ".." } else { justfile_directory() / ".." }
 # A read-only Git object source for RG_data. The seed records the commit; its branch is ignored.
