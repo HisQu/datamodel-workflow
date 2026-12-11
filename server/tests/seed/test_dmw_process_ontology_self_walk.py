@@ -347,8 +347,8 @@ def _assert_release_dry_run(
     project: str,
     head: CanonicalGraph,
 ) -> None:
-    """A version stamp (owl:versionInfo without its pre-release suffix, an owl:versionIRI),
-    merged by the other curator; then module B's release of that version, as a dry run."""
+    """When the ontology is a development pre-release, merge a version stamp first (owl:versionInfo
+    without its pre-release suffix, plus owl:versionIRI); then run module B's release dry run."""
     (coming,) = (
         t.object
         for t in head.triples
@@ -356,36 +356,40 @@ def _assert_release_dry_run(
     )
     assert isinstance(coming, Literal)
     version = coming.lexical_form.removesuffix("-dev")
-    module = _reference(client, proposer, project, MODULE_ID)
-    stamp = _ok(
-        client.post(
-            f"/api/projects/{project}/content/change-sets",
-            headers=proposer,
-            json={
-                "title": f"Release {version}",
-                "edits": [
-                    {
-                        "operation": "patch_rdf",
-                        "kind": "ontology_module",
-                        "item_id": MODULE_ID,
-                        "based_on": module.split("@")[1],
-                        "add_turtle": f'<{ONTOLOGY}> <{VERSION_INFO}> "{version}" ;\n'
-                        f"    <{VERSION_IRI}> <{ONTOLOGY}/{version}> .\n",
-                        "remove_turtle": (
-                            f'<{ONTOLOGY}> <{VERSION_INFO}> "{coming.lexical_form}" .\n'
-                        ),
-                    }
-                ],
-            },
-        ),
-        201,
+    has_version_iri = (
+        RdfTriple(Iri(ONTOLOGY), Iri(VERSION_IRI), Iri(f"{ONTOLOGY}/{version}")) in head.triples
     )
-    merged = client.post(
-        f"/api/content/change-sets/{at(stamp, 'change_set', 'change_set_id')}/merge",
-        json={"reviewed_head": stamp["head"], "reason": "The release's stamp."},
-        headers=merger,
-    )
-    assert merged.status_code == 200, merged.text
+    if coming.lexical_form != version or not has_version_iri:
+        module = _reference(client, proposer, project, MODULE_ID)
+        stamp = _ok(
+            client.post(
+                f"/api/projects/{project}/content/change-sets",
+                headers=proposer,
+                json={
+                    "title": f"Release {version}",
+                    "edits": [
+                        {
+                            "operation": "patch_rdf",
+                            "kind": "ontology_module",
+                            "item_id": MODULE_ID,
+                            "based_on": module.split("@")[1],
+                            "add_turtle": f'<{ONTOLOGY}> <{VERSION_INFO}> "{version}" ;\n'
+                            f"    <{VERSION_IRI}> <{ONTOLOGY}/{version}> .\n",
+                            "remove_turtle": (
+                                f'<{ONTOLOGY}> <{VERSION_INFO}> "{coming.lexical_form}" .\n'
+                            ),
+                        }
+                    ],
+                },
+            ),
+            201,
+        )
+        merged = client.post(
+            f"/api/content/change-sets/{at(stamp, 'change_set', 'change_set_id')}/merge",
+            json={"reviewed_head": stamp["head"], "reason": "The release's stamp."},
+            headers=merger,
+        )
+        assert merged.status_code == 200, merged.text
     latest = str(_get(client, merger, f"/api/projects/{project}/content")["latest_version"])
     resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
     assert isinstance(resources, ApplicationResources)
