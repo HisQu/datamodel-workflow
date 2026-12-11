@@ -1,0 +1,10 @@
+# Q1. What does each pipeline version use directly?
+# Reasoned form: run it on the OWL 2 RL closure of the data with the ontology.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX p-plan: <http://purl.org/net/p-plan#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?plan ?used WHERE {
+  ?plan a dmwp:Workflow ; dmwp:usesDirectly ?used .
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "agent": "\"fake-agent\"",
+    "agentVersion": "\"0.0.1\"",
+    "ran": "\"fake-model-a\"",
+    "result": "{ortwin}",
+    "route": "{base}/routes/agent/fake/default"
+  },
+  {
+    "agent": "\"fake-agent\"",
+    "agentVersion": "\"0.0.1\"",
+    "ran": "\"fake-model-a\"",
+    "result": "{balduin}",
+    "route": "{base}/routes/agent/fake/default"
+  }
+]

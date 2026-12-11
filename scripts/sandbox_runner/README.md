@@ -41,7 +41,8 @@ are owned as a gate's are: `FLEET_OWNER`, else your T3 thread. A seed with RG_da
 
 A job's results: `summary.json` (commits, host, the seed restored or built and its seconds, and
 per walk its outcome, seconds, the host's load as it started, and each segment's actions done and
-the first that failed); `<walk>/shots/<shot>.png` and `failed-<segment>.png`; `logs/`
+the first that failed); `<walk>/shots/<shot>.png` and `failed-<segment>.png`; `<walk>/after/`
+(what a walk's `after` module wrote, "After a walk"); `logs/`
 (`drive-<walk>.log` with CONTROLS, URL, PAGE ERROR and CONSOLE ERROR lines, and ACTION FAILED
 with Playwright's call log, `server.log`,
 `web.log`, `seed.log`); `gate.log`, ending with the host's memory peak.
@@ -134,6 +135,19 @@ given `SANDBOX_ORIGIN` (the API is at `<origin>/api`) and `SANDBOX_SETUP_TOKEN`.
 stage to [`server/tests/e2e/sandbox_seed.py`](../../server/tests/e2e/sandbox_seed.py)
 (`staged_in_process` or `staged_over_api`), which makes its people (`first_administrator`,
 `approved_member`) and writes both files.
+
+## After a walk
+
+A walk may name `"after": "<module>"`. Once the walk ends, passed or not, the job runs
+`python -m <module> --sandbox-after` against the still running app, with `SANDBOX_ORIGIN`,
+`SANDBOX_SEED_OUT` (the seed's files) and `SANDBOX_AFTER_OUT`, which is `<walk>/after/` in the
+job's results; its log is `logs/after-<walk>.log`. The module gives its step to
+`after_walk` in [`sandbox_seed.py`](../../server/tests/e2e/sandbox_seed.py). That signs one of
+the seed's people in by a bearer session and removes any file the step wrote that holds the
+session's token or the person's password, failing the walk if it had to. A failed `after`
+fails its walk (`summary.json` names it under `after`). The tool knows nothing of what a
+module reads: the statement audit's is
+[`statement_audit_walk.py`](../../server/tests/e2e/statement_audit_walk.py).
 
 ## A held stack, for walks driven from this PC
 

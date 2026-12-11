@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
-from dmw.content.reviews.rules import merge_approvals, merge_decision
+from dmw.content.project.item_kinds import item_paths
+from dmw.content.reviews.rules import head_approvals, merge_decision
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
@@ -25,9 +26,10 @@ from dmw.content.services.change_sets.change_set_reads import (
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import library_blob_reader_at
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
     from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
     from dmw.content.domain.collections import CollectionRecord
@@ -39,7 +41,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.config import ChangeKind
-    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -203,17 +205,45 @@ class ProjectChangeSetReads:
             record.change_set_id, record.merge.change_set_head
         )
 
-    async def merged_head_approvals(self, record: ChangeSetRecord) -> tuple[ReviewDecision, ...]:
-        """Each curator's first approval of the head a merged change set merged, made before
-        its merge decision (`merge_approvals`); empty before its merge, or without a merge
-        decision. Decisions a stop left in the record count as logged ones. Writes nothing."""
+    async def merged_head_decisions(
+        self, record: ChangeSetRecord
+    ) -> tuple[ReviewDecision | None, tuple[ReviewDecision, ...]]:
+        """The merge decision on the head a merged change set merged, and every curator's
+        approval of that head made before it (`head_approvals`); `(None, ())` before its
+        merge, and no approvals without a merge decision. Decisions a stop left in the record
+        count as logged ones. Writes nothing."""
         if record.merge is None:
-            return ()
+            return None, ()
         logged = await self._context.records.review_decisions.list_for(record.change_set_id)
         by_id = {d.decision_id: d for d in (*logged, *record.pending_decisions)}
         decisions = tuple(by_id.values())
         merge = merge_decision(decisions, record.merge.change_set_head)
-        return () if merge is None else merge_approvals(merge, decisions)
+        return merge, (() if merge is None else head_approvals(merge, decisions))
+
+    async def versions_at_merged_head(
+        self, record: ChangeSetRecord, items: Iterable[ItemLocation]
+    ) -> dict[ItemId, VersionRef]:
+        """The version of each of `items` at the head a merged change set merged, the one its
+        review decisions covered; an item the head removed has none. Empty before its merge."""
+        merge = record.merge
+        if merge is None:
+            return {}
+        _, collection = await self.project_change_set(record.change_set_id)
+
+        def read_in_store() -> dict[ItemId, VersionRef]:
+            store = self._context.open_store(collection.collection_id)
+            found = (
+                (item.item_id, store.read_file(merge.change_set_head, path))
+                for item in items
+                for path in item_paths(item.kind, item.item_id)
+            )
+            return {
+                item_id: VersionRef(item_id=item_id, version=stored.blob)
+                for item_id, stored in found
+                if stored is not None
+            }
+
+        return await in_worker_thread(read_in_store)
 
     async def project_change_set(
         self, change_set_id: ChangeSetId

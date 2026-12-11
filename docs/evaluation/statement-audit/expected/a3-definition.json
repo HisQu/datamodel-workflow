@@ -1,0 +1,14 @@
+[
+  {
+    "pinned": "{extract_definition}",
+    "ran": "{extract_definition}",
+    "result": "{ortwin}",
+    "stepRun": "{ortwin_step_run}"
+  },
+  {
+    "pinned": "{extract_definition}",
+    "ran": "{extract_definition}",
+    "result": "{balduin}",
+    "stepRun": "{balduin_step_run}"
+  }
+]

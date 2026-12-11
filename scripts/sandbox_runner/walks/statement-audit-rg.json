@@ -1,0 +1,157 @@
+{
+  "after": "tests.e2e.statement_audit_walk_rg",
+  "connectors": ["administrator"],
+  "minutes": 90,
+  "seed": "rg-demo",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/threads", "wait": 2000},
+        {"hover": "Project: RG", "role": "button"},
+        {"goto": "/workflows", "wait": 4000},
+        {
+          "click": "Extract a regest's instance data with the extraction profile",
+          "nth": 0,
+          "role": "link",
+          "wait": 5000
+        },
+        {"click": "Start a Run…", "nth": 0, "wait": 4000},
+        {"fill": "10300575", "label": "Search text or key"},
+        {"role": "button", "until": "/10300575/", "within": 180000},
+        {"click": "/10300575/", "nth": 0, "role": "button", "wait": 2000},
+        {"click": "Change", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "shot": "rg-01-10300575-start-form"
+        },
+        {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "rg-02-10300575-extracted",
+          "until": "Merge into the project's knowledge data",
+          "within": 1800000
+        },
+        {
+          "click": "Merge into the project's knowledge data",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "rg-03-10300575-accepted",
+          "wait": 5000
+        },
+        {"until": "Outcome met", "within": 300000},
+        {"goto": "/workflows", "wait": 4000},
+        {
+          "click": "Extract a regest's instance data with the extraction profile",
+          "nth": 0,
+          "role": "link",
+          "wait": 5000
+        },
+        {"click": "Start a Run…", "nth": 0, "wait": 4000},
+        {"fill": "10701838", "label": "Search text or key"},
+        {"role": "button", "until": "/10701838/", "within": 180000},
+        {"click": "/10701838/", "nth": 0, "role": "button", "wait": 2000},
+        {"click": "Change", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "shot": "rg-04-10701838-start-form"
+        },
+        {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "rg-05-10701838-extracted",
+          "until": "Merge into the project's knowledge data",
+          "within": 1800000
+        },
+        {
+          "click": "Merge into the project's knowledge data",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "rg-06-10701838-accepted",
+          "wait": 5000
+        },
+        {"until": "Outcome met", "within": 300000},
+        {"goto": "/workflows", "wait": 4000},
+        {
+          "click": "Extract a regest's instance data with the extraction profile",
+          "nth": 0,
+          "role": "link",
+          "wait": 5000
+        },
+        {"click": "Start a Run…", "nth": 0, "wait": 4000},
+        {"fill": "10403762", "label": "Search text or key"},
+        {"role": "button", "until": "/10403762/", "within": 180000},
+        {"click": "/10403762/", "nth": 0, "role": "button", "wait": 2000},
+        {"click": "Change", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "shot": "rg-07-10403762-start-form"
+        },
+        {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "rg-08-10403762-extracted",
+          "until": "Merge into the project's knowledge data",
+          "within": 1800000
+        },
+        {
+          "click": "Merge into the project's knowledge data",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "rg-09-10403762-accepted",
+          "wait": 5000
+        },
+        {"until": "Outcome met", "within": 300000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

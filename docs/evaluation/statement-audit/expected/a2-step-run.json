@@ -1,0 +1,16 @@
+[
+  {
+    "result": "{ortwin}",
+    "run": "{ortwin_run}",
+    "step": "{unit_workflow}/steps/extract",
+    "stepRun": "{ortwin_step_run}",
+    "workflow": "{unit_workflow}"
+  },
+  {
+    "result": "{balduin}",
+    "run": "{balduin_run}",
+    "step": "{unit_workflow}/steps/extract",
+    "stepRun": "{balduin_step_run}",
+    "workflow": "{unit_workflow}"
+  }
+]

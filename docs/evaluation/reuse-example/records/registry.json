@@ -1,0 +1,52 @@
+{
+  "maintainers": ["lena", "omar"],
+  "pipelines": [
+    {
+      "description": "Extracts the ship arrivals of a scanned log and normalises their dates.",
+      "name": "harbour-arrivals",
+      "stage": "production",
+      "steps": [
+        {"id": "extract", "prompt": "extract-arrivals@v1", "uses": "llm"},
+        {"after": "extract", "id": "normalise", "tool": "normalise_dates@0.3.1", "uses": "tool"}
+      ],
+      "version": "3"
+    },
+    {
+      "description": "Extracts the ship arrivals of a scanned log and normalises their dates.",
+      "name": "harbour-arrivals",
+      "stage": "production",
+      "steps": [
+        {"id": "extract", "prompt": "extract-arrivals@v2", "uses": "llm"},
+        {"after": "extract", "id": "normalise", "tool": "normalise_dates@0.3.1", "uses": "tool"}
+      ],
+      "version": "4"
+    }
+  ],
+  "prompts": [
+    {
+      "description": "Lists each ship arrival in one page of a harbour master's log.",
+      "name": "extract-arrivals",
+      "stage": "production",
+      "text": "List every ship that arrived on this page: name, home port, date. Answer as JSON lines.",
+      "version": "v1"
+    },
+    {
+      "description": "Lists each ship arrival in one page of a harbour master's log, with the line it is on.",
+      "name": "extract-arrivals",
+      "stage": "production",
+      "text": "List every ship that arrived on this page: name, home port, date, and the line number. Answer as JSON lines. Leave out ships that only passed by.",
+      "version": "v2"
+    }
+  ],
+  "repository": "harbour-lab/arrivals",
+  "team": "Harbour Lab",
+  "tools": [
+    {
+      "description": "Turns the log's written dates into ISO 8601 dates.",
+      "language": "python",
+      "name": "normalise_dates",
+      "stage": "production",
+      "version": "0.3.1"
+    }
+  ]
+}

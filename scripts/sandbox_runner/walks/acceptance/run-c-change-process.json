@@ -55,7 +55,7 @@
         {"goto": "@modelling", "wait": 5000},
         {"click": "/^Fork/", "nth": 0, "role": "button", "wait": 3000},
         {
-          "click": "Run the fork on the newest content version and the newest version of this Workflow",
+          "click": "Run the fork on the newest content version and the newest version of this process schema",
           "dump": true,
           "full": true,
           "nth": 0,
@@ -75,10 +75,16 @@
         },
         {"hover": "Forked by"},
         {"goto": "@modelling", "wait": 5000},
-        {"click": "Save as Workflow", "exact": true, "nth": 0, "role": "button", "wait": 3000},
-        {"fill": "Model an entry, with offices", "label": "Name of the Workflow"},
         {
-          "click": "Propose Workflow",
+          "click": "Create a process schema from this Run",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 3000
+        },
+        {"fill": "Model an entry, with offices", "label": "Name of the process schema"},
+        {
+          "click": "Propose the process schema",
           "dump": true,
           "exact": true,
           "full": true,

@@ -2,7 +2,8 @@
 the merged head, made before the merge (reviews.md R-2; the merge record's `merge_approvers`
 and the merge's provenance, K-3, read the same rule). An approval of an earlier head, one
 after the merge and a request for changes never count; a curator who approved twice counts
-once, by their first approval. Fictional IDs only."""
+once, by their first approval, among the approvers, while the merge's provenance names every
+approval, since each counted its own coverage (merge graphs @3). Fictional IDs only."""
 
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from dmw.content.public.reviews import (
     ReviewDecisionKind,
     merge_approvals,
 )
-from dmw.content.reviews.rules import merge_decision
+from dmw.content.reviews.rules import head_approvals, merge_decision
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId
 
@@ -55,3 +56,4 @@ def test_only_approvals_of_the_merged_head_before_the_merge_count_once_per_curat
     assert merge_decision(decisions, MERGED) == merge
     assert merge_decision(decisions, EARLIER) is None
     assert merge_approvals(merge, decisions) == (ben_first, anna)
+    assert head_approvals(merge, decisions) == (ben_first, anna, ben_again)

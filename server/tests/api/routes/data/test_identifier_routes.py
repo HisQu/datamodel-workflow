@@ -216,7 +216,7 @@ def test_run_and_change_set_iris_answer_project_readers_only(api_world: ApiWorld
         headers={**world.headers, "Accept": "application/n-quads"},
     )
     assert run.status_code == 200, run.text
-    assert "dmw-run-provenance@2" in run.text
+    assert "dmw-run-provenance@3" in run.text
     listing = client.get(
         f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers
     ).json()
@@ -288,7 +288,7 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
 
     graph = client.get(path, headers={**world.headers, "Accept": nquads})
     assert graph.status_code == 200, graph.text
-    assert "dmw-run-provenance@2" in graph.text
+    assert "dmw-run-provenance@3" in graph.text
     assert f"<{MERGE.value}>" in graph.text
     assert f"<{APPROVAL.value}>" in graph.text
     approval_path = f"/id/change-sets/{change_set}/approvals/{approval}"

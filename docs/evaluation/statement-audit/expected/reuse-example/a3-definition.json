@@ -1,0 +1,26 @@
+[
+  {
+    "pinned": "{lab}pipelines/harbour-arrivals/steps/extract/5bcdcf4405ad",
+    "ran": "{lab}pipelines/harbour-arrivals/steps/extract/5bcdcf4405ad",
+    "result": "{lab}files/out/run-0007/arrivals.jsonl",
+    "stepRun": "{lab}runs/run-0007/steps/extract"
+  },
+  {
+    "pinned": "{lab}pipelines/harbour-arrivals/steps/normalise/823e2e38deb0",
+    "ran": "{lab}pipelines/harbour-arrivals/steps/normalise/823e2e38deb0",
+    "result": "{lab}files/out/run-0007/arrivals.jsonl",
+    "stepRun": "{lab}runs/run-0007/steps/normalise"
+  },
+  {
+    "pinned": "{lab}pipelines/harbour-arrivals/steps/extract/2ad686926b19",
+    "ran": "{lab}pipelines/harbour-arrivals/steps/extract/2ad686926b19",
+    "result": "{lab}files/out/run-0008/arrivals.jsonl",
+    "stepRun": "{lab}runs/run-0008/steps/extract"
+  },
+  {
+    "pinned": "{lab}pipelines/harbour-arrivals/steps/normalise/823e2e38deb0",
+    "ran": "{lab}pipelines/harbour-arrivals/steps/normalise/823e2e38deb0",
+    "result": "{lab}files/out/run-0008/arrivals.jsonl",
+    "stepRun": "{lab}runs/run-0008/steps/normalise"
+  }
+]

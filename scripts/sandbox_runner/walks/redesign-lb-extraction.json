@@ -52,7 +52,7 @@
         {"hover": "Show the settings of Check the instance data", "role": "button"},
         {"hover": "Show the settings of Accept the knowledge data", "role": "button"},
         {
-          "click": "Run this Workflow…",
+          "click": "Start a Run…",
           "dump": true,
           "full": true,
           "nth": 0,

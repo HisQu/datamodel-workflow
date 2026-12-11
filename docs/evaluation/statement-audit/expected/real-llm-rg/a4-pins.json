@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "\"prompt\"",
+    "pinned": "{prompt}",
+    "recorded": "{prompt}",
+    "result": "{result}",
+    "stepRun": "{step_run}"
+  },
+  {
+    "kind": "\"agent instructions\"",
+    "pinned": "{agent_instructions}",
+    "recorded": "{agent_instructions}",
+    "result": "{result}",
+    "stepRun": "{step_run}"
+  },
+  {
+    "kind": "\"skill\"",
+    "pinned": "{skill_profile}",
+    "recorded": "{skill_profile}",
+    "result": "{result}",
+    "stepRun": "{step_run}"
+  },
+  {
+    "kind": "\"skill\"",
+    "pinned": "{skill_vitae}",
+    "recorded": "{skill_vitae}",
+    "result": "{result}",
+    "stepRun": "{step_run}"
+  }
+]

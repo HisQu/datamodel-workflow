@@ -40,12 +40,13 @@ from dmw.kernel.reference_texts import (
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.content.public.project import CheckRun
     from dmw.content.public.reviews import ReviewDecision
     from dmw.content.public.versioning import ChangeSetRecord
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId
+    from dmw.kernel.refs import VersionRef
 
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
@@ -153,17 +154,21 @@ class RecordedCheckRun(KnowledgeModel):
 
 
 class RecordedApproval(KnowledgeModel):
-    """A curator's approval of the head that was merged, made before the merge: their
-    first, by its review decision (`merge_approvals`)."""
+    """A curator's approval of the head that was merged, made before the merge, by its
+    review decision; a curator's second one too (`head_approvals`)."""
 
     approval_id: Annotated[str, parsed_by(ReviewDecisionId.parse)]
     curator: UserIdText
     approved_at: datetime
+    covered: tuple[VersionRefText, ...] = ()
+    """The versions at that head of the changed items the decision recorded covering (the
+    items its curator curated), sorted; what of it counted is the project's rules' (R-2)."""
 
 
 class MergeFacts(KnowledgeModel):
     """A merged change set: what it replaced, what it made, who merged it, who approved the
-    head that was merged, and that head's checks."""
+    head that was merged and which changed item versions each approval and the merge itself
+    covered, and that head's checks."""
 
     project_id: ProjectIdText
     change_set_id: Annotated[str, parsed_by(ChangeSetId.parse)]
@@ -177,19 +182,29 @@ class MergeFacts(KnowledgeModel):
     merged_at: datetime
     approvals: tuple[RecordedApproval, ...]
     """In the order they were made."""
+    merge_covered: tuple[VersionRefText, ...] = ()
+    """The versions at the head of the changed items the merge decision itself covered,
+    sorted: merging is the merging person's approval of them (R-2), as a curator, as their own
+    routine work (F-A) or by the installation's standing, which the decision does not tell
+    apart. Empty without a recorded merge decision on that head. An item the head removed
+    has no version there, so its removal's coverage is not among them."""
     check_runs: tuple[RecordedCheckRun, ...]
 
     @classmethod
-    def of(
+    def of(  # noqa: PLR0913 - the record and what was decided and checked on its head
         cls,
         record: ChangeSetRecord,
         project_id: ProjectId,
         check_run: CheckRun | None,
         approvals: Sequence[ReviewDecision],
+        *,
+        merge: ReviewDecision | None,
+        at_head: Mapping[ItemId, VersionRef],
     ) -> Self:
         """The facts of a merged change set as module B records it, in the project
-        `project_id`, with `check_run` and each of `approvals` only if it is of the head that
-        was merged; `illegal_state_transition` for a change set that is not merged."""
+        `project_id`, with `check_run`, each of `approvals` and the `merge` decision only if
+        it is of the head that was merged, and what they covered as the versions `at_head`;
+        `illegal_state_transition` for a change set that is not merged."""
         merged = next(
             (entry for entry in reversed(record.history) if entry.event is ChangeSetEvent.MERGE),
             None,
@@ -215,9 +230,15 @@ class MergeFacts(KnowledgeModel):
                     approval_id=str(approval.decision_id),
                     curator=str(approval.reviewer),
                     approved_at=approval.at,
+                    covered=_covered(approval, at_head),
                 )
                 for approval in approvals
                 if approval.reviewed_head == head
+            ),
+            merge_covered=(
+                _covered(merge, at_head)
+                if merge is not None and merge.reviewed_head == head
+                else ()
             ),
             check_runs=(
                 (_check_run(check_run),)
@@ -225,6 +246,11 @@ class MergeFacts(KnowledgeModel):
                 else ()
             ),
         )
+
+
+def _covered(decision: ReviewDecision, at_head: Mapping[ItemId, VersionRef]) -> tuple[str, ...]:
+    versions = (at_head.get(item.item_id) for item in decision.covered_items)
+    return tuple(sorted({str(version) for version in versions if version is not None}))
 
 
 def _check_run(run: CheckRun) -> RecordedCheckRun:

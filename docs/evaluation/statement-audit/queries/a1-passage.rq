@@ -1,0 +1,23 @@
+# A1. For each accepted result: its statements, each asserted triple, and the passage that
+# says it (the segment version and the exact quote); a triple counts only if the result's
+# graph asserts it, not only describes it.
+# DMW records: it needs DMW's own terms (dmwt:) for the acceptance, and the statements and passage as DMW's
+# result graph writes them.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pplan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?result ?statement ?subject ?predicate ?object ?segment ?quote WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
+  GRAPH ?result {
+    ?statement a oa:Annotation ; oa:hasTarget ?target .
+    ?target oa:hasSource ?segment ; oa:hasSelector ?selector .
+    ?selector a oa:TextQuoteSelector ; oa:exact ?quote .
+    ?triple dcterms:isPartOf ?statement ;
+            rdf:subject ?subject ; rdf:predicate ?predicate ; rdf:object ?object .
+    ?subject ?predicate ?object .
+  }
+}

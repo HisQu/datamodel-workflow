@@ -1,0 +1,27 @@
+# Failure case (b). Every merge that recorded a separate approval of its head: the change
+# set, and each recorded decision that covered a version it changed (dmwt:coversVersion):
+# the approval or the merge itself, who made it, and whether it came no later than the merge.
+# A merge's own coverage is what the merging curator recorded covering; whether the project's
+# rules counted it (an author's own coverage of executable work does not count) is not stated.
+# DMW records: it needs DMW's own terms (dmwt:) for the merge, its approvals and what each covered.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+SELECT DISTINCT ?changeSet ?version ?coverage ?coveredBy ?beforeMerge WHERE {
+  ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet ; prov:endedAtTime ?mergedAt .
+  ?changeSet a dmwp:ChangeSet .
+  FILTER EXISTS { ?merge prov:wasInformedBy/dcterms:type dmwt:Approval }
+  {
+    ?merge dmwt:coversVersion ?version .
+    BIND (?merge AS ?decision)
+    BIND ("merge" AS ?coverage)
+  } UNION {
+    ?merge prov:wasInformedBy ?decision .
+    ?decision dcterms:type dmwt:Approval ; dmwt:coversVersion ?version .
+    BIND ("approval" AS ?coverage)
+  }
+  ?decision prov:endedAtTime ?decidedAt ; prov:qualifiedAssociation ?decider .
+  ?decider prov:agent ?coveredBy ; prov:hadRole dmwt:CuratorRole .
+  BIND (?decidedAt <= ?mergedAt AS ?beforeMerge)
+}

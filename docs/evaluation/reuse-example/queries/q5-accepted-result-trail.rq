@@ -1,0 +1,26 @@
+# Q5. For each accepted result: who accepted it, the run and the pipeline version behind it,
+# each item version the run followed or used, and who approved that version and whether before
+# the run started (none: no approval is recorded). The same with or without a reasoner.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX p-plan: <http://purl.org/net/p-plan#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?result ?acceptedBy ?run ?version ?approvedBy ?approvedBeforeRun WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result ;
+    prov:qualifiedAssociation/prov:agent ?acceptedBy .
+  ?result prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf ?run .
+  ?run prov:startedAtTime ?start .
+  {
+    ?run prov:qualifiedAssociation/prov:hadPlan ?version .
+  } UNION {
+    ?stepRun dcterms:isPartOf ?run ; prov:used ?version .
+    ?version dmwp:versionOf ?item .
+  }
+  OPTIONAL {
+    ?version dmwp:touchedIn ?head .
+    ?approval dcterms:type dmwt:Approval ; prov:used ?head ; prov:endedAtTime ?approvedAt ;
+      prov:qualifiedAssociation/prov:agent ?approvedBy .
+  }
+  BIND (?approvedAt < ?start AS ?approvedBeforeRun)
+}

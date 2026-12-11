@@ -6,9 +6,15 @@ It used the change set, the content version it started from, the head that was c
 that head's check reports; it generated the new content version, the merge commit. It
 `prov:wasInformedBy` each curator's approval of that head made before it: an activity of type
 `dmwt:Approval` that used the head, associated with its curator, named by its review
-decision (`merge_approvals`); an approval of another head never counts. That
-commit's first parent, the target's head at the merge, is not recorded with the change set,
-so no `prov:wasRevisionOf` is stated.
+decision (`head_approvals`: every one, a curator's second too, since each counted its own
+coverage); an approval of another head never counts. Each approval, and
+the merge itself, `dmwt:coversVersion` the version at that head of each changed item its
+review decision recorded covering (mapping `@3`): merging is the merging person's own
+approval of those (R-2), so a changed version no separate approval covers shows as covered by
+the merge alone, and one neither covers is covered by no recorded decision. What of a
+decision's coverage counted under the project's rules is not stated. The merge commit's
+first parent, the target's head at the merge, is not recorded with the change set, so no
+`prov:wasRevisionOf` is stated.
 Each check run used the head it checked and generated its report; the report and each check's
 result in it state their outcome (`dmwp:checkOutcome`).
 """
@@ -21,11 +27,17 @@ from dmw.content.public.process import DMWP
 from dmw.content.public.project import CHECK_OUTCOMES
 from dmw.data.knowledge.graphs.provenance_writer import ProvenanceGraphWriter
 from dmw.data.knowledge.graphs.run_provenance import RUN_PROVENANCE_MAPPING
-from dmw.kernel.dmw_terms import APPROVAL, MERGE, PROVENANCE_MAPPING, ProvenanceRole
+from dmw.kernel.dmw_terms import (
+    APPROVAL,
+    COVERS_VERSION,
+    MERGE,
+    PROVENANCE_MAPPING,
+    ProvenanceRole,
+)
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.rdf import Literal
 from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE, date_time_literal
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.run_facts import (
@@ -69,6 +81,7 @@ class _MergeWriter(ProvenanceGraphWriter):
         self.add(merged, PROV["wasGeneratedBy"], merge)
         curator = self.person(iris.user(UserId.parse(facts.curator)))
         self.associate(merge, ProvenanceRole.CURATOR, curator, plan=None)
+        self._covers(merge, facts.merge_covered)
         for approval in facts.approvals:
             self.add(merge, PROV["wasInformedBy"], self._approval(approval, change_set_id, head))
         for check_run in facts.check_runs:
@@ -83,7 +96,12 @@ class _MergeWriter(ProvenanceGraphWriter):
         self.add(approval, PROV["endedAtTime"], date_time_literal(facts.approved_at))
         curator = self.person(self._iris.user(UserId.parse(facts.curator)))
         self.associate(approval, ProvenanceRole.CURATOR, curator, plan=None)
+        self._covers(approval, facts.covered)
         return approval
+
+    def _covers(self, decision: Iri, versions: tuple[str, ...]) -> None:
+        for version in versions:
+            self.add(decision, COVERS_VERSION, self._iris.item_version(VersionRef.parse(version)))
 
     def _content_version(self, text: str) -> Iri:
         version = self.entity(self._iris.collection_version(CollectionVersionRef.parse(text)))

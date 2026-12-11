@@ -1,0 +1,19 @@
+# Q4. Did each step run use what its plan pinned? For each step run: the definition its plan's
+# step pins and the one it ran, and each version that definition pins with the version of the
+# same item the step run used (none if it used none). A row whose two values differ is a
+# deviation. Reasoned form.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX p-plan: <http://purl.org/net/p-plan#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?stepRun ?pinned ?used WHERE {
+  {
+    ?stepRun p-plan:correspondsToStep/dmwp:usesDefinition ?pinned ;
+      dmwp:ranDefinition ?used .
+  } UNION {
+    ?stepRun p-plan:correspondsToStep/dmwp:usesDefinition/dmwp:pins ?pinned .
+    ?pinned dmwp:versionOf ?item .
+    OPTIONAL { ?stepRun prov:used ?used . ?used dmwp:versionOf ?item . }
+  }
+}

@@ -1,0 +1,101 @@
+[
+  {
+    "changeSet": "{cs_extract_definition}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{ortwin}",
+    "version": "{extract_definition}"
+  },
+  {
+    "changeSet": "{cs_extract_prompt}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{ortwin}",
+    "version": "{extract_prompt}"
+  },
+  {
+    "changeSet": "{cs_unit_workflow}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{ortwin}",
+    "version": "{unit_workflow}"
+  },
+  {
+    "changeSet": "{cs_guideline}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{ortwin}",
+    "version": "{guideline}"
+  },
+  {
+    "changeSet": "{cs_corpus_v1}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{ortwin}",
+    "version": "{corpus_v1}"
+  },
+  {
+    "changeSet": "{cs_extract_definition}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{balduin}",
+    "version": "{extract_definition}"
+  },
+  {
+    "changeSet": "{cs_extract_prompt}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{balduin}",
+    "version": "{extract_prompt}"
+  },
+  {
+    "changeSet": "{cs_unit_workflow}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{balduin}",
+    "version": "{unit_workflow}"
+  },
+  {
+    "changeSet": "{cs_guideline}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{balduin}",
+    "version": "{guideline}"
+  },
+  {
+    "changeSet": "{prompt_change}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{balduin}",
+    "version": "{corpus_v2}"
+  },
+  {
+    "changeSet": "{prompt_change}",
+    "coverage": "\"approval\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{bo}",
+    "mergedBy": "{ada}",
+    "result": "{balduin}",
+    "version": "{corpus_v2}"
+  }
+]

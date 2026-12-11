@@ -51,6 +51,18 @@ class MappingInput:
         return f"provenance-mapping:{self.declaration}:{self.digest}"
 
 
+def from_file(files: Path, name: str) -> MappingInput:
+    """One declared mapping file under `server/seed` or `server/tests`, without links."""
+    if not name:
+        message = "fixture provenance mapping must name a file"
+        raise SandboxError(message)
+    try:
+        return MappingInput(name, declared_file(files, name).read_bytes())
+    except (OSError, ValueError) as error:
+        message = f"invalid fixture provenance mapping: {error}"
+        raise SandboxError(message) from error
+
+
 def read_mapping(files: Path, module: str | None) -> MappingInput | None:
     if module is None:
         return None

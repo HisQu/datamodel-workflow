@@ -31,7 +31,7 @@
         {"hover": "Show the settings of Review the change", "role": "button"},
         {"hover": "Show the settings of Merge the change", "role": "button"},
         {
-          "click": "Run this Workflow…",
+          "click": "Start a Run…",
           "dump": true,
           "full": true,
           "nth": 0,

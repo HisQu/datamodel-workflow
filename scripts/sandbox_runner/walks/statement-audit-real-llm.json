@@ -1,0 +1,70 @@
+{
+  "after": "tests.e2e.statement_audit_walk",
+  "connectors": ["administrator"],
+  "minutes": 45,
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/threads", "wait": 2000},
+        {"click": "/^Project/", "role": "button", "wait": 800},
+        {"click": "Fictional demo", "exact": true, "role": "menuitem", "wait": 2500},
+        {"goto": "/workflows", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "nth": 0, "role": "link", "wait": 5000},
+        {"click": "Start a Run…", "nth": 0, "wait": 4000},
+        {"fill": "V12/0002", "label": "Search text or key"},
+        {"role": "button", "until": "/V12\\/0002/", "within": 180000},
+        {"click": "/V12\\/0002/", "nth": 0, "role": "button", "wait": 2000},
+        {"click": "Change", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "shot": "sa-01-start-form"
+        },
+        {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "sa-02-extracted",
+          "until": "Confirm",
+          "within": 1800000
+        },
+        {
+          "click": "Confirm",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "sa-03-confirmed",
+          "wait": 5000
+        },
+        {"role": "button", "until": "Merge into the project's knowledge data", "within": 300000},
+        {
+          "click": "Merge into the project's knowledge data",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "sa-04-accepted",
+          "wait": 5000
+        },
+        {"until": "Outcome met", "within": 300000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

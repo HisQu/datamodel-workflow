@@ -1,0 +1,40 @@
+# Failure case (c). Accepted results whose producing or reviewing step runs used, directly or
+# through an input, a version of an item of which the audited content version (the parameter
+# <urn:dmw-audit:content-version>) holds another version; with that version and the change set
+# in the item's own module whose merge introduced it. A content version holds the versions its
+# process graph describes with their content or file digest; a version it carries only because
+# something pins it has none.
+# DMW records: it needs DMW's own terms (dmwt:) for the acceptance and the merge, and DMW's
+# content version graphs.
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pplan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+SELECT DISTINCT ?result ?used ?current ?changeSet WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
+  ?result (prov:wasDerivedFrom|prov:wasRevisionOf)*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  ?stepRun pplan:correspondsToStep ?anyStep .
+  {
+    ?stepRun prov:used ?used
+  } UNION {
+    ?stepRun prov:used ?input . ?input prov:wasDerivedFrom|prov:wasRevisionOf ?used .
+    FILTER NOT EXISTS { ?input dmwp:versionOf ?anyItem }
+  }
+  GRAPH <urn:dmw-audit:content-version> {
+    ?current dmwp:versionOf ?item ; dmwp:contentDigest|dmwp:fileDigest ?digest .
+  }
+  ?used dmwp:versionOf ?item .
+  FILTER (?used != ?current)
+  OPTIONAL {
+    ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet , ?base ; prov:generated ?merged .
+    ?changeSet a dmwp:ChangeSet ; dcterms:isPartOf ?module .
+    ?base a dmwp:ContentVersion .
+    FILTER NOT EXISTS { ?merge prov:used ?report . ?report prov:wasGeneratedBy/prov:used ?base }
+    GRAPH ?merged {
+      ?current dmwp:versionOf ?item ; dmwp:contentDigest|dmwp:fileDigest ?digest .
+      ?item dmwp:inModule|dmwp:isPartOf ?module
+    }
+    FILTER NOT EXISTS { GRAPH ?base { ?current dmwp:contentDigest|dmwp:fileDigest ?anyDigest } }
+  }
+}

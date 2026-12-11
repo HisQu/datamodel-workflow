@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "\"prompt\"",
+    "pinned": "{prompt}",
+    "recorded": "{prompt}",
+    "result": "{result}",
+    "stepRun": "{step_run}"
+  }
+]

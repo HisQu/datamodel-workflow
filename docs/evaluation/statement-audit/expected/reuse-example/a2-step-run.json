@@ -1,0 +1,30 @@
+[
+  {
+    "result": "{lab}files/out/run-0007/arrivals.jsonl",
+    "run": "{lab}runs/run-0007",
+    "step": "{lab}pipelines/harbour-arrivals/3/steps/extract",
+    "stepRun": "{lab}runs/run-0007/steps/extract",
+    "workflow": "{lab}pipelines/harbour-arrivals/3"
+  },
+  {
+    "result": "{lab}files/out/run-0007/arrivals.jsonl",
+    "run": "{lab}runs/run-0007",
+    "step": "{lab}pipelines/harbour-arrivals/3/steps/normalise",
+    "stepRun": "{lab}runs/run-0007/steps/normalise",
+    "workflow": "{lab}pipelines/harbour-arrivals/3"
+  },
+  {
+    "result": "{lab}files/out/run-0008/arrivals.jsonl",
+    "run": "{lab}runs/run-0008",
+    "step": "{lab}pipelines/harbour-arrivals/4/steps/extract",
+    "stepRun": "{lab}runs/run-0008/steps/extract",
+    "workflow": "{lab}pipelines/harbour-arrivals/4"
+  },
+  {
+    "result": "{lab}files/out/run-0008/arrivals.jsonl",
+    "run": "{lab}runs/run-0008",
+    "step": "{lab}pipelines/harbour-arrivals/4/steps/normalise",
+    "stepRun": "{lab}runs/run-0008/steps/normalise",
+    "workflow": "{lab}pipelines/harbour-arrivals/4"
+  }
+]

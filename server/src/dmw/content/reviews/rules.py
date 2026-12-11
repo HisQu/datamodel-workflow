@@ -207,25 +207,35 @@ def merge_decision(decisions: Sequence[ReviewDecision], head: GitObjectId) -> Re
     )
 
 
+def head_approvals(
+    merge: ReviewDecision, decisions: Sequence[ReviewDecision]
+) -> tuple[ReviewDecision, ...]:
+    """Every approval of exactly the merged head made before the merge, in the order they
+    were made: each counted its own coverage for it (`uncovered_items`), also a curator's
+    second approval that covers more than their first."""
+    return tuple(
+        sorted(
+            (
+                decision
+                for decision in decisions
+                if decision.kind is ReviewDecisionKind.APPROVE
+                and decision.reviewed_head == merge.reviewed_head
+                and decision.at <= merge.at
+            ),
+            key=lambda decision: decision.at,
+        )
+    )
+
+
 def merge_approvals(
     merge: ReviewDecision, decisions: Sequence[ReviewDecision]
 ) -> tuple[ReviewDecision, ...]:
     """Who approved exactly the merged head before the merge, each by their first approval,
-    in the order they did: the approvals `uncovered_items` counted for it, also one its
-    reviewer later followed with another decision. Empty when nobody did: the merge was then
-    the merging curator's own approval (R-2), and the record must not say otherwise."""
-    approvals = sorted(
-        (
-            decision
-            for decision in decisions
-            if decision.kind is ReviewDecisionKind.APPROVE
-            and decision.reviewed_head == merge.reviewed_head
-            and decision.at <= merge.at
-        ),
-        key=lambda decision: decision.at,
-    )
+    in the order they did (`head_approvals`), also one its reviewer later followed with
+    another decision. Empty when nobody did: the merge was then the merging curator's own
+    approval (R-2), and the record must not say otherwise."""
     first: dict[UserId, ReviewDecision] = {}
-    for approval in approvals:
+    for approval in head_approvals(merge, decisions):
         first.setdefault(approval.reviewer, approval)
     return tuple(first.values())
 

@@ -159,3 +159,33 @@ def test_mapping_links_refused(tmp_path: Path) -> None:
     tests.symlink_to(tmp_path / "linked-fixtures", target_is_directory=True)
     with pytest.raises(inputs.SandboxError, match="links"):
         inputs.read_mapping(tmp_path, "tests.e2e.world")
+
+
+# Spec: `rg-demo` binds RG's shipped provenance-mapping.toml and runs seed-rg + seed-rg-demo.
+def test_rg_demo_recipe_binds_rg_provenance_mapping(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    fixture_input(tmp_path)
+    (tmp_path / "scripts/templates").mkdir(parents=True)
+    shutil.copyfile(
+        ROOT / "scripts/templates/server.toml", tmp_path / "scripts/templates/server.toml"
+    )
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    monkeypatch.setattr(stacks, "tool", lambda _: "docker")
+    stack = stacks.Stack(tmp_path, scratch, scratch, "rg-demo-test", {})
+    monkeypatch.setattr(stack, "default_cookie_name", lambda: "fictional-session")
+    monkeypatch.setattr(
+        seeds, "run_seed_command", lambda argv, *_: load_provenance_mapping(argv[-1])
+    )
+    recipe = seeds.recipe("rg-demo")
+    assert isinstance(recipe, seeds.ApiSeed)
+    assert recipe.projects[0].recipe == "seed-rg"
+    assert recipe.projects[0].follow_up_recipes == ("seed-rg-demo",)
+    mapping = jobs.configure_provenance(stack, recipe)
+    assert mapping is not None
+    assert mapping.declaration == "server/seed/rg/provenance-mapping.toml"
+    config = tomllib.loads(stack.configuration.read_text(encoding="utf-8"))
+    retained = Path(config["data"]["knowledge"]["provenance_mapping_file"])
+    expected_bytes = (tmp_path / "server/seed/rg/provenance-mapping.toml").read_bytes()
+    assert retained.read_bytes() == expected_bytes
