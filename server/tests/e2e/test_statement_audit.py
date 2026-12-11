@@ -369,6 +369,7 @@ def _introduced_by(
         "rank_tool",
         "unit_workflow",
         "guideline",
+        "example",
         "corpus_v1",
     )
     tool_change = values["tool_change"].rsplit("/", 1)[-1]

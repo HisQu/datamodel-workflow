@@ -13,7 +13,8 @@ PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT DISTINCT ?result ?route ?requested ?ran ?agent ?agentVersion WHERE {
   ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
   ?result (prov:wasDerivedFrom|prov:wasRevisionOf)*/prov:wasGeneratedBy ?turn .
-  ?turn dmwp:runsWith ?route ; dmwt:agentName ?agent ; dcterms:isPartOf ?stepRun .
+  ?turn dcterms:type dmwt:AgentTurn ; dmwp:runsWith ?route ; dmwt:agentName ?agent ;
+        dcterms:isPartOf ?stepRun .
   OPTIONAL { ?turn dmwt:agentVersion ?agentVersion }
   OPTIONAL { ?turn dmwt:requestedLlm ?requested }
   OPTIONAL { ?stepRun dmwt:usedLlm ?ran }

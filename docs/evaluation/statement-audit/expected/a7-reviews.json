@@ -90,6 +90,15 @@
     "version": "{guideline}"
   },
   {
+    "changeSet": "{cs_example}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{ortwin}",
+    "version": "{example}"
+  },
+  {
     "changeSet": "{cs_corpus_v1}",
     "coverage": "\"merge\"",
     "coveredBeforeRun": "\"true\"^^xsd:boolean",
@@ -187,6 +196,15 @@
     "mergedBy": "{ada}",
     "result": "{balduin}",
     "version": "{guideline}"
+  },
+  {
+    "changeSet": "{cs_example}",
+    "coverage": "\"merge\"",
+    "coveredBeforeRun": "\"true\"^^xsd:boolean",
+    "coveredBy": "{ada}",
+    "mergedBy": "{ada}",
+    "result": "{balduin}",
+    "version": "{example}"
   },
   {
     "changeSet": "{prompt_change}",

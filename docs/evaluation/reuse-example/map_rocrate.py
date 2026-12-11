@@ -116,6 +116,7 @@ class _CrateMapper:
         for curator in self.curators:
             self._add(item, DMWP.hasCurator, curator)
         self._add(ver, RDF.type, cls)
+        self._add(ver, RDF.type, item)
         self._add(ver, DMWP.versionOf, item)
         self._add(ver, SCHEMA.name, Literal(_text(node, "name") or node_id))
         if desc := _text(node, "description"):

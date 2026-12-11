@@ -97,6 +97,7 @@ def map_records(records: Records, *, platform_defaults: bool = False) -> Graph:
         for name in registry["maintainers"]:
             add((whole, DMWP.hasCurator, person(name)))
         add((node, RDF.type, cls))
+        add((node, RDF.type, whole))
         add((node, DMWP.versionOf, whole))
         add((node, SCHEMA.name, Literal(record["name"])))
         add((node, SCHEMA.description, Literal(record["description"])))
@@ -147,6 +148,7 @@ def _definition(
     for name in records["registry"]["maintainers"]:
         add((definition, DMWP.hasCurator, person(name)))
     add((node, RDF.type, DMWP.AgentStepDefinition if llm else DMWP.ToolStepDefinition))
+    add((node, RDF.type, definition))
     add((node, DMWP.versionOf, definition))
     add((node, SCHEMA.name, Literal(f"Step {step['id']} of {pipeline['name']}")))
     used = config.get("prompt") or config.get("tool")
