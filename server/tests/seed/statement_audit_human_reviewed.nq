@@ -19,7 +19,7 @@
 <http://example.invalid/id/items/prompt-extract/versions/v1> <https://w3id.org/hisqu/dmw/process#versionOf> <http://example.invalid/id/items/prompt-extract> <http://example.invalid/id/collections/c1/versions/v1> .
 <http://example.invalid/id/items/prompt-extract/versions/v1> <https://w3id.org/hisqu/dmw/process#contentDigest> "sha256-jcs:prompt-1" <http://example.invalid/id/collections/c1/versions/v1> .
 <http://example.invalid/id/items/prompt-extract> <https://w3id.org/hisqu/dmw/process#inModule> <http://example.invalid/id/projects/p1> <http://example.invalid/id/collections/c1/versions/v1> .
-<http://example.invalid/id/items/guideline/versions/v1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/hisqu/dmw/process#Artifact> <http://example.invalid/id/collections/c1/versions/v1> .
+<http://example.invalid/id/items/guideline/versions/v1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/hisqu/dmw/process#CuratedFile> <http://example.invalid/id/collections/c1/versions/v1> .
 <http://example.invalid/id/items/guideline/versions/v1> <https://w3id.org/hisqu/dmw/process#versionOf> <http://example.invalid/id/items/guideline> <http://example.invalid/id/collections/c1/versions/v1> .
 <http://example.invalid/id/items/guideline/versions/v1> <https://w3id.org/hisqu/dmw/process#contentDigest> "sha256-jcs:guideline-1" <http://example.invalid/id/collections/c1/versions/v1> .
 <http://example.invalid/id/items/guideline> <https://w3id.org/hisqu/dmw/process#inModule> <http://example.invalid/id/projects/p1> <http://example.invalid/id/collections/c1/versions/v1> .

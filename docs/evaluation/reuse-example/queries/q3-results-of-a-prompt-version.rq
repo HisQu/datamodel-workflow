@@ -6,7 +6,7 @@ PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX p-plan: <http://purl.org/net/p-plan#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 SELECT ?prompt ?result WHERE {
-  ?result a dmwp:ExtractionResult ;
+  ?result a dmwp:ExtractedStatements ;
     prov:wasDerivedFrom*/prov:wasGeneratedBy/prov:used ?prompt .
   ?prompt a dmwp:Prompt .
 }

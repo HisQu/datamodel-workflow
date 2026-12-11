@@ -407,12 +407,12 @@ def test_an_acceptance_answers_a9_before_any_dataset_release() -> None:
 
 RESULTS_AND_THEIR_UPSTREAM_STEPS: Final = """
 SELECT DISTINCT ?result ?stepRun WHERE {
-  ?result a dmwp:ExtractionResult ;
+  ?result a dmwp:ExtractedStatements ;
           prov:wasDerivedFrom*/prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
   ?stepRun pplan:correspondsToStep ?step .
 }
 """
-"""Gap 8 (G8): a portable audit finds each extraction result by `dmwp:ExtractionResult` and
+"""Gap 8 (G8): a portable audit finds each extraction result by `dmwp:ExtractedStatements` and
 reaches both the producing step run and every upstream step run through `prov:wasDerivedFrom*`
 from the computed run graph alone, touching no stored digest."""
 

@@ -89,7 +89,7 @@ class GeneratedValue(KnowledgeModel):
     file: RecordedFile | None = None
     extraction_result: bool = False
     """Whether this output is recorded as an extraction result (`data_output_at`), so the run
-    graph types its extraction IRI as `dmwp:ExtractionResult` and derives it from this output."""
+    graph types its extraction IRI as `dmwp:ExtractedStatements` and derives it from this output."""
 
 
 class RecordedToolCall(KnowledgeModel):

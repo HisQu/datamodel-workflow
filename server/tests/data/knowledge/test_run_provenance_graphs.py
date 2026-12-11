@@ -396,7 +396,7 @@ def test_acceptance_quads_reuses_acceptance_triples_and_refuses_rejections() -> 
 
 def test_generated_outputs_derive_from_used_inputs_and_type_extraction_results() -> None:
     """Gap 8: each generated output is `prov:wasDerivedFrom` the step run's used values, and
-    an output flagged `extraction_result` types its extraction IRI as `dmwp:ExtractionResult`
+    an output flagged `extraction_result` types its extraction IRI as `dmwp:ExtractedStatements`
     derived from that output entry (touching no stored digest)."""
     quads = run_provenance_quads(_run(), IRIS)
     given = IRIS.step_run_input(ThreadEntryRef(THREAD, 2), "align", "image")
@@ -408,9 +408,9 @@ def test_generated_outputs_derive_from_used_inputs_and_type_extraction_results()
     assert _objects(quads, warp, PROV["wasDerivedFrom"]) == {given}
     assert _objects(quads, image, PROV["wasDerivedFrom"]) == {warp}
     assert _objects(quads, result_entry, PROV["wasDerivedFrom"]) == {image}
-    assert DMWP.term("ExtractionResult") in _objects(quads, extraction, RDF_TYPE)
+    assert DMWP.term("ExtractedStatements") in _objects(quads, extraction, RDF_TYPE)
     assert _objects(quads, extraction, PROV["wasDerivedFrom"]) == {result_entry}
-    # Non-extraction outputs get no ExtractionResult typing.
+    # Non-extraction outputs get no ExtractedStatements typing.
     assert _objects(quads, IRIS.extraction(ThreadEntryRef(THREAD, 3)), RDF_TYPE) == set()
 
 

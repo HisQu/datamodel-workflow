@@ -174,7 +174,7 @@ Not recorded, so the audit cannot answer it:
    start, which the server records.
 7. **Acceptance** is in RDF only in a released dataset version's metadata graph.
 8. **A result's upstream lineage.** A result is a plain `prov:Entity` (not typed with a core
-   class such as `dmwp:ExtractionResult`), derived from its passage and corpus version but
+   class such as `dmwp:ExtractedStatements`), derived from its passage and corpus version but
    from no earlier step's output. So a portable audit is given the results, and its step runs
    behind a result are the one that generated it (`extract`); the context and example steps
    whose outputs that step run used are reached only by also following `prov:used`, which

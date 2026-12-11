@@ -89,10 +89,10 @@ Two variants of the mapping:
 | a tool version | `dmwp:Tool` with `schema:runtimePlatform` (its language) |
 | a pipeline version | `dmwp:Workflow`, which is a `p-plan:Plan` |
 | a pipeline step | `dmwp:WorkflowStep` with `p-plan:isStepOfPlan`, `dmwp:key`, `p-plan:isPrecededBy` |
-| a step's configuration | a step definition version (`dmwp:AgentStepDefinition` for an LLM step, `dmwp:ToolStepDefinition` for a tool), named by the digest of its configuration, so both pipeline versions share one `normalise` definition; `dmwp:usesDefinition` from the step; `dmwp:usesPrompt` or `dmwp:usesTool`; `dmwp:involvesLlm`; an LLM step `dmwp:proposes dmwp:ExtractionResult` |
+| a step's configuration | a step definition version (`dmwp:AgentStepDefinition` for an LLM step, `dmwp:ToolStepDefinition` for a tool), named by the digest of its configuration, so both pipeline versions share one `normalise` definition; `dmwp:usesDefinition` from the step; `dmwp:usesPrompt` or `dmwp:usesTool`; `dmwp:involvesLlm`; an LLM step `dmwp:proposes dmwp:ExtractedStatements` |
 | a run | `prov:Activity` with its times and input, associated with its operator under `prov:hadPlan` the pipeline version |
 | a run's step | `p-plan:Activity`, `dcterms:isPartOf` the run, `p-plan:correspondsToStep`, `dmwp:ranDefinition` (the definition of the configuration the log records), `prov:used` the prompt or tool version and the input file, `prov:wasAssociatedWith` the LLM (a `prov:SoftwareAgent`) |
-| a step's output file | `prov:Entity` with `prov:wasGeneratedBy` and `prov:wasDerivedFrom` its input; a run's last output is a `dmwp:ExtractionResult` |
+| a step's output file | `prov:Entity` with `prov:wasGeneratedBy` and `prov:wasDerivedFrom` its input; a run's last output is a `dmwp:ExtractedStatements` |
 | a pull request | `dmwp:ChangeSet`; its head and merge commits are `dmwp:ContentVersion`s; each version it changes is `dmwp:touchedIn` the head |
 | an approval, a merge, an acceptance | `prov:Activity` with `dcterms:type` `dmwt:Approval`, `dmwt:Merge` or `dmwt:Acceptance`, associated with a person in `dmwt:CuratorRole` (finding R2) |
 
@@ -101,9 +101,6 @@ bindings, roles and role bindings, declared inputs and outputs with their types,
 steps and definition bindings, outcome conditions, person steps, check reports, libraries
 and `dmwp:dependsOn`, and every lifecycle state but active. The core has no term for the
 LLM a step ran with, so the mapping states it with PROV-O alone.
-
-When the ontology's rename sweep lands, `dmwp:ExtractionResult` becomes
-`dmwp:ExtractedStatements`.
 
 ### The shapes
 
@@ -298,14 +295,14 @@ as its reasoner-free `.paths.rq` form on `deephealth.ttl` alone.
 |---|---|---|
 | Q1. What does each pipeline version use directly? | **Answered** | 2 rows (`predictions.cwl` -> the `extract_tissue.cwl` and `classify_tumor.cwl` step definitions; reasoned == `.paths`). Although the workflow has 3 steps, `extract-tissue-low` and `extract-tissue-high` share one step definition. |
 | Q2. What does it rely on in the end? | **Answered** | 4 rows: Q1's 2 step definitions plus both tools `extract_tissue.cwl` and `classify_tumor.cwl` (reasoned == `.paths`). |
-| Q3. Which results came from which prompt version? | **Not answerable** | 0 rows. This is a CWL image-classification workflow with no LLMs, no prompts and no `dmwp:ExtractionResult` outputs. |
+| Q3. Which results came from which prompt version? | **Not answerable** | 0 rows. This is a CWL image-classification workflow with no LLMs, no prompts and no `dmwp:ExtractedStatements` outputs. |
 | Q4. Did each step run use what its plan pinned? | **Answered** (with caveat) | 6 rows: for all 3 step runs (`extract-tissue-low`, `extract-tissue-high`, `classify-tumor`), both the step definition and the tool match what the plan pinned (reasoned == `.paths`). Caveat: WRROC 0.1 reuses one crate-internal `@id` and one `sha1` per tool file for both plan and run rather than recording independent run-time vs plan-time digests, so Q4 verifies consistency between `ControlAction`'s `HowToStep.workExample` and the step `CreateAction`'s `instrument`. |
 | Q5. Who accepted each result, and who approved what made it? | **Not answerable** | 0 rows. The crate records no people, no curators, no change sets, no approvals and no acceptance of results. |
 | PCQ-1. Workflows affected by a tool | **Answered** | 2 rows: `predictions.cwl` relies on `tools/extract_tissue.cwl` and `tools/classify_tumor.cwl`. |
 | PCQ-3. Process items without a curator | **Answered** | 5 rows: flags all 5 items (workflow, 2 tools, 2 step definitions), surfacing the crate's lack of curators. |
 | PCQ-2, PCQ-5, PCQ-10 (ontology edits, unbound roles, item kinds) | **Answered (empty)** | 0 rows each: no ontology-editing steps, no abstract project roles and no item specialization hierarchy exist in this workflow. |
 | PCQ-4, PCQ-9 (deprecated pins, withdrawn-item results) | **Not answerable** | 0 rows each: Provenance Run Crate records no lifecycle state, deprecation or withdrawal. |
-| PCQ-6 (workflows reading a curated artifact) | **Not answerable** | 0 rows: the crate records runtime input files (`Mirax2-Fluorescence-2`), not versioned curated `dmwp:Artifact` items bound to the workflow. |
+| PCQ-6 (workflows reading a curated artifact) | **Not answerable** | 0 rows: the crate records runtime input files (`Mirax2-Fluorescence-2`), not versioned curated `dmwp:CuratedFile` items bound to the workflow. |
 | PCQ-7 (tools that call an AI model) | **Not answerable** | 0 rows: even though both CWL tools run CNN vision classifiers inside Docker containers, `ro-crate-metadata.json` records no `dmwp:hasModelUse` (and DMW's `dmwp:ModelUse` only lists `NoneModelUse` and `EmbeddingModelUse`). |
 
 ### Expressiveness: DMW process ontology vs Provenance Run Crate 0.1

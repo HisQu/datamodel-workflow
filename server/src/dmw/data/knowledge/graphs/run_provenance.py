@@ -10,7 +10,7 @@ function of the facts and the IRI base.
 - It used every version its request names and every input value; it generated the entries
   that record its outputs, each `prov:wasDerivedFrom` the input values the step run used,
   and when an output is recorded as an extraction result its extraction IRI is typed
-  `dmwp:ExtractionResult` and derived from that output (touching no stored extraction graph
+  `dmwp:ExtractedStatements` and derived from that output (touching no stored extraction graph
   or digest). A value an earlier output gave is that output's entry, so the lineage joins
   there; any other value is the run's input (`InstanceIris.step_run_input`), whose
   `dcterms:type` says whether the run gave it or a binding's selector computed it.
@@ -92,7 +92,7 @@ times), adds each agent step's DMW tool calls (`dmwt:ToolCall`, names and IDs on
 a tool step's `dmwp:BuiltInTool`, states `dmwt:serverVersion` on agent and tool step runs,
 collects all bound collections on the run's path so late-bound corpora never get a false
 `dmwp:versionOf`, states `prov:wasDerivedFrom` from each generated output to the step run's
-used values, and types each recorded extraction result IRI as `dmwp:ExtractionResult`
+used values, and types each recorded extraction result IRI as `dmwp:ExtractedStatements`
 derived from its output entry (touching no stored digest). @4 names a run's content, corpus
 and source versions as collection versions (`collections/…`, as merge and result graphs do;
 @3 and before wrote them as `items/<collection>/versions/<commit>`), ties each item version
@@ -254,7 +254,7 @@ class _RunWriter(ProvenanceGraphWriter):
                 self.add(generated, PROV["wasDerivedFrom"], used)
             if output.extraction_result:
                 extraction = self.entity(iris.extraction(entry))
-                self.add(extraction, RDF_TYPE, DMWP.term("ExtractionResult"))
+                self.add(extraction, RDF_TYPE, DMWP.term("ExtractedStatements"))
                 self.add(extraction, PROV["wasDerivedFrom"], generated)
             if facts.placement is not None:
                 step = iris.workflow_step(

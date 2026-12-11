@@ -155,7 +155,7 @@ def _definition(
     add((node, DMWP.involvesLlm, Literal(llm)))
     if llm:
         add((node, DMWP.usesPrompt, version("prompts", config["prompt"])))
-        add((node, DMWP.proposes, DMWP.ExtractionResult))
+        add((node, DMWP.proposes, DMWP.ExtractedStatements))
     else:
         add((node, DMWP.usesTool, version("tools", config["tool"])))
     return node
@@ -205,7 +205,7 @@ def _run(graph: Graph, run: dict[str, Any]) -> None:
         add((file(step["output"]), RDF.type, PROV.Entity))
         add((file(step["output"]), PROV.wasGeneratedBy, step_run))
     final = file(run["steps"][-1]["output"])
-    add((final, RDF.type, DMWP.ExtractionResult))
+    add((final, RDF.type, DMWP.ExtractedStatements))
 
 
 def _decisions(graph: Graph, records: Records) -> None:

@@ -195,7 +195,7 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
   tools are left out, having no existing term without a new class), each generated output is
   `prov:wasDerivedFrom` the input values its step run used, and each output recorded as an
   extraction result (`data_output_at`) types its extraction IRI (`<…/extractions/{t}/{n}>`)
-  as `dmwp:ExtractionResult` `prov:wasDerivedFrom` that output entry (touching no stored
+  as `dmwp:ExtractedStatements` `prov:wasDerivedFrom` that output entry (touching no stored
   extraction graph or digest). A workspace file's
   metadata is one Web Annotation per key (`file_metadata.py`), stated by the run or the step
   that gave it. A tool turn's placement comes from the run's outline. The facts come from
