@@ -1,5 +1,5 @@
 """Competency questions an audit of an accepted statement asks the run and merge graphs
-(mapping `dmw-run-provenance@5`; built provisionally, awaiting acceptance), each with its
+(mapping `dmw-run-provenance@6`; built provisionally, awaiting acceptance), each with its
 complete expected answer: which item a used version is of, without a content version's graph
 (statement audit, gap 9); the content version a step read is the one a merge made (gap 4);
 what each source a step read is (gap 10); which versions a merged content version selects
@@ -345,8 +345,9 @@ APPROVALS_BEFORE_STEP_RUN_BY_SERVER_CLOCK: Final = """
 SELECT ?stepRun ?version ?approvedBeforeStep WHERE {
   ?stepRun dcterms:type dmwt:StepRun ; prov:startedAtTime ?stepStart .
   { ?stepRun prov:used ?version } UNION { ?stepRun prov:used/prov:wasDerivedFrom ?version }
-  ?approval dcterms:type dmwt:Approval ;
-            dmwt:coversVersion ?version ;
+  ?approval a dmwp:Approval ;
+            dcterms:type dmwt:Approval ;
+            dmwp:coversVersion ?version ;
             prov:endedAtTime ?approvedAt .
   BIND (?approvedAt < ?stepStart AS ?approvedBeforeStep)
 }
@@ -365,7 +366,8 @@ def test_every_covering_approval_ended_before_the_step_run_started_by_the_server
 
 ACCEPTANCE_BEFORE_RELEASE: Final = """
 SELECT DISTINCT ?result ?curator ?acceptedAfterRunStart WHERE {
-  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result ; prov:endedAtTime ?at ;
+  ?acceptance a dmwp:Acceptance ; dcterms:type dmwt:Acceptance ;
+              prov:used ?result ; prov:endedAtTime ?at ;
               prov:qualifiedAssociation ?association .
   ?association prov:agent ?curator ; prov:hadRole dmwt:CuratorRole .
   ?result prov:wasGeneratedBy/dcterms:isPartOf/dcterms:isPartOf ?run .

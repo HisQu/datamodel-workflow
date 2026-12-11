@@ -1,7 +1,7 @@
 """Resolving a curation decision's IRI over HTTP before any dataset release (statement audit
-gap 7): acceptances serve RDF via `acceptance_quads` (`dmw-acceptance@1`), non-acceptances
-stay JSON-only with 404 on `/provenance`, and callers outside the project get 404. Fictional
-data only."""
+gap 7, council C1): acceptances serve RDF via `acceptance_quads` (`dmw-acceptance@2`),
+non-acceptances stay JSON-only with 404 on `/provenance`, and callers outside the project get
+404. Fictional data only."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import SystemGroup
+from dmw.content.public.process import DMWP
 from dmw.data import ACCEPTANCE_MAPPING, CurationDecisionId
 from dmw.kernel.dmw_terms import ACCEPTANCE, ProvenanceRole
 from tests.api.project_groups import curate_kind
@@ -45,6 +46,7 @@ def test_acceptance_iri_serves_rdf_before_release_for_project_readers_only(
         assert nquads.status_code == 200, (path, nquads.text)
         assert nquads.headers["content-type"].startswith("application/n-quads")
         assert ACCEPTANCE_MAPPING in nquads.text
+        assert f"<{DMWP.term('Acceptance').value}>" in nquads.text
         assert f"<{ACCEPTANCE.value}>" in nquads.text
         assert f"<{ProvenanceRole.CURATOR.iri.value}>" in nquads.text
         assert f"/id/extractions/{thread}/{entry}>" in nquads.text

@@ -156,7 +156,7 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
 
 **Run and merge graphs (ADR-0013 extension, 9 Dec 2026; accepted by Johannes 9 Dec
 18:07).** Two more named graphs, computed on read and never stored. Each is a pure
-function of recorded facts, one mapping version for both (`dmw-run-provenance@5`,
+function of recorded facts, one mapping version for both (`dmw-run-provenance@6`,
 `dmwt:provenanceMapping` on each graph) and the IRI base
 (`data/knowledge/graphs/run_provenance.py`, `merge_provenance.py`):
 
@@ -200,7 +200,8 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
   metadata is one Web Annotation per key (`file_metadata.py`), stated by the run or the step
   that gave it. A tool turn's placement comes from the run's outline. The facts come from
   the Thread's path (`threads/knowledge_recording/run_facts.py`).
-- `<…/change-sets/{id}/provenance>`, once merged: the merge (`dcterms:type dmwt:Merge`)
+- `<…/change-sets/{id}/provenance>`, once merged: the merge (`dmwp:Merge`, keeping
+  `dcterms:type dmwt:Merge` as the older form)
   `prov:used` the change set, the base, the merged head and the check report of that head.
   It `prov:generated` the merge commit's content version, and the curator is associated in
   the role `dmwt:CuratorRole`. Each check result states its `dmwp:checkOutcome`, a closed list
@@ -208,8 +209,9 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
   target head the merge built on is not recorded.
   The merge `prov:wasInformedBy` each curator's approval of the merged head made before it
   (`@2`; built provisionally, awaiting acceptance, 10 Dec 2026):
-  `<…/change-sets/{id}/approvals/{review decision}>`, a `prov:Activity` with `dcterms:type
-  dmwt:Approval` that `prov:used` that head, `prov:endedAtTime` its time, and its curator
+  `<…/change-sets/{id}/approvals/{review decision}>`, a `prov:Activity` and `dmwp:Approval`
+  (keeping `dcterms:type dmwt:Approval` as the older form) that `prov:used` that head,
+  `prov:endedAtTime` its time, and its curator
   associated in `dmwt:CuratorRole`. These are the approvals the merge rule counted
   (reviews.md R-2): an approval of an earlier head never counts. Up to `@2` a curator who
   approved twice appeared once, by their first approval, as in the merge record's
@@ -225,10 +227,10 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
   } ORDER BY ?approvedAt
   ```
 
-  Each approval, and the merge itself, `dmwt:coversVersion` the version at the merged head
+  Each approval, and the merge itself, `dmwp:coversVersion` the version at the merged head
   (`<…/items/{id}/versions/{blob}>`) of each changed item its review decision recorded
-  covering (`@3`; built provisionally, awaiting acceptance, 10 Dec 2026; the term is a
-  proposal to the dmw-terms owner). An approval of the merged head that covers other items
+  covering (`@6` adopts `dmwp:Merge`, `dmwp:Approval` and `dmwp:coversVersion`, council C1,
+  superseding the provisional `dmwt:coversVersion` introduced at `@3`). An approval of the merged head that covers other items
   is therefore no cover for this one, and an item the head removed has no version to name.
   Merging is the merging person's own approval of what they cover (R-2): as its curator, as
   their own routine work where the project's rules allow it, or by the installation's
@@ -246,9 +248,10 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@5`
 
 - `<…/curation-decisions/{id}/provenance>` (also served at `<…/curation-decisions/{id}>`
   when RDF is requested): for a curator's acceptance (`CurationDecisionKind.ACCEPT`), the
-  standalone acceptance graph (`dmw-acceptance@1`, `packages.py:acceptance_quads`) reuses
-  `acceptance_triples` directly so a result's acceptance is available as RDF before any
-  dataset release, with no change to stored records or digests. Access needs `read_project`
+  standalone acceptance graph (`dmw-acceptance@2`, `packages.py:acceptance_quads`) adds
+  `rdf:type dmwp:Acceptance` (council C1) beside `acceptance_triples` so a result's acceptance
+  is available as RDF before any dataset release, leaving `acceptance_triples` (frozen dataset
+  releases and nanopublication trusty URIs) and stored records or digests unchanged. Access needs `read_project`
   on the result's project; a non-acceptance decision has no acceptance graph.
 
 These computed graphs are served by the resolver (`/id/…`, N-Quads or TriG by `Accept`). Extraction

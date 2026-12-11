@@ -3,7 +3,7 @@
 # in the item's own module that introduced it (the version is in the process graph of the
 # content version the merge made, not in the one it started from; held there, with its content
 # or file digest, not only mentioned as something another item pins), who merged, and each
-# recorded decision of that merge that covered exactly this version (dmwt:coversVersion): a
+# recorded decision of that merge that covered exactly this version (dmwp:coversVersion): a
 # separate approval, or the merge itself, which is the merging person's own approval of what
 # they cover (R-2). A version no decision covered gets coverage "none recorded". Whether the
 # decision ended before the Run started (times by the server's clock).
@@ -60,12 +60,12 @@ WHERE {
   FILTER NOT EXISTS { GRAPH ?base { ?version dmwp:contentDigest|dmwp:fileDigest ?anyDigest } }
   OPTIONAL {
     {
-      ?merge dmwt:coversVersion ?version .
+      ?merge dmwp:coversVersion ?version .
       BIND (?merge AS ?decision)
       BIND ("merge" AS ?decisionKind)
     } UNION {
       ?merge prov:wasInformedBy ?decision .
-      ?decision dcterms:type dmwt:Approval ; dmwt:coversVersion ?version .
+      ?decision dcterms:type dmwt:Approval ; dmwp:coversVersion ?version .
       BIND ("approval" AS ?decisionKind)
     }
     ?decision prov:endedAtTime ?decidedAt ; prov:qualifiedAssociation ?decider .

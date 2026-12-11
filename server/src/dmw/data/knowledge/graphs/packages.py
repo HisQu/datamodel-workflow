@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.public.process import DMWP
 from dmw.data.knowledge.domain.curation import CurationDecisionKind, GraphDigests
 from dmw.data.knowledge.domain.datasets import licence_iri
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
@@ -124,9 +125,10 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
     return quads
 
 
-ACCEPTANCE_MAPPING: Final = "dmw-acceptance@1"
+ACCEPTANCE_MAPPING: Final = "dmw-acceptance@2"
 """The version of a standalone acceptance graph (`acceptance_quads`), served before any
-dataset release; it reuses `acceptance_triples` directly."""
+dataset release; @2 adds `rdf:type dmwp:Acceptance` (council C1) beside `acceptance_triples`,
+leaving frozen dataset release metadata and nanopublication trusty URIs unchanged."""
 
 
 def acceptance_triples(
@@ -162,9 +164,11 @@ def acceptance_quads(decision: CurationDecision, iris: KnowledgeIris) -> list[Qu
             "Only an acceptance decision has an acceptance provenance graph.",
             details={"decision_id": decision.decision_id, "kind": decision.kind.value},
         )
-    graph = iris.acceptance_provenance_graph(CurationDecisionId.parse(decision.decision_id))
+    decision_id = CurationDecisionId.parse(decision.decision_id)
+    graph = iris.acceptance_provenance_graph(decision_id)
     return [
         Quad(graph, PROVENANCE_MAPPING, Literal(ACCEPTANCE_MAPPING), graph),
+        Quad(iris.curation_decision(decision_id), RDF_TYPE, DMWP.term("Acceptance"), graph),
         *(Quad(s, p, o, graph) for s, p, o in acceptance_triples(decision, iris)),
     ]
 

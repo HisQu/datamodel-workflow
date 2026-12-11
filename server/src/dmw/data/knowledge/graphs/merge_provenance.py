@@ -1,17 +1,19 @@
 """The provenance graph of a change set's merge (K-3, extended; built provisionally, awaiting
 acceptance), in a named graph of its own, as a pure function of the facts and the IRI base.
 
-The merge is a `prov:Activity` of type `dmwt:Merge`, associated with the curator who merged.
-It used the change set, the content version it started from, the head that was checked and
-that head's check reports; it generated the new content version, the merge commit. It
-`prov:wasInformedBy` each curator's approval of that head made before it: an activity of type
-`dmwt:Approval` that used the head, associated with its curator, named by its review
-decision (`head_approvals`: every one, a curator's second too, since each counted its own
-coverage); an approval of another head never counts. Each approval, and
-the merge itself, `dmwt:coversVersion` the version at that head of each changed item its
-review decision recorded covering (mapping `@3`): merging is the merging person's own
-approval of those (R-2), so a changed version no separate approval covers shows as covered by
-the merge alone, and one neither covers is covered by no recorded decision. What of a
+The merge is a `prov:Activity` and `dmwp:Merge` (keeping `dcterms:type dmwt:Merge` as the
+older form), associated with the curator who merged. It used the change set, the content
+version it started from, the head that was checked and that head's check reports; it generated
+the new content version, the merge commit. It `prov:wasInformedBy` each curator's approval of
+that head made before it: an activity typed `prov:Activity` and `dmwp:Approval` (keeping
+`dcterms:type dmwt:Approval` as the older form) that used the head, associated with its
+curator, named by its review decision (`head_approvals`: every one, a curator's second too,
+since each counted its own coverage); an approval of another head never counts. Each approval,
+and the merge itself, `dmwp:coversVersion` the version at that head of each changed item its
+review decision recorded covering (mapping `@6`; `@3` introduced coverage provisionally):
+merging is the merging person's own approval of those (R-2), so a changed version no separate
+approval covers shows as covered by the merge alone, and one neither covers is covered by no
+recorded decision. What of a
 decision's coverage counted under the project's rules is not stated: the decision records
 one set of covered items, not whether each was covered as its curator, as the merging
 person's own routine work or by the installation's standing. Each version at the head of
@@ -34,7 +36,6 @@ from dmw.data.knowledge.graphs.provenance_writer import ProvenanceGraphWriter
 from dmw.data.knowledge.graphs.run_provenance import RUN_PROVENANCE_MAPPING
 from dmw.kernel.dmw_terms import (
     APPROVAL,
-    COVERS_VERSION,
     MERGE,
     PROVENANCE_MAPPING,
     ProvenanceRole,
@@ -78,6 +79,7 @@ class _MergeWriter(ProvenanceGraphWriter):
         )
         merge = iris.merge(change_set_id)
         self.add(merge, RDF_TYPE, PROV["Activity"])
+        self.add(merge, RDF_TYPE, DMWP.term("Merge"))
         self.add(merge, DCTERMS["type"], MERGE)
         self.add(merge, PROV["endedAtTime"], date_time_literal(facts.merged_at))
         for used in (change_set, base, head):
@@ -100,6 +102,7 @@ class _MergeWriter(ProvenanceGraphWriter):
         """A curator's approval of the merged head, an activity that used it."""
         approval = self._iris.approval(change_set_id, facts.approval_id)
         self.add(approval, RDF_TYPE, PROV["Activity"])
+        self.add(approval, RDF_TYPE, DMWP.term("Approval"))
         self.add(approval, DCTERMS["type"], APPROVAL)
         self.add(approval, PROV["used"], head)
         self.add(approval, PROV["endedAtTime"], date_time_literal(facts.approved_at))
@@ -109,8 +112,9 @@ class _MergeWriter(ProvenanceGraphWriter):
         return approval
 
     def _covers(self, decision: Iri, versions: tuple[str, ...]) -> None:
+        covers = DMWP.term("coversVersion")
         for version in versions:
-            self.add(decision, COVERS_VERSION, self._iris.item_version(VersionRef.parse(version)))
+            self.add(decision, covers, self._iris.item_version(VersionRef.parse(version)))
 
     def _content_version(self, text: str) -> Iri:
         version = self.entity(self._iris.collection_version(CollectionVersionRef.parse(text)))

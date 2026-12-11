@@ -98,28 +98,3 @@ reason = "Unprojected: a reviewer's mark on one reviewed unit, a record of a run
 [[term]]
 name = "hasBindingInput"
 reason = "F26 item 3 (proposal P11): a definition binding's wired inputs; the process graph writer states it in item_triples._wires, and declaration_reader._sinks_below reads it instead of the IRI prefix."
-
-# ---------------------------------------------------------------- review chain awaiting provenance-gaps writer (10 Dec, C1)
-# Declared in dmw-process.ttl by ontology-council (C1) for the computed merge and acceptance
-# provenance writers on wt/statement-audit and wt/provenance-gaps; each entry goes when those
-# writers emit the first-class review classes and dmwp:coversVersion.
-
-[[term]]
-name = "ReviewDecision"
-reason = "Council C1: abstract superclass of dmwp:Approval, dmwp:Merge and dmwp:Acceptance; leaves this list once its subclasses are written by merge_provenance.py and packages.py (wt/provenance-gaps)."
-
-[[term]]
-name = "Approval"
-reason = "Council C1: first-class activity class for curator change-set approvals in computed merge provenance (merge_provenance.py on wt/provenance-gaps)."
-
-[[term]]
-name = "Merge"
-reason = "Council C1: first-class activity class for change-set merges in computed merge provenance (merge_provenance.py on wt/provenance-gaps)."
-
-[[term]]
-name = "Acceptance"
-reason = "Council C1: first-class activity class for result acceptances in computed standalone acceptance provenance (packages.acceptance_quads on wt/provenance-gaps)."
-
-[[term]]
-name = "coversVersion"
-reason = "Council C1: supersedes the provisional dmwt:coversVersion on approvals and merges in merge_provenance.py (wt/statement-audit, wt/provenance-gaps)."

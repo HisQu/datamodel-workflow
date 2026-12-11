@@ -138,12 +138,13 @@ that introduced each version with their curator, approvals and times, which deci
 which version, and the acceptance.
 
 Which decision covered which version is recorded since merge graphs `@3`
-(`dmw-run-provenance@3`, 10 Dec 2026): each approval and the merge itself state
-`dmwt:coversVersion` for the version at the merged head of each changed item their review
-decision recorded covering. Merge graphs `@2` named the approvals of the merged head but not
-what each covered, so an approval of the same head covering another item looked like
-coverage; over the `@2` evidence of 9aad972b9, A7 answers "none recorded" for every version.
-`dmwt:coversVersion` is a proposal to the owner of `dmw-terms.ttl`, built provisionally.
+(`dmw-run-provenance@3`, 10 Dec 2026, originally as provisional `dmwt:coversVersion`, and
+since `@6` as `dmwp:coversVersion` beside first-class `dmwp:Merge` and `dmwp:Approval`,
+council C1): each approval and the merge itself state `dmwp:coversVersion` for the version
+at the merged head of each changed item their review decision recorded covering. Merge graphs
+`@2` named the approvals of the merged head but not what each covered, so an approval of the
+same head covering another item looked like coverage; over the `@2` evidence of 9aad972b9,
+A7 answers "none recorded" for every version.
 
 Not recorded, so the audit cannot answer it:
 

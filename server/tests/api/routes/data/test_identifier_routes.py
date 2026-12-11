@@ -299,6 +299,8 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
     graph = client.get(path, headers={**world.headers, "Accept": nquads})
     assert graph.status_code == 200, graph.text
     assert RUN_PROVENANCE_MAPPING in graph.text
+    assert f"<{DMWP.term('Merge').value}>" in graph.text
+    assert f"<{DMWP.term('Approval').value}>" in graph.text
     assert f"<{MERGE.value}>" in graph.text
     assert f"<{APPROVAL.value}>" in graph.text
     approval_path = f"/id/change-sets/{change_set}/approvals/{approval}"

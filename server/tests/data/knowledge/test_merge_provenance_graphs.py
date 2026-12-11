@@ -25,6 +25,7 @@ from dmw.data import (
 )
 from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.dmw_terms import (
+    APPROVAL,
     DMW_TERMS_TURTLE,
     DMWT_NAMESPACE,
     MERGE,
@@ -33,7 +34,7 @@ from dmw.kernel.dmw_terms import (
 )
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
-from dmw.kernel.rdf_vocabularies import DCTERMS, PROV
+from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 
@@ -123,7 +124,12 @@ def test_a_merge_names_what_it_replaced_and_made_and_each_check_outcome() -> Non
         IRIS.collection_version(CollectionVersionRef.parse(_version(c))) for c in "123"
     )
     report = IRIS.check_report(CHECK_RUN)
+    assert _objects(quads, merge, RDF_TYPE) == {PROV["Activity"], DMWP.term("Merge")}
     assert _objects(quads, merge, DCTERMS["type"]) == {MERGE}
+    for approval_id in APPROVALS:
+        approval = IRIS.approval(change_set, approval_id)
+        assert _objects(quads, approval, RDF_TYPE) == {PROV["Activity"], DMWP.term("Approval")}
+        assert _objects(quads, approval, DCTERMS["type"]) == {APPROVAL}
     assert _objects(quads, merge, PROV["used"]) == {IRIS.change_set(change_set), base, head, report}
     assert _objects(quads, merged, PROV["wasGeneratedBy"]) == {merge}
     curator = IRIS.user(UserId.parse(fictional.REVIEWER))
@@ -169,16 +175,18 @@ def test_who_approved_the_merged_version_is_one_query_over_the_merge_graph() -> 
 
 WHO_COVERED_EACH_CHANGED_ITEM: Final = """
 PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
 PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 SELECT ?item ?coveredBy ?separately WHERE {
-  ?merge dcterms:type dmwt:Merge .
+  ?merge a dmwp:Merge ; dcterms:type dmwt:Merge .
   {
     ?merge prov:wasInformedBy ?approval .
-    ?approval dmwt:coversVersion ?item ; prov:qualifiedAssociation/prov:agent ?coveredBy .
+    ?approval a dmwp:Approval ; dmwp:coversVersion ?item ;
+              prov:qualifiedAssociation/prov:agent ?coveredBy .
     BIND (true AS ?separately)
   } UNION {
-    ?merge dmwt:coversVersion ?item ; prov:qualifiedAssociation/prov:agent ?coveredBy .
+    ?merge dmwp:coversVersion ?item ; prov:qualifiedAssociation/prov:agent ?coveredBy .
     BIND (false AS ?separately)
   }
 }

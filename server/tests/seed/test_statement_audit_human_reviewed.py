@@ -261,7 +261,6 @@ def test_after_walk_resolves_revision_chains_and_ontology_terms_selectors() -> N
 # returns 0 rows on a matching run and catches a forged version, with and without OWL 2 RL.
 def test_agent_instructions_pin_covered_by_a4_a7_and_fa_with_and_without_reasoner() -> None:
     dmwp = "https://w3id.org/hisqu/dmw/process#"
-    dmwt = "https://w3id.org/hisqu/dmw/terms#"
     rdf_type = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
     prov_used = "http://www.w3.org/ns/prov#used"
     instr_item = f"{BASE}/items/prompt-instr"
@@ -276,7 +275,7 @@ def test_agent_instructions_pin_covered_by_a4_a7_and_fa_with_and_without_reasone
             f"<{instr_v1}> <{dmwp}versionOf> <{instr_item}> <{CONTENT_VERSION}> .",
             f'<{instr_v1}> <{dmwp}contentDigest> "sha256:instr1" <{CONTENT_VERSION}> .',
             f"<{instr_item}> <{dmwp}inModule> <{proj}> <{CONTENT_VERSION}> .",
-            f"<{cs1}/merge> <{dmwt}coversVersion> <{instr_v1}> <{merge_g}> .",
+            f"<{cs1}/merge> <{dmwp}coversVersion> <{instr_v1}> <{merge_g}> .",
             f"<{step_run}> <{prov_used}> <{instr_v1}> <{run_g}> .",
         ]
     )

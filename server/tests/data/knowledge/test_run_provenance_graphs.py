@@ -367,8 +367,9 @@ def test_a_collection_bound_outside_step_requests_gets_no_false_version_of() -> 
 
 
 def test_acceptance_quads_reuses_acceptance_triples_and_refuses_rejections() -> None:
-    """Gap 7: a curator's acceptance has a standalone provenance graph before any dataset
-    release, written by reusing `acceptance_triples`; non-acceptances are refused."""
+    """Gap 7 + council C1: a curator's acceptance has a standalone provenance graph before any
+    dataset release, adding `rdf:type dmwp:Acceptance` beside `acceptance_triples` while leaving
+    `acceptance_triples` unchanged for frozen releases and trusty URIs; rejections are refused."""
     decision_id = CurationDecisionId.generate()
     decision = CurationDecision(
         decision_id=str(decision_id),
@@ -380,10 +381,13 @@ def test_acceptance_quads_reuses_acceptance_triples_and_refuses_rejections() -> 
     )
     quads = acceptance_quads(decision, IRIS)
     graph = IRIS.acceptance_provenance_graph(decision_id)
+    activity = IRIS.curation_decision(decision_id)
+    base_triples = set(acceptance_triples(decision, IRIS))
+    assert (activity, RDF_TYPE, DMWP.term("Acceptance")) not in base_triples
     assert {quad.graph for quad in quads} == {graph}
     assert _objects(quads, graph, PROVENANCE_MAPPING) == {Literal(ACCEPTANCE_MAPPING)}
-    assert {(q.subject, q.predicate, q.object) for q in quads if q.subject != graph} == set(
-        acceptance_triples(decision, IRIS)
+    assert {(q.subject, q.predicate, q.object) for q in quads if q.subject != graph} == (
+        base_triples | {(activity, RDF_TYPE, DMWP.term("Acceptance"))}
     )
 
     rejection = decision.model_copy(

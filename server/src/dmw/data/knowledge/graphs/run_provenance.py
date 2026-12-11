@@ -85,20 +85,22 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Quad
 
-RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@5"
+RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@6"
 """The version of what this module and `merge_provenance.py` write; a change to either is a
-new version. @5 puts step run start and end times on the server's clock (removing connector
-times), adds each agent step's DMW tool calls (`dmwt:ToolCall`, names and IDs only), names
-a tool step's `dmwp:BuiltInTool`, states `dmwt:serverVersion` on agent and tool step runs,
-collects all bound collections on the run's path so late-bound corpora never get a false
-`dmwp:versionOf`, states `prov:wasDerivedFrom` from each generated output to the step run's
-used values, and types each recorded extraction result IRI as `dmwp:ExtractedStatements`
-derived from its output entry (touching no stored digest). @4 names a run's content, corpus
-and source versions as collection versions (`collections/…`, as merge and result graphs do;
-@3 and before wrote them as `items/<collection>/versions/<commit>`), ties each item version
-to its item, types documents, segments, collection versions and input values, and states
-what a merge changed and the merged content version selects. @3 added `dmwt:coversVersion`
-and every approval of the merged head; @2 named each curator's first approval only."""
+new version. @6 adds first-class review-chain activity classes (`dmwp:Merge`, `dmwp:Approval`)
+beside the older `dcterms:type` concepts and replaces the provisional `dmwt:coversVersion` with
+`dmwp:coversVersion` (council C1). @5 puts step run start and end times on the server's clock
+(removing connector times), adds each agent step's DMW tool calls (`dmwt:ToolCall`, names and
+IDs only), names a tool step's `dmwp:BuiltInTool`, states `dmwt:serverVersion` on agent and
+tool step runs, collects all bound collections on the run's path so late-bound corpora never
+get a false `dmwp:versionOf`, states `prov:wasDerivedFrom` from each generated output to the
+step run's used values, and types each recorded extraction result IRI as
+`dmwp:ExtractedStatements` derived from its output entry (touching no stored digest). @4 names
+a run's content, corpus and source versions as collection versions (`collections/…`, as merge
+and result graphs do; @3 and before wrote them as `items/<collection>/versions/<commit>`), ties
+each item version to its item, types documents, segments, collection versions and input values,
+and states what a merge changed and the merged content version selects. @3 added version
+coverage and every approval of the merged head; @2 named each curator's first approval only."""
 
 _INPUT_VALUE_SOURCES: Final = {"selector": SELECTOR_VALUE, "input": GIVEN_VALUE}
 
