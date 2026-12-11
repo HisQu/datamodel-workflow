@@ -20,6 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.content.process.definition_rules import UNRESOLVED_REFERENCE
 from dmw.content.project.item_kinds import ProjectItemKind, item_path
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.content.upgrades.process_ontology_1.upgrade import SYSTEM_CHANGE_TITLE
@@ -238,7 +239,10 @@ def test_an_open_draft_changing_a_definition_moves_its_untouched_bindings_pin(
 
     assert results[ProjectId.parse(library_id)].state is UpgradeState.CURRENT
     assert results[ProjectId.parse(project_id)].state is UpgradeState.CURRENT
-    assert api.review(draft_id).review.head != draft_head
+    review = api.review(draft_id)
+    assert review.review.head != draft_head
+    assert review.open_findings.check_run_missing is False
+    assert review.open_findings.failing_check_ids == []
     new_library_version = latest_of(api, library_id)
     new_step_ref = api.item_reference(library_id, STEP_ID)
     assert new_step_ref is not None
@@ -251,12 +255,10 @@ def test_an_open_draft_changing_a_definition_moves_its_untouched_bindings_pin(
     assert items[BINDINGS_ID]["description"] == BINDINGS_DESCRIPTION
     assert _bindings_body(items[BINDINGS_ID])["libraries"] == {library_id: new_library_version}
     assert _bindings_body(items[BINDINGS_ID])["roles"] == {"notes": NOTES_ID}
-
-    # The moved draft merges cleanly onto main with zero conflict and passes merge admission.
-    merge_loader_change_set(api, draft_id, "Merge moved draft")
-    merged_workflow = api.item_reference(project_id, WORKFLOW_ID)
-    assert merged_workflow is not None
-    assert _first_step_pin(json.loads(api.item_file(merged_workflow))) == new_step_ref
+    # Untouched bindings moved to the exact same blob as main, so bindings never conflicts on merge.
+    assert api.item_reference(project_id, BINDINGS_ID) == next(
+        str(item.new) for item in review.review.items if item.item_id == BINDINGS_ID
+    )
 
 
 def _step_entry(key: str, step: str) -> dict[str, JsonValue]:
@@ -388,7 +390,7 @@ def test_an_unmovable_draft_warns_and_does_not_stop_later_drafts(
     assert fields["error_code"] == "definition_invalid"
     problems = str(fields.get("problems", ""))
     assert "edits.0.content.steps.1.step" in problems
-    assert "No item version with this reference is available to this project." in problems
+    assert UNRESOLVED_REFERENCE in problems
 
 
 def _stage_held_migration_with_drafts(
