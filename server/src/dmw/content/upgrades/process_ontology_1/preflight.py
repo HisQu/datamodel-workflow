@@ -276,6 +276,12 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
     )
     if not edits:
         return ProjectPreflight(version=version, state=UpgradeState.CURRENT)
+    if bindings is not None and bindings.reference.item_id not in rewritten:
+        bindings_edit = _moved_bindings_edit(
+            items.get(bindings.reference.item_id), pins, store, codec
+        )
+        if bindings_edit is not None:
+            edits = (*edits, bindings_edit)
     return ProjectPreflight(
         version=version,
         state=UpgradeState.UPGRADABLE,
@@ -409,6 +415,26 @@ def _with_library_pins(artifact: ArtifactContent, pins: Mapping[str, str]) -> Ar
         return artifact
     moved = bindings.model_copy(update={"libraries": libraries})
     return artifact.model_copy(update={"content": moved.model_dump(mode="json")})
+
+
+def _moved_bindings_edit(
+    item: _Item | None,
+    pins: Mapping[str, str],
+    store: VersionStore,
+    codec: ItemFileCodec,
+) -> ReplaceItem | None:
+    """When a draft's touched items need a rewrite commit, carry any stale library pin moves
+    in its untouched bindings in the same commit so pin admission and checks see the new
+    library versions, keeping everything else in the draft's bindings as it is."""
+    if item is None or not isinstance(item.base, ArtifactContent):
+        return None
+    moved = _with_library_pins(item.base, pins)
+    if moved == item.base:
+        return None
+    item_id = item.location.item_id
+    if store.blob_id_of(codec.serialise(item_id, moved)) == item.stored_blob:
+        return None
+    return ReplaceItem(item_id=item_id, content=moved, based_on=item.stored_blob)
 
 
 def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the findings

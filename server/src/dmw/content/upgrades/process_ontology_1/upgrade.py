@@ -49,8 +49,12 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import NothingToChange
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.graph.vocabulary import DMWP
-from dmw.content.services.change_sets.change_set_heads import displayed_head_of, touched_items
 from dmw.content.services.context import in_worker_thread
+from dmw.content.upgrades.process_ontology_1.open_drafts import (
+    OpenDrafts,
+    is_system_change,
+    touched_item_ids,
+)
 from dmw.content.upgrades.process_ontology_1.preflight import ProjectPreflight, UpgradeState
 from dmw.content.upgrades.process_ontology_1.preflight_reads import PreflightReads
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -117,6 +121,8 @@ class ProcessOntologyUpgrade:
         "_context",
         "_libraries",
         "_merges",
+        "_moved_drafts",
+        "_open_drafts",
         "_project_change_sets",
         "_project_content",
         "_reads",
@@ -144,7 +150,16 @@ class ProcessOntologyUpgrade:
         self._system: _System | None = None
         self._running: set[ProjectId] = set()
         self._system_changes = 0
+        self._moved_drafts = 0
         self._reads = PreflightReads(context, project_content=project_content, libraries=libraries)
+        self._open_drafts = OpenDrafts(
+            context,
+            project_change_sets=project_change_sets,
+            change_sets=change_sets,
+            reads=self._reads,
+            client_key=_CLIENT_KEY,
+            title=SYSTEM_CHANGE_TITLE,
+        )
 
     async def preflight(self, project_id: ProjectId) -> ProjectPreflight | None:
         """The project's preflight at its latest content; `None` before it has content."""
@@ -167,6 +182,7 @@ class ProcessOntologyUpgrade:
         content keeps it held until a later try."""
         self._system = _System(actor=actor, admission=admission, standing=standing)
         changes_before = self._system_changes
+        drafts_before = self._moved_drafts
         results: dict[ProjectId, ProjectPreflight] = {}
         waiting = await self._library_first(projects)
         # A library visited before one it pins moves once that one has: each pass that moved
@@ -188,12 +204,18 @@ class ProcessOntologyUpgrade:
             str(project) for project, found in results.items() if found.state is UpgradeState.HELD
         )
         changed = self._system_changes - changes_before
+        moved_drafts = self._moved_drafts - drafts_before
         # "nothing to upgrade" on every installation is the signal to delete this package.
         _logger.info(
             "Process ontology 1.0.0: %s",
-            "nothing to upgrade" if not changed and not held else "upgraded or held",
+            "nothing to upgrade"
+            if not changed and not moved_drafts and not held
+            else "upgraded or held",
             extra=log_fields(
-                projects=len(results), system_changes=changed, held=", ".join(held) or "none"
+                projects=len(results),
+                system_changes=changed,
+                moved_drafts=moved_drafts,
+                held=", ".join(held) or "none",
             ),
         )
         return results
@@ -209,6 +231,10 @@ class ProcessOntologyUpgrade:
             if found is not None and found.state is UpgradeState.UPGRADABLE:
                 await self._system_change(project_id, found, self._system)
                 found = await self.preflight(project_id)
+            elif found is not None and found.state is UpgradeState.CURRENT:
+                self._moved_drafts += await self._open_drafts.recover(
+                    project_id, actor=self._system.actor, admission_of=self._system.admission
+                )
             if found is not None and found.state is UpgradeState.HELD:
                 _log_hold(project_id, found)
             return found
@@ -286,7 +312,7 @@ class ProcessOntologyUpgrade:
         base = CollectionVersionRef(record.collection_id, record.base_commit)
         if held is None and await in_worker_thread(partial(self._reads.is_current, store, base)):
             return
-        touched, head = await in_worker_thread(partial(self._touched, record))
+        touched, head = await in_worker_thread(partial(touched_item_ids, self._context, record))
         if held is None:
             # Opened on an earlier basis, and the system change could not move it: its own
             # items decide, so it merges once its curators have changed them.
@@ -318,15 +344,25 @@ class ProcessOntologyUpgrade:
         record = await self._change_sets.change_set(event.change_set_id)
         if record.state is not ChangeSetState.MERGED:
             return
-        if record.opened_by == system.actor and (record.client_key or "").startswith(
-            f"{_CLIENT_KEY}:"
-        ):
-            found = await self._reads.preflight_at(
-                CollectionVersionRef(record.collection_id, record.base_commit)
-            )
-            await self._move_open_change_sets(
-                event.project_id, found, system.actor, await system.admission(event.project_id)
-            )
+        if is_system_change(record, system.actor, _CLIENT_KEY):
+            try:
+                self._moved_drafts += await self._open_drafts.move(
+                    event.project_id,
+                    record,
+                    actor=system.actor,
+                    admission_of=system.admission,
+                )
+            except DmwError as error:
+                _logger.warning(
+                    "A project's open change sets could not be moved to the DMW process "
+                    "ontology 1.0.0",
+                    extra=log_fields(
+                        error_code=error.code.identifier,
+                        project=str(event.project_id),
+                        change_set=str(record.change_set_id),
+                        reason=error.message,
+                    ),
+                )
         elif await self._hold_of(event.project_id):
             await self._try_upgrade(event.project_id)
 
@@ -389,41 +425,6 @@ class ProcessOntologyUpgrade:
             return
         # Its open change sets move with it, as `after_outcome` does for every system change.
         self._system_changes += 1
-
-    async def _move_open_change_sets(
-        self, project_id: ProjectId, found: ProjectPreflight, actor: UserId, admission: PinAdmission
-    ) -> None:
-        for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
-            # A pending proposal is not listed: it takes only its own first write, and its
-            # retry finishes it.
-            for record in await self._project_change_sets.list_change_sets(
-                project_id, state=state, limit=self._context.maximum_listed_items
-            ):
-                head = await self._change_sets.change_set_head(record.change_set_id)
-                if head is None:
-                    continue
-                version = CollectionVersionRef(record.collection_id, head)
-                touched, _ = await in_worker_thread(partial(self._touched, record))
-                moved = await self._reads.preflight_at(version, only=touched, moved=found.moves)
-                # One that needs judgement stays as it is; `require_mergeable` holds it.
-                if moved.state is UpgradeState.UPGRADABLE:
-                    await self._project_change_sets.commit_item_edits(
-                        record.change_set_id,
-                        expected_head=head,
-                        edits=moved.edits,
-                        actor=actor,
-                        client_key=f"{_CLIENT_KEY}:{head}",
-                        admit_pins=admission,
-                    )
-
-    def _touched(self, record: ChangeSetRecord) -> tuple[frozenset[ItemId], GitObjectId]:
-        """The items the change set changes against `main`, and its head."""
-        store = self._context.open_store(record.collection_id)
-        head = displayed_head_of(store, record)
-        main = store.read_reference(self._context.main_branch) or record.base_commit
-        base = store.merge_base(main, head) or record.base_commit
-        touched = frozenset(location.item_id for location in touched_items(store, base, head))
-        return touched, head
 
     async def _library_first(self, projects: Sequence[ProjectId]) -> list[ProjectId]:
         """The DMW library, the other libraries, then the rest, each in the given order."""
