@@ -1,8 +1,8 @@
-"""The provenance of a run and of a merge (K-3, extended; built provisionally, awaiting
-acceptance): every step run is plain PROV-O and P-Plan of the process, the lineage between
-steps joins at the entries DMW already issues, the LLM that ran is a fact of its own, a merge
-names what it replaced and made with the outcome of each check of the merged head and who
-approved that head, and every IRI DMW writes there resolves. Fictional facts only."""
+"""The provenance of a run (K-3, extended; built provisionally, awaiting acceptance): every
+step run is plain PROV-O and P-Plan of the process, the lineage between steps joins at the
+entries DMW already issues, the LLM that ran is a fact of its own, tool calls name only the
+tool, status, server start time and IDs read, and every IRI DMW writes there resolves.
+Fictional facts only."""
 
 from __future__ import annotations
 
@@ -11,44 +11,54 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 import pyoxigraph
+import pytest
 
 from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
 from dmw.content.public.process import DMWP
-from dmw.content.public.project import CHECK_OUTCOMES, CheckRunId
-from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data import (
+    ACCEPTANCE_MAPPING,
     RUN_PROVENANCE_MAPPING,
+    CurationDecision,
+    CurationDecisionId,
+    CurationDecisionKind,
     GeneratedValue,
     KnowledgeIris,
-    MergeFacts,
     RecordedAgent,
-    RecordedApproval,
-    RecordedCheckResult,
-    RecordedCheckRun,
     RecordedFile,
     RecordedPlacement,
     RecordedRoute,
+    RecordedToolCall,
     RunFacts,
     StepRunFacts,
     UsedValue,
-    merge_provenance_quads,
+    acceptance_quads,
     run_provenance_quads,
 )
-from dmw.kernel.checks import CheckKind, CheckStatus
+from dmw.data.knowledge.graphs.packages import acceptance_triples
 from dmw.kernel.dmw_terms import (
     DMW_TERMS_TURTLE,
     DMWT_NAMESPACE,
-    MERGE,
     PROVENANCE_MAPPING,
     RUN,
+    SERVER_VERSION,
     STEP_RUN,
+    TOOL_CALL,
     USED_LLM,
     ProvenanceRole,
 )
-from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ThreadId, UserId
-from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
-from dmw.kernel.rdf_vocabularies import DCTERMS, OA, P_PLAN, PROV
-from dmw.kernel.refs import CollectionVersionRef, GitObjectId, ThreadEntryRef, VersionRef
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import CollectionId, ThreadId, UserId
+from dmw.kernel.rdf import Iri, Literal
+from dmw.kernel.rdf_vocabularies import (
+    DCTERMS,
+    OA,
+    P_PLAN,
+    PROV,
+    RDF_TYPE,
+    SCHEMA,
+    date_time_literal,
+)
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 
 if TYPE_CHECKING:
@@ -57,30 +67,10 @@ if TYPE_CHECKING:
 IRIS: Final = KnowledgeIris("http://dmw.example.invalid/id")
 THREAD: Final = ThreadId.parse(fictional.THREAD)
 TOOL: Final = f"{fictional.STEP.split('@')[0]}@{'9' * 40}"
-COLLECTION: Final = CollectionId.generate()
-CHANGE_SET: Final = str(ChangeSetId.generate())
-CHECK_RUN: Final = str(CheckRunId.generate())
-APPROVER: Final = str(UserId.generate())
-APPROVALS: Final = (str(ReviewDecisionId.generate()), str(ReviewDecisionId.generate()))
-CHANGED: Final = {
-    kind: f"{ItemId.generate()}@{'4' * 40}" for kind in ("prompt", "tool", "workflow")
-}
-"""The merged change set's item versions at its head: an approval covers the tool, the merging
-curator's own earlier approval the prompt, and only the merge itself covers the Workflow."""
-STATUSES: Final = (
-    CheckStatus.PASSED,
-    CheckStatus.FAILED,
-    CheckStatus.CANNOT_RUN,
-    CheckStatus.NOT_CHECKED,
-)
 
 
 def _entry(number: int) -> str:
     return f"{fictional.THREAD}#{number}"
-
-
-def _version(commit: str) -> str:
-    return str(CollectionVersionRef(COLLECTION, GitObjectId(commit * 40)))
 
 
 def _run() -> RunFacts:
@@ -95,6 +85,8 @@ def _run() -> RunFacts:
         placement=placement,
         step=fictional.STEP,
         versions_used=(TOOL, fictional.WORKFLOW),
+        builtin_tool="builtin:fictional_convert@1",
+        server_version="0.9.2",
         used=(
             UsedValue(
                 input="image",
@@ -138,12 +130,30 @@ def _run() -> RunFacts:
         step=fictional.REVIEW_STEP,
         versions_used=(fictional.PROMPT,),
         used=(UsedValue(input="image", entry=_entry(6)),),
-        generated=(GeneratedValue(entry=_entry(9), part="result"),),
+        generated=(GeneratedValue(entry=_entry(9), part="result", extraction_result=True),),
+        tool_calls=(
+            RecordedToolCall(
+                entry=_entry(12),
+                tool="read_source_text",
+                outcome="ok",
+                started_at=fictional.AT + timedelta(seconds=10),
+                references_read=(f"{fictional.DOCUMENT}#head",),
+            ),
+            RecordedToolCall(
+                entry=_entry(13),
+                tool="read_process_item",
+                outcome="resource_not_found",
+                started_at=fictional.AT + timedelta(seconds=20),
+                references_read=(),
+            ),
+        ),
+        server_version="0.9.2",
         route=RecordedRoute(kind="agent", name="fictional-agent", requested_model=None),
         ran=RecordedAgent(name="Fictional agent", version="1.0", model="fictional-llm-2"),
         connector_id=fictional.CONNECTOR,
         host=fictional.HOST,
         requested_at=fictional.AT,
+        ended_at=fictional.AT + timedelta(minutes=1),
     )
     return RunFacts(
         project_id=fictional.PROJECT,
@@ -153,45 +163,6 @@ def _run() -> RunFacts:
         started_at=fictional.AT,
         workflow=fictional.WORKFLOW,
         step_runs=(align, reslice, describe),
-    )
-
-
-def _merge() -> MergeFacts:
-    return MergeFacts(
-        project_id=fictional.PROJECT,
-        change_set_id=CHANGE_SET,
-        base=_version("1"),
-        head=_version("2"),
-        merged=_version("3"),
-        curator=fictional.REVIEWER,
-        merged_at=fictional.AT,
-        approvals=(
-            RecordedApproval(
-                approval_id=APPROVALS[0],
-                curator=APPROVER,
-                approved_at=fictional.AT - timedelta(hours=1),
-                covered=(CHANGED["tool"],),
-            ),
-            RecordedApproval(
-                approval_id=APPROVALS[1],
-                curator=fictional.REVIEWER,
-                approved_at=fictional.AT - timedelta(minutes=10),
-                covered=(CHANGED["prompt"],),
-            ),
-        ),
-        merge_covered=tuple(sorted((CHANGED["prompt"], CHANGED["workflow"]))),
-        check_runs=(
-            RecordedCheckRun(
-                check_run_id=CHECK_RUN,
-                checked=_version("2"),
-                ran_at=fictional.AT,
-                status=CheckStatus.FAILED,
-                results=tuple(
-                    RecordedCheckResult(check_id=f"check-{n}", kind=CheckKind.SHAPES, status=status)
-                    for n, status in enumerate(STATUSES, 1)
-                ),
-            ),
-        ),
     )
 
 
@@ -309,114 +280,138 @@ def test_an_agent_step_run_states_the_llm_that_actually_ran() -> None:
     assert _objects(quads, _step_run("align", 2), USED_LLM) == set()
 
 
-def test_the_graphs_are_named_and_versioned_apart_from_extraction_results() -> None:
-    """Review B6: an extraction result's stored graph never changes; these graphs carry their
+def test_tool_calls_builtin_tool_server_version_and_server_clock_are_written() -> None:
+    """Mapping @5 (gaps 2 and 6): server clock times on step runs, tool call activities with
+    names and IDs only, built-in tools typed dmwp:BuiltInTool, and dmwt:serverVersion."""
+    quads = run_provenance_quads(_run(), IRIS)
+    describe = _step_run("describe", 8)
+    align = _step_run("align", 2)
+    assert _objects(quads, describe, PROV["startedAtTime"]) == {date_time_literal(fictional.AT)}
+    assert _objects(quads, describe, PROV["endedAtTime"]) == {
+        date_time_literal(fictional.AT + timedelta(minutes=1))
+    }
+    assert _objects(quads, describe, SERVER_VERSION) == {Literal("0.9.2")}
+    assert _objects(quads, align, SERVER_VERSION) == {Literal("0.9.2")}
+    builtin = IRIS.builtin_tool("fictional_convert", 1)
+    assert builtin in _objects(quads, align, PROV["used"])
+    assert DMWP.term("BuiltInTool") in _objects(quads, builtin, RDF_TYPE)
+
+    ok_call = IRIS.tool_call(ThreadEntryRef(THREAD, 12))
+    assert _objects(quads, ok_call, DCTERMS["type"]) == {TOOL_CALL}
+    assert _objects(quads, ok_call, DCTERMS["isPartOf"]) == {describe}
+    assert _objects(quads, ok_call, DCTERMS["source"]) == {
+        IRIS.thread_entry(ThreadEntryRef(THREAD, 12))
+    }
+    assert _objects(quads, ok_call, SCHEMA["name"]) == {Literal("read_source_text")}
+    assert _objects(quads, ok_call, SCHEMA["actionStatus"]) == {SCHEMA["CompletedActionStatus"]}
+    assert _objects(quads, ok_call, SCHEMA["error"]) == set()
+    assert _objects(quads, ok_call, PROV["startedAtTime"]) == {
+        date_time_literal(fictional.AT + timedelta(seconds=10))
+    }
+
+    failed_call = IRIS.tool_call(ThreadEntryRef(THREAD, 13))
+    assert _objects(quads, failed_call, SCHEMA["actionStatus"]) == {SCHEMA["FailedActionStatus"]}
+    assert _objects(quads, failed_call, SCHEMA["error"]) == {Literal("resource_not_found")}
+    assert _objects(quads, failed_call, PROV["used"]) == set()
+
+
+def test_the_run_graph_is_named_and_versioned_apart_from_extraction_results() -> None:
+    """Review B6: an extraction result's stored graph never changes; this graph carries its
     own mapping version."""
     run_graph = IRIS.run_provenance_graph(THREAD)
-    merge_graph = IRIS.merge_provenance_graph(ChangeSetId.parse(CHANGE_SET))
-    for quads, graph in (
-        (run_provenance_quads(_run(), IRIS), run_graph),
-        (merge_provenance_quads(_merge(), IRIS), merge_graph),
-    ):
-        assert {quad.graph for quad in quads} == {graph}
-        assert _objects(quads, graph, PROVENANCE_MAPPING) == {Literal(RUN_PROVENANCE_MAPPING)}
+    quads = run_provenance_quads(_run(), IRIS)
+    assert {quad.graph for quad in quads} == {run_graph}
+    assert _objects(quads, run_graph, PROVENANCE_MAPPING) == {Literal(RUN_PROVENANCE_MAPPING)}
 
 
-def test_a_merge_names_what_it_replaced_and_made_and_each_check_outcome() -> None:
-    quads = merge_provenance_quads(_merge(), IRIS)
-    change_set = ChangeSetId.parse(CHANGE_SET)
-    merge = IRIS.merge(change_set)
-    base, head, merged = (
-        IRIS.collection_version(CollectionVersionRef.parse(_version(c))) for c in "123"
+def test_a_collection_bound_outside_step_requests_gets_no_false_version_of() -> None:
+    """PG2: when a step's request names no corpus_version, a corpus version read by a tool
+    call whose collection is in RunFacts.collections is written as a collection version,
+    never as an item version with a false dmwp:versionOf."""
+    corpus = CollectionId.generate()
+    corpus_version = f"{corpus}@{'e' * 40}"
+    base = _run()
+    align, reslice, describe = base.step_runs
+    call = RecordedToolCall(
+        entry=_entry(14),
+        tool="search_corpus",
+        outcome="ok",
+        started_at=fictional.AT + timedelta(seconds=25),
+        references_read=(corpus_version,),
     )
-    report = IRIS.check_report(CHECK_RUN)
-    assert _objects(quads, merge, DCTERMS["type"]) == {MERGE}
-    assert _objects(quads, merge, PROV["used"]) == {IRIS.change_set(change_set), base, head, report}
-    assert _objects(quads, merged, PROV["wasGeneratedBy"]) == {merge}
-    curator = IRIS.user(UserId.parse(fictional.REVIEWER))
-    association = IRIS.association(merge, ProvenanceRole.CURATOR, curator)
-    assert _objects(quads, association, PROV["hadRole"]) == {ProvenanceRole.CURATOR.iri}
-    assert _objects(quads, IRIS.check_run(CHECK_RUN), PROV["used"]) == {head}
-    assert _objects(quads, report, DMWP.term("checkOutcome")) == {
-        CHECK_OUTCOMES[CheckStatus.FAILED]
-    }
-    outcomes = [
-        _objects(quads, IRIS.check_result(CHECK_RUN, n), DMWP.term("checkOutcome"))
-        for n in range(1, 5)
-    ]
-    assert outcomes == [{CHECK_OUTCOMES[status]} for status in STATUSES]
-
-
-WHO_APPROVED_THE_MERGED_VERSION: Final = """
-PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-SELECT ?head ?curator WHERE {
-  ?merge dcterms:type dmwt:Merge ; prov:generated ?merged ;
-         prov:used ?head ; prov:wasInformedBy ?approval .
-  ?approval dcterms:type dmwt:Approval ; prov:used ?head ; prov:endedAtTime ?approvedAt ;
-            prov:qualifiedAssociation ?association .
-  ?association prov:hadRole dmwt:CuratorRole ; prov:agent ?curator .
-}
-ORDER BY ?approvedAt
-"""
-"""The reader's question (docs/components/knowledge-data.md, K-3): who approved the version
-that was merged, in the order they did."""
-
-
-def test_who_approved_the_merged_version_is_one_query_over_the_merge_graph() -> None:
-    """Every approval that let the change set merge is stated, each tied to the head it
-    approved, not only the curator who merged."""
-    head = IRIS.collection_version(CollectionVersionRef.parse(_version("2"))).value
-    curators = (APPROVER, fictional.REVIEWER)
-    assert _merge_graph_rows(WHO_APPROVED_THE_MERGED_VERSION) == [
-        (head, IRIS.user(UserId.parse(curator)).value) for curator in curators
-    ]
-
-
-WHO_COVERED_EACH_CHANGED_ITEM: Final = """
-PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-SELECT ?item ?coveredBy ?separately WHERE {
-  ?merge dcterms:type dmwt:Merge .
-  {
-    ?merge prov:wasInformedBy ?approval .
-    ?approval dmwt:coversVersion ?item ; prov:qualifiedAssociation/prov:agent ?coveredBy .
-    BIND (true AS ?separately)
-  } UNION {
-    ?merge dmwt:coversVersion ?item ; prov:qualifiedAssociation/prov:agent ?coveredBy .
-    BIND (false AS ?separately)
-  }
-}
-"""
-"""Review gap F2 (10 Dec): which curator's decision covered each changed item version, and
-whether that was an approval of its own or the merge itself (R-2)."""
-
-
-def test_each_changed_item_is_covered_by_the_decisions_that_recorded_it() -> None:
-    """An approval of the merged head covers only the item versions its decision recorded,
-    and the merge's own coverage is stated apart from any separate approval."""
-    tool, prompt, workflow = (
-        IRIS.item_version(VersionRef.parse(CHANGED[kind])).value
-        for kind in ("tool", "prompt", "workflow")
+    run = base.model_copy(
+        update={
+            "collections": (str(corpus),),
+            "step_runs": (
+                align,
+                reslice,
+                describe.model_copy(
+                    update={
+                        "corpus_version": None,
+                        "versions_used": (*describe.versions_used, corpus_version),
+                        "tool_calls": (*describe.tool_calls, call),
+                    }
+                ),
+            ),
+        }
     )
-    approver, reviewer = (IRIS.user(UserId.parse(u)).value for u in (APPROVER, fictional.REVIEWER))
-    assert set(_merge_graph_rows(WHO_COVERED_EACH_CHANGED_ITEM)) == {
-        (tool, approver, "true"),
-        (prompt, reviewer, "true"),
-        (prompt, reviewer, "false"),
-        (workflow, reviewer, "false"),
-    }
+
+    quads = run_provenance_quads(run, IRIS)
+
+    expected = IRIS.collection_version(CollectionVersionRef.parse(corpus_version))
+    false_item = IRIS.item_version(VersionRef.parse(corpus_version))
+    assert expected in _objects(quads, _step_run("describe", 8), PROV["used"])
+    assert expected in _objects(quads, IRIS.tool_call(ThreadEntryRef(THREAD, 14)), PROV["used"])
+    assert all(false_item not in (q.subject, q.object) for q in quads)
+    assert _objects(quads, false_item, DMWP.term("versionOf")) == set()
 
 
-def _merge_graph_rows(query: str) -> list[tuple[str, ...]]:
-    store = pyoxigraph.Store()
-    quads = merge_provenance_quads(_merge(), IRIS)
-    store.load(canonical_n_quads(quads), pyoxigraph.RdfFormat.N_QUADS)
-    solutions = store.query(query, use_default_graph_as_union=True)
-    assert isinstance(solutions, pyoxigraph.QuerySolutions)
-    return [tuple(term.value for term in solution if term is not None) for solution in solutions]
+def test_acceptance_quads_reuses_acceptance_triples_and_refuses_rejections() -> None:
+    """Gap 7: a curator's acceptance has a standalone provenance graph before any dataset
+    release, written by reusing `acceptance_triples`; non-acceptances are refused."""
+    decision_id = CurationDecisionId.generate()
+    decision = CurationDecision(
+        decision_id=str(decision_id),
+        extraction=_entry(9),
+        kind=CurationDecisionKind.ACCEPT,
+        curator=fictional.REVIEWER,
+        comment="",
+        at=fictional.AT + timedelta(minutes=5),
+    )
+    quads = acceptance_quads(decision, IRIS)
+    graph = IRIS.acceptance_provenance_graph(decision_id)
+    assert {quad.graph for quad in quads} == {graph}
+    assert _objects(quads, graph, PROVENANCE_MAPPING) == {Literal(ACCEPTANCE_MAPPING)}
+    assert {(q.subject, q.predicate, q.object) for q in quads if q.subject != graph} == set(
+        acceptance_triples(decision, IRIS)
+    )
+
+    rejection = decision.model_copy(
+        update={"kind": CurationDecisionKind.REJECT, "comment": "Fictional defect."}
+    )
+    with pytest.raises(DmwError) as rejected:
+        acceptance_quads(rejection, IRIS)
+    assert rejected.value.code is ErrorCode.INVALID_VALUE
+
+
+def test_generated_outputs_derive_from_used_inputs_and_type_extraction_results() -> None:
+    """Gap 8: each generated output is `prov:wasDerivedFrom` the step run's used values, and
+    an output flagged `extraction_result` types its extraction IRI as `dmwp:ExtractionResult`
+    derived from that output entry (touching no stored digest)."""
+    quads = run_provenance_quads(_run(), IRIS)
+    given = IRIS.step_run_input(ThreadEntryRef(THREAD, 2), "align", "image")
+    warp = IRIS.thread_entry(ThreadEntryRef(THREAD, 3))
+    image = IRIS.thread_entry(ThreadEntryRef(THREAD, 6))
+    result_entry = IRIS.thread_entry(ThreadEntryRef(THREAD, 9))
+    extraction = IRIS.extraction(ThreadEntryRef(THREAD, 9))
+
+    assert _objects(quads, warp, PROV["wasDerivedFrom"]) == {given}
+    assert _objects(quads, image, PROV["wasDerivedFrom"]) == {warp}
+    assert _objects(quads, result_entry, PROV["wasDerivedFrom"]) == {image}
+    assert DMWP.term("ExtractionResult") in _objects(quads, extraction, RDF_TYPE)
+    assert _objects(quads, extraction, PROV["wasDerivedFrom"]) == {result_entry}
+    # Non-extraction outputs get no ExtractionResult typing.
+    assert _objects(quads, IRIS.extraction(ThreadEntryRef(THREAD, 3)), RDF_TYPE) == set()
 
 
 def test_every_term_is_declared_and_every_iri_under_the_base_resolves() -> None:
@@ -425,7 +420,15 @@ def test_every_term_is_declared_and_every_iri_under_the_base_resolves() -> None:
         for quad in pyoxigraph.parse(DMW_TERMS_TURTLE, pyoxigraph.RdfFormat.TURTLE)
         if isinstance(quad.subject, pyoxigraph.NamedNode)
     }
-    quads = [*run_provenance_quads(_run(), IRIS), *merge_provenance_quads(_merge(), IRIS)]
+    decision = CurationDecision(
+        decision_id=str(CurationDecisionId.generate()),
+        extraction=_entry(9),
+        kind=CurationDecisionKind.ACCEPT,
+        curator=fictional.REVIEWER,
+        comment="",
+        at=fictional.AT + timedelta(minutes=5),
+    )
+    quads = [*run_provenance_quads(_run(), IRIS), *acceptance_quads(decision, IRIS)]
     iris = {
         term.value
         for quad in quads

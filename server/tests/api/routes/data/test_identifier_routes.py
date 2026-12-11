@@ -10,13 +10,23 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from dmw.api.browser_sessions import SESSION_TAG_PARAMETER
-from dmw.data import DatasetId
+from dmw.content.public.process import DMWP
+from dmw.data import RUN_PROVENANCE_MAPPING, DatasetId
 from dmw.kernel.dmw_terms import APPROVAL, MERGE
 from tests.api.browser_tab import expire_every_session
 from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.api.routes.data.knowledge_world import annotated, curated, member, ok
-from tests.api.threads_setup import EMAIL, PASSWORD
-from tests.support import at
+from tests.api.routes.threads.test_threads_routes import _tool
+from tests.api.threads_setup import (
+    EMAIL,
+    PASSWORD,
+    accept_turn,
+    connected_connector,
+    message,
+    receive_until,
+)
+from tests.support import at, each, facts_of, through_entry
+from tests.threads.fictional_threads import annotation_step, finished_payload, one_step_workflow
 
 if TYPE_CHECKING:
     from tests.api.threads_setup import ApiWorld
@@ -216,7 +226,7 @@ def test_run_and_change_set_iris_answer_project_readers_only(api_world: ApiWorld
         headers={**world.headers, "Accept": "application/n-quads"},
     )
     assert run.status_code == 200, run.text
-    assert "dmw-run-provenance@3" in run.text
+    assert RUN_PROVENANCE_MAPPING in run.text
     listing = client.get(
         f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers
     ).json()
@@ -288,7 +298,7 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
 
     graph = client.get(path, headers={**world.headers, "Accept": nquads})
     assert graph.status_code == 200, graph.text
-    assert "dmw-run-provenance@3" in graph.text
+    assert RUN_PROVENANCE_MAPPING in graph.text
     assert f"<{MERGE.value}>" in graph.text
     assert f"<{APPROVAL.value}>" in graph.text
     approval_path = f"/id/change-sets/{change_set}/approvals/{approval}"
@@ -300,3 +310,174 @@ def test_a_merged_change_sets_provenance_answers_its_project_readers_only(
     outsider, _ = member(world, "dee.outsider@example.invalid", None)
     refused = client.get(path, headers={**outsider, "Accept": nquads})
     assert refused.status_code == 404, refused.text
+
+
+def _publish_free_search_workflow(world: ApiWorld) -> tuple[str, str]:
+    """A one-step text workflow that needs no subject, so a Run can start with no corpus
+    bound and later bind one through settings while a turn is open (PG2)."""
+    client, headers = world.client, world.headers
+    prompt = {"kind": "prompt", "name": "Free search prompt", "text": "Search the corpus."}
+    view = ok(
+        client.post(
+            f"/api/projects/{world.project_id}/content/change-sets",
+            json={
+                "title": "Add free search workflow",
+                "edits": [{"operation": "create", "content": prompt}],
+            },
+            headers=headers,
+        ),
+        201,
+    )
+    change_set_id = str(at(view, "change_set", "change_set_id"))
+    prompt_ref = str(at(view, "items", 0, "new"))
+    prompt_item = prompt_ref.split("@", maxsplit=1)[0]
+    step = annotation_step(prompt_ref, prompt_item, required=False).model_dump(mode="json")
+    definition = step["definition"]
+    assert isinstance(definition, dict)
+    definition["placeholders"] = {}
+    definition["tools"] = {"dmw": ["search_corpus"], "item_tools": [], "skill_servers": []}
+    definition["output"] = {"kind": "text"}
+    definition["context_compaction"] = {
+        "method": "fit_to_budget",
+        "version": 1,
+        "parameters": {"maximum_input_tokens": 24000, "reduce_in_order": []},
+    }
+    view = ok(
+        client.post(
+            f"/api/content/change-sets/{change_set_id}/commits",
+            json={
+                "expected_head": view["head"],
+                "edits": [{"operation": "create", "content": step}],
+            },
+            headers=headers,
+        )
+    )
+    step_ref = next(
+        str(item["new"])
+        for item in each(view, "items")
+        if isinstance(item, dict) and str(item["new"]) != prompt_ref
+    )
+    workflow = one_step_workflow(step_ref, start="automatic").model_dump(mode="json")
+    view = ok(
+        client.post(
+            f"/api/content/change-sets/{change_set_id}/commits",
+            json={
+                "expected_head": view["head"],
+                "edits": [{"operation": "create", "content": workflow}],
+            },
+            headers=headers,
+        )
+    )
+    workflow_ref = next(
+        str(item["new"])
+        for item in each(view, "items")
+        if isinstance(item, dict) and str(item["new"]) not in {prompt_ref, step_ref}
+    )
+    content = ok(client.get(f"/api/projects/{world.project_id}/content", headers=headers))
+    return workflow_ref, f"{content['collection_id']}@{view['head']}"
+
+
+def test_real_run_binding_a_corpus_while_a_turn_is_open_writes_no_false_version_of(
+    api_world: ApiWorld,
+) -> None:
+    """PG2: a real Run can read a corpus version that none of its step requests names (start
+    with corpus_version=None, open turn dispatched, bind corpus via settings_changed, reconnect
+    and call search_corpus). The computed run graph names it as a collection version and never
+    writes an item IRI or a false dmwp:versionOf."""
+    world = api_world
+    client, headers = world.client, world.headers
+    workflow_ref, content_version = _publish_free_search_workflow(world)
+    original_bindings = facts_of(world.thread_body)["bindings"]
+    assert isinstance(original_bindings, dict)
+    corpus_version = str(original_bindings["corpus_version"])
+    corpus_id, commit = corpus_version.split("@")
+    settings = facts_of(world.thread_body)["settings"]
+
+    created = ok(
+        client.post(
+            f"/api/projects/{world.project_id}/threads",
+            headers=headers,
+            json={
+                "title": "PG2 late-bound corpus",
+                "workflow": workflow_ref,
+                "bindings": {
+                    "content_version": content_version,
+                    "corpus_version": None,
+                    "subject": None,
+                },
+                "settings": settings,
+                "client_request_id": "pg2-late-corpus",
+            },
+        ),
+        201,
+    )
+    thread_id = str(at(created, "thread_id"))
+
+    # 1. Dispatch the turn with corpus_version=None, then disconnect before accepting it.
+    with connected_connector(world) as connector:
+        ok(
+            client.post(
+                f"/api/threads/{thread_id}/attach",
+                json={"connector_id": world.connector_id},
+                headers=headers,
+            )
+        )
+        first_start = receive_until(connector, "turn.start")["payload"]
+        assert isinstance(first_start, dict)
+
+    # 2. Bind the corpus via settings_changed while the dispatched turn is still open.
+    overview = ok(client.get(f"/api/threads/{thread_id}", headers=headers))
+    ok(
+        client.patch(
+            f"/api/threads/{thread_id}/settings",
+            headers=headers,
+            json={
+                "expected_last_entry_number": through_entry(overview),
+                "settings": settings,
+                "bindings": {
+                    "content_version": content_version,
+                    "corpus_version": corpus_version,
+                    "subject": None,
+                },
+            },
+        )
+    )
+
+    # 3. Reconnect: the dispatched turn is re-offered with a fresh MCP token, calls search_corpus.
+    with connected_connector(world) as connector:
+        redelivered = receive_until(connector, "turn.start")["payload"]
+        assert isinstance(redelivered, dict)
+        token = str(at(redelivered, "mcp", "token"))
+        accept_turn(connector, redelivered)
+        searched = _tool(world, token, "search_corpus", {"query": "Fabelmann"})
+        assert searched["isError"] is False, searched
+        connector.send_text(message("turn.finished", finished_payload(str(redelivered["turn_id"]))))
+        receive_until(connector, "turn.finished.ack")
+
+    # Confirm the real Thread log genuinely hit the PG2 path: no request names the corpus,
+    # while the search_corpus tool call records corpus_version in references_read.
+    entries = each(ok(client.get(f"/api/threads/{thread_id}/entries", headers=headers)), "entries")
+    requests = [e for e in entries if at(e, "payload", "kind") == "turn_requested"]
+    assert requests
+    assert all(
+        at(entry, "payload", "versions_used", "corpus_version") is None for entry in requests
+    )
+    tool_calls = [
+        e
+        for e in entries
+        if at(e, "payload", "kind") == "tool_call" and at(e, "payload", "tool") == "search_corpus"
+    ]
+    assert len(tool_calls) == 1
+    assert corpus_version in each(tool_calls[0], "payload", "references_read")
+
+    # Check the computed run provenance graph.
+    graph = client.get(
+        f"/id/threads/{thread_id}", headers={**headers, "Accept": "application/n-quads"}
+    )
+    assert graph.status_code == 200, graph.text
+    assert f"/id/collections/{corpus_id}/versions/{commit}>" in graph.text
+    assert f"/id/items/{corpus_id}/versions/{commit}>" not in graph.text
+    false_version_of = (
+        f"<{DMWP.term('versionOf').value}> <http://dmw.example.invalid/id/items/{corpus_id}>"
+    )
+    assert false_version_of not in graph.text

@@ -45,8 +45,8 @@
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
     dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> , <http://id.loc.gov/vocabulary/iso639-1/de> ;
     dcterms:bibliographicCitation "DMW terms, development version 1.1.0-dev, after release 1.0.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/terms" ;
-    skos:changeNote "1.1.0-dev: the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): eight activity types as concepts, among them a run of a Workflow and a step run, which carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph. A run's and a merge's provenance are written in graphs of their own: dmwt:Run and dmwt:StepRun are now stated there, a merge is dmwt:Merge, each curator's approval of the merged head is dmwt:Approval, dmwt:coversVersion names the changed item versions an approval or the merge itself covered, and dmwt:usedLlm records the LLM that actually ran a turn; the requester, reviewer and curator roles and dmwt:provenanceMapping are worded for them. A document version and a segment version a release carries are a dmwp:Document and a dmwp:Segment (audit Q05); dmwt:segmentType says it is not dmwp:segmentType. The vocabulary imports PROV-O, SKOS and the process ontology, and states nothing about their terms: its 1.0.0 declarations of SKOS, PROV-O and IAO terms, with DMW's labels, are gone. dmwt:provenanceMapping also names the mapping version of a dataset's catalogue graph (audit F38) and of a nanopublication DMW issues."@en ,
-        "1.1.0-dev: die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): acht Tätigkeitsarten als Konzepte, darunter der Durchlauf eines Workflows und der Schrittdurchlauf, die die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel tragen, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments. Die Provenienz eines Durchlaufs und einer Übernahme steht in eigenen Graphen: dmwt:Run und dmwt:StepRun werden dort jetzt angegeben, eine Übernahme ist dmwt:Merge, die Freigabe des übernommenen Stands durch jede Kuratorin und jeden Kurator ist dmwt:Approval, dmwt:coversVersion nennt die geänderten Elementversionen, die eine Freigabe oder die Übernahme selbst abdeckte, und dmwt:usedLlm hält das LLM fest, das einen Zug tatsächlich ausgeführt hat; die Rollen anfragende Person, prüfende Person und Kurator:in sowie dmwt:provenanceMapping sind dafür formuliert. Eine Dokumentversion und eine Segmentversion, die eine Veröffentlichung enthält, sind ein dmwp:Document und ein dmwp:Segment (Audit Q05); dmwt:segmentType sagt, dass er nicht dmwp:segmentType ist. Das Vokabular importiert PROV-O, SKOS und die Prozessontologie und sagt nichts über deren Begriffe aus: Seine Deklarationen von SKOS-, PROV-O- und IAO-Begriffen aus 1.0.0, mit Bezeichnungen von DMW, sind entfallen. dmwt:provenanceMapping nennt auch die Abbildungsversion des Kataloggraphen eines Datensatzes (Audit F38) und einer von DMW ausgegebenen Nanopublikation."@de ,
+    skos:changeNote "1.1.0-dev: the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): nine activity types as concepts, among them a run of a Workflow, a step run and an agent's DMW tool call (dmwt:ToolCall), which carry the words of neighbouring fields as skos:altLabel and skos:hiddenLabel, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph. A run's and a merge's provenance are written in graphs of their own: dmwt:Run and dmwt:StepRun are now stated there, dmwt:ToolCall names each DMW tool call an agent made during a step run, a merge is dmwt:Merge, each curator's approval of the merged head is dmwt:Approval, dmwt:coversVersion names the changed item versions an approval or the merge itself covered, dmwt:usedLlm records the LLM that actually ran a turn, and a value a step run used that no Thread entry holds says where it came from (dmwt:InputValueSource: dmwt:GivenValue, dmwt:SelectorValue); the requester, reviewer and curator roles, dmwt:serverVersion and dmwt:provenanceMapping are worded for them. A document version and a segment version a release carries are a dmwp:Document and a dmwp:Segment (audit Q05); dmwt:segmentType says it is not dmwp:segmentType. The vocabulary imports PROV-O, SKOS and the process ontology, and states nothing about their terms: its 1.0.0 declarations of SKOS, PROV-O and IAO terms, with DMW's labels, are gone. dmwt:provenanceMapping also names the mapping version of a dataset's catalogue graph (audit F38) and of a nanopublication DMW issues."@en ,
+        "1.1.0-dev: die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): neun Tätigkeitsarten als Konzepte, darunter der Durchlauf eines Workflows, der Schrittdurchlauf und der DMW-Werkzeugaufruf eines Agenten (dmwt:ToolCall), die die Wörter benachbarter Fächer als skos:altLabel und skos:hiddenLabel tragen, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments. Die Provenienz eines Durchlaufs und einer Übernahme steht in eigenen Graphen: dmwt:Run und dmwt:StepRun werden dort jetzt angegeben, dmwt:ToolCall nennt jeden DMW-Werkzeugaufruf eines Agenten während eines Schrittdurchlaufs, eine Übernahme ist dmwt:Merge, die Freigabe des übernommenen Stands durch jede Kuratorin und jeden Kurator ist dmwt:Approval, dmwt:coversVersion nennt die geänderten Elementversionen, die eine Freigabe oder die Übernahme selbst abdeckte, dmwt:usedLlm hält das LLM fest, das einen Zug tatsächlich ausgeführt hat, und ein Wert, den ein Schrittdurchlauf verwendete und den kein Thread-Eintrag enthält, sagt, woher er kommt (dmwt:InputValueSource: dmwt:GivenValue, dmwt:SelectorValue); die Rollen anfragende Person, prüfende Person und Kurator:in sowie dmwt:serverVersion und dmwt:provenanceMapping sind dafür formuliert. Eine Dokumentversion und eine Segmentversion, die eine Veröffentlichung enthält, sind ein dmwp:Document und ein dmwp:Segment (Audit Q05); dmwt:segmentType sagt, dass er nicht dmwp:segmentType ist. Das Vokabular importiert PROV-O, SKOS und die Prozessontologie und sagt nichts über deren Begriffe aus: Seine Deklarationen von SKOS-, PROV-O- und IAO-Begriffen aus 1.0.0, mit Bezeichnungen von DMW, sind entfallen. dmwt:provenanceMapping nennt auch die Abbildungsversion des Kataloggraphen eines Datensatzes (Audit F38) und einer von DMW ausgegebenen Nanopublikation."@de ,
         "1.0.0, the first release: every term labelled, defined and exemplified in English and German; the two classes of the check context graphs declared."@en ,
         "1.0.0, die erste Veröffentlichung: jeder Begriff auf Englisch und Deutsch benannt, definiert und mit Beispiel; die beiden Klassen der Prüfkontextgraphen deklariert."@de ;
     vann:preferredNamespacePrefix "dmwt" ;
@@ -211,6 +211,17 @@ dmwt:Approval a skos:Concept ;
     skos:altLabel "pull request approval"@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
+dmwt:ToolCall a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "tool call"@en , "Werkzeugaufruf"@de ;
+    obo:IAO_0000115 "One call an agent made to a DMW tool during a step run: the tool's name, its outcome, its server start time and the versions it read."@en ,
+        "Ein Aufruf eines DMW-Werkzeugs durch einen Agenten während eines Schrittdurchlaufs: der Name des Werkzeugs, sein Ergebnis, seine Server-Startzeit und die gelesenen Versionen."@de ;
+    obo:IAO_0000112 "ex:threads/t5/tool-calls/9 dcterms:type dmwt:ToolCall ; schema:name \"read_source_text\" . The agent reads a passage of letter 3."@en ,
+        "ex:threads/t5/tool-calls/9 dcterms:type dmwt:ToolCall ; schema:name \"read_source_text\" . Der Agent liest eine Stelle aus Brief 3."@de ;
+    skos:scopeNote "A prov:Activity, dcterms:isPartOf its step run, with dcterms:source its Thread entry, schema:actionStatus for its outcome and schema:error for a failed call's problem code. Names and identifiers only: no call arguments, result text or document contents. Not a tool step run, which runs a pinned tool or built-in tool as a Workflow step."@en ,
+        "Eine prov:Activity, dcterms:isPartOf ihres Schrittdurchlaufs, mit dcterms:source ihrem Thread-Eintrag, schema:actionStatus für ihr Ergebnis und schema:error für den Problemcode eines fehlgeschlagenen Aufrufs. Nur Namen und Kennungen: keine Aufrufargumente, kein Ergebnistext und kein Dokumentinhalt. Kein Werkzeugschritt-Durchlauf, der ein festgelegtes oder eingebautes Werkzeug als Workflow-Schritt ausführt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
 dmwt:coversVersion a owl:ObjectProperty ;
     rdfs:domain prov:Activity ;
     rdfs:range dmwp:ItemVersion ;
@@ -222,6 +233,41 @@ dmwt:coversVersion a owl:ObjectProperty ;
     skos:scopeNote "The coverage the decision recorded: for an approval, the changed items its curator curated; for a merge, also what the merging person covered as their own routine work or by the installation's standing, which the record does not tell apart. The project's rules decide what of it counted: an author's own coverage of a change their project keeps from them is recorded but did not count. An item the head removes has no version there, so the coverage of a removal is not stated."@en ,
         "Die Abdeckung, die die Entscheidung festhielt: für eine Freigabe die geänderten Elemente, die ihre Kuratorin oder ihr Kurator kuratierte; für eine Übernahme auch, was die übernehmende Person als eigene Routinearbeit oder kraft der Stellung der Installation abdeckte, was der Datensatz nicht unterscheidet. Was davon zählte, entscheiden die Regeln des Projekts: Die eigene Abdeckung einer Autorin für eine Änderung, die ihr Projekt ihr vorenthält, ist festgehalten, zählte aber nicht. Ein Element, das der Stand entfernt, hat dort keine Version, daher ist die Abdeckung einer Entfernung nicht angegeben."@de ;
     skos:editorialNote "R-2 in reviews.md: merging is the merging curator's approval of the items they cover; what counts."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+# ---------------------------------------------------------------- provenance: input values (K-3)
+#
+# A value a step run used that no Thread entry holds is the run's input of that name. Where
+# it came from is its dcterms:type, as for an activity: a concept, not a class.
+
+dmwt:InputValueSource a skos:ConceptScheme ;
+    rdfs:label "input value source"@en , "Herkunft eines Eingabewerts"@de ;
+    obo:IAO_0000115 "Where a value a step run used came from when no Thread entry holds it, each the dcterms:type of that value."@en ,
+        "Woher ein Wert kommt, den ein Schrittdurchlauf verwendet hat, wenn kein Thread-Eintrag ihn enthält, jede der dcterms:type dieses Werts."@de ;
+    obo:IAO_0000112 "ex:threads/t5/steps/tag/runs/5/inputs/intent dcterms:type dmwt:GivenValue ."@en ,
+        "ex:threads/t5/steps/tag/runs/5/inputs/intent dcterms:type dmwt:GivenValue ."@de ;
+    skos:scopeNote "A value an earlier step's output gave is that output's Thread entry, which the step run that generated it names; it has no type from this scheme."@en ,
+        "Ein Wert, den die Ausgabe eines früheren Schritts gab, ist der Thread-Eintrag dieser Ausgabe, den der Schrittdurchlauf nennt, der ihn erzeugt hat; er hat keine Art aus diesem Schema."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:GivenValue a skos:Concept ;
+    skos:inScheme dmwt:InputValueSource ;
+    rdfs:label "given value"@en , "gegebener Wert"@de ;
+    obo:IAO_0000115 "A value the run itself gave one input of a step, at its start or with the step's request, and not an earlier output: typed text, an item a person picked, which then prov:wasDerivedFrom the version read in its place, or nothing, for an optional input left empty."@en ,
+        "Ein Wert, den der Durchlauf selbst einer Eingabe eines Schritts gab, beim Start oder mit der Anforderung des Schritts, und keine frühere Ausgabe: eingegebener Text, ein Element, das eine Person auswählte, das dann prov:wasDerivedFrom der an seiner Stelle gelesenen Version ist, oder nichts, für eine leer gelassene optionale Eingabe."@de ;
+    obo:IAO_0000112 "ex:threads/t5/steps/tag/runs/5/inputs/intent dcterms:type dmwt:GivenValue . What Anna typed as the run's intent."@en ,
+        "ex:threads/t5/steps/tag/runs/5/inputs/intent dcterms:type dmwt:GivenValue . Was Anna als Absicht des Durchlaufs eingab."@de ;
+    skos:altLabel "start value"@en , "workflow input"@en , "job input"@en , "Startwert"@de ;
+    rdfs:comment "Other fields' words after CWL (a job's input object) and Galaxy and Nextflow (workflow inputs)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:SelectorValue a skos:Concept ;
+    skos:inScheme dmwt:InputValueSource ;
+    rdfs:label "selector value"@en , "Wert eines Selektors"@de ;
+    obo:IAO_0000115 "A value one of the step definition's bindings computed with its selector when the step ran; it prov:wasDerivedFrom each version the selector read, and from none if it found nothing."@en ,
+        "Ein Wert, den eine Bindung der Schrittdefinition mit ihrem Selektor berechnete, als der Schritt lief; er prov:wasDerivedFrom jeder Version, die der Selektor las, und keiner, wenn er nichts fand."@de ;
+    obo:IAO_0000112 "ex:threads/t5/steps/tag/runs/5/inputs/glossary dcterms:type dmwt:SelectorValue ; prov:wasDerivedFrom ex:items/glossary-places/versions/v5 . The project's glossary, as the role binding read it."@en ,
+        "ex:threads/t5/steps/tag/runs/5/inputs/glossary dcterms:type dmwt:SelectorValue ; prov:wasDerivedFrom ex:items/glossary-places/versions/v5 . Das Glossar des Projekts, wie die Rollenbindung es las."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 # ---------------------------------------------------------------- provenance: roles (K-3, ID-6)
@@ -308,8 +354,8 @@ dmwt:serverVersion a owl:DatatypeProperty ;
     rdfs:domain prov:Activity ;
     rdfs:range xsd:string ;
     rdfs:label "server version"@en , "Serverversion"@de ;
-    obo:IAO_0000115 "The version of the DMW server that recorded a turn."@en ,
-        "Die Version des DMW-Servers, der einen Zug festgehalten hat."@de ;
+    obo:IAO_0000115 "The version of the DMW server that recorded a turn or step run."@en ,
+        "Die Version des DMW-Servers, der einen Zug oder Schrittdurchlauf festgehalten hat."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@de ;
     skos:scopeNote "The domain is prov:Activity: it is written on an activity only."@en ,

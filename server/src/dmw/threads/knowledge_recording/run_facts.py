@@ -18,16 +18,20 @@ from typing import TYPE_CHECKING, Final
 from dmw.data import (
     GeneratedValue,
     RecordedFile,
+    RecordedToolCall,
     RunFacts,
     StepRunFacts,
     UsedValue,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VERSION_SEPARATOR
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HostChangedPayload,
+    HostingChangedPayload,
     HumanInputPayload,
     HumanStepRequestedPayload,
+    SettingsChangedPayload,
     ThreadStartedPayload,
     UserAuthor,
 )
@@ -45,6 +49,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.knowledge_recording.facts import (
+    data_output_at,
     recorded_agent,
     recorded_placement,
     recorded_route,
@@ -56,7 +61,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.data import RecordedPlacement
-    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.entries import EntryPayload, ThreadEntry
+    from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.domain.tool_turn_entries import ToolInputFile
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.protocol.tool_turns import ToolValue
@@ -80,6 +86,7 @@ def run_facts(
     host: str | None = None  # the host now
     first_host: str | None = None  # the host at the run's start
     started_by: str | None = None
+    collections: set[str] = set()
     step_runs: list[StepRunFacts] = []
     for entry in path:
         match entry.payload:
@@ -88,12 +95,14 @@ def run_facts(
                 first_host = host
                 project_id = started.project_id
                 started_by = _user(entry) or started.host
+                collections.clear()
             case ForkOriginPayload() as fork:
                 # The fork is a run of its own, hosted by whoever forked; the parent's step
                 # runs are the parent's run.
                 start, workflow, started_by, host = entry, fork.workflow, fork.by, fork.by
                 first_host = host
                 project_id = fork.project_id
+                collections.clear()
                 step_runs.clear()
             case WorkflowEventPayload(event=WorkflowEventKind.STARTED, workflow=str() as chosen):
                 workflow = chosen
@@ -110,8 +119,11 @@ def run_facts(
                 step_runs.append(_person_step(entry, requested, host, index))
             case _:
                 pass
+        if (bindings := _bindings_of(entry.payload)) is not None:
+            collections.update(_binding_collections(bindings))
     if start is None or project_id is None or first_host is None or started_by is None:
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, "The Thread's path has no start.")
+    collections.update(_step_collections(step_runs))
     return RunFacts(
         project_id=project_id,
         thread_id=thread_id,
@@ -119,6 +131,7 @@ def run_facts(
         started_by=started_by,
         started_at=start.at,
         workflow=workflow,
+        collections=tuple(sorted(collections)),
         step_runs=tuple(step_runs),
     )
 
@@ -131,30 +144,50 @@ class _PathIndex:
     by_number: Mapping[int, ThreadEntry]
     ended: Mapping[str, ThreadEntry]
     read: Mapping[str, frozenset[str]]
+    tool_calls: Mapping[str, tuple[RecordedToolCall, ...]]
     answers: Mapping[int, ThreadEntry]
     superseded: frozenset[int]
+    extraction_results: frozenset[int]
 
     @classmethod
     def of(cls, path: Sequence[ThreadEntry]) -> _PathIndex:
         ended: dict[str, ThreadEntry] = {}
         read: dict[str, set[str]] = {}
+        tool_calls: dict[str, list[RecordedToolCall]] = {}
         answers: dict[int, ThreadEntry] = {}
+        extraction_results: set[int] = set()
         for entry in path:
             match entry.payload:
                 case TurnFinishedPayload(turn_id=turn) | ToolTurnFinishedPayload(turn_id=turn):
                     ended.setdefault(turn, entry)
-                case ToolCallPayload(turn_id=turn, references_read=references):
-                    read.setdefault(turn, set()).update(references)
+                case ToolCallPayload(turn_id=turn) as called:
+                    read.setdefault(turn, set()).update(called.references_read)
+                    tool_calls.setdefault(turn, []).append(
+                        RecordedToolCall(
+                            entry=_text(entry),
+                            tool=called.tool,
+                            outcome=called.outcome,
+                            started_at=_tool_started_at(called.started_at, entry.at),
+                            references_read=tuple(sorted(set(called.references_read))),
+                        )
+                    )
                 case HumanInputPayload(answers_entry=number):
                     answers[number] = entry
+                    if data_output_at(path, entry.number) is not None:
+                        extraction_results.add(entry.number)
+                case StepOutputPayload():
+                    if data_output_at(path, entry.number) is not None:
+                        extraction_results.add(entry.number)
                 case _:
                     pass
         return cls(
             by_number={entry.number: entry for entry in path},
             ended=ended,
             read={turn: frozenset(references) for turn, references in read.items()},
+            tool_calls={turn: tuple(calls) for turn, calls in tool_calls.items()},
             answers=answers,
             superseded=superseded_requests(path),
+            extraction_results=frozenset(extraction_results),
         )
 
     def end[Payload: TurnFinishedPayload | ToolTurnFinishedPayload](
@@ -179,6 +212,7 @@ def _agent_step(
             input=use.placeholder,
             entry=_ref(by_number, use.input_entry),
             references_read=tuple(sorted(set(use.references_read))),
+            source=use.source,
             file=_entry_file(by_number, use.input_entry),
         )
         for use in sorted(versions.placeholders, key=lambda use: use.placeholder)
@@ -205,25 +239,26 @@ def _agent_step(
         versions_used=_versions(
             versions.workflow,
             versions.prompt,
-            versions.content_version,
-            versions.corpus_version,
-            versions.subject,
             versions.agent_instructions,
             versions.step_instructions,
             *(skill.skill for skill in requested.skills),
             *requested.item_tools,
             *read,
         ),
+        content_version=versions.content_version,
+        corpus_version=versions.corpus_version,
+        subject=versions.subject,
         used=tuple(used),
-        generated=_outputs((output,) if output is not None else ()),
+        generated=_outputs((output,) if output is not None else (), index.extraction_results),
+        tool_calls=index.tool_calls.get(requested.turn_id, ()),
+        server_version=versions.server_version,
         route=recorded_route(requested.route),
         ran=recorded_agent(result) if result is not None else None,
         connector_id=result.connector_id if result is not None else None,
         requested_by=requested.requested_by,
         host=host,
         requested_at=request.at,
-        started_at=_time(result.started_at) if result is not None else None,
-        ended_at=_time(result.finished_at) if result is not None else None,
+        ended_at=finished.at if finished is not None else None,
     )
 
 
@@ -243,6 +278,7 @@ def _tool_step(
             input=use.input,
             entry=_ref(by_number, use.input_entry),
             references_read=tuple(sorted(set(use.references_read))),
+            source=use.source,
             file=_read_file(requested.run.inputs.get(use.input), read.get(use.input)),
         )
         for use in sorted(versions.inputs, key=lambda use: use.input)
@@ -252,6 +288,7 @@ def _tool_step(
         if result is not None
         else ()
     )
+    builtin = versions.tool if versions.tool.startswith("builtin:") else None
     return StepRunFacts(
         kind="tool",
         step_key=requested.step_key or "",
@@ -262,20 +299,21 @@ def _tool_step(
         step=requested.step,
         versions_used=_versions(
             versions.workflow,
-            versions.tool if not versions.tool.startswith("builtin:") else None,
-            versions.content_version,
-            versions.corpus_version,
-            versions.subject,
-            versions.source_version,
+            None if builtin is not None else versions.tool,
         ),
+        builtin_tool=builtin,
+        content_version=versions.content_version,
+        corpus_version=versions.corpus_version,
+        source_version=versions.source_version,
+        subject=versions.subject,
         used=used,
-        generated=_outputs(outputs),
+        generated=_outputs(outputs, index.extraction_results),
+        server_version=versions.server_version,
         connector_id=result.connector_id if result is not None else None,
         requested_by=requested.requested_by,
         host=host,
         requested_at=request.at,
-        started_at=_time(result.started_at) if result is not None else None,
-        ended_at=_time(result.finished_at) if result is not None else None,
+        ended_at=finished.at if finished is not None else None,
     )
 
 
@@ -298,7 +336,14 @@ def _person_step(
             "result" if answered.result is not None else "choice" if answered.chosen else "comment"
         )
         file = _output_file(answered.result)
-        generated = (GeneratedValue(entry=_text(answer), part=part, file=file),)
+        generated = (
+            GeneratedValue(
+                entry=_text(answer),
+                part=part,
+                file=file,
+                extraction_result=answer.number in index.extraction_results,
+            ),
+        )
     return StepRunFacts(
         kind="person",
         step_key=requested.step_key,
@@ -324,12 +369,15 @@ def _person_step(
     )
 
 
-def _outputs(entries: Sequence[ThreadEntry]) -> tuple[GeneratedValue, ...]:
+def _outputs(
+    entries: Sequence[ThreadEntry], extraction_results: frozenset[int]
+) -> tuple[GeneratedValue, ...]:
     return tuple(
         GeneratedValue(
             entry=_text(entry),
             part=entry.payload.part,
             file=_output_file(entry.payload.output),
+            extraction_result=entry.number in extraction_results,
         )
         for entry in entries
         if isinstance(entry.payload, StepOutputPayload)
@@ -403,5 +451,41 @@ def _user(entry: ThreadEntry) -> str | None:
     return entry.author.user_id if isinstance(entry.author, UserAuthor) else None
 
 
-def _time(text: str | None) -> datetime | None:
-    return datetime.fromisoformat(text) if text is not None else None
+def _bindings_of(payload: EntryPayload) -> ThreadBindings | None:
+    match payload:
+        case (
+            ThreadStartedPayload(bindings=bindings)
+            | ForkOriginPayload(bindings=bindings)
+            | SettingsChangedPayload(bindings=bindings)
+        ):
+            return bindings
+        case HostChangedPayload(settings=carried) | HostingChangedPayload(settings=carried):
+            return carried.bindings if carried is not None else None
+        case _:
+            return None
+
+
+def _binding_collections(bindings: ThreadBindings) -> set[str]:
+    references = (bindings.content_version, bindings.corpus_version, bindings.source_version)
+    return {_collection_id(reference) for reference in references if reference is not None}
+
+
+def _step_collections(step_runs: Sequence[StepRunFacts]) -> set[str]:
+    return {
+        _collection_id(reference)
+        for step in step_runs
+        for reference in (step.content_version, step.corpus_version, step.source_version)
+        if reference is not None
+    }
+
+
+def _collection_id(reference: str) -> str:
+    return reference.partition(VERSION_SEPARATOR)[0]
+
+
+def _tool_started_at(text: str, fallback: datetime) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return fallback
+    return parsed if parsed.tzinfo is not None else fallback

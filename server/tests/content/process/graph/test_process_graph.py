@@ -54,6 +54,9 @@ WRITTEN_OUTSIDE_THE_PROCESS_GRAPH: Final = {
     # definition a step run ran, and how each check of a merged head came out.
     "ranDefinition": "run provenance",
     "checkOutcome": "merge provenance",
+    # Which version of each changed item the content version a merge made selects (audit
+    # Q12); the process graph does not state selection yet.
+    "selects": "merge provenance",
     "CheckPassed": "merge provenance",
     "CheckFailed": "merge provenance",
     "CheckCannotRun": "merge provenance",

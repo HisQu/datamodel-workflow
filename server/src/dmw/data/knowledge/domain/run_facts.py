@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints
 
-from dmw.content.public.process import FlatStepKey
+from dmw.content.public.process import BuiltinToolRef, FlatStepKey
 from dmw.content.public.reviews import ReviewDecisionId
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data.knowledge.domain.facts import (
@@ -28,6 +28,7 @@ from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.reference_texts import (
+    CollectionIdText,
     CollectionVersionRefText,
     ConnectorIdText,
     ProjectIdText,
@@ -72,6 +73,10 @@ class UsedValue(KnowledgeModel):
     for a value the run's start, a selector or the request itself gave."""
     references_read: tuple[str, ...] = ()
     """Every version reference the value was read from, sorted."""
+    source: Literal["selector", "input"] | None = None
+    """For a value no entry holds: a binding's selector computed it, or the run gave it to
+    the input (its start value, a picked item read in its place, or nothing for an optional
+    input left empty)."""
     file: RecordedFile | None = None
 
 
@@ -82,6 +87,23 @@ class GeneratedValue(KnowledgeModel):
     part: KeyName
     """The output's name; `result` for an agent's submission or a person's answer."""
     file: RecordedFile | None = None
+    extraction_result: bool = False
+    """Whether this output is recorded as an extraction result (`data_output_at`), so the run
+    graph types its extraction IRI as `dmwp:ExtractionResult` and derives it from this output."""
+
+
+class RecordedToolCall(KnowledgeModel):
+    """One DMW tool call an agent made during a step run: names and IDs only (no arguments,
+    no result text, no document contents)."""
+
+    entry: ThreadEntryRefText
+    tool: KeyName
+    outcome: ShortText
+    """`ok`, or the problem code."""
+    started_at: datetime
+    """When the server received the call (server clock)."""
+    references_read: tuple[str, ...] = ()
+    """Every version reference the call read, sorted and distinct."""
 
 
 class StepRunFacts(KnowledgeModel):
@@ -102,9 +124,22 @@ class StepRunFacts(KnowledgeModel):
     """The step definition version it ran; `None` for an ad hoc agent turn."""
     versions_used: tuple[str, ...]
     """Every other exact version reference its request names (Workflow, prompt, tool, skills,
-    instructions, content and corpus versions, subject), sorted and distinct."""
+    instructions) and its tool calls read, sorted and distinct."""
+    builtin_tool: Annotated[str, parsed_by(BuiltinToolRef.parse)] | None = None
+    """The built-in tool (`builtin:<name>@<version>`) a tool step ran, if not an item tool."""
+    content_version: CollectionVersionRefText | None = None
+    """The project content version its request names; `None` for a person's step."""
+    corpus_version: CollectionVersionRefText | None = None
+    source_version: CollectionVersionRefText | None = None
+    """A hosted source's commit a tool input read."""
+    subject: str | None = None
+    """The document version or segment the Thread works on, as its request names it."""
     used: tuple[UsedValue, ...]
     generated: tuple[GeneratedValue, ...]
+    tool_calls: tuple[RecordedToolCall, ...] = ()
+    """The DMW tool calls an agent made during the step run, in path order."""
+    server_version: ShortText | None = None
+    """The DMW server version that recorded the request; `None` for a person's step."""
     route: RecordedRoute | None = None
     """An agent turn's route."""
     ran: RecordedAgent | None = None
@@ -116,8 +151,9 @@ class StepRunFacts(KnowledgeModel):
     host: UserIdText
     """The host when the run was requested: on whose behalf it ran."""
     requested_at: datetime
-    started_at: datetime | None = None
+    """When the server recorded the request entry (server clock)."""
     ended_at: datetime | None = None
+    """When the server recorded the finish or answer entry (server clock)."""
 
 
 class RunFacts(KnowledgeModel):
@@ -132,6 +168,10 @@ class RunFacts(KnowledgeModel):
     started_at: datetime
     workflow: VersionRefText | None
     """`None` for a Thread without a Workflow."""
+    collections: tuple[CollectionIdText, ...] = ()
+    """The IDs of every collection whose version the run bound or its requests named, sorted,
+    so a reference read during a step whose request named no corpus still resolves as a
+    collection version rather than an item version."""
     step_runs: tuple[StepRunFacts, ...]
 
 
@@ -182,6 +222,10 @@ class MergeFacts(KnowledgeModel):
     merged_at: datetime
     approvals: tuple[RecordedApproval, ...]
     """In the order they were made."""
+    changed: tuple[VersionRefText, ...] = ()
+    """The version at the merged head of each item the change set changed, sorted: the
+    version the merged content version selects, since a merge refuses an item both sides
+    changed. An item the head removed has none."""
     merge_covered: tuple[VersionRefText, ...] = ()
     """The versions at the head of the changed items the merge decision itself covered,
     sorted: merging is the merging person's approval of them (R-2), as a curator, as their own
@@ -203,8 +247,8 @@ class MergeFacts(KnowledgeModel):
     ) -> Self:
         """The facts of a merged change set as module B records it, in the project
         `project_id`, with `check_run`, each of `approvals` and the `merge` decision only if
-        it is of the head that was merged, and what they covered as the versions `at_head`;
-        `illegal_state_transition` for a change set that is not merged."""
+        it is of the head that was merged, and `at_head`, the version at that head of each
+        item it changed; `illegal_state_transition` for a change set that is not merged."""
         merged = next(
             (entry for entry in reversed(record.history) if entry.event is ChangeSetEvent.MERGE),
             None,
@@ -225,6 +269,7 @@ class MergeFacts(KnowledgeModel):
             merged=str(CollectionVersionRef(collection, record.merge.merge_commit)),
             curator=str(merged.actor),
             merged_at=merged.at,
+            changed=tuple(sorted({str(version) for version in at_head.values()})),
             approvals=tuple(
                 RecordedApproval(
                     approval_id=str(approval.decision_id),

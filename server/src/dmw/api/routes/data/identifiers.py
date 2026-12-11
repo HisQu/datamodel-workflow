@@ -29,12 +29,16 @@ from dmw.api.routes.data.resolver_dependencies import ResolverCaller
 from dmw.content.public.versioning import ChangeSetState
 from dmw.data import (
     AgentIri,
+    BuiltinToolIri,
     ChangeSetIri,
     CheckRunIri,
     CollectionVersionIri,
+    CurationDecisionId,
     CurationDecisionIri,
+    CurationDecisionKind,
     DatasetIri,
     ExtractionIri,
+    ItemIri,
     ItemVersionIri,
     LlmRouteIri,
     PackageFormat,
@@ -42,6 +46,7 @@ from dmw.data import (
     ResolvedIri,
     TermsIri,
     ThreadIri,
+    acceptance_quads,
     merge_provenance_quads,
     run_provenance_quads,
     serialise_package,
@@ -137,7 +142,14 @@ async def _rdf(  # noqa: PLR0911 - one case per IRI form
             return Response(
                 content=content, media_type=package_format.media_type, headers={"Vary": "Accept"}
             )
-        case ThreadIri(thread_id=thread_id, entry=None, turn_id=None, step_run=None, answer=None):
+        case ThreadIri(
+            thread_id=thread_id,
+            entry=None,
+            turn_id=None,
+            step_run=None,
+            answer=None,
+            tool_call=None,
+        ):
             facts = await caller.run_facts(thread_id)
             return _graph(run_provenance_quads(facts, iris), package_format)
         case ChangeSetIri(change_set_id=change_set_id):
@@ -145,6 +157,13 @@ async def _rdf(  # noqa: PLR0911 - one case per IRI form
             if merge is None:
                 return None
             return _graph(merge_provenance_quads(merge, iris), package_format)
+        case CurationDecisionIri(decision_id=decision_id, provenance=provenance):
+            _, decision = await caller.curation_decision(decision_id)
+            if decision.kind is not CurationDecisionKind.ACCEPT:
+                if provenance:
+                    raise _no_acceptance_provenance(decision_id)
+                return None
+            return _graph(acceptance_quads(decision, iris), package_format)
         case _:
             return None
 
@@ -190,14 +209,29 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _described(
                 iri, "dataset_version", f"{dataset_id}/{number}", dataset.project_id, path, rdf=True
             )
-        case CurationDecisionIri(decision_id=decision_id):
-            return _described(iri, "curation_decision", str(decision_id), None, None)
+        case CurationDecisionIri(decision_id=decision_id, provenance=provenance):
+            record, decision = await caller.curation_decision(decision_id)
+            accepted = decision.kind is CurationDecisionKind.ACCEPT
+            if provenance and not accepted:
+                raise _no_acceptance_provenance(decision_id)
+            source = record.facts.key
+            path = f"/knowledge-data/extractions/{source.thread_id}/{source.entry_number}"
+            if record.facts.revision:
+                path += f"?revision={record.facts.revision}"
+            kind = "acceptance_provenance" if provenance else "curation_decision"
+            return _described(
+                iri, kind, str(decision_id), record.facts.project_id, path, rdf=accepted
+            )
+        case ItemIri(item_id=item_id):
+            return _described(iri, "item", str(item_id), None, None)
         case ItemVersionIri(reference=reference, workflow_step=str() as key):
             return _described(iri, "workflow_step", f"{reference}/steps/{key}", None, None)
         case ItemVersionIri(reference=reference, segment=segment, label=label):
             return _item_description(iri, str(reference), segment, label)
         case CollectionVersionIri(reference=reference):
             return _described(iri, "collection_version", str(reference), None, None)
+        case BuiltinToolIri(reference=reference):
+            return _described(iri, "builtin_tool", str(reference), None, None)
         case ThreadIri(thread_id=thread_id, step_run=(key, request), step_input=str() as name):
             value = f"{thread_id}/steps/{key}/runs/{request}/inputs/{name}"
             return _described(iri, "step_run_input", value, None, f"/threads/{thread_id}")
@@ -209,6 +243,8 @@ async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return _described(iri, "run_provenance", str(thread_id), None, path, rdf=True)
         case ThreadIri(answer=ThreadEntryRef() as answer):
             return _described(iri, "answer", str(answer), None, f"/threads/{answer.thread_id}")
+        case ThreadIri(tool_call=ThreadEntryRef() as call):
+            return _described(iri, "tool_call", str(call), None, f"/threads/{call.thread_id}")
         case ThreadIri(thread_id=thread_id, entry=entry, turn_id=turn_id):
             return _thread_description(
                 iri, str(thread_id), entry, str(turn_id) if turn_id else None
@@ -258,6 +294,14 @@ def _thread_description(
     if turn_id is not None:
         return _described(iri, "turn", turn_id, None, f"/threads/{thread_id}")
     return _described(iri, "thread", thread_id, None, f"/threads/{thread_id}", rdf=True)
+
+
+def _no_acceptance_provenance(decision_id: CurationDecisionId) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "This curation decision is not an acceptance, so it has no acceptance provenance.",
+        details={"resource_kind": "curation_decision", "decision_id": str(decision_id)},
+    )
 
 
 def _described(  # noqa: PLR0913 - the description's fields

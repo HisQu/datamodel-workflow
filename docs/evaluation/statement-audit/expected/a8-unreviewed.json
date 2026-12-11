@@ -3,14 +3,14 @@
   {"result": "{ortwin}", "source": "{ortwin_document}/segments/head"},
   {"result": "{ortwin}", "source": "{ortwin_document}/segments/subentry.1"},
   {"result": "{ortwin}", "source": "{ortwin_corpus}"},
-  {"result": "{ortwin}", "source": "{ortwin_content}"},
   {"result": "{ortwin}", "source": "{ortwin_step_run}/inputs/earlier"},
   {"result": "{ortwin}", "source": "{ortwin_step_run}/inputs/intent"},
+  {"result": "{ortwin}", "source": "{context_builtin}"},
   {"result": "{balduin}", "source": "{balduin_document}"},
   {"result": "{balduin}", "source": "{balduin_document}/segments/head"},
   {"result": "{balduin}", "source": "{balduin_document}/segments/subentry.1"},
   {"result": "{balduin}", "source": "{balduin_corpus}"},
-  {"result": "{balduin}", "source": "{balduin_content}"},
   {"result": "{balduin}", "source": "{balduin_step_run}/inputs/earlier"},
-  {"result": "{balduin}", "source": "{balduin_step_run}/inputs/intent"}
+  {"result": "{balduin}", "source": "{balduin_step_run}/inputs/intent"},
+  {"result": "{balduin}", "source": "{context_builtin}"}
 ]

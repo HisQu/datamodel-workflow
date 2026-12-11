@@ -10,11 +10,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, Literal
 from urllib.parse import quote, unquote
 
+from dmw.content.public.process import BuiltinToolRef
 from dmw.content.public.project import CheckRunId
 from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.data.knowledge.graphs.iri_forms import (
     AgentIri,
+    BuiltinToolIri,
     ChangeSetIri,
     CheckRunIri,
     CollectionVersionIri,
@@ -22,6 +24,7 @@ from dmw.data.knowledge.graphs.iri_forms import (
     DatasetIri,
     ExtractionIri,
     ExtractionPart,
+    ItemIri,
     ItemVersionIri,
     LlmRouteIri,
     ProjectIri,
@@ -31,7 +34,15 @@ from dmw.data.knowledge.graphs.iri_forms import (
 )
 from dmw.data.knowledge.graphs.trusty_uris import ARTIFACT_CODE
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.ids import (
+    ChangeSetId,
+    ConnectorId,
+    ItemId,
+    ProjectId,
+    ThreadId,
+    TurnId,
+    UserId,
+)
 from dmw.kernel.instance_iris import DEFAULT_LLM, LOCAL_ENTITY_NAME, InstanceIris
 from dmw.kernel.refs import (
     CollectionVersionRef,
@@ -130,6 +141,10 @@ class KnowledgeIris(InstanceIris):
     def curation_decision(self, decision_id: CurationDecisionId) -> Iri:
         return self._base.child("curation-decisions", str(decision_id))
 
+    def acceptance_provenance_graph(self, decision_id: CurationDecisionId) -> Iri:
+        """The named graph of one curation acceptance before any dataset release."""
+        return self.curation_decision(decision_id).child("provenance")
+
     def blank_node(self, reference: VersionRef, label: str) -> Iri:
         """The IRI that stands for a blank node of an item version's graph (RDF 1.1
         skolemisation), named by its canonical label."""
@@ -226,10 +241,16 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             _,
         ):
             return CurationDecisionIri(CurationDecisionId.parse(decision))
+        case ("curation-decisions", decision, "provenance"):
+            return CurationDecisionIri(CurationDecisionId.parse(decision), provenance=True)
+        case ("items", item):
+            return ItemIri(ItemId.parse(item))
         case ("items", item, "versions", blob, *rest):
             return _item_version(VersionRef.parse(f"{item}@{blob}"), tuple(rest))
         case ("collections", collection, "versions", commit):
             return CollectionVersionIri(CollectionVersionRef.parse(f"{collection}@{commit}"))
+        case ("builtin-tools", name, version) if version.isdecimal():
+            return BuiltinToolIri(BuiltinToolRef.parse(f"builtin:{name}@{version}"))
         case ("threads", thread) | ("threads", thread, "associations", _, _):
             return ThreadIri(ThreadId.parse(thread), None, None)
         case ("threads", thread, "provenance"):
@@ -300,6 +321,9 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
         ):
             answer = ThreadEntryRef.parse(f"{thread}#{entry}")
             return ThreadIri(answer.thread_id, None, None, answer=answer)
+        case ("threads", thread, "tool-calls", entry):
+            call = ThreadEntryRef.parse(f"{thread}#{entry}")
+            return ThreadIri(call.thread_id, None, None, tool_call=call)
         case ("users", user):
             return AgentIri("user", (str(UserId.parse(user)),))
         case ("connectors", connector):

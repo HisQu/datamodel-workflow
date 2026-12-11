@@ -33,8 +33,9 @@ from dmw.data.knowledge.graphs.packages import (
 )
 from dmw.data.knowledge.services.acceptance_checks import require_checks_pass
 from dmw.data.knowledge.services.encoding import resolve_encoding
+from dmw.data.knowledge.services.term_uses import TermUse
+from dmw.data.knowledge.services.term_uses import uses_of_term as _uses_of_term
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import Iri, term_text
 from dmw.kernel.refs import ResultKey
 
 if TYPE_CHECKING:
@@ -45,9 +46,10 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
-    from dmw.kernel.rdf import Quad
+    from dmw.kernel.rdf import Iri, Quad
 
 RESOURCE_KIND: Final = "extraction"
+__all__ = ["DecidedExtraction", "Extractions", "RecordedExtraction", "TermUse"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,17 +64,6 @@ class DecidedExtraction:
     record: ExtractionRecord
     superseded: tuple[str, ...] = ()
     skipped: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class TermUse:
-    """How one instance-data result uses a term."""
-
-    record: ExtractionRecord
-    individuals: int
-    """Individuals typed with the term (`rdf:type`)."""
-    statements: int
-    """Triples whose predicate is the term."""
 
 
 @final
@@ -305,6 +296,24 @@ class Extractions:
             raise _not_found(source)
         return record
 
+    async def decision(
+        self, decision_id: CurationDecisionId
+    ) -> tuple[ExtractionRecord, CurationDecision]:
+        """The extraction record and its curation decision with `decision_id`."""
+        record = await self._context.records.extractions.find_by_decision(decision_id)
+        found = (
+            next((d for d in record.decisions if d.decision_id == str(decision_id)), None)
+            if record is not None
+            else None
+        )
+        if record is None or found is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No curation decision has this ID.",
+                details={"resource_kind": "curation_decision", "decision_id": str(decision_id)},
+            )
+        return record, found
+
     async def lineage_head(self, source: ResultReference) -> ExtractionRecord | None:
         """The accepted head of the lineage `source` belongs to (K-9, CP-9): what a
         correction of it must be made against. `None` for annotations or while nothing of
@@ -373,34 +382,8 @@ class Extractions:
         )
 
     async def uses_of_term(self, project_id: ProjectId, term: Iri) -> list[TermUse]:
-        """The instance-data results that use the term (the Data model's term lens): the
-        individuals typed with it as a class, and the statements with it as a property.
-        One query over the store's assertion graphs (K-6), so a class and a property are
-        read alike; each result keeps its state from its record."""
-        context = self._context
-        records = await context.records.extractions.list_of_project(
-            project_id, state=None, limit=None, instance_data_only=True
-        )
-        await self.ensure_in_store(records)
-        by_graph = {context.iris.extraction(record.facts.key): record for record in records}
-        iri = term_text(term)
-        table = await context.store.select(
-            "SELECT ?g (COUNT(DISTINCT ?typed) AS ?individuals) (COUNT(?used) AS ?statements) "
-            f"WHERE {{ GRAPH ?g {{ {{ ?typed a {iri} }} UNION {{ ?used {iri} ?value }} }} }} "
-            "GROUP BY ?g",
-            graphs=list(by_graph),
-            maximum_solutions=context.policy.maximum_listed_extractions,
-        )
-        uses = [
-            TermUse(
-                record=by_graph[Iri(graph[1:-1])],
-                individuals=_count(individuals),
-                statements=_count(statements),
-            )
-            for graph, individuals, statements in table.rows
-            if graph is not None and Iri(graph[1:-1]) in by_graph
-        ]
-        return sorted(uses, key=lambda use: use.record.recorded_at, reverse=True)
+        """The instance-data results that use the term (the Data model's term lens)."""
+        return await _uses_of_term(self._context, project_id, term, self.ensure_in_store)
 
     def statement_class(self, project_id: str) -> str:
         """The configured assertion class used by this project's graph encoder."""
@@ -483,11 +466,6 @@ def _not_found(source: ResultReference) -> DmwError:
         "No extraction result comes from this Thread entry.",
         details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
     )
-
-
-def _count(value: str | None) -> int:
-    """An aggregate's value, as the store writes it: `"3"^^<xsd:integer>`."""
-    return 0 if value is None else int(value.split('"')[1])
 
 
 def _same_facts(record: ExtractionRecord, facts: ExtractionFacts) -> ExtractionRecord:

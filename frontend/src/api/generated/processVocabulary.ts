@@ -226,6 +226,7 @@ export const processVocabulary = {
     "segmentType",
     "selectorKind",
     "selectorVersion",
+    "selects",
     "sessionMode",
     "skippable",
     "startMode",

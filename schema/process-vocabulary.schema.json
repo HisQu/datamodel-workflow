@@ -231,6 +231,7 @@
         "segmentType",
         "selectorKind",
         "selectorVersion",
+        "selects",
         "sessionMode",
         "skippable",
         "startMode",

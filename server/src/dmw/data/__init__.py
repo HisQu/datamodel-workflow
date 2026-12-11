@@ -96,6 +96,7 @@ from dmw.data.knowledge.domain.run_facts import (
     RecordedCheckResult,
     RecordedCheckRun,
     RecordedFile,
+    RecordedToolCall,
     RunFacts,
     StepRunFacts,
     UsedValue,
@@ -117,12 +118,14 @@ from dmw.data.knowledge.graphs.instance_assertions import (
 )
 from dmw.data.knowledge.graphs.iri_forms import (
     AgentIri,
+    BuiltinToolIri,
     ChangeSetIri,
     CheckRunIri,
     CollectionVersionIri,
     CurationDecisionIri,
     DatasetIri,
     ExtractionIri,
+    ItemIri,
     ItemVersionIri,
     LlmRouteIri,
     ProjectIri,
@@ -132,7 +135,12 @@ from dmw.data.knowledge.graphs.iri_forms import (
 )
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.merge_provenance import merge_provenance_quads
-from dmw.data.knowledge.graphs.packages import PackageFormat, serialise_package
+from dmw.data.knowledge.graphs.packages import (
+    ACCEPTANCE_MAPPING,
+    PackageFormat,
+    acceptance_quads,
+    serialise_package,
+)
 from dmw.data.knowledge.graphs.regest_values import (
     RegestAnchor,
     RegestDocument,
@@ -198,6 +206,7 @@ from dmw.kernel.reference_texts import ResultKeyText
 from dmw.kernel.refs import ResultKey
 
 __all__ = [
+    "ACCEPTANCE_MAPPING",
     "DATA_CURATABLE_ITEM_KINDS",
     "KNOWLEDGE_DATA_CURATION_KIND",
     "RUN_PROVENANCE_MAPPING",
@@ -211,6 +220,7 @@ __all__ = [
     "AgentIri",
     "AssembledVita",
     "AssemblyStatement",
+    "BuiltinToolIri",
     "BulkDecisionRefusal",
     "BulkMark",
     "CarriedAnchor",
@@ -252,6 +262,7 @@ __all__ = [
     "HumanGeneration",
     "InstanceDataCheck",
     "InstanceDataFacts",
+    "ItemIri",
     "ItemRequest",
     "ItemVersionIri",
     "ItemView",
@@ -289,6 +300,7 @@ __all__ = [
     "RecordedPlacement",
     "RecordedRoute",
     "RecordedStatement",
+    "RecordedToolCall",
     "RegestAnchor",
     "RegestDocument",
     "RegestIndividual",
@@ -329,6 +341,7 @@ __all__ = [
     "VersionRequest",
     "Visibility",
     "VitaPart",
+    "acceptance_quads",
     "accepted_result_counts",
     "assemble_vita",
     "build_check_engine",

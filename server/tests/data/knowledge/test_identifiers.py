@@ -8,9 +8,11 @@ from typing import Final
 import pytest
 
 from dmw.api.routes.data.browser_identifiers import prefers_html
+from dmw.content.public.process import BuiltinToolRef
 from dmw.content.public.reviews import ReviewDecisionId
 from dmw.data import (
     AgentIri,
+    BuiltinToolIri,
     ChangeSetIri,
     CollectionVersionIri,
     CurationDecisionId,
@@ -18,6 +20,7 @@ from dmw.data import (
     DatasetId,
     DatasetIri,
     ExtractionIri,
+    ItemIri,
     ItemVersionIri,
     KnowledgeIris,
     LlmRouteIri,
@@ -64,10 +67,19 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
     (IRIS.dataset_package(DATASET, 3), DatasetIri(DATASET, 3)),
     (IRIS.dataset_catalogue(DATASET), DatasetIri(DATASET, None)),
     (IRIS.curation_decision(DECISION), CurationDecisionIri(DECISION)),
+    (
+        IRIS.acceptance_provenance_graph(DECISION),
+        CurationDecisionIri(DECISION, provenance=True),
+    ),
+    (IRIS.item(DOCUMENT.item_id), ItemIri(DOCUMENT.item_id)),
     (IRIS.item_version(DOCUMENT), ItemVersionIri(DOCUMENT, None, None)),
     (IRIS.segment(SEGMENT), ItemVersionIri(DOCUMENT, SEGMENT, None)),
     (IRIS.label(DOCUMENT, "person"), ItemVersionIri(DOCUMENT, None, "person")),
     (IRIS.collection_version(COLLECTION), CollectionVersionIri(COLLECTION)),
+    (
+        IRIS.builtin_tool("run_checks", 1),
+        BuiltinToolIri(BuiltinToolRef.parse("builtin:run_checks@1")),
+    ),
     (IRIS.thread(THREAD), ThreadIri(THREAD, None, None)),
     (IRIS.thread_entry(SOURCE), ThreadIri(THREAD, SOURCE, None)),
     (IRIS.turn(THREAD, TURN), ThreadIri(THREAD, None, TURN)),
@@ -76,6 +88,7 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
         ThreadIri(THREAD, None, None, step_run=("tag.places", 7)),
     ),
     (IRIS.answer(SOURCE), ThreadIri(THREAD, None, None, answer=SOURCE)),
+    (IRIS.tool_call(SOURCE), ThreadIri(THREAD, None, None, tool_call=SOURCE)),
     (
         IRIS.llm_route("api_key", "my route", "vendor/model:7b"),
         LlmRouteIri(("api_key", "my route", "vendor/model:7b")),

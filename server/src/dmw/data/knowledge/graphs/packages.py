@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum, unique
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
-from dmw.data.knowledge.domain.curation import GraphDigests
+from dmw.data.knowledge.domain.curation import CurationDecisionKind, GraphDigests
 from dmw.data.knowledge.domain.datasets import licence_iri
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.data.knowledge.graphs.assertions import assertion_quads
@@ -19,6 +19,7 @@ from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.provenance import provenance_quads
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.dmw_terms import ACCEPTANCE, PROVENANCE_MAPPING, ProvenanceRole
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import (
     Iri,
@@ -123,11 +124,17 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
     return quads
 
 
+ACCEPTANCE_MAPPING: Final = "dmw-acceptance@1"
+"""The version of a standalone acceptance graph (`acceptance_quads`), served before any
+dataset release; it reuses `acceptance_triples` directly."""
+
+
 def acceptance_triples(
     decision: CurationDecision, iris: KnowledgeIris
 ) -> list[tuple[Iri, Iri, Iri | Literal]]:
     """A curation decision that accepted a result, as a PROV activity of its curator: in a
-    version's metadata graph and in a nanopublication's provenance (`nanopublications.py`)."""
+    standalone acceptance graph (`acceptance_quads`), a version's metadata graph and a
+    nanopublication's provenance (`nanopublications.py`)."""
     activity = iris.curation_decision(CurationDecisionId.parse(decision.decision_id))
     curator = iris.user(UserId.parse(decision.curator))
     association = iris.association(activity, ProvenanceRole.CURATOR, curator)
@@ -142,6 +149,23 @@ def acceptance_triples(
         (association, RDF_TYPE, PROV["Association"]),
         (association, PROV["agent"], curator),
         (association, PROV["hadRole"], ProvenanceRole.CURATOR.iri),
+    ]
+
+
+def acceptance_quads(decision: CurationDecision, iris: KnowledgeIris) -> list[Quad]:
+    """An accepted result's curation decision as a named provenance graph of its own, served
+    before any dataset release (statement audit gap 7). Reuses `acceptance_triples`; refuses
+    a non-acceptance decision."""
+    if decision.kind is not CurationDecisionKind.ACCEPT:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Only an acceptance decision has an acceptance provenance graph.",
+            details={"decision_id": decision.decision_id, "kind": decision.kind.value},
+        )
+    graph = iris.acceptance_provenance_graph(CurationDecisionId.parse(decision.decision_id))
+    return [
+        Quad(graph, PROVENANCE_MAPPING, Literal(ACCEPTANCE_MAPPING), graph),
+        *(Quad(s, p, o, graph) for s, p, o in acceptance_triples(decision, iris)),
     ]
 
 

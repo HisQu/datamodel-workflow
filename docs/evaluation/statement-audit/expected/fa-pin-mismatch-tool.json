@@ -1,7 +1,8 @@
 [
   {
-    "kind": "\"tool not recorded\"",
+    "kind": "\"tool\"",
     "pinned": "{eligible_tool}",
+    "recorded": "{forged_tool}",
     "stepRun": "{ortwin_eligible_step_run}"
   }
 ]

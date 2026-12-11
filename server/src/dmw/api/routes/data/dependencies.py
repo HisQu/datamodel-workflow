@@ -34,6 +34,8 @@ from dmw.content import ContentModule
 from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState
 from dmw.data import (
     KNOWLEDGE_DATA_CURATION_KIND,
+    CurationDecision,
+    CurationDecisionId,
     DatasetId,
     DatasetRecord,
     ExtractionRecord,
@@ -110,6 +112,20 @@ class DataCaller:
         await self.require(action, project_id)
         return record
 
+    async def curation_decision(
+        self, decision_id: CurationDecisionId
+    ) -> tuple[ExtractionRecord, CurationDecision]:
+        """The result and its curation decision, if the caller may read its project."""
+        record, decision = await self.knowledge.extractions.decision(decision_id)
+        project_id = ProjectId.parse(record.facts.project_id)
+        if not await self.may(Action.READ_PROJECT, project_id):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No curation decision has this ID.",
+                details={"resource_kind": "curation_decision", "decision_id": str(decision_id)},
+            )
+        return record, decision
+
     async def run(self, thread_id: ThreadId) -> ThreadRecord:
         """The Run, if the caller may read it (`readable_run`); otherwise not found."""
         return await readable_run(self.accounts, self.threads, self.principal, thread_id)
@@ -142,8 +158,10 @@ class DataCaller:
         check_run = await reads.merged_head_check_run(record)
         merge, approvals = await reads.merged_head_decisions(record)
         decisions = (*approvals, *(() if merge is None else (merge,)))
+        changed = await reads.touched_items(record.change_set_id)
         at_head = await reads.versions_at_merged_head(
-            record, {item for decision in decisions for item in decision.covered_items}
+            record,
+            {*changed, *(item for decision in decisions for item in decision.covered_items)},
         )
         return MergeFacts.of(record, project_id, check_run, approvals, merge=merge, at_head=at_head)
 
