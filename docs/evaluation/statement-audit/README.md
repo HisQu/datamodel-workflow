@@ -446,19 +446,31 @@ graphs and 967,650 quads across 147 merges and 149 process graphs spanning both 
 pinned `DMW` library (vs 16 graphs / 6,647 quads in petitions). Second, RG's extraction step uses
 skills (`rg-extraction-profile`, `rg-worked-vitae`), step-level `agent_instructions`, and role
 bindings. That exposed `dmwp:usesAgentInstructions` in run 2 (now covered by A4, A7 and FA and
-guarded against ontology drift by `test_statement_audit_portable.py`), and two structural limits
-that remain by design: (i) `rg-extraction-profile`'s skill-bundled reference
+guarded against ontology drift by `test_statement_audit_portable.py`), and two limits of the
+original audit. (i) `rg-extraction-profile`'s skill-bundled reference
 (`extraction-profile.md`, a transitive `dmwp:bindsVersion` inside a skill rather than a step or
-definition pin) is not traversed by A4/A7; and (ii) RG's eight ontology modules (`core@7aeaad70`,
-RGO 0.11.0, older than the unaccepted provisional upgrades) are read in the separate upstream
-`context` step (`select_ontology_slice`) rather than an inline `ontology_terms` placeholder on
-`extract`, so A5/A7 over `extract` alone do not surface those eight ontology modules or the worked
-vitae read on demand via `read_process_item`. Third, RG binds `provenance-mapping.toml`
+definition pin) is outside the paths followed by A4/A7. (ii) Each generating step run also
+records direct `prov:used` links to eight ontology modules (`core@7aeaad70`, RGO 0.11.0).
+A7 follows intermediate inputs and misses those direct links. The follow-up below checks them.
+Third, RG binds `provenance-mapping.toml`
 (`dmw-provenance@3`), which coexisted cleanly with all 13 queries. Fourth, the curator's clicks
 stay scripted and the sandbox accounts (`Ada Curator`, `Konrad Quellenfeld`) stay fictional; what
 is real is the RG source text and RG's own process content (ontology modules, shapes, conventions,
 extraction profile, skills and worked vitae). Credential scan across kept results (excluding
 `logs/server.log`): 0 hits in all RG real-LLM runs.
+
+**Follow-up on recorded module use.** Run [module-use.rq](follow-up/module-use.rq) on one
+project's accepted results with the union as the default graph. Retain the named snapshots,
+including the base and result of each merge. Supply the run, module types, file digests and
+decision records. An unbound change set means the query found no matching merge in those
+records. The query accepts both coverage predicates (`dmwt:coversVersion` in the archived
+export at `86607d9de`, `dmwp:coversVersion` in the release).
+
+On the three archived RG results the follow-up recovered the eight versions for each result.
+Five distinct change sets account for their merges, all before the runs. Adding the direct
+path to the original A7 retained its 24 result/version pairs and added these 24. This check
+came after the experiment. Keep it separate from the seven expected answer sets. A recorded
+read alone cannot establish which axioms influenced an assertion.
 
 **Abstract sentences (final RG run):**
 - *Supported (44 words):* In a live sandbox audit of three Repertorium Germanicum entries extracted

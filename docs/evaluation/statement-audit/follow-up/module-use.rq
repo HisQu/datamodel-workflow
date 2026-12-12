@@ -1,0 +1,33 @@
+# Additional check on archived DMW graphs. One project's records at a time.
+# Use the union as the default graph. The named snapshot graphs must be retained.
+# This is a separate query. It does not modify the seven prespecified checks.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX p-plan: <http://purl.org/net/p-plan#>
+PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>
+PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>
+
+SELECT DISTINCT ?result ?version ?changeSet ?beforeRun WHERE {
+  ?acceptance dcterms:type dmwt:Acceptance ; prov:used ?result .
+  ?result (prov:wasDerivedFrom|prov:wasRevisionOf)* ?origin .
+  ?origin prov:wasGeneratedBy/dcterms:isPartOf? ?stepRun .
+  FILTER NOT EXISTS { ?origin prov:wasRevisionOf ?earlier }
+  ?stepRun p-plan:correspondsToStep ?step ; dcterms:isPartOf ?run ;
+           prov:used ?version .
+  ?run dcterms:type dmwt:Run ; prov:startedAtTime ?start .
+  ?version a dmwp:OntologyModule .
+  OPTIONAL {
+    ?merge dcterms:type dmwt:Merge ; prov:used ?changeSet, ?base ;
+           prov:generated ?next ; prov:endedAtTime ?end .
+    ?changeSet a dmwp:ChangeSet ; dcterms:isPartOf ?module .
+    ?base a dmwp:ContentVersion .
+    FILTER NOT EXISTS { ?merge prov:used ?report . ?report prov:wasGeneratedBy/prov:used ?base }
+    ?merge (dmwt:coversVersion|dmwp:coversVersion) ?version .
+    GRAPH ?next {
+      ?version dmwp:versionOf ?item ; dmwp:fileDigest ?digest .
+      ?item (dmwp:inModule|dmwp:isPartOf) ?module .
+    }
+    FILTER NOT EXISTS { GRAPH ?base { ?version dmwp:fileDigest ?old } }
+  }
+  BIND (?end < ?start AS ?beforeRun)
+}
