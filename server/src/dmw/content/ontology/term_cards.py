@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.content.ontology.term_lookup import resolve_iri
 from dmw.content.rdf.terms import Iri, Literal
 
 if TYPE_CHECKING:
@@ -37,8 +38,11 @@ class TermRelations:
 def term_card_values(
     model: ModelGraph, terms: Iterable[OntologyTerm], annotation_properties: Sequence[str]
 ) -> list[JsonValue]:
-    """One card per term, in the given order, with the named annotation properties."""
-    wanted = tuple(dict.fromkeys(annotation_properties))
+    """One card per term, in the given order, with the named annotation properties (IRIs or
+    CURIEs resolved against the model's prefixes)."""
+    wanted = tuple(
+        dict.fromkeys(resolve_iri(prop, model.prefixes) for prop in annotation_properties)
+    )
     annotations = _annotations(model, wanted)
     return [
         {
