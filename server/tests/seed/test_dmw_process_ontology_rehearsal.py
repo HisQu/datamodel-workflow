@@ -36,15 +36,15 @@ from tests.api.account_signup import signed_in_invitee
 from tests.api.library_extraction import LIBRARY
 from tests.api.project_groups import join_project_group
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
-from tests.api.shipped_library import (
-    SHIPPED_LIBRARY_GROUP,
-    ShippedLibraryWorld,
-    shipped_load_outcome,
-)
-from tests.api.test_dmw_library import _installing, _log_in_headers
+from tests.api.shipped_library import shipped_load_outcome
+from tests.api.test_dmw_library import _installing
 from tests.api.threads_setup import SERVER_ORIGIN, _ok, accept_turn, connected_connector
 from tests.content.mongo_support import release_test_database
-from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
+from tests.content.versioning.test_change_set_routes import (
+    ADMINISTRATOR_EMAIL,
+    PASSWORD,
+    _project_with_reader,
+)
 from tests.seed.agent_threads import agent_thread
 from tests.seed.test_dmw_process_ontology_pins import (
     DMW_REPOSITORY,
@@ -67,11 +67,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
     from dmw.seeding.api_client import SignedInUser
 
-pytestmark = [
-    pytest.mark.mongo_integration,
-    pytest.mark.library_install,
-    pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP),
-]
+pytestmark = [pytest.mark.mongo_integration]
 
 SYNTAX: Final = OxigraphRdfSyntax()
 MAXIMUM_TRIPLES: Final = 100_000
@@ -109,6 +105,17 @@ def _error_dict(error: DmwError) -> dict[str, JsonValue]:
         "message": error.message,
         "details": dict(error.details),
     }
+
+
+def _current_library_copy(tmp_path: Path) -> Path:
+    """Copy shipped DMW library without its 91-commit history replay (same 142 current items)."""
+    copy = tmp_path / "library"
+    shutil.copytree(LIBRARY / "items", copy / "items")
+    seed_data = json.loads((LIBRARY / "seed.json").read_bytes())
+    seed_data.pop("history", None)
+    seed_data.pop("retired", None)
+    (copy / "seed.json").write_bytes(readable_json_bytes(seed_data))
+    return copy
 
 
 def _seed_with_upstream(
@@ -194,23 +201,37 @@ def _check_workflow_fit(
 
     edit_def = _get(client, headers, f"/api/content/items/{at(by_id[EDIT_AN_ITEM], 'reference')}")
     edit_kinds = [
-        at(_get(client, headers, f"/api/content/items/{at(s, 'step')}"), "definition", "kind")
+        at(
+            _get(client, headers, f"/api/content/items/{at(s, 'step')}"),
+            "definition",
+            "definition",
+            "kind",
+        )
         for s in each(at(edit_def, "definition"), "steps")
     ]
     assert edit_kinds == ["human", "human", "tool"]
 
+    latest_version = str(
+        at(_get(client, headers, f"/api/projects/{project}/content"), "latest_version")
+    )
     prep_reasons: dict[str, JsonValue] = {}
     for label, wf_id in (
         ("modelling_mode", MODELLING_MODE),
         ("modelling_upstream", MODELLING_UPSTREAM),
     ):
-        prep = _post(
+        prepared = _post(
             client,
             headers,
-            f"/api/projects/{project}/content/prepare",
-            {"workflow": str(at(by_id[wf_id], "reference"))},
+            f"/api/projects/{project}/threads/start-preparation",
+            {
+                "workflow": str(at(by_id[wf_id], "reference")),
+                "bindings": {
+                    "content_version": latest_version,
+                    "corpus_version": None,
+                    "subject": None,
+                },
+            },
         )
-        (prepared,) = each(prep, "workflows")
         assert at(prepared, "ready") is False
         reasons = at(prepared, "disabled_reasons")
         assert isinstance(reasons, list)
@@ -279,21 +300,15 @@ def _check_solo_and_team_merge(
         ref=before_ref,
         turtle=SCOPE_NOTE_PATCH,
     )
-    assert (
-        at(
-            _get(client, admin, f"/api/content/change-sets/{solo_id}/review"),
-            "summary",
-            "caller_can_merge",
-        )
-        is True
-    )
-    merged_solo = _post(
+    review_path = f"/api/content/change-sets/{solo_id}/review"
+    assert at(_get(client, admin, review_path), "summary", "caller_can_merge") is True
+    solo_merge = _post(
         client,
         admin,
         f"/api/content/change-sets/{solo_id}/merge",
         {"reviewed_head": solo_head, "reason": "Solo curator merge."},
     )
-    assert at(merged_solo, "review", "change_set", "state") == "merged"
+    assert at(solo_merge, "review", "change_set", "state") == "merged"
     after_solo_ref = _module_ref(client, admin, project)
 
     # A second member (even a reader, member_count == 2) triggers only_when_alone refusal.
@@ -307,42 +322,36 @@ def _check_solo_and_team_merge(
         ref=after_solo_ref,
         turtle=SECOND_PATCH,
     )
-    reader_refused = client.post(
-        f"/api/content/change-sets/{team_id}/merge",
-        headers=admin,
-        json={"reviewed_head": team_head, "reason": "Attempt with reader present."},
+    merge_url = f"/api/content/change-sets/{team_id}/merge"
+    reader_res = client.post(
+        merge_url, headers=admin, json={"reviewed_head": team_head, "reason": "With reader."}
     )
-    assert reader_refused.status_code == 409
-    assert reader_refused.json()["code"] == "review_approvals_missing"
+    assert reader_res.status_code == 409
+    reader_body: dict[str, JsonValue] = reader_res.json()
+    assert reader_body["code"] == "review_approvals_missing"
 
-    curator_b, curator_b_id = signed_in_invitee(
-        client, admin, "curator-b@example.invalid", "Curator B"
-    )
+    curator_b, b_id = signed_in_invitee(client, admin, "curator-b@example.invalid", "Curator B")
     for group in (SystemGroup.CONTRIBUTORS, SystemGroup.CURATORS):
-        join_project_group(client, admin, project, group, curator_b_id)
-    team_refused = client.post(
-        f"/api/content/change-sets/{team_id}/merge",
-        headers=admin,
-        json={"reviewed_head": team_head, "reason": "Attempt with two curators."},
+        join_project_group(client, admin, project, group, b_id)
+    team_res = client.post(
+        merge_url, headers=admin, json={"reviewed_head": team_head, "reason": "Two curators."}
     )
-    assert team_refused.status_code == 409
-    refusal_body: dict[str, JsonValue] = team_refused.json()
-    assert refusal_body["code"] == "review_approvals_missing"
-    assert "data_model" in str(refusal_body["detail"])
+    assert team_res.status_code == 409
+    team_body: dict[str, JsonValue] = team_res.json()
+    assert team_body["code"] == "review_approvals_missing"
+    assert "data_model" in str(team_body["detail"])
     _post(
         client,
         curator_b,
         f"/api/content/change-sets/{team_id}/decisions",
         {"kind": "approve", "reviewed_head": team_head},
     )
-    merged_team = _post(
-        client,
-        admin,
-        f"/api/content/change-sets/{team_id}/merge",
-        {"reviewed_head": team_head, "reason": "Approved by second curator."},
+    merged = _post(
+        client, admin, merge_url, {"reviewed_head": team_head, "reason": "Approved by curator B."}
     )
-    assert at(merged_team, "review", "change_set", "state") == "merged"
-    return solo_id, before_ref, after_solo_ref, refusal_body
+    assert at(merged, "review", "change_set", "state") == "merged"
+    refusals: dict[str, JsonValue] = {"with_reader": reader_body, "with_second_curator": team_body}
+    return solo_id, before_ref, after_solo_ref, refusals
 
 
 def _check_post_merge(
@@ -435,9 +444,7 @@ def _check_post_merge(
     }
 
 
-def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(
-    shipped_library_world: ShippedLibraryWorld, tmp_path: Path
-) -> None:
+def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: Path) -> None:
     shipped_process = released_ontology("dmw-process").turtle
     shipped_terms = released_ontology("dmw-terms").turtle
     prior_process = shipped_process + b'\ndmwp:Workflow skos:editorialNote "Prior release."@en .\n'
@@ -448,11 +455,11 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(
     seed_dir = _seed_with_upstream(
         tmp_path, Path(upstream.remote).as_uri(), prior_commit, prior_process, shipped_terms
     )
+    library_dir = _current_library_copy(tmp_path)
     settings = _settings(tmp_path)
     try:
-        shipped_library_world.installed.copy_into(settings, tmp_path)
-        with _installing(settings, tmp_path, LIBRARY) as client:
-            admin = _log_in_headers(client)
+        with _installing(settings, tmp_path, library_dir) as client:
+            _, admin, _, _ = _project_with_reader(client)
             assert shipped_load_outcome(client, admin)["state"] == "installed"
             api = DmwApiClient(TestClientTransport(client))
             user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
@@ -480,7 +487,7 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(
             if fleet_out := os.environ.get("FLEET_OUT"):
                 report: dict[str, JsonValue] = {
                     "fit": fit,
-                    "team_merge_refusal": refusal_body,
+                    "merge_refusals": refusal_body,
                     **post_merge,
                 }
                 (Path(fleet_out) / "rehearsal-report.json").write_bytes(readable_json_bytes(report))
