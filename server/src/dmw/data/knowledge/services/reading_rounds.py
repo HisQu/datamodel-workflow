@@ -178,14 +178,14 @@ class ReadingRounds:
         digests = await self._digests(
             reading_round.project_id, check_writable(reading_round, annotator, item)
         )
-        if not 1 <= number <= len(digests):
+        if number not in digests:
             raise DmwError(ErrorCode.INVALID_VALUE, "The document has no such statement.")
         judged = StatementVerdict(
             round_id=round_id,
             annotator=annotator,
             item=item,
             number=number,
-            statement_digest=digests[number - 1],
+            statement_digest=digests[number],
             verdict=verdict,
             error_type=error_type,
             comment=comment,
@@ -300,14 +300,18 @@ class ReadingRounds:
             )
         return record.facts, instance
 
-    async def _digests(self, project_id: str, item: RoundItem) -> tuple[str, ...]:
+    async def _digests(self, project_id: str, item: RoundItem) -> dict[int, str]:
         """Each statement's digest, numbered as the regest view numbers the item's."""
         parts = [
             (ResultKey.parse(s), (await self._instance(project_id, s))[1]) for s in item.sources
         ]
-        if not item.assembled:
-            return tuple(statement_digest(statement) for statement in parts[0][1].statements)
-        instance, _ = self._accepted_data.vita_on_document(
-            project_id, parts, VersionRef.parse(item.document)
-        )
-        return tuple(statement_digest(statement) for statement in instance.statements)
+        document = VersionRef.parse(item.document)
+        if item.assembled:
+            instance, _ = self._accepted_data.vita_on_document(project_id, parts, document)
+        else:
+            instance = parts[0][1]
+        return {
+            number: statement_digest(statement)
+            for number, statement in enumerate(instance.statements, start=1)
+            if statement.evidence_on(document)
+        }

@@ -3,6 +3,7 @@ import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnnotationTextEditor from "./AnnotationTextEditor";
+import { sourceWords } from "./annotationLabelLayout";
 import { createAnnotationLabelOptions } from "./annotationLabels";
 
 // Fictional text and labels.
@@ -63,6 +64,32 @@ afterEach(async () => {
 });
 
 describe("the span editor", () => {
+  it("quotes words across source pieces but excludes statement cards and other parts", async () => {
+    // Spec: reading rounds collect what the source says that no statement covers (9 Dec).
+    await render({ entities: [] });
+    const pieces = host.querySelectorAll("[data-annotation-source]");
+    const first = pieces[0]?.firstChild;
+    const last = pieces[pieces.length - 1]?.firstChild;
+    if (!first || !last || first === last) throw new Error("Expected several source pieces");
+    const card = document.createTextNode("A statement");
+    const next = document.createElement("section");
+    next.append(host.cloneNode(true));
+    host.append(card, next);
+    const range = document.createRange();
+    range.setStart(first, 1);
+    range.setEnd(last, last.textContent?.length ?? 0);
+    expect(sourceWords(range)).toBe(text.slice(1));
+    range.setEnd(card, 4);
+    expect(sourceWords(range)).toBe("");
+    range.setStart(card, 0);
+    expect(sourceWords(range)).toBe("");
+    const other = next.querySelector("[data-annotation-source]")?.firstChild;
+    if (!other) throw new Error("Expected another part");
+    range.setStart(first, 0);
+    range.setEnd(other, 1);
+    expect(sourceWords(range)).toBe("");
+  });
+
   it("names on each piece of evidence what its words support, whatever is highlighted", async () => {
     // Spec: #260 (Sol review R3): a chosen statement's words are found by what they support; a pointer's preview still
     // pending highlights other words, and those must not be the words brought into view.

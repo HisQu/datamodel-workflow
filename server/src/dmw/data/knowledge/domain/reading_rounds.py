@@ -247,14 +247,13 @@ def closed(reading_round: ReadingRound, person: str, at: datetime) -> ReadingRou
 
 
 def current_verdicts(
-    verdicts: Sequence[StatementVerdict], digests: Mapping[int, Sequence[str]]
+    verdicts: Sequence[StatementVerdict], digests: Mapping[int, Mapping[int, str]]
 ) -> list[StatementVerdict]:
     """The verdicts on statements as they are now: by item, each statement's digest."""
     return [
         verdict
         for verdict in verdicts
-        if verdict.number <= len(digests.get(verdict.item, ()))
-        and digests[verdict.item][verdict.number - 1] == verdict.statement_digest
+        if digests.get(verdict.item, {}).get(verdict.number) == verdict.statement_digest
     ]
 
 
@@ -302,7 +301,7 @@ class RoundExport:
 
 def round_export(
     reading_round: ReadingRound,
-    digests: Mapping[int, Sequence[str]],
+    digests: Mapping[int, Mapping[int, str]],
     erased: frozenset[int],
     verdicts: Sequence[StatementVerdict],
     readings: Sequence[DocumentReading],
@@ -320,7 +319,7 @@ def round_export(
     cells = [
         (index, number, digest, annotator, judged.get((index, number, annotator)))
         for index in range(1, len(reading_round.items) + 1)
-        for number, digest in enumerate(digests.get(index, ()), start=1)
+        for number, digest in digests.get(index, {}).items()
         for annotator in reading_round.annotators
     ] + [
         (v.item, v.number, v.statement_digest, v.annotator, v)

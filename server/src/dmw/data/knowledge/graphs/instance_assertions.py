@@ -238,11 +238,7 @@ def instance_statement_quads(  # noqa: PLR0913 - the statement's result, its dat
     """`statement_quads` of instance data under the result key `source`, recorded or not: a
     Run's draft output is read with the IRIs recording it would give (M4)."""
     statement = instance.statements[number - 1]
-    evidence = [
-        (index, span)
-        for index, span in enumerate(statement.evidence, start=1)
-        if document is None or SegmentRef.parse(span.segment).document == document
-    ]
+    evidence = statement.evidence_on(document)
     if not evidence:
         return []
     graph = iris.extraction(source)

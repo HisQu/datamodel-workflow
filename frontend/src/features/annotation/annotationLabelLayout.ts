@@ -44,6 +44,19 @@ export function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
   });
 }
 
+function sourcePiece(node: Node): Element | null {
+  const element = node instanceof Element ? node : node.parentElement;
+  return element?.closest("[data-annotation-source='true']") ?? null;
+}
+
+/** Source pieces in one text are siblings. Cards and labels sit outside those pieces. */
+export function sourceWords(range: Range | null): string {
+  if (range === null) return "";
+  const text = sourcePiece(range.startContainer)?.parentElement;
+  if (!text || sourcePiece(range.endContainer)?.parentElement !== text) return "";
+  return range.toString().trim();
+}
+
 export function getTextOffsetWithinContainer(
   container: HTMLElement,
   targetNode: Node,
@@ -54,9 +67,7 @@ export function getTextOffsetWithinContainer(
   let currentNode = walker.nextNode();
 
   while (currentNode) {
-    const parentElement = currentNode.parentElement;
-    const isSourceText = Boolean(parentElement?.closest("[data-annotation-source='true']"));
-    if (!isSourceText) {
+    if (sourcePiece(currentNode) === null) {
       currentNode = walker.nextNode();
       continue;
     }

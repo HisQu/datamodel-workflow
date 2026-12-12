@@ -15,7 +15,7 @@ import Field from "../../../ui/forms/Field";
 import Section from "../../../ui/forms/Section";
 import TextArea from "../../../ui/forms/TextArea";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { useLabelListNames } from "../../annotation";
+import { sourceWords, useLabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import VerdictControl from "./VerdictControl";
 import { useShownSeconds } from "./visibleSeconds";
@@ -82,7 +82,7 @@ function RoundDocument({ round, item, verdicts, readings }: RoundDocumentProps) 
         {next === null ? null : <WorkspaceLink route={next} className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
       </nav>
       <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} />
-      <MissingItems round={round} item={item} selectedWords={() => selectedRangeIn(view.current)?.toString().trim() ?? ""} slots={slots?.labels ?? new Map<string, string>()} annotatorName={annotatorName}
+      <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots?.labels ?? new Map<string, string>()} annotatorName={annotatorName}
         own={judges ? (readings.find((reading) => reading.annotator === me)?.missing ?? []) : null}
         others={readings.filter((reading) => !(judges && reading.annotator === me))} />
     </div>
@@ -134,7 +134,7 @@ function MissingItems({ round, item, slots, own, others, annotatorName, selected
       </ul>
       {writes ? (
         <div className="space-y-2">
-          <Field label={t("data.readingRounds.missingQuote")} actions={<AppButton size="xs" variant="secondary" onClick={() => { setQuote(selectedWords()); }}>{t("data.readingRounds.useSelection")}</AppButton>}>
+          <Field label={t("data.readingRounds.missingQuote")} actions={<AppButton size="xs" variant="secondary" onClick={() => { const words = selectedWords(); if (words) setQuote(words); }}>{t("data.readingRounds.useSelection")}</AppButton>}>
             {(control) => <TextArea {...control} rows={1} value={quote} onChange={(event) => { setQuote(event.target.value); }} />}
           </Field>
           <Field label={t("data.readingRounds.slotType")}>

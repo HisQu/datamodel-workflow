@@ -80,6 +80,14 @@ class RecordedStatement(KnowledgeModel):
     """What it claims about the passage (R6). Left out when explicit, so a record stored
     before R6 reads, and dumps, as it did."""
 
+    def evidence_on(self, document: VersionRef | None) -> tuple[tuple[int, RecordedEvidence], ...]:
+        """The spans visible on a document, keeping their original numbers in the statement."""
+        return tuple(
+            (index, span)
+            for index, span in enumerate(self.evidence, start=1)
+            if document is None or SegmentRef.parse(span.segment).document == document
+        )
+
 
 class InstanceDataFacts(KnowledgeModel):
     """Instance data of one document version against one version of the project's model."""
