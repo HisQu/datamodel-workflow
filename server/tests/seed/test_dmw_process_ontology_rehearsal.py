@@ -284,8 +284,21 @@ def _check_solo_and_team_merge(
         f"/api/content/change-sets/{struct_id}/decisions",
         {"kind": "approve", "reviewed_head": struct_head},
     )
+    rev = _get(client, admin, f"/api/content/change-sets/{struct_id}/review")
+    checks = at(rev, "review", "checks")
+    conflicts = at(rev, "conflict_check")
+    ack: dict[str, JsonValue] = {
+        "check_run_id": str(at(checks, "check_run_id")) if checks is not None else None,
+        "conflict_check_id": str(at(conflicts, "conflict_check_id"))
+        if conflicts is not None
+        else None,
+        "note": "Acknowledged affected queries.",
+    }
     merged = _post(
-        client, admin, merge_url, {"reviewed_head": struct_head, "reason": "Approved by curator B."}
+        client,
+        admin,
+        merge_url,
+        {"reviewed_head": struct_head, "reason": "Approved by curator B.", "acknowledgement": ack},
     )
     assert at(merged, "review", "change_set", "state") == "merged"
 
@@ -297,11 +310,25 @@ def _check_solo_and_team_merge(
         ref=_module_ref(client, admin, project),
         turtle=SECOND_EDITORIAL_PATCH,
     )
+    ed_rev = _get(client, admin, f"/api/content/change-sets/{ed_id}/review")
+    ed_checks = at(ed_rev, "review", "checks")
+    ed_conflicts = at(ed_rev, "conflict_check")
+    ed_ack: dict[str, JsonValue] = {
+        "check_run_id": str(at(ed_checks, "check_run_id")) if ed_checks is not None else None,
+        "conflict_check_id": str(at(ed_conflicts, "conflict_check_id"))
+        if ed_conflicts is not None
+        else None,
+        "note": "Acknowledged editorial conflict notes.",
+    }
     ed_merged = _post(
         client,
         admin,
         f"/api/content/change-sets/{ed_id}/merge",
-        {"reviewed_head": ed_head, "reason": "Editorial self-merge in team."},
+        {
+            "reviewed_head": ed_head,
+            "reason": "Editorial self-merge in team.",
+            "acknowledgement": ed_ack,
+        },
     )
     assert at(ed_merged, "review", "change_set", "state") == "merged"
     refusals: dict[str, JsonValue] = {
