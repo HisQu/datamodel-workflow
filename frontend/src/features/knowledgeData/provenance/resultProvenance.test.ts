@@ -98,6 +98,22 @@ describe("resultProvenance", () => {
     expect(byKey.get("inputDigest")?.recorded).toBe(`sha256:${"a".repeat(64)}`);
   });
 
+  it("distinguishes the requested LLM from the one reported for the turn", () => {
+    // Spec: FR-DATA-3, K-3. A request alone is no evidence of which LLM produced an extraction.
+    const generation = body.facts.generation;
+    const route = { ...generation.route, requested_model: "requested-llm" };
+    const rowsFor = (ran: typeof generation.ran | null) =>
+      new Map(resultProvenance(readExtraction({ ...body, facts: { ...body.facts, generation: { ...generation, route, ran } } }))
+        .map((row) => [row.key, row.shown]));
+
+    const unreported = rowsFor(null);
+    expect(unreported.has("model")).toBe(false);
+    expect(unreported.get("requestedLlm")).toEqual({ kind: "text", text: "requested-llm" });
+    const reported = rowsFor(generation.ran);
+    expect(reported.get("model")).toEqual({ kind: "text", text: "fictional-model-1" });
+    expect(reported.get("requestedLlm")).toEqual({ kind: "text", text: "requested-llm" });
+  });
+
   it("names a review by its reviewer once, and links the reviewed output of a carried revision to its output entry", () => {
     const generation = { kind: "human_review", step_request_entry: 9, step_key: "review", step: body.facts.generation.step, reviewer: CURATOR, reviewed_output: `${THREAD}#7/r1` };
     const rows = resultProvenance(readExtraction({ ...body, facts: { ...body.facts, generation } }));
