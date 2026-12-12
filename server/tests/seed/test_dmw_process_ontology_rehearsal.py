@@ -114,7 +114,7 @@ def _current_library_copy(tmp_path: Path) -> Path:
     shutil.copytree(LIBRARY / "items", copy / "items")
     for path in (copy / "items").rglob("*.json"):
         item = json.loads(path.read_bytes())
-        if isinstance(item, dict) and item.get("derived_from") is not None:
+        if isinstance(item, dict) and item.get("derived_from"):
             item["derived_from"] = None
             path.write_bytes(readable_json_bytes(item))
     seed_data = json.loads((LIBRARY / "seed.json").read_bytes())
