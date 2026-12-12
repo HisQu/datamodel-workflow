@@ -1,0 +1,63 @@
+{
+  "context_compaction": {
+    "method": "none",
+    "parameters": {},
+    "version": 1
+  },
+  "description": "Inspect the project's ontology module, propose the requested ontology module patch as one change set, and check it.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "request": {
+      "accepts": ["text"],
+      "required": false
+    }
+  },
+  "item_id": "01a26ba6-3f90-71fc-8d80-150ab0d46cd8",
+  "kind": "agent",
+  "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
+  "name": "Propose the ontology change",
+  "output": {
+    "allowed_item_kinds": ["ontology_module"],
+    "kind": "change_set",
+    "required": true
+  },
+  "placeholders": {
+    "request": {"input": "request", "source": "input"}
+  },
+  "prompt": "01a26ba6-3f90-71fc-8d80-1509412c016c@6ab4a1e2a7bc0b9aa14c8f48efc7f093cc6dfa87",
+  "requirements": [
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 64000, "capability": "context_tokens"}
+  ],
+  "session": {"mode": "thread"},
+  "skills": [],
+  "tools": {
+    "dmw": [
+      "list_ontology_modules",
+      "search_ontology_terms",
+      "read_term_cards",
+      "read_ontology_slice",
+      "find_term_usage",
+      "read_competency_questions",
+      "search_reference_vocabularies",
+      "read_reference_concept",
+      "propose_change_set",
+      "read_change_set",
+      "run_checks"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Prüft das Ontologiemodul des Projekts, schlägt die gewünschte Änderung als einen Änderungssatz vor und führt die Prüfungen aus.",
+      "name": "Die Ontologieänderung vorschlagen"
+    },
+    "en": {
+      "description": "Inspect the project's ontology module, propose the requested ontology module patch as one change set, and check it.",
+      "name": "Propose the ontology change"
+    }
+  }
+}

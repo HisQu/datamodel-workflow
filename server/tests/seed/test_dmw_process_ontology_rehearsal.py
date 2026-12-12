@@ -31,7 +31,7 @@ from tests.content.versioning.test_change_set_routes import (
     PASSWORD,
     _project_with_reader,
 )
-from tests.e2e.dmw_process_ontology_rehearsal_world import _add_ontology_workflow
+from tests.e2e.dmw_process_ontology_rehearsal_world import IMPROVE_ONTOLOGY_WORKFLOW_ID
 from tests.seed.agent_threads import agent_thread
 from tests.seed.rehearsal_fixtures import current_library_copy, seed_with_upstream
 from tests.seed.test_dmw_process_ontology_pins import PROCESS_PATH, TERMS_PATH, _local_settings
@@ -451,7 +451,8 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: 
                 api, read_process_seed(seed_dir), project_name="DMW process ontology", user=user
             ).project_id
             fit = _check_workflow_fit(client, admin, project)
-            wf_ref, _, _ = _add_ontology_workflow(api, project, api.library_named("DMW").id)
+            wf_ref = api.item_reference(project, IMPROVE_ONTOLOGY_WORKFLOW_ID)
+            assert wf_ref is not None
             assert at(_prepare(client, admin, project, wf_ref), "ready") is True
             solo_id, before_ref, after_solo_ref, refusals = _check_solo_and_team_merge(
                 client, admin, project

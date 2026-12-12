@@ -20,7 +20,14 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepContent
 
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
-SHIPPED_SEEDS: Final = ("processes", "library", "annual-reports", "rg", "text-corpus")
+SHIPPED_SEEDS: Final = (
+    "processes",
+    "library",
+    "annual-reports",
+    "rg",
+    "text-corpus",
+    "dmw-process-ontology",
+)
 STEP_ID: Final = ItemId.parse("019a1111-0000-7000-8000-0000000000a1")
 STALE: Final = f"{STEP_ID}@{'1' * 40}"
 

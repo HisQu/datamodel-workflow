@@ -66,7 +66,21 @@ CQ_26_ID: Final = "01a26071-f80b-708d-ae51-69da8478e106"
 CQ_27_ID: Final = "01a261aa-c426-73bd-9d7a-902fa303cad8"
 INSTANCE_EXAMPLE_ID: Final = "01a18132-adbe-73c8-bcef-ac69a44bf1ff"
 RUN_EXAMPLE_ID: Final = "01a18132-adbe-73c8-bcef-ac6afbe685b5"
-EXPECTED_ADDED: Final = frozenset({PROV_O_ID, P_PLAN_ID, SKOS_ID, CQ_26_ID, CQ_27_ID})
+ONTOLOGY_PROMPT_ID: Final = "01a26ba6-3f90-71fc-8d80-1509412c016c"
+ONTOLOGY_STEP_ID: Final = "01a26ba6-3f90-71fc-8d80-150ab0d46cd8"
+IMPROVE_ONTOLOGY_WORKFLOW_ID: Final = "01a26ba6-3f90-71fc-8d80-150b20b4ed7a"
+EXPECTED_ADDED: Final = frozenset(
+    {
+        PROV_O_ID,
+        P_PLAN_ID,
+        SKOS_ID,
+        CQ_26_ID,
+        CQ_27_ID,
+        ONTOLOGY_PROMPT_ID,
+        ONTOLOGY_STEP_ID,
+        IMPROVE_ONTOLOGY_WORKFLOW_ID,
+    }
+)
 EXPECTED_MODIFIED: Final = frozenset(
     {
         PROCESS_DRAFT_ID,
@@ -224,7 +238,7 @@ def _verify_updated_project(
     expected_pins: dict[str, str],
 ) -> DmwApiClient:
     after_items = items_by_id(client, headers, project_id)
-    assert len(after_items) == 37
+    assert len(after_items) == 40
     assert after_items[BINDINGS_ID] == before_items[BINDINGS_ID]
     assert after_items[RUN_EXAMPLE_ID] == before_items[RUN_EXAMPLE_ID]
     assert {PROV_O_ID, P_PLAN_ID, SKOS_ID}.issubset(after_items)
@@ -281,7 +295,7 @@ def _verify_repeatability_and_local_edit_refusal(
     monkeypatch.setattr("dmw.seeding.process_seed.released_ontology", _next_release)
     code5, out5, err5 = _run_cli(client, monkeypatch, capsys, project_id)
     assert code5 == 0, f"next release update failed:\nout={out5}\nerr={err5}"
-    assert "Items in items/: 0 added, 1 replaced, 36 already there" in out5
+    assert "Items in items/: 0 added, 1 replaced, 39 already there" in out5
     assert "Draft pins: 1 drafts recorded" in out5
     updated_ref = items_by_id(client, headers, project_id)[PROCESS_DRAFT_ID]
     assert b"next release workflow" in api.item_file(updated_ref)
@@ -389,7 +403,7 @@ def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
                 f"Project {project_id!r} ({project_id}): found\n"
                 "Curator of: nothing new\n"
                 "Corpus: none in this seed\n"
-                "Items in items/: 0 added, 0 replaced, 37 already there\n"
+                "Items in items/: 0 added, 0 replaced, 40 already there\n"
                 "Merged change sets: none needed\n"
                 f"Library pinned: DMW library at {shipped}\n"
                 "Draft pins: 2 drafts recorded\n"
@@ -403,7 +417,7 @@ def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
                 f"Project {project_id!r} ({project_id}): found\n"
                 "Curator of: nothing new\n"
                 "Corpus: none in this seed\n"
-                "Items in items/: 0 added, 0 replaced, 37 already there\n"
+                "Items in items/: 0 added, 0 replaced, 40 already there\n"
                 "Merged change sets: none needed\n"
                 f"Library pinned: DMW library at {shipped}\n"
                 "Draft pins: 0 drafts recorded\n"

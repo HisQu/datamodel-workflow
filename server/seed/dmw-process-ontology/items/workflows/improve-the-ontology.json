@@ -1,0 +1,71 @@
+{
+  "derived_from": null,
+  "description": "Describe an ontology improvement; the assistant checks its patch to the ontology module and proposes it for curator review and merge.",
+  "exports": {
+    "change_set": {"from_step": "propose", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a26ba6-3f90-71fc-8d80-150b20b4ed7a",
+  "name": "Improve the ontology",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "describe",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@855fc3817c4046d35b34cff726571773d230d2bd"
+    },
+    {
+      "input_bindings": {
+        "request": {"from_step": "describe", "part": "comment"}
+      },
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a26ba6-3f90-71fc-8d80-150ab0d46cd8@9df45e04fd936298a4cf7b7895a46917dccd8345"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Beschreiben Sie eine Verbesserung der Ontologie; der Assistent prüft seinen Patch am Ontologiemodul und schlägt ihn zur Kuration und Übernahme vor.",
+      "name": "Die Ontologie verbessern"
+    },
+    "en": {
+      "description": "Describe an ontology improvement; the assistant checks its patch to the ontology module and proposes it for curator review and merge.",
+      "name": "Improve the ontology"
+    }
+  }
+}
