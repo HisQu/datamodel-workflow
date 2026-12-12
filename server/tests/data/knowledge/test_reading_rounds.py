@@ -137,6 +137,12 @@ async def test_a_round_judges_and_exports_only_statements_visible_on_its_documen
         opened.round_id, ADA_READER, 1, 3, Verdict.ACCEPT, error_type=None, comment=""
     )
     assert judged.statement_digest == statement_digest(shared)
+    # An older writer allowed a verdict on a statement absent from this document.
+    await knowledge.records.reading_verdicts.store(
+        judged.model_copy(update={"number": 1, "statement_digest": statement_digest(hidden)})
+    )
+    assert (await rounds.view(opened.round_id, LEAD)).judged == {1: 1}
+    assert (await rounds.view(opened.round_id, BO_READER)).judged == {}
     assert (await rounds.item(opened.round_id, ADA_READER, 1)).verdicts == (judged,)
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.annotator, row.verdict) for row in rows] == [
@@ -164,6 +170,7 @@ async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a
     # A verdict given to the second statement as it read before: it is not this statement.
     earlier = judged.model_copy(update={"number": 2})
     await knowledge.records.reading_verdicts.store(earlier)
+    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: 1}
     seen = await rounds.item(opened.round_id, ADA_READER, 1)
     assert [verdict.number for verdict in seen.verdicts] == [1]
     rows = (await rounds.export(opened.round_id, LEAD)).statements
@@ -274,7 +281,9 @@ async def test_a_round_keeps_its_verdicts_when_a_result_it_reads_is_erased(
 
     await knowledge.result_erasure.erase(ProjectId.parse(fictional.PROJECT), [str(facts.key)])
 
-    assert (await rounds.view(opened.round_id, LEAD)).erased == frozenset({1})
+    overview = await rounds.view(opened.round_id, LEAD)
+    assert overview.erased == frozenset({1})
+    assert overview.judged == {1: 1}
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.annotator, row.verdict, row.document_state) for row in rows] == [
         (2, ADA_READER, "accept", RESULT_ERASED)
