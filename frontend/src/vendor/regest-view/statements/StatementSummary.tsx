@@ -116,7 +116,7 @@ function Summary({ layout: served, note, modelCommit, cards, number, shape, colo
   return (
     <DetailLevelContext.Provider value={level}><div className="space-y-1">
       {shown !== null ? <Card card={shown} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} colour={colour} inferred={inferred} namedIn={namedIn} action={moreButton} quote={quote} status={status} />
-        : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
+        : main === undefined ? numbered : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {card !== null && level === "essentials" ? null : others.map(separated)}
       {shown === null ? moreButton : null}
       {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (foldAt(level) === "hidden" && main !== undefined) ? null : main === undefined ? (

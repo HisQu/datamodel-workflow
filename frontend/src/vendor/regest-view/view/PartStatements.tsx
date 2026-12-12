@@ -63,7 +63,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ext
   // Asking about a statement and, on a result waiting for acceptance, correcting it with the agent that made it (N-A):
   // the page's, where it offers them.
   const { ask, correct } = useRegestActions();
-  const isStatement = (item: (typeof items)[number]) => item.layout.said.length > 0 && (viewOf(item).shape === null || numbers.has(item.shown.key));
+  const isStatement = (item: (typeof items)[number]) => numbers.has(item.shown.key) || (item.layout.said.length > 0 && viewOf(item).shape === null);
   const evidenceOnly = items.filter((item) => !isStatement(item));
   // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
   const evidenceFold = useRef<HTMLDetailsElement>(null);

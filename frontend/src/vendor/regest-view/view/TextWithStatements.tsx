@@ -40,6 +40,8 @@ interface TextWithStatementsProps {
   readonly text: (props: MarkedTextProps) => ReactNode;
   /** What a statement's line also shows, such as the parts of a vita it came from. */
   readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
+  /** Review one result or assembly. Keep each statement separate and use its recorded number. */
+  readonly reviewEachStatement?: boolean;
   /** Part names for a text read from its graph, whose part keys are not addresses to show or open. */
   readonly partNames?: ReadonlyMap<string, string>;
   /** For such a text, the document segment each part is, by its key, where it is one (#104). */
@@ -74,7 +76,7 @@ interface TextWithStatementsProps {
  * It renders again only when what it shows changes, not with the page around it: a Run's live progress renders the
  * page many times a second (#260).
  */
-function TextWithStatements({ document, regest, accepted, views: aboxViews, actions = NO_ACTIONS, text, statementExtra, partNames, partPaths, representation = "statements", after, target = null, onTarget, anchorWarnings = false, controls = null }: TextWithStatementsProps) {
+function TextWithStatements({ document, regest, accepted, views: aboxViews, actions = NO_ACTIONS, text, statementExtra, reviewEachStatement = false, partNames, partPaths, representation = "statements", after, target = null, onTarget, anchorWarnings = false, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -132,25 +134,28 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       const descriptions = describeStatement(placed.statement, groupPools.get(groupOf(placed.modelCommit)) ?? NO_INDIVIDUALS, groupMentions.get(groupOf(placed.modelCommit)));
       return layOutStatement(descriptions, profileOf(views.get(placed.modelCommit)), (iri) => terms?.get(iri)?.parents ?? []);
     };
-    const absorbed = (statements: readonly PlacedStatement[]) => grouped(statements, (placed) => groupOf(placed.modelCommit)).flatMap((own) => absorbNamedIndividuals(own, layOut));
+    const shown = (statements: readonly PlacedStatement[]) => reviewEachStatement
+      ? statements.map((placed) => ({ shown: placed, layout: layOut(placed), absorbed: [] }))
+      : grouped(statements, (placed) => groupOf(placed.modelCommit)).flatMap((own) => absorbNamedIndividuals(own, layOut));
     return {
-      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbed(statements))])),
-      unplaced: saidFirst(absorbed(placement.unplaced)),
+      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(shown(statements))])),
+      unplaced: saidFirst(shown(placement.unplaced)),
     };
-  }, [placement, laidOut, groupPools, groupMentions, groupOf, cards, views]);
+  }, [placement, laidOut, groupPools, groupMentions, groupOf, cards, views, reviewEachStatement]);
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
   // Where the profile shapes a card, only a line that reads as one is a statement; one that only names an entity is not
   // numbered (usability round 3). Each line reads by the view of its own release (DV-4).
   const viewAt = useCallback((commit: string) => profileOf(views.get(commit)), [views]);
   const isStatement = useCallback((item: ShownStatement<PlacedStatement>) => {
+    if (reviewEachStatement) return true;
     const shape = viewAt(item.shown.modelCommit).statements;
     return item.layout.said.length > 0 && (shape === null || statementCard(nestSaid(item.layout.said)[0], shape) !== null);
-  }, [viewAt]);
+  }, [viewAt, reviewEachStatement]);
   // Conclusions (Daniel's "erschlossen") leave the parts for their own section after the texts, by the entities
   // coder's one rule (`conclusionsOf`), numbered after the text's statements as in his viewer. A passage read as a
   // clause leaves them too: it is a mark and its statements' link rows, never a card (`clauseReadings`).
-  const conclusions = useMemo(() => (profile === null ? [] : conclusionsOf(allLines, profile.conclusions, isStatement)), [allLines, profile, isStatement]);
-  const clauses = useMemo(() => (profile === null ? [] : clauseReadings(allLines, isStatement, profile.statements?.clause ?? null, profile.conclusions?.premises ?? null)), [allLines, profile, isStatement]);
+  const conclusions = useMemo(() => (profile === null || reviewEachStatement ? [] : conclusionsOf(allLines, profile.conclusions, isStatement)), [allLines, profile, isStatement, reviewEachStatement]);
+  const clauses = useMemo(() => (profile === null || reviewEachStatement ? [] : clauseReadings(allLines, isStatement, profile.statements?.clause ?? null, profile.conclusions?.premises ?? null)), [allLines, profile, isStatement, reviewEachStatement]);
   // Every statement key leads to all the keys of the line that shows it; a clause's passage to its owners first.
   const lineKeys = useMemo(() => new Map<string, readonly string[]>([
     ...allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const)),
@@ -163,7 +168,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     const rest = kept(unplaced);
     return { partLines: parts, unplacedLines: rest, sectionLines: [...parts.values(), rest].flat() };
   }, [byPart, unplaced, conclusions, clauses]);
-  // Statements are numbered in reading order, as in Daniel's viewer.
+  // Reading order determines card positions. During review the numbers remain those of the result.
   const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter(isStatement), [sectionLines, conclusions, isStatement]);
   // A class's parents from the first model version shown that knows it.
   const parentsOf = useCallback((iri: string) => [...cards.values()].find((terms) => terms.has(iri))?.get(iri)?.parents ?? [], [cards]);
@@ -198,7 +203,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     const aboutIn = new Map<string | null, { readonly labelOf: Map<string, string>; readonly keysOf: Map<string, readonly string[]> }>();
     lines.forEach((item, index) => {
       const { about, classes, kind, colour } = kinds[index] ?? { about: undefined, classes: [], kind: "", colour: undefined };
-      const number = index + 1;
+      const number = reviewEachStatement ? item.shown.statement.number : index + 1;
       const label = kind === "" ? t("sources.document.regest.statementNumbered", { number }) : `#${String(number)} ${kind}`;
       numberOf.set(item.shown.key, number);
       if (kind !== "") kindOf.set(item.shown.key, kind);
@@ -216,7 +221,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       }
     });
     return { numbers: numberOf, statementLabels: labelOf, statementKinds: kindOf, statementTones: toneOf, statementColours: colourOf, aboutIn };
-  }, [lines, cards, viewAt, groupOf, language, t, familyColour]);
+  }, [lines, cards, viewAt, groupOf, language, t, familyColour, reviewEachStatement]);
   // A clause's kind, as its passage's mark and its link rows name it ("Non-Obstanz").
   const clauseKind = useCallback((clause: Individual) => sentenceCase(mostSpecificClasses(clause.classes, parentsOf).map((iri) => termName(iri, [...cards.values()].find((terms) => terms.has(iri)) ?? null, language)).join(" ")), [parentsOf, cards, language]);
   // An entity's kind as its marks name it: the class its group gathers it by ("Pfründe"), as Daniel's marks do.

@@ -49,11 +49,19 @@ function sourcePiece(node: Node): Element | null {
   return element?.closest("[data-annotation-source='true']") ?? null;
 }
 
+/** A selection can start or end between two spans, at a child offset of their parent. */
+function sourceAt(node: Node, child: number): Element | null {
+  const piece = sourcePiece(node);
+  if (piece !== null || child < 0) return piece;
+  const adjacent = node.childNodes[child];
+  return adjacent === undefined ? null : sourcePiece(adjacent);
+}
+
 /** Source pieces in one text are siblings. Cards and labels sit outside those pieces. */
 export function sourceWords(range: Range | null): string {
   if (range === null) return "";
-  const text = sourcePiece(range.startContainer)?.parentElement;
-  if (!text || sourcePiece(range.endContainer)?.parentElement !== text) return "";
+  const text = sourceAt(range.startContainer, range.startOffset)?.parentElement;
+  if (!text || sourceAt(range.endContainer, range.endOffset - 1)?.parentElement !== text) return "";
   return range.toString().trim();
 }
 

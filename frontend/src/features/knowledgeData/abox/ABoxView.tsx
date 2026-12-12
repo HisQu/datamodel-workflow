@@ -73,7 +73,7 @@ function ABoxRegest({ subject, body, statementParts }: { subject: ABoxSubject; b
   )), [statementParts, result]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (projected === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
-  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} />;
+  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} reviewEachStatement={statementParts !== undefined} />;
 }
 
 /** Opens the issue form with a data model issue seen in this statement; saving it is the form's ordinary change set. */

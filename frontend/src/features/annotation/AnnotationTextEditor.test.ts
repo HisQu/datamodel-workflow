@@ -76,8 +76,8 @@ describe("the span editor", () => {
     next.append(host.cloneNode(true));
     host.append(card, next);
     const range = document.createRange();
-    range.setStartBefore(pieces[0]);
-    range.setEndAfter(pieces[pieces.length - 1]);
+    range.setStartBefore(pieces.item(0));
+    range.setEndAfter(pieces.item(pieces.length - 1));
     expect(sourceWords(range)).toBe(text);
     range.setStart(first, 1);
     range.setEnd(last, last.textContent?.length ?? 0);
