@@ -1,14 +1,4 @@
-"""Rehearsal checks for DMW process ontology self-improvement (no LLM, MongoDB).
-
-Proves on a disposable server seeded with `seed/dmw-process-ontology` and the shipped DMW library:
-1. Workflow fit: `Edit an item` has no agent step; `Improve this process` refuses `ontology_module`
-   in `propose_change_set` (`tool_not_allowed`); modelling workflows are not ready (no corpus or
-   modelling bindings); `Data modelling by the project's method, proposed upstream` is abstract.
-2. Solo vs team merge rules (`data_model = only_when_alone`, ADR-0028 D3): a lone curator merges
-   alone; once a second member (reader or curator) joins, self-merge fails 409
-   `review_approvals_missing` until another curator approves.
-3. Post-merge pin, `--replace-seeded`, `UpstreamProposals.prepare` and `patched_source` behaviour.
-"""
+"""Rehearsal checks for DMW process ontology self-improvement (no LLM, MongoDB)."""
 
 from __future__ import annotations
 
@@ -101,22 +91,38 @@ def _settings(tmp_path: Path) -> DmwSettings:
 
 
 def _error_dict(error: DmwError) -> dict[str, JsonValue]:
-    return {
-        "code": error.code.identifier,
-        "message": error.message,
-        "details": dict(error.details),
-    }
+    return {"code": error.code.identifier, "message": error.message, "details": dict(error.details)}
+
+
+def _blob_sha1(data: bytes) -> str:
+    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()  # noqa: S324
 
 
 def _current_library_copy(tmp_path: Path) -> Path:
-    """Copy shipped DMW library without its 91-commit history replay (same 142 current items)."""
     copy = tmp_path / "library"
     shutil.copytree(LIBRARY / "items", copy / "items")
-    for path in (copy / "items").rglob("*.json"):
-        item = json.loads(path.read_bytes())
+    paths = sorted((copy / "items").rglob("*.json"))
+    rewrites: dict[str, str] = {}
+    for path in paths:
+        old = path.read_bytes().replace(b"\r\n", b"\n")
+        item = json.loads(old)
         if isinstance(item, dict) and item.get("derived_from"):
             item["derived_from"] = None
-            path.write_bytes(readable_json_bytes(item))
+            new = readable_json_bytes(item)
+            path.write_bytes(new)
+            rewrites[_blob_sha1(old)] = _blob_sha1(new)
+    while rewrites:
+        next_rewrites: dict[str, str] = {}
+        for path in paths:
+            old = path.read_bytes().replace(b"\r\n", b"\n")
+            updated = old.decode("utf-8")
+            for k, v in rewrites.items():
+                updated = updated.replace(k, v)
+            if updated.encode("utf-8") != old:
+                new = readable_json_bytes(json.loads(updated))
+                path.write_bytes(new)
+                next_rewrites[_blob_sha1(old)] = _blob_sha1(new)
+        rewrites = next_rewrites
     seed_data = json.loads((LIBRARY / "seed.json").read_bytes())
     seed_data.pop("history", None)
     seed_data.pop("retired", None)
@@ -158,23 +164,17 @@ def _post(
     return _ok(client.post(path, headers=headers, json=body), expected)
 
 
-def _graph(text: str) -> CanonicalGraph:
+def _module_ref(client: TestClient, headers: dict[str, str], project: str) -> str:
+    url = f"/api/projects/{project}/content/items/by-id/{MODULE_ID}"
+    return str(_get(client, headers, url)["reference"])
+
+
+def _module_graph(client: TestClient, headers: dict[str, str], ref: str) -> CanonicalGraph:
+    text = str(at(_get(client, headers, f"/api/content/items/{ref}"), "rdf", "turtle"))
     parsed = SYNTAX.parse_turtle(
         text.replace("\r\n", "\n").encode(), maximum_triples=MAXIMUM_TRIPLES
     )
     return canonical_graph(parsed.triples, SYNTAX)
-
-
-def _module_ref(client: TestClient, headers: dict[str, str], project: str) -> str:
-    return str(
-        _get(client, headers, f"/api/projects/{project}/content/items/by-id/{MODULE_ID}")[
-            "reference"
-        ]
-    )
-
-
-def _module_graph(client: TestClient, headers: dict[str, str], ref: str) -> CanonicalGraph:
-    return _graph(str(at(_get(client, headers, f"/api/content/items/{ref}"), "rdf", "turtle")))
 
 
 def _patch_edit(ref: str, turtle: str) -> dict[str, JsonValue]:
@@ -363,12 +363,12 @@ def _check_post_merge(
     project: str,
     seed_dir: Path,
     upstream: GitUpstream,
-    shipped_process: bytes,
-    shipped_terms: bytes,
     solo_id: str,
     before_ref: str,
     after_solo_ref: str,
 ) -> dict[str, JsonValue]:
+    shipped_process = released_ontology("dmw-process").turtle
+    shipped_terms = released_ontology("dmw-terms").turtle
     base_graph = _module_graph(client, admin, before_ref)
 
     def _patch(head: CanonicalGraph) -> str:
@@ -455,10 +455,9 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: 
     seed_dir = _seed_with_upstream(
         tmp_path, Path(upstream.remote).as_uri(), prior_commit, prior_process, shipped_terms
     )
-    library_dir = _current_library_copy(tmp_path)
     settings = _settings(tmp_path)
     try:
-        with _installing(settings, tmp_path, library_dir) as client:
+        with _installing(settings, tmp_path, _current_library_copy(tmp_path)) as client:
             _, admin, _, _ = _project_with_reader(client)
             assert shipped_load_outcome(client, admin)["state"] == "installed"
             api = DmwApiClient(TestClientTransport(client))
@@ -469,7 +468,7 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: 
             fit = _check_workflow_fit(client, admin, project)
             wf_ref, _, _ = _add_ontology_workflow(api, project, api.library_named("DMW").id)
             assert at(_prepare(client, admin, project, wf_ref), "ready") is True
-            solo_id, before_ref, after_solo_ref, refusal_body = _check_solo_and_team_merge(
+            solo_id, before_ref, after_solo_ref, refusals = _check_solo_and_team_merge(
                 client, admin, project
             )
             post_merge = _check_post_merge(
@@ -480,8 +479,6 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: 
                 project=project,
                 seed_dir=seed_dir,
                 upstream=upstream,
-                shipped_process=shipped_process,
-                shipped_terms=shipped_terms,
                 solo_id=solo_id,
                 before_ref=before_ref,
                 after_solo_ref=after_solo_ref,
@@ -489,7 +486,7 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: 
             if fleet_out := os.environ.get("FLEET_OUT"):
                 report: dict[str, JsonValue] = {
                     "fit": fit,
-                    "merge_refusals": refusal_body,
+                    "merge_refusals": refusals,
                     **post_merge,
                 }
                 (Path(fleet_out) / "rehearsal-report.json").write_bytes(readable_json_bytes(report))
