@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
-import shutil
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -23,7 +20,6 @@ from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.released_ontologies import released_ontology
 from dmw.seeding import DmwApiClient, SeedingFailedError, read_process_seed, seed_processes
 from tests.api.account_signup import signed_in_invitee
-from tests.api.library_extraction import LIBRARY
 from tests.api.project_groups import join_project_group
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.shipped_library import shipped_load_outcome
@@ -37,16 +33,8 @@ from tests.content.versioning.test_change_set_routes import (
 )
 from tests.e2e.dmw_process_ontology_rehearsal_world import _add_ontology_workflow
 from tests.seed.agent_threads import agent_thread
-from tests.seed.test_dmw_process_ontology_pins import (
-    DMW_REPOSITORY,
-    PINS_FILE,
-    PROCESS_DRAFT,
-    PROCESS_PATH,
-    TERMS_DRAFT,
-    TERMS_PATH,
-    _local_settings,
-)
-from tests.seed.test_dmw_process_ontology_seed import DEVELOPMENT_SEED
+from tests.seed.rehearsal_fixtures import current_library_copy, seed_with_upstream
+from tests.seed.test_dmw_process_ontology_pins import PROCESS_PATH, TERMS_PATH, _local_settings
 from tests.seeding.in_process import TestClientTransport
 from tests.source_control.git_harness import GitUpstream
 from tests.support import at, each
@@ -76,9 +64,13 @@ SCOPE_NOTE_PATCH: Final = (
     '"Ein versionierter Plan aus Workflow-Schritten, kein Durchlauf und keine '
     'einzelne Schrittdefinition."@de .\n'
 )
-SECOND_PATCH: Final = (
+SECOND_EDITORIAL_PATCH: Final = (
     f"<{WORKFLOW_IRI}> <http://www.w3.org/2004/02/skos/core#altLabel> "
     '"process plan"@en , "Prozessplan"@de .\n'
+)
+STRUCTURAL_PATCH: Final = (
+    f"<{WORKFLOW_IRI}> <http://www.w3.org/2002/07/owl#disjointWith> "
+    "<https://w3id.org/hisqu/dmw/process#ChangeSet> .\n"
 )
 
 
@@ -92,62 +84,6 @@ def _settings(tmp_path: Path) -> DmwSettings:
 
 def _error_dict(error: DmwError) -> dict[str, JsonValue]:
     return {"code": error.code.identifier, "message": error.message, "details": dict(error.details)}
-
-
-def _blob_sha1(data: bytes) -> str:
-    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()  # noqa: S324
-
-
-def _current_library_copy(tmp_path: Path) -> Path:
-    copy = tmp_path / "library"
-    shutil.copytree(LIBRARY / "items", copy / "items")
-    paths = sorted((copy / "items").rglob("*.json"))
-    rewrites: dict[str, str] = {}
-    for path in paths:
-        old = path.read_bytes().replace(b"\r\n", b"\n")
-        item = json.loads(old)
-        if isinstance(item, dict) and item.get("derived_from"):
-            item["derived_from"] = None
-            new = readable_json_bytes(item)
-            path.write_bytes(new)
-            rewrites[_blob_sha1(old)] = _blob_sha1(new)
-    while rewrites:
-        next_rewrites: dict[str, str] = {}
-        for path in paths:
-            old = path.read_bytes().replace(b"\r\n", b"\n")
-            updated = old.decode("utf-8")
-            for k, v in rewrites.items():
-                updated = updated.replace(k, v)
-            if updated.encode("utf-8") != old:
-                new = readable_json_bytes(json.loads(updated))
-                path.write_bytes(new)
-                next_rewrites[_blob_sha1(old)] = _blob_sha1(new)
-        rewrites = next_rewrites
-    seed_data = json.loads((LIBRARY / "seed.json").read_bytes())
-    seed_data.pop("history", None)
-    seed_data.pop("retired", None)
-    (copy / "seed.json").write_bytes(readable_json_bytes(seed_data))
-    return copy
-
-
-def _seed_with_upstream(
-    tmp_path: Path, repo: str, commit: str, prior_process: bytes, prior_terms: bytes
-) -> Path:
-    copy = tmp_path / "seed" / DEVELOPMENT_SEED.name
-    shutil.copytree(DEVELOPMENT_SEED, copy)
-    pins_path = copy / PINS_FILE
-    data = json.loads(pins_path.read_bytes())
-    hashes = {
-        PROCESS_DRAFT: hashlib.sha256(prior_process.replace(b"\r\n", b"\n")).hexdigest(),
-        TERMS_DRAFT: hashlib.sha256(prior_terms.replace(b"\r\n", b"\n")).hexdigest(),
-    }
-    for entry in data["content"]["modules"]:
-        if entry["repository"] == DMW_REPOSITORY:
-            entry["repository"], entry["commit"] = repo, commit
-            if entry["module"] in hashes:
-                entry["sha256"] = hashes[entry["module"]]
-    pins_path.write_bytes(readable_json_bytes(data))
-    return copy
 
 
 def _get(client: TestClient, headers: dict[str, str], path: str) -> dict[str, JsonValue]:
@@ -311,20 +247,22 @@ def _check_solo_and_team_merge(
     assert at(solo_merge, "review", "change_set", "state") == "merged"
     after_solo_ref = _module_ref(client, admin, project)
 
-    # A second member (even a reader, member_count == 2) triggers only_when_alone refusal.
+    # Add Reader C (member_count == 2) and Curator B (2 curators):
+    # (a) editorial annotation-only change still merges alone (editorial = allowed);
+    # (b) data_model change fails 409 review_approvals_missing with reader or 2nd curator.
     _, reader_id = signed_in_invitee(client, admin, "reader-c@example.invalid", "Reader C")
     join_project_group(client, admin, project, SystemGroup.READERS, reader_id)
-    team_id, team_head = _propose_patch(
+    struct_id, struct_head = _propose_patch(
         client,
         admin,
         project,
-        title="Add altLabel to dmwp:Workflow",
+        title="State Workflow disjoint with ChangeSet",
         ref=after_solo_ref,
-        turtle=SECOND_PATCH,
+        turtle=STRUCTURAL_PATCH,
     )
-    merge_url = f"/api/content/change-sets/{team_id}/merge"
+    merge_url = f"/api/content/change-sets/{struct_id}/merge"
     reader_res = client.post(
-        merge_url, headers=admin, json={"reviewed_head": team_head, "reason": "With reader."}
+        merge_url, headers=admin, json={"reviewed_head": struct_head, "reason": "With reader."}
     )
     assert reader_res.status_code == 409
     reader_body: dict[str, JsonValue] = reader_res.json()
@@ -334,7 +272,7 @@ def _check_solo_and_team_merge(
     for group in (SystemGroup.CONTRIBUTORS, SystemGroup.CURATORS):
         join_project_group(client, admin, project, group, b_id)
     team_res = client.post(
-        merge_url, headers=admin, json={"reviewed_head": team_head, "reason": "Two curators."}
+        merge_url, headers=admin, json={"reviewed_head": struct_head, "reason": "Two curators."}
     )
     assert team_res.status_code == 409
     team_body: dict[str, JsonValue] = team_res.json()
@@ -343,14 +281,34 @@ def _check_solo_and_team_merge(
     _post(
         client,
         curator_b,
-        f"/api/content/change-sets/{team_id}/decisions",
-        {"kind": "approve", "reviewed_head": team_head},
+        f"/api/content/change-sets/{struct_id}/decisions",
+        {"kind": "approve", "reviewed_head": struct_head},
     )
     merged = _post(
-        client, admin, merge_url, {"reviewed_head": team_head, "reason": "Approved by curator B."}
+        client, admin, merge_url, {"reviewed_head": struct_head, "reason": "Approved by curator B."}
     )
     assert at(merged, "review", "change_set", "state") == "merged"
-    refusals: dict[str, JsonValue] = {"with_reader": reader_body, "with_second_curator": team_body}
+
+    ed_id, ed_head = _propose_patch(
+        client,
+        admin,
+        project,
+        title="Add altLabel to dmwp:Workflow in two-curator team",
+        ref=_module_ref(client, admin, project),
+        turtle=SECOND_EDITORIAL_PATCH,
+    )
+    ed_merged = _post(
+        client,
+        admin,
+        f"/api/content/change-sets/{ed_id}/merge",
+        {"reviewed_head": ed_head, "reason": "Editorial self-merge in team."},
+    )
+    assert at(ed_merged, "review", "change_set", "state") == "merged"
+    refusals: dict[str, JsonValue] = {
+        "editorial_self_merge_in_team": True,
+        "data_model_with_reader": reader_body,
+        "data_model_with_second_curator": team_body,
+    }
     return solo_id, before_ref, after_solo_ref, refusals
 
 
@@ -452,12 +410,12 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: 
     prior_commit = str(
         upstream.commit("v2", {PROCESS_PATH: prior_process, TERMS_PATH: shipped_terms})
     )
-    seed_dir = _seed_with_upstream(
+    seed_dir = seed_with_upstream(
         tmp_path, Path(upstream.remote).as_uri(), prior_commit, prior_process, shipped_terms
     )
     settings = _settings(tmp_path)
     try:
-        with _installing(settings, tmp_path, _current_library_copy(tmp_path)) as client:
+        with _installing(settings, tmp_path, current_library_copy(tmp_path)) as client:
             _, admin, _, _ = _project_with_reader(client)
             assert shipped_load_outcome(client, admin)["state"] == "installed"
             api = DmwApiClient(TestClientTransport(client))
