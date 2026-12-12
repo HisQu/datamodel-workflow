@@ -58,9 +58,9 @@ afterEach(async () => {
   container.remove();
   vi.clearAllMocks();
 });
-const render = async (subject: ABoxSubject) => {
+const render = async (subject: ABoxSubject, statementParts?: (number: number) => ReactNode) => {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ABoxView, { subject }))));
+    root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ABoxView, { subject, ...(statementParts ? { statementParts } : {}) }))));
     await Promise.resolve();
   });
   for (let round = 0; round < 3; round += 1) await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -68,6 +68,19 @@ const render = async (subject: ABoxSubject) => {
 const lines = () => [...container.querySelectorAll("li[data-statements]")];
 
 describe("instance data in its one view", () => {
+  it("keeps every reading-round control with its recorded number, even a name normally grouped into another statement", async () => {
+    // Reading rounds (9 Dec) judge each statement exported for this document, including names.
+    // Bert occurs later in the passage but has the earlier statement number. Statement 1 belongs elsewhere.
+    vi.mocked(getRegest).mockResolvedValue(served(statements.slice(0, 2).map((statement, index) => ({ ...statement, number: index + 2 }))));
+    await render(proposal(), (number) => createElement("button", { "data-judge": number }, "Judge"));
+    const cards = lines();
+    expect(cards).toHaveLength(2);
+    expect(cards.map((card) => [
+      card.querySelector("button[aria-pressed]")?.textContent,
+      card.querySelector("[data-judge]")?.getAttribute("data-judge"),
+    ])).toEqual([["#3", "3"], ["#2", "2"]]);
+  });
+
   it("draws the statements D serves beside the part of the text that says them, counted as claims, with the Turtle one click away", async () => {
     // Spec: F154 (decided 10:54): the review shows the statements in the regest component the Documents page
     // uses, with the Turtle one click away; F84 H-21: claims are counted, not triples; M4 P2: the web reads D's

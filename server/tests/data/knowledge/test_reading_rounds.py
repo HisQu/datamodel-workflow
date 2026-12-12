@@ -117,6 +117,20 @@ async def _opened(
     )
 
 
+async def test_a_round_refuses_vita_parts_that_the_regest_cannot_display_together(
+    knowledge: KnowledgeData,
+) -> None:
+    """A vita is read under one data model, as required by the assembled regest view."""
+    first = _two_statements()
+    assert first.instance_data is not None
+    version = f"{ItemId.generate()}@{'c' * 40}"
+    other = first.instance_data.model_copy(update={"model": version})
+    second = first.model_copy(update={"output_entry": 9, "instance_data": other})
+    with pytest.raises(DmwError) as refused:
+        await _opened(knowledge, first, document=fictional.DOCUMENT, second_part=second)
+    assert refused.value.code is ErrorCode.REQUEST_VALIDATION_FAILED
+
+
 async def test_a_round_counts_a_statement_shared_by_two_vita_parts_once(
     knowledge: KnowledgeData,
 ) -> None:
