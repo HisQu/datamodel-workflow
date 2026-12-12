@@ -90,7 +90,9 @@ def _two_statements() -> ExtractionFacts:
     )
 
 
-async def _opened(knowledge: KnowledgeData, facts: ExtractionFacts) -> ReadingRound:
+async def _opened(
+    knowledge: KnowledgeData, facts: ExtractionFacts, *, document: str | None = None
+) -> ReadingRound:
     await knowledge.extractions.record(facts)
     return await knowledge.reading_rounds.open(
         fictional.PROJECT,
@@ -98,13 +100,51 @@ async def _opened(knowledge: KnowledgeData, facts: ExtractionFacts) -> ReadingRo
         RoundOpening(
             title="Fictional round",
             annotators=(ADA_READER, BO_READER),
-            items=(ItemRequest((str(facts.key),), None, assembled=False),),
+            items=(ItemRequest((str(facts.key),), document, assembled=False),),
             error_types=ERROR_TYPES,
             comment_required_for=("other",),
             slot_types=SLOT_TYPES,
             blind=True,
         ),
     )
+
+
+async def test_a_round_judges_and_exports_only_statements_visible_on_its_document(
+    knowledge: KnowledgeData,
+) -> None:
+    """A multi-document result keeps its original statement numbers in each regest."""
+    other = f"{ItemId.generate()}@{'c' * 40}"
+    elsewhere = RecordedEvidence(segment=f"{other}#entry.1", start=0, end=3, quote="Ada")
+    hidden = _statement("Elsewhere").model_copy(update={"evidence": (elsewhere,)})
+    visible = _statement("Here")
+    shared = _statement("Both").model_copy(update={"evidence": (elsewhere, *visible.evidence)})
+    facts = _first().model_copy(
+        update={
+            "documents": tuple(sorted((fictional.DOCUMENT, other))),
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION, statements=(hidden, visible, shared)
+            ),
+        }
+    )
+    opened = await _opened(knowledge, facts, document=fictional.DOCUMENT)
+    rounds = knowledge.reading_rounds
+    with pytest.raises(DmwError) as refused:
+        await rounds.judge(
+            opened.round_id, ADA_READER, 1, 1, Verdict.ACCEPT, error_type=None, comment=""
+        )
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    judged = await rounds.judge(
+        opened.round_id, ADA_READER, 1, 3, Verdict.ACCEPT, error_type=None, comment=""
+    )
+    assert judged.statement_digest == statement_digest(shared)
+    assert (await rounds.item(opened.round_id, ADA_READER, 1)).verdicts == (judged,)
+    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    assert [(row.statement, row.annotator, row.verdict) for row in rows] == [
+        (2, ADA_READER, ""),
+        (2, BO_READER, ""),
+        (3, ADA_READER, "accept"),
+        (3, BO_READER, ""),
+    ]
 
 
 async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a_new_item(
