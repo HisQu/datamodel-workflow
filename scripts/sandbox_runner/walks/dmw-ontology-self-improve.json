@@ -1,0 +1,67 @@
+{
+  "after": "tests.e2e.dmw_process_ontology_rehearsal_after",
+  "connectors": ["administrator"],
+  "minutes": 45,
+  "seed": "staged-over-api:tests.e2e.dmw_process_ontology_rehearsal_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@improve-ontology", "wait": 4000},
+        {"click": "Start a Run…", "nth": 0, "wait": 4000},
+        {"exact": true, "role": "button", "until": "Change", "within": 60000},
+        {"click": "Change", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
+        {
+          "click": true,
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "wait": 2000
+        },
+        {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "shot": "si-01-start-form"
+        },
+        {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {"exact": true, "role": "button", "until": "Answer", "within": 120000},
+        {
+          "fill": "Add skos:scopeNote annotations, in English (@en) and German (@de), to the project's DMW process ontology module (01a1812f-c444-7725-a8a7-438cab785b4b) for any of these ten classes that does not already have one: dmwp:Item, dmwp:ItemVersion, dmwp:Workflow, dmwp:WorkflowStep, dmwp:StepDefinition, dmwp:ChangeSet, dmwp:ReviewDecision, dmwp:Approval, dmwp:Merge, dmwp:Acceptance. Skip every class that already has a skos:scopeNote (check with read_term_cards passing annotation_properties: [\"http://www.w3.org/2004/02/skos/core#scopeNote\"]). Write one or two sentences per language saying what the term does not cover or how it differs from its nearest neighbour, with no internal record codes. Propose the patch with propose_change_set and verify with run_checks that all checks pass.",
+          "label": "Comment (required)"
+        },
+        {"shot": "si-02-describe-filled", "wait": 500},
+        {"click": "Answer", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "dump": true,
+          "full": true,
+          "role": "button",
+          "shot": "si-03-review-ready",
+          "until": "Merge this version",
+          "within": 1800000
+        },
+        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "fill": "Scope notes verified against OWL 2 RL consistency, ontology shapes and competency questions.",
+          "selector": "textarea[placeholder='Why merge this version?']"
+        },
+        {
+          "click": "Merge this version",
+          "exact": true,
+          "nth": 1,
+          "role": "button",
+          "shot": "si-04-merge-clicked",
+          "wait": 5000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "shot": "si-05-outcome-met",
+          "until": "Outcome met",
+          "within": 300000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}
