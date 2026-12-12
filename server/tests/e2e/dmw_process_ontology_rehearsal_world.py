@@ -89,18 +89,12 @@ AGENT_TOOLS: Final = [
 ]
 
 
-def _library_step_ref(api: DmwApiClient, project_id: str, step_id: str) -> str:
-    found = api.json(
-        "GET",
-        f"/projects/{project_id}/content/library/search",
-        query={"kinds": "step", "limit": "200"},
-    )
-    for item in each(found, "items"):
-        ref = text_at(item, "reference")
-        if ref.split("@")[0] == step_id:
-            return ref
-    message = f"Library step {step_id} not found in project {project_id}"
-    raise AssertionError(message)
+def _library_step_ref(api: DmwApiClient, dmw_library_id: str, step_id: str) -> str:
+    ref = api.item_reference(dmw_library_id, step_id)
+    if ref is None:
+        message = f"Library step {step_id} not found in DMW library {dmw_library_id}"
+        raise AssertionError(message)
+    return ref
 
 
 def _new_ref(view: JsonValue, kind: str) -> str:
@@ -111,13 +105,15 @@ def _new_ref(view: JsonValue, kind: str) -> str:
     raise AssertionError(message)
 
 
-def _add_ontology_workflow(api: DmwApiClient, project_id: str) -> tuple[str, str, str]:
+def _add_ontology_workflow(
+    api: DmwApiClient, project_id: str, dmw_library_id: str
+) -> tuple[str, str, str]:
     """Propose and merge a project-owned 5-step Workflow reusing the library's describe, check,
     review and merge steps plus one project prompt and agent step allowing `ontology_module`."""
-    describe_ref = _library_step_ref(api, project_id, DESCRIBE_STEP_ID)
-    check_ref = _library_step_ref(api, project_id, CHECK_STEP_ID)
-    review_ref = _library_step_ref(api, project_id, REVIEW_STEP_ID)
-    merge_ref = _library_step_ref(api, project_id, MERGE_STEP_ID)
+    describe_ref = _library_step_ref(api, dmw_library_id, DESCRIBE_STEP_ID)
+    check_ref = _library_step_ref(api, dmw_library_id, CHECK_STEP_ID)
+    review_ref = _library_step_ref(api, dmw_library_id, REVIEW_STEP_ID)
+    merge_ref = _library_step_ref(api, dmw_library_id, MERGE_STEP_ID)
 
     prompt_content: JsonValue = {
         "kind": "prompt",
@@ -256,7 +252,10 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         project_name=PROJECT_NAME,
         user=user,
     ).project_id
-    workflow_ref, _step_ref, _prompt_ref = _add_ontology_workflow(administrator, project_id)
+    dmw_library_id = administrator.library_named("DMW").id
+    workflow_ref, _step_ref, _prompt_ref = _add_ontology_workflow(
+        administrator, project_id, dmw_library_id
+    )
     address = f"/p/{quote(project_id, safe='@')}"
     pages = {
         "project-workflows": f"{address}/workflows",

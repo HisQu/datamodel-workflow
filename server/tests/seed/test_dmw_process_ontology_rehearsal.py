@@ -45,6 +45,7 @@ from tests.content.versioning.test_change_set_routes import (
     PASSWORD,
     _project_with_reader,
 )
+from tests.e2e.dmw_process_ontology_rehearsal_world import _add_ontology_workflow
 from tests.seed.agent_threads import agent_thread
 from tests.seed.test_dmw_process_ontology_pins import (
     DMW_REPOSITORY,
@@ -111,6 +112,11 @@ def _current_library_copy(tmp_path: Path) -> Path:
     """Copy shipped DMW library without its 91-commit history replay (same 142 current items)."""
     copy = tmp_path / "library"
     shutil.copytree(LIBRARY / "items", copy / "items")
+    for path in (copy / "items").rglob("*.json"):
+        item = json.loads(path.read_bytes())
+        if isinstance(item, dict) and item.get("derived_from") is not None:
+            item["derived_from"] = None
+            path.write_bytes(readable_json_bytes(item))
     seed_data = json.loads((LIBRARY / "seed.json").read_bytes())
     seed_data.pop("history", None)
     seed_data.pop("retired", None)
@@ -171,10 +177,8 @@ def _module_graph(client: TestClient, headers: dict[str, str], ref: str) -> Cano
     return _graph(str(at(_get(client, headers, f"/api/content/items/{ref}"), "rdf", "turtle")))
 
 
-def _propose_patch(
-    client: TestClient, headers: dict[str, str], project: str, *, title: str, ref: str, turtle: str
-) -> tuple[str, str]:
-    edit: dict[str, JsonValue] = {
+def _patch_edit(ref: str, turtle: str) -> dict[str, JsonValue]:
+    return {
         "operation": "patch_rdf",
         "kind": "ontology_module",
         "item_id": MODULE_ID,
@@ -182,11 +186,31 @@ def _propose_patch(
         "add_turtle": turtle,
         "remove_turtle": "",
     }
+
+
+def _prepare(
+    client: TestClient, headers: dict[str, str], project: str, workflow: str
+) -> dict[str, JsonValue]:
+    latest = str(at(_get(client, headers, f"/api/projects/{project}/content"), "latest_version"))
+    return _post(
+        client,
+        headers,
+        f"/api/projects/{project}/threads/start-preparation",
+        {
+            "workflow": workflow,
+            "bindings": {"content_version": latest, "corpus_version": None, "subject": None},
+        },
+    )
+
+
+def _propose_patch(
+    client: TestClient, headers: dict[str, str], project: str, *, title: str, ref: str, turtle: str
+) -> tuple[str, str]:
     body = _post(
         client,
         headers,
         f"/api/projects/{project}/content/change-sets",
-        {"title": title, "edits": [edit]},
+        {"title": title, "edits": [_patch_edit(ref, turtle)]},
         201,
     )
     return str(at(body, "change_set", "change_set_id")), str(at(body, "head"))
@@ -211,27 +235,12 @@ def _check_workflow_fit(
     ]
     assert edit_kinds == ["human", "human", "tool"]
 
-    latest_version = str(
-        at(_get(client, headers, f"/api/projects/{project}/content"), "latest_version")
-    )
     prep_reasons: dict[str, JsonValue] = {}
     for label, wf_id in (
         ("modelling_mode", MODELLING_MODE),
         ("modelling_upstream", MODELLING_UPSTREAM),
     ):
-        prepared = _post(
-            client,
-            headers,
-            f"/api/projects/{project}/threads/start-preparation",
-            {
-                "workflow": str(at(by_id[wf_id], "reference")),
-                "bindings": {
-                    "content_version": latest_version,
-                    "corpus_version": None,
-                    "subject": None,
-                },
-            },
-        )
+        prepared = _prepare(client, headers, project, str(at(by_id[wf_id], "reference")))
         assert at(prepared, "ready") is False
         reasons = at(prepared, "disabled_reasons")
         assert isinstance(reasons, list)
@@ -269,16 +278,7 @@ def _check_workflow_fit(
             "propose_change_set",
             {
                 "title": "Add scope notes to dmwp:Workflow",
-                "edits": [
-                    {
-                        "operation": "patch_rdf",
-                        "kind": "ontology_module",
-                        "item_id": MODULE_ID,
-                        "based_on": seeded_ref.split("@")[1],
-                        "add_turtle": SCOPE_NOTE_PATCH,
-                        "remove_turtle": "",
-                    }
-                ],
+                "edits": [_patch_edit(seeded_ref, SCOPE_NOTE_PATCH)],
             },
         )
     assert refused["isError"] is True, refused
@@ -467,6 +467,8 @@ def test_rehearsal_workflows_merge_rules_and_post_merge_pin_behaviour(tmp_path: 
                 api, read_process_seed(seed_dir), project_name="DMW process ontology", user=user
             ).project_id
             fit = _check_workflow_fit(client, admin, project)
+            wf_ref, _, _ = _add_ontology_workflow(api, project, api.library_named("DMW").id)
+            assert at(_prepare(client, admin, project, wf_ref), "ready") is True
             solo_id, before_ref, after_solo_ref, refusal_body = _check_solo_and_team_merge(
                 client, admin, project
             )
