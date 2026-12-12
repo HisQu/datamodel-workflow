@@ -13,24 +13,20 @@ Stages against the started app (`staged-over-api:`):
    is `["ontology_module"]` (because no shipped library Workflow lets an agent edit an
    `ontology_module` in a project without a corpus).
 
-Writes `rehearsal_seed.json` beside `accounts.json` and `pages.json` in `SANDBOX_SEED_OUT`
-so the walk's `after` module knows the exact seeded project, Workflow, step and prompt.
-Fictional people only.
+Writes `accounts.json` and `pages.json` into `SANDBOX_SEED_OUT`. Fictional people only.
 """
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
-from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
+from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import read_process_seed, seed_processes
 from tests.e2e.sandbox_seed import (
     ADA,
-    SEED_OUT_VARIABLE,
     Seed,
     first_administrator,
     signed_in,
@@ -252,7 +248,7 @@ def _add_ontology_workflow(api: DmwApiClient, project_id: str) -> tuple[str, str
 def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     ada = first_administrator(api, ADA, setup_token)
     administrator = signed_in(api, ada)
-    administrator.wait_for_dmw_library()
+    administrator.wait_for_dmw_library(seconds=1140)
     user = administrator.log_in(ada.person.email, ada.password)
     project_id = seed_processes(
         administrator,
@@ -260,26 +256,13 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         project_name=PROJECT_NAME,
         user=user,
     ).project_id
-    projects = administrator.json("GET", "/projects")
-    assert isinstance(projects, list), projects
-    dmw_library_id = next(text_at(p, "id") for p in projects if at(p, "installation_owned") is True)
-    workflow_ref, step_ref, prompt_ref = _add_ontology_workflow(administrator, project_id)
+    workflow_ref, _step_ref, _prompt_ref = _add_ontology_workflow(administrator, project_id)
     address = f"/p/{quote(project_id, safe='@')}"
     pages = {
         "project-workflows": f"{address}/workflows",
         "improve-ontology": f"{address}/workflows/{quote(workflow_ref, safe='@')}",
         "project-data-model": f"{address}/data-model",
     }
-    seed_out = Path(os.environ[SEED_OUT_VARIABLE])
-    seed_out.mkdir(parents=True, exist_ok=True)
-    meta: JsonValue = {
-        "project_id": project_id,
-        "dmw_library_id": dmw_library_id,
-        "workflow_ref": workflow_ref,
-        "step_ref": step_ref,
-        "prompt_ref": prompt_ref,
-    }
-    (seed_out / "rehearsal_seed.json").write_bytes(readable_json_bytes(meta))
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages
     return Seed({"administrator": ada}, pages)
 

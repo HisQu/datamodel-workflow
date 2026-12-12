@@ -12,11 +12,8 @@ the statement-audit queries (A2, A3, A4, A6, A7, FA, FB, FC) on those graphs, an
 from __future__ import annotations
 
 import difflib
-import json
-import os
 import sys
 from datetime import datetime
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
@@ -24,11 +21,13 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.term_alignment.upstream_patches import patched_source
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.released_ontologies import released_ontology
-from tests.e2e.sandbox_seed import SEED_OUT_VARIABLE, after_walk
+from tests.e2e.sandbox_seed import after_walk
 from tests.e2e.statement_audit import QUERIES, Evidence, _rows, collect
 from tests.support import at, each
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pydantic import JsonValue
 
     from tests.e2e.sandbox_seed import ApiSession
@@ -143,57 +142,75 @@ def _json_rows(rows: list[dict[str, str]]) -> list[JsonValue]:
 
 
 def _agent_turn_summary(entries: list[object]) -> dict[str, JsonValue]:
+    propose_turn_id: str | None = None
     requested_at: str | None = None
     finished_at: str | None = None
+    started_at: str | None = None
+    turn_finished_at: str | None = None
+    versions_used: JsonValue = None
     usage: JsonValue = None
     agent: JsonValue = None
     outcome: str | None = None
     output_entry: int | None = None
     change_set_id: str | None = None
+    agent_messages: list[JsonValue] = []
     tool_calls: list[JsonValue] = []
     for entry in entries:
         payload = at(entry, "payload")
-        kind = at(payload, "kind")
-        if kind == "turn_requested" and at(payload, "step_key") == "propose":
+        if not isinstance(payload, dict):
+            continue
+        kind = payload.get("kind")
+        if kind == "turn_requested" and payload.get("step_key") == "propose":
+            propose_turn_id = str(payload.get("turn_id"))
             requested_at = str(at(entry, "at"))
-        elif kind == "turn_finished":
+            versions_used = payload.get("versions_used")
+        elif kind == "turn_finished" and payload.get("turn_id") == propose_turn_id:
             finished_at = str(at(entry, "at"))
-            usage = payload.get("usage") if isinstance(payload, dict) else None
-            agent = payload.get("agent") if isinstance(payload, dict) else None
-            outcome = str(at(payload, "outcome"))
-            raw_out = payload.get("output_entry") if isinstance(payload, dict) else None
+            started_at = str(payload["started_at"]) if payload.get("started_at") else None
+            turn_finished_at = str(payload["finished_at"]) if payload.get("finished_at") else None
+            usage = payload.get("usage")
+            agent = payload.get("agent")
+            outcome = str(payload.get("outcome"))
+            raw_out = payload.get("output_entry")
             output_entry = raw_out if isinstance(raw_out, int) else None
-        elif kind == "tool_call" and isinstance(payload, dict):
+            raw_msgs = payload.get("agent_messages")
+            if isinstance(raw_msgs, list):
+                agent_messages = [str(m) for m in raw_msgs]
+        elif kind == "tool_call" and payload.get("turn_id") == propose_turn_id:
             tool_calls.append(
                 {
                     "tool": payload.get("tool"),
                     "outcome": payload.get("outcome"),
+                    "duration_ms": payload.get("duration_milliseconds"),
                     "summary": payload.get("result_summary"),
                 }
             )
-        elif kind == "step_output" and isinstance(payload, dict):
+        elif kind == "step_output" and payload.get("turn_id") == propose_turn_id:
             out = payload.get("output")
             if isinstance(out, dict) and out.get("output_kind") == "change_set":
                 change_set_id = str(out.get("change_set_id"))
     seconds: float | None = None
-    if requested_at and finished_at:
+    t0, t1 = started_at or requested_at, turn_finished_at or finished_at
+    if t0 and t1:
         seconds = round(
-            (
-                datetime.fromisoformat(finished_at) - datetime.fromisoformat(requested_at)
-            ).total_seconds(),
-            2,
+            (datetime.fromisoformat(t1) - datetime.fromisoformat(t0)).total_seconds(), 2
         )
     return {
+        "propose_turn_id": propose_turn_id,
         "requested_at": requested_at,
+        "started_at": started_at,
         "finished_at": finished_at,
+        "turn_finished_at": turn_finished_at,
         "duration_seconds": seconds,
         "outcome": outcome,
         "agent": agent,
         "usage": usage,
+        "versions_used": versions_used,
         "output_entry": output_entry,
         "change_set_id": change_set_id,
         "tool_call_count": len(tool_calls),
         "tool_calls": tool_calls,
+        "agent_messages": agent_messages,
     }
 
 
@@ -288,9 +305,10 @@ def _run_patched_source(session: ApiSession, cs_view: JsonValue, out: Path) -> d
 
 
 def _audit(session: ApiSession, out: Path) -> None:
-    meta = json.loads((Path(os.environ[SEED_OUT_VARIABLE]) / "rehearsal_seed.json").read_bytes())
-    project_id = str(meta["project_id"])
-    dmw_library_id = str(meta["dmw_library_id"])
+    projects = _get(session, "/api/projects")
+    assert isinstance(projects, list), projects
+    project_id = next(str(at(p, "id")) for p in projects if at(p, "name") == "DMW process ontology")
+    dmw_library_id = next(str(at(p, "id")) for p in projects if at(p, "installation_owned") is True)
     base_iri = str(at(_get(session, f"/id/projects/{project_id}"), "iri")).removesuffix(
         f"/projects/{project_id}"
     )
@@ -351,7 +369,8 @@ def _audit(session: ApiSession, out: Path) -> None:
     evidence.save(out / "audit", answers_on_output)
     outcome = at(thread_full, "facts", "projection", "workflow_outcome")
     summary: dict[str, JsonValue] = {
-        "seed_meta": meta,
+        "project_id": project_id,
+        "dmw_library_id": dmw_library_id,
         "thread_id": thread_id,
         "thread_state": str(outcome) if outcome is not None else None,
         "agent_turn": turn_summary,
