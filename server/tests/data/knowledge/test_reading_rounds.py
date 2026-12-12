@@ -98,7 +98,7 @@ async def _opened(
     second_part: ExtractionFacts | None = None,
 ) -> ReadingRound:
     await knowledge.extractions.record(facts)
-    sources = (str(facts.key),)
+    sources: tuple[str, ...] = (str(facts.key),)
     if second_part is not None:
         await knowledge.extractions.record(second_part)
         sources = (*sources, str(second_part.key))
