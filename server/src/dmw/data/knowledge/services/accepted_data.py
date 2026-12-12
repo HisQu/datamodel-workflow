@@ -118,6 +118,14 @@ class AcceptedData:
             )
         ]
 
+    @staticmethod
+    def check_vita_parts(parts: Sequence[InstanceDataFacts]) -> None:
+        """A vita rendered as a single result can only refer to one data model version."""
+        if len({part.model for part in parts}) > 1:
+            raise DmwError(
+                ErrorCode.REQUEST_VALIDATION_FAILED, "A vita's parts share one data model."
+            )
+
     def vita_on_document(
         self,
         project_id: str,
@@ -128,6 +136,7 @@ class AcceptedData:
         as a draft under the first: merged as the batch's manifest merges them, so the numbers
         match its membership, each statement's individuals kept as the first part that says
         it names them."""
+        self.check_vita_parts([part for _, part in parts])
         instance = self.vita_instance(parts, vita)
         return instance, self.draft_on_document(project_id, parts[0][0], instance, vita)
 

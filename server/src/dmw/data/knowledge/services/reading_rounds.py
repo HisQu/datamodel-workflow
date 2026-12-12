@@ -282,7 +282,13 @@ class ReadingRounds:
         """The item, its document checked: a result's own, or the one it has if none is named;
         an assembled vita names its document, and its parts are checked as it is read."""
         document = request.document
-        if not request.assembled:
+        if request.assembled:
+            # Check before admission. Existing rounds retain their recorded export history.
+            keys = (ResultKey.parse(s) for s in request.sources)
+            self._accepted_data.check_vita_parts(
+                [self._instance(project_id, key, sources)[1] for key in keys]
+            )
+        else:
             facts, _ = self._instance(project_id, ResultKey.parse(request.sources[0]), sources)
             own = facts.documents or (facts.document,)
             document = document or (own[0] if len(own) == 1 else None)

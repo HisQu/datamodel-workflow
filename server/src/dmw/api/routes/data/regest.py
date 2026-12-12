@@ -169,8 +169,6 @@ def _assembled(parts: list[_Data], vita: VersionRef, caller: DataCaller) -> _Dat
     """The parts of `vita` as the one result its assembly makes (W-14), as D writes it
     (`vita_on_document`): a statement shared by parts shows once, numbered as the assembly's
     membership counts."""
-    if len({part.instance.model for part in parts}) > 1:
-        raise DmwError(ErrorCode.REQUEST_VALIDATION_FAILED, "A vita's parts share one data model.")
     first = parts[0]
     instance, quads = caller.knowledge.accepted_data.vita_on_document(
         first.project_id, [(part.source, part.instance) for part in parts], vita
