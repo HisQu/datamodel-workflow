@@ -83,6 +83,8 @@ AGENT_TOOLS: Final = [
     "read_ontology_slice",
     "find_term_usage",
     "read_competency_questions",
+    "search_reference_vocabularies",
+    "read_reference_concept",
     "propose_change_set",
     "read_change_set",
     "run_checks",
@@ -140,7 +142,10 @@ def _add_ontology_workflow(
             "name": "Propose the ontology change",
             "description": "Reads ontology terms via MCP and proposes a checked ontology patch.",
             "prompt": prompt_ref,
-            "inputs": {"request": {"accepts": ["text"], "required": True}},
+            # Optional slot so library process shape PS-13 (dmw-process-shapes.ttl:309-356) allows
+            # a conversation-driven ontology step without a reference_vocabularies producer step;
+            # the Workflow still wires describe.comment into `request`.
+            "inputs": {"request": {"accepts": ["text"], "required": False}},
             "placeholders": {"request": {"source": "input", "input": "request"}},
             "skills": [],
             "tools": {"dmw": list(AGENT_TOOLS), "item_tools": [], "skill_servers": []},
