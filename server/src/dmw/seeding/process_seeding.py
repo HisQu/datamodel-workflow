@@ -33,7 +33,7 @@ from dmw.seeding.item_replacement import (
     require_seeded_versions,
     written_reference,
 )
-from dmw.seeding.library_pins import ProjectPins, pin_libraries
+from dmw.seeding.library_pins import ProjectPins, bindings_for_create, pin_libraries
 from dmw.seeding.loader_change_sets import (
     change_set_title,
     made_by_loader,
@@ -198,7 +198,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     layers = (
         *(() if core is None else (core,)),
         *(
-            _seed_layer(api, project_id, seed.name, layer, retirements if index == 0 else None)
+            _seed_layer(api, project_id, seed, layer, retirements if index == 0 else None)
             for index, layer in enumerate(seed.layers)
         ),
     )
@@ -267,21 +267,21 @@ def _hosted_sources(
 def _seed_layer(
     api: DmwApiClient,
     project_id: str,
-    seed_name: str,
+    seed: ProcessSeed,
     layer: SeedLayer,
     retirements: Callable[[frozenset[str]], Sequence[JsonValue]] | None = None,
 ) -> LayerReport:
     """The layer as one merged change set, with the removals `retirements` reads (the items
     the seed retired) in it, so its checks read the head the load leaves. They are read after
     the layer's open change sets are merged, so a stopped load's proposal removes them once."""
-    title = change_set_title(seed_name, layer.name)
-    reason = f"The seed {seed_name}/{layer.name}, loaded by dmw-seed-processes."
+    title = change_set_title(seed.name, layer.name)
+    reason = f"The seed {seed.name}/{layer.name}, loaded by dmw-seed-processes."
     merged = [
         merge_loader_change_set(api, change_set.change_set_id, reason)
         for change_set in api.change_sets(project_id, state=_OPEN_STATE)
         if change_set.title == title
     ]
-    planned = _layer_edits(api, project_id, layer)
+    planned = _layer_edits(api, project_id, layer, seed=seed)
     planned_ids = frozenset(str(e["item_id"]) for e in planned.edits if isinstance(e, dict))
     removals = () if retirements is None else retirements(planned_ids)
     edits = [*planned.edits, *removals]
@@ -300,7 +300,7 @@ def _seed_layer(
             items_present=len(layer.items),
             merged_change_set_ids=tuple(merged),
         )
-    _require_stored_as_written(proposed, planned.written, seed_name)
+    _require_stored_as_written(proposed, planned.written, seed.name)
     merged.append(merge_loader_change_set(api, proposed.change_set.change_set_id, reason))
     return LayerReport(
         name=layer.name,
@@ -312,7 +312,13 @@ def _seed_layer(
     )
 
 
-def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _LayerEdits:
+def _layer_edits(
+    api: DmwApiClient,
+    project_id: str,
+    layer: SeedLayer,
+    *,
+    seed: ProcessSeed | None = None,
+) -> _LayerEdits:
     edits: list[JsonValue] = []
     written: list[SeedItem] = []
     added = replaced = 0
@@ -325,8 +331,12 @@ def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _Layer
         reference = api.item_reference(project_id, str(item.file.item_id))
         require_replaced_version(layer, item, reference)  # the edit's base, as checked
         if reference is None:
-            edits.append(_edit(item, "create"))
-            written.append(item)
+            initial = (
+                bindings_for_create(api, seed, item.file.content) if seed is not None else None
+            )
+            edits.append(_edit(item, "create", content=initial))
+            if initial is None:
+                written.append(item)
             added += 1
         elif (plan := replacement_for(api, layer.existing_items, reference, item)) is not None:
             require_seeded_version(item, reference, by_loader)
@@ -433,7 +443,7 @@ def _update_core(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> Layer
     items, as before; `None` then."""
     held = tuple(i for i in seed.core if api.item_reference(project_id, str(i.file.item_id)))
     layer = SeedLayer(CORE_LAYER, held, ExistingItemPolicy.REPLACE_CHANGED)
-    return _seed_layer(api, project_id, seed.name, layer) if held else None
+    return _seed_layer(api, project_id, seed, layer) if held else None
 
 
 def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> None:

@@ -119,6 +119,38 @@ class ProjectPins:
         return True
 
 
+def seed_library_versions(
+    api: DmwApiClient, seed: ProcessSeed
+) -> tuple[dict[str, str], tuple[str, ...]]:
+    """Latest content version of each library `seed` names, and its report lines."""
+    versions: dict[str, str] = {}
+    pins: list[str] = []
+    for library_seed in seed.libraries:
+        library = api.library_named(library_seed.project)
+        latest = api.project_content(library.id).latest_version
+        versions[library.id] = latest
+        pins.append(f"{library_seed.project} at {latest}")
+    return versions, tuple(pins)
+
+
+def bindings_for_create(
+    api: DmwApiClient, seed: ProcessSeed, content: object
+) -> ArtifactContent | None:
+    """When a fresh seed creates its bindings artifact and names libraries, fill those
+    libraries in that commit so items in the same layer that pin library items resolve
+    against the bindings the commit leaves (`pin_admission.py`, PG-5); `None` otherwise."""
+    if (
+        not seed.libraries
+        or not isinstance(content, ArtifactContent)
+        or content.schema_name != BINDINGS_SCHEMA
+    ):
+        return None
+    versions, _ = seed_library_versions(api, seed)
+    bindings = ProjectBindings.model_validate(content.content)
+    wanted = bindings.model_copy(update={"libraries": {**bindings.libraries, **versions}})
+    return content.model_copy(update={"content": wanted.model_dump(mode="json")})
+
+
 def pin_libraries(
     api: DmwApiClient, project_id: str, seed: ProcessSeed, target: ProjectPins | None
 ) -> tuple[str, ...]:
@@ -136,16 +168,11 @@ def pin_libraries(
         raise SeedingFailedError(message)
     current = read_item_file(api.item_file(reference)).content
     assert isinstance(current, ArtifactContent)  # noqa: S101 - the seed's own item, by ID
-    libraries = dict(ProjectBindings.model_validate(current.content).libraries)
-    pins: list[str] = []
-    for library_seed in seed.libraries:
-        library = api.library_named(library_seed.project)
-        latest = api.project_content(library.id).latest_version
-        libraries[library.id] = latest
-        pins.append(f"{library_seed.project} at {latest}")
+    versions, pins = seed_library_versions(api, seed)
+    libraries = {**ProjectBindings.model_validate(current.content).libraries, **versions}
     names = [library_seed.project for library_seed in seed.libraries]
     target.write(api, project_id, libraries, title=pin_title(seed.name, names, as_recorded=False))
-    return tuple(pins)
+    return pins
 
 
 def recorded_pins(api: DmwApiClient, project_id: str, commit: str) -> tuple[LibraryPin, ...]:
