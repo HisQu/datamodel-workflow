@@ -33,13 +33,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ResultKey, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts
     from dmw.data.knowledge.domain.reading_rounds import LabelChoice, MissingItem, Verdict
     from dmw.data.knowledge.services.accepted_data import AcceptedData
     from dmw.data.knowledge.services.context import KnowledgeContext
-    from dmw.data.knowledge.services.extractions import Extractions
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,19 +87,17 @@ class ItemView:
 
 @final
 class ReadingRounds:
-    __slots__ = ("_accepted_data", "_context", "_extractions")
+    __slots__ = ("_accepted_data", "_context")
 
-    def __init__(
-        self, context: KnowledgeContext, extractions: Extractions, accepted_data: AcceptedData
-    ) -> None:
+    def __init__(self, context: KnowledgeContext, accepted_data: AcceptedData) -> None:
         self._context = context
-        self._extractions = extractions
         self._accepted_data = accepted_data
 
     async def open(self, project_id: str, lead: str, opening: RoundOpening) -> ReadingRound:
         """A new open round; one that breaks a round's rules is `invalid_value`, with why."""
         try:
-            items = tuple([await self._item(project_id, request) for request in opening.items])
+            sources = await self._sources(opening.items)
+            items = tuple(self._item(project_id, request, sources) for request in opening.items)
             reading_round = ReadingRound(
                 round_id=str(ReadingRoundId.generate()),
                 project_id=project_id,
@@ -121,7 +118,7 @@ class ReadingRounds:
                 ErrorCode.INVALID_VALUE, f"The round is not valid: {problems}"
             ) from refused
         for item in items:
-            await self._digests(project_id, item)
+            self._digests(project_id, item, sources)
         await self._context.records.reading_rounds.insert(reading_round)
         return reading_round
 
@@ -133,23 +130,23 @@ class ReadingRounds:
         verdicts = await self._context.records.reading_verdicts.list_for(
             round_id, None if seen is Visibility.ALL else person
         )
+        digests, erased = await self._round_digests(reading_round, {v.item for v in verdicts})
         judged: dict[int, int] = {}
-        for verdict in verdicts:
+        for verdict in current_verdicts(verdicts, digests, erased):
             judged[verdict.item] = judged.get(verdict.item, 0) + 1
         return RoundView(
             reading_round=reading_round,
             visibility=seen,
             judged=judged,
-            erased=await self._erased(reading_round),
+            erased=erased,
         )
 
     async def item(self, round_id: str, person: str, item: int) -> ItemView:
         reading_round, seen = await self._seen(round_id, person)
         if not 1 <= item <= len(reading_round.items):
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
-        if item in await self._erased(reading_round):
-            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This document's result was erased.")
-        digests = await self._digests(reading_round.project_id, reading_round.items[item - 1])
+        selected = reading_round.items[item - 1]
+        digests = self._digests(reading_round.project_id, selected, await self._sources([selected]))
         only = None if seen is Visibility.ALL else person
         records = self._context.records
         verdicts = [
@@ -175,9 +172,8 @@ class ReadingRounds:
         comment: str,
     ) -> StatementVerdict:
         reading_round = await self._round(round_id)
-        digests = await self._digests(
-            reading_round.project_id, check_writable(reading_round, annotator, item)
-        )
+        selected = check_writable(reading_round, annotator, item)
+        digests = self._digests(reading_round.project_id, selected, await self._sources([selected]))
         if number not in digests:
             raise DmwError(ErrorCode.INVALID_VALUE, "The document has no such statement.")
         judged = StatementVerdict(
@@ -233,12 +229,7 @@ class ReadingRounds:
         reading_round, _ = await self._seen(round_id, person)
         if person != reading_round.lead:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Only the round's lead exports it.")
-        erased = await self._erased(reading_round)
-        digests = {
-            index: await self._digests(reading_round.project_id, item)
-            for index, item in enumerate(reading_round.items, start=1)
-            if index not in erased
-        }
+        digests, erased = await self._round_digests(reading_round)
         records = self._context.records
         return round_export(
             reading_round,
@@ -261,24 +252,38 @@ class ReadingRounds:
             raise round_not_found(round_id)
         return reading_round, seen
 
-    async def _erased(self, reading_round: ReadingRound) -> frozenset[int]:
-        """The items a result of which is gone: erasure is the owner's right, and a round
-        keeps its verdicts on them (`RESULT_ERASED`)."""
-        keys = [ResultKey.parse(source) for item in reading_round.items for source in item.sources]
+    async def _sources(
+        self, items: Sequence[RoundItem | ItemRequest]
+    ) -> dict[ResultKey, ExtractionFacts]:
+        keys = [ResultKey.parse(source) for item in items for source in item.sources]
         found = await self._context.records.extractions.find_many(keys)
-        present = {str(record.facts.key) for record in found}
-        return frozenset(
+        return {record.facts.key: record.facts for record in found}
+
+    async def _round_digests(
+        self, reading_round: ReadingRound, needed: set[int] | None = None
+    ) -> tuple[dict[int, dict[int, str]], frozenset[int]]:
+        """Check erasure and verdicts against one read. Only assemble the items needed."""
+        sources = await self._sources(reading_round.items)
+        erased = frozenset(
             index
             for index, item in enumerate(reading_round.items, start=1)
-            if any(str(ResultKey.parse(source)) not in present for source in item.sources)
+            if any(ResultKey.parse(source) not in sources for source in item.sources)
         )
+        digests = {
+            index: self._digests(reading_round.project_id, item, sources)
+            for index, item in enumerate(reading_round.items, start=1)
+            if index not in erased and (needed is None or index in needed)
+        }
+        return digests, erased
 
-    async def _item(self, project_id: str, request: ItemRequest) -> RoundItem:
+    def _item(
+        self, project_id: str, request: ItemRequest, sources: Mapping[ResultKey, ExtractionFacts]
+    ) -> RoundItem:
         """The item, its document checked: a result's own, or the one it has if none is named;
         an assembled vita names its document, and its parts are checked as it is read."""
         document = request.document
         if not request.assembled:
-            facts, _ = await self._instance(project_id, request.sources[0])
+            facts, _ = self._instance(project_id, ResultKey.parse(request.sources[0]), sources)
             own = facts.documents or (facts.document,)
             document = document or (own[0] if len(own) == 1 else None)
             if document not in own:
@@ -287,27 +292,28 @@ class ReadingRounds:
             raise DmwError(ErrorCode.INVALID_VALUE, "An assembled vita names its document.")
         return RoundItem(document=document, sources=request.sources, assembled=request.assembled)
 
-    async def _instance(
-        self, project_id: str, source: str
+    @staticmethod
+    def _instance(
+        project_id: str, source: ResultKey, sources: Mapping[ResultKey, ExtractionFacts]
     ) -> tuple[ExtractionFacts, InstanceDataFacts]:
-        record = await self._extractions.view(ResultKey.parse(source))
-        instance = record.facts.instance_data
-        if record.facts.project_id != project_id or instance is None:
+        facts = sources.get(source)
+        if facts is None or facts.project_id != project_id or facts.instance_data is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No result of instance data in this project has this key.",
-                details={"resource_kind": "extraction", "extraction": source},
+                details={"resource_kind": "extraction", "extraction": str(source)},
             )
-        return record.facts, instance
+        return facts, facts.instance_data
 
-    async def _digests(self, project_id: str, item: RoundItem) -> dict[int, str]:
+    def _digests(
+        self, project_id: str, item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]
+    ) -> dict[int, str]:
         """Each statement's digest, numbered as the regest view numbers the item's."""
-        parts = [
-            (ResultKey.parse(s), (await self._instance(project_id, s))[1]) for s in item.sources
-        ]
+        keys = (ResultKey.parse(source) for source in item.sources)
+        parts = [(key, self._instance(project_id, key, sources)[1]) for key in keys]
         document = VersionRef.parse(item.document)
         if item.assembled:
-            instance, _ = self._accepted_data.vita_on_document(project_id, parts, document)
+            instance = self._accepted_data.vita_instance(parts, document)
         else:
             instance = parts[0][1]
         return {

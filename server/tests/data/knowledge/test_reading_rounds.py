@@ -91,22 +91,50 @@ def _two_statements() -> ExtractionFacts:
 
 
 async def _opened(
-    knowledge: KnowledgeData, facts: ExtractionFacts, *, document: str | None = None
+    knowledge: KnowledgeData,
+    facts: ExtractionFacts,
+    *,
+    document: str | None = None,
+    second_part: ExtractionFacts | None = None,
 ) -> ReadingRound:
     await knowledge.extractions.record(facts)
+    sources = (str(facts.key),)
+    if second_part is not None:
+        await knowledge.extractions.record(second_part)
+        sources = (*sources, str(second_part.key))
     return await knowledge.reading_rounds.open(
         fictional.PROJECT,
         LEAD,
         RoundOpening(
             title="Fictional round",
             annotators=(ADA_READER, BO_READER),
-            items=(ItemRequest((str(facts.key),), document, assembled=False),),
+            items=(ItemRequest(sources, document, assembled=second_part is not None),),
             error_types=ERROR_TYPES,
             comment_required_for=("other",),
             slot_types=SLOT_TYPES,
             blind=True,
         ),
     )
+
+
+async def test_a_round_counts_a_statement_shared_by_two_vita_parts_once(
+    knowledge: KnowledgeData,
+) -> None:
+    """The unit of judgement is the assembled statement, even with two source results."""
+    first = _two_statements()
+    second = first.model_copy(update={"output_entry": 9})
+    opened = await _opened(knowledge, first, document=fictional.DOCUMENT, second_part=second)
+    rounds = knowledge.reading_rounds
+    judged = await rounds.judge(
+        opened.round_id, ADA_READER, 1, 2, Verdict.ACCEPT, error_type=None, comment=""
+    )
+    assert (await rounds.view(opened.round_id, LEAD)).judged == {1: 1}
+    assert (await rounds.item(opened.round_id, ADA_READER, 1)).verdicts == (judged,)
+    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
+        (1, ""),
+        (2, "accept"),
+    ]
 
 
 async def test_a_round_judges_and_exports_only_statements_visible_on_its_document(

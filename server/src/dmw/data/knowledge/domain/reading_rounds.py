@@ -247,13 +247,16 @@ def closed(reading_round: ReadingRound, person: str, at: datetime) -> ReadingRou
 
 
 def current_verdicts(
-    verdicts: Sequence[StatementVerdict], digests: Mapping[int, Mapping[int, str]]
+    verdicts: Sequence[StatementVerdict],
+    digests: Mapping[int, Mapping[int, str]],
+    erased: frozenset[int] = frozenset(),
 ) -> list[StatementVerdict]:
-    """The verdicts on statements as they are now: by item, each statement's digest."""
+    """Keep matching statements and the last known verdicts of explicitly erased items."""
     return [
         verdict
         for verdict in verdicts
-        if digests.get(verdict.item, {}).get(verdict.number) == verdict.statement_digest
+        if verdict.item in erased
+        or digests.get(verdict.item, {}).get(verdict.number) == verdict.statement_digest
     ]
 
 

@@ -153,7 +153,7 @@ def build_knowledge_data(
     return KnowledgeData(
         extractions=extractions,
         accepted_data=accepted_data,
-        reading_rounds=ReadingRounds(context, extractions, accepted_data),
+        reading_rounds=ReadingRounds(context, accepted_data),
         datasets=datasets,
         publications=DatasetPublications(context, datasets),
         releases=Releases(datasets, researchspace_publishing),

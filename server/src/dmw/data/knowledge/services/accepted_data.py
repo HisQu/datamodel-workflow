@@ -128,6 +128,13 @@ class AcceptedData:
         as a draft under the first: merged as the batch's manifest merges them, so the numbers
         match its membership, each statement's individuals kept as the first part that says
         it names them."""
+        instance = self.vita_instance(parts, vita)
+        return instance, self.draft_on_document(project_id, parts[0][0], instance, vita)
+
+    def vita_instance(
+        self, parts: Sequence[tuple[ResultKey, InstanceDataFacts]], vita: VersionRef
+    ) -> InstanceDataFacts:
+        """Assemble the statements without serialising their graph for a reader of verdicts."""
         merged = assemble_vita(
             str(vita),
             (),
@@ -145,9 +152,7 @@ class AcceptedData:
             named_under(statement, lineages[min(members, key=order.index)], self._context.iris)
             for statement, members in zip(merged.statements, merged.membership, strict=True)
         )
-        first_source, first = parts[0]
-        instance = first.model_copy(update={"entity_root": None, "statements": statements})
-        return instance, self.draft_on_document(project_id, first_source, instance, vita)
+        return parts[0][1].model_copy(update={"entity_root": None, "statements": statements})
 
     async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
         """One statement of accepted instance data, as `accepted_instance_data` gave it, read
