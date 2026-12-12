@@ -252,8 +252,13 @@ def _checks_summary(cs_view: JsonValue) -> dict[str, JsonValue]:
                 "findings": kept_findings,
             }
         )
+    asserted = checks.get("asserted_triple_count") if isinstance(checks, dict) else None
+    inferred = checks.get("inferred_triple_count") if isinstance(checks, dict) else None
     return {
         "status": str(at(checks, "status")),
+        "engine": str(at(checks, "engine")),
+        "asserted_triple_count": asserted if isinstance(asserted, int) else None,
+        "inferred_triple_count": inferred if isinstance(inferred, int) else None,
         "total_checks": len(results_summary),
         "results": results_summary,
     }
@@ -318,7 +323,8 @@ def _audit(session: ApiSession, out: Path) -> None:
     assert threads, "no thread found in rehearsal project"
     thread_id = str(at(threads[0], "thread_id"))
     thread_full = _get(session, f"/api/threads/{thread_id}")
-    entries = each(thread_full, "entries")
+    entries_page = _get(session, f"/api/threads/{thread_id}/entries?limit=200")
+    entries = each(entries_page, "entries")
     turn_summary = _agent_turn_summary(entries)
 
     cs_id = turn_summary["change_set_id"]
@@ -367,12 +373,15 @@ def _audit(session: ApiSession, out: Path) -> None:
         )
 
     evidence.save(out / "audit", answers_on_output)
-    outcome = at(thread_full, "facts", "projection", "workflow_outcome")
+    proj = at(thread_full, "facts", "projection")
+    workflow_state = proj.get("workflow") if isinstance(proj, dict) else None
+    display_status = proj.get("display_status") if isinstance(proj, dict) else None
     summary: dict[str, JsonValue] = {
         "project_id": project_id,
         "dmw_library_id": dmw_library_id,
         "thread_id": thread_id,
-        "thread_state": str(outcome) if outcome is not None else None,
+        "display_status": str(display_status) if display_status is not None else None,
+        "workflow_state": workflow_state,
         "agent_turn": turn_summary,
         "change_set": cs_summary,
         "checks": checks_summary,

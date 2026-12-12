@@ -57,6 +57,7 @@
           "full": true,
           "shot": "si-05-outcome-met",
           "until": "Outcome met",
+          "wait": 10000,
           "within": 300000
         }
       ],
