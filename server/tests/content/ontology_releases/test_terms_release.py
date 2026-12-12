@@ -16,6 +16,7 @@ import pytest
 from rdflib import Graph, URIRef
 from rdflib.compare import isomorphic
 
+from dmw.content.public.process import WorkflowContent
 from dmw.content.public.project import (
     CreateItem,
     OntologyModuleContent,
@@ -61,10 +62,14 @@ def _release_commit(turtle: str) -> str:
 
 
 async def _seeded_project(content: ContentModule) -> CollectionVersionRef:
-    """The project as its seed loads it, after the vocabulary's release commit."""
+    """The project as its seed loads it, after the vocabulary's release commit. Its Workflow
+    stays out: it runs steps of the DMW library, which this project without a library pin
+    cannot resolve, and a release reads none of it."""
     edits = []
     for item in read_process_seed(SEED).items:
         file_content = item.file.content
+        if isinstance(file_content, WorkflowContent):
+            continue
         if item.file.item_id == TERMS_DRAFT:
             assert isinstance(file_content, OntologyModuleContent)
             file_content = file_content.model_copy(
