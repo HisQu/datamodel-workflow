@@ -45,6 +45,7 @@ export type ProvenanceRowKey =
   | "prompt"
   | "contentVersion"
   | "corpusVersion"
+  | "requestedLlm"
   | "model"
   | "agent"
   | "route"
@@ -113,7 +114,8 @@ function generationRows(extraction: Extraction): ProvenanceRow[] {
     ...optional("prompt", generation.prompt, item),
     row("contentVersion", { kind: "modelVersion", reference: generation.contentVersion }, generation.contentVersion),
     ...optional("corpusVersion", generation.corpusVersion, idOnly),
-    ...optional("model", ran?.model ?? generation.route.requestedModel ?? null, text),
+    ...optional("requestedLlm", generation.route.requestedModel, text),
+    ...optional("model", ran?.model ?? null, text),
     ...optional("agent", agent, text),
     row("route", text(route), route),
     row("host", { kind: "pc", host: generation.host }, generation.host),

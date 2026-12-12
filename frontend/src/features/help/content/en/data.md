@@ -7,20 +7,23 @@ uses **In the data**, each result with its state.
 
 ## Accept extracted data {#accept}
 
-Changes to the data model, the corpus or process schemas that are worked out in a Run
-are only merged into the project after a curator
-has confirmed the change.
+Merging a change to the data model, corpus or process schema updates the project.
+The results of an extraction remain proposals until a curator accepts them.
+Look for the acceptance step under **Waiting for you**.
 
-Confirmed results wait as proposals. Accepting them is a step in a Run,
-like a review: it waits under **Waiting for you** for a curator.
-
-**Open its review** opens it wherever the result appears. Each statement shows the exact
-passage of text it rests on. In the step, a curator chooses **Accept into the knowledge data** or **Reject**, with a reason.
+Choose **Open its review** to compare the statements with their marked passages.
+In the step, choose **Accept into the knowledge data** or **Reject** and give a reason.
 
 ## Provenance {#provenance}
 
-A result's **Provenance** says where it comes from: the step and its version, the
-Run entry, the LLM, and who looked through it in review and decided on it.
+Open **Provenance** on a result to follow the link to its Run. If the extraction
+instructions changed, check **Prompt** and **Versions read**. Two Runs of the
+same process schema can use different versions of a project's corpus description.
+Open the version shown to check the wording used at the time.
+
+Compare **Requested LLM** with **Reported LLM**. If the connector supplied no
+LLM name, the request alone cannot tell you which LLM ran. Acceptance applies
+to the whole result. Check the passage before relying on an individual statement.
 
 ## Publish and download {#export}
 

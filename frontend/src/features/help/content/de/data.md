@@ -7,20 +7,27 @@ Verwendung **In den Daten**, jedes Ergebnis mit seinem Zustand.
 
 ## Extrahierte Informationen annehmen {#accept}
 
-Änderungen am Datenmodell, am Datenkorpus oder an Prozessschemata, die in einem Durchlauf
-erarbeitet werden, werden erst ins Projekt übernommen, nachdem eine Kuratorin oder ein Kurator
-diese Änderung bestätigt hat.
+Mit der Übernahme einer Änderung aktualisieren Sie das Datenmodell, den Korpus
+oder das Prozessschema im Projekt. Extraktionsergebnisse bleiben Vorschläge,
+bis eine Kuratorin oder ein Kurator sie annimmt. Den Schritt zur Annahme
+finden Sie unter **Wartet auf Sie**.
 
-Bestätigte Ergebnisse warten als Vorschläge. Sie anzunehmen ist ein Schritt in einem Durchlauf,
-wie ein Review: Er wartet unter **Wartet auf Sie** auf eine Kuratorin oder einen Kurator.
-
-**Review öffnen** öffnet ihn, wo immer das Ergebnis erscheint. Jede Aussage zeigt die genaue
-Textstelle, auf der sie beruht. Im Schritt wählt eine Kuratorin oder ein Kurator **In die Wissensdaten aufnehmen** oder **Ablehnen**, mit Begründung.
+Wählen Sie **Review öffnen**, um die Aussagen mit den markierten Textstellen zu
+vergleichen. Wählen Sie im Schritt **In die Wissensdaten aufnehmen** oder
+**Ablehnen** und begründen Sie Ihre Entscheidung.
 
 ## Herkunft {#provenance}
 
-Die **Herkunft** eines Ergebnisses sagt, woher es stammt: der Schritt und seine Version, der
-Durchlauf-Eintrag, das LLM und wer es im Review durchgesehen und darüber entschieden hat.
+Unter **Herkunft** gelangen Sie vom Ergebnis zum Durchlauf. Haben sich die
+Anweisungen zur Extraktion geändert, prüfen Sie **Prompt** und **Gelesene Versionen**.
+Zwei Durchläufe desselben Prozessschemas können unterschiedliche Versionen der
+Korpusbeschreibung verwenden. Öffnen Sie die angezeigte Version, um den damaligen
+Wortlaut zu prüfen.
+
+Vergleichen Sie **Angefordertes LLM** und **Gemeldetes LLM**. Hat der Connector
+keinen Namen gemeldet, bleibt offen, welches LLM zum Einsatz kam.
+Die Annahme gilt für das gesamte Ergebnis.
+Prüfen Sie die markierte Textstelle, bevor Sie sich auf eine einzelne Aussage stützen.
 
 ## Veröffentlichen und herunterladen {#export}
 
