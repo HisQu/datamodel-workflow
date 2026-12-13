@@ -39,9 +39,22 @@ CPU_LIMIT: Final = "2"
 READY_TIMEOUT_SECONDS: Final = 240
 # No server test runs longer: past it, pytest dumps every thread's traceback and ends that
 # worker, so a hang fails with evidence instead of holding the gate (a fleet proof on gamergrill
-# sat 80 minutes on one test, 29 Oct 2026). Three times the longest measured test: a shipped
-# library install, 289 s on this PC (dmw-gate-this-pc-060bfd15-d3d5-re1).
-TEST_TIMEOUT_SECONDS: Final = 900
+# sat 80 minutes on one test, 29 Oct 2026). About twice the longest measured test on a quiet
+# host: the RG-like project's library upgrade (tests/api/test_dmw_library_upgrade_projects.py),
+# 629 s on phuoc-yu and 778 s on office-pc at origin/v2 948e9b68e, and past the earlier 900 s on
+# khaleesi-wsl and on a loaded office-pc (13 Dec 2026, dmw-gate-focused-948e9b68-a8aa356f,
+# dmw-gate-server-library-e744a9c2-7919230d).
+TEST_TIMEOUT_SECONDS: Final = 1500
+# How a hang ends in every pytest the gate starts. A worker the timeout ends is not replaced:
+# pytest-xdist 3.8.0 hands its replacement the scopes the ended worker had finished, sends it
+# an empty run and then waits for ever, so a timeout held a lane to its fleet deadline with no
+# summary (dmw-gate-server-library-e744a9c2-7919230d, 13 Dec 2026). The session ends as failed,
+# with the outcomes it has.
+HANG_GUARD: Final = (
+    f"--override-ini=faulthandler_timeout={TEST_TIMEOUT_SECONDS}",
+    "--override-ini=faulthandler_exit_on_timeout=true",
+    "--max-worker-restart=0",
+)
 # Explicit opt-in exclusions: these stacks are not started by this gate.
 OPT_IN_EXCLUSIONS: Final = {
     "tests/data/knowledge/test_real_researchspace.py": "requires the owned ResearchSpace stack",

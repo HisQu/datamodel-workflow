@@ -17,7 +17,7 @@ from xml.etree import ElementTree
 
 import mongo_search
 
-from .common import OUTCOME_REPORT, TEST_TIMEOUT_SECONDS, GateError, default_workers, run, tool
+from .common import HANG_GUARD, OUTCOME_REPORT, GateError, default_workers, run, tool
 from .containers import Exchange, test_against_databases
 from .plan import LANES, needs_web_packages
 from .snapshot import install_node_packages, remove_tree
@@ -156,8 +156,7 @@ def server_tests(
         f"--junitxml={OUTCOME_REPORT}",
         *("-p", "no:cacheprovider"),
         f"--basetemp={temporary}",
-        f"--override-ini=faulthandler_timeout={TEST_TIMEOUT_SECONDS}",
-        "--override-ini=faulthandler_exit_on_timeout=true",
+        *HANG_GUARD,
         *tests,
     ]
     exchange = Exchange.read((checkout / "compose.exchange.yml").read_text(encoding="utf-8"))

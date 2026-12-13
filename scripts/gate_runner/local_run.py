@@ -26,13 +26,13 @@ from .common import (
     CHECK_OUTPUTS_RESULT,
     CHECK_RECIPE,
     EXCHANGE_TEST,
+    HANG_GUARD,
     LOCAL_FOLDER,
     NRESE_BUILD_RECIPE,
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
     RUN_FOLLOW_RECIPE,
-    TEST_TIMEOUT_SECONDS,
     TRACKED_FILES,
     VISIBLE_IDS_RECIPE,
     GateError,
@@ -278,8 +278,7 @@ def server_tests(  # noqa: PLR0913
         f"--numprocesses={workers}",
         "--dist=loadgroup",
         "--override-ini=console_output_style=count",
-        f"--override-ini=faulthandler_timeout={TEST_TIMEOUT_SECONDS}",
-        "--override-ini=faulthandler_exit_on_timeout=true",
+        *HANG_GUARD,
     ]
     # The failed tests' one rerun: the same pytest, alone in its process, writing no report.
     run_only = ("--junitxml=", "--numprocesses=", "--dist=")
