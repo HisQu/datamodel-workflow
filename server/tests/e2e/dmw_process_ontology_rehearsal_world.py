@@ -32,7 +32,7 @@ IMPROVE_ONTOLOGY_WORKFLOW_ID: Final = "01a26ba6-3f90-71fc-8d80-150b20b4ed7a"
 def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     ada = first_administrator(api, ADA, setup_token)
     administrator = signed_in(api, ada)
-    administrator.wait_for_dmw_library(seconds=1140)
+    administrator.wait_for_dmw_library()
     user = administrator.log_in(ada.person.email, ada.password)
     project_id = seed_processes(
         administrator,

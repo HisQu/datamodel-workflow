@@ -54,7 +54,8 @@ it("kills a hung adapter's whole tree and exits once the stop is overdue", async
   await eventually(() => exit.mock.calls.length > 0, 10_000);
   expect(exit).toHaveBeenCalledWith(0);
   expect(adapter.exitCode !== null || adapter.signalCode !== null).toBe(true);
-  expect(runs(grandchild)).toBe(false);
+  // A killed process answers a signal probe until the system has reaped it.
+  await eventually(() => !runs(grandchild));
   expect(liveProcessTreeCount()).toBe(0);
 }, 20_000);
 

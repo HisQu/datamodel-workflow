@@ -35,9 +35,9 @@ if TYPE_CHECKING:
 _HTTP_NOT_FOUND: Final = 404
 _HTTP_SUCCESS: Final = range(200, 300)
 _CREATED: Final = 201
-DMW_LIBRARY_WAIT_SECONDS: Final = 900.0
-"""How long a seed waits for the server to install the DMW library at its start: about
-three minutes on a PC, longer on a busy one."""
+DMW_LIBRARY_WAIT_SECONDS: Final = 1800.0
+"""How long a seed waits for the server to install the DMW library at its start. The install
+replays the library's history: over ten minutes in December 2026, past fifteen on a busy host."""
 _DMW_LIBRARY_POLL_SECONDS: Final = 5.0
 
 
