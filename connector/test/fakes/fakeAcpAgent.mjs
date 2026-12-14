@@ -193,6 +193,8 @@ agent({ name: "fake-acp-agent" })
         // `resumable` reopens a session with session/resume, `loadable` with session/load; others neither.
         ...(scenario === "loadable" ? { loadSession: true } : {}),
         ...(scenario === "resumable" ? { sessionCapabilities: { resume: {} } } : {}),
+        // `slow_close` answers session/close after a while, as an agent ending its work does.
+        ...(scenario === "slow_close" ? { sessionCapabilities: { close: {} } } : {}),
       },
       authMethods: authMethodsFor(context.params.clientCapabilities),
     };
@@ -224,6 +226,10 @@ agent({ name: "fake-acp-agent" })
     // `unchecked_identity`: the current model is free text, not a model ID.
     if (scenario === "unchecked_identity") return { sessionId, configOptions: [{ ...modelOption, currentValue: "Bearer dmwm_fictionaltoken0123456789" }] };
     return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
+  })
+  .onRequest(methods.agent.session.close, async () => {
+    await new Promise((resolve) => { setTimeout(resolve, 400); });
+    return {};
   })
   .onRequest(methods.agent.session.resume, (context) => reopen("resumeSession", context))
   .onRequest(methods.agent.session.load, async (context) => {

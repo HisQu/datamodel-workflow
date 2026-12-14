@@ -127,6 +127,24 @@ describe("the ACP route against a scripted fake agent", () => {
     await test.registry.close(session.key);
   });
 
+  // Spec: the session hotfix of 14 Dec: after agent_session_unavailable the server closes the Thread's session on the PC
+  // (agent_session.close) and asks one fresh replacement. The PC ends the old one in its own time (session/close, then
+  // its process), so the replacement waits for that end instead of being refused for the Thread's and agent's folder.
+  it("opens a fresh session of a Thread and agent once its earlier one, still closing, has ended", async () => {
+    const earlierSession = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0df1" };
+    const replacement = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0df2" };
+    const test = setUp("slow_close", { agent_session: earlierSession });
+    await test.run();
+    const closing = test.registry.close(earlierSession.key);
+    // Asked while the earlier one still closes: its adapter still runs, and no turn can find it.
+    expect(test.registry.processCount).toBe(1);
+    expect(test.registry.get(earlierSession.key)).toBeUndefined();
+    const next = await test.runNext({ agent_session: replacement });
+    await closing;
+    expect(next.build()).toMatchObject({ outcome: "completed", provider_contact: "confirmed" });
+    await test.registry.close(replacement.key);
+  });
+
   // F105: a talk continues the isolated step's own session, which closed after its turn.
   const earlier = { mode: "isolated" as const, key: "0192f0d0-5555-7000-8000-0000000c0de3" };
   const talk = { mode: "resume" as const, key: "0192f0d0-5555-7000-8000-0000000c0de4", resumes: earlier.key };

@@ -13,6 +13,7 @@ import { currentModeOf } from "./acpSessionOpener.js";
 /** One live ACP session: the server's session key mapped to the agent's own ID at the edge (T-5). */
 export interface AcpLiveSession {
   readonly key: string;
+  readonly threadId: string;
   readonly agentId: string;
   readonly profileName: string;
   /** What the session runs with, fixed when it opens (agent-profiles.md AP-3). */
@@ -163,6 +164,19 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   givingWay(sessionKey: string): Promise<void> | null {
     const claim = this.claims.get(sessionKey);
     return claim === undefined || claim.givingWay.length === 0 ? null : claim.ready;
+  }
+
+  /**
+   * The end of every session of `threadId` and `agentId` still closing, each bounded (`end`): a new one waits for it,
+   * since a Thread and agent hold one working folder at a time (workingFolders.ts), and the server asks a fresh
+   * session right after it asked this PC to close the old one (threads.md T-5).
+   */
+  closingOf(threadId: string, agentId: string): Promise<void> {
+    const ends = [...this.sessions.values()].flatMap((session) => {
+      const end = this.closing.get(session.key);
+      return end !== undefined && session.threadId === threadId && session.agentId === agentId ? [end] : [];
+    });
+    return Promise.all(ends).then(() => undefined);
   }
 
   /** Closes a session the connector or server no longer needs; no notification is sent. */

@@ -91,6 +91,8 @@ export class AcpTurnRoute implements TurnRoute {
     const agent = this.dependencies.configuration.agents[route.agent_id];
     const login = agentObservations.beginLoginCheck(route.agent_id, agent === undefined ? undefined : effectiveAgentSetup(agent, turn.agent_setup));
     try {
+      // Its earlier session, still closing, holds the Thread's and agent's folder until it has ended.
+      await this.dependencies.registry.closingOf(turn.thread_id, route.agent_id);
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };

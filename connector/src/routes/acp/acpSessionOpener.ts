@@ -146,6 +146,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     const opened = connection;
     return {
       key: turn.agent_session.key,
+      threadId: turn.thread_id,
       agentId,
       profileName: turn.permission_profile,
       agentSetup: agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, instructionsDigest, box.skills),

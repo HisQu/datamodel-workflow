@@ -576,6 +576,9 @@ was working (X-2, the workflow walks of 29 Oct).
   `agent_session.closed`, reason `evicted`. A `continue` turn that arrives for it afterwards
   is refused `agent_session_unavailable` before any provider contact, so the server asks again
   as `fresh` ([threads.md T-5](threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth)).
+  A new session of a Thread and agent whose earlier one is still closing, as after the
+  server's `agent_session.close`, waits for that end, which the steps above bound, and is
+  not refused: one Thread and agent hold one working folder at a time.
 - **Only where agreed.** The connector lists `agent_session_eviction/1` and evicts only where
   the server's welcome agreed to it. Against an older server it keeps every idle session, as
   before.
