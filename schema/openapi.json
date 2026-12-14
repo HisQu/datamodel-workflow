@@ -19567,6 +19567,12 @@
             "title": "Caller Curates",
             "type": "array"
           },
+          "caller_own_work": {
+            "description": "The touched items the caller decides as their own change without curating them: the project's rule for each item's class lets them merge it (ADR-0028 amendment of 14 Dec). Their merge counts it; no approval or mark does.",
+            "items": {"$ref": "#/components/schemas/ItemLocationBody"},
+            "title": "Caller Own Work",
+            "type": "array"
+          },
           "coverage": {
             "items": {"$ref": "#/components/schemas/ItemCoverageBody"},
             "title": "Coverage",
@@ -19583,7 +19589,8 @@
           "uncovered",
           "caller_curates",
           "caller_covered",
-          "caller_can_merge"
+          "caller_can_merge",
+          "caller_own_work"
         ],
         "title": "ReviewSummaryBody",
         "type": "object"

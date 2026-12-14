@@ -194,11 +194,11 @@ class ReviewSummary:
     """What the caller's approval counts for (R-2): without their own executable items where
     four eyes apply."""
     caller_can_merge: bool
-    """The caller curates a touched item or merges their own routine work, and with what their
+    """The caller curates a touched item or merges their own work, and with what their
     coverage counts for every item is covered."""
     caller_own_work: frozenset[ItemLocation] = frozenset()
-    """The touched items the caller covers by merging their own routine process work (F-A),
-    without curating them: a merge counts it, no approval or mark does."""
+    """The touched items the caller covers by merging their own work (ADR-0028 amendment of
+    14 Dec), without curating them: a merge counts it, no approval or mark does."""
     caller_uncovered: tuple[ItemLocation, ...] = ()
     """The touched items still without a counted approval once the caller merges, with what
     their coverage and own work count for: what other curators must approve first."""

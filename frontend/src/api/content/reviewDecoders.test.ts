@@ -12,7 +12,7 @@ function response() {
       head: "h1", items: [], checks: null,
     },
     conflict_check: null, decisions: [],
-    summary: { coverage: [], uncovered: [], caller_curates: [], caller_covered: [], caller_can_merge: false },
+    summary: { coverage: [], uncovered: [], caller_curates: [], caller_covered: [], caller_can_merge: false, caller_own_work: [] },
     actions: [{ action: "merge", allowed: false, refusal: "merge_blocked", concern: "prerequisite" }],
     open_findings: { check_run_missing: true, failing_check_ids: [], not_runnable_check_ids: [], conflict_check_missing: true, conflict_finding_count: 0, needs_acknowledgement: true },
     maximum_comment_characters: 10000,

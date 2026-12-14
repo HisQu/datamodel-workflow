@@ -18072,6 +18072,11 @@ export interface components {
              * @description The touched items the caller curates: what they may decide on and mark.
              */
             caller_curates: components["schemas"]["ItemLocationBody"][];
+            /**
+             * Caller Own Work
+             * @description The touched items the caller decides as their own change without curating them: the project's rule for each item's class lets them merge it (ADR-0028 amendment of 14 Dec). Their merge counts it; no approval or mark does.
+             */
+            caller_own_work: components["schemas"]["ItemLocationBody"][];
             /** Coverage */
             coverage: components["schemas"]["ItemCoverageBody"][];
             /** Uncovered */
