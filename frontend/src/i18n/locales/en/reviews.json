@@ -700,7 +700,7 @@
     "mergesInto": "Merges into {{project}}",
     "proposed": "Proposed by {{name}} {{time}}",
     "proposedByYou": "Proposed by you {{time}}",
-    "savedFrom": "Saved from Run",
+    "savedFrom": "Saved from",
     "termDiscussions": "Comments and issues on the terms it touches",
     "threadEntry": "Run entry {{number}}"
   },

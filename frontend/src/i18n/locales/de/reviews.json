@@ -713,7 +713,7 @@
     "mergesInto": "Wird übernommen in {{project}}",
     "proposed": "Vorgeschlagen von {{name}} {{time}}",
     "proposedByYou": "Von Ihnen vorgeschlagen {{time}}",
-    "savedFrom": "Gespeichert aus Durchlauf",
+    "savedFrom": "Gespeichert aus",
     "termDiscussions": "Kommentare und Issues zu den berührten Begriffen",
     "threadEntry": "Durchlauf-Eintrag {{number}}"
   },
