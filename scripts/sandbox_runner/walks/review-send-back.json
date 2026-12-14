@@ -21,12 +21,16 @@
     },
     {
       "actions": [
+        {"goto": "@waiting", "wait": 2000},
         {
           "dump": true,
+          "exact": true,
           "full": true,
-          "goto": "@waiting",
+          "role": "button",
           "shot": "de-01-review-opened",
-          "wait": 8000
+          "until": "Zurücksenden",
+          "wait": 1500,
+          "within": 90000
         },
         {
           "dump": true,
@@ -41,12 +45,16 @@
     },
     {
       "actions": [
+        {"goto": "@waiting", "wait": 2000},
         {
           "dump": true,
+          "exact": true,
           "full": true,
-          "goto": "@waiting",
+          "role": "button",
           "shot": "en-01-review-opened",
-          "wait": 8000
+          "until": "Send back",
+          "wait": 1500,
+          "within": 90000
         },
         {
           "click": "Send back",
