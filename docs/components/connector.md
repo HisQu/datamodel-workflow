@@ -1236,7 +1236,12 @@ moved from the PC to the Run; the PC owner's own mode is no longer a second deci
 - **One choice per Run.** It is the Run's setting `permission_mode` (module C's start settings,
   `ThreadSettings`), chosen in Run preparation beside the Run's LLM and changed by the host
   under **Runs with**. A hand-off says it, and the new host may change it. Settings stored
-  before it read as Auto, and Auto is not written, so they stay as they were.
+  before it read as Auto, and Auto is not written, so they stay as they were. Each turn
+  request records the mode it was asked with (`TurnRequestedPayload.permission_mode`) under
+  the same rule, so a turn stored before it reads as Auto too. This optional
+  field in the stored Run settings is Johannes's store-format word of 14 Dec 13:07, given in
+  chat to the orchestrator's recommendation "Say yes to the field. It is optional, so existing
+  Runs are untouched and nothing migrates": "Yes! Can we jsut get it all done pls".
 - **The ceiling is what DMW already lets the host do on the PC.** No list of DMW's caps it.
   The connector reports, per agent, the kinds its latest session offered
   (`AgentReport.permission_modes`), in the agent's own words. The server refuses a kind the
