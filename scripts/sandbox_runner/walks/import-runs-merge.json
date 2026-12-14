@@ -31,7 +31,7 @@
           "until": "Sehen Sie sich Anzahlen",
           "within": 120000
         },
-        {"click": "Ins Korpus übernehmen", "wait": 1000},
+        {"click": "Ins Korpus übernehmen", "role": "radio", "wait": 1000},
         {"full": true, "shot": "de-04-answer-chosen", "wait": 500},
         {"click": "Antworten", "exact": true, "role": "button"},
         {
