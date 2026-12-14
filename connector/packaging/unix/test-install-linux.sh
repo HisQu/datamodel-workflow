@@ -169,7 +169,9 @@ release_folder = "/srv/dmw/connector-releases"
 [data.identifiers]
 iri_base = "$origin/id"
 EOF
-docker network create "${label[@]}" "$run" >/dev/null
+# Its own subnet, outside the app stack's, so a deploy rehearsal on the host is not blocked (TR-256).
+subnet=$(python3 "$repository/scripts/mongo_search.py" subnet "$run")
+docker network create --subnet "$subnet" "${label[@]}" "$run" >/dev/null
 # As the disposable stacks of scripts/mongo_search.py: its nofile limit (server/tests/setup/
 # test_mongo_search.py pins the two together) and data in tmpfs, so no unlabelled volume is left.
 docker run -d --rm --log-driver local --ulimit nofile=64000:64000 "${label[@]}" \
