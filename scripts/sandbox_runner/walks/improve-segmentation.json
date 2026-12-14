@@ -15,13 +15,14 @@
         {"label": "Korpus", "select": "Neues Korpus …"},
         {"fill": "Gildenordnungen", "label": "Name des neuen Korpus"},
         {"click": "Hochladen und Import ausführen", "role": "button"},
+        {"role": "radio", "until": "Ins Korpus übernehmen", "within": 900000},
+        {"click": "Importbefunde", "wait": 1500},
         {
           "dump": true,
           "full": true,
           "shot": "de-01-findings-say-poor",
           "until": "The segments look poor",
-          "wait": 1500,
-          "within": 900000
+          "within": 30000
         },
         {"click": "Prozessschema wechseln …", "role": "button", "wait": 2000},
         {"until": "Segmentierung verbessern", "within": 60000},
