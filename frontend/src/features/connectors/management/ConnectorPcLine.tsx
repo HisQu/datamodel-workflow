@@ -14,7 +14,7 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
 import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
-import type { UpdateOffer } from "./connectorUpdate";
+import { reportedVersion, type UpdateOffer } from "./connectorUpdate";
 import { pcDiagnosticsText } from "./pcDiagnostics";
 import PcRename from "./PcRename";
 import PcSwitchedOffTools from "./PcSwitchedOffTools";
@@ -87,6 +87,7 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
           {connector.state !== "active" || connector.hostedByServer ? null : <PcSwitchedOffTools connector={connector} onChanged={onChanged} />}
           <ConnectorDeviceDetails
             device={device}
+            version={reportedVersion(connector)}
             showLabel={connector.givenName !== null}
             trailingRows={<DefinitionListItem term={t("connectors.list.pairedAt")}>{formatDateTime(connector.pairedAt, i18n.resolvedLanguage)}</DefinitionListItem>}
           />

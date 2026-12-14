@@ -83,3 +83,37 @@ it.each([
     vi.unstubAllGlobals();
   }
 });
+
+// Spec: a PC's details show the connector version it last reported, the one that runs there, not
+// the one it was paired with (14 Dec: a PC paired with 0.1.12 that runs 0.1.15 showed 0.1.12).
+it.each([
+  ["en", "DMW Connector version", "Details"],
+  ["de", "Version des DMW Connectors", "Details"],
+])("shows the version a PC paired with an older one now runs in %s", async (language, term, details) => {
+  const connector: ListedConnector = {
+    connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
+    name: "Fictional laptop", givenName: null, toolApproval: "automatic", switchedOffTools: [],
+    device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.12", keyFingerprint: "00:11" },
+    pairedAt: "2026-11-30T08:00:00.000Z", revokedAt: null, hostedByServer: false,
+    status: { online: true, lastSeenAt: "2026-12-14T08:00:00.000Z", reportReceivedAt: "2026-12-14T08:00:00.000Z", runningVersion: "0.1.15", agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },
+  };
+  const i18n = createInstance();
+  await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorPcLine, { connector, onChanged: () => undefined }))));
+      await Promise.resolve();
+    });
+    const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === details);
+    await act(async () => { fold?.click(); await Promise.resolve(); });
+    const row = [...container.querySelectorAll("dt")].find((name) => name.textContent === term);
+    expect(row?.nextElementSibling?.textContent).toBe("0.1.15");
+    expect(container.textContent).not.toContain("0.1.12");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
