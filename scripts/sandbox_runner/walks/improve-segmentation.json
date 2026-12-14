@@ -1,0 +1,70 @@
+{
+  "connectors": ["administrator"],
+  "minutes": 110,
+  "seed": "staged-over-api:tests.e2e.import_self_service_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@import", "wait": 2000},
+        {"until": "Textdokumente einlesen", "within": 180000},
+        {
+          "attach": "improve-segmentation/gildenordnung.txt",
+          "selector": "input[type=file]:not([webkitdirectory])",
+          "wait": 1500
+        },
+        {"label": "Korpus", "select": "Neues Korpus …"},
+        {"fill": "Gildenordnungen", "label": "Name des neuen Korpus"},
+        {"click": "Hochladen und Import ausführen", "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-01-findings-say-poor",
+          "until": "The segments look poor",
+          "wait": 1500,
+          "within": 900000
+        },
+        {"click": "Prozessschema wechseln …", "role": "button", "wait": 2000},
+        {"until": "Segmentierung verbessern", "within": 60000},
+        {
+          "click": "Segmentierung verbessern",
+          "dump": true,
+          "full": true,
+          "shot": "de-02-switch-to-improve",
+          "wait": 2000
+        },
+        {"click": "Zu „Segmentierung verbessern“ wechseln", "role": "button", "wait": 3000},
+        {"until": "Segmentierungsregeln vorschlagen", "within": 60000},
+        {"click": "Ausführen", "exact": true, "role": "button", "wait": 3000},
+        {
+          "dump": true,
+          "full": true,
+          "role": "radio",
+          "shot": "de-03-agent-rules-and-new-findings",
+          "until": "Ins Korpus übernehmen",
+          "wait": 2000,
+          "within": 1800000
+        },
+        {"click": "Ins Korpus übernehmen", "role": "radio", "wait": 1000},
+        {"click": "Antworten", "exact": true, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-04-rules-and-import-merged",
+          "until": "ins Korpus übernommen",
+          "wait": 2000,
+          "within": 180000
+        },
+        {"dump": true, "full": true, "goto": "@documents", "shot": "de-05-documents", "wait": 5000},
+        {
+          "click": "gildenordnung.txt",
+          "dump": true,
+          "full": true,
+          "shot": "de-06-document-in-articles",
+          "wait": 5000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}
