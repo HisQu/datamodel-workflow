@@ -12,8 +12,9 @@ import CheckVersionButton from "../checks/CheckVersionButton";
 import { useCheckOnOpen } from "../checks/useCheckOnOpen";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import { useSignedInUserId } from "../../../session/sessionContext";
-import DecisionForm, { sendDecision } from "./DecisionForm";
-import { NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
+import DecisionForm from "./DecisionForm";
+import { sendDecision } from "./decisionRequests";
+import { NO_CHANGED_BUMPS } from "../../versions";
 
 /**
  * The decision, kept in view at the top of the review (UX-25, curation-ui.md CU-7), and the page's one answer to what to

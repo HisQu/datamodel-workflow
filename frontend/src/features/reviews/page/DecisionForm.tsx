@@ -1,20 +1,19 @@
 import { useContext, useEffect, useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { decideOnReview, mergeReview, resubmitChangeSet } from "../../../api/content/reviewsApi";
 import type { SubmissionHandle } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import type { VersionPlan } from "../../../api/content/versionDecoders";
 import MergeVersionFields from "../../versions/merge/MergeVersionFields";
 import { useVersionPlan } from "../../versions/merge/useVersionPlan";
-import { confirmedBumps, NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
+import { NO_CHANGED_BUMPS } from "../../versions";
 import { actionReady, commentRequired, type DecisionAction, type DecisionInput } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
 import { decisionComment } from "../state/mergeBlockReport";
 import { unnamedItemVersions } from "../checks/checkFindings";
 import { ItemNameContext } from "../../items/itemNameContext";
 import { ACTION_LABEL_KEYS, changedItemName } from "./decisionLabels";
+import { sendDecision } from "./decisionRequests";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import TextArea from "../../../ui/forms/TextArea";
 
@@ -169,37 +168,4 @@ export default function DecisionForm({
       </div>
     </form>
   );
-}
-
-/** The request each action sends, on the head the caller saw. */
-export function sendDecision(
-  action: DecisionAction,
-  review: Review,
-  input: DecisionInput,
-  plan: VersionPlan | null,
-  defaults: { readonly resubmitReason: string; readonly mergeReason: string },
-): Promise<unknown> {
-  const changeSetId = review.changeSet.changeSetId;
-  const comment = input.comment.trim();
-  switch (action) {
-    case "merge":
-      return mergeReview(changeSetId, {
-        reviewedHead: review.head,
-        // The person's own reason where they give one, else that it merged as proposed (FR-VERSION-3 records a reason);
-        // never a default that states who approved.
-        reason: comment || defaults.mergeReason,
-        acknowledgement: !review.mergeBlocks.blocked && review.openFindings.needsAcknowledgement
-          ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }
-          : null,
-        changeLine: input.changeLine.trim(),
-        // Only a plan for the head shown is confirmed; the server refuses a stale head anyway.
-        ...(plan !== null && plan.head === review.head ? confirmedBumps(plan, input.bumps) : { versionBump: null, itemBumps: {} }),
-      });
-    case "resubmit":
-      return resubmitChangeSet(changeSetId, comment || defaults.resubmitReason);
-    case "approve":
-    case "request_changes":
-    case "scrap":
-      return decideOnReview(changeSetId, { kind: action, reviewedHead: review.head, comment });
-  }
 }
