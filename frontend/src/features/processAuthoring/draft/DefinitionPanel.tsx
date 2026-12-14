@@ -70,7 +70,7 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
       {check.status === "failed" ? <ErrorNotice error={check.error} compact={true} /> : null}
       {check.status === "checked" && check.problems.length === 0 ? <ShapesVerdict check={check.shapes} /> : null}
       {check.status === "checked" && check.problems.length > 0 ? (
-        // The fields show their own problems; here the count and what it means, the words on request (PK-4+5 I2, I3).
+        // The fields show their own problems; here the count, the words on request (PK-4+5 I2, I3). Whether a draft with problems may go into a change set is its form's to say, beside its save button (the walk of 14 Dec).
         <StatusMessage tone="error" className="space-y-1 px-2 py-1 text-sm">
           <p>{t("authoring.check.problems", { count: check.problems.length })}</p>
           <details className="text-xs">
