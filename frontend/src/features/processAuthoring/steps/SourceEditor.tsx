@@ -102,7 +102,7 @@ export default function SourceEditor({ label, slotName, definition, source, slot
           <span className="app-text-muted"><Trans i18nKey="authoring.source.slot" components={{ slot: inputName === null ? <code>{source.input}</code> : <span>{inputName}</span> }} /></span>
           {accepts === null ? (
             // The types behind their one-line summary: few change them on a first step (the walk of 14 Dec, item 5).
-            <ProblemFold title={t("authoring.source.accepts", { kinds: kindsText(slot.accepts, t) })} holdsProblem={holdsProblem}>
+            <ProblemFold title={t("authoring.source.accepts", { kinds: kindsText(slot.accepts, t) })} holdsProblem={holdsProblem} compact>
               {valueKinds.map((kind) => (
               <OptionLabel key={kind}>
                 <input
