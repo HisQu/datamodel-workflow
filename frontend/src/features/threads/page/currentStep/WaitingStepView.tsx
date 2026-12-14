@@ -102,7 +102,8 @@ function WaitingAnswer({ entry, payload, talk }: WaitingStepViewProps & { talk: 
     // The review opens on the change and its decision; directly under the decision, what the change was made from as its
     // evidence: the annotations open, their spans visible (10:46), the check and the question flags folded; the review's
     // detail below (P2-4, decided 16:12). Not at the review's end, where folded lines went unseen (4 Nov).
-    const madeFrom = payload.inputs.filter((input) => input.slot !== definition.input);
+    // An optional input the Workflow binds to nothing has nothing to show, so no folded line names it (14 Dec 14:22).
+    const madeFrom = payload.inputs.filter((input) => input.slot !== definition.input && input.value != null);
     const evidence = madeFrom.length === 0 ? undefined : (
       <HumanStepInputs payload={{ ...payload, inputs: madeFrom }} opened={(input) => input.value?.output_kind === "annotations"} />
     );
