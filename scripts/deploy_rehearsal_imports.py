@@ -72,19 +72,30 @@ def staged(seed_files: Path) -> bool:
 
 
 def moved(origin: str, seed_files: Path) -> list[str]:
-    """On the new stack: the connection moved, the Run in progress kept, a new upload imported;
-    check lines, or SandboxError."""
+    """On the new stack: the connection pins the offered import (moved, or nothing to move),
+    the Run in progress kept, a new upload imported; check lines, or SandboxError."""
     state = json.loads((seed_files / IMPORTS_FILE).read_text(encoding="utf-8"))
     token = _ada(origin, seed_files)
     project, corpus, first = state["project"], state["corpus"], state["first"]
 
+    # The move is the last step of the start's background install: the library this release
+    # ships is loaded (`/dmw-library` names its project), the project pins it, so it offers the
+    # library's own records import, and then the connections move. Waiting for the project's
+    # offer to equal the library's own version, not just any offer, keeps an upgrade that does
+    # change the version from passing on the old pin before the install re-offers.
+    shipped = _until(lambda: _shipped_records_workflow(origin, token), "the new stack's library")
+
     def pinned_now() -> str | None:
         offered = _records_workflow(origin, token, project)
         pin = _upload_source(origin, token, corpus)
-        return pin if offered is not None and pin == offered and pin != first else None
+        return pin if offered == shipped and pin == shipped else None
 
     pin = _until(pinned_now, "the connection's move to the offered records import")
-    lines = [f"the connection moved from {first} to {pin}"]
+    lines = [
+        f"nothing to move: the connection already pins the offered records import {pin}"
+        if pin == first
+        else f"the connection moved from {first} to {pin}"
+    ]
     request = _request(origin, token, state["source"], state["connection"], state["commit"])
     if request.get("thread") != state["thread"] or request.get("state") != "started":
         message = f"the import in progress changed on the new stack: {request}"
@@ -112,6 +123,14 @@ def _records_workflow(origin: str, token: str, project: str) -> str | None:
         if isinstance(reference, str) and reference.startswith(f"{RECORDS_WORKFLOW}@"):
             return reference
     return None
+
+
+def _shipped_records_workflow(origin: str, token: str) -> str | None:
+    """The records import of the library this start installed, once it has: `/dmw-library`
+    names no project while this start's library load runs."""
+    found = accounts.api(origin, "GET", "/dmw-library", None, token)
+    library = found.get("project_id") if isinstance(found, dict) else None
+    return _records_workflow(origin, token, library) if isinstance(library, str) else None
 
 
 def _upload_source(origin: str, token: str, corpus: str) -> str | None:
