@@ -3,9 +3,9 @@
   "segments": [
     {
       "actions": [
+        {"goto": "@bruno-tool-change", "wait": 1500},
         {
           "full": true,
-          "goto": "@bruno-tool-change",
           "shot": "01-bruno-werkzeug-aenderung",
           "until": "Änderungssatz übernehmen",
           "wait": 1500,
@@ -34,9 +34,9 @@
       "actions": [
         {"full": true, "goto": "@letters-rules", "shot": "04-regeln-standard", "wait": 6000},
         {"full": true, "goto": "@strict-rules", "shot": "05-regeln-streng", "wait": 6000},
+        {"goto": "@ada-model", "wait": 1500},
         {
           "full": true,
-          "goto": "@ada-model",
           "shot": "06-ada-modell-vorgeschlagen",
           "until": "Änderungssatz übernehmen",
           "wait": 1500,
@@ -57,9 +57,9 @@
     },
     {
       "actions": [
+        {"goto": "@run-workflow", "wait": 1500},
         {
           "full": true,
-          "goto": "@run-workflow",
           "shot": "08-rita-werkzeug-workflow",
           "until": "/Durchlauf starten/",
           "wait": 1500,
