@@ -12,11 +12,15 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from tests.api.routes.threads.test_threads_routes import _rpc
+from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
+    answer,
     as_object,
     call,
     completed,
+    finish_agent,
     go_live,
     input_text,
     item_made,
@@ -121,6 +125,35 @@ def test_a_new_schema_built_on_the_library_starts_from_the_entry_and_runs_to_its
         done = _finish(demo, connector, thread)
 
     assert at(done, "workflow") == built
+
+
+def test_an_authoring_run_that_binds_no_corpus_finds_the_entry_by_a_word_and_reads_it(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """The walk of 14 Dec: a new process schema binds no corpus and no subject, and its agent
+    could count the project's letter but not read it. Its search reaches the project's
+    corpora (threads.md T-3a), and a hit's exact reference reads the entry."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    client = library_world.client
+    resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    client.portal.call(resources.content.search_preparation.until_prepared)
+    with current_connector(library_world) as connector:
+        improve = project.library_reference(IMPROVE)
+        thread = start_run(demo, improve, "Mark the persons", on_entry=False)
+        go_live(demo, thread)
+        answer(demo, thread, "describe", comment="I need a process that marks the persons.")
+        start = demo.next_start(connector)
+        accept_turn(connector, start)
+        found = call(demo, start, "search_corpus", {"query": "Fabelmann"})
+        hit = each(found, "hits")[0]
+        read = call(demo, start, "read_source_text", {"reference": str(at(hit, "document"))})
+        finish_agent(connector, start, "Read the entry.")
+
+    assert demo.corpus_version in each(found, "corpus_versions")
+    assert "Ortwin Fabelmann" in str(at(read, "text"))
 
 
 def test_a_request_a_library_schema_fits_gives_the_projects_derived_copy(

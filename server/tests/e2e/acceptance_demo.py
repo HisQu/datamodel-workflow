@@ -115,10 +115,16 @@ def seed_demo(world: ApiWorld) -> Demo:
 
 
 def start_run(
-    demo: Demo, workflow: str, title: str, input_values: dict[str, JsonValue] | None = None
+    demo: Demo,
+    workflow: str,
+    title: str,
+    input_values: dict[str, JsonValue] | None = None,
+    *,
+    on_entry: bool = True,
 ) -> str:
     """A Run of the Workflow version on the entry and the latest merged model version, run by
-    Ada's fake agent, with the start's `input_values`; its ID."""
+    Ada's fake agent, with the start's `input_values`; its ID. Not `on_entry`, it binds no
+    corpus and no subject, as the web's new process schema starts."""
     started = demo.post(
         f"/projects/{demo.project_id}/threads",
         {
@@ -126,8 +132,8 @@ def start_run(
             "workflow": workflow,
             "bindings": {
                 "content_version": demo.latest(),
-                "corpus_version": demo.corpus_version,
-                "subject": demo.entry,
+                "corpus_version": demo.corpus_version if on_entry else None,
+                "subject": demo.entry if on_entry else None,
             },
             "settings": facts_of(demo.world.thread_body)["settings"],
             "client_request_id": "start-" + re.sub(r"[^A-Za-z0-9]+", "-", title),
