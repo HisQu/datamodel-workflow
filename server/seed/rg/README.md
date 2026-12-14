@@ -61,7 +61,10 @@ items/                RG's bindings, the conventions and the core modules withou
                       left at the document view's cutover (25 Nov 2026): Documents reads
                       every document in DMW's own reader, and seed.json retires the three.
                       Until 29 Oct 2026 they were a separate "RG library"; a library holds
-                      only what several projects share
+                      only what several projects share. Since 14 Dec 2026 also RG's copies of
+                      the library items only RG uses: "Check trigger coverage", "Build the
+                      annotation guideline", "Modelling mode" and "Data modelling, proposed
+                      upstream", with their step, tool and prompt (library-move/README.md)
 ruff.toml             lint settings for those processes (`just seed-repin rg` keeps them canonical
                       and pinned); their tools are exported byte for byte, not reformatted
 rg-derived/           everything with RG text, which needs DHI permission before publication
@@ -71,7 +74,8 @@ corpus/               corpus.json (its name) and segmentation.json; the document
                       RG_data at seed time (tools/rg) and are never committed
 provenance.json       where each exported version came from
 view-profile/,        targeted seeds for a deployed RG project: its view item over the
-render-retirement/    deployed version; the removal of "Render the regests" (their READMEs)
+render-retirement/,   deployed version; the removal of "Render the regests"; RG's copies of
+library-move/         the library items only RG uses (their READMEs)
 ```
 
 The items are the campaign's final state, exported with `dmw-seed-export --with-history`

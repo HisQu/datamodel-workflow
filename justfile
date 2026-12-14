@@ -271,6 +271,14 @@ seed-rg-conventions-update email project_id *flags:
 seed-rg-extension-namespace email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extension-namespace {{flags}}
 
+# Give one RG project its own copies of the Workflows, steps, tools and prompt in the DMW library that only RG uses, and nothing else (seed/rg/library-move, stage 1 of the library boundary): `just seed-rg-library-move <email> <RG project ID>`. Every item is new; where the project's merge rules keep executable changes from their author, its tool waits in Reviews for a second curator who curates kind tool (reviews.md R-2); run it again after that approval to merge; asks for the password.
+seed-rg-library-move email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/library-move {{flags}}
+
+# Move one RG project's modelling demo onto its own "Propose the model change" prompt, after seed-rg-library-move, and nothing else (seed/rg/rg-derived/rg-library-move-demos): `just seed-rg-library-move-demos <email> <RG project ID>`. It stops before writing anything if the project holds the demo's step or Workflow at another version; asks for the password.
+seed-rg-library-move-demos email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-library-move-demos {{flags}}
+
 # Remove one RG project's "Render the regests" Workflow, step and tool, and nothing else (seed/rg/render-retirement, document-view.md package 4): `just seed-rg-render-retirement <email> <RG project ID>`. The tool's removal waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
 seed-rg-render-retirement email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/render-retirement {{flags}}

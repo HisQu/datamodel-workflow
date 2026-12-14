@@ -66,10 +66,11 @@ DATA_KINDS: Final = frozenset(
 )
 """What a project holds besides its bindings and its own processes: data."""
 RG_PROCESS_KINDS: Final = frozenset(
-    {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.TOOL}
+    {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.TOOL, ProjectItemKind.PROMPT}
 )
-"""RG's own processes, which no other project needs: updating its source (F63). Everything else
-comes from the DMW library."""
+"""RG's own processes, which no other project needs: updating its source (F63) and its copies of
+the library items only RG uses (`test_rg_library_move.py`). Everything else comes from the DMW
+library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
 OWL_NAMED_INDIVIDUAL: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#NamedIndividual")
 OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
@@ -149,11 +150,14 @@ def test_the_loader_reads_both_folders_as_one_layer_and_every_item_parses(
 
 
 def test_definitions_pass_the_cross_item_checks() -> None:
-    items = loaded_items(ITEMS, RG_DERIVED_ITEMS)
+    """RG's definitions, resolving the DMW library items its own copies pin."""
+    items = loaded_items(LIBRARY_DIRECTORY / "items", ITEMS, RG_DERIVED_ITEMS)
     contents = definitions_of(items)
     edited = [
         EditedDefinition(edit_index=index, item_id=reference.item_id, content=content)
-        for index, (reference, content) in enumerate(contents.items())
+        for index, (reference, content) in enumerate(
+            definitions_of(loaded_items(ITEMS, RG_DERIVED_ITEMS)).items()
+        )
     ]
     existing = {(item.kind, item.version.reference.item_id) for item in items}
 

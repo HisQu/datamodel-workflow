@@ -1,0 +1,34 @@
+{
+  "derived_from": ["01a15bda-5b8a-72f2-92e0-c51d3b1382e0@ef267ec4045854dcd2421168c4821035e48d50e2"],
+  "description": "Find trigger phrases that never occur in the corpus and check whether the phrases or abbreviations need correcting.",
+  "exports": {
+    "misses": {"from_step": "coverage", "part": "misses"},
+    "report": {"from_step": "coverage", "part": "report"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a2747c-b41e-761f-952e-241a0bf0d7e0",
+  "name": "Check trigger coverage",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2747c-b41e-761f-952e-241f5365fe10@8b649281d4cc60281bbdab5bdd11bc425ebd1e7a"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Finden Sie Auslöserphrasen, die im Korpus nicht vorkommen, und prüfen Sie, ob die Phrasen oder Abkürzungen korrigiert werden müssen.",
+      "input_labels": {"corpus": "Korpus"},
+      "name": "Auslöser-Abdeckung prüfen"
+    },
+    "en": {
+      "description": "Find trigger phrases that never occur in the corpus and check whether the phrases or abbreviations need correcting.",
+      "input_labels": {"corpus": "Corpus"},
+      "name": "Check trigger coverage"
+    }
+  }
+}

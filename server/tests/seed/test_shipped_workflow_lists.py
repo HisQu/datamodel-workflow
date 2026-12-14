@@ -64,6 +64,21 @@ BESIDE_THEIR_PARENT: Final = {
     ),
 }
 """(derived Workflow, its current parent): why both are listed."""
+MOVING_TO_THEIR_PROJECT: Final = {
+    ("rg", name): (
+        "stage 1 of the library boundary (orchestrator, 14 Dec): RG's own copy beside the "
+        "library's original, so RG can start either until the library's next version retires "
+        "the original"
+    )
+    for name in (
+        "Build the annotation guideline",
+        "Check trigger coverage",
+        "Modelling mode: annotate and model",
+        "Data modelling, proposed upstream",
+    )
+}
+"""(project, Workflow name): a library Workflow and the project's copy listed together while
+the library retires its own; the list only shrinks."""
 
 
 def _seed_manifest(folder: str) -> dict[str, object]:
@@ -126,10 +141,28 @@ def test_every_shipped_seed_that_pins_the_library_is_checked() -> None:
     assert pinning == set(PROJECT_LAYERS) - {LIBRARY}
 
 
+def _moving(project: str, current: dict[str, WorkflowContent]) -> set[str]:
+    """The project's copies MOVING_TO_THEIR_PROJECT lists, each derived from the current
+    library Workflow of its name, by item ID."""
+    return {
+        item_id
+        for item_id, workflow in current.items()
+        if (project, workflow.name) in MOVING_TO_THEIR_PROJECT
+        and any(
+            str(parent.item_id) in current and current[str(parent.item_id)].name == workflow.name
+            for parent in workflow.derived_from_workflows
+        )
+    }
+
+
 def test_no_two_current_workflows_of_a_project_share_a_name() -> None:
     shared = []
     for project in PROJECT_LAYERS:
-        for language, names in _shown_names(_current_workflows(project)).items():
+        current = _current_workflows(project)
+        moving = _moving(project, current)
+        assert len(moving) == sum(1 for key in MOVING_TO_THEIR_PROJECT if key[0] == project)
+        listed = {item_id: w for item_id, w in current.items() if item_id not in moving}
+        for language, names in _shown_names(listed).items():
             holders: dict[str, set[str]] = defaultdict(set)
             for item_id, name in names.items():
                 holders[name.casefold()].add(item_id)
@@ -158,9 +191,11 @@ def test_a_derived_workflow_carries_its_parent_on_or_says_why_both_are_listed() 
     beside = set()
     for project in PROJECT_LAYERS:
         current = _current_workflows(project)
+        moving = _moving(project, current)
         beside |= {
             (workflow.name, current[str(parent.item_id)].name)
             for item_id, workflow in current.items()
+            if item_id not in moving
             for parent in workflow.derived_from_workflows
             if str(parent.item_id) != item_id and str(parent.item_id) in current
         }

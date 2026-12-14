@@ -191,7 +191,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@91c140d569a09751b010bd85352cbbcc4ebc5c53",
+  "prompt": "01a2747c-b41e-761f-952e-242739a93fde@3c900c573838639aeae1f7e40230cb7db9198fc2",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

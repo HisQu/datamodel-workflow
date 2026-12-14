@@ -1,0 +1,57 @@
+{
+  "derived_from": ["01a15bda-2a58-75b8-a5bf-65c4904d276b@dadaaee107d2d63fd78531db6ff025eb1730680c"],
+  "description": "Check every term trigger against the bound corpus and expose misses for review.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "corpus": {
+      "selector": {
+        "kind": "source_scope",
+        "scope": {"corpus": "bound"},
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "properties": {
+      "selector": {
+        "item": {"role": "term_properties"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "terms": {
+      "selector": {
+        "annotation_properties": [],
+        "annotation_properties_from": {"role": "term_properties"},
+        "filter": "all",
+        "kind": "ontology_terms",
+        "modules": [],
+        "render": "term_cards",
+        "term_kinds": ["class", "object_property", "datatype_property", "annotation_property"],
+        "version": 3
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a2747c-b41e-761f-952e-241f5365fe10",
+  "kind": "tool",
+  "limits": null,
+  "name": "Check trigger coverage",
+  "parameters": {"maximum_examples": 3},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a2747c-b41e-761f-952e-2425cbab317e@10ad9512818c75c10a1e88eb6a96f41f3e3c02dd",
+  "translations": {
+    "de": {
+      "description": "Prüft jeden Begriffsauslöser am gebundenen Korpus und zeigt fehlende Treffer zur Prüfung an.",
+      "input_labels": {"corpus": "Korpus", "maximum_examples": "Höchstzahl der Beispiele"},
+      "name": "Die Abdeckung der Auslöser prüfen"
+    },
+    "en": {
+      "description": "Check every term trigger against the bound corpus and expose misses for review.",
+      "input_labels": {"corpus": "Corpus", "maximum_examples": "Maximum number of examples"},
+      "name": "Check trigger coverage"
+    }
+  }
+}

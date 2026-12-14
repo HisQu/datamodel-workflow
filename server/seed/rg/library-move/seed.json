@@ -1,0 +1,16 @@
+{
+  "format": "dmw-seed/2",
+  "items": [
+    "../items"
+  ],
+  "replaces": {
+    "01a2747c-b41e-761f-952e-2419bf5ff9c8": null,
+    "01a2747c-b41e-761f-952e-241a0bf0d7e0": null,
+    "01a2747c-b41e-761f-952e-241df8da5569": null,
+    "01a2747c-b41e-761f-952e-241e85727bc0": null,
+    "01a2747c-b41e-761f-952e-241f5365fe10": null,
+    "01a2747c-b41e-761f-952e-2423ecdaa9f6": null,
+    "01a2747c-b41e-761f-952e-2425cbab317e": null,
+    "01a2747c-b41e-761f-952e-242739a93fde": null
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "derived_from": ["01a23b3a-1ac8-747d-82cf-d9d0f97b986f@c17b899cdbb618f26e3793ce45b8abe82532e7a5"],
+  "description": "Runs data modelling on selected entries, then proposes the reviewed change to the pinned modules' upstream repository as a draft pull request.",
+  "exports": {
+    "pull_request": {"from_step": "propose_upstream", "part": "pull_request"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a2747c-b41e-761f-952e-241e85727bc0",
+  "name": "Data modelling, proposed upstream",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "reviewed", "step": "model"}
+  ],
+  "proven": false,
+  "steps": [
+    {
+      "key": "model",
+      "role": "main",
+      "workflow": "01a2747c-b41e-761f-952e-241df8da5569@dcad8fa72cb05f99c63f41d1212e95735d57cf47"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "model", "part": "reviewed"}
+      },
+      "key": "propose_upstream",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a23b3a-1ac8-747d-82cf-d9cf5479dfd1@ba0a817f9309b2bdcfeaf4b44221833ed1a03105"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Führt die Datenmodellierung an ausgewählten Einträgen durch und schlägt die geprüfte Änderung dann dem Upstream-Repository der gepinnten Module als Pull-Request-Entwurf vor.",
+      "name": "Datenmodellierung mit Upstream-Vorschlag"
+    }
+  }
+}

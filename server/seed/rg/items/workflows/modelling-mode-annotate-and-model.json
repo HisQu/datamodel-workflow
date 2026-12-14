@@ -1,0 +1,209 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "annotation.annotate.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "modelling",
+      "description": "Which accepted results the similar examples come from.",
+      "destination": "examples.eligible.pool",
+      "label": "Example pool",
+      "name": "example_pool",
+      "parameter": {
+        "default": "modelling",
+        "description": null,
+        "type": "enum",
+        "values": ["annotation", "modelling", "abox"]
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#integer"}
+      ],
+      "default": 3,
+      "description": "How many similar examples the agent sees.",
+      "destination": "examples.rank.count",
+      "label": "Number of examples",
+      "name": "example_count",
+      "parameter": {
+        "default": 5,
+        "description": null,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "subentry_selection",
+      "description": "How the examples are ranked by their corpus vectors.",
+      "destination": "examples.rank.policy",
+      "label": "Ranking",
+      "name": "ranking_policy",
+      "parameter": {
+        "default": "mean_pooling",
+        "description": null,
+        "type": "enum",
+        "values": ["mean_pooling", "subentry_selection"]
+      },
+      "required": false
+    }
+  ],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@c12696a57d325fbc3eccc4aa2ce7ae40feacce8b"],
+  "description": "Develop the data model from selected entries and the research intent: annotate them, draft the questions, propose a checked change that answers them, and merge it after curator review.",
+  "exports": {
+    "reviewed": {"from_step": "review", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a2747c-b41e-761f-952e-241df8da5569",
+  "name": "Modelling mode: annotate and model",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "proven": false,
+  "steps": [
+    {
+      "key": "annotation",
+      "role": "main",
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@96073e44fb3df076372af077c72a53a076794fd0"
+    },
+    {
+      "input_bindings": {
+        "intent": {"from_step": "annotation", "part": "intent"}
+      },
+      "key": "questions",
+      "role": "main",
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@2e5c706f51afce98f6b97197a469f187b7910572"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"}
+      },
+      "key": "term_candidates",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@778f11d5ed3e825cd19808975afaa81346d7c2fb"
+    },
+    {
+      "key": "equivalent_terms",
+      "role": "input",
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@28809f5ea52c966432808652ada332a70e822e66"
+    },
+    {
+      "key": "examples",
+      "role": "input",
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@ec4a0b46cc960ecd6131fbb00b2e02c462b565fe"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"},
+        "examples": {"from_step": "examples", "part": "examples"}
+      },
+      "key": "slice",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@a0683d3b4eb5c861160f6d645f54fb9104d5959f"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"},
+        "candidates": {"from_step": "term_candidates", "part": "candidates"},
+        "equivalents": {"from_step": "equivalent_terms", "part": "candidates"},
+        "intent": {"from_step": "annotation", "part": "intent"},
+        "reviewed_questions": {"from_step": "questions", "part": "consolidated"},
+        "similar": {"from_step": "examples", "part": "examples"},
+        "slice": {"from_step": "slice", "part": "slice"}
+      },
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2747c-b41e-761f-952e-2423ecdaa9f6@79b87b264182928946d2b61a6bdeed81e5287aaa"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"},
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "save",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a0df-4f92-7311-89c3-39c95a8242c9@5dbe817c795f622e37079c4fd17a7c436042eccf"
+    },
+    {
+      "input_bindings": {
+        "candidates": {"from_step": "save", "part": "change_set"}
+      },
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a085-e143-704d-917c-b1c53d89f30f@c2f9d90c956b905677307a6b64de7304faa72ac5"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "coverage", "part": "consolidated"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "annotation_check": {"from_step": "annotation", "part": "check"},
+        "annotations": {"from_step": "annotation", "part": "annotations"},
+        "change_set": {"from_step": "propose", "part": "result"},
+        "question_flags": {"from_step": "coverage", "part": "report"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Entwickeln Sie das Datenmodell aus ausgewählten Einträgen und dem Forschungsanliegen: annotieren, Fragen entwerfen, eine geprüfte Änderung vorschlagen und nach der Kuration zusammenführen.",
+      "input_labels": {
+        "example_count": "Anzahl der Beispiele",
+        "example_pool": "Beispielbestand",
+        "ranking_policy": "Rangfolge",
+        "subject": "Dokument oder Auswahl"
+      },
+      "name": "Modellierungsmodus: annotieren und modellieren"
+    },
+    "en": {
+      "description": "Develop the data model from selected entries and the research intent: annotate them, draft the questions, propose a checked change that answers them, and merge it after curator review.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Modelling mode: annotate and model"
+    }
+  }
+}

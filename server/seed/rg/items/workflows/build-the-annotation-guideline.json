@@ -1,0 +1,68 @@
+{
+  "derived_from": ["01a15806-d722-75c5-a78e-28bb2699dcbe@e7e61feed3f7c82e27c29035f252846e88006d10"],
+  "description": "Render the annotation guideline from the label list and data model, check its triggers against the raw corpus, then review and merge it.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a2747c-b41e-761f-952e-2419bf5ff9c8",
+  "name": "Build the annotation guideline",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "proven": false,
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "render",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b6426228b0@9b1d4e35d6728ca753c5c08c9387ad8cad91991b"
+    },
+    {
+      "input_bindings": {},
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a2747c-b41e-761f-952e-241f5365fe10@8b649281d4cc60281bbdab5bdd11bc425ebd1e7a"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "render", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "render", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Erstellen Sie die Annotationsrichtlinie aus der Labelliste und dem Datenmodell, gleichen Sie ihre Auslöser mit dem Rohtext des Korpus ab, dann prüfen und übernehmen Sie sie.",
+      "name": "Die Annotationsrichtlinie erstellen"
+    },
+    "en": {
+      "description": "Render the annotation guideline from the label list and data model, check its triggers against the raw corpus, then review and merge it.",
+      "name": "Build the annotation guideline"
+    }
+  }
+}

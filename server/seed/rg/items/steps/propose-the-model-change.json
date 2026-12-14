@@ -1,0 +1,279 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 60000,
+      "reduce_in_order": ["examples"]
+    },
+    "version": 1
+  },
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "label": "Document or selection",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#Annotation"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Annotations",
+      "name": "annotations",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Suggested terms",
+      "name": "candidates",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Possible equivalent terms",
+      "name": "equivalents",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Proposed plan",
+      "name": "plan",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#ChangeSet"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Consolidated competency questions",
+      "name": "reviewed_questions",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Similar examples",
+      "name": "similar",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
+      ],
+      "default": null,
+      "description": "The part of the bound model these entries need, from Select the ontology slice.",
+      "label": "Data-model excerpt",
+      "name": "slice",
+      "required": false
+    }
+  ],
+  "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@a61c52142bed9515190132e6914f34b8a1d1dd01"],
+  "description": "Model the entries from the intent and checked annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": ["annotations"],
+      "required": true
+    },
+    "candidates": {
+      "accepts": ["text"],
+      "required": true
+    },
+    "equivalents": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
+    "intent": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "plan": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "reviewed_questions": {
+      "accepts": ["change_set"],
+      "required": false
+    },
+    "similar": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
+    "slice": {
+      "accepts": ["text"],
+      "required": false
+    }
+  },
+  "item_id": "01a2747c-b41e-761f-952e-2423ecdaa9f6",
+  "kind": "agent",
+  "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
+  "name": "Propose the model change",
+  "output": {
+    "allowed_item_kinds": ["artifact", "few_shot_example", "ontology_module"],
+    "kind": "change_set",
+    "required": true
+  },
+  "placeholders": {
+    "annotations": {"input": "annotations", "source": "input"},
+    "candidates": {"input": "candidates", "source": "input"},
+    "corpus": {
+      "selector": {
+        "item": {"role": "corpus_description"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "document": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "selection",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "equivalents": {"input": "equivalents", "source": "input"},
+    "examples": {
+      "selector": {
+        "examples": {"input": "similar", "source": "ranking"},
+        "include_notes": true,
+        "kind": "few_shot_examples",
+        "maximum_examples": 3,
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "intent": {"input": "intent", "source": "input"},
+    "plan": {"input": "plan", "source": "input"},
+    "questions": {
+      "selector": {
+        "include_sparql": true,
+        "kind": "competency_questions",
+        "tags": ["model-gap"],
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "reviewed_questions": {"input": "reviewed_questions", "source": "input"},
+    "slice": {"input": "slice", "source": "input"},
+    "term_properties": {
+      "selector": {
+        "item": {"role": "term_properties"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "prompt": "01a2747c-b41e-761f-952e-242739a93fde@3c900c573838639aeae1f7e40230cb7db9198fc2",
+  "requirements": [
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 128000, "capability": "context_tokens"}
+  ],
+  "session": {"mode": "thread"},
+  "skills": [
+    {
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@289daf65aa76ac9e90b370ecab277d7f51578ea8",
+      "use": "requested"
+    },
+    {
+      "skill": "01a15d32-8da9-7427-9015-c3e747819458@074745a41e244bb31c357d7977b7deaf1ec826bb",
+      "use": "offered"
+    },
+    {
+      "skill": "01a17ef4-3ae3-7912-ac98-26aa653b1ac2@19d5575b399ce6f93b0bde5f669e7324e7895820",
+      "use": "requested"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "find_term_usage",
+      "propose_change_set",
+      "read_change_set",
+      "read_competency_questions",
+      "select_ontology_slice",
+      "read_ontology_slice",
+      "read_term_cards",
+      "run_checks",
+      "search_ontology_terms",
+      "search_corpus",
+      "read_source_text",
+      "propose_term_candidates",
+      "read_thread_entries",
+      "read_process_graph",
+      "search_reference_vocabularies",
+      "read_reference_concept"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Modelliert die Einträge aus Anliegen und geprüften Annotationen, schlägt fehlende Begriffe mit Auslöseformen vor, ergänzt die Individuen als Beispiel und nennt die beantworteten Fragen.",
+      "input_labels": {
+        "annotations": "Annotationen",
+        "candidates": "Begriffsvorschläge",
+        "equivalents": "Mögliche gleichwertige Begriffe",
+        "intent": "Forschungsanliegen",
+        "plan": "Vorgeschlagener Plan",
+        "reviewed_questions": "Abgeglichene Kompetenzfragen",
+        "similar": "Ähnliche Beispiele",
+        "slice": "Datenmodellausschnitt",
+        "subject": "Dokument oder Auswahl"
+      },
+      "name": "Die Modelländerung vorschlagen"
+    },
+    "en": {
+      "description": "Model the entries from the intent and checked annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
+      "input_labels": {
+        "annotations": "Annotations",
+        "candidates": "Suggested terms",
+        "equivalents": "Possible equivalent terms",
+        "intent": "Research intent",
+        "plan": "Proposed plan",
+        "reviewed_questions": "Consolidated competency questions",
+        "similar": "Similar examples",
+        "slice": "Data-model excerpt",
+        "subject": "Document or selection"
+      },
+      "name": "Propose the model change"
+    }
+  }
+}
