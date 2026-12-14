@@ -131,7 +131,8 @@ export function HumanStepInputs({ payload, edited, opened, inLog = false }: { pa
     // says which entry of this Run the input comes from: never inside the summary, the fold's toggle (S2).
     return (
       <div key={input.slot} className="relative">
-        <details open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
+        {/* The request's only input opens; one left alone by dropping empty ones stays folded, as it was (a past review's change set). */}
+        <details open={payload.inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
           <summary className={classNames("app-text-muted cursor-pointer text-xs", from === null ? null : "mr-32")}>
             {name}
             {report === null ? null : <> <CheckReportChip report={report} /></>}
