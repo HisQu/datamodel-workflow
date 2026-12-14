@@ -10,6 +10,8 @@ statement offers go beside it.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import sys
@@ -45,6 +47,18 @@ def download(opened: dict[str, str], session: ApiSession, out: Path) -> None:
         assert response.status_code == 200, (table, response.status_code)
         assert response.headers["content-type"].startswith("text/csv"), table
         (out / f"{table}.csv").write_bytes(response.content)
+    rows = csv.DictReader(io.StringIO((out / "statements.csv").read_text("utf-8")))
+    first = {
+        row["statement"]: (row["builds_on"], row["passages"]) for row in rows if row["item"] == "1"
+    }
+    # Ortwin's petition names him; the parish church and the date are said of the petition.
+    assert first == {
+        "1": ("", "1"),
+        "2": ("1", "1"),
+        "3": ("2", "1"),
+        "4": ("", "1"),
+        "5": ("2", "1"),
+    }, first
     check = session.client.post(
         f"/api/projects/{reading_round['project_id']}/knowledge-data/reading-rounds",
         json={

@@ -16,6 +16,8 @@ from tests.data.knowledge.test_lineages import _first
 from tests.data.knowledge.test_reading_rounds import (
     ADA_READER,
     ERROR_TYPES,
+    LEAD,
+    NO_TERMS,
     _Classes,
     _opened,
     _statement,
@@ -112,3 +114,46 @@ async def test_an_error_type_is_offered_and_taken_only_on_the_units_it_is_attach
         classes=classes,
     )
     assert taken.error_type == "role"
+
+
+async def test_the_export_says_which_cards_a_statement_builds_on_and_its_marked_passages(
+    knowledge: KnowledgeData,
+) -> None:
+    """The owner, 14 Dec 11:40: an error is marked once, at the unit where it lies; what follows
+    for the units that build on it is computed in the analysis. So each row names the cards its
+    statement builds on: those that introduce (type) an individual it names without typing it
+    itself; and it counts the statement's marked passages. Nothing is stored for either."""
+    person = _typed(("ada", RDF_TYPE_IRI, f"<{TERMS}Person>"), ("ada", f"<{TERMS}name>", '"Ada"'))
+    grant = _typed(
+        ("grant", RDF_TYPE_IRI, f"<{TERMS}Grant>"),
+        ("grant", f"<{TERMS}petitioner>", "<urn:dmw:entity:ada>"),
+    )
+    nested = _typed(
+        ("grant", f"<{TERMS}benefice>", "<urn:dmw:entity:church>"),
+        ("church", RDF_TYPE_IRI, f"<{TERMS}Benefice>"),
+    )
+    nested = nested.model_copy(update={"evidence": nested.evidence * 2})
+    facts = _first().model_copy(
+        update={
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION, statements=(person, grant, nested)
+            )
+        }
+    )
+    opened = await _opened(knowledge, facts)
+    rounds = knowledge.reading_rounds
+    await rounds.judge(
+        opened.round_id,
+        ADA_READER,
+        1,
+        1,
+        Verdict.ACCEPT,
+        error_type=None,
+        comment="",
+        classes=NO_TERMS,
+    )
+
+    rows = (await rounds.export(opened.round_id, LEAD)).statements
+
+    shapes = {(row.statement, row.builds_on, row.passages) for row in rows}
+    assert shapes == {(1, "", 1), (2, "1", 1), (3, "2", 2)}
