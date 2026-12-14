@@ -516,7 +516,9 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 - If the connector no longer has a `continue` session, it rejects the turn
   (`agent_session_unavailable`) before contacting any provider. The turn finishes
   `failed` with `provider_contact: none`, and the runner requests it once more as
-  `fresh`. That repeat is safe because nothing was paid.
+  `fresh`. That repeat is safe because nothing was paid. The server first closes the
+  Thread's sessions on that PC, on the PC too: the connector keeps one live session per
+  Thread and agent and refuses a new one beside it.
 - Sessions close when the Thread is saved, closed or handed off, when the route or
   profile changes, when the host resets the session, and before the session's MCP token
   expires ([mcp-endpoint.md](mcp-endpoint.md#tokens)). The host's connector also closes an
@@ -554,6 +556,11 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
 - **Step turns** carry the host's own uncovered messages only, so no one's request is
   answered, or paid for, as another person's.
 - **Covered messages** come back only if their turn failed with `provider_contact: none`.
+  The runner asks them once more by itself; coming back a second time, they stay pending
+  but wait for their sender's next message or Try again (`held_messages`).
+- **A Stop decides the request, not one attempt.** A turn being cancelled that then fails
+  without provider contact ends `cancelled`, and a Stop of a turn that ended meanwhile
+  stops the turn the runner asked again for the same step or messages.
 - While a turn is open, nothing new starts. Messages wait and are handed over together in
   the sender's next turn's `pending_messages` block, each with its entry number and author's
   display name. There is no steering into a running turn (ACP v1 has none; Q-19 answer).
@@ -1081,8 +1088,9 @@ open, or differs, it is listed here.
 - **Human steps** are requested when they become due through progress in this Thread,
   whatever their `start`.
 - **A lost agent session.** When the connector no longer has a `continue` session, the
-  turn fails with `provider_contact: none`, the server closes that session record, covered
-  messages are pending again, and a step is requested once more as `fresh` (T-5).
+  turn fails with `provider_contact: none`, the server closes the Thread's sessions on that
+  PC, covered messages are pending again, and a step is requested once more as `fresh`
+  (T-5), once only.
 - **A failed reply.** A reply turn that failed is never sent again on its own (T-11). Until
   another turn is requested, a reply that the person who asked requests (Try again) hands over
   the messages it covered once more, with their text; the viewer's `request_reply` names the

@@ -30,6 +30,7 @@ from dmw.threads.protocol.connector_messages import (
     CancelAcknowledgement,
     ReportedTurnState,
 )
+from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.protocol.tool_runs import ToolRunFinished
 from dmw.threads.protocol.turns import TurnOutcome
 
@@ -130,8 +131,8 @@ class TurnMessages:
         unsent = await parts.results.server_completion(turn, error, TurnOutcome.FAILED)
         if await parts.results.keep(turn, unsent, FinalRejection(reply)) is None:
             return
-        if error.code is ErrorCode.AGENT_SESSION_UNAVAILABLE and turn.session_key is not None:
-            await self._forget_session(turn.session_key)
+        if error.code is ErrorCode.AGENT_SESSION_UNAVAILABLE:
+            await self._close_sessions_on(turn, connection.connector_id)
         await parts.runner.advance(turn.thread_id)
 
     async def status(self, connection: ConnectorConnection, message: TurnStatusMessage) -> None:
@@ -182,7 +183,7 @@ class TurnMessages:
             if session is not None and session.isolated:
                 await self._forget_session(turn.session_key)
             if result.problem is not None and result.problem.code == "agent_session_unavailable":
-                await self._forget_session(turn.session_key)
+                await self._close_sessions_on(turn, connection.connector_id)
         await parts.runner.advance(turn.thread_id)
 
     async def cancel_acknowledged(
@@ -223,6 +224,15 @@ class TurnMessages:
             turn.connector_id if turn is not None else None, connection.connector_id
         )
         return turn
+
+    async def _close_sessions_on(self, turn: TurnRecord, connector_id: ConnectorId) -> None:
+        """The PC opened or continued no session for the turn: close the Thread's sessions
+        there, on the PC too, so the one it may still hold (a continued one it refused, or
+        the Thread's own beside an isolated one) does not refuse the fresh turn the runner
+        asks once more (T-5; the connector keeps one live session per Thread and agent)."""
+        await self._parts.hub.close_thread_sessions(
+            turn.thread_id, AgentSessionCloseReason.RESET, on=connector_id
+        )
 
     async def _forget_session(self, key: AgentSessionKey) -> None:
         parts = self._parts

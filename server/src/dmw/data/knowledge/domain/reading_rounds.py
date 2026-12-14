@@ -35,7 +35,7 @@ from dmw.kernel.reference_texts import (
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
     from dmw.data.knowledge.domain.facts import RecordedStatement
 
@@ -212,19 +212,46 @@ def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> Ro
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
             "The round is closed.",
-            details={"state_machine": ROUND_STATE_MACHINE.name, "state": reading_round.state},
+            details={
+                "state_machine": ROUND_STATE_MACHINE.name,
+                "state": reading_round.state,
+                "reason": "reading_round_closed",
+            },
         )
     if not 1 <= item <= len(reading_round.items):
         raise DmwError(ErrorCode.INVALID_VALUE, "The round has no such document.")
     return reading_round.items[item - 1]
 
 
-def check_verdict(reading_round: ReadingRound, verdict: StatementVerdict) -> None:
-    """A refusal names one of the round's error types, the others none; a comment is needed
-    to say why one cannot judge, and for an error type that asks for one."""
+ERROR_TYPE_NOT_APPLICABLE: Final = "error_type_not_applicable"
+"""The reason a refusal is refused whose error type does not apply to its statement."""
+
+
+def applying_error_types(
+    terms: Mapping[str, frozenset[str]], classes: frozenset[str]
+) -> tuple[str, ...]:
+    """The error types that apply to a statement whose units are of `classes`: an error type
+    whose label names no ontology terms applies to every statement; any other where one of its
+    terms is among `classes` (the owner, 14 Dec: "each error class can only be at their attached
+    ones, and we have one other that always works"). In the list's order."""
+    return tuple(key for key, named in terms.items() if not named or named & classes)
+
+
+def check_verdict(
+    reading_round: ReadingRound, verdict: StatementVerdict, applying: Collection[str]
+) -> None:
+    """A refusal names one of the round's error types that applies to the statement, the others
+    none; a comment is needed to say why one cannot judge, and for an error type that asks for
+    one."""
     refused = verdict.verdict is Verdict.REFUSE
     if refused and verdict.error_type not in reading_round.error_types.keys:
         raise DmwError(ErrorCode.INVALID_VALUE, "A refusal names one of the round's error types.")
+    if refused and verdict.error_type not in applying:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "This error type does not apply to this kind of statement.",
+            details={"reason": ERROR_TYPE_NOT_APPLICABLE, "error_type": verdict.error_type},
+        )
     if not refused and verdict.error_type is not None:
         raise DmwError(ErrorCode.INVALID_VALUE, "Only a refusal names an error type.")
     needs_comment = verdict.verdict is Verdict.CANNOT_JUDGE or (
@@ -260,6 +287,15 @@ def current_verdicts(
     ]
 
 
+def judged_by(verdicts: Sequence[StatementVerdict]) -> dict[int, dict[str, int]]:
+    """By item, the statements each annotator judged; "cannot judge" counts, as their verdict."""
+    judged: dict[int, dict[str, int]] = {}
+    for verdict in verdicts:
+        counts = judged.setdefault(verdict.item, {})
+        counts[verdict.annotator] = counts.get(verdict.annotator, 0) + 1
+    return judged
+
+
 RESULT_ERASED: Final = "result erased"
 """A row's `document_state` once a result the document read was erased: its verdicts stay."""
 
@@ -282,6 +318,46 @@ class StatementRow:
     comment: str
     at: str
     seconds_on_document: int
+    builds_on: str
+    """The numbers of the statements whose cards this one builds on, space-separated."""
+    passages: int
+    """The passages of the document marked as saying it."""
+
+
+@dataclass(frozen=True, slots=True)
+class RoundStatement:
+    """A statement of an item as the export reads it: its digest; the individuals its triples
+    name, as subject or object, and those it types, which makes it their card; and its marked
+    passages on the document."""
+
+    digest: str
+    names: frozenset[str]
+    types: frozenset[str]
+    passages: int
+
+
+def builds_on(units: Mapping[int, RoundStatement]) -> dict[int, tuple[int, ...]]:
+    """By statement, the others whose cards it builds on: those that type an individual it names
+    without typing it itself (a claim naming a person builds on the person's card; a date said of
+    a petition, on the card that introduces the petition). The analysis computes from these what
+    follows from an error marked at its own unit (the owner, 14 Dec 11:40); nothing is stored."""
+    cards: dict[str, list[int]] = {}
+    for number, unit in units.items():
+        for individual in unit.types:
+            cards.setdefault(individual, []).append(number)
+    return {
+        number: tuple(
+            sorted(
+                {
+                    card
+                    for individual in unit.names - unit.types
+                    for card in cards.get(individual, ())
+                    if card != number
+                }
+            )
+        )
+        for number, unit in units.items()
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,7 +380,7 @@ class RoundExport:
 
 def round_export(
     reading_round: ReadingRound,
-    digests: Mapping[int, Mapping[int, str]],
+    statements: Mapping[int, Mapping[int, RoundStatement]],
     erased: frozenset[int],
     verdicts: Sequence[StatementVerdict],
     readings: Sequence[DocumentReading],
@@ -313,7 +389,12 @@ def round_export(
     statement of every item, and every missing item. An item whose result was erased has no
     statements left to count: its verdicts are rows as given, marked. Annotators by account ID
     only."""
+    digests = {
+        index: {number: statement.digest for number, statement in numbered.items()}
+        for index, numbered in statements.items()
+    }
     judged = {(v.item, v.number, v.annotator): v for v in current_verdicts(verdicts, digests)}
+    built = {index: builds_on(numbered) for index, numbered in statements.items()}
     seconds = {(reading.item, reading.annotator): reading.seconds for reading in readings}
     state = {
         index: RESULT_ERASED if index in erased else ""
@@ -329,7 +410,7 @@ def round_export(
         for v in sorted(verdicts, key=lambda v: (v.item, v.number, v.annotator))
         if v.item in erased
     ]
-    statements = tuple(
+    rows = tuple(
         StatementRow(
             round_id=reading_round.round_id,
             item=index,
@@ -344,6 +425,8 @@ def round_export(
             comment="" if verdict is None else verdict.comment,
             at="" if verdict is None else verdict.at.isoformat(),
             seconds_on_document=seconds.get((index, annotator), 0),
+            builds_on=" ".join(str(card) for card in built.get(index, {}).get(number, ())),
+            passages=_passages(statements, index, number),
         )
         for index, number, digest, annotator, verdict in sorted(cells, key=lambda cell: cell[:2])
     )
@@ -361,4 +444,11 @@ def round_export(
         for reading in sorted(readings, key=lambda reading: (reading.item, reading.annotator))
         for entry in reading.missing
     )
-    return RoundExport(statements=statements, missing_items=missing)
+    return RoundExport(statements=rows, missing_items=missing)
+
+
+def _passages(
+    statements: Mapping[int, Mapping[int, RoundStatement]], item: int, number: int
+) -> int:
+    statement = statements.get(item, {}).get(number)
+    return 0 if statement is None else statement.passages

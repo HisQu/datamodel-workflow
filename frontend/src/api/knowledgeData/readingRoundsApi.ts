@@ -30,10 +30,16 @@ export interface ReadingRound {
   readonly commentRequiredFor: readonly string[];
   readonly slotTypes: string;
   readonly open: boolean;
+  /** Whether each annotator sees only their own verdicts while it is open. */
+  readonly blind: boolean;
   /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
   readonly seesAll: boolean;
-  /** By document: the statements judged, by the caller or by everyone they see. */
-  readonly judged: readonly number[];
+  /** By document: the statements each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
+  readonly judged: readonly ReadonlyMap<string, number>[];
+  /** By document: its statements now. */
+  readonly statements: readonly number[];
+  /** By document: what it reads, the segment a regest's Run was about (`<document>#<path>`), else the document. */
+  readonly parts: readonly string[];
   /** By document: whether a result it reads was erased; its verdicts stay in the export. */
   readonly erased: readonly boolean[];
 }
@@ -54,6 +60,8 @@ export interface MissingItem {
 export interface RoundDocumentReading {
   readonly verdicts: readonly StatementVerdict[];
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+  /** By statement number: the error types that apply to it, the only ones a refusal of it may name. */
+  readonly applying: ReadonlyMap<number, readonly string[]>;
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
@@ -76,8 +84,14 @@ function readRoundBody(value: unknown): ReadingRound {
     commentRequiredFor: strings(body["comment_required_for"], "comment_required_for"),
     slotTypes: list("slot_types"),
     open: readOneOf(body, "state", ["open", "closed"]) === "open",
+    blind: readBoolean(body, "blind"),
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
-    judged: readArray(body["judged"], "judged", (item) => readInteger({ item }, "item")),
+    judged: readArray(body["judged"], "judged", (item) => {
+      const counts = readObject(item, "judged");
+      return new Map(Object.keys(counts).map((annotator) => [annotator, readInteger(counts, annotator)]));
+    }),
+    statements: readArray(body["statements"], "statements", (item) => readInteger({ item }, "item")),
+    parts: strings(body["parts"], "parts"),
     erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
   };
 }
@@ -100,6 +114,7 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
       const reading = readObject(item, "reading");
       return { annotator: readString(reading, "annotator"), missing: readArray(reading["missing"], "missing", readMissing) };
     }),
+    applying: new Map(Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [Number(number), strings(keys, "applying")])),
   };
 }
 
@@ -123,10 +138,13 @@ export function putVerdict(roundId: string, item: number, verdict: Omit<Statemen
   return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
 }
 
-/** The person's missing items as they are now, and the seconds the document was shown since the last save. */
+/**
+ * The person's missing items as they are now, and the seconds the document was shown since the last save. Time is
+ * saved as the page is left, by reload or closing it too, so that save outlives the page.
+ */
 export function putReading(roundId: string, item: number, missing: readonly MissingItem[], secondsAdded: number): Promise<void> {
   const body = { missing: missing.map(({ quote, slotType }) => ({ quote, slot_type: slotType })), seconds_added: secondsAdded };
-  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), decodeResponse: () => undefined });
+  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), keepalive: secondsAdded > 0, decodeResponse: () => undefined });
 }
 
 export function closeReadingRound(roundId: string): Promise<ReadingRound> {

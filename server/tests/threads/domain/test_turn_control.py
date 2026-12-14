@@ -267,6 +267,20 @@ def test_a_sent_turn_is_cancelled_at_its_connector() -> None:
     assert decision.record.connector_id == PC, "never cleared: the cancel's route"
 
 
+def test_a_stop_holds_when_the_turn_fails_unpaid_meanwhile() -> None:
+    """A person's Stop decides: a turn being cancelled whose connector then reports a failure
+    before any provider contact (its session refused) ends `cancelled`, so the runner asks
+    nothing again by itself; a failure that may have cost stays one."""
+    stopping = decide(_turn(TurnState.RUNNING), Cancel("participant", _run()), NOW).record
+    refused = _run().model_copy(update={"provider_contact": ProviderContact.NONE})
+    kept = decide(stopping, Keep(refused, FromConnector(PC)), NOW).record.completion
+    assert kept is not None
+    assert kept.outcome is TurnOutcome.CANCELLED
+    paid = decide(stopping, Keep(_run(), FromConnector(PC)), NOW).record.completion
+    assert paid is not None
+    assert paid.outcome is TurnOutcome.FAILED
+
+
 def test_a_claimed_built_in_turn_keeps_its_claim_when_cancelled() -> None:
     claimed = _claimed(lease_expires_at=LATER)
     decision = decide(claimed, Cancel("participant", _run()), NOW)

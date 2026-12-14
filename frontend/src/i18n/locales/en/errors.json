@@ -47,8 +47,8 @@
       "title": "The agent failed"
     },
     "agent_session_unavailable": {
-      "message": "The agent's session on the PC this Run runs on is gone. The turn runs again in a fresh session; nothing was paid.",
-      "title": "Agent session ended"
+      "message": "The agent on the PC this Run runs on could not start a session for this turn; nothing was paid. DMW tries once more in a new session. If that fails too, check the agent on that PC's page or choose another agent or LLM, then try again.",
+      "title": "Agent could not start a session"
     },
     "agent_unavailable": {
       "message": "The chosen agent is not installed, not logged in or not working on the PC this Run runs on.",
@@ -184,6 +184,12 @@
     },
     "illegal_state_transition": {
       "message": "The item has changed since you opened it. Reload it to see its current state.",
+      "reasons": {
+        "reading_round_closed": {
+          "message": "The lead has closed this reading round, so verdicts can no longer be saved. Reload the page to see everyone's verdicts.",
+          "title": "The round is closed"
+        }
+      },
       "title": "This step is not possible right now"
     },
     "internal_error": {
@@ -205,6 +211,10 @@
     "invalid_value": {
       "message": "One of the values does not meet the server's rules. Correct it and try again.",
       "reasons": {
+        "error_type_not_applicable": {
+          "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",
+          "title": "Not an error type for this statement"
+        },
         "scope": {
           "message": "Nothing matches the documents you chose. Choose others.",
           "title": "No document to run on"
