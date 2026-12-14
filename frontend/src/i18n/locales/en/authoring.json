@@ -398,7 +398,11 @@
   },
   "source": {
     "accepts": "accepts {{kinds}}",
-    "modes": {"input": "A value: asked at the start or from an earlier step", "none": "Not used", "selector": "Read from the Run's document or the project"},
+    "modes": {
+      "input": "A value: asked at the start or from an earlier step",
+      "none": "Not used",
+      "selector": "Read from the Run's document or the project"
+    },
     "of": "Input source of {{name}}",
     "required": "required",
     "selectorOf": "Selection rule of {{name}}",

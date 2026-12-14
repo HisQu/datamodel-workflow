@@ -402,7 +402,11 @@
   },
   "source": {
     "accepts": "nimmt {{kinds}}",
-    "modes": {"input": "Ein Wert: beim Start gefragt oder aus einem früheren Schritt", "none": "Nicht genutzt", "selector": "Aus dem Dokument des Durchlaufs oder dem Projekt lesen"},
+    "modes": {
+      "input": "Ein Wert: beim Start gefragt oder aus einem früheren Schritt",
+      "none": "Nicht genutzt",
+      "selector": "Aus dem Dokument des Durchlaufs oder dem Projekt lesen"
+    },
     "of": "Eingabequelle von {{name}}",
     "required": "erforderlich",
     "selectorOf": "Auswahlregel von {{name}}",
