@@ -5,6 +5,10 @@ One Workflow per name, the name compared without regard to case and runs of spac
 (`workflow_name_key`, WN-1). The project's own come before its pinned libraries', and a
 nearer library before a farther one, as a run resolves pins (PG-5). Of two in one module,
 which a tree could hold before the rule, the one made last wins: item IDs are UUIDv7.
+A library Workflow that one of the project's own active Workflows was derived from is not
+offered either, whatever its name: the copy replaces it in this project (process-governance
+PG-6a). The library's own state, other projects and work that pins it stay as they are.
+Search's index carries no derivations, so search still finds it.
 
 Every list asks this one policy: the Workflows page, the start menus, the pickers and the
 start-from-entry chooser (`process_listing.py`), and search (`process_discovery.py`). A new
@@ -13,13 +17,16 @@ Workflow's save continues the Workflow it offers (`named_versions.py`).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
+
+from dmw.content.process.lifecycle import LifecycleState, lifecycle_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.kernel.ids import ProjectId
+    from dmw.content.process.workflows import WorkflowContent
+    from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.refs import VersionRef
 
 
@@ -36,14 +43,30 @@ class ListedWorkflow:
     name: str
     library: ProjectId | None = None
     """The pinned library it comes from; `None` for the project's own."""
+    replaces: frozenset[ItemId] = field(default_factory=frozenset)
+    """The Workflows it replaces where the project offers it (`replaced_sources`)."""
+
+
+def replaced_sources(workflow: WorkflowContent) -> frozenset[ItemId]:
+    """The Workflows a project's own Workflow replaces there: those it was derived from,
+    while it is active (PG-6a)."""
+    if lifecycle_of(workflow.lifecycle).state is not LifecycleState.ACTIVE:
+        return frozenset()
+    return frozenset(source.item_id for source in workflow.derived_from_workflows)
 
 
 def offered_by_name(listed: Iterable[ListedWorkflow]) -> dict[str, ListedWorkflow]:
     """The Workflow offered under each name, by `workflow_name_key`. `listed` comes in the
     order a run resolves pins: the project's own first, then each pinned library, nearest
-    first."""
+    first. A library's Workflow an own one replaces is left out."""
+    every = list(listed)
+    replaced = {
+        source for workflow in every if workflow.library is None for source in workflow.replaces
+    }
     offered: dict[str, ListedWorkflow] = {}
-    for workflow in listed:
+    for workflow in every:
+        if workflow.library is not None and workflow.reference.item_id in replaced:
+            continue
         key = workflow_name_key(workflow.name)
         held = offered.get(key)
         if held is None or (

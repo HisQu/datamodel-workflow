@@ -34,6 +34,7 @@ from dmw.content.process.translations import every_text
 from dmw.content.process.workflow_offers import (
     ListedWorkflow,
     offered_workflows,
+    replaced_sources,
     workflow_name_key,
 )
 from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent
@@ -222,7 +223,9 @@ def _workflows(items: Iterable[CatalogItem]) -> list[tuple[ListedWorkflow, Workf
         workflow = parse_definition(item.content).content
         if isinstance(workflow, WorkflowContent):
             library = None if item.library is None else item.library.project_id
-            found.append((ListedWorkflow(item.reference, workflow.name, library), workflow))
+            replaces = replaced_sources(workflow) if library is None else frozenset()
+            listed = ListedWorkflow(item.reference, workflow.name, library, replaces)
+            found.append((listed, workflow))
     return found
 
 

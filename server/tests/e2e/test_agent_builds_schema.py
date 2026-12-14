@@ -127,7 +127,7 @@ def test_a_request_a_library_schema_fits_gives_the_projects_derived_copy(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
     """The agent finds the library schema that fits and derives it: the project's copy names
-    the exact library version it varies, and no unrelated new schema is made."""
+    the exact library version it varies and is offered in its place."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     request = "Annotate each entry as the library does, under our project's name for it."
     source = project.library_reference(ANNOTATE_WORKFLOW)
@@ -152,6 +152,11 @@ def test_a_request_a_library_schema_fits_gives_the_projects_derived_copy(
     stored = item_made(project.demo, made)
     assert at(stored, "definition", "derived_from") == [source]
     assert at(stored, "definition", "name") == "Annotate a register entry"
+    demo = project.demo
+    listed = demo.get(f"/projects/{demo.project_id}/content/workflows")
+    offered = {str(at(entry, "reference")).split("@")[0] for entry in each(listed, "workflows")}
+    assert str(at(made, "item_id")) in offered
+    assert ANNOTATE_WORKFLOW not in offered, "the copy replaces the library schema here (PG-6a)"
 
 
 def test_the_replaced_schema_is_retired_in_the_change_set_and_its_running_run_finishes(
@@ -174,7 +179,7 @@ def test_the_replaced_schema_is_retired_in_the_change_set_and_its_running_run_fi
         ]
         proposed = call(demo, start, "propose_change_set", {"title": request, "edits": first})
         (deprecated,) = (
-            str(at(item, "new_version"))
+            str(at(item, "new_version")).split("@")[1]
             for item in each(proposed, "items")
             if at(item, "item_id") == OLD
         )
