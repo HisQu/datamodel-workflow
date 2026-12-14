@@ -5090,6 +5090,12 @@
             "title": "Revoked At"
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
+          "switched_off_tools": {
+            "description": "The tools that never run on it, every version of each, newest last.",
+            "items": {"$ref": "#/components/schemas/SwitchedOffToolBody"},
+            "title": "Switched Off Tools",
+            "type": "array"
+          },
           "tool_approval": {
             "$ref": "#/components/schemas/ToolApprovalMode",
             "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
@@ -5103,6 +5109,7 @@
           "name",
           "given_name",
           "tool_approval",
+          "switched_off_tools",
           "device",
           "paired_at",
           "revoked_at"
@@ -5148,6 +5155,12 @@
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
           "status": {"$ref": "#/components/schemas/ConnectorStatusBody"},
+          "switched_off_tools": {
+            "description": "The tools that never run on it, every version of each, newest last.",
+            "items": {"$ref": "#/components/schemas/SwitchedOffToolBody"},
+            "title": "Switched Off Tools",
+            "type": "array"
+          },
           "tool_approval": {
             "$ref": "#/components/schemas/ToolApprovalMode",
             "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
@@ -5161,6 +5174,7 @@
           "name",
           "given_name",
           "tool_approval",
+          "switched_off_tools",
           "device",
           "paired_at",
           "revoked_at",
@@ -5325,6 +5339,17 @@
             ],
             "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.",
             "title": "Name"
+          },
+          "switched_off_tools": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/SwitchedOffToolBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Every tool switched off on it, replacing the list: no version of these runs there. Left out: unchanged.",
+            "title": "Switched Off Tools"
           },
           "tool_approval": {
             "anyOf": [
@@ -22836,6 +22861,21 @@
         "title": "SwitchWorkflowBody",
         "type": "object"
       },
+      "SwitchedOffToolBody": {
+        "additionalProperties": false,
+        "description": "A tool its PC's owner switched off there: no version of it runs on that PC.",
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "name": {
+            "description": "The tool's name when it was switched off.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["item_id", "name"],
+        "title": "SwitchedOffToolBody",
+        "type": "object"
+      },
       "SystemAuthor": {
         "additionalProperties": false,
         "properties": {
@@ -35221,7 +35261,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval",
+        "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval or the tools switched off on it",
         "tags": ["connectors"]
       }
     },

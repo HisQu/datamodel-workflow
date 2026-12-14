@@ -12,9 +12,11 @@ from dmw.accounts import (
     DeviceAuthorizationState,
     DevicePollStatus,
     PairingTicketState,
+    SwitchedOffTool,
     ToolApprovalMode,
 )
 from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
+from dmw.kernel.ids import ItemId
 from dmw.threads import (
     AgentProgramChoice,
     AgentSignInStart,
@@ -162,6 +164,16 @@ class DeviceAuthorizationBody(_Body):
         )
 
 
+class SwitchedOffToolBody(_Body):
+    """A tool its PC's owner switched off there: no version of it runs on that PC."""
+
+    item_id: str
+    name: str = Field(description="The tool's name when it was switched off.")
+
+    def tool(self) -> SwitchedOffTool:
+        return SwitchedOffTool(item_id=ItemId.parse(self.item_id), name=self.name)
+
+
 class ConnectorBody(_Body):
     connector_id: str
     user_id: str
@@ -174,6 +186,9 @@ class ConnectorBody(_Body):
     tool_approval: ToolApprovalMode = Field(
         description="Whether new tool and SDK versions run on it without asking (`automatic`) "
         "or are asked in the web app's Run (`ask_in_app`)."
+    )
+    switched_off_tools: list[SwitchedOffToolBody] = Field(
+        description="The tools that never run on it, every version of each, newest last."
     )
     device: DeviceBody
     paired_at: datetime
@@ -188,6 +203,10 @@ class ConnectorBody(_Body):
             name=connector.display_name,
             given_name=connector.given_name,
             tool_approval=connector.tool_approval,
+            switched_off_tools=[
+                SwitchedOffToolBody(item_id=str(tool.item_id), name=tool.name)
+                for tool in connector.switched_off_tools
+            ],
             device=DeviceBody.of(connector.device),
             paired_at=connector.paired_at,
             revoked_at=connector.revoked_at,
@@ -284,6 +303,11 @@ class ConnectorUpdateRequestBody(_Body):
         default=None,
         description="Its tool approval setting (built provisionally, awaiting acceptance). "
         "Left out: unchanged.",
+    )
+    switched_off_tools: list[SwitchedOffToolBody] | None = Field(
+        default=None,
+        description="Every tool switched off on it, replacing the list: no version of these runs "
+        "there. Left out: unchanged.",
     )
 
 

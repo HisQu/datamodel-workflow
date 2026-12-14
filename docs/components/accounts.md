@@ -36,7 +36,7 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Curator assignment | `accounts_curator_assignments` | (project, user, item kind, optional item) unique. After the switch only an assignment of one item decides; kind-wide ones are history. |
 | Device authorization | `accounts_device_authorizations` | SHA-256 of the device code and of the user code (each unique), the device's public key and description, state, expiry, last poll, decision and the connector it created (M3). |
 | Pairing ticket | `accounts_pairing_tickets` | SHA-256 of the ticket (unique), the user (at most one pending), state (`pending`, `used`, `superseded`; `expired` observed), when it was made and ends, the session that made it, and the connector it paired (F122, built provisionally). |
-| Connector device | `accounts_connector_devices` | Connector ID, user, Ed25519 public key, description, state, paired and revoked times (M3). Never a private key. |
+| Connector device | `accounts_connector_devices` | Connector ID, user, Ed25519 public key, description, state, paired and revoked times (M3), its owner's name for it, New tool versions, and the tools switched off on it (`switched_off_tools`: item ID and name; absent reads as none; Johannes, 14 Dec 13:35, "ok"; connector.md, Tool consent). Never a private key. |
 | Scoped token | `accounts_scoped_tokens` | SHA-256 of the token (unique), user, project, scope (kind and attributes), state, expiry (M3). |
 
 Decisions only A makes: groups, their permissions and their order (account and project roles

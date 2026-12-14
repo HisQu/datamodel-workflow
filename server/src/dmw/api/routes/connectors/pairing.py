@@ -433,7 +433,7 @@ async def use_connector_tested_program(
 @connectors_router.patch(
     "/{connector_id}",
     summary="Rename one of your PCs (F78; a null name goes back to the computer's own) or set "
-    "its tool approval",
+    "its tool approval or the tools switched off on it",
     responses={
         **AUTHENTICATED_ROUTE_RESPONSES,
         404: problem_response_documentation("`resource_not_found`: not one of your PCs."),
@@ -454,6 +454,9 @@ async def update_connector(
         connector = await pairing.rename(principal, target, body.name)
     if body.tool_approval is not None:
         connector = await pairing.set_tool_approval(principal, target, body.tool_approval)
+    if body.switched_off_tools is not None:
+        tools = [tool.tool() for tool in body.switched_off_tools]
+        connector = await pairing.set_switched_off_tools(principal, target, tools)
     return ConnectorBody.of(connector)
 
 

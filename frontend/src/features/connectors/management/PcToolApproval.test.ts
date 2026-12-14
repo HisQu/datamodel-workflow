@@ -16,7 +16,7 @@ vi.mock("../../../api/connectorsApi", () => api);
 it("shows a PC's tool approval and sends the other choice to the server", async () => {
   const connector: ListedConnector = {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: null, toolApproval: "automatic",
+    name: "Fictional laptop", givenName: null, toolApproval: "automatic", switchedOffTools: [],
     device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.7", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
     status: { online: true, lastSeenAt: null, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },

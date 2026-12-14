@@ -18,15 +18,18 @@ from dmw.accounts.domain.connectors import (
     DevicePublicKey,
     PairingTicket,
     PairingTicketState,
+    SwitchedOffTool,
     ToolApprovalMode,
 )
 from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId, SessionId
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, UserId
+from dmw.kernel.ids import ConnectorId, ItemId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.accounts.domain.credentials import TokenDigest
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
@@ -301,6 +304,11 @@ class PairingTicketRepository:
         )
 
 
+class _SwitchedOffToolDocument(StoredDocument):
+    item_id: uuid.UUID
+    name: str
+
+
 class _ConnectorDeviceDocument(_DeviceFields):
     id: uuid.UUID = Field(alias="_id")
     user_id: uuid.UUID
@@ -312,6 +320,15 @@ class _ConnectorDeviceDocument(_DeviceFields):
     given_name: str | None = None
     tool_approval: ToolApprovalMode = ToolApprovalMode.AUTOMATIC
     """Absent in devices stored before the setting: the default, Automatic."""
+    switched_off_tools: list[_SwitchedOffToolDocument] = Field(default_factory=list)
+    """Absent in devices stored before the setting: nothing switched off (Johannes, 14 Dec
+    13:35: "ok")."""
+
+
+def _switched_off_documents(
+    tools: Sequence[SwitchedOffTool],
+) -> list[_SwitchedOffToolDocument]:
+    return [_SwitchedOffToolDocument(item_id=tool.item_id.value, name=tool.name) for tool in tools]
 
 
 def _connector_from(document: Document) -> ConnectorDevice:
@@ -327,6 +344,10 @@ def _connector_from(document: Document) -> ConnectorDevice:
         revoked_by=UserId(stored.revoked_by) if stored.revoked_by is not None else None,
         given_name=stored.given_name,
         tool_approval=stored.tool_approval,
+        switched_off_tools=tuple(
+            SwitchedOffTool(item_id=ItemId(tool.item_id), name=tool.name)
+            for tool in stored.switched_off_tools
+        ),
     )
 
 
@@ -348,6 +369,7 @@ class ConnectorDeviceRepository:
             revoked_by=connector.revoked_by.value if connector.revoked_by is not None else None,
             given_name=connector.given_name,
             tool_approval=connector.tool_approval,
+            switched_off_tools=_switched_off_documents(connector.switched_off_tools),
             **_device_fields(connector.device),
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
@@ -380,6 +402,16 @@ class ConnectorDeviceRepository:
         return await self._collection.update_one(
             {"_id": connector_id.value, "state": ConnectorDeviceState.ACTIVE.value},
             {"$set": {"tool_approval": mode.value}},
+        )
+
+    async def set_switched_off_tools(
+        self, connector_id: ConnectorId, tools: Sequence[SwitchedOffTool]
+    ) -> bool:
+        """Set the tools switched off on an active device; False if it is not active now."""
+        documents = _switched_off_documents(tools)
+        return await self._collection.update_one(
+            {"_id": connector_id.value, "state": ConnectorDeviceState.ACTIVE.value},
+            {"$set": {"switched_off_tools": [document.to_document() for document in documents]}},
         )
 
     async def revoke(self, connector_id: ConnectorId, *, revoked_by: UserId, now: datetime) -> bool:

@@ -14,6 +14,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, TurnId
+from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.protocol.tool_runs import (
@@ -28,7 +29,7 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, expand_tool, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _entries, _start
 from tests.threads.tool_run_support import finish_run, run_of, runtime_of
-from tests.threads.waiting import wait_until
+from tests.threads.waiting import wait_for_item, wait_until
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -109,6 +110,37 @@ async def test_a_run_carries_its_pcs_tool_approval_setting(
         assert at(start, "approval") == (setting or "automatic")
         assert at(start, "input_digest") == tool_run_input_digest(run_of(start)), "not in `run`"
         await finish_run(socket, start, {"expanded": EXPANDED})
+
+
+async def test_a_tool_its_pcs_owner_switched_off_there_does_not_start_on_that_pc(
+    world: World,
+) -> None:
+    """Johannes, 14 Dec 13:20: a person opts out of tools in their own settings for the PC,
+    never by a prompt. Every version of the tool is refused there unstarted, as
+    `item_tools_denied` with its reason; a tool switched off on another PC still runs."""
+    proposal = Proposal(world)
+    tool = await proposal.add(expand_tool())
+    step = await proposal.add(tool_step(tool))
+    pipeline = await proposal.add(workflow([use("expand", step)]))
+    loaded = await _start(world, pipeline, await proposal.merge())
+    tool_id = VersionRef.parse(tool).item_id
+    world.identity.switched_off[ConnectorId.generate()] = frozenset({tool_id})
+    world.identity.switched_off[world.connector_id] = frozenset({tool_id})
+
+    async with connected(world, features=[TOOL_RUNS_V2_FEATURE]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        refused = await wait_for_item(
+            lambda: _entries(world, loaded),
+            lambda entry: isinstance(entry.payload, ToolTurnFinishedPayload),
+            "the refused tool turn's finish",
+        )
+        assert socket.of_type("turn.start") == []
+
+    finished = refused.payload
+    assert isinstance(finished, ToolTurnFinishedPayload)
+    assert finished.problem is not None
+    assert finished.problem.code == "item_tools_denied"
+    assert finished.problem.details["reason"] == "switched_off_on_pc"
 
 
 async def test_a_result_naming_an_sdk_this_server_did_not_send_fails(world: World) -> None:

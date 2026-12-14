@@ -38,10 +38,12 @@ from dmw.accounts.domain.connectors import (
     DevicePollStatus,
     PairingTicket,
     PairingTicketState,
+    SwitchedOffTool,
     TicketRefusal,
     ToolApprovalMode,
     UserCode,
     checked_device_text,
+    checked_switched_off_tools,
 )
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId
@@ -54,7 +56,7 @@ from dmw.kernel.ids import ConnectorId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Sequence
     from datetime import datetime, timedelta
 
     from pydantic import JsonValue
@@ -303,6 +305,17 @@ class ConnectorPairingService:
         devices = self._storage.connector_devices
         return await self._change_active(
             principal, connector_id, lambda: devices.set_tool_approval(connector_id, mode)
+        )
+
+    async def set_switched_off_tools(
+        self, principal: Principal, connector_id: ConnectorId, tools: Sequence[SwitchedOffTool]
+    ) -> ConnectorDevice:
+        """Set the tools that never run on one of the principal's own active PCs, any version
+        (Johannes, 14 Dec 13:20). Only its owner may, as for its name."""
+        checked = checked_switched_off_tools(tools)
+        devices = self._storage.connector_devices
+        return await self._change_active(
+            principal, connector_id, lambda: devices.set_switched_off_tools(connector_id, checked)
         )
 
     async def _change_active(
