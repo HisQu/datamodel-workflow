@@ -169,7 +169,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         "bruno-tool-change": f"/reviews/{change}",
         "ada-model": f"/reviews/{model}",
         "strict-tool": f"/reviews/{strict_tool}",
-        "run-workflow": f"/items/{flow}",
+        "run-workflow": f"/workflows/{flow}",
         "letters-rules": f"/projects/{letters}/settings/rules",
         "strict-rules": f"/projects/{strict}/settings/rules",
     }
