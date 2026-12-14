@@ -1,5 +1,5 @@
 import { resubmitChangeSet } from "../../../api/content/reviewsApi";
-import { useState, type Dispatch } from "react";
+import { Fragment, useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -12,7 +12,8 @@ import CheckVersionButton from "../checks/CheckVersionButton";
 import { useCheckOnOpen } from "../checks/useCheckOnOpen";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import { useSignedInUserId } from "../../../session/sessionContext";
-import DecisionForm from "./DecisionForm";
+import DecisionForm, { sendDecision } from "./DecisionForm";
+import { NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
 
 /**
  * The decision, kept in view at the top of the review (UX-25, curation-ui.md CU-7), and the page's one answer to what to
@@ -69,6 +70,9 @@ export default function DecisionBar({
   // Sent back, it waits for its revision, which puts it in review again by itself (14 Dec).
   const sentence = changeSet.state === "sent_back" ? t("reviews.decisions.sentBack") : step === "merge" ? null : step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking") : t(`reviews.decisions.next.${step}`, { count: approvals });
   const busy = submission.state.status === "submitting";
+  // A merge takes one click, with DMW's proposed versions and no reason (14 Dec, "is this not redundant?"; no extra
+  // confirmation by default). A note or other versions open behind "Merge with a note…"; findings to acknowledge open the form.
+  const mergesAtOnce = !review.openFindings.needsAcknowledgement;
   // Merge says the reason its command refuses with first (module B's order).
   const mergeRefusal = servedAction(review, "merge")?.refusal;
   const mergeReason =
@@ -106,8 +110,8 @@ export default function DecisionBar({
           {/* Only where the review's own start failed; one who may not check sees the sentence alone (R-3). */}
           {step === "check" && checking.status === "failed" ? <CheckVersionButton review={review} onChanged={onChanged} /> : null}
           {actions.map((action) => (
+            <Fragment key={action}>
             <AppButton
-              key={action}
               size="sm"
               variant={action === primary ? "primary" : action === "scrap" ? "ghost" : "secondary"}
               className={action === "scrap" ? "app-status-text-error" : undefined}
@@ -116,10 +120,18 @@ export default function DecisionBar({
               // A merge that waits says why on hover and on focus, as every unavailable action does (P-B).
               unavailable={action === "merge" && !busy && !actionAvailable(action, review, state) ? mergeReason : undefined}
               onClick={() => {
-                // A resubmit asks nothing more: one click hands it in (14 Dec, "is this not redundant?").
+                // A resubmit asks nothing more: one click hands it in (14 Dec, "is this not redundant?"); so does a merge.
                 if (action === "resubmit") {
                   submission.submit(async () => {
                     await resubmitChangeSet(changeSet.changeSetId, t("reviews.decisions.resubmitReason"));
+                    onChanged();
+                  });
+                  return;
+                }
+                if (action === "merge" && mergesAtOnce) {
+                  const asProposed = { comment: "", note: "", changeLine: changeSet.title, bumps: NO_CHANGED_BUMPS };
+                  submission.submit(async () => {
+                    await sendDecision("merge", review, asProposed, null, { resubmitReason: t("reviews.decisions.resubmitReason"), mergeReason: t("reviews.decisions.mergeReason") });
                     onChanged();
                   });
                   return;
@@ -129,6 +141,12 @@ export default function DecisionBar({
             >
               {t(ACTION_LABEL_KEYS[action])}
             </AppButton>
+            {action === "merge" && mergesAtOnce ? (
+              <AppButton size="sm" variant="ghost" aria-expanded={pending === "merge"} disabled={busy || !actionAvailable("merge", review, state)} onClick={() => { setPending(pending === "merge" ? null : "merge"); }}>
+                {t("reviews.decisions.mergeWithNote")}
+              </AppButton>
+            ) : null}
+            </Fragment>
           ))}
         </div>
       </div>

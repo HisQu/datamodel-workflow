@@ -452,7 +452,7 @@
     "byYou": "von Ihnen {{time}}",
     "commentFor": {
       "approve": "Kommentar (optional)",
-      "merge": "Warum diesen Änderungssatz übernehmen?",
+      "merge": "Warum diesen Änderungssatz übernehmen? (optional)",
       "request_changes": "Was soll sich ändern?",
       "resubmit": "Was haben Sie geändert? (optional)",
       "scrap": "Warum verwerfen?"
@@ -474,6 +474,7 @@
     },
     "mergeApprovals": {"by": "nach Freigabe durch {{names}}"},
     "mergeReason": "Wie vorgeschlagen übernommen.",
+    "mergeWithNote": "Mit Notiz übernehmen…",
     "next": {
       "approvals_one": "{{count}} Element wartet noch auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
       "approvals_other": "{{count}} Elemente warten noch auf die Freigabe anderer Kuratorinnen oder Kuratoren.",

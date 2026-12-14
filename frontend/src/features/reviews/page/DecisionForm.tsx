@@ -172,7 +172,7 @@ export default function DecisionForm({
 }
 
 /** The request each action sends, on the head the caller saw. */
-function sendDecision(
+export function sendDecision(
   action: DecisionAction,
   review: Review,
   input: DecisionInput,

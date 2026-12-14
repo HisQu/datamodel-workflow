@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { checkAgain, resubmitChangeSet } from "../../../api/content/reviewsApi";
+import { checkAgain, mergeReview, resubmitChangeSet } from "../../../api/content/reviewsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
@@ -18,7 +18,8 @@ import DecisionBar from "./DecisionBar";
  * who may not check sees the sentence alone; "Check this version" is offered where that start failed. Fictional data.
  */
 
-vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn(), resubmitChangeSet: vi.fn() }));
+vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn(), mergeReview: vi.fn(), resubmitChangeSet: vi.fn() }));
+const merged = vi.mocked(mergeReview);
 const started = vi.mocked(checkAgain);
 const resubmitted = vi.mocked(resubmitChangeSet);
 
@@ -126,4 +127,29 @@ it("says a sent-back change set waits for its revision, and resubmits in one cli
   await act(async () => { resubmit?.click(); await Promise.resolve(); });
   expect(resubmitted).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.any(String));
   expect(container.querySelector("textarea")).toBeNull();
+});
+
+// Spec: the owner, 14 Dec, of the merge form ("is this not redundant?"), and the standing rule of no extra confirmation
+// by default: "Merge this version" merges at once, with DMW's proposed versions and no reason of the person's; a note or
+// other versions open behind "Merge with a note…".
+it("merges in one click, and opens the form only behind Merge with a note", async () => {
+  merged.mockResolvedValue(fictionalReview());
+  const base = fictionalReview();
+  const review = fictionalReview({ actions: servedActions({ merge: null }), openFindings: { ...base.openFindings, needsAcknowledgement: false }, openDecisions: { nextStep: "merge", approvalItems: [] } });
+  const opened = { ...INITIAL_REVIEW_PAGE_STATE, head: review.head };
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
+      review, state: opened, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
+    }))));
+    await Promise.resolve();
+  });
+  const merge = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Merge this version");
+  await act(async () => { merge?.click(); await Promise.resolve(); });
+  expect(merged).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.objectContaining({ reviewedHead: review.head, reason: "Merged as proposed.", versionBump: null }));
+  expect(container.querySelector("textarea")).toBeNull();
+
+  const withNote = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Merge with a note…");
+  await act(async () => { withNote?.click(); await Promise.resolve(); });
+  expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe("Why merge this version? (optional)");
+  expect(merged).toHaveBeenCalledTimes(1);
 });

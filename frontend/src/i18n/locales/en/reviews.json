@@ -439,7 +439,7 @@
     "byYou": "by you {{time}}",
     "commentFor": {
       "approve": "Comment (optional)",
-      "merge": "Why merge this version?",
+      "merge": "Why merge this version? (optional)",
       "request_changes": "What should change?",
       "resubmit": "What did you change? (optional)",
       "scrap": "Why scrap it?"
@@ -461,6 +461,7 @@
     },
     "mergeApprovals": {"by": "after approval by {{names}}"},
     "mergeReason": "Merged as proposed.",
+    "mergeWithNote": "Merge with a note…",
     "next": {
       "approvals_one": "{{count}} item still waits for another curator's approval.",
       "approvals_other": "{{count}} items still wait for other curators' approval.",
