@@ -23,12 +23,7 @@
           "wait": 2000
         },
         {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
-        {
-          "dump": true,
-          "full": true,
-          "hover": "/^Codex · Default \\(/",
-          "shot": "sa-01-start-form"
-        },
+        {"dump": true, "full": true, "hover": "/^Codex · Default \\(/", "shot": "sa-01-start-form"},
         {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {
           "clicking": "Approve",
