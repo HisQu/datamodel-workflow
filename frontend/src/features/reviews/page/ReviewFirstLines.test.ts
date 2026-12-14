@@ -48,8 +48,10 @@ it("shows an import's changed licence beside its release, and nothing for an unc
 
 // Spec: a pinned item changed in DMW is shown as differing from upstream; under a licence that allows no changed
 // copies the review says DMW won't publish it, unless its owners' recorded permission covers publishing changes
-// (the orchestrator, 9 Dec: a permission has a scope, and covers publishing changes only where it says so).
-it("says an item changed away from its upstream file won't be published while its licence forbids it", async () => {
+// (the orchestrator, 9 Dec: a permission has a scope, and covers publishing changes only where it says so). One DMW may
+// publish asks nothing of the reviewer and waits for the merged card (F7, 15 Dec: "Show it on this page only when the
+// item cannot be published").
+it("says an item changed away from its upstream file won't be published while its licence forbids it, and nothing else", async () => {
   await i18n.changeLanguage("en");
 
   const refused = shown(fictionalReview({ upstreamChanges: [changed()] }));
@@ -67,6 +69,5 @@ it("says an item changed away from its upstream file won't be published while it
   expect(refused).toContain("publish it: its licence allows no changed copies");
   expect(inScope).toContain("publish it: its licence allows no changed copies");
   expect(inScope).toContain("(Fictional Ontology Team, 2026-12-09): Use for the fictional projects");
-  expect(permitted).toContain("Its owners&#x27; permission covers publishing it changed.");
-  expect(permitted).not.toContain("allows no changed copies");
+  expect(permitted).toBe("");
 });

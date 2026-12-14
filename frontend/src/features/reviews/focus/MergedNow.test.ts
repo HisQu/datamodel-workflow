@@ -31,3 +31,12 @@ it("offers each item a merge made with its next step, and nothing before the mer
   expect(merged).not.toContain("An old prompt");
   expect(shown({ ...base, items })).toBe("");
 });
+
+// Spec: F7 (15 Dec): an item the change made differ from its upstream file, which DMW may still publish, is said where
+// the merge is, not as a line the reviewer must weigh before it. Fictional data.
+it("says on the merged card which items now differ from their upstream file", () => {
+  const base = fictionalReview();
+  const upstreamChanges = [{ module: "019a0000-0000-7000-8000-000000000001", name: "Fictional core 0.2.0", licence: null, shareable: true, permission: null }];
+  expect(shown({ ...base, upstreamChanges, changeSet: { ...base.changeSet, state: "merged" } })).toContain("now differs from the upstream file it was taken from.");
+  expect(shown({ ...base, upstreamChanges })).toBe("");
+});
