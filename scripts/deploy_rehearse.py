@@ -14,10 +14,10 @@ may be left in an older one, each staged Run's list line must equal its overview
 staged must sign in, and each library project must pin the latest DMW library with no offer
 waiting and the update recorded, and a corpus OLD searched must answer at once on the new stack
 and find within a bound, nobody's search preparing its index (deploy_rehearsal_search; all in
-logs/check.log). Then it holds
-the stack for `--hours` or until `fleet cancel`, sampling each container's memory, and takes it
-down with its volumes and built images on every way out. Its results: summary.json, ready.json,
-Caddy's root certificate, the staged people and Runs (seed/) and the logs.
+logs/check.log). Then it holds the stack for `--hours` or until `fleet cancel`, sampling each
+container's memory, and takes it down with its volumes and built images on every way out. Its
+results: summary.json, ready.json, Caddy's root certificate, the staged people and Runs (seed/)
+and the logs.
 """
 
 from __future__ import annotations
@@ -35,7 +35,9 @@ from typing import TYPE_CHECKING, Final
 
 import deploy_installation
 import deploy_rehearsal_clone as clone
+import deploy_rehearsal_imports as imports
 import deploy_rehearsal_library as library
+import deploy_rehearsal_rules as rules
 import deploy_rehearsal_search as search
 import deploy_rehearsal_world as world
 import deploy_setup
@@ -48,7 +50,7 @@ from sandbox_runner.job_body import JobStopped, new_summary, run_step, stop_at
 from sandbox_runner.stack import own_environment
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 SAMPLE_SECONDS: Final = 30
@@ -70,8 +72,9 @@ OWN_CORES: Final = 1
 # stacks and stages a world: unmeasured, about twice that.
 EXPECTED_MINUTES: Final = 9
 EXPECTED_MINUTES_FROM: Final = 20
-# The step's deadline before its hold: the stacks' builds and starts and the stage (unmeasured).
-SETUP_MINUTES: Final = 45
+# The step's deadline before its hold: the stacks' builds and starts and the stage. It holds
+# both stacks' library waits (30 min each at most) and their starts; 16 min on a free host.
+SETUP_MINUTES: Final = 75
 PRIORITY: Final = 500
 
 
@@ -229,6 +232,7 @@ def _rehearse(
         "--http-port", str(arguments.http_port), "--https-port", str(arguments.https_port),
     )  # fmt: skip
     stored_before: dict[str, dict[int, int]] | None = None
+    records_before = 0
     if old is not None:
         summary["old"] = stack.up(old)
         certificate = stack.trust_caddy(results)
@@ -237,11 +241,15 @@ def _rehearse(
             summary["old_restart"] = _offered_on_restart(stack, old, arguments, results)
             found = search.stage(installation.origin(), results / "seed")
             _checked(results, f"{arguments.from_commit[:12]} {found}")
+            pinned = imports.stage(installation.origin(), results / "seed")
+            _checked(results, f"{arguments.from_commit[:12]} imports {pinned}")
+            rules.stage(installation.origin(), results / "seed")
         stored_before = {}
         for kind in world.STORED_KINDS:
             stored_before[kind.label] = stored = world.stored_shapes(stack.compose, kind)
             _checked(results, f"{arguments.from_commit[:12]} stored {_by_shape(stored, kind)}")
         summary["stored_before"] = stored_before
+        records_before = rules.records(stack.compose)
         if stack.down("old-down", volumes=False) != 0:
             message = "the old stack didn't stop; see logs/old-down.log"
             raise SandboxError(message)
@@ -252,6 +260,8 @@ def _rehearse(
     stack.trust_caddy(results)
     if stored_before is not None:
         summary["upgrade"] = _upgraded(stack, arguments.commit, stored_before, results)
+        if rules.staged(results / "seed"):
+            summary["rules"] = _rules_moved(stack, new, arguments.commit, records_before, results)
     job = os.environ.get("FLEET_JOB", "")
     ready = {
         "origin": installation.origin(),
@@ -333,37 +343,55 @@ def _upgraded(
     """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread and turn
     record OLD stored in an older one and left none there, each staged Run's list line equals
     its overview, every person staged signs in, and each project staged for the DMW library
-    pins its latest version with no offer waiting (deploy_rehearsal_library). First, as people
-    would search right after the deploy: the old stack's corpus is searched, each search answers
-    at once, and it finds within a bound (deploy_rehearsal_search)."""
-    seed_files = results / "seed"
-    searched: list[str] = []
-    if search.staged(seed_files):
-        searched = search.answered(stack.installation.origin(), seed_files)
-        for line in searched:
-            _checked(results, f"{commit[:12]} search {line}")
+    pins its latest version with no offer waiting (deploy_rehearsal_library), and the staged
+    records upload's connection moved to the import offered now (deploy_rehearsal_imports).
+    First, searches of OLD's corpus answer at once, within a bound (deploy_rehearsal_search)."""
+    seed_files, origin = results / "seed", stack.installation.origin()
+    searched = _staged_checks(results, commit, origin, search=(search.staged, search.answered))
     upgrades = {
         kind.label: _written(stack, commit, kind, stored_before[kind.label], results)
         for kind in world.STORED_KINDS
     }
-    staged_runs = (seed_files / world.RUNS_FILE).is_file()
-    runs = world.read_back(stack.installation.origin(), seed_files) if staged_runs else []
+    runs = world.read_back(origin, seed_files) if (seed_files / world.RUNS_FILE).is_file() else []
     listed = ", ".join(runs) or "none staged"
     _checked(results, f"each Run's list line equals its overview: {listed}")
     signed_in = _signed_in(stack.installation, seed_files)
     _checked(results, f"signed in: {', '.join(signed_in)}")
-    updates: list[str] = []
-    if library.staged(seed_files):
-        updates = library.applied(stack.installation.origin(), seed_files)
-        for line in updates:
-            _checked(results, f"{commit[:12]} library {line}")
-    return {
-        **upgrades,
-        "search": searched,
-        "runs": runs,
-        "signed_in": signed_in,
-        "library": updates,
-    }
+    after = _staged_checks(results, commit, origin, library=(library.staged, library.applied))
+    after |= _staged_checks(results, commit, origin, imports=(imports.staged, imports.moved))
+    return {**upgrades, **searched, "runs": runs, "signed_in": signed_in, **after}
+
+
+type _Check = tuple[Callable[[Path], bool], Callable[[str, Path], list[str]]]
+
+
+def _staged_checks(results: Path, commit: str, origin: str, **checks: _Check) -> dict[str, object]:
+    """Each staged world's check on the commit's stack by its label, lines in check.log."""
+    found: dict[str, object] = {}
+    for label, (staged, check) in checks.items():
+        found[label] = lines = check(origin, results / "seed") if staged(results / "seed") else []
+        for line in lines:
+            _checked(results, f"{commit[:12]} {label} {line}")
+    return found
+
+
+def _rules_moved(
+    stack: RehearsalStack, new: Path, commit: str, records_before: int, results: Path
+) -> list[str]:
+    """The merge rules' new defaults reached every project nobody set by hand, and a second
+    start of the commit's stack moves none (deploy_rehearsal_rules)."""
+    seed_files, origin = results / "seed", stack.installation.origin()
+    lines = rules.applied(stack.compose, origin, seed_files, records_before)
+    records_after = rules.records(stack.compose)
+    if stack.down("new-restart-down", volumes=False) != 0:
+        message = "the commit's stack didn't stop for a second start; see logs/new-restart-down.log"
+        raise SandboxError(message)
+    stack.up(new)
+    stack.trust_caddy(results)
+    lines.append(rules.started_again(stack.compose, origin, seed_files, records_after))
+    for line in lines:
+        _checked(results, f"{commit[:12]} rules {line}")
+    return lines
 
 
 def _written(

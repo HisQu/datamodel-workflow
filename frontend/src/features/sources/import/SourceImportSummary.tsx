@@ -1,8 +1,11 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ImportedSource, SourceUpload } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import type { UiError } from "../../../errors/uiError";
 import { shortReference } from "../../../shared/references/shortReferences";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { WorkspaceLink } from "../../../shell/workspace";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ImportRunStatus from "./ImportRunStatus";
 
@@ -39,7 +42,7 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
             <p>{upload.commit === null
               ? t("sources.import.result.uploadNotImported", { corpus: outcome.corpusName })
               : t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
-            <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.commit} onStarted={startsRun ? onStarted : undefined} />
+            <UploadRun projectId={projectId} upload={upload} onStarted={startsRun ? onStarted : undefined} />
           </>
         )}
       </StatusMessage>
@@ -52,8 +55,42 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
       <p>{t(`sources.import.result.firstFetch.${firstFetch.kind}`)}</p>
       {firstFetch.kind === "failed" ? <ErrorNotice error={firstFetch.error} message={repositoryRefusal(firstFetch.error)} compact /> : null}
       {firstFetch.kind === "asked" || firstFetch.kind === "pending"
-        ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} commit={null} onStarted={onStarted} firstFetch={firstFetch.kind === "asked" ? "asked" : "unanswered"} patienceMinutes={FETCH_PATIENCE_MINUTES} />
+        ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} onStarted={onStarted} firstFetch={firstFetch.kind === "asked" ? "asked" : "unanswered"} patienceMinutes={FETCH_PATIENCE_MINUTES} />
         : null}
     </StatusMessage>
+  );
+}
+
+/**
+ * The upload's import Run, as the upload's answer names it (M2-2): handed to `onStarted` once, so the preparation turns
+ * into it (WA-12); without `onStarted` only linked. No Run: why it can never start by itself, or, while the server
+ * starts it at a next round, the Run of the upload's commit followed until it does.
+ */
+function UploadRun({ projectId, upload, onStarted }: { projectId: string; upload: SourceUpload; onStarted?: (threadId: string) => void }) {
+  const { t } = useTranslation();
+  const { threadId, runFailure } = upload;
+  // Once per Run: the caller may pass a new handler with each render.
+  const handedOver = useRef<string | null>(null);
+  useEffect(() => {
+    if (onStarted !== undefined && threadId !== null && handedOver.current !== threadId) {
+      handedOver.current = threadId;
+      onStarted(threadId);
+    }
+  }, [threadId, onStarted]);
+  if (threadId === null && runFailure === null) {
+    return <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.importCommit} onStarted={onStarted} />;
+  }
+  if (threadId === null) {
+    return (
+      <p role="status" className="app-help-text">
+        {t("sources.import.run.failed")} {t(`sources.connections.failures.${runFailure}`)}
+      </p>
+    );
+  }
+  return (
+    <p role="status">
+      {t("sources.import.run.started")}{" "}
+      <WorkspaceLink className="app-link font-medium underline" route={appPaths.thread(threadId)}>{t("sources.import.run.open")}</WorkspaceLink>
+    </p>
   );
 }

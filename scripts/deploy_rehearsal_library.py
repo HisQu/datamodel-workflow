@@ -32,8 +32,10 @@ UPDATE_TITLE: Final = "Pin the DMW library"
 MIGRATION_TITLE: Final = "Process ontology 1.0.0"
 _MIGRATION_PREFIX: Final = "Process ontology "
 # A start installs the library and reconciles every project in the background; the shipped
-# library's first load replays its history (the server tests allow it 300 s).
-WAIT_SECONDS: Final = 900
+# library's first load replays its history (the server tests allow it 300 s). On a host that
+# also ran five sandboxes the 91 merges took more than 900 s, at a steady four a minute
+# (14 Dec, dmw-rehearse-38712405-11df); the bound is the seeding client's own library wait.
+WAIT_SECONDS: Final = 1800
 POLL_SECONDS: Final = 5
 OLDER_PIN: Final = "older pin"
 FIRST_PIN: Final = "first pin"
@@ -44,7 +46,7 @@ _NAMES: Final = {
 
 
 @dataclass(frozen=True, slots=True)
-class _Session:
+class Session:
     """Ada's session on a stack's API."""
 
     origin: str
@@ -82,7 +84,7 @@ class _Staged:
 
 def stage(origin: str, seed_files: Path) -> None:
     """The two projects, started, in library.json with the library and the older version."""
-    session = _ada(origin, seed_files)
+    session = ada_session(origin, seed_files)
     library = _until(lambda: _installed(session), "the old stack installed no DMW library")
     older = _older_version(session, library, _latest(session, library))
     projects: dict[str, str] = {}
@@ -113,7 +115,7 @@ def offered(origin: str, seed_files: Path) -> list[str]:
     none is offered its first pin, or has it applied at once by a release that carries
     Amendment 3."""
     state = _read(seed_files)
-    session = _ada(origin, seed_files)
+    session = ada_session(origin, seed_files)
     latest = _latest(session, state.library)
     lines: list[str] = []
     offers: dict[str, list[str]] = {}
@@ -155,7 +157,7 @@ def applied(origin: str, seed_files: Path) -> list[str]:
     records what it pinned: wherever this release ships another version than the old stack,
     and wherever an offer was left. Check lines; SandboxError on the first that fails."""
     state = _read(seed_files)
-    session = _ada(origin, seed_files)
+    session = ada_session(origin, seed_files)
     library = _until(lambda: _installed(session), "the new stack installed no DMW library")
     lines: list[str] = []
     for case, project in state.projects.items():
@@ -203,7 +205,7 @@ def applied(origin: str, seed_files: Path) -> list[str]:
 
 
 def _proves_shipped_pin(
-    session: _Session, change_set: dict[str, object], library: str, latest: str
+    session: Session, change_set: dict[str, object], library: str, latest: str
 ) -> bool:
     """Whether `change_set` is a merged library update naming `latest`, or an installation-
     merged ontology migration whose diff changed the project's bindings to pin `latest`."""
@@ -230,7 +232,7 @@ def _is_installation_merge(change_set: dict[str, object]) -> bool:
 
 
 def _migration_pins_version(
-    session: _Session, change_set: dict[str, object], library: str, latest: str
+    session: Session, change_set: dict[str, object], library: str, latest: str
 ) -> bool:
     """Whether this merged migration changed `Project bindings` to pin `{library: latest}`."""
     identifier = accounts.text_at(change_set, "change_set_id")
@@ -277,24 +279,24 @@ def _merge_reason(change_set: dict[str, object]) -> str:
 # ---------------------------------------------------------------- reads
 
 
-def _ada(origin: str, seed_files: Path) -> _Session:
+def ada_session(origin: str, seed_files: Path) -> Session:
     people = json.loads((seed_files / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
     ada = people["administrator"]
     account = accounts.Account(ada["email"], ada["name"], ada["password"])
-    return _Session(origin, accounts.session_token(origin, account))
+    return Session(origin, accounts.session_token(origin, account))
 
 
-def _installed(session: _Session) -> str | None:
+def _installed(session: Session) -> str | None:
     found = session.call("GET", "/dmw-library")
     project = found.get("project_id") if isinstance(found, dict) else None
     return project if isinstance(project, str) else None
 
 
-def _latest(session: _Session, project: str) -> str:
+def _latest(session: Session, project: str) -> str:
     return accounts.text_at(session.call("GET", f"/projects/{project}/content"), "latest_version")
 
 
-def _older_version(session: _Session, library: str, latest: str) -> str:
+def _older_version(session: Session, library: str, latest: str) -> str:
     """The library version before its latest: the newest merge but the one that made it."""
     listed = session.call("GET", f"/projects/{library}/content/change-sets?state=merged")
     collection = latest.split("@", 1)[0]
@@ -310,7 +312,7 @@ def _older_version(session: _Session, library: str, latest: str) -> str:
     return older[0]
 
 
-def _pins(session: _Session, project: str) -> object | None:
+def _pins(session: Session, project: str) -> object | None:
     """The libraries the project's bindings pin, once it has bindings."""
     listing = session.call("GET", f"/projects/{project}/content/items")
     items = listing.get("items") if isinstance(listing, dict) else None
@@ -320,7 +322,7 @@ def _pins(session: _Session, project: str) -> object | None:
     return None
 
 
-def _pins_of_file(session: _Session, reference: object) -> object | None:
+def _pins_of_file(session: Session, reference: object) -> object | None:
     """The libraries a bindings item version file pins, or `None`."""
     if not isinstance(reference, str):
         return None
@@ -329,19 +331,19 @@ def _pins_of_file(session: _Session, reference: object) -> object | None:
     return content.get("libraries") if isinstance(content, dict) else None
 
 
-def _pinning_latest(session: _Session, project: str, library: str) -> str | None:
+def _pinning_latest(session: Session, project: str, library: str) -> str | None:
     latest = _latest(session, library)
     return latest if _pins(session, project) == {library: latest} else None
 
 
-def _project_change_sets(session: _Session, project: str) -> list[dict[str, object]]:
+def _project_change_sets(session: Session, project: str) -> list[dict[str, object]]:
     listed = session.call("GET", f"/projects/{project}/content/change-sets")
     return [
         entry for entry in (listed if isinstance(listed, list) else []) if isinstance(entry, dict)
     ]
 
 
-def _library_change_sets(session: _Session, project: str) -> list[dict[str, object]]:
+def _library_change_sets(session: Session, project: str) -> list[dict[str, object]]:
     return [
         entry
         for entry in _project_change_sets(session, project)
@@ -350,7 +352,7 @@ def _library_change_sets(session: _Session, project: str) -> list[dict[str, obje
 
 
 def _offered_or_moved(
-    session: _Session, project: str, library: str, latest: str
+    session: Session, project: str, library: str, latest: str
 ) -> list[str] | None:
     """The offers waiting in the project; `[]` if it pins the latest version without one;
     `None` until either."""
@@ -375,7 +377,7 @@ def _until[T](found: Callable[[], T | None], failure: str) -> T:
     return result
 
 
-def _replayed(session: _Session, change_set: str) -> dict[str, object]:
+def _replayed(session: Session, change_set: str) -> dict[str, object]:
     """The older pin stands for a project that pinned that library version while it was the
     latest. Its items are now checked on the old stack's own process graph, which that version
     was never checked on, so its process shapes may fail there. The merge replays that recorded

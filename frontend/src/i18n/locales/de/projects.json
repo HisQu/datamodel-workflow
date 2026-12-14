@@ -111,13 +111,13 @@
         "data_model": "Klassen, Eigenschaften, Shapes und Kompetenzfragen, etwa eine neue Klasse oder eine strengere Shape.",
         "executable": "Werkzeuge und Skills, die Code mitbringen.",
         "governance": "Bibliotheks-Pins, Rollenzuordnungen, einen Eintrag als veraltet markieren oder stilllegen und jede Änderung, die DMW keiner anderen Art zuordnen kann.",
-        "process": "Prompts, Schritte, Prozessschemata, Artefakte, Beispiele und Skills ohne Code."
+        "process": "Prompts, Schritte, Prozessschemata, Artefakte, Beispiele und Skills ohne Code. Eigene Änderungen von Kuratierenden werden hier immer übernommen."
       },
       "mergeRows": {
-        "data_model": "Änderungen am Datenmodell brauchen eine zweite Freigabe",
-        "executable": "Werkzeuge und Skills mit Code brauchen eine zweite Freigabe",
-        "governance": "Bibliotheks-Pins, Rollen und das Stilllegen von Einträgen brauchen eine zweite Freigabe",
-        "process": "Eigene Änderungen an Prozessschemata, Schritten und Artefakten brauchen eine Freigabe"
+        "data_model": "Änderungen am Datenmodell",
+        "executable": "Änderungen an Werkzeugen und Skills mit Code",
+        "governance": "Bibliotheks-Pins, Rollen und das Stilllegen von Einträgen",
+        "process": "Änderungen an Prozessschemas, Schritten, Prompts und Artefakten"
       },
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
@@ -136,10 +136,10 @@
       "title": "Regeln"
     },
     "secondCurator": {
-      "allowed": "Nie",
-      "never": "Immer",
-      "only_when_alone": "Sobald das Projekt weitere Mitglieder hat",
-      "only_without_other_curator": "Wenn sonst jemand sie kuratiert"
+      "allowed": "Mitglieder übernehmen ihre eigenen allein",
+      "never": "Eine weitere kuratierende Person gibt immer frei",
+      "only_when_alone": "Eine weitere kuratierende Person gibt frei, sobald das Projekt weitere Mitglieder hat",
+      "only_without_other_curator": "Eine weitere kuratierende Person gibt frei, sofern es eine gibt"
     },
     "tabs": {
       "access": "Zugriff",

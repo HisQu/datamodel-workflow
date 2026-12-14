@@ -294,6 +294,41 @@ status ends with this ADR. Whose review a seeded item carries stays Q-138.
 - Not yet: the merge record's `self_merged_items` (D5) and a required reason when no one else
   approved (D6, R-b).
 
+## Amendment (14 Dec 2026): members are trusted; review is a stricter setting
+
+- Status: Johannes's decisions of 14 Dec, in his words. 13:18: "Everyone must be able  to
+  create their tools and sahre them within a project, the people in the project are trusted and
+  maintainaers can share it and people can take tools as wished, curation is a necessary
+  exactra setting for projects that don#T trust their memebers, we don't want these
+  blockers!" 13:20: "So no we do not want the extra approve step, i think i said that now so
+  many times that i am sick and tireed of having to repeat it over and over we want
+  frictionless working environments, people can aleady set usage of their PC and select that
+  they opt in and out of tools under their preferences i assume". It replaces D3's recommended
+  defaults (the table above) and the 25 Nov amendment's "tools, skills, the data model,
+  lifecycle changes and bindings keep their curators" for the default.
+- **Own work is one rule.** An author of a change set who may propose changes in the project
+  covers, by merging it, every touched item as their own work, decided by the row of the item's
+  class in their column (D2, D3), the `process` row for a routine class. The list of kinds that
+  could be own work (Workflows, steps and artifacts) is gone. An item with a removed file is
+  never own work. An item someone else curates by an item-specific assignment stays theirs.
+  Only a merge counts own work, and only one of the change set's authors': the author of a
+  change an agent proposes in a Run is the Run's host, and a Run's merge step merges as the
+  person who answered it.
+- **Defaults.** `editorial`, `process`, `data_model`, `executable` and `governance` are
+  `allowed` in both columns; `corpus` and `knowledge_data`, which no change yields, keep theirs.
+  A project that wants review sets a row to `only_without_other_curator` (another curator of
+  the item approves, where there is one), `only_when_alone` (another curator approves once the
+  project has more members: the old default) or `never` (another curator always approves). The
+  routine rows still never restrict a curator's own coverage.
+- **Existing projects.** As in G of 25 Nov: a one-time start-up step
+  (`permission_defaults_2026_12_14`) moves `data_model`, `executable` and `governance` from
+  `only_when_alone` to `allowed`, column by column, in the installation's defaults for new
+  projects and in every project, where every record of that history kept the old value.
+- **What stays.** The installation needs no second reviewer only in its own project "DMW"
+  (ADR-0037 D1). Whether a tool runs on a person's PC is their own setting for that PC (New
+  tool versions, Automatic by default; connector.md TA-3); `executable` keeps no other
+  protection (H-1).
+
 ## Decisions for Johannes
 
 1. **ADR-0028-Q1 · Where the setting lives.** **Recommend S-a**, a project setting in

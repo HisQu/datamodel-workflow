@@ -133,22 +133,21 @@
   },
   "import": {
     "advanced": "Erweitert",
-    "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Das Ergebnis geht zum Review an Kuratierende.",
-    "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
-    "asProposal": "Dieses Korpus enthält bereits Dokumente, und Sie kuratieren es nicht. Ihre Datei wird deshalb ein Vorschlag, den die Kuratorinnen und Kuratoren des Korpus prüfen und über dessen Übernahme sie entscheiden.",
+    "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Dort prüfen Sie das Ergebnis und übernehmen es ins Korpus.",
+    "asJsonLines": "Eine JSON-Lines-Datei mit Dokumentdatensätzen wird hochgeladen, und ein Durchlauf des Import-Prozessschemas importiert sie unverändert. Dort prüfen Sie das Ergebnis und übernehmen es ins Korpus.",
     "blockers": {
       "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
       "connectRepository": "Verbinden Sie sich zuerst mit dem Dienst des Repositorys.",
       "consentPrivate": "Bestätigen Sie zuerst, dass Sie das private Repository teilen dürfen.",
+      "corpusTakesDocuments": "Uploads in dieses Korpus importieren Dokumente, keine JSON-Lines-Datei mit Dokumentdatensätzen. Importieren Sie sie in ein anderes Korpus.",
+      "corpusTakesRecords": "Uploads in dieses Korpus importieren eine JSON-Lines-Datei mit Dokumentdatensätzen, keine Dokumente. Importieren Sie diese in ein anderes Korpus.",
       "enterRemote": "Geben Sie zuerst die Adresse des Repositorys an.",
-      "importRouteFailed": "Es ließ sich nicht prüfen, wie dieses Korpus Ihre Datei aufnimmt. Laden Sie die Seite neu, um es erneut zu versuchen.",
-      "importRouteLoading": "Es wird geprüft, wie dieses Korpus Ihre Datei aufnimmt…",
       "installApp": "Geben Sie das Repository zuerst für DMW frei.",
       "libraryFailed": "Der Server konnte die DMW-Bibliothek nicht installieren, daher hat dieses Projekt kein Import-Prozessschema. Sein Protokoll nennt den Grund; beim nächsten Start versucht der Server es erneut.",
       "libraryInstalling": "Der Server installiert die DMW-Bibliothek mit „Textdokumente einlesen“ noch. Beim ersten Start kann das einige Minuten dauern; dieses Formular geht von selbst weiter.",
       "nameCorpus": "Geben Sie dem Korpus zuerst einen Namen.",
       "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher kein Import-Prozessschema. Der Server gibt einem neuen Projekt die DMW-Bibliothek mit „Textdokumente einlesen“ kurz nach deren Installation; ein Projekt für eigene Inhalte erhält eines, sobald diese Inhalte geladen sind. Dieses Formular geht von selbst weiter.",
-      "noImportWorkflow": "Wählen Sie eine JSON-Lines-Datei oder bitten Sie die Projektadministration, ein Import-Prozessschema einzurichten.",
+      "noImportWorkflow": "Kein Import-Prozessschema hier nimmt diese Dateien. Bitten Sie eine Projektadministration, eines einzurichten.",
       "workflowsFailed": "Die Import-Prozessschemata ließen sich nicht lesen; siehe die Meldung oben.",
       "workflowsLoading": "Das Import-Prozessschema wird gesucht …"
     },
@@ -199,36 +198,21 @@
       "local": "Eine Datei oder ein Ordner von diesem PC"
     },
     "kinds": {"cloud": "Cloud", "local": "Lokal"},
-    "mode": "Importmodus",
-    "modes": {
-      "replace_all": "Alles ersetzen: Dokumente, die in der Datei fehlen, werden entfernt",
-      "upsert": "Hinzufügen und aktualisieren: andere Dokumente bleiben"
-    },
     "newCorpus": "Neues Korpus …",
     "newCorpusName": "Name des neuen Korpus",
-    "openProposal": "Vorschlag öffnen",
     "openTool": "Werkzeug öffnen",
     "openToolHint": "Sehen Sie nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
     "openWorkflow": "Prozessschema öffnen",
     "otherProject": "Dieser Import wurde in einem anderen Projekt vorbereitet. Wählen Sie dieses Projekt oben, um fortzufahren, oder starten Sie den Import hier neu.",
-    "proposalTitle": "Import {{name}}",
-    "proposalUnchanged": "Nichts vorzuschlagen: Das Korpus enthält diese Dokumente bereits so, wie die Datei sie enthält.",
-    "proposed": "Zur Prüfung vorgeschlagen. Die Kuratorinnen und Kuratoren des Korpus entscheiden, ob der Vorschlag übernommen wird.",
     "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
     "result": {
       "connected": "„{{source}}“ aktualisiert jetzt „{{corpus}}“.",
       "connectedTitle": "Verbunden",
-      "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
-      "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
       "firstFetch": {
         "asked": "DMW ruft das Repository ab; ein großes kann einige Minuten dauern.",
         "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. „Jetzt aktualisieren“ unter Quellverbindungen versucht es erneut.",
         "pending": "Der Server hat noch nicht geantwortet. Ein großes Repository abzurufen kann einige Minuten dauern."
       },
-      "open": "Dokumente öffnen",
-      "segmentationChanged": "Diese Version wendet die neue Segmentierung auf jedes Dokument an.",
-      "title": "Import abgeschlossen",
-      "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}.",
       "uploadNotImported": "Diese Dateien wurden schon hochgeladen, sind aber noch nicht in „{{corpus}}“.",
       "uploadTitle": "Hochgeladen",
       "uploadUnchanged": "„{{source}}“ enthält diese Dateien schon; es gibt nichts Neues zu importieren.",
@@ -249,8 +233,6 @@
     "segmentation": "Segmentierung",
     "segmentationHint": "Wie Dokumente in Segmente geteilt werden, im Format dmw-segmentation/1. Grenzmuster sind reguläre Ausdrücke in RE2-Syntax.",
     "segmentationInvalid": "Das ist kein JSON-Objekt. Prüfen Sie Klammern, Anführungszeichen und Kommas.",
-    "submit": "Importieren",
-    "submitProposal": "Zur Prüfung vorschlagen",
     "submitRun": "Hochladen und Import ausführen",
     "templates": {
       "flat": "Ein Segment je Dokument",
@@ -264,7 +246,7 @@
       "title": "Das Hochladen hat zu lange gedauert"
     },
     "workflow": "Import-Prozessschema",
-    "workflowHint": "Läuft in einem Durchlauf: Dort sehen Sie durch, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
+    "workflowHint": "Läuft in einem Durchlauf: Dort prüfen Sie, was er gefunden hat, und übernehmen das Ergebnis ins Korpus.",
     "workflowPinned": "Uploads in dieses Korpus laufen als Durchlauf des Prozessschemas, das sein erster Upload gewählt hat."
   },
   "index": {

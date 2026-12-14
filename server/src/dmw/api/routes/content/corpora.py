@@ -3,8 +3,10 @@
 Creating and a corpus's first import need `propose_change` in its project; importing
 into a corpus that holds documents needs a curator of the corpus (Q-30), and anyone else
 with `propose_change` proposes that import for its curators to decide. Reading needs
-`read_project`. No `from __future__ import annotations`: FastAPI reads route annotations
-at runtime.
+`read_project`. The web app imports files through Runs (`git_host/source_imports.py`);
+these write routes serve the seeding commands, a project tool's upload and administration
+until they move there too. No `from __future__ import annotations`: FastAPI reads route
+annotations at runtime.
 """
 
 from http import HTTPStatus
@@ -22,8 +24,6 @@ from dmw.api.routes.content.bodies import (
     CorpusImportBody,
     CorpusImportProposalBody,
     CorpusImportResultBody,
-    CorpusImportRoute,
-    CorpusImportRouteBody,
     CorpusVersionBody,
     DocumentListingBody,
     JsonLinesImportQuery,
@@ -189,20 +189,6 @@ async def import_json_lines(
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)
-
-
-@corpora_router.get(
-    "/corpora/{corpus_id}/import-route",
-    summary="Whether the caller's import into the corpus is written directly or proposed",
-    responses=CONTENT_READ_RESPONSES,
-)
-async def read_import_route(corpus_id: str, caller: Caller) -> CorpusImportRouteBody:
-    corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
-    _, curated = await _import_head(corpus, caller)
-    direct = curated is None or await caller.curates_corpus(curated, corpus)
-    return CorpusImportRouteBody(
-        route=CorpusImportRoute.DIRECT if direct else CorpusImportRoute.PROPOSAL
-    )
 
 
 @corpora_router.get(

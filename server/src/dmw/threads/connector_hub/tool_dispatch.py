@@ -163,6 +163,9 @@ class ToolTurnSender:
                 ErrorCode.THREAD_LOG_INVALID, "An item tool turn names no limits or profile."
             )
         reference = VersionRef.parse(request.run.tool)
+        if reference.item_id in await self._connectors.switched_off_tools(connection.connector_id):
+            await self._refuse_switched_off(turn, connection)
+            return
         text = (await self._tool_files.tool_file(reference)).decode()
         run = await self._run(request, route, reference, text)
         # Before the record grants the frame, so nothing after it can fail on them.
@@ -259,6 +262,23 @@ class ToolTurnSender:
                 details={
                     "reason": "connector_outdated",
                     "feature": feature,
+                    "connector_id": str(connection.connector_id),
+                },
+            ),
+        )
+        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
+
+    async def _refuse_switched_off(self, turn: TurnRecord, connection: ConnectorConnection) -> None:
+        """Fails a tool turn whose tool the PC's owner switched off there, unstarted: their own
+        choice in the PC's settings, never a prompt (Johannes, 14 Dec 13:20)."""
+        await self._results.fail(
+            turn,
+            DmwError(
+                ErrorCode.ITEM_TOOLS_DENIED,
+                "This tool is switched off on the host's PC. Its owner switches it back on in the "
+                "PC's settings, or the step runs on another PC.",
+                details={
+                    "reason": "switched_off_on_pc",
                     "connector_id": str(connection.connector_id),
                 },
             ),

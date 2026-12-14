@@ -41,6 +41,8 @@
     {"item_id": "01a15b43-5293-75c7-aaba-5d81af3b6eb5", "kind": "step"},
     {"item_id": "01a15b43-5293-75c7-aaba-5d83a5cf7d81", "kind": "step"},
     {"item_id": "01a15b43-5293-75c7-aaba-5d807f511d09", "kind": "prompt"},
-    {"item_id": "01a15b43-5293-75c7-aaba-5d7fa47110c6", "kind": "tool"}
+    {"item_id": "01a15b43-5293-75c7-aaba-5d7fa47110c6", "kind": "tool"},
+    {"item_id": "01a158ba-27e7-7550-a673-1d9c481bb1fd", "kind": "tool"},
+    {"item_id": "01a158ba-27e8-718f-8590-4ccc7df3637c", "kind": "step"}
   ]
 }

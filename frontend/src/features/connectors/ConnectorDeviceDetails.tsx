@@ -8,6 +8,8 @@ import { platformText } from "./devicePlatform";
 
 interface ConnectorDeviceDetailsProps {
   device: ConnectorDeviceDescription;
+  /** The version to show, where it differs from the one named at pairing: a paired PC's last report. */
+  version?: string;
   /** Leave out the PC name where a heading already shows it. */
   showLabel?: boolean;
   /** Rows shown before the device's own (such as the code), and after it (such as times). */
@@ -18,6 +20,7 @@ interface ConnectorDeviceDetailsProps {
 /** What a connector reports about its PC: name, system, version and key fingerprint. */
 export default function ConnectorDeviceDetails({
   device,
+  version = device.connectorVersion,
   showLabel = true,
   leadingRows,
   trailingRows,
@@ -33,7 +36,7 @@ export default function ConnectorDeviceDetails({
         </DefinitionListItem>
       ) : null}
       <DefinitionListItem term={t("connectors.device.platform")}>{platformText(device)}</DefinitionListItem>
-      <DefinitionListItem term={t("connectors.device.version")}>{device.connectorVersion}</DefinitionListItem>
+      <DefinitionListItem term={t("connectors.device.version")}>{version}</DefinitionListItem>
       <DefinitionListItem term={t("connectors.device.keyFingerprint")} valueClassName="font-mono text-xs">
         {device.keyFingerprint}
       </DefinitionListItem>

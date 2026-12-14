@@ -133,22 +133,21 @@
   },
   "import": {
     "advanced": "Advanced",
-    "asDocuments": "The files are uploaded, and a Run of the import process schema converts them. A curator reviews the result.",
-    "asJsonLines": "A JSON Lines file is imported directly, as a new corpus version.",
-    "asProposal": "This corpus already holds documents and you don't curate it, so your file becomes a proposal. The corpus's curators review it and decide.",
+    "asDocuments": "The files are uploaded, and a Run of the import process schema converts them. There you check the result and merge it into the corpus.",
+    "asJsonLines": "A JSON Lines file of document records is uploaded, and a Run of the import process schema imports it as it is. There you check the result and merge it into the corpus.",
     "blockers": {
       "chooseFiles": "Choose a file or a folder first.",
       "connectRepository": "Connect to the repository's host first.",
       "consentPrivate": "Confirm that you may share the private repository first.",
+      "corpusTakesDocuments": "Uploads into this corpus import documents, not a JSON Lines file of document records. Import it into another corpus.",
+      "corpusTakesRecords": "Uploads into this corpus import one JSON Lines file of document records, not documents. Import these into another corpus.",
       "enterRemote": "Give the repository's address first.",
-      "importRouteFailed": "Could not check how this corpus takes your file. Reload the page to try again.",
-      "importRouteLoading": "Checking how this corpus takes your file…",
       "installApp": "First allow DMW to read the repository.",
       "libraryFailed": "The server could not install the DMW library, so this project has no import process schema. Its log says why; the server tries again at its next start.",
       "libraryInstalling": "The server is still installing the DMW library, with “Ingest text documents”. On a first start this can take a few minutes; this form goes on by itself.",
       "nameCorpus": "Name the corpus first.",
       "noContentYet": "This project has no content yet, so no import process schema. The server gives a new project the DMW library, with “Ingest text documents”, shortly after installing it; a project made for its own content gets one once that content is loaded. This form goes on by itself.",
-      "noImportWorkflow": "Choose a JSON Lines file or ask a project administrator to set up an import process schema.",
+      "noImportWorkflow": "No import process schema here takes these files. Ask a project administrator to set one up.",
       "workflowsFailed": "The import process schemas could not be read; see the message above.",
       "workflowsLoading": "Looking for the import process schema…"
     },
@@ -199,36 +198,21 @@
       "local": "A file or a folder from this PC"
     },
     "kinds": {"cloud": "Cloud", "local": "Local"},
-    "mode": "Import mode",
-    "modes": {
-      "replace_all": "Replace all: documents missing from the file are removed",
-      "upsert": "Add and update: other documents stay"
-    },
     "newCorpus": "New corpus…",
     "newCorpusName": "Name of the new corpus",
-    "openProposal": "Open the proposal",
     "openTool": "Open the tool",
     "openToolHint": "See how it works; “Ask the agent” on its page makes a new version.",
     "openWorkflow": "Open the process schema",
     "otherProject": "This import was prepared in another project. Choose that project in the top bar to continue, or start the import again here.",
-    "proposalTitle": "Import {{name}}",
-    "proposalUnchanged": "Nothing to propose: the corpus already holds these documents as the file has them.",
-    "proposed": "Proposed for review. The corpus's curators decide whether it goes in.",
     "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
     "result": {
       "connected": "“{{source}}” now updates “{{corpus}}”.",
       "connectedTitle": "Connected",
-      "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
-      "documentsVersion": "The corpus is now at version {{version}}.",
       "firstFetch": {
         "asked": "DMW is fetching the repository; a large one can take several minutes.",
         "failed": "The first fetch failed; the connection is saved. “Update now” under Source connections tries again.",
         "pending": "The server hasn’t answered yet. Fetching a large repository can take several minutes."
       },
-      "open": "Open the documents",
-      "segmentationChanged": "This version applies the new segmentation to every document.",
-      "title": "Import done",
-      "unchanged": "Nothing changed; the corpus stays at version {{version}}.",
       "uploadNotImported": "These files were uploaded before, but they aren’t in “{{corpus}}” yet.",
       "uploadTitle": "Uploaded",
       "uploadUnchanged": "“{{source}}” already holds these files; there is nothing new to import.",
@@ -249,8 +233,6 @@
     "segmentation": "Segmentation",
     "segmentationHint": "How documents split into segments, in the dmw-segmentation/1 format. Boundary patterns are RE2 regular expressions.",
     "segmentationInvalid": "This is not a JSON object. Check brackets, quotes and commas.",
-    "submit": "Import",
-    "submitProposal": "Propose for review",
     "submitRun": "Upload and run the import",
     "templates": {
       "flat": "One segment per document",
@@ -264,7 +246,7 @@
       "title": "The upload took too long"
     },
     "workflow": "Import process schema",
-    "workflowHint": "Runs in a Run: you review what it found there, and a curator merges the result.",
+    "workflowHint": "Runs in a Run: you check what it found and merge the result into the corpus.",
     "workflowPinned": "Uploads into this corpus run the process schema its first upload chose, in a Run."
   },
   "index": {

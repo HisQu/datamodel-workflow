@@ -73,6 +73,7 @@ export const processVocabulary = {
     "HostDerivedData",
     "HtmlPage",
     "HumanStepDefinition",
+    "ImportDocumentRecordsWorkflow",
     "ImportMode",
     "ImportModes",
     "ImportUpstreamWorkflow",

@@ -35,7 +35,7 @@ const CONNECTOR: Connector = {
   state: "active",
   name: PENDING.device.label,
   givenName: null,
-  toolApproval: "automatic",
+  toolApproval: "automatic", switchedOffTools: [],
   device: PENDING.device,
   pairedAt: "2026-10-19T10:01:00Z",
   revokedAt: null,

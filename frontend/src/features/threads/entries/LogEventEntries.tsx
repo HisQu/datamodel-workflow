@@ -131,14 +131,17 @@ export function HostChangedBody({ payload }: { payload: HostChangedPayload }) {
 export function OutcomeNoticeBody({ payload }: { payload: OutcomeNoticePayload }) {
   const { t } = useTranslation();
   const { nameOf, currentUserId, changeSetReviewAt, changeSetOutputAt } = useThreadContext();
-  const shownAt = changeSetReviewAt(payload.change_set_id) ?? changeSetOutputAt(payload.change_set_id)?.entry ?? null;
+  const output = changeSetOutputAt(payload.change_set_id);
+  const shownAt = changeSetReviewAt(payload.change_set_id) ?? output?.entry ?? null;
+  // A corpus import's merge is the corpus's new version, which the Run's next steps and every document picker read.
+  const merged = payload.outcome !== "merge" ? null : output?.collection === "corpus" ? <p>{t("threads.events.corpusMerged")}</p> : <MergedChangeSet changeSetId={payload.change_set_id} />;
   return (
     <>
       {/* The viewer's own decision reads "Sie haben …", never "Sie hat …", as the log's other lines (F155). */}
       {t(`threads.events.outcome.${payload.outcome}`, { by: nameOf(payload.by), context: payload.by === currentUserId ? "you" : undefined })}
       {shownAt === null ? null : <> <EntryLink entry={shownAt}>{t("reviews.inThread.openDecided")}</EntryLink></>}
       {/* What the merge made, where the Run ends (3 Dec, Johannes 11:21: "why does my version not update"). */}
-      {payload.outcome === "merge" ? <MergedChangeSet changeSetId={payload.change_set_id} /> : null}
+      {merged}
     </>
   );
 }

@@ -147,6 +147,7 @@ export type Code =
   | "content_version_conflict"
   | "change_set_merge_conflict"
   | "corpus_import_invalid"
+  | "import_kind_mismatch"
   | "segmentation_configuration_invalid"
   | "repository_reference_unreadable"
   | "rdf_syntax_invalid"

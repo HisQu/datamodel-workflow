@@ -36,7 +36,7 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Curator assignment | `accounts_curator_assignments` | (project, user, item kind, optional item) unique. After the switch only an assignment of one item decides; kind-wide ones are history. |
 | Device authorization | `accounts_device_authorizations` | SHA-256 of the device code and of the user code (each unique), the device's public key and description, state, expiry, last poll, decision and the connector it created (M3). |
 | Pairing ticket | `accounts_pairing_tickets` | SHA-256 of the ticket (unique), the user (at most one pending), state (`pending`, `used`, `superseded`; `expired` observed), when it was made and ends, the session that made it, and the connector it paired (F122, built provisionally). |
-| Connector device | `accounts_connector_devices` | Connector ID, user, Ed25519 public key, description, state, paired and revoked times (M3). Never a private key. |
+| Connector device | `accounts_connector_devices` | Connector ID, user, Ed25519 public key, description, state, paired and revoked times (M3), its owner's name for it, New tool versions, and the tools switched off on it (`switched_off_tools`: item ID and name; absent reads as none; Johannes, 14 Dec 13:35, "ok"; connector.md, Tool consent). Never a private key. |
 | Scoped token | `accounts_scoped_tokens` | SHA-256 of the token (unique), user, project, scope (kind and attributes), state, expiry (M3). |
 
 Decisions only A makes: groups, their permissions and their order (account and project roles
@@ -495,8 +495,8 @@ existing permission check, not beside it:
   self-merge"). Each goes through `CuratorService.grant`, the step `assign` uses after
   its checks, and is recorded as `curation_granted` (Q-67). These are ordinary
   assignments: a project administrator can remove them, and administrators stay no
-  implicit curators (Q-29). For tools, module B adds four eyes once the project has a
-  second member: the author's own curation no longer approves their tool
+  implicit curators (Q-29). Whether an author's own work merges alone, curator or not, is the
+  project's merge rules' job; by default it does, for every class
   ([reviews.md R-2](reviews.md#r-2--merge-needs-every-touched-items-curator),
   the project rule of [ST-2](#st-2--what-is-applied-today-and-the-seams)). Module
   B owns the kinds (`CURATABLE_ITEM_KINDS`: every
@@ -635,7 +635,7 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   records from before it read none), the **dead** `new_member_role` (kept as stored, copied
   forward), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
-  are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
+  are ADR-0028's as amended on 14 Dec: `allowed` in every row a merge reads), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
   applies it, knowledge-data.md K-13) and `pinning_projects` (JD-2, default off: if the
   project is a library, the projects that may pin it; off, every project may), the **dead**
@@ -692,13 +692,29 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   `process` row decides only own work (below). A member of the project's Administrators group is in the project administrator
   column, everyone else in the contributor one (ADR-0028-D3). `only_when_alone` counts the
   people with View in the project; `only_without_other_curator` asks per item whether
-  another member curates it, as the own-work rule does. Since 25 Nov the `process` row also decides own work
-  (ADR-0028 amendment of 25 Nov, F-A, built provisionally): A answers
-  `own_work_rule(project)` per author and item, from that row in the author's column and
-  whether someone else curates the item; an item-specific curator assignment held by someone
-  else keeps the item for them whatever the row says. Its default is `allowed`; a one-time
-  start-up step moved existing projects where nobody set the row by hand (G,
-  `permission_defaults_2026_11_25`). The API hands B that answer, and B asks it of every
+  another member curates it, as the own-work rule does. Each row also decides own work, an
+  author's change to an item they don't curate (ADR-0028 amendments of 25 Nov and 14 Dec): A
+  answers `own_work_rule(project)` per author, class and item, from that class's row in the
+  author's column (the `process` row for a routine class) and whether someone else curates the
+  item; an item-specific curator assignment held by someone else keeps the item for them
+  whatever the row says. Since 14 Dec every row a merge reads defaults to `allowed` (Johannes,
+  14 Dec 13:18, verbatim: "Everyone must be able  to create their tools and sahre them within
+  a project, the people in the project are trusted and maintainaers can share it and people can
+  take tools as wished, curation is a necessary exactra setting for projects that don#T trust
+  their memebers, we don't want these blockers!"; 13:20: "So no we do not want the extra
+  approve step, i think i said that now so many times that i am sick and tireed of having to
+  repeat it over and over we want frictionless working environments, people can aleady set
+  usage of their PC and select that they opt in and out of tools under their preferences i
+  assume"). A project that wants review sets a row to `only_without_other_curator`,
+  `only_when_alone` or `never`. One-time start-up steps moved existing projects and the
+  installation's defaults for new projects, column by column, where nobody set the row by
+  hand: `process` on 25 Nov (G, `permission_defaults_2026_11_25`); `data_model`,
+  `executable` and `governance` on 14 Dec (`permission_defaults_2026_12_14`). Each logs, per
+  row, how many projects it moved and how many keep a value set by hand. Two protections stay
+  as they are: the installation needs no second reviewer only in its own project "DMW"
+  (ADR-0037 D1), and whether a tool runs on a person's PC is that person's setting for the PC
+  (New tool versions, Automatic by default; a version they declined stays declined;
+  connector.md TA-3). The API hands B that answer, and B asks it of every
   author whose coverage it counts, the merger and a loader's merge included; a system change
   the installation merges (MA-C1) asks no author. A refused merge names the items and their
   class (`second_reviewer_kinds`). This replaces the installation's former

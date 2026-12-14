@@ -40,8 +40,8 @@ describe("nodeText", () => {
     if (original?.kind !== "step") throw new Error("fixture has a step");
     const node = { ...original, step: decoded.step };
     const asks = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null, axes: null }, i18n.getFixedT("de")).find((line) => line.key === "asks")?.values[0]?.text;
-    expect(asks).toContain(translated ? "Prüfen Sie, ob alle vorgesehenen Dateien" : "Check that every intended file");
-    if (translated) expect(asks).not.toContain("Check that every intended file");
+    expect(asks).toContain(translated ? "Sehen Sie sich Anzahlen" : "Look at the counts");
+    if (translated) expect(asks).not.toContain("Look at the counts");
   });
 
   it.each([false, true])("shows German graph and open-card choices, partial map %s", (partial) => {

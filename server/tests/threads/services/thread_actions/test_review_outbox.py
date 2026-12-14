@@ -17,7 +17,7 @@ from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
-from tests.support import in_a_team_by_default
+from tests.support import in_a_strict_team
 from tests.threads.services.thread_actions.test_change_set_reviews import (
     _answer,
     _notices,
@@ -68,7 +68,7 @@ async def test_an_answer_lost_after_b_decided_is_written_by_the_sweep_once(
     # The curator's client repeats the answer: it finds the entry; B decided once.
     await _answer(world, loaded, request, ReviewDecisionKind.APPROVE, change_set.head, by=curator)
     review = await world.content.reviews.review_view(
-        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
     assert [d.answer_key for d in review.decisions] == [answer_key]
 

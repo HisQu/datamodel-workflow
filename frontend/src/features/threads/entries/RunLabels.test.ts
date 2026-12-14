@@ -28,7 +28,7 @@ const ITEM = "01a17af9-081d-72ed-bd7f-bcf87be71537@64040cdf06e27bda46d83c9ea45ab
 
 const connector: ListedConnector = {
   connectorId: "fictional-pc", userId: PERSON, state: "active",
-  name: "Fictional laptop", givenName: "Fictional laptop", toolApproval: "automatic",
+  name: "Fictional laptop", givenName: "Fictional laptop", toolApproval: "automatic", switchedOffTools: [],
   device: { label: "fictional-device", platformOs: "linux", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
   pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
   status: {

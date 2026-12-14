@@ -67,11 +67,11 @@ class ReviewOutcomes:
         try:
             record, collection = await content.project_change_sets.project_change_set(change_set_id)
         except DmwError as error:
-            if error.code is ErrorCode.RESOURCE_NOT_FOUND:
-                # A corpus change set: its outcomes are slice 3d's.
-                await self._confirm(await content.change_sets.change_set(change_set_id))
-                return
-            raise
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            # A corpus change set, such as an import a Run proposed: its Run learns the outcome
+            # too, so its goal reads the merge (W-22).
+            record, collection = await content.corpus_change_sets.corpus_change_set(change_set_id)
         outcomes = [
             (position, entry)
             for position, entry in enumerate(record.history)

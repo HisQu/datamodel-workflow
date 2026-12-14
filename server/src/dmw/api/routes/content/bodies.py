@@ -7,7 +7,6 @@ clients can store and compare them as strings.
 from __future__ import annotations
 
 from datetime import datetime
-from enum import StrEnum
 from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, Json
@@ -73,18 +72,6 @@ class JsonLinesImportQuery(_Body):
         description="With `proposal_title`: a key naming this exact proposal. A call repeating "
         "it returns the change set it opened, in whatever state, never a second one.",
     )
-
-
-class CorpusImportRoute(StrEnum):
-    """How the caller's import into a corpus is written (Q-30): `direct` into a corpus
-    without documents or by its curator, else as a `proposal` its curators decide."""
-
-    DIRECT = "direct"
-    PROPOSAL = "proposal"
-
-
-class CorpusImportRouteBody(_Body):
-    route: CorpusImportRoute
 
 
 class CorpusImportProposalBody(_Body):

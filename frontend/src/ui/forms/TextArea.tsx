@@ -2,6 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type ChangeEvent, type
 import { classNames } from "../styles/classNames";
 
 type TextAreaProps = ComponentPropsWithRef<"textarea"> & {
+  /**
+   * Its box, which it has none of by itself: `FORM_CONTROL_CLASS` or `FORM_COMPACT_CONTROL_CLASS`, with any additions.
+   * Required, so no field is left without a place to type (a reading round's comment, 14 Dec).
+   */
+  className: string;
   /** The lines it opens at; it grows with its text from there. */
   rows: number;
   /** The most lines it grows to before it scrolls, where less than most of the window: a composer under a Run. */

@@ -78,6 +78,7 @@
         "HostDerivedData",
         "HtmlPage",
         "HumanStepDefinition",
+        "ImportDocumentRecordsWorkflow",
         "ImportMode",
         "ImportModes",
         "ImportUpstreamWorkflow",

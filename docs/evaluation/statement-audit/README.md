@@ -26,8 +26,9 @@ is checked with and without OWL-RL entailment by
    SHACL shape and an example that violates it; her merge is refused with
    `merge_blocked_by_shape_violations` (one introduced violation). After Bo joins, Ada
    proposes a new tool and merges it alone; the merge is refused with
-   `review_approvals_missing`, because the project's default rule for executable work is
-   `only_when_alone`. Bo approves; the merge succeeds.
+   `review_approvals_missing`, because the project set its rule for executable work to
+   `only_when_alone` before Bo joined (since 14 Dec the default is `allowed`: members merge
+   their own tools alone; ADR-0028 amendment of 14 Dec). Bo approves; the merge succeeds.
 4. **A reviewed prompt change.** Ada changes the project's corpus description, a prompt the
    `extract` step reads through the project's bindings. Bo approves; Ada merges.
 5. **A second Run.** Balduin's invented vita is imported and extracted by the same Workflow,

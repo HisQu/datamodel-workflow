@@ -67,6 +67,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     clara = approved_member(administrator, CLARA, Membership(project, ProjectRole.READER))
     pages = {
         "import": f"/p/{quote(project, safe='@')}/documents/import",
+        "documents": f"/p/{quote(project, safe='@')}/documents",
         # What the form reads to tell DMW's import Workflow: its `from_basis` and `runs_in_project`.
         "workflows-api": f"/api/projects/{quote(project, safe='@')}/content/workflows?query=Ingest",
     }

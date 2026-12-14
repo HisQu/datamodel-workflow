@@ -47,8 +47,8 @@
       "title": "Der Agent ist gescheitert"
     },
     "agent_session_unavailable": {
-      "message": "Die Sitzung des Agenten auf dem PC, auf dem der Durchlauf läuft, ist weg. Der Zug läuft in einer neuen Sitzung erneut; es wurde nichts bezahlt.",
-      "title": "Agentensitzung beendet"
+      "message": "Der Agent auf dem PC, auf dem der Durchlauf läuft, konnte für diesen Zug keine Sitzung starten; es wurde nichts bezahlt. DMW versucht es einmal in einer neuen Sitzung. Klappt auch das nicht, prüfen Sie den Agenten auf der Seite dieses PCs oder wählen Sie einen anderen Agenten oder ein anderes LLM, und versuchen Sie es dann erneut.",
+      "title": "Agent konnte keine Sitzung starten"
     },
     "agent_unavailable": {
       "message": "Der gewählte Agent ist auf dem PC, auf dem der Durchlauf läuft, nicht installiert, nicht angemeldet oder funktioniert nicht.",
@@ -184,7 +184,17 @@
     },
     "illegal_state_transition": {
       "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen.",
+      "reasons": {
+        "reading_round_closed": {
+          "message": "Die Leitung hat diese Leserunde abgeschlossen; Urteile lassen sich nicht mehr speichern. Laden Sie die Seite neu, um die Urteile aller zu sehen.",
+          "title": "Die Runde ist abgeschlossen"
+        }
+      },
       "title": "Dieser Schritt ist gerade nicht möglich"
+    },
+    "import_kind_mismatch": {
+      "message": "Alle Uploads in ein Korpus laufen durch das Import-Prozessschema, das sein erster Upload gewählt hat, und dieses nimmt entweder Dokumente oder eine JSON-Lines-Datei mit Dokumentdatensätzen. Importieren Sie diese Dateien in ein anderes Korpus.",
+      "title": "Dieses Korpus nimmt die andere Art von Datei"
     },
     "internal_error": {
       "message": "Das liegt nicht an Ihnen. Versuchen Sie es erneut und melden Sie den Fehler, wenn er bestehen bleibt.",
@@ -205,6 +215,10 @@
     "invalid_value": {
       "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
       "reasons": {
+        "error_type_not_applicable": {
+          "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",
+          "title": "Keine Fehlerart für diese Aussage"
+        },
         "scope": {
           "message": "Zu den gewählten Dokumenten passt nichts. Wählen Sie andere.",
           "title": "Kein Dokument zu bearbeiten"
@@ -536,6 +550,10 @@
   "reload": "Neu laden",
   "reportThis": "Dieses Problem melden",
   "requestReference": "Wenn Sie das melden, nennen Sie bitte die Referenz {{requestId}}.",
+  "requestTooLarge": {
+    "message": "Die Datei ist größer, als der Server annimmt. Teilen Sie sie auf, oder bitten Sie die Person, die DMW betreibt, die Grenze zu erhöhen.",
+    "title": "Zu groß"
+  },
   "retry": "Erneut versuchen",
   "serverTimedOut": {
     "message": "Der Server hat nicht rechtzeitig geantwortet. Vielleicht ist er ausgelastet, etwa durch einen großen Import, und arbeitet noch an Ihrer Anfrage. Versuchen Sie es in einer Minute erneut; wenn es wieder passiert, melden Sie es bitte.",
