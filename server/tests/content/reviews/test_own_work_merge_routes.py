@@ -13,8 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts.domain.permission_sets import SystemGroup
-from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import project_group_id, set_merge_rows
+from tests.api.project_groups import set_merge_rows
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_process_contract_routes import _human_step, _workflow
 from tests.content.reviews.test_executable_merge_rule_routes import (
@@ -25,10 +24,10 @@ from tests.content.reviews.test_executable_merge_rule_routes import (
     client,
 )
 from tests.content.versioning.test_change_set_routes import (
-    PASSWORD,
+    CONTRIBUTOR_EMAIL,
     _assert_problem,
-    _log_in,
     _project_with_member,
+    invite_member,
 )
 from tests.support import at
 
@@ -109,32 +108,6 @@ def test_a_contributor_merges_their_own_workflow_alone(client: TestClient) -> No
     _merged_ok(client, contributor, change_set, head)
 
 
-def _another_contributor(
-    client: TestClient, administrator: dict[str, str], project_id: str
-) -> dict[str, str]:
-    """A second contributor of the project, who curates nothing: their headers."""
-    email = "cy.fictional@example.invalid"
-    group = project_group_id(client, administrator, project_id, SystemGroup.CONTRIBUTORS)
-    invitation = client.post(
-        "/api/accounts/invitations",
-        headers=administrator,
-        json={"email": email, "account_role": "member", "groups": [group]},
-    )
-    assert invitation.status_code == 201, invitation.text
-    accepted = client.post(
-        "/api/accounts/invitations/acceptance",
-        json={
-            "acceptance_token": invitation.json()["acceptance_token"],
-            "password": PASSWORD,
-            "display_name": "Cy Fictional",
-        },
-    )
-    assert accepted.status_code == 201, accepted.text
-    verify_and_approve(client, email, administrator)
-    headers, _ = _log_in(client, email)
-    return headers
-
-
 def test_a_contributor_merges_their_own_tool_alone_and_then_changes_it(client: TestClient) -> None:
     project_id, _, _, contributor, _ = _team(client)
 
@@ -153,7 +126,14 @@ def test_only_an_author_merges_a_change_as_their_own_work(client: TestClient) ->
     """A merge is a person's act: a member who wrote none of the change set and curates none
     of its items may not merge it, though the project trusts its members."""
     project_id, administrator, _, contributor, _ = _team(client)
-    other = _another_contributor(client, administrator, project_id)
+    other = invite_member(
+        client,
+        administrator,
+        project_id,
+        SystemGroup.CONTRIBUTORS,
+        email=CONTRIBUTOR_EMAIL,
+        display_name="Cy Fictional",
+    )
 
     change_set, head, _ = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
     _assert_problem(_merge(client, other, change_set, head), 403, "permission_denied")
@@ -180,7 +160,7 @@ def test_a_project_with_one_member_merges_its_tools_as_before(client: TestClient
     created = client.post("/api/projects", json={"name": "Fictional solo"}, headers=administrator)
     assert created.status_code == 201, created.text
     solo = str(created.json()["id"])
-    for number, value in enumerate(("allowed", "only_when_alone")):
+    for number, value in enumerate(("only_when_alone", "allowed")):
         set_merge_rows(client, administrator, solo, value, "executable")
         change_set, head, _ = _propose(client, administrator, solo, [_tool(f"solo_tool_{number}")])
         _merged_ok(client, administrator, change_set, head)
