@@ -172,6 +172,19 @@ it("stars an LLM with one star action", async () => {
   expect(changePreferences).toHaveBeenCalledExactlyOnceWith({ starredLlm: { llm: { routeKind: "agent", route: "fictional-agent", modelId: "model-a" }, starred: true } });
 });
 
+// Spec: image check of 14 Dec: the picker opens on the chosen LLM's row, not on the list's first one.
+it("opens with the chosen LLM's row as the active one", async () => {
+  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
+  const value = { connectorId: "pc-b", route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const };
+  await act(async () => {
+    root.render(createElement(LlmPicker, { choices: [{ connector: withModels, listing: running("model-a", "model-b") }], onRefresh: () => undefined, value, onChoose: () => undefined }));
+    await Promise.resolve();
+  });
+  const active = container.querySelector('[role="combobox"]')?.getAttribute("aria-activedescendant") ?? "";
+  expect(active).not.toBe("");
+  expect(document.getElementById(active)?.textContent).toContain("Model B");
+});
+
 // Spec: BA16-08 with Sol R1 S2: a fallback is chosen in the one LLM picker, its effort too; the fallback field keeps only the order.
 it("adds a fallback chosen in the LLM picker, with its effort, to the ordered list", async () => {
   const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [{ effortId: "high", displayName: "High" }] }] } } as unknown as ListedConnector;
