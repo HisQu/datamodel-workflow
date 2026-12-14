@@ -62,7 +62,7 @@ export default function ReviewRequests({
     <AppButton
       size="xs"
       variant="ghost"
-      className="justify-start text-left"
+      className="text-left"
       onClick={() => {
         setAsking(true);
       }}
