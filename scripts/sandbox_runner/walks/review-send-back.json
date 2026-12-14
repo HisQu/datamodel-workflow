@@ -83,7 +83,8 @@
           "shot": "en-06-revised-in-review",
           "wait": 8000
         },
-        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 10000},
+        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1000},
+        {"until": "You merged the change set", "within": 240000},
         {"dump": true, "full": true, "shot": "en-08-after-merge", "wait": 500},
         {
           "dump": true,
