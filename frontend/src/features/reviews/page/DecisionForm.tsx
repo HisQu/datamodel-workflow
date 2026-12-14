@@ -80,7 +80,7 @@ export default function DecisionForm({
     if (!actionReady(action, review, state, input)) return;
     const versionPlan = plan.state.status === "loaded" ? plan.state.value : null;
     submission.submit(async () => {
-      await sendDecision(action, review, input, versionPlan, { resubmitReason: t("reviews.decisions.resubmitReason") });
+      await sendDecision(action, review, input, versionPlan, { resubmitReason: t("reviews.decisions.resubmitReason"), mergeReason: t("reviews.decisions.mergeReason") });
       onSent();
     });
   };
@@ -177,7 +177,7 @@ function sendDecision(
   review: Review,
   input: DecisionInput,
   plan: VersionPlan | null,
-  defaults: { readonly resubmitReason: string },
+  defaults: { readonly resubmitReason: string; readonly mergeReason: string },
 ): Promise<unknown> {
   const changeSetId = review.changeSet.changeSetId;
   const comment = input.comment.trim();
@@ -185,8 +185,9 @@ function sendDecision(
     case "merge":
       return mergeReview(changeSetId, {
         reviewedHead: review.head,
-        // The curator's own reason, required (FR-VERSION-3); never a default that states who approved.
-        reason: comment,
+        // The person's own reason where they give one, else that it merged as proposed (FR-VERSION-3 records a reason);
+        // never a default that states who approved.
+        reason: comment || defaults.mergeReason,
         acknowledgement: !review.mergeBlocks.blocked && review.openFindings.needsAcknowledgement
           ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }
           : null,

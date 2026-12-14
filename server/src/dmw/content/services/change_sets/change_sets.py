@@ -62,6 +62,8 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 _FENCE_ATTEMPTS: Final = 3
+_REVISED: Final = "Revised after it was sent back."
+"""The history's reason when a revision resubmits a sent-back change set."""
 """Writes that may race a fence raise on the record before it gives up."""
 _OUTBOX_BATCH: Final = 100
 """Records the outbox sweep settles in one round."""
@@ -152,11 +154,14 @@ class ChangeSetService:
         """Add a commit on `expected_head`; a moved, merged or scrapped branch conflicts, as
         does a proposal not ready yet (its first write is `proposal_retries.commit_initial`).
         The locations of `created_items` are written once the change set admits the commit,
-        before Git, so every committed item can be found by its bare reference (D-3)."""
+        before Git, so every committed item can be found by its bare reference (D-3). A commit
+        to a sent-back change set is the revision its review asked for, so the change set is in
+        review again at once, resubmitted by the commit's author (14 Dec: nobody hands it in); a
+        commit the server makes itself is no such revision."""
         record = await self.change_set(change_set_id)
         record.require_takes_commits()
         await self._context.records.item_locations.register(record.collection_id, created_items)
-        return await in_worker_thread(
+        head = await in_worker_thread(
             lambda: commit_on_branch(
                 self._context.open_store(record.collection_id),
                 branch=change_set_branch_reference(change_set_id),
@@ -165,6 +170,15 @@ class ChangeSetService:
                 description=description,
             )
         )
+        # The server's own commits (rebuilt parts) revise nothing a reviewer asked for.
+        if record.state is ChangeSetState.SENT_BACK and description.author is not None:
+            await self._record(
+                await self.change_set(change_set_id),
+                ChangeSetEvent.RESUBMIT,
+                description.author,
+                _REVISED,
+            )
+        return head
 
     async def raise_effect_fence(self, change_set_id: ChangeSetId, fence: FencingToken) -> None:
         """Admit an effect started under `fence`, so that from now on an effect under an
@@ -368,6 +382,8 @@ class ChangeSetService:
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
     ) -> ChangeSetRecord:
         record = await self.change_set(change_set_id)
+        if record.state is ChangeSetState.OPEN:
+            return record  # A revision resubmitted it already (`commit_to_change_set`).
         return await self._record(record, ChangeSetEvent.RESUBMIT, actor, reason)
 
     async def scrap_change_set(

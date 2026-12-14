@@ -469,6 +469,7 @@
     "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
     "outdated": "on an earlier version",
     "resubmit": "Resubmit for review",
+    "mergeReason": "Merged as proposed.",
     "resubmitReason": "Changes made as requested.",
     "title": "Decisions"
   },
@@ -671,7 +672,8 @@
     "updateFromMain": "Update from main"
   },
   "merged": {
-    "module": "{{name}} is now {{version}}",
+    "moduleStep": "version {{before}} → {{after}}",
+    "moduleVersion": "version {{version}}",
     "newRuns": "New Runs read this version. Runs started before keep the version they started on: run them again to use it.",
     "nothingToRedo": "Nothing connected was made from what changed.",
     "open": "Open this version",

@@ -49,7 +49,9 @@ export function curatesNone(review: Review): boolean {
 
 /** Request changes, scrap and merge say why (FR-VERSION-3); an approval may. */
 export function commentRequired(action: DecisionAction): boolean {
-  return action === "request_changes" || action === "scrap" || action === "merge";
+  // A merge's reason is optional: where nothing stops it, one click merges (frictionless by default, 14 Dec); open
+  // findings ask for the acknowledgement's note instead (`actionReady`).
+  return action === "request_changes" || action === "scrap";
 }
 
 /** Whether the action can be started now, before anything is typed. */

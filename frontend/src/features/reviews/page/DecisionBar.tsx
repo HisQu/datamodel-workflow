@@ -1,3 +1,4 @@
+import { resubmitChangeSet } from "../../../api/content/reviewsApi";
 import { useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
@@ -113,6 +114,14 @@ export default function DecisionBar({
               // A merge that waits says why on hover and on focus, as every unavailable action does (P-B).
               unavailable={action === "merge" && !busy && !actionAvailable(action, review, state) ? mergeReason : undefined}
               onClick={() => {
+                // A resubmit asks nothing more: one click hands it in (14 Dec, "is this not redundant?").
+                if (action === "resubmit") {
+                  submission.submit(async () => {
+                    await resubmitChangeSet(changeSet.changeSetId, t("reviews.decisions.resubmitReason"));
+                    onChanged();
+                  });
+                  return;
+                }
                 setPending(pending === action ? null : action);
               }}
             >

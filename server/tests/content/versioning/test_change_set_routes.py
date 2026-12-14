@@ -298,16 +298,8 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
     assert committed.status_code == 200, committed.text
     assert committed.json()["head"] != view["head"]
     assert committed.json()["checks"]["version"].endswith(committed.json()["head"])
-    _assert_problem(
-        client.post(
-            f"{change_set}/merge",
-            json={"reviewed_head": committed.json()["head"], "reason": "Not yet resubmitted."},
-            headers=administrator,
-        ),
-        409,
-        "illegal_state_transition",
-    )
 
+    # The revision put it in review again; a resubmit after it changes nothing (14 Dec).
     resubmitted = client.post(
         f"{change_set}/resubmit", json={"reason": "Named."}, headers=administrator
     )

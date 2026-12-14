@@ -394,8 +394,9 @@ An agent reviews a change set, or answers the review of its own, without the rev
   `token_budget` after the header; the first always comes, and `next_offset` pages on.
 - **Answering a review.** The agent adds commits with `propose_change_set` (`change_set_id`
   and `expected_head`); a change set that is `open` takes them as they are. One that was
-  sent back is then resubmitted with `resubmit_change_set`: the state machine's
-  `resubmit`, with the reason in the history, and the checks run again. Both tools take
+  sent back is in review again with the first such commit (content.md, States and
+  lifecycle); `resubmit_change_set` resubmits one sent back without a new commit, and
+  changes nothing on one that is open again. Both tools take
   only a change set a `propose_change_set` call on this Thread's path opened, the rule
   `propose_change_set` already had; the action is `propose_change`, as for proposing. A
   change set in another state is `illegal_state_transition`.

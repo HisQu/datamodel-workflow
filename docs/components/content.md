@@ -998,6 +998,11 @@ stateDiagram-v2
   merged --> [*]
 ```
 
+A person's commit to a sent-back change set is the revision its review asked for: the same
+write records `resubmit` (reason "Revised after it was sent back."), so nobody hands it in
+again. A resubmit of a change set that is open already changes nothing. A commit the server
+makes itself (a rebuilt part) resubmits nothing.
+
 - Commits are allowed in `open` and `sent_back`. `merged` is final.
 - Record (MongoDB, `content_change_sets`): ID, collection, title, target branch, base
   commit, state, revision, merged head and merge commit, a history of

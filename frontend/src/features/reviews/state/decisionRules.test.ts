@@ -107,13 +107,14 @@ describe("decision rules", () => {
     expect(actionReady("scrap", sentBack(true), loaded, typed("Out of scope"))).toBe(true);
   });
 
-  it("needs a reason to request changes, to scrap or to merge, not to approve (FR-VERSION-3)", () => {
+  it("needs a reason to request changes or to scrap; a merge's reason is optional (FR-VERSION-3, 14 Dec)", () => {
     const review = fictionalReview();
     expect(actionReady("request_changes", review, loaded, typed("  "))).toBe(false);
     expect(actionReady("request_changes", review, loaded, typed("Name the source"))).toBe(true);
     expect(actionReady("scrap", review, loaded, typed(""))).toBe(false);
     expect(actionReady("approve", review, loaded, typed(""))).toBe(true);
-    expect(actionReady("merge", review, acknowledged, typed("  ", "Checked by hand"))).toBe(false);
+    // Left empty, the merge records that it merged as proposed (`DecisionForm`).
+    expect(actionReady("merge", review, acknowledged, typed("  ", "Checked by hand"))).toBe(true);
     expect(actionReady("merge", review, acknowledged, typed("Renamed on purpose", "Checked by hand"))).toBe(true);
   });
 

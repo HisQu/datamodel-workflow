@@ -482,6 +482,7 @@
     "notCurator": "Sie kuratieren keines der geänderten Elemente: Sie können mitdiskutieren, aber nicht entscheiden.",
     "outdated": "zu einer früheren Version",
     "resubmit": "Erneut zum Review einreichen",
+    "mergeReason": "Wie vorgeschlagen übernommen.",
     "resubmitReason": "Änderungen wie erbeten vorgenommen.",
     "title": "Entscheidungen"
   },
@@ -684,7 +685,8 @@
     "updateFromMain": "Aus der Hauptversion aktualisieren"
   },
   "merged": {
-    "module": "{{name}} hat jetzt die Version {{version}}",
+    "moduleStep": "Version {{before}} → {{after}}",
+    "moduleVersion": "Version {{version}}",
     "newRuns": "Neue Durchläufe lesen diese Version. Durchläufe, die vorher gestartet wurden, behalten ihre Version: Führen Sie sie erneut aus, um diese zu nutzen.",
     "nothingToRedo": "Nichts Verbundenes wurde aus dem Geänderten erstellt.",
     "open": "Diese Version öffnen",
