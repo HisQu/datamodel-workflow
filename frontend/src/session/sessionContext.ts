@@ -19,3 +19,9 @@ export function useSession(): SessionContextValue {
   }
   return value;
 }
+
+/** The signed-in account's user ID; `null` while signed out, or outside a session (a component on its own). */
+export function useSignedInUserId(): string | null {
+  const value = useContext(SessionContext);
+  return value?.session.status === "signedIn" ? value.session.session.account.userId : null;
+}

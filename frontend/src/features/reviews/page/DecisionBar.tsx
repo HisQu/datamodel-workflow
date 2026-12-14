@@ -11,6 +11,7 @@ import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState"
 import CheckVersionButton from "../checks/CheckVersionButton";
 import { useCheckOnOpen } from "../checks/useCheckOnOpen";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
+import { useSignedInUserId } from "../../../session/sessionContext";
 import DecisionForm from "./DecisionForm";
 
 /**
@@ -46,7 +47,7 @@ export default function DecisionBar({
   const { t } = useTranslation();
   const submission = useSubmission();
   const checking = useCheckOnOpen(review, onChanged);
-  const actions = offeredActions(review);
+  const actions = offeredActions(review, useSignedInUserId());
   const [pending, setPending] = useState<DecisionAction | null>(null);
   // A key asks for an action; open its form once per request (state adjusted while rendering).
   const [answered, setAnswered] = useState(requested);

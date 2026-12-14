@@ -31,10 +31,16 @@ export function allows(review: Review, action: ReviewActionName): boolean {
 /**
  * The actions the bar shows, in its order: those the caller may take, and those that wait for something first
  * (P-B: unavailable, with why). One the change set's state refuses isn't shown; one refused for who the caller is
- * isn't either, and "curates none" is said once, under the bar (`curatesNone`).
+ * isn't either, and "curates none" is said once, under the bar (`curatesNone`). Approve shows only where the merge
+ * waits for another person's approval and the caller's counts for something; where the caller may merge alone, an
+ * approval adds nothing. Send back isn't offered on the `viewer`'s own change written by hand, which would go back to
+ * them; a change an agent proposed in a Run goes back to that agent (14 Dec, the owner used it).
  */
-export function offeredActions(review: Review): readonly DecisionAction[] {
+export function offeredActions(review: Review, viewer: string | null = null): readonly DecisionAction[] {
+  const approvalCounts = servedAction(review, "merge")?.refusal === "approvals_missing" && review.summary.callerCovered.length > 0;
+  const ownByHand = viewer !== null && review.changeSet.openedBy === viewer && review.changeSet.originThreadEntries.length === 0;
   return BAR_ORDER.filter((action) => {
+    if ((action === "approve" && !approvalCounts) || (action === "request_changes" && ownByHand)) return false;
     const served = servedAction(review, action);
     return served !== undefined && (served.refusal === null || served.concern === "prerequisite");
   });
