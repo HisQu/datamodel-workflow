@@ -63,7 +63,7 @@ function RoundDocument({ round, item, verdicts, readings }: RoundDocumentProps) 
   const others = (number: number) => verdicts.filter((verdict) => verdict.number === number && !(judges && verdict.annotator === me));
   const parts = (number: number) => (
     <div className="space-y-1">
-      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errorNames={errorNames} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
+      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errorNames={errorNames} errorDescriptions={errors?.descriptions ?? new Map<string, string>()} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
       <ul className="app-text-muted text-xs">
         {others(number).map((verdict) => (
           <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {t(`data.readingRounds.verdicts.${verdict.verdict}`)}{verdict.errorType === null ? "" : ` (${errorNames.get(verdict.errorType) ?? verdict.errorType})`}{verdict.comment === "" ? "" : `: ${verdict.comment}`}</li>
@@ -78,8 +78,9 @@ function RoundDocument({ round, item, verdicts, readings }: RoundDocumentProps) 
       <nav className="flex flex-wrap items-center gap-3 text-sm">
         <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">{round.title}</WorkspaceLink>
         <span className="app-text-muted">{t("data.readingRounds.position", { item, count: round.documents.length })}</span>
-        {previous === null ? null : <WorkspaceLink route={previous} className="app-link">{t("data.readingRounds.previous")}</WorkspaceLink>}
-        {next === null ? null : <WorkspaceLink route={next} className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
+        {/* One document after another in the same tab, as a reader works through the round. */}
+        {previous === null ? null : <WorkspaceLink route={previous} placement="active" className="app-link">{t("data.readingRounds.previous")}</WorkspaceLink>}
+        {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
       </nav>
       <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} />
       <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots?.labels ?? new Map<string, string>()} annotatorName={annotatorName}

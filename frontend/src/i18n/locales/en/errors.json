@@ -184,6 +184,12 @@
     },
     "illegal_state_transition": {
       "message": "The item has changed since you opened it. Reload it to see its current state.",
+      "reasons": {
+        "reading_round_closed": {
+          "message": "The lead has closed this reading round, so verdicts can no longer be saved. Reload the page to see everyone's verdicts.",
+          "title": "The round is closed"
+        }
+      },
       "title": "This step is not possible right now"
     },
     "internal_error": {

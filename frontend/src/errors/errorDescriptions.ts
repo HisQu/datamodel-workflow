@@ -198,6 +198,8 @@ export const REASONS_WITH_OWN_TEXT = {
   dependency_unavailable: ["timeout"],
   // A maintained rebuild whose Run was closed: not a PC offline, which is the code's own text (Sol round 1 of #15, P2-6).
   thread_not_live: ["run_closed"],
+  // A verdict saved after its reading round's lead closed it: the round, not a stale page (workshop rehearsal, 14 Dec).
+  illegal_state_transition: ["reading_round_closed"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;

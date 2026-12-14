@@ -7,6 +7,8 @@ export interface LabelListNames {
   readonly listName: string;
   /** The readable name of each label key. */
   readonly labels: ReadonlyMap<string, string>;
+  /** What each label key means, as the list describes it. */
+  readonly descriptions: ReadonlyMap<string, string>;
   /** The labels a span may take, in the list's order. */
   readonly options: AnnotationLabelOption[];
 }
@@ -29,6 +31,7 @@ export function useLabelListNames(labelList: string | null): LabelListNames | nu
     return {
       listName: item.name,
       labels: new Map(labels.map((label) => [label.key, label.name])),
+      descriptions: new Map(labels.map((label) => [label.key, label.description])),
       options: createAnnotationLabelOptions(labels.map((label) => label.key)),
     };
   }, [labelList]);

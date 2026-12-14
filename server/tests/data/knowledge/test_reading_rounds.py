@@ -142,13 +142,38 @@ async def test_a_round_counts_a_statement_shared_by_two_vita_parts_once(
     judged = await rounds.judge(
         opened.round_id, ADA_READER, 1, 2, Verdict.ACCEPT, error_type=None, comment=""
     )
-    assert (await rounds.view(opened.round_id, LEAD)).judged == {1: 1}
+    overview = await rounds.view(opened.round_id, LEAD)
+    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
     assert (await rounds.item(opened.round_id, ADA_READER, 1)).verdicts == (judged,)
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
         (1, ""),
         (2, "accept"),
     ]
+
+
+async def test_a_regest_is_named_by_the_segment_its_run_read_and_a_vita_by_its_document(
+    knowledge: KnowledgeData,
+) -> None:
+    """The round's documents are named as people read them, not by bare keys: a regest by its
+    part of the document (the segment its result's Run was about), an assembled vita by its
+    document (orchestrator, 14 Dec, for the validation workshop)."""
+    regest = f"{fictional.DOCUMENT}#entry.1"
+    facts = _two_statements()
+    facts = facts.model_copy(
+        update={"generation": facts.generation.model_copy(update={"subject": regest})}
+    )
+    regest_round = await _opened(knowledge, facts)
+    vita_round = await _opened(
+        knowledge,
+        facts,
+        document=fictional.DOCUMENT,
+        second_part=facts.model_copy(update={"output_entry": 9}),
+    )
+    rounds = knowledge.reading_rounds
+
+    assert (await rounds.view(regest_round.round_id, ADA_READER)).parts == {1: regest}
+    assert (await rounds.view(vita_round.round_id, ADA_READER)).parts == {1: fictional.DOCUMENT}
 
 
 async def test_a_round_judges_and_exports_only_statements_visible_on_its_document(
@@ -183,7 +208,8 @@ async def test_a_round_judges_and_exports_only_statements_visible_on_its_documen
     await knowledge.records.reading_verdicts.store(
         judged.model_copy(update={"number": 1, "statement_digest": statement_digest(hidden)})
     )
-    assert (await rounds.view(opened.round_id, LEAD)).judged == {1: 1}
+    overview = await rounds.view(opened.round_id, LEAD)
+    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
     assert (await rounds.view(opened.round_id, BO_READER)).judged == {}
     assert (await rounds.item(opened.round_id, ADA_READER, 1)).verdicts == (judged,)
     rows = (await rounds.export(opened.round_id, LEAD)).statements
@@ -212,7 +238,7 @@ async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a
     # A verdict given to the second statement as it read before: it is not this statement.
     earlier = judged.model_copy(update={"number": 2})
     await knowledge.records.reading_verdicts.store(earlier)
-    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: 1}
+    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: {ADA_READER: 1}}
     seen = await rounds.item(opened.round_id, ADA_READER, 1)
     assert [verdict.number for verdict in seen.verdicts] == [1]
     rows = (await rounds.export(opened.round_id, LEAD)).statements
@@ -325,7 +351,7 @@ async def test_a_round_keeps_its_verdicts_when_a_result_it_reads_is_erased(
 
     overview = await rounds.view(opened.round_id, LEAD)
     assert overview.erased == frozenset({1})
-    assert overview.judged == {1: 1}
+    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {})
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.annotator, row.verdict, row.document_state) for row in rows] == [
         (2, ADA_READER, "accept", RESULT_ERASED)

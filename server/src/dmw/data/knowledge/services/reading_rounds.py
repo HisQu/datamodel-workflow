@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, final
 
 from pydantic import ValidationError
 
+from dmw.data.knowledge.domain.facts import AgentGeneration
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     ReadingRound,
@@ -24,13 +25,14 @@ from dmw.data.knowledge.domain.reading_rounds import (
     check_writable,
     closed,
     current_verdicts,
+    judged_by,
     round_export,
     round_not_found,
     statement_digest,
     visibility,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import ResultKey, VersionRef
+from dmw.kernel.refs import SEGMENT_SEPARATOR, ResultKey, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -64,12 +66,16 @@ class RoundOpening:
 
 @dataclass(frozen=True, slots=True)
 class RoundView:
-    """A round as one person reads it: whose verdicts they see, how many each item has."""
+    """A round as one person reads it: whose verdicts they see, and each item's progress."""
 
     reading_round: ReadingRound
     visibility: Visibility
-    judged: dict[int, int]
-    """By item: the statements judged, by the reader alone or by everyone they see."""
+    judged: dict[int, dict[str, int]]
+    """By item and annotator: the statements judged, the reader's own or everyone's they see."""
+    statements: dict[int, int]
+    """By item: its statements now; none for an item whose result was erased."""
+    parts: dict[int, str]
+    """By item: what it reads, the segment its result's Run was about, else its document."""
     erased: frozenset[int]
     """The items a result of which was erased since the round opened."""
 
@@ -130,14 +136,17 @@ class ReadingRounds:
         verdicts = await self._context.records.reading_verdicts.list_for(
             round_id, None if seen is Visibility.ALL else person
         )
-        digests, erased = await self._round_digests(reading_round, {v.item for v in verdicts})
-        judged: dict[int, int] = {}
-        for verdict in current_verdicts(verdicts, digests, erased):
-            judged[verdict.item] = judged.get(verdict.item, 0) + 1
+        sources = await self._sources(reading_round.items)
+        digests, erased = self._round_digests(reading_round, sources)
         return RoundView(
             reading_round=reading_round,
             visibility=seen,
-            judged=judged,
+            judged=judged_by(current_verdicts(verdicts, digests, erased)),
+            statements={index: len(numbers) for index, numbers in digests.items()},
+            parts={
+                index: _part(item, sources)
+                for index, item in enumerate(reading_round.items, start=1)
+            },
             erased=erased,
         )
 
@@ -229,7 +238,9 @@ class ReadingRounds:
         reading_round, _ = await self._seen(round_id, person)
         if person != reading_round.lead:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Only the round's lead exports it.")
-        digests, erased = await self._round_digests(reading_round)
+        digests, erased = self._round_digests(
+            reading_round, await self._sources(reading_round.items)
+        )
         records = self._context.records
         return round_export(
             reading_round,
@@ -259,11 +270,10 @@ class ReadingRounds:
         found = await self._context.records.extractions.find_many(keys)
         return {record.facts.key: record.facts for record in found}
 
-    async def _round_digests(
-        self, reading_round: ReadingRound, needed: set[int] | None = None
+    def _round_digests(
+        self, reading_round: ReadingRound, sources: Mapping[ResultKey, ExtractionFacts]
     ) -> tuple[dict[int, dict[int, str]], frozenset[int]]:
-        """Check erasure and verdicts against one read. Only assemble the items needed."""
-        sources = await self._sources(reading_round.items)
+        """Every item's statement digests, and the items whose result was erased, from one read."""
         erased = frozenset(
             index
             for index, item in enumerate(reading_round.items, start=1)
@@ -272,7 +282,7 @@ class ReadingRounds:
         digests = {
             index: self._digests(reading_round.project_id, item, sources)
             for index, item in enumerate(reading_round.items, start=1)
-            if index not in erased and (needed is None or index in needed)
+            if index not in erased
         }
         return digests, erased
 
@@ -327,3 +337,15 @@ class ReadingRounds:
             for number, statement in enumerate(instance.statements, start=1)
             if statement.evidence_on(document)
         }
+
+
+def _part(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> str:
+    """What the item reads: the segment of its document its one result's Run was about, as a
+    regest is read in its vita; else the whole document (an assembled vita, or no such Run)."""
+    facts = None if item.assembled else sources.get(ResultKey.parse(item.sources[0]))
+    if facts is not None and isinstance(facts.generation, AgentGeneration):
+        subject = facts.generation.subject or ""
+        document, separator, _ = subject.partition(SEGMENT_SEPARATOR)
+        if separator and document == item.document:
+            return subject
+    return item.document

@@ -96,8 +96,14 @@ class RoundBody(_Body):
     closed_at: datetime | None
     sees: Visibility
     """Whose verdicts the caller reads: `all`, or `own` while a blind round is open."""
-    judged: list[int]
-    """By document, in order: the statements judged, by the caller or by all they see."""
+    judged: list[dict[str, int]]
+    """By document, in order: the statements each annotator judged, by account ID; while a blind
+    round is open, an annotator's own alone."""
+    statements: list[int]
+    """By document, in order: its statements now (0 once a result it reads was erased)."""
+    parts: list[str]
+    """By document, in order: what it reads, the segment a regest's Run was about, else the
+    document itself."""
     erased: list[bool]
     """By document, in order: whether a result it reads was erased; its verdicts are kept."""
 
@@ -108,7 +114,9 @@ class RoundBody(_Body):
             **reading_round.model_dump(exclude={"items"}),
             documents=[RoundDocumentBody(**item.model_dump()) for item in reading_round.items],
             sees=view.visibility,
-            judged=[view.judged.get(index, 0) for index in numbers],
+            judged=[view.judged.get(index, {}) for index in numbers],
+            statements=[view.statements.get(index, 0) for index in numbers],
+            parts=[view.parts[index] for index in numbers],
             erased=[index in view.erased for index in numbers],
         )
 
@@ -202,7 +210,7 @@ async def open_round(
     )
     lead = str(caller.principal.user_id)
     opened = await caller.knowledge.reading_rounds.open(project_id, lead, opening)
-    return RoundBody.of(RoundView(opened, Visibility.ALL, {}, frozenset()))
+    return RoundBody.of(await caller.knowledge.reading_rounds.view(opened.round_id, lead))
 
 
 @reading_rounds_router.get(

@@ -212,7 +212,11 @@ def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> Ro
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
             "The round is closed.",
-            details={"state_machine": ROUND_STATE_MACHINE.name, "state": reading_round.state},
+            details={
+                "state_machine": ROUND_STATE_MACHINE.name,
+                "state": reading_round.state,
+                "reason": "reading_round_closed",
+            },
         )
     if not 1 <= item <= len(reading_round.items):
         raise DmwError(ErrorCode.INVALID_VALUE, "The round has no such document.")
@@ -258,6 +262,15 @@ def current_verdicts(
         if verdict.item in erased
         or digests.get(verdict.item, {}).get(verdict.number) == verdict.statement_digest
     ]
+
+
+def judged_by(verdicts: Sequence[StatementVerdict]) -> dict[int, dict[str, int]]:
+    """By item, the statements each annotator judged; "cannot judge" counts, as their verdict."""
+    judged: dict[int, dict[str, int]] = {}
+    for verdict in verdicts:
+        counts = judged.setdefault(verdict.item, {})
+        counts[verdict.annotator] = counts.get(verdict.annotator, 0) + 1
+    return judged
 
 
 RESULT_ERASED: Final = "result erased"

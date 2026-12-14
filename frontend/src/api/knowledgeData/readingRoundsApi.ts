@@ -32,8 +32,12 @@ export interface ReadingRound {
   readonly open: boolean;
   /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
   readonly seesAll: boolean;
-  /** By document: the statements judged, by the caller or by everyone they see. */
-  readonly judged: readonly number[];
+  /** By document: the statements each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
+  readonly judged: readonly ReadonlyMap<string, number>[];
+  /** By document: its statements now. */
+  readonly statements: readonly number[];
+  /** By document: what it reads, the segment a regest's Run was about (`<document>#<path>`), else the document. */
+  readonly parts: readonly string[];
   /** By document: whether a result it reads was erased; its verdicts stay in the export. */
   readonly erased: readonly boolean[];
 }
@@ -77,7 +81,12 @@ function readRoundBody(value: unknown): ReadingRound {
     slotTypes: list("slot_types"),
     open: readOneOf(body, "state", ["open", "closed"]) === "open",
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
-    judged: readArray(body["judged"], "judged", (item) => readInteger({ item }, "item")),
+    judged: readArray(body["judged"], "judged", (item) => {
+      const counts = readObject(item, "judged");
+      return new Map(Object.keys(counts).map((annotator) => [annotator, readInteger(counts, annotator)]));
+    }),
+    statements: readArray(body["statements"], "statements", (item) => readInteger({ item }, "item")),
+    parts: strings(body["parts"], "parts"),
     erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
   };
 }

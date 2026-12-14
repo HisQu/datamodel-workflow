@@ -17,6 +17,8 @@ interface VerdictControlProps {
   readonly own: StatementVerdict | null;
   /** The error types' names by key, from the round's label list. */
   readonly errorNames: ReadonlyMap<string, string>;
+  /** What each error type means, as the label list describes it: shown under the chosen one. */
+  readonly errorDescriptions: ReadonlyMap<string, string>;
   readonly onSaved: (verdict: StatementVerdict) => void;
 }
 
@@ -25,7 +27,7 @@ interface VerdictControlProps {
  * names one of the round's error types; "cannot judge", and an error type the round marks,
  * need a comment. Shown to an annotator while the round is open.
  */
-export default function VerdictControl({ round, item, number, own, errorNames, onSaved }: VerdictControlProps) {
+export default function VerdictControl({ round, item, number, own, errorNames, errorDescriptions, onSaved }: VerdictControlProps) {
   const { t } = useTranslation();
   const [verdict, setVerdict] = useState<Verdict | null>(own?.verdict ?? null);
   const [errorType, setErrorType] = useState(own?.errorType ?? "");
@@ -53,7 +55,7 @@ export default function VerdictControl({ round, item, number, own, errorNames, o
       {verdict === null || verdict === "accept" ? null : (
         <>
           {verdict === "refuse" ? (
-            <Field label={t("data.readingRounds.errorType")}>
+            <Field label={t("data.readingRounds.errorType")} hint={errorDescriptions.get(errorType)}>
               {(control) => (
                 <select {...control} className={FORM_CONTROL_CLASS} value={errorType} onChange={(event) => { setErrorType(event.target.value); }}>
                   <option value="" disabled>{t("data.readingRounds.chooseErrorType")}</option>
