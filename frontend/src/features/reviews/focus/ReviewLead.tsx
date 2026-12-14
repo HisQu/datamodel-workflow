@@ -11,6 +11,7 @@ import type { PlainTerm } from "../diff/plainTriples";
 import type { OutlineRow } from "../outline/reviewOutline";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
 import { reviewLead } from "./leadFacts";
+import MergedNow from "./MergedNow";
 import { plainTermText, termFieldChanges, type FieldChange } from "./termFieldChanges";
 
 /**
@@ -80,6 +81,7 @@ export default function ReviewLead({
           </div>
         )}
         {facts.length === 0 ? null : <p className="text-sm">{facts.join(" ")}</p>}
+        <MergedNow review={review} />
         {lead.attention.length > 0 ? (
           <p className="text-sm">
             {t("reviews.lead.lookFirst")}{" "}
