@@ -136,14 +136,18 @@ async def read_corpus_segment_diff(  # noqa: PLR0913 - HTTP path and page coordi
 
 @corpus_change_sets_router.post(
     "/content/corpus-change-sets/{change_set_id}/merge",
-    summary="Merge the reviewed import: a new corpus version (curators of the corpus only)",
+    summary="Merge the reviewed import: a new corpus version (its curators, or its author alone)",
     responses=CONTENT_WRITE_RESPONSES,
 )
 async def merge_corpus_change_set(
     change_set_id: str, body: CorpusMergeBody, caller: Caller
 ) -> CorpusChangeSetBody:
-    """Curators merge with impact acknowledgement; built provisionally, awaiting acceptance."""
-    change_set = await _reviewable(change_set_id, caller)
+    """Curators, or its author where the project's rules count it as their own work
+    (`merges_corpus_change`; Johannes, 14 Dec, "Frictionless by default"), merge with impact
+    acknowledgement."""
+    change_set = ChangeSetId.parse(change_set_id)
+    if not await caller.merges_corpus_change(change_set):
+        await _reviewable(change_set_id, caller)  # refuses as before, naming the grant
     await caller.content.corpus_change_sets.merge(
         change_set,
         reviewed_head=GitObjectId.parse(body.reviewed_head),

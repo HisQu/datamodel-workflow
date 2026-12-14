@@ -1,40 +1,21 @@
 import type { ApiSchema } from "../../../api/apiSchema";
-import {
-  createCorpus,
-  importJsonLines,
-  type CorpusImportResult,
-  type CorpusSummary,
-  type ImportMode,
-  type SegmentationConfigurationInput,
-} from "../../../api/content/corporaApi";
+import { createCorpus, type CorpusSummary, type SegmentationConfigurationInput } from "../../../api/content/corporaApi";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
+import type { ImportFileKind } from "./importSetup";
 
 /**
- * What one import does: create the corpus if asked, then import the JSON Lines file, with a
- * new segmentation if one is given, as one new corpus version. The import names the version
- * it builds on, so a concurrent change fails with `content_version_conflict` instead of
- * being overwritten.
+ * Where one import goes: a new corpus, created with its segmentation before the upload, or an
+ * existing one, which a document records upload may give a new segmentation (D-6): it goes up
+ * beside the records as `SEGMENTATION_FILE`, and the import's Run brings it with them.
  */
 export type ImportTarget =
   | { readonly kind: "newCorpus"; readonly projectId: string; readonly name: string; readonly segmentation: SegmentationConfigurationInput }
   | { readonly kind: "existingCorpus"; readonly corpus: CorpusSummary; readonly newSegmentation: SegmentationConfigurationInput | null };
 
-export interface CorpusImportOutcome {
-  readonly corpusId: string;
-  readonly result: CorpusImportResult;
-}
-
-/** The import's corpus, created first if it is new. A corpus created before a failed import exists all the same. */
+/** The import's corpus, created first if it is new. A corpus created before a failed upload exists all the same. */
 export async function openTargetCorpus(target: ImportTarget): Promise<CorpusSummary> {
   return target.kind === "newCorpus" ? await createCorpus(target.projectId, target.name, target.segmentation) : target.corpus;
-}
-
-export async function runCorpusImport(target: ImportTarget, file: Blob, mode: ImportMode): Promise<CorpusImportOutcome> {
-  const corpus = await openTargetCorpus(target);
-  const newSegmentation = target.kind === "existingCorpus" ? target.newSegmentation : null;
-  const result = await importJsonLines(corpus.corpusId, file, mode, corpus.latestVersion, newSegmentation);
-  return { corpusId: corpus.corpusId, result };
 }
 
 /** The segmentation as editable text, in the readable layout. */
@@ -116,8 +97,15 @@ export function importTargetOf(draft: CorpusTargetDraft, corpora: readonly Corpu
 }
 
 
-/** One `.jsonl` file goes to the direct import (D-7); anything else is uploaded and converted in a Thread (D-18). */
-export function isJsonLinesFile(files: readonly { readonly path: string }[]): boolean {
-  const only = files.length === 1 ? files[0] : undefined;
-  return only !== undefined && /\.(jsonl|ndjson)$/i.test(only.path);
+/** Beside a document records file: the corpus's new segmentation (module B, `import_kinds.py` `SEGMENTATION_FILE`). */
+export const SEGMENTATION_FILE = "dmw-segmentation.json";
+
+/**
+ * What the picked files are, as module B decides it (`import_kinds.py`): one `.jsonl` or `.ndjson` file, with at most
+ * the segmentation file beside it, is document records; anything else is documents, which a converter cuts.
+ */
+export function uploadKindOf(files: readonly { readonly path: string }[]): ImportFileKind {
+  const rest = files.filter((file) => file.path !== SEGMENTATION_FILE);
+  const only = rest.length === 1 && files.length - rest.length <= 1 ? rest[0] : undefined;
+  return only !== undefined && /\.(jsonl|ndjson)$/i.test(only.path) ? "document_records" : "documents";
 }

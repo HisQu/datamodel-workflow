@@ -29,6 +29,10 @@ class WorkflowPurpose(StrEnum):
     ACCEPT_RESULTS = "accept_results"
     """"Accept the knowledge data": curators accept or reject one result that no Workflow's
     own acceptance step decides (ADR-0026 slice 3a, D3)."""
+    IMPORT_DOCUMENT_RECORDS = "import_document_records"
+    """"Update the corpus from document records": a corpus's uploaded JSON Lines file (content
+    D-7, D-18) is imported as it is, for curator review; an upload of documents is refused for
+    a corpus whose uploads run it (built provisionally, the orchestrator, 3 Dec)."""
     PRESENT_DOCUMENTS = "present_documents"
     """A project's presentation of a document with what was added to it, as the hosted HTML
     page its `page` output renders: an export run on request (F84 K-07, PC-2). Documents

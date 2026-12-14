@@ -73,3 +73,14 @@ it("says the viewer's own change set decision in the you words, another person's
   expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-ada") }))).toBe('threads.events.outcome.scrap {"by":"Sie","context":"you"}');
   expect(await show(createElement(OutcomeNoticeBody, { payload: payload("u-konrad") }))).toBe('threads.events.outcome.scrap {"by":"Konrad Fictional"}');
 });
+
+// Spec: an import's merge in its Run (Johannes, 14 Dec: "did not lead to ready to use documents"): the merge line says the
+// corpus has a new version, and looks up no model review, which a corpus change set has none of.
+it("says a merged corpus import made the corpus's new version", async () => {
+  const merged = { ...context, changeSetOutputAt: () => ({ entry: 4, head: "h", collection: "corpus" }) } as unknown as ThreadContextValue;
+  await act(async () => {
+    root.render(createElement(ThreadContext.Provider, { value: merged }, createElement(OutcomeNoticeBody, { payload: { change_set_id: "cs", outcome: "merge", by: "u-ada" } as unknown as OutcomeNoticePayload })));
+    await Promise.resolve();
+  });
+  expect(container.textContent).toContain("threads.events.corpusMerged");
+});

@@ -14,10 +14,10 @@ may be left in an older one, each staged Run's list line must equal its overview
 staged must sign in, and each library project must pin the latest DMW library with no offer
 waiting and the update recorded, and a corpus OLD searched must answer at once on the new stack
 and find within a bound, nobody's search preparing its index (deploy_rehearsal_search; all in
-logs/check.log). Then it holds
-the stack for `--hours` or until `fleet cancel`, sampling each container's memory, and takes it
-down with its volumes and built images on every way out. Its results: summary.json, ready.json,
-Caddy's root certificate, the staged people and Runs (seed/) and the logs.
+logs/check.log). Then it holds the stack for `--hours` or until `fleet cancel`, sampling each
+container's memory, and takes it down with its volumes and built images on every way out. Its
+results: summary.json, ready.json, Caddy's root certificate, the staged people and Runs (seed/)
+and the logs.
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Final
 
 import deploy_installation
 import deploy_rehearsal_clone as clone
+import deploy_rehearsal_imports as imports
 import deploy_rehearsal_library as library
 import deploy_rehearsal_rules as rules
 import deploy_rehearsal_search as search
@@ -49,7 +50,7 @@ from sandbox_runner.job_body import JobStopped, new_summary, run_step, stop_at
 from sandbox_runner.stack import own_environment
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 SAMPLE_SECONDS: Final = 30
@@ -240,6 +241,8 @@ def _rehearse(
             summary["old_restart"] = _offered_on_restart(stack, old, arguments, results)
             found = search.stage(installation.origin(), results / "seed")
             _checked(results, f"{arguments.from_commit[:12]} {found}")
+            pinned = imports.stage(installation.origin(), results / "seed")
+            _checked(results, f"{arguments.from_commit[:12]} imports {pinned}")
             rules.stage(installation.origin(), results / "seed")
         stored_before = {}
         for kind in world.STORED_KINDS:
@@ -340,37 +343,36 @@ def _upgraded(
     """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread and turn
     record OLD stored in an older one and left none there, each staged Run's list line equals
     its overview, every person staged signs in, and each project staged for the DMW library
-    pins its latest version with no offer waiting (deploy_rehearsal_library). First, as people
-    would search right after the deploy: the old stack's corpus is searched, each search answers
-    at once, and it finds within a bound (deploy_rehearsal_search)."""
-    seed_files = results / "seed"
-    searched: list[str] = []
-    if search.staged(seed_files):
-        searched = search.answered(stack.installation.origin(), seed_files)
-        for line in searched:
-            _checked(results, f"{commit[:12]} search {line}")
+    pins its latest version with no offer waiting (deploy_rehearsal_library), and the staged
+    records upload's connection moved to the import offered now (deploy_rehearsal_imports).
+    First, searches of OLD's corpus answer at once, within a bound (deploy_rehearsal_search)."""
+    seed_files, origin = results / "seed", stack.installation.origin()
+    searched = _staged_checks(results, commit, origin, search=(search.staged, search.answered))
     upgrades = {
         kind.label: _written(stack, commit, kind, stored_before[kind.label], results)
         for kind in world.STORED_KINDS
     }
-    staged_runs = (seed_files / world.RUNS_FILE).is_file()
-    runs = world.read_back(stack.installation.origin(), seed_files) if staged_runs else []
+    runs = world.read_back(origin, seed_files) if (seed_files / world.RUNS_FILE).is_file() else []
     listed = ", ".join(runs) or "none staged"
     _checked(results, f"each Run's list line equals its overview: {listed}")
     signed_in = _signed_in(stack.installation, seed_files)
     _checked(results, f"signed in: {', '.join(signed_in)}")
-    updates: list[str] = []
-    if library.staged(seed_files):
-        updates = library.applied(stack.installation.origin(), seed_files)
-        for line in updates:
-            _checked(results, f"{commit[:12]} library {line}")
-    return {
-        **upgrades,
-        "search": searched,
-        "runs": runs,
-        "signed_in": signed_in,
-        "library": updates,
-    }
+    after = _staged_checks(results, commit, origin, library=(library.staged, library.applied))
+    after |= _staged_checks(results, commit, origin, imports=(imports.staged, imports.moved))
+    return {**upgrades, **searched, "runs": runs, "signed_in": signed_in, **after}
+
+
+type _Check = tuple[Callable[[Path], bool], Callable[[str, Path], list[str]]]
+
+
+def _staged_checks(results: Path, commit: str, origin: str, **checks: _Check) -> dict[str, object]:
+    """Each staged world's check on the commit's stack by its label, lines in check.log."""
+    found: dict[str, object] = {}
+    for label, (staged, check) in checks.items():
+        found[label] = lines = check(origin, results / "seed") if staged(results / "seed") else []
+        for line in lines:
+            _checked(results, f"{commit[:12]} {label} {line}")
+    return found
 
 
 def _rules_moved(

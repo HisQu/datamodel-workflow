@@ -31,6 +31,7 @@ from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import ReviewDecisionKind, ReviewRefusal, SecondReviewerRequired
 from dmw.content.public.services import PinAdmission
+from dmw.kernel.config import ChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 
@@ -122,6 +123,26 @@ class ContentCaller(ContentReads):
         return await self.accounts.access.can(
             self.principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
         )
+
+    async def merges_corpus_change(self, change_set_id: ChangeSetId) -> bool:
+        """Whether the caller may merge this corpus change set alone: they curate its corpus,
+        or they opened it, may propose changes in its project, and module A's rule for an
+        author's own work counts it (`own_work_rule`; Johannes, 14 Dec, "Frictionless by
+        default": "the people in the project are trusted ... curation is a necessary exactra
+        setting for projects that don#T trust their memebers"). The Reviews page's merge and
+        an import Run's merge both ask this."""
+        record, corpus = await self.content.corpus_change_sets.corpus_change_set(change_set_id)
+        project_id, corpus_id = corpus.project_id, corpus.collection_id
+        if await self.curates_corpus(project_id, corpus_id):
+            return True
+        user = self.principal.user_id
+        if record.opened_by != user or not await self.accounts.access.can(
+            self.principal, Action.PROPOSE_CHANGE, ProjectResource(project_id)
+        ):
+            return False
+        counts = await self.accounts.project_settings.own_work_rule(project_id)
+        corpus_item = ItemId.parse(str(corpus_id))
+        return counts(user, ChangeKind.CORPUS, ItemKindName(CORPUS_CURATION_KIND), corpus_item)
 
     async def second_reviewer_required(self, project_id: ProjectId) -> SecondReviewerRequired:
         """Whether an author's own coverage of an item whose change is of a class needs a

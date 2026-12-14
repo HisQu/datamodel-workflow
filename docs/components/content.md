@@ -776,7 +776,40 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   `unreachable`, `not_found`, `access_withdrawn`, `not_configured`, `history_rewritten`,
   `other`). Built provisionally: whoever may propose changes may make DMW fetch a public
   upstream.
-- **Local: a JSON Lines file** goes to the import of D-7, unchanged.
+- **Local: a JSON Lines file of document records** (D-7) goes up as any upload does, below,
+  and the library's "Update the corpus from document records" (purpose
+  `import_document_records`) imports it in a Run: its built-in step
+  `builtin:import_document_records@1` reads the file of the bound source version through this
+  module, checks it with the parser every import passes and hands it on as the step's corpus
+  import, which the step proposes as an `upsert` for the corpus's curators. A new segmentation
+  for the corpus (D-6) goes up beside it as `dmw-segmentation.json` and comes with the import.
+  The web app no longer calls the direct import routes; they stay for the seeding commands, a
+  project tool's upload and administration (built provisionally, the orchestrator, 3 Dec;
+  M2, imports-as-runs).
+- **One import Workflow per corpus, one kind of file.** A corpus's uploads all run the
+  Workflow its first upload chose, and that Workflow takes either documents or one document
+  records file (with at most its segmentation file). An upload of the other kind is refused
+  before anything is written with `import_kind_mismatch`, whose typed details name both kinds
+  (`upload_kind`, `workflow_kind`; `git_host/import_kinds.py`). No field is stored for it: the
+  Workflow's purpose says which kind it takes (the orchestrator, 3 Dec, D1 (a)).
+  The import reads a records file whole, so a records upload larger than one corpus import
+  (`content.maximum_import_bytes`, 64 MiB by default) is refused at upload as
+  `content_limit_exceeded`, naming the setting and its limit; documents keep the upload's own
+  bound. A body the web proxy refuses before the server sees it (HTTP 413 without problem
+  details) reads in the web app as "larger than the server takes" (`requestTooLarge`).
+- **Connections on earlier import versions move.** The first version of "Update the corpus
+  from document records" states no purpose, so it takes documents, and the old upload form
+  offered it for records. Both DMW-library import Workflows also ended at a proposal a curator
+  merged elsewhere; their versions in this release merge in the Run. At every start, after
+  the DMW library's pin in each project, a connection pinned to an earlier version of a
+  DMW-library import Workflow moves to the version its project offers if that version takes
+  the kind of file its source holds, or it holds nothing yet; one holding the other kind
+  stays, and so does one on a project's own import Workflow. Only the pin changes: a started
+  Run keeps its version, which stays runnable (PG-6), and a second start moves nothing.
+  Counts only are logged ("Import connections: …"; `import_connections_repin.py`,
+  temporary). The orchestrator asked Johannes on 14 Dec "Imports: yes to moving the old
+  collections by a proven migration?"; his answer, 13:09: "Yes get it all done pls and ship
+  today if possible so maybe even felix can test it right awa".
 - **Local: documents** (one file or a folder of TXT, Markdown, HTML, DOCX or PDF files):
   `POST /api/corpora/{id}/source-imports` with an uncompressed POSIX tar of the files
   (`application/x-tar`, streamed to disk up to `content.hosting.maximum_upload_bytes`, 1 GiB
@@ -789,11 +822,20 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   write. Bodies are staged on that disk, in the repositories' `upload-staging` folder, whose
   leftovers each start removes. The corpus's **upload source** is the hosted source without
   a mirror that is connected to this corpus; the first upload creates it with its
-  connection (`automatic`), all or none as above, and needs `manage_curators`; later
-  uploads need `propose_change`. Two first uploads at once create one source (module B
+  connection (`automatic`), all or none as above, with `propose_change` when it runs an
+  import Workflow of the DMW library the server installs, named in the project's bindings or
+  not, and `manage_curators` for any other Workflow (a custom import; the orchestrator,
+  14 Dec, "Frictionless by default", built provisionally); later uploads need
+  `propose_change`. Two first uploads at once create one source (module B
   holds the corpus's lock while it finds or creates it). Each upload is one commit on `main` whose tree is exactly
   the uploaded files, moved with origin `api`; its `ref_updated` event starts the update
-  Thread like any other movement. An upload equal to the current tree makes no commit; it
+  Thread like any other movement, and the upload makes it before it answers, through module
+  C's own start under the same creation key (`SourceUpdates.start_now`), so the answer names
+  the Run (`thread_id`) and the web app turns into it without reading the connection list.
+  The answer does not wait for the import: the server's next round attaches and advances the
+  Run. A Run that cannot start now is `null` there: `run_failure` says why it never can, and
+  without one the server's next round starts it, the Run of `import_commit`, the commit the
+  upload asked for, which the web app follows (M2-2). An upload equal to the current tree makes no commit; it
   asks for the import of that tree as "Update now" does, so an import that failed or never
   ran is asked for again, and the answer's `import_state` (the connection's state) says
   `up_to_date` only once the corpus holds the import (issue #224).
@@ -1095,15 +1137,27 @@ None. v1 is cited as evidence only; no carry-over row is needed.
 ## As built: corpus change sets (Q-30)
 
 Q-30 is decided: re-imports go through review, or only a curator imports directly. As built
-for imports a Workflow proposes (processes.md P-7). The direct import routes
-(`/corpora/{id}/imports`, `/imports/json-lines`) take a corpus's first import with
-`propose_change`; once the corpus holds documents, they need a curator of the corpus
-(security review M-4), and everyone else proposes a corpus change set.
+for imports a Workflow proposes (processes.md P-7), the web app's file imports included
+(D-18). The direct import routes (`/corpora/{id}/imports`, `/imports/json-lines`), which the
+seeding commands and project tools call, take a corpus's first import with `propose_change`;
+once the corpus holds documents, they need a curator of the corpus (security review M-4), and
+everyone else proposes a corpus change set. Both DMW-library import Workflows end with
+"Merge the import" (`builtin:merge_corpus_import@1`): the findings step's answer "Merge into
+the corpus" merges the import in the Run, as the person who answered, when they may merge it
+alone (`merges_corpus_change`): they curate the corpus, or they opened the change set and
+module A's rule for an author's own work counts it. By default it does (Johannes, 14 Dec 13:18,
+"Frictionless by default": "the people in the project are trusted ... curation is a necessary
+exactra setting for projects that don#T trust their memebers"); a stricter project's rule,
+such as one where a corpus with another curator is that curator's to merge, keeps the merge
+with the curator. Otherwise the step says the import waits for a curator, who merges it
+on the Reviews page, which asks the same question; the Run's goal (`change_set_merged`)
+reads that merge when it comes.
 
 - A **corpus change set** is a change set (D-5) on the corpus's repository. The import is
   planned on `main` (D-7, pre-cut segments included), committed on the change-set branch,
-  and merged by a curator of the corpus: a curator assignment of kind `corpus`, for every
-  corpus of the project or for one (`CORPUS_CURATION_KIND`). The merge is the new corpus
+  and merged by a curator of the corpus (a curator assignment of kind `corpus`, for every
+  corpus of the project or for one: `CORPUS_CURATION_KIND`) or by its author alone, as
+  above. The merge is the new corpus
   version; nothing is imported before.
 - It merges only onto the version it was planned on (`content_version_conflict`
   otherwise): documents match by key, so an import planned on an older version could add a

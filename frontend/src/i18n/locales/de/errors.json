@@ -192,6 +192,10 @@
       },
       "title": "Dieser Schritt ist gerade nicht möglich"
     },
+    "import_kind_mismatch": {
+      "message": "Alle Uploads in ein Korpus laufen durch das Import-Prozessschema, das sein erster Upload gewählt hat, und dieses nimmt entweder Dokumente oder eine JSON-Lines-Datei mit Dokumentdatensätzen. Importieren Sie diese Dateien in ein anderes Korpus.",
+      "title": "Dieses Korpus nimmt die andere Art von Datei"
+    },
     "internal_error": {
       "message": "Das liegt nicht an Ihnen. Versuchen Sie es erneut und melden Sie den Fehler, wenn er bestehen bleibt.",
       "title": "Auf dem Server ist ein Fehler aufgetreten"
@@ -546,6 +550,10 @@
   "reload": "Neu laden",
   "reportThis": "Dieses Problem melden",
   "requestReference": "Wenn Sie das melden, nennen Sie bitte die Referenz {{requestId}}.",
+  "requestTooLarge": {
+    "message": "Die Datei ist größer, als der Server annimmt. Teilen Sie sie auf, oder bitten Sie die Person, die DMW betreibt, die Grenze zu erhöhen.",
+    "title": "Zu groß"
+  },
   "retry": "Erneut versuchen",
   "serverTimedOut": {
     "message": "Der Server hat nicht rechtzeitig geantwortet. Vielleicht ist er ausgelastet, etwa durch einen großen Import, und arbeitet noch an Ihrer Anfrage. Versuchen Sie es in einer Minute erneut; wenn es wieder passiert, melden Sie es bitte.",

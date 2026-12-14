@@ -194,6 +194,11 @@ class ChangeSetCuration(Protocol):
         curating it, or as an author of `change_set_id` whose routine work it is (F-A)."""
         ...
 
+    async def merges_corpus_change(self, actor: UserId, change_set_id: ChangeSetId) -> bool:
+        """Whether an active `actor` may merge the corpus change set alone, as the Reviews
+        page's merge asks: they curate its corpus, or it is their own import."""
+        ...
+
 
 class RunResultErasure(Protocol):
     """Module D's results a set of Runs recorded, for their erasure (F158 part 3)."""

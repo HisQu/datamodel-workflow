@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import shutil
+import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
@@ -105,6 +106,24 @@ class ToolUploads:
         await asyncio.to_thread(handle.close)
         stored = StoredUpload(sha256=f"sha256:{digest.hexdigest()}", size_bytes=size)
         await asyncio.to_thread(partial.replace, self._path(turn_id, output, stored.sha256))
+        return stored
+
+    async def keep(self, turn_id: TurnId, output: str, content: bytes) -> StoredUpload:
+        """Store one output's file a built-in tool made, which the server runs: kept, read
+        and discarded as a connector's upload is."""
+        folder = self._directory / str(turn_id)
+        await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
+        stored = StoredUpload(
+            sha256=f"sha256:{hashlib.sha256(content).hexdigest()}", size_bytes=len(content)
+        )
+        # Its own staging file: a reclaimed turn's earlier holder may still be writing one.
+        partial = folder / f"{output}.{uuid.uuid4().hex}{_PARTIAL_SUFFIX}"
+        try:
+            await asyncio.to_thread(partial.write_bytes, content)
+            await asyncio.to_thread(partial.replace, self._path(turn_id, output, stored.sha256))
+        except BaseException:
+            await asyncio.to_thread(partial.unlink, missing_ok=True)
+            raise
         return stored
 
     async def read(self, turn_id: TurnId, output: str, sha256: str) -> bytes:

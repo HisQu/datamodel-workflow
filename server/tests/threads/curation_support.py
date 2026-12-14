@@ -30,6 +30,10 @@ class FakeCuration:
         del record
         return actor in self.curators
 
+    async def merges_corpus_change(self, actor: UserId, change_set_id: ChangeSetId) -> bool:
+        del change_set_id
+        return actor in self.curators
+
     async def standing(
         self,
         project_id: ProjectId,

@@ -44,6 +44,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "rate_limited",
   "content_version_conflict",
   "corpus_import_invalid",
+  "import_kind_mismatch",
   "segmentation_configuration_invalid",
   "content_limit_exceeded",
   "stored_content_invalid",
@@ -322,6 +323,9 @@ export function describeUiError(error: UiError): UiErrorDescription {
       return simpleDescription("serverUnreachable", "error", true);
     case "serverTimedOut":
       return simpleDescription("serverTimedOut", "error", true);
+    case "requestTooLarge":
+      // Sending the same again cannot help: the file has to be smaller, or the limit higher.
+      return simpleDescription("requestTooLarge", "warning", false);
     case "unexpectedResponse":
       return {
         ...simpleDescription("unexpectedResponse", "error", true),

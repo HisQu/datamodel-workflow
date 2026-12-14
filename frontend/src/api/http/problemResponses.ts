@@ -5,7 +5,8 @@ import { parseProblemDetails, PROBLEM_JSON_MEDIA_TYPE, type ProblemDetails } fro
  * The one place that turns a failed HTTP response into a typed `UiError`. A body in the
  * problem details form becomes a `problem` error keyed by its code. A gateway error without
  * one means a proxy answered because the server did not: it could not reach it (502, 503),
- * `serverUnreachable`, or stopped waiting for it (504), `serverTimedOut`.
+ * `serverUnreachable`, or stopped waiting for it (504), `serverTimedOut`; a 413 without one means a proxy refused
+ * the body as larger than it takes, `requestTooLarge`.
  * Anything else becomes an `unexpectedResponse`. Response text is never matched, and never
  * shown as the message.
  */
@@ -36,12 +37,16 @@ export function uiErrorFromFailedResponseBody(
   if (GATEWAY_ERROR_STATUSES.has(status)) {
     return { kind: "serverUnreachable" };
   }
+  if (status === CONTENT_TOO_LARGE) {
+    return { kind: "requestTooLarge" };
+  }
   return { kind: "unexpectedResponse", status, reason: "notProblemDetails" };
 }
 
 /** Bad gateway, service unavailable: what a proxy answers for a server it cannot reach. */
 const GATEWAY_ERROR_STATUSES: ReadonlySet<number> = new Set([502, 503]);
 const GATEWAY_TIMEOUT = 504;
+const CONTENT_TOO_LARGE = 413;
 
 const INVALID_JSON = Symbol("invalid JSON");
 
