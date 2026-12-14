@@ -13,11 +13,11 @@
           "shot": "en-02-first-upload-ready",
           "wait": 1500
         },
+        {"click": "Upload and run the import", "role": "button"},
         {
-          "click": "Upload and run the import",
-          "role": "button",
-          "shot": "en-03-first-upload-done",
-          "wait": 5000
+          "shot": "en-03-first-upload-turns-into-its-run",
+          "until": "Update Letters to",
+          "within": 30000
         },
         {"goto": "@import", "wait": 2000},
         {"until": "Ingest text documents", "within": 60000},
@@ -26,11 +26,38 @@
           "attach": "import-self-service/letters.jsonl",
           "selector": "input[type=file]:not([webkitdirectory])"
         },
-        {"shot": "en-04-reimport-offers-review", "until": "Propose for review", "within": 20000},
-        {"click": "Propose for review", "role": "button"},
-        {"shot": "en-05-reimport-proposed", "until": "Proposed for review", "within": 20000}
+        {
+          "shot": "en-04-records-refused-in-a-documents-corpus",
+          "until": "Uploads into this corpus import documents",
+          "within": 20000
+        }
       ],
       "as": "contributor",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@import", "wait": 2000},
+        {"until": "Ingest text documents", "within": 60000},
+        {
+          "attach": "import-self-service/letters.jsonl",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {"label": "Corpus", "select": "New corpus…"},
+        {"fill": "Letter register", "label": "Name of the new corpus"},
+        {
+          "shot": "en-05-records-into-a-new-corpus",
+          "until": "Update the corpus from document records",
+          "within": 20000
+        },
+        {"click": "Upload and run the import", "role": "button"},
+        {
+          "shot": "en-06-records-upload-turns-into-its-run",
+          "until": "Update Letter register to",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
       "locale": "en-GB"
     },
     {
@@ -43,8 +70,8 @@
           "selector": "input[type=file]:not([webkitdirectory])"
         },
         {
-          "shot": "de-01-reimport-offers-review",
-          "until": "Zur Prüfung vorschlagen",
+          "shot": "de-01-records-refused-in-a-documents-corpus",
+          "until": "Uploads in dieses Korpus importieren Dokumente",
           "within": 20000
         }
       ],
@@ -53,7 +80,7 @@
     },
     {
       "actions": [
-        {"goto": "@import", "shot": "en-06-reader-refused", "wait": 5000}
+        {"goto": "@import", "shot": "en-07-reader-refused", "wait": 5000}
       ],
       "as": "reader",
       "locale": "en-GB"

@@ -78,6 +78,7 @@
         "HostDerivedData",
         "HtmlPage",
         "HumanStepDefinition",
+        "ImportDocumentRecordsWorkflow",
         "ImportMode",
         "ImportModes",
         "ImportUpstreamWorkflow",
@@ -253,7 +254,7 @@
         "versionOf"
       ]
     },
-    "version": {"const": "2.0.0"}
+    "version": {"const": "2.1.0-dev"}
   },
   "required": ["version", "namespace", "terms", "literalTypes"],
   "title": "ProcessVocabulary",

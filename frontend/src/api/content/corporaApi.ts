@@ -1,16 +1,14 @@
 import type { CollectionVersionRef } from "../../shared/references/contentReferences";
-import { enumMembers, type ApiSchema } from "../apiSchema";
-import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import type { ApiSchema } from "../apiSchema";
+import { jsonBody, requestJson } from "../http/httpClient";
+import { readArray, readObject, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readCollectionVersionSummary, readStringList, type CollectionVersionSummary } from "./contentDecoders";
 
 /**
- * Corpora of a project: list, create, and import documents as new corpus versions
- * (FR-CORPUS-1 to 3; `docs/components/content.md` D-6, D-7). Creating and importing need
- * `propose_change` in the project.
+ * Corpora of a project: list and create them (FR-CORPUS-1 to 3; `docs/components/content.md`
+ * D-6). Creating needs `propose_change` in the project. Files are imported through the
+ * corpus's upload source and its import Run (`hostingApi.uploadDocuments`, D-18).
  */
-
-export type ImportMode = ApiSchema<"ImportMode">;
 
 /**
  * A segmentation configuration as the user wrote it (`dmw-segmentation/1`). The server
@@ -33,20 +31,6 @@ export interface CorpusSummary {
   /** The corpus's own name for each kind of segment, by language (`segment_labels`), such as `subentry` → `de` → "Regest". */
   readonly segmentLabels: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
-
-export interface CorpusImportResult {
-  readonly version: CollectionVersionRef;
-  /** False if nothing changed; `version` is then the current one. */
-  readonly createdVersion: boolean;
-  readonly addedCount: number;
-  readonly modifiedCount: number;
-  readonly removedCount: number;
-  readonly unchangedCount: number;
-  readonly segmentationChanged: boolean;
-}
-
-/** The media type of a JSON Lines import body, one `{key, text, metadata}` per line. */
-const JSON_LINES_MEDIA_TYPE = "application/x-ndjson";
 
 export function listCorpora(projectId: string, signal?: AbortSignal): Promise<readonly CorpusSummary[]> {
   return requestJson({
@@ -95,73 +79,6 @@ export function createCorpus(
   });
 }
 
-/**
- * Import a JSON Lines file as one new corpus version. `expectedVersion` is the corpus
- * version the user saw; a newer one makes the import fail with `content_version_conflict`.
- * A `newSegmentation` replaces the corpus's in the same version and re-segments every
- * document, also those not in the file.
- */
-export function importJsonLines(
-  corpusId: string,
-  file: Blob,
-  mode: ImportMode,
-  expectedVersion: CollectionVersionRef,
-  newSegmentation: SegmentationConfigurationInput | null,
-): Promise<CorpusImportResult> {
-  return requestJson({
-    method: "POST",
-    path: withQuery(`/corpora/${encodeURIComponent(corpusId)}/imports/json-lines`, {
-      mode,
-      expected_version: expectedVersion.commit,
-      segmentation: newSegmentation === null ? null : JSON.stringify(newSegmentation),
-    }),
-    body: { kind: "file", content: file, contentType: JSON_LINES_MEDIA_TYPE },
-    decodeResponse: decodeImportResult,
-  });
-}
-
-/**
- * How the person's import into a corpus is written (Q-30): `direct` into a corpus without
- * documents or by its curator; else a `proposal` the corpus's curators decide.
- */
-export type CorpusImportRoute = ApiSchema<"CorpusImportRoute">;
-const CORPUS_IMPORT_ROUTES = enumMembers<CorpusImportRoute>({ direct: true, proposal: true });
-
-export function readImportRoute(corpusId: string, signal?: AbortSignal): Promise<CorpusImportRoute> {
-  return requestJson({
-    method: "GET",
-    path: `/corpora/${encodeURIComponent(corpusId)}/import-route`,
-    signal,
-    decodeResponse: (body) => readOneOf(readObject(body, "import route"), "route", CORPUS_IMPORT_ROUTES),
-  });
-}
-
-/**
- * Propose a JSON Lines file as a corpus change set the corpus's curators merge or scrap, planned
- * on its latest version: the proposal's change set ID, or `null` if the file would change nothing.
- */
-export function proposeJsonLines(
-  corpusId: string,
-  file: Blob,
-  mode: ImportMode,
-  title: string,
-  newSegmentation: SegmentationConfigurationInput | null,
-): Promise<string | null> {
-  return requestJson({
-    method: "POST",
-    path: withQuery(`/corpora/${encodeURIComponent(corpusId)}/imports/json-lines`, {
-      mode,
-      proposal_title: title,
-      segmentation: newSegmentation === null ? null : JSON.stringify(newSegmentation),
-    }),
-    body: { kind: "file", content: file, contentType: JSON_LINES_MEDIA_TYPE },
-    decodeResponse: (body) => {
-      const proposal = readObject(body, "import proposal");
-      return proposal["proposed_change_set_id"] === null ? null : readString(proposal, "proposed_change_set_id");
-    },
-  });
-}
-
 function decodeCorpus(corpus: JsonObject): CorpusSummary {
   const segmentation = readObject(corpus["segmentation"], "segmentation");
   const keyForms = segmentation["key_forms"];
@@ -188,17 +105,4 @@ function segmentLabelsOf(segmentation: JsonObject): Record<string, Record<string
       return [readString(named, "language"), readString(named, "text")] as const;
     })),
   ]));
-}
-
-function decodeImportResult(body: unknown): CorpusImportResult {
-  const result = readObject(body, "import result");
-  return {
-    version: readCollectionVersionRef(result, "version"),
-    createdVersion: readBoolean(result, "created_version"),
-    addedCount: readStringList(result, "added_item_ids").length,
-    modifiedCount: readStringList(result, "modified_item_ids").length,
-    removedCount: readStringList(result, "removed_item_ids").length,
-    unchangedCount: readStringList(result, "unchanged_item_ids").length,
-    segmentationChanged: readBoolean(result, "segmentation_changed"),
-  };
 }

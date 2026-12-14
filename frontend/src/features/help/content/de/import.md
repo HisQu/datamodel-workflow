@@ -32,10 +32,14 @@ mitbringt: Das Formular sagt das und geht von selbst weiter, sobald sie installi
 Ziehen Sie eine Datei oder einen Ordner auf die Ablagefläche, oder klicken Sie darauf, um
 Dateien oder einen Ordner zu wählen. Wählen Sie dann das Korpus oder benennen Sie ein neues.
 
-- **Eine JSON-Lines-Datei** (`.jsonl`) wird sofort importiert, als neue Version des Korpus.
+- **Eine JSON-Lines-Datei** (`.jsonl`) wird unverändert von einem Import-Durchlauf importiert.
   Jede Zeile ist ein Dokument: `{"key": "…", "text": "…", "metadata": {…}}`. Die Schlüssel
   müssen eindeutig sein.
 - Andere Dokumente oder Ordner werden mithilfe eines Import-Durchlaufes an den DMW angepasst.
+
+In beiden Fällen prüft eine Kuratorin oder ein Kurator des Korpus das Ergebnis, bevor es
+zählt. Ein Korpus nimmt eine Art: War sein erster Upload Dokumente, nimmt es keine
+JSON-Lines-Datei, und umgekehrt.
 
 ## Aus einem Git-Repository {#cloud}
 

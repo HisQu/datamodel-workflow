@@ -73,6 +73,7 @@ export const processVocabulary = {
     "HostDerivedData",
     "HtmlPage",
     "HumanStepDefinition",
+    "ImportDocumentRecordsWorkflow",
     "ImportMode",
     "ImportModes",
     "ImportUpstreamWorkflow",
@@ -247,7 +248,7 @@ export const processVocabulary = {
     "valueType",
     "versionOf"
   ],
-  "version": "2.0.0"
+  "version": "2.1.0-dev"
 } as const;
 
 /** A term the ontology declares, by its local name. */

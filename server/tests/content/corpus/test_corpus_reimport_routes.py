@@ -191,22 +191,13 @@ def test_a_contributor_proposes_a_reimport_that_the_corpus_curator_decides(
         json={"name": "Fictional register", "segmentation": SEGMENTATION},
         headers=contributor,
     ).json()["corpus_id"]
-    route = f"/api/corpora/{corpus}/import-route"
     lines = f"/api/corpora/{corpus}/imports/json-lines"
-
-    def route_of(headers: dict[str, str]) -> object:
-        answered = client.get(route, headers=headers)
-        assert answered.status_code == 200, answered.text
-        return answered.json()["route"]
-
-    assert route_of(contributor) == "direct", "a corpus without documents"
     first = client.post(
         f"/api/corpora/{corpus}/imports",
         json=_import("Ortwin Fabelmann, cleric."),
         headers=contributor,
     )
     assert first.status_code == 200, first.text
-    assert (route_of(contributor), route_of(administrator)) == ("proposal", "direct")
 
     proposed = client.post(
         lines,
@@ -259,17 +250,14 @@ def test_a_contributor_proposes_a_reimport_that_the_corpus_curator_decides(
     )
     assert (curated.status_code, curated.json()["created_version"]) == (200, True), curated.text
 
-    for refused in (
-        client.get(route, headers=reader),
-        client.post(
-            lines,
-            params={"mode": "upsert", "proposal_title": "Import letters.jsonl"},
-            content=LINE,
-            headers={**reader, **JSON_LINES},
-        ),
-    ):
-        assert refused.status_code == 403, refused.text
-        assert refused.json()["details"]["refusal"] == "missing_permission"
+    refused = client.post(
+        lines,
+        params={"mode": "upsert", "proposal_title": "Import letters.jsonl"},
+        content=LINE,
+        headers={**reader, **JSON_LINES},
+    )
+    assert refused.status_code == 403, refused.text
+    assert refused.json()["details"]["refusal"] == "missing_permission"
 
 
 def test_nothing_is_imported_into_dmws_own_project(client: TestClient) -> None:

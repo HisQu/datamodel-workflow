@@ -186,6 +186,10 @@
       "message": "The item has changed since you opened it. Reload it to see its current state.",
       "title": "This step is not possible right now"
     },
+    "import_kind_mismatch": {
+      "message": "Uploads into a corpus all run the import process schema its first upload chose, and that one takes either documents or a JSON Lines file of document records. Import these files into another corpus.",
+      "title": "This corpus takes the other kind of file"
+    },
     "internal_error": {
       "message": "Nothing you did caused this. Try again; if it keeps happening, please report it.",
       "title": "The server ran into an error"

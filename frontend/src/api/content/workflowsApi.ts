@@ -83,7 +83,7 @@ export interface ParentWorkflow {
 
 export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
 
-export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, change_process: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true, import_upstream: true });
+export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, change_process: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true, import_upstream: true, import_document_records: true });
 
 /** The work area a Workflow serves, as its file names it (processes.md P-20). */
 export type WorkArea = ApiSchema<"WorkArea">;

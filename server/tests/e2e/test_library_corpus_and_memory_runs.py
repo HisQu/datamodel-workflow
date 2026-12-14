@@ -1,7 +1,7 @@
 """The library's corpus and memory Workflows run end to end in a project that pins the library
 (`library_project.py`; Johannes, 2 Nov 2026: "Ok but only if the processes that are up now
-already proofed to work"): ingesting uploaded text documents and replacing the corpus from
-document records, each proposed as a corpus import; embedding the corpus once; keeping a
+already proofed to work"): ingesting uploaded text documents and importing an uploaded document
+records file, each proposed as a corpus import; embedding the corpus once; keeping a
 memory, reviewing one an agent proposed, and the memory cleanup. Each test starts the Workflow
 as the web app or the server does, runs every step with the fake connector over the real API,
 answers as the person where a step asks one, and checks each step's output against its
@@ -26,7 +26,6 @@ from tests.e2e.acceptance_demo import (
     attach,
     completed,
     finish_agent,
-    go_live,
     payload_of,
     person_request,
     step_outputs,
@@ -115,41 +114,57 @@ def test_ingest_text_documents_proposes_the_uploaded_documents_as_an_import(
     assert at(done, "workflow") == project.library_reference(INGEST)
 
 
-def test_update_the_corpus_from_document_records_proposes_a_replacement(
+def test_uploaded_document_records_run_as_their_import_and_the_answer_names_the_run(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
+    """A curator uploads one document records file, naming the library's records Workflow: the
+    upload's answer names the Run it started (M2-2), whose built-in step proposes the records
+    as they are, an upsert into the corpus for its curators. A later upload of documents into
+    that corpus is refused, naming both kinds (D1 (a): one import Workflow per corpus)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
-    report = "2 records read; 2 documents."
-    # Neither is the corpus's entry 1/1, which a replacement therefore removes.
+    corpus = demo.corpus_version.split("@")[0]
+    # Neither is the corpus's entry 1/1, which an upsert keeps.
     records = [("2/1", "Ortwin Fabelmann, cleric."), ("2/2", "Hiltrud Erdacht, nun.")]
-    with current_connector(library_world) as connector:
-        thread = project.start(RECORDS, "Replace the corpus from records")
-        go_live(demo, thread)
-        answer(demo, thread, "choose_file", comment="records/register.jsonl")
-        start = demo.next_start(connector)
-        assert at(start, "step_key") == "import_records"
-        assert input_value(start, "path") == "records/register.jsonl"
-        imported = _corpus_import(library_world, start, records)
-        finish_tool(connector, start, {"corpus": imported, "report": report})
+    lines = "".join(
+        compact_json_text({"key": key, "text": text, "metadata": {}}) + "\n"
+        for key, text in records
+    )
+    upload = f"/api/corpora/{corpus}/source-imports"
+    headers = {**library_world.headers, "content-type": "application/x-tar"}
+    with current_connector(library_world):
+        uploaded = library_world.client.post(
+            upload,
+            params={"workflow": project.library_reference(RECORDS)},
+            headers=headers,
+            content=_tar({"records/register.jsonl": lines.encode()}),
+        )
+        assert uploaded.status_code == 200, uploaded.text
+        thread = str(uploaded.json()["thread_id"])
         done = completed(demo, thread)
 
+    assert uploaded.json()["run_failure"] is None
     outputs = step_outputs(demo, thread, "import_records")
     assert recorded_kinds(outputs) == declared_outputs(RECORDS, "import_records") | {
         "result": "change_set"
     }
     assert at(outputs["result"], "collection") == "corpus"
     view = demo.get(f"/content/corpus-change-sets/{at(outputs['result'], 'change_set_id')}")
-    title = f"Replace the corpus with document records ({len(records)} documents)"
+    title = f"Import document records ({len(records)} documents)"
     assert at(view, "change_set", "title") == title, "the step's proposal, with its count"
-    changes = _changes(view)
-    assert {(change, key) for change, key, _ in changes} == {
-        ("removed", "1/1"),
-        *(("added", key) for key, _ in records),
-    }, "a replacement removes the entry the records lack and adds theirs"
-    added = {(key, characters) for change, key, characters in changes if change == "added"}
-    assert added == {(key, len(text)) for key, text in records}, "with their texts"
+    assert _changes(view) == {("added", key, len(text)) for key, text in records}
+    assert at(view, "counts", "unchanged") == 1, "an upsert keeps the corpus's entry"
     assert at(done, "workflow") == project.library_reference(RECORDS)
+
+    documents = library_world.client.post(
+        upload, headers=headers, content=_tar({"letters/ortwin-2.txt": LETTER.encode()})
+    )
+    assert documents.status_code == 409, documents.text
+    assert at(documents.json(), "code") == "import_kind_mismatch"
+    assert at(documents.json(), "details") == {
+        "upload_kind": "documents",
+        "workflow_kind": "document_records",
+    }
 
 
 def test_keep_a_memory_keeps_the_persons_passages_at_once(
@@ -391,7 +406,7 @@ def _run_of(project: PinnedProject, workflow_item: str) -> str:
 
 RUNS: Final = {
     INGEST: test_ingest_text_documents_proposes_the_uploaded_documents_as_an_import,
-    RECORDS: test_update_the_corpus_from_document_records_proposes_a_replacement,
+    RECORDS: test_uploaded_document_records_run_as_their_import_and_the_answer_names_the_run,
     KEEP: test_keep_a_memory_keeps_the_persons_passages_at_once,
     REVIEW: test_review_memories_confirms_the_memory_an_agent_proposed,
     CLEANUP: test_clean_up_memories_runs_the_four_cleanup_tools_and_asks_the_owners,

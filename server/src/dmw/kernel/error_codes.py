@@ -152,6 +152,12 @@ class ErrorCode(Enum):
     CORPUS_IMPORT_INVALID = ErrorCodeSpecification(
         "corpus_import_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid corpus import"
     )
+    IMPORT_KIND_MISMATCH = ErrorCodeSpecification(
+        "import_kind_mismatch",
+        HTTPStatus.CONFLICT,
+        "Kind mismatch",
+        cause=problem_causes.ImportKindMismatchCause,
+    )
     SEGMENTATION_CONFIGURATION_INVALID = ErrorCodeSpecification(
         "segmentation_configuration_invalid",
         HTTPStatus.UNPROCESSABLE_CONTENT,

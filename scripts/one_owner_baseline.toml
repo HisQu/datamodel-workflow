@@ -260,7 +260,7 @@ reason = "Save as Workflow calls threads.workflow_saving directly for selected T
 rule = "write-route"
 path = "server/src/dmw/api/routes/content/corpora.py"
 count = 3
-reason = "Corpus creation and JSON/body document imports call corpora directly; ADR-0026-D6 requires the create/import Workflow commands."
+reason = "Corpus creation and the JSON and JSON Lines imports call corpora directly. The web app imports files through Runs (source_imports.py, imports-as-runs); these imports remain for the seeding commands (seeding/api_client.py, corpus_moves.py), tools/rg's upload and test worlds until they move to Runs too (ADR-0026-D6). Creation stays a short write before an upload's Run."
 
 [[sites]]
 rule = "write-route"
@@ -278,7 +278,7 @@ reason = "Source creation, mount/configure/move/unmount, mirror configure/clear/
 rule = "write-route"
 path = "server/src/dmw/api/routes/content/git_host/source_imports.py"
 count = 2
-reason = "Cloud source import binds credentials and creates a source; archive upload writes source files. Both use source_imports directly pending ADR-0026-D6 import steps."
+reason = "Cloud source import binds credentials and creates a source; the archive upload writes the upload source's commit. Both are the start of an import: the upload's Run starts before it answers (SourceUpdates.start_now) and imports the files in its steps; Cloud's first fetch is still module B's job until a fetch is a Run step (ADR-0026-D6)."
 
 [[sites]]
 rule = "write-route"

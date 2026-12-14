@@ -32,10 +32,13 @@ so and goes on by itself once it is installed.
 Drop a file or a folder on the drop zone, or click it to choose files or a folder. Then
 choose the corpus, or name a new one.
 
-- **A JSON Lines file** (`.jsonl`) is imported at once, as a new version of the corpus.
-  Each line is one document: `{"key": "…", "text": "…", "metadata": {…}}`. Keys must be
-  unique.
+- **A JSON Lines file** (`.jsonl`) is imported as it is, by an import Run. Each line is one
+  document: `{"key": "…", "text": "…", "metadata": {…}}`. Keys must be unique.
 - Other documents or folders are adapted to DMW by an import Run.
+
+Either way, a curator of the corpus reviews the result before it counts. A corpus takes one
+kind: once its first upload was documents, it takes no JSON Lines file, and the other way
+round.
 
 ## From a Git repository {#cloud}
 

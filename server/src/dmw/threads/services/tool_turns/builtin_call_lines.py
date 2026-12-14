@@ -43,6 +43,10 @@ BUILTIN_CALL_LINES: Final = {
         en="Selected the ontology slice → completed",
         de="Ontologie-Ausschnitt gewählt → abgeschlossen",
     ),
+    "builtin:import_document_records@1": CallLine(
+        en="Read the document records → completed",
+        de="Dokumentdatensätze gelesen → abgeschlossen",
+    ),
     "builtin:merge_change_set@1": CallLine(
         en="Merged the change set → completed", de="Änderungssatz übernommen → abgeschlossen"
     ),

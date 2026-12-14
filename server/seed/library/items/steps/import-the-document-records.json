@@ -1,14 +1,16 @@
 {
-  "description": "Validate the chosen file and propose its document records as a complete replacement for review.",
+  "description": "Read the uploaded document records file of the bound source version and propose its documents as an import into this Thread's corpus, for curator review.",
   "format": "dmw-step/2",
-  "input_slots": {
-    "path": {
-      "accepts": ["text"],
-      "required": true
-    }
-  },
+  "input_slots": {},
   "inputs": {
-    "path": {"input": "path", "source": "input"}
+    "documents": {
+      "selector": {
+        "kind": "source_version",
+        "paths": [],
+        "version": 1
+      },
+      "source": "selector"
+    }
   },
   "item_id": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0",
   "kind": "tool",
@@ -16,21 +18,21 @@
   "name": "Import the document records",
   "parameters": {},
   "propose": {
-    "as": {"corpus": "bound", "kind": "corpus", "mode": "replace_all"},
+    "as": {"corpus": "bound", "kind": "corpus", "mode": "upsert"},
     "output": "corpus",
-    "title": "Replace the corpus with document records"
+    "title": "Import document records"
   },
   "requirements": [],
-  "tool": "01a158ba-27e7-7550-a673-1d9c481bb1fd@f9050e703d6d85f5a79ff5496b724bf05a828b7e",
+  "tool": "builtin:import_document_records@1",
   "translations": {
     "de": {
-      "description": "Validiert die gewählte Datei und schlägt ihre Dokumentdatensätze als vollständigen Ersatz zur Prüfung vor.",
-      "input_labels": {"corpus": "Korpus", "path": "Datei mit Dokumentdatensätzen"},
+      "description": "Liest die hochgeladene Datei mit Dokumentdatensätzen der gebundenen Quellversion und schlägt ihre Dokumente als Import in das Korpus dieses Threads vor, zur Prüfung durch Kuratierende.",
+      "input_labels": {"corpus": "Korpus", "source_version": "Quellversion"},
       "name": "Die Dokumentdatensätze importieren"
     },
     "en": {
-      "description": "Validate the chosen file and propose its document records as a complete replacement for review.",
-      "input_labels": {"corpus": "Corpus", "path": "Document records file"},
+      "description": "Read the uploaded document records file of the bound source version and propose its documents as an import into this Thread's corpus, for curator review.",
+      "input_labels": {"corpus": "Corpus", "source_version": "Source version"},
       "name": "Import the document records"
     }
   }

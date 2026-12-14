@@ -75,6 +75,9 @@ class SourceUpload:
     """For files the source held already, how their import stands after this upload: up to
     date only once the corpus holds them; an import that failed or never ran is asked for
     again. `None` for a new commit, whose movement requests its import."""
+    requested: GitObjectId | None
+    """The commit whose import this upload asked for, read when it asked: the new one, or
+    the head the source held already; `None` for a branch without a commit."""
 
 
 @final
@@ -241,13 +244,13 @@ class SourceImports:
         self, source: ImportedSource, *, created: bool, commit: GitObjectId | None
     ) -> SourceUpload:
         if commit is not None:
-            return SourceUpload(source, created, commit, None)
+            return SourceUpload(source, created, commit, None, commit)
         # The same files again are a request to import them (issue #224): "already uploaded"
         # must not hide that the corpus lacks them.
         view = await self._connections.request_update(
             source.source.collection_id, source.connection.connection_id
         )
-        return SourceUpload(source, created, None, view.state)
+        return SourceUpload(source, created, None, view.state, view.upstream)
 
     async def _create(  # noqa: PLR0913 - the facts of one imported source, by keyword
         self,

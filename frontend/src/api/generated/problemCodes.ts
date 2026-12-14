@@ -4,7 +4,7 @@
 export const RETRY_HELPS_CODES: ReadonlySet<string> = new Set(["connector_busy","content_store_failed","dependency_unavailable","internal_error","provider_rate_limited","skill_server_unavailable","thread_log_conflict","tool_output_upload_failed"]);
 
 /** The values of each cause vocabulary, for reading records stored before the server checked causes on receipt. */
-export const PROBLEM_CAUSE_VALUES = {"AgentFailureReason":["not_logged_in","usage_limit","model_unavailable","context_too_long","network","not_started","timed_out","exited","error"],"ProgramChoice":["bundled","own"],"SessionOpenStage":["program_start","initialize","session_new","session_config"],"UsageLimit":["five_hour","weekly","rate","usage"]} as const;
+export const PROBLEM_CAUSE_VALUES = {"AgentFailureReason":["not_logged_in","usage_limit","model_unavailable","context_too_long","network","not_started","timed_out","exited","error"],"ImportFileKind":["documents","document_records"],"ProgramChoice":["bundled","own"],"SessionOpenStage":["program_start","initialize","session_new","session_config"],"UsageLimit":["five_hour","weekly","rate","usage"]} as const;
 
 /**
  * The agent's JSON-RPC error code, as the connector forwards it: any JSON number, since
@@ -58,10 +58,21 @@ export type SystemError = string | null;
  * The bundled program's version; `null` where DMW bundles none for this system.
  */
 export type TestedVersion = string | null;
+/**
+ * What a local import uploads (content.md D-18): document files a converter cuts into
+ * documents, or one file of document records (D-7) that is imported as it is.
+ */
+export type ImportFileKind = "documents" | "document_records";
+/**
+ * What a local import uploads (content.md D-18): document files a converter cuts into
+ * documents, or one file of document records (D-7) that is imported as it is.
+ */
+export type ImportFileKind1 = "documents" | "document_records";
 export type Unread = string;
 
 export interface ProblemCauses {
   agent_failed: AgentFailedCause;
+  import_kind_mismatch: ImportKindMismatchCause;
   repository_reference_unreadable: RepositoryReferenceUnreadableCause;
 }
 /**
@@ -86,6 +97,14 @@ export interface AgentFailedCause {
   stage?: SessionOpenStage | null;
   system_error?: SystemError;
   tested_version?: TestedVersion;
+}
+/**
+ * The details of `import_kind_mismatch`: a corpus's uploads run one import Workflow, which
+ * takes one kind of file; this upload is of the other kind.
+ */
+export interface ImportKindMismatchCause {
+  upload_kind: ImportFileKind;
+  workflow_kind: ImportFileKind1;
 }
 /**
  * The details of `repository_reference_unreadable`: the part of a person's line that

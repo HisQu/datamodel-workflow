@@ -14,7 +14,10 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
   DMW library the server installs, which the project runs, that is part of uploading;
   any other Workflow binds a custom import and needs `manage_curators` (permission
   usability audit E4; built provisionally, awaiting acceptance). Files the source holds
-  already ask for their import again, as "Update now" does.
+  already ask for their import again, as "Update now" does. The corpus's import Workflow
+  takes one kind of file, documents or one document records file, and an upload of the
+  other kind is refused (`import_kind_mismatch`). The import's Run starts before the answer,
+  which names it (M2-2; module C's `SourceUpdates.start_now`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -28,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action, ExternalConnectionId
 from dmw.api.request_body import bounded_streamed_body
+from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -39,16 +43,24 @@ from dmw.content.public.git_host import (
     CloudImport,
     ConnectionState,
     ImportedSource,
+    UpdateFailure,
     UpdatePolicy,
+    UpdateRequestState,
+    UploadManifest,
     parse_upload_archive,
+    require_import_kind,
+    upload_kind,
+    workflow_import_kind,
 )
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
+from dmw.kernel.refs import VersionRef
 
 source_imports_router = APIRouter(tags=["source imports"])
 
 TAR_MEDIA_TYPE: Final = "application/x-tar"
+_NOT_RUNNING: Final = frozenset({UpdateRequestState.PENDING, UpdateRequestState.FAILED})
 
 
 class _Body(BaseModel):
@@ -100,6 +112,18 @@ class SourceUploadBody(ImportedSourceBody):
         "for a new commit."
     )
     file_count: int
+    thread_id: str | None = Field(
+        description="The Run that imports these files, started before this answer; null if "
+        "it could not start now: `run_failure` says why, or, without one, the server starts "
+        "it at its next round."
+    )
+    run_failure: UpdateFailure | None = Field(
+        description="Why the import's Run can never start by itself; null otherwise."
+    )
+    import_commit: str | None = Field(
+        description="The commit whose import this upload asked for: the new one, or the head "
+        "the source held already. A Run that starts later is the one of this commit."
+    )
 
 
 @source_imports_router.post(
@@ -187,18 +211,24 @@ async def upload_documents(
     record = await caller.content.corpora.corpus(corpus)
     basis = await caller.accounts.installation.dmw_project()
 
+    manifest: UploadManifest | None = None
+
     async def authorize(existing: ImportedSource | None) -> None:
         await caller.require(Action.PROPOSE_CHANGE, record.project_id)
-        if existing is not None:
-            return
-        if workflow is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "The first upload names the Workflow that imports it.",
-                details={"field": "workflow", "rule": "required"},
-            )
-        if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
-            await caller.require(Action.MANAGE_CURATORS, record.project_id)
+        if existing is None:
+            if workflow is None:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "The first upload names the Workflow that imports it.",
+                    details={"field": "workflow", "rule": "required"},
+                )
+            if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
+                await caller.require(Action.MANAGE_CURATORS, record.project_id)
+        if manifest is not None:
+            # Under the corpus's lock: the Workflow the upload will run takes its kind.
+            runs = existing.connection.workflow if existing is not None else workflow
+            if runs is not None:  # a first upload without one was refused above
+                await _require_import_kind(caller, runs, manifest)
 
     # Decide before spooling up to 1 GiB to disk; `upload_archive` decides again under the
     # corpus's write lock, just before it writes.
@@ -216,12 +246,43 @@ async def upload_documents(
             actor=caller.principal.user_id,
             authorize=authorize,
         )
+    run = (
+        None
+        if upload.requested is None
+        else await application_resources(request).threads.source_updates.start_now(
+            upload.imported.source.collection_id,
+            upload.imported.connection.connection_id,
+            upload.requested,
+        )
+    )
     return SourceUploadBody(
         **ImportedSourceBody.of(upload.imported).model_dump(),
         created_source=upload.created_source,
         commit=None if upload.commit is None else str(upload.commit),
         import_state=upload.import_state,
         file_count=len(manifest.entries),
+        # A pending request asked again still names its failed Run; that is not this one.
+        thread_id=None if run is None or run.state in _NOT_RUNNING else run.thread,
+        run_failure=None if run is None else run.failure,
+        import_commit=None if upload.requested is None else str(upload.requested),
+    )
+
+
+async def _require_import_kind(
+    caller: ContentCaller, workflow: str, manifest: UploadManifest
+) -> None:
+    """The upload is of the kind of file its import Workflow takes (`import_kinds.py`). A
+    Workflow that cannot be read takes no kind here: its Run's start says why it cannot run
+    (`run_failure`), as before an upload checked kinds."""
+    try:
+        definition = await caller.content.process_items.open_workflow(VersionRef.parse(workflow))
+    except DmwError as error:
+        if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+            raise
+        return
+    require_import_kind(
+        upload_kind([str(entry.path) for entry in manifest.entries]),
+        workflow_import_kind(definition.purpose),
     )
 
 

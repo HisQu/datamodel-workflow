@@ -114,6 +114,24 @@ class RepositoryReferenceUnreadableCause(ProblemCause):
     unread: str
 
 
+@unique
+class ImportFileKind(StrEnum):
+    """What a local import uploads (content.md D-18): document files a converter cuts into
+    documents, or one file of document records (D-7) that is imported as it is."""
+
+    DOCUMENTS = "documents"
+    DOCUMENT_RECORDS = "document_records"
+
+
+class ImportKindMismatchCause(ProblemCause):
+    """The details of `import_kind_mismatch`: a corpus's uploads run one import Workflow, which
+    takes one kind of file; this upload is of the other kind."""
+
+    upload_kind: ImportFileKind
+    workflow_kind: ImportFileKind
+    """The kind the corpus's import Workflow takes."""
+
+
 @dataclass(frozen=True, slots=True)
 class ErrorCodeSpecification:
     """What a code means on every surface: its stable identifier, HTTP status and title,
