@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import type { ImportFileKind } from "../../../api/generated/problemCodes";
 import { useEntryState } from "../../../shell/workspace";
 import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
@@ -60,7 +61,7 @@ export function useCorpusTarget(form: ImportFormKind, projectId: string, corpusI
  * looks again while the project can still gain them (#215). The chosen one is the first DMW
  * ships (`shipsImport`) unless the person picks another; else the first.
  */
-export function useImportWorkflow(form: ImportFormKind, projectId: string) {
+export function useImportWorkflow(form: ImportFormKind, projectId: string, kind: ImportFileKind = "documents") {
   const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
     const importCandidates = async () => {
       const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && workflow.startsNewWork && !workflow.abstract);
@@ -82,9 +83,28 @@ export function useImportWorkflow(form: ImportFormKind, projectId: string) {
   const loaded = useLoad(load);
   useRefreshWhileVisible(loaded.refresh, loaded.state.status === "loaded" ? recheckAfter(loaded.state.value) : null);
   const [choice, setChoice] = useEntryState(`import.${form}.workflow`, "");
-  const candidates = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
+  const all = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
+  // Only the Workflows that take what was picked: each takes one kind of file (D1 (a)).
+  const candidates = all.filter((candidate) => importKindOf(candidate) === kind);
   const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates.find(shipsImport) ?? candidates[0] ?? null;
-  return { loaded, candidates, workflow, choose: setChoice };
+  /** The kind of file the listed Workflow `reference` takes; `null` if it is not listed. */
+  const kindOf = (reference: string): ImportFileKind | null => {
+    const listed = all.find((candidate) => candidate.reference === reference);
+    return listed === undefined ? null : importKindOf(listed);
+  };
+  return { loaded, candidates, workflow, choose: setChoice, kindOf };
+}
+
+/**
+ * What a local import uploads (content.md D-18): documents, or one document records file with at most the corpus's new
+ * segmentation beside it. A corpus's uploads all run one import Workflow, which takes one kind; the server refuses the
+ * other with `import_kind_mismatch` (module B, `import_kinds.py`).
+ */
+export type { ImportFileKind };
+
+/** "Update the corpus from document records" takes records; every other import Workflow takes documents. */
+export function importKindOf(workflow: WorkflowSummary): ImportFileKind {
+  return workflow.purpose === "import_document_records" ? "document_records" : "documents";
 }
 
 interface ImportWorkflows {
@@ -125,12 +145,13 @@ export function recheckAfter(workflows: ImportWorkflows): number | null {
 export type ImportWorkflowChoice = ReturnType<typeof useImportWorkflow>;
 
 /**
- * An import Workflow DMW ships: from the DMW library the server installs, run by the project. A
- * corpus's first upload with it needs only Propose; with any other it binds a custom import,
- * which needs Manage people (module B, `POST /corpora/{id}/source-imports`).
+ * An import Workflow DMW ships: from the DMW library the server installs, whether or not the
+ * project's bindings name it. A corpus's first upload with it needs only Propose; with any other
+ * it binds a custom import, which needs Manage people (module B, `POST /corpora/{id}/source-imports`;
+ * Johannes, 14 Dec, "Frictionless by default").
  */
 export function shipsImport(workflow: WorkflowSummary): boolean {
-  return workflow.fromBasis && workflow.runsInProject;
+  return workflow.fromBasis;
 }
 
 /**

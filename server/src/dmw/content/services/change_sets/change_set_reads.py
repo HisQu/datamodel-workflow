@@ -10,7 +10,7 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.content.versioning.ports import FileChangeKind
 from dmw.content.versions.item_changes import change_class, highest_change_class
-from dmw.kernel.config import ROUTINE_CHANGE_KINDS, ChangeKind
+from dmw.kernel.config import ChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -46,56 +46,41 @@ def change_classes_between(
     """Each touched item's class of change (ADR-0028-D2), the highest of its changed files;
     a file that does not parse as the item's definition is classed as governance, as
     anything not recognised is."""
+    return _classes_between(store, base, head, codec, with_removed=True)
+
+
+def own_work_between(
+    store: VersionStore, base: GitObjectId, head: GitObjectId, codec: ItemFileCodec
+) -> dict[ItemLocation, ChangeKind]:
+    """The touched items an author may cover as their own work, each with its class of change,
+    whose row of the merge rules decides it (ADR-0028 amendment of 14 Dec; Johannes, 14 Dec
+    13:20: "we do not want the extra approve step"): every touched item but one with a removed
+    file, which is never own work."""
+    return _classes_between(store, base, head, codec, with_removed=False)
+
+
+def _classes_between(
+    store: VersionStore,
+    base: GitObjectId,
+    head: GitObjectId,
+    codec: ItemFileCodec,
+    *,
+    with_removed: bool,
+) -> dict[ItemLocation, ChangeKind]:
     classes: dict[ItemLocation, ChangeKind] = {}
+    removed: set[ItemLocation] = set()
     for change in store.changed_files(base, head):
         item = item_location_of_path(change.path)
         if item is None:
             continue
+        if change.kind is FileChangeKind.REMOVED:
+            removed.add(item)
         found = _item_class(store, item.kind, change.old_blob, change.new_blob, codec)
         known = classes.get(item)
         classes[item] = found if known is None else highest_change_class(known, found)
-    return classes
-
-
-ROUTINE_ITEM_KINDS: Final = frozenset(
-    {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.ARTIFACT}
-)
-"""Johannes, 25 Nov (F-A): "their own plain Workflow, step or artifact". Skills, tools,
-prompts, label lists and the rest keep their curators."""
-
-
-def routine_changes_between(
-    store: VersionStore, base: GitObjectId, head: GitObjectId, codec: ItemFileCodec
-) -> frozenset[ItemLocation]:
-    """The touched Workflows, steps and artifacts whose every changed file is routine process
-    work: an editorial or process change (ADR-0028-D2) between sides that are each of a routine
-    class, so an artifact that was or becomes a bindings item is not. A removed item, a file
-    that does not parse as the item's definition and any other class leave the item out: what
-    is not recognised is never routine."""
-    routine: set[ItemLocation] = set()
-    excluded: set[ItemLocation] = set()
-    for change in store.changed_files(base, head):
-        item = item_location_of_path(change.path)
-        if item is None or item.kind not in ROUTINE_ITEM_KINDS or item in excluded:
-            continue
-        if change.kind is not FileChangeKind.REMOVED and _is_routine(
-            store, item.kind, change.old_blob, change.new_blob, codec
-        ):
-            routine.add(item)
-        else:
-            excluded.add(item)
-            routine.discard(item)
-    return frozenset(routine)
-
-
-def _is_routine(
-    store: VersionStore,
-    kind: ProjectItemKind,
-    old: GitObjectId | None,
-    new: GitObjectId | None,
-    codec: ItemFileCodec,
-) -> bool:
-    return _item_class(store, kind, old, new, codec) in ROUTINE_CHANGE_KINDS
+    if with_removed:
+        return classes
+    return {item: kind for item, kind in classes.items() if item not in removed}
 
 
 def _item_class(

@@ -23,8 +23,13 @@ writes nothing itself, so it is run again after a stop.
 version and proposes the changed modules and pins as a change set under its step's key
 (`upstream_import_tool.py`), so a run after a stop finds the same one.
 
+`builtin:import_document_records@1` reads the uploaded document records file of the bound
+source version and hands it on as the step's corpus import, which the step proposes
+(`document_records_tool.py`); it writes nothing itself, so it is run again after a stop.
+
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
-(`ChangeSetMerges`, ADR-0026-D2).
+(`ChangeSetMerges`, ADR-0026-D2); `builtin:merge_corpus_import@1` merges an import Run's own
+corpus change set as the person who answered its findings step (`CorpusImportMerges`).
 
 `builtin:release_dataset@1` and `builtin:export_release@1` release, and publish, what a
 person confirmed in the review step of "Release the knowledge data" (`ReleaseEffects`).
@@ -77,6 +82,10 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
     PUBLISH_DERIVED_RECORDS,
 )
+from dmw.threads.preparation.step_catalogue.document_records_catalogue import (
+    IMPORT_DOCUMENT_RECORDS,
+)
+from dmw.threads.preparation.step_catalogue.import_merge_catalogue import MERGE_CORPUS_IMPORT
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
     ONTOLOGY_RELEASE_TOOLS,
 )
@@ -97,9 +106,11 @@ from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.check_tool import check_outputs
+from dmw.threads.services.tool_turns.corpus_import_merges import CorpusImportMerges
 from dmw.threads.services.tool_turns.derived_records_tool import (
     publish_derived_records_outputs,
 )
+from dmw.threads.services.tool_turns.document_records_tool import DocumentRecordsTool
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
@@ -142,7 +153,9 @@ _RECONCILED_BY_OWNER: Final = frozenset(
         CHECK_ANNOTATIONS,
         SAVE_ANNOTATIONS,
         IMPORT_UPSTREAM_MODULES,
+        IMPORT_DOCUMENT_RECORDS,
         MERGE_CHANGE_SET,
+        MERGE_CORPUS_IMPORT,
         SELECT_ONTOLOGY_SLICE,
         RUN_PLAN_UNITS,
         PUBLISH_DERIVED_RECORDS,
@@ -162,10 +175,12 @@ class BuiltinToolRunner:
         "_batch_steps",
         "_claims",
         "_content",
+        "_import_merges",
         "_memory_cleanup",
         "_merges",
         "_now",
         "_ontology_releases",
+        "_records",
         "_releases",
         "_results",
         "_server_version",
@@ -194,6 +209,8 @@ class BuiltinToolRunner:
         self._batch = BatchTools(content, storage, source_inputs)
         self._claims = claims
         self._merges = ChangeSetMerges(content, storage, log, curation)
+        self._import_merges = CorpusImportMerges(content, storage, log, curation)
+        self._records = DocumentRecordsTool(content, results.uploads)
         self._releases = ReleaseEffects(storage, log, releases, run_permissions)
         self._ontology_releases = OntologyReleaseEffects(
             storage, log, content, run_permissions, draft_pull_requests
@@ -384,6 +401,10 @@ class BuiltinToolRunner:
             )
         if tool == MERGE_CHANGE_SET:
             return await self._merges.run(claim, request)
+        if tool == IMPORT_DOCUMENT_RECORDS:
+            return await self._records.run(turn, request)
+        if tool == MERGE_CORPUS_IMPORT:
+            return await self._import_merges.run(turn, request)
         if tool in RELEASE_TOOLS:
             return await self._releases.run(tool, claim.turn, request)
         if tool in ONTOLOGY_RELEASE_TOOLS:

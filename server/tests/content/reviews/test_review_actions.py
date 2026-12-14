@@ -10,7 +10,7 @@ import pytest
 
 from dmw.content.public.reviews import ReviewDecisionKind, review_actions
 from tests.content.reviews.test_tool_reviews import AUTHOR, OTHER_CURATOR, _tool_change_set
-from tests.support import in_a_team_by_default
+from tests.support import in_a_strict_team
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -28,7 +28,7 @@ async def _offered(
         change_set,
         caller_covered=curates,
         caller=caller,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     return {
         action.action: action.refusal
@@ -55,7 +55,7 @@ async def test_an_author_curator_decides_on_their_own_tool_but_their_approval_co
         covered_items=frozenset({tool}),
         comment="A fictional reason.",
         actor=AUTHOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     assert offered == {
@@ -103,7 +103,7 @@ async def _rerun_refusal(
         change_set,
         caller_covered=curates,
         caller=OTHER_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     actions = review_actions(review, may_propose=False, may_comment=True, answering=None)
     return next(action.refusal for action in actions if action.action == "rerun_conflict_check")

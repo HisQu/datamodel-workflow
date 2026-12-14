@@ -144,6 +144,7 @@
   "events": {
     "acceptForkOffer": "Fork here",
     "continuesWith": "Continues with step {{step}}.",
+    "corpusMerged": "The corpus has a new version with these documents: new Runs and document pickers read it.",
     "forkOffered": "Fork offered to {{user}} at entry {{entry}}.",
     "forkedBy": "Forked by {{user}} from",
     "free": "without a process schema.",

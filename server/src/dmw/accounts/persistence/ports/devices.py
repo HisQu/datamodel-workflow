@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from datetime import datetime
 
     from dmw.accounts.domain.companion_links import (
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
         DeviceAuthorization,
         DeviceAuthorizationState,
         PairingTicket,
+        SwitchedOffTool,
         ToolApprovalMode,
     )
     from dmw.accounts.domain.credentials import TokenDigest
@@ -99,6 +101,12 @@ class ConnectorDeviceRecords(Protocol):
 
     async def set_tool_approval(self, connector_id: ConnectorId, mode: ToolApprovalMode) -> bool:
         """Set an active device's tool approval setting; False if it is not active now."""
+        ...
+
+    async def set_switched_off_tools(
+        self, connector_id: ConnectorId, tools: Sequence[SwitchedOffTool]
+    ) -> bool:
+        """Set the tools switched off on an active device; False if it is not active now."""
         ...
 
     async def revoke(self, connector_id: ConnectorId, *, revoked_by: UserId, now: datetime) -> bool:

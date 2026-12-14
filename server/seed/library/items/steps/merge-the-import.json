@@ -1,0 +1,38 @@
+{
+  "description": "Merges the proposed import into the corpus as the person who chose to merge it, if they may merge it alone; otherwise it waits for a curator.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "answer": {
+      "accepts": ["choice"],
+      "required": true
+    },
+    "import": {
+      "accepts": ["change_set"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "answer": {"input": "answer", "source": "input"},
+    "import": {"input": "import", "source": "input"}
+  },
+  "item_id": "01a27495-7b1a-76f2-b173-5b8028f47193",
+  "kind": "tool",
+  "limits": null,
+  "name": "Merge the import",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:merge_corpus_import@1",
+  "translations": {
+    "de": {
+      "description": "Übernimmt den vorgeschlagenen Import ins Korpus als die Person, die die Übernahme gewählt hat, wenn sie ihn allein übernehmen darf; sonst wartet er auf die Kuration.",
+      "input_labels": {"answer": "Antwort", "import": "Vorgeschlagener Import"},
+      "name": "Den Import übernehmen"
+    },
+    "en": {
+      "description": "Merges the proposed import into the corpus as the person who chose to merge it, if they may merge it alone; otherwise it waits for a curator.",
+      "input_labels": {"answer": "Answer", "import": "Proposed import"},
+      "name": "Merge the import"
+    }
+  }
+}

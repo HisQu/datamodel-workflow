@@ -124,6 +124,11 @@ class ToolTurnResults:
         self._screening = screening
         self._maximum_output_bytes = maximum_output_bytes
 
+    @property
+    def uploads(self) -> ToolUploads:
+        """The turns' output files, which a built-in tool keeps as a connector uploads them."""
+        return self._uploads
+
     async def accept_run(self, result: ToolRunFinished, connector_id: ConnectorId) -> int:
         """Record a connector's tool run result (`tool_runs/2`); the number of its
         `tool_turn_finished`."""

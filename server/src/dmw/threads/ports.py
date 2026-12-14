@@ -33,6 +33,7 @@ if TYPE_CHECKING:
         AgentSessionKey,
         ChangeSetId,
         ConnectorId,
+        ItemId,
         ProjectId,
         ThreadId,
         TurnId,
@@ -191,6 +192,11 @@ class ChangeSetCuration(Protocol):
     ) -> CuratorStanding:
         """For an active `actor`; `PERMISSION_DENIED` if they cover none of `touched`: by
         curating it, or as an author of `change_set_id` whose routine work it is (F-A)."""
+        ...
+
+    async def merges_corpus_change(self, actor: UserId, change_set_id: ChangeSetId) -> bool:
+        """Whether an active `actor` may merge the corpus change set alone, as the Reviews
+        page's merge asks: they curate its corpus, or it is their own import."""
         ...
 
 
@@ -425,6 +431,11 @@ class ConnectorIdentity(Protocol):
     async def tool_approval(self, connector_id: ConnectorId) -> ToolApprovalName:
         """Its owner's tool approval setting in the web app; `ask_in_app` for a device that is
         not active, so nothing runs unasked on its word."""
+        ...
+
+    async def switched_off_tools(self, connector_id: ConnectorId) -> frozenset[ItemId]:
+        """The tools its owner switched off on it in the web app: no version of them runs
+        there. None for a device that is not active, which runs nothing anyway."""
         ...
 
 

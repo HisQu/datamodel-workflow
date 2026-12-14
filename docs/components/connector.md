@@ -1148,6 +1148,21 @@ So before a tool **version** runs on a PC for the first time, the PC's owner is 
 - **Whether it is asked** follows the agent's permission mode (TA-3); the settings
   `[tool_consent] mode` and `trusted_projects` it replaces are gone (28 Oct). An answer
   the owner gave wins at every level.
+- **Tools switched off on a PC** (14 Dec). The PC's owner switches a tool off there ahead of
+  any Run, on the tool's page ("Runs on your PCs"), and back on there or on the PC's card
+  ("Tools switched off on this PC"). Every version of the tool is then refused on that PC
+  before anything is sent: the server reads the list it keeps with the PC's other settings and
+  fails the turn with `item_tools_denied` (`reason: switched_off_on_pc`), so no connector
+  release is needed. It is a preference set once, never a prompt (Johannes, 14 Dec 13:20, verbatim: "So no we do not
+  want the extra approve step, i think i said that now so many times that i am sick and tireed
+  of having to repeat it over and over we want frictionless working environments, people can
+  aleady set usage of their PC and select that they opt in and out of tools under their
+  preferences i assume"). The stored list on the PC's record, his answer of 14 Dec 13:35 to the
+  orchestrator's question, verbatim: Q "Yes to that field? [the list of tools that person has
+  switched off; an existing record without the field reads as nothing switched off, so nothing
+  migrates]" A "ok". Default: nothing switched off, and New tool versions Automatic. A
+  project's merge rules (accounts.md ST-2) never decide what runs on a PC: that stays the PC
+  owner's.
 
 Review on the server and this consent are the boundary; the runtimes' limits are defence
 in depth (Honest limits above). Not built: a reviewer signature pinned at pairing, so that

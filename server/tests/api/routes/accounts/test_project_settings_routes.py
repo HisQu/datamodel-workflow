@@ -42,9 +42,10 @@ def _change_settings(client: TestClient) -> None:
     assert read.status_code == 200, read.text
     body = read.json()
     rules = body["rules"]
+    # ADR-0028 amendment of 14 Dec: members merge their own tools alone by default.
     assert rules["merge_rules"]["executable"] == {
-        "contributor": "only_when_alone",
-        "project_administrator": "only_when_alone",
+        "contributor": "allowed",
+        "project_administrator": "allowed",
     }
     assert body["last_changes"]["merge_rules"]["reason"] == ""
     assert body["installation"]["new_projects"] == rules

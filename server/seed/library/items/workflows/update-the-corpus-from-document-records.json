@@ -1,42 +1,55 @@
 {
   "derived_from": null,
-  "description": "Choose a document records file and submit a complete replacement of the corpus for curator review.",
+  "description": "Import an uploaded document records file into the corpus as it is, check it and merge it.",
   "exports": {
-    "findings": {"from_step": "import_records", "part": "report"},
     "proposal": {"from_step": "import_records", "part": "result"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a158ba-bbf0-767c-a4e1-ec33b3e319bf",
   "name": "Update the corpus from document records",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "result", "step": "import_records"}
+  ],
+  "purpose": "import_document_records",
   "steps": [
     {
       "input_bindings": {},
-      "key": "choose_file",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a158ba-27e8-718f-8590-4ccc7df3637c@af5a70f357cab1f329269d9aca851b37eac8851b"
-    },
-    {
-      "input_bindings": {
-        "path": {"from_step": "choose_file", "part": "comment"}
-      },
       "key": "import_records",
       "role": "main",
       "start": "automatic",
-      "step": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@da4164b96bdd84bc6d9c0488f48e6b72df1c8a5c"
+      "step": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@a6f5bf6b8b65348aada67991087d9d2a012464b2"
+    },
+    {
+      "input_bindings": {
+        "import": {"from_step": "import_records", "part": "result"}
+      },
+      "key": "check_import",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@d50f2de30cdf4a4e78bf2ce9a68e3d692f974f38"
+    },
+    {
+      "input_bindings": {
+        "answer": {"from_step": "check_import", "part": "choice"},
+        "import": {"from_step": "import_records", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a27495-7b1a-76f2-b173-5b8028f47193@5b04f7102783f9d3f7a4b780dfb28219c0fbe5b4"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "corpus",
   "translations": {
     "de": {
-      "description": "Wählen Sie eine Datei mit Dokumentdatensätzen und reichen Sie einen vollständigen Ersatz des Korpus zur Prüfung ein.",
-      "input_labels": {"corpus": "Korpus"},
+      "description": "Importiert eine hochgeladene Datei mit Dokumentdatensätzen unverändert in das Korpus, prüft sie und übernimmt sie.",
+      "input_labels": {"corpus": "Korpus", "source_version": "Quellversion"},
       "name": "Das Korpus aus Dokumentdatensätzen aktualisieren"
     },
     "en": {
-      "description": "Choose a document records file and submit a complete replacement of the corpus for curator review.",
-      "input_labels": {"corpus": "Corpus"},
+      "description": "Import an uploaded document records file into the corpus as it is, check it and merge it.",
+      "input_labels": {"corpus": "Corpus", "source_version": "Source version"},
       "name": "Update the corpus from document records"
     }
   }

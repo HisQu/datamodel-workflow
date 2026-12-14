@@ -1,40 +1,37 @@
 {
-  "description": "A participant reads the converter's counts, segment sizes and warnings, and says whether the import is fit for a curator to merge.",
+  "description": "A person checks the proposed import and merges it into the corpus, or leaves it for now.",
   "format": "dmw-step/2",
   "inputs": {
     "findings": {
       "accepts": ["text"],
-      "required": true
+      "required": false
     },
     "import": {
       "accepts": ["change_set"],
       "required": false
     }
   },
-  "instructions": "Check that every intended file became documents. Compare the segment types and sizes with your documents' structure. One huge segment can mean the rules missed headings or entries. Check the named unreadable and skipped files. Scans without a text layer need OCR before conversion.\n\nIn the Thread, choose **Open review** on the proposed corpus import and check each document's segments. Choose **Ready for a curator to merge** for a corpus curator to merge it, or **Convert it again first** and explain why in a comment. To change the segmentation, propose a new version of *Segmentation rules*. Run the process schema again after a curator merges it.",
+  "instructions": "Look at the counts, segment sizes and warnings, and open the proposed import to see each document's segments. Choose **Merge into the corpus** when they are right: other process schemas can then use the documents. If something is off, choose **Not yet** and say why in a comment, change the file or the segmentation rules, and run the import again.",
   "item_id": "01a17af9-081d-72ed-bd7f-bcfa8b567804",
   "kind": "human",
   "name": "Check the findings",
   "response": {
     "kind": "choice",
     "options": [
-      {"key": "ready", "label": "Ready for a curator to merge"},
-      {"key": "convert_again", "label": "Convert it again first"}
+      {"key": "merge", "label": "Merge into the corpus"},
+      {"key": "not_yet", "label": "Not yet"}
     ]
   },
   "translations": {
     "de": {
-      "choice_labels": {
-        "convert_again": "Zuerst erneut konvertieren",
-        "ready": "Bereit zur Übernahme durch die Kuration"
-      },
-      "description": "Eine beteiligte Person liest die Anzahlen, Segmentgrößen und Warnungen des Konverters und beurteilt, ob ein Kurator den Import übernehmen kann.",
+      "choice_labels": {"merge": "Ins Korpus übernehmen", "not_yet": "Noch nicht"},
+      "description": "Eine Person prüft den vorgeschlagenen Import und übernimmt ihn ins Korpus oder lässt ihn vorerst liegen.",
       "input_labels": {"findings": "Importbefunde", "import": "Importvorschlag"},
-      "instructions": "Prüfen Sie, ob alle vorgesehenen Dateien als Dokumente importiert wurden. Vergleichen Sie Segmenttypen und -größen mit der Struktur Ihrer Dokumente. Ein einziges großes Segment kann auf übersehene Überschriften oder Einträge hinweisen. Prüfen Sie die aufgeführten unlesbaren und übersprungenen Dateien. Scans ohne Textebene benötigen vor der Konvertierung eine Texterkennung (OCR).\n\nWählen Sie im Thread am vorgeschlagenen Korpusimport **Prüfung öffnen** und prüfen Sie die Segmente jedes Dokuments. Wählen Sie **Bereit zur Übernahme durch die Kuration**, damit ein Kurator des Korpus ihn übernimmt, oder **Zuerst erneut konvertieren** und begründen Sie dies im Kommentar. Um die Segmentierung zu ändern, schlagen Sie eine neue Version von *Segmentation rules* vor. Führen Sie das Prozessschema erneut aus, nachdem ein Kurator sie übernommen hat.",
+      "instructions": "Sehen Sie sich Anzahlen, Segmentgrößen und Warnungen an und öffnen Sie den vorgeschlagenen Import, um die Segmente jedes Dokuments zu sehen. Wählen Sie **Ins Korpus übernehmen**, wenn sie stimmen: Dann können andere Prozessschemas die Dokumente verwenden. Stimmt etwas nicht, wählen Sie **Noch nicht** und begründen Sie es im Kommentar, ändern Sie die Datei oder die Segmentierungsregeln und führen Sie den Import erneut aus.",
       "name": "Die Befunde prüfen"
     },
     "en": {
-      "description": "A participant reads the converter's counts, segment sizes and warnings, and says whether the import is fit for a curator to merge.",
+      "description": "A person checks the proposed import and merges it into the corpus, or leaves it for now.",
       "input_labels": {"findings": "Import findings", "import": "Proposed import"},
       "name": "Check the findings"
     }

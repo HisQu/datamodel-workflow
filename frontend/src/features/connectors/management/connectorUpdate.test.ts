@@ -6,7 +6,7 @@ import { isOlderRelease, updateOffer } from "./connectorUpdate";
 function pc(options: { platformOs?: string; platformArch?: string; online?: boolean; runningVersion?: string | null; hostedByServer?: boolean } = {}): ListedConnector {
   return {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: null, toolApproval: "automatic",
+    name: "Fictional laptop", givenName: null, toolApproval: "automatic", switchedOffTools: [],
     device: { label: "fictional-device", platformOs: options.platformOs ?? "win32", platformArch: options.platformArch ?? "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: options.hostedByServer ?? false,
     status: {

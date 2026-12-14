@@ -16,7 +16,7 @@ vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session
 function fictionalPc(online: boolean): ListedConnector {
   return {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: "Fictional laptop", toolApproval: "automatic",
+    name: "Fictional laptop", givenName: "Fictional laptop", toolApproval: "automatic", switchedOffTools: [],
     device: { label: "fictional-device", platformOs: "linux", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
     status: {

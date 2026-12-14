@@ -151,8 +151,12 @@ creator_curates = true
 # and process rows never restrict a curator's own coverage, and the process row applies to an author's own routine work on Workflows, steps and artifacts, which their
 # merge then covers without curating unless someone else curates that item by an item-specific
 # assignment (Johannes, 25 Nov, F-A: "Yes ofc that is minimum!"; built provisionally,
-# awaiting acceptance). An existing project moves to the process row's new value once, where nobody
-# set it by hand (G, permission_defaults_2026_11_25).
+# awaiting acceptance). Since 14 Dec every row a merge reads is "allowed" by default, and each
+# row decides an author's own work on items of its class, curator or not (ADR-0028 amendment of
+# 14 Dec; Johannes, 14 Dec 13:18: "curation is a necessary exactra setting for projects that
+# don#T trust their memebers, we don't want these blockers!"). A project that wants review sets
+# a row stricter. An existing project moves to new values once, row by row and column by column,
+# where nobody set it by hand (permission_defaults_2026_11_25, permission_defaults_2026_12_14).
 [accounts.project_defaults]
 new_member_role = "contributor"
 personal_skills_in_shared_threads = true
@@ -167,9 +171,9 @@ installation_merges_system_changes = true
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }
 process = { contributor = "allowed", project_administrator = "allowed" }
-data_model = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
-executable = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
-governance = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
+data_model = { contributor = "allowed", project_administrator = "allowed" }
+executable = { contributor = "allowed", project_administrator = "allowed" }
+governance = { contributor = "allowed", project_administrator = "allowed" }
 corpus = { contributor = "allowed", project_administrator = "allowed" }
 knowledge_data = { contributor = "only_without_other_curator", project_administrator = "only_without_other_curator" }
 

@@ -5101,6 +5101,12 @@
             "title": "Revoked At"
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
+          "switched_off_tools": {
+            "description": "The tools that never run on it, every version of each, newest last.",
+            "items": {"$ref": "#/components/schemas/SwitchedOffToolBody"},
+            "title": "Switched Off Tools",
+            "type": "array"
+          },
           "tool_approval": {
             "$ref": "#/components/schemas/ToolApprovalMode",
             "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
@@ -5114,6 +5120,7 @@
           "name",
           "given_name",
           "tool_approval",
+          "switched_off_tools",
           "device",
           "paired_at",
           "revoked_at"
@@ -5159,6 +5166,12 @@
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
           "status": {"$ref": "#/components/schemas/ConnectorStatusBody"},
+          "switched_off_tools": {
+            "description": "The tools that never run on it, every version of each, newest last.",
+            "items": {"$ref": "#/components/schemas/SwitchedOffToolBody"},
+            "title": "Switched Off Tools",
+            "type": "array"
+          },
           "tool_approval": {
             "$ref": "#/components/schemas/ToolApprovalMode",
             "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
@@ -5172,6 +5185,7 @@
           "name",
           "given_name",
           "tool_approval",
+          "switched_off_tools",
           "device",
           "paired_at",
           "revoked_at",
@@ -5336,6 +5350,17 @@
             ],
             "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.",
             "title": "Name"
+          },
+          "switched_off_tools": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/SwitchedOffToolBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Every tool switched off on it, replacing the list: no version of these runs there. Left out: unchanged.",
+            "title": "Switched Off Tools"
           },
           "tool_approval": {
             "anyOf": [
@@ -5736,21 +5761,6 @@
           "segmentation_changed"
         ],
         "title": "CorpusImportResultBody",
-        "type": "object"
-      },
-      "CorpusImportRoute": {
-        "description": "How the caller's import into a corpus is written (Q-30): `direct` into a corpus\nwithout documents or by its curator, else as a `proposal` its curators decide.",
-        "enum": ["direct", "proposal"],
-        "title": "CorpusImportRoute",
-        "type": "string"
-      },
-      "CorpusImportRouteBody": {
-        "additionalProperties": false,
-        "properties": {
-          "route": {"$ref": "#/components/schemas/CorpusImportRoute"}
-        },
-        "required": ["route"],
-        "title": "CorpusImportRouteBody",
         "type": "object"
       },
       "CorpusMergeBody": {
@@ -15881,6 +15891,7 @@
               "content_version_conflict",
               "change_set_merge_conflict",
               "corpus_import_invalid",
+              "import_kind_mismatch",
               "segmentation_configuration_invalid",
               "repository_reference_unreadable",
               "rdf_syntax_invalid",
@@ -21653,6 +21664,14 @@
             "type": "boolean"
           },
           "file_count": {"title": "File Count", "type": "integer"},
+          "import_commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The commit whose import this upload asked for: the new one, or the head the source held already. A Run that starts later is the one of this commit.",
+            "title": "Import Commit"
+          },
           "import_state": {
             "anyOf": [
               {"$ref": "#/components/schemas/ConnectionState"},
@@ -21660,7 +21679,22 @@
             ],
             "description": "With no new commit, how the import of these files stands: up_to_date only once the corpus holds them; a failed or missing import is asked for again. Null for a new commit."
           },
-          "source": {"$ref": "#/components/schemas/RepositoryBody"}
+          "run_failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpdateFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why the import's Run can never start by itself; null otherwise."
+          },
+          "source": {"$ref": "#/components/schemas/RepositoryBody"},
+          "thread_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Run that imports these files, started before this answer; null if it could not start now: `run_failure` says why, or, without one, the server starts it at its next round.",
+            "title": "Thread Id"
+          }
         },
         "required": [
           "source",
@@ -21668,7 +21702,10 @@
           "created_source",
           "commit",
           "import_state",
-          "file_count"
+          "file_count",
+          "thread_id",
+          "run_failure",
+          "import_commit"
         ],
         "title": "SourceUploadBody",
         "type": "object"
@@ -22913,6 +22950,21 @@
           "carried"
         ],
         "title": "SwitchWorkflowBody",
+        "type": "object"
+      },
+      "SwitchedOffToolBody": {
+        "additionalProperties": false,
+        "description": "A tool its PC's owner switched off there: no version of it runs on that PC.",
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "name": {
+            "description": "The tool's name when it was switched off.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["item_id", "name"],
+        "title": "SwitchedOffToolBody",
         "type": "object"
       },
       "SystemAuthor": {
@@ -28434,6 +28486,7 @@
           "review_memories",
           "draft_questions",
           "accept_results",
+          "import_document_records",
           "present_documents",
           "import_upstream"
         ],
@@ -35310,7 +35363,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval",
+        "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval or the tools switched off on it",
         "tags": ["connectors"]
       }
     },
@@ -39038,7 +39091,7 @@
     },
     "/api/content/corpus-change-sets/{change_set_id}/merge": {
       "post": {
-        "description": "Curators merge with impact acknowledgement; built provisionally, awaiting acceptance.",
+        "description": "Curators, or its author where the project's rules count it as their own work\n(`merges_corpus_change`; Johannes, 14 Dec, \"Frictionless by default\"), merge with impact\nacknowledgement.",
         "operationId": "merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post",
         "parameters": [
           {
@@ -39138,7 +39191,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Merge the reviewed import: a new corpus version (curators of the corpus only)",
+        "summary": "Merge the reviewed import: a new corpus version (its curators, or its author alone)",
         "tags": ["corpus change sets"]
       }
     },
@@ -40174,84 +40227,6 @@
           }
         },
         "summary": "A corpus and its latest version",
-        "tags": ["corpora"]
-      }
-    },
-    "/api/corpora/{corpus_id}/import-route": {
-      "get": {
-        "operationId": "read_import_route_api_corpora__corpus_id__import_route_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "corpus_id",
-            "required": true,
-            "schema": {"title": "Corpus Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/CorpusImportRouteBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: corpus, version or document."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Whether the caller's import into the corpus is written directly or proposed",
         "tags": ["corpora"]
       }
     },
