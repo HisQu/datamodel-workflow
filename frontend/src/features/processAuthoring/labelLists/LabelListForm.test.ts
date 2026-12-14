@@ -65,7 +65,7 @@ describe("label-list authoring", () => {
   it.each<DefinitionCheck>([
     { status: "checking" },
     { status: "failed", error: { kind: "serverUnreachable" } },
-    { status: "checked", problems: [{ path: "content.label_list.labels", message: "label keys must be unique", check: null, limit: null }], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: null } },
+    { status: "checked", problems: [{ path: "content.label_list.labels", message: "label keys must be unique", check: null, limit: null, rule: null }], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: null } },
   ])("blocks saving until the current server check passes: $status", (check) => {
     observed.check = check;
     renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: null }));

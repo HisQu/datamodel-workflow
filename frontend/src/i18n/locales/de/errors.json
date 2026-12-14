@@ -8,6 +8,11 @@
   "definition": {
     "invalid": "Dieser Wert ist hier nicht gültig.",
     "missing": "Erforderlich.",
+    "rules": {
+      "input_unbound": "Nichts füllt die erforderliche Eingabe „{{input}}“: Verbinden Sie die Ausgabe eines früheren Schritts, geben Sie einen Standardwert an oder wählen Sie „Beim Start abgefragt“.",
+      "output_part_missing": "Schritt „{{step}}“ gibt keinen Teil „{{part}}“ mehr: Verbinden Sie eine andere Ausgabe.",
+      "wire_types": "„{{part}}“ von Schritt „{{step}}“ kann einen Wert geben, den die Eingabe „{{input}}“ nicht nimmt: Verbinden Sie eine andere Ausgabe."
+    },
     "string_pattern_mismatch": "Ungültiges Format.",
     "string_too_long_one": "Höchstens {{count}} Zeichen.",
     "string_too_long_other": "Höchstens {{count}} Zeichen.",

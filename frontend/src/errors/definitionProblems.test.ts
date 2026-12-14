@@ -9,7 +9,7 @@ import { definitionProblemText } from "./definitionProblems";
  * the sentence module B wrote for it. Fictional data only.
  */
 
-const problem = (check: string | null, limit: number | null, message = "Tuple should have at least 1 item after validation, not 0"): DefinitionProblem => ({ path: "content.label_list.labels", message, check, limit });
+const problem = (check: string | null, limit: number | null, message = "Tuple should have at least 1 item after validation, not 0"): DefinitionProblem => ({ path: "content.label_list.labels", message, check, limit, rule: null });
 
 afterEach(async () => { await i18n.changeLanguage("en"); });
 
@@ -25,4 +25,12 @@ it("says a failed field check with its bound in German and English, never the va
 
 it("keeps a rule's own sentence", () => {
   expect(definitionProblemText(problem(null, null, "label keys must be unique"), i18n.t)).toBe("label keys must be unique");
+});
+
+it("says a rule a new author meets in the reader's language, with what it names (the hand-over of 14 Dec, number 2)", async () => {
+  const unbound: DefinitionProblem = { ...problem(null, null, "Required input 'frage' is not bound."), rule: { code: "input_unbound", values: { input: "frage" } } };
+  await i18n.changeLanguage("de");
+  expect(definitionProblemText(unbound, i18n.t)).toBe("Nichts füllt die erforderliche Eingabe „frage“: Verbinden Sie die Ausgabe eines früheren Schritts, geben Sie einen Standardwert an oder wählen Sie „Beim Start abgefragt“.");
+  await i18n.changeLanguage("en");
+  expect(definitionProblemText(unbound, i18n.t)).toContain("required input “frage”");
 });

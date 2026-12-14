@@ -104,7 +104,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
   }
   const known = check.status === "checked" ? check : check.status === "checking" ? lastChecked : null;
   const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
-  const problems = useMemo(() => editorProblems(draft, check.status === "checked" ? check.problems : []), [draft, check]);
+  const problems = useMemo(() => editorProblems(draft, check.status === "checked" ? check.problems : [], (problem) => definitionProblemText(problem, t)), [draft, check, t]);
   const problemCounts = useMemo(() => new Map([...problems.byKey].map(([key, messages]) => [key, messages.length])), [problems]);
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
 

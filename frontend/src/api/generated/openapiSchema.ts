@@ -9928,6 +9928,15 @@ export interface components {
              * @description Where the problem is, such as `content.placeholders.text`.
              */
             path: string;
+            /** @description A rule a new author meets, by its code, for a form to say in the reader's language with `values`; null for a field check or any other rule, which `message` says. */
+            rule?: components["schemas"]["RuleCode"] | null;
+            /**
+             * Values
+             * @description What the coded rule's sentence names, such as the `input` or `step`.
+             */
+            values?: {
+                [key: string]: string;
+            };
         };
         /** DefinitionStatementBody */
         DefinitionStatementBody: {
@@ -18343,6 +18352,8 @@ export interface components {
             /** @description The rules before this change; None for the project's first. */
             rules_before?: components["schemas"]["ProjectRulesBody"] | null;
         };
+        /** @enum {string} */
+        RuleCode: "input_unbound" | "output_part_missing" | "wire_types";
         /**
          * RuleSet
          * @description What a reasoning check ran, as the engine names it: a pass means none of these rules

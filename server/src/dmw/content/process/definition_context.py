@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import LibraryUnavailableError, ModuleKind, UnavailableLibrary
@@ -29,6 +29,19 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 
+type RuleCode = Literal["input_unbound", "output_part_missing", "wire_types"]
+"""A rule a new author meets, so a form says it in the reader's language (the hand-over of 14
+Dec, number 2); every other rule only in `message`."""
+
+
+@dataclass(frozen=True, slots=True)
+class RuleText:
+    """What a coded rule's sentence names, for a form to word it: its code and values."""
+
+    code: RuleCode
+    values: tuple[tuple[str, str], ...] = ()
+
+
 @dataclass(frozen=True, slots=True)
 class DefinitionProblem:
     path: str
@@ -39,6 +52,8 @@ class DefinitionProblem:
     `None` for a rule, which `message` says in a sentence of its own."""
     limit: int | None = None
     """A length check's bound: the least or most characters or entries."""
+    rule: RuleText | None = None
+    """A rule's code and values, where it has one; `message` says the same in English."""
 
 
 @dataclass(frozen=True, slots=True)

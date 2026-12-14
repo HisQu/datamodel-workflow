@@ -6702,6 +6702,19 @@
             "description": "Where the problem is, such as `content.placeholders.text`.",
             "title": "Path",
             "type": "string"
+          },
+          "rule": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RuleCode"},
+              {"type": "null"}
+            ],
+            "description": "A rule a new author meets, by its code, for a form to say in the reader's language with `values`; null for a field check or any other rule, which `message` says."
+          },
+          "values": {
+            "additionalProperties": {"type": "string"},
+            "description": "What the coded rule's sentence names, such as the `input` or `step`.",
+            "title": "Values",
+            "type": "object"
           }
         },
         "required": ["path", "message"],
@@ -20081,6 +20094,10 @@
         "required": ["actor", "at", "reason"],
         "title": "RuleChangeBody",
         "type": "object"
+      },
+      "RuleCode": {
+        "enum": ["input_unbound", "output_part_missing", "wire_types"],
+        "type": "string"
       },
       "RuleSet": {
         "additionalProperties": false,
