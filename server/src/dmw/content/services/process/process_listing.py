@@ -37,8 +37,8 @@ from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import every_text
 from dmw.content.process.workflow_offers import (
     ListedWorkflow,
+    listed_workflow,
     offered_workflows,
-    replaced_sources,
     workflow_name_key,
 )
 from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent
@@ -233,15 +233,12 @@ def _matches_any(needle: str, texts: tuple[str, ...]) -> bool:
 
 def _workflows(items: Iterable[CatalogItem]) -> list[tuple[ListedWorkflow, WorkflowContent]]:
     """The Workflows among catalogue items, in their order, with where each is listed."""
-    found: list[tuple[ListedWorkflow, WorkflowContent]] = []
-    for item in items:
-        workflow = parse_definition(item.content).content
-        if isinstance(workflow, WorkflowContent):
-            library = None if item.library is None else item.library.project_id
-            replaces = replaced_sources(workflow) if library is None else frozenset()
-            listed = ListedWorkflow(item.reference, workflow.name, library, replaces)
-            found.append((listed, workflow))
-    return found
+    parsed = ((item, parse_definition(item.content).content) for item in items)
+    return [
+        (listed_workflow(item.reference, workflow, item.library_project), workflow)
+        for item, workflow in parsed
+        if isinstance(workflow, WorkflowContent)
+    ]
 
 
 def module_workflows(
@@ -453,7 +450,7 @@ def step_entries(
                 description=definition.description,
                 definition=definition,
                 declarations=_declarations_of(context, definition, read),
-                library=None if item.library is None else item.library.project_id,
+                library=item.library_project,
             )
         )
     return [entry for entry in entries if _matches_any(needle, search_texts(entry))]

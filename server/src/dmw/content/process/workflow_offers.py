@@ -44,15 +44,17 @@ class ListedWorkflow:
     library: ProjectId | None = None
     """The pinned library it comes from; `None` for the project's own."""
     replaces: frozenset[ItemId] = field(default_factory=frozenset)
-    """The Workflows it replaces where the project offers it (`replaced_sources`)."""
+    """The Workflows it replaces where the project offers it (`listed_workflow`)."""
 
 
-def replaced_sources(workflow: WorkflowContent) -> frozenset[ItemId]:
-    """The Workflows a project's own Workflow replaces there: those it was derived from,
-    while it is active (PG-6a)."""
-    if lifecycle_of(workflow.lifecycle).state is not LifecycleState.ACTIVE:
-        return frozenset()
-    return frozenset(source.item_id for source in workflow.derived_from_workflows)
+def listed_workflow(
+    reference: VersionRef, workflow: WorkflowContent, library: ProjectId | None
+) -> ListedWorkflow:
+    """`workflow` where a project finds it. The project's own replaces there the Workflows it
+    was derived from, while it is active (PG-6a); a library's replaces nothing."""
+    replaces = library is None and lifecycle_of(workflow.lifecycle).state is LifecycleState.ACTIVE
+    sources = frozenset(source.item_id for source in workflow.derived_from_workflows)
+    return ListedWorkflow(reference, workflow.name, library, sources if replaces else frozenset())
 
 
 def offered_by_name(listed: Iterable[ListedWorkflow]) -> dict[str, ListedWorkflow]:
