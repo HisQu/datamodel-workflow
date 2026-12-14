@@ -389,8 +389,11 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
   // A release step's answer is its part of the release, not a reviewed result; the part is worded as the graph words it.
   const releasePart = choices?.kind === "release_part" ? t(`workflows.node.releaseParts.${choices.part}`) : null;
   const reviews = reviewed !== undefined || (choices !== null && reviewPartOf(choices) !== null);
+  // A curator's answer in a review step says what they decided, a send-back above all (14 Dec).
+  const decided = payload.review?.decision;
   const resultNote =
-    releasePart !== null ? t("threads.humanStep.sentReleasePart", { part: releasePart })
+    decided !== undefined ? t(`threads.humanStep.decided.${decided}`)
+    : releasePart !== null ? t("threads.humanStep.sentReleasePart", { part: releasePart })
     : edited !== null ? t(edited ? "threads.humanStep.editedResult" : "threads.humanStep.confirmedResult")
     : t(reviews ? "threads.humanStep.sentResult" : "threads.humanStep.sentAResult");
   return (
@@ -398,7 +401,7 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
       <p className="app-text-muted text-xs">
         <EntryLink entry={payload.answers_entry}>{t("threads.humanStep.answered", { entry: payload.answers_entry })}</EntryLink>
         {choice === null ? null : ` · ${t("threads.humanStep.chose", { choice })}`}
-        {result === null ? null : ` · ${resultNote}`}
+        {result === null && decided === undefined ? null : ` · ${resultNote}`}
       </p>
       {payload.comment === null ? null : <RunMarkdown content={payload.comment} className="app-markdown text-sm" />}
       {result?.output_kind === "annotations" ? (

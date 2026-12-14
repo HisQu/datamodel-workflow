@@ -415,6 +415,12 @@
     "commentRequired": "Kommentar (erforderlich)",
     "confirm": "Bestätigen",
     "confirmedResult": "hat das gesichtete Ergebnis bestätigt",
+    "decided": {
+      "approve": "hat zugestimmt",
+      "merge": "hat um die Übernahme gebeten",
+      "request_changes": "hat es zur Überarbeitung zurückgeschickt",
+      "scrap": "hat es verworfen"
+    },
     "editedResult": "hat das gesichtete Ergebnis bearbeitet",
     "inputFrom": "aus Eintrag {{entry}}",
     "requested": "Fragt eine beteiligte Person:",

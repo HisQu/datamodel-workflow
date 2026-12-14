@@ -415,6 +415,12 @@
     "commentRequired": "Comment (required)",
     "confirm": "Confirm",
     "confirmedResult": "confirmed the reviewed result",
+    "decided": {
+      "approve": "approved it",
+      "merge": "asked to merge it",
+      "request_changes": "sent it back to be revised",
+      "scrap": "scrapped it"
+    },
     "editedResult": "edited the reviewed result",
     "inputFrom": "from entry {{entry}}",
     "requested": "Asks a participant:",

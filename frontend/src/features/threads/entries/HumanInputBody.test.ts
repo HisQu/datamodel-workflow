@@ -107,3 +107,19 @@ it("names a release step's answer by its part, not as a reviewed result", async 
   expect(shown().note).toContain("threads.humanStep.sentReleasePart");
   expect(shown().note).not.toContain("threads.humanStep.sentResult");
 });
+
+// Spec: the owner, 14 Dec ("why is nothign being done after i did the send back?"): a curator's answer in a review
+// step says what they decided, a send-back as sent back to be revised, never as a sent result.
+it("names a review answer by its decision", async () => {
+  const changeSet = { output_kind: "value", value_kind: "change_set", value: {} } as unknown as StructuredOutput;
+  const payload: HumanInputPayload = {
+    kind: "human_input", answers_entry: 12, comment: "Fictional: say which term it is not.", choice: null, result: changeSet,
+    review: { decision: "request_changes" },
+  };
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(HumanInputBody, { payload }))));
+    await Promise.resolve();
+  });
+  expect(shown().note).toContain("threads.humanStep.decided.request_changes");
+  expect(shown().note).not.toContain("threads.humanStep.sentResult");
+});
