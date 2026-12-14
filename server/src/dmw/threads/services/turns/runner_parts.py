@@ -182,6 +182,8 @@ class RunnerParts:
     session_policy: SessionPolicy
     events: EventBus
     now: Callable[[], datetime]
+    maximum_skill_folder_bytes: int
+    """What a connector may fetch of a turn's skills (`threads.mcp_endpoint`)."""
     removed_projects: RemovedProjects | None = None
     """Module A's deleted projects (F121): their Threads decide, run and send nothing."""
 

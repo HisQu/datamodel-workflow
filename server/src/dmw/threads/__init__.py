@@ -167,6 +167,7 @@ from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.prompt_parts import PromptPart, PromptParts
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
 from dmw.threads.preparation.talk_turns import correctable_review
+from dmw.threads.preparation.turn_skills import rendered_turn_skills
 from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.agent_sign_out_messages import (
@@ -488,6 +489,7 @@ __all__ = [
     "may_confirm",
     "nothing_newer",
     "read_instance_data_draft",
+    "rendered_turn_skills",
     "thread_facts",
     "thread_not_found",
     "thread_viewer",
