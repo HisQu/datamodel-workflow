@@ -1,0 +1,63 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 30000,
+      "reduce_in_order": []
+    },
+    "version": 1
+  },
+  "description": "An agent reads the converted text's structure and proposes the whole segmentation rules value that follows it, saying what it changed and why.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "comment": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "findings": {
+      "accepts": ["text"],
+      "required": true
+    }
+  },
+  "item_id": "01a275dd-3222-7147-9db1-c228b3ce7979",
+  "kind": "agent",
+  "limits": {"maximum_tool_rounds": 1, "maximum_tool_runs": 0, "timeout_seconds": 900},
+  "name": "Propose segmentation rules",
+  "output": {"kind": "text"},
+  "placeholders": {
+    "comment": {"input": "comment", "source": "input"},
+    "findings": {"input": "findings", "source": "input"},
+    "rules": {
+      "selector": {
+        "item": {"role": "segmentation_rules"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "prompt": "01a275dd-3222-7147-9db1-c227de5e8818@de387fb682bd970e8d46a6909e84e0b86a4f9122",
+  "requirements": [
+    {"capability": "text", "equals": true},
+    {"at_least": 32000, "capability": "context_tokens"}
+  ],
+  "session": {"mode": "isolated"},
+  "skills": [],
+  "tools": {
+    "dmw": [],
+    "item_tools": [],
+    "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Ein Agent liest die Gliederung des umgewandelten Textes und schlägt die vollständigen Segmentierungsregeln vor, die ihr folgen, und sagt, was er geändert hat und warum.",
+      "input_labels": {"comment": "Kommentar", "findings": "Importbefunde"},
+      "name": "Segmentierungsregeln vorschlagen"
+    },
+    "en": {
+      "description": "An agent reads the converted text's structure and proposes the whole segmentation rules value that follows it, saying what it changed and why.",
+      "input_labels": {"comment": "Comment", "findings": "Import findings"},
+      "name": "Propose segmentation rules"
+    }
+  }
+}

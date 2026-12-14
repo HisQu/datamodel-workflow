@@ -1,0 +1,32 @@
+{
+  "change_sets": [
+    {
+      "acknowledged_conflicts": null,
+      "items": [
+        {
+          "file": "<!-- dmw-prompt/1 -->\n<!-- item_id: 01a275dd-3222-7147-9db1-c227de5e8818 -->\n<!-- name: Propose segmentation rules -->\n<!-- description: Asks the agent to read the structure of the converted text and propose the whole segmentation rules value that follows it, saying in plain words what it changed and why. -->\n\nPropose segmentation rules for this upload. The converter cut the files into documents and segments with the project's current rules. The findings show where that missed the text's structure, and they end with the opening of the largest document.\n\n## The current rules\n\n{rules}\n\n## The findings and the text sample\n\n{findings}\n\n## A person's comment\n\n{comment}\n\n## How the rules work (`dmw-text-segmentation/1`)\n\n- `documents` says how a file becomes documents: `{\"split\": \"file\"}` keeps one document per file. `headings` (with `heading_level`), `pages` and `pattern` (with `pattern`) split a file into several. `keep_text_before_first` keeps the text before the first boundary as a document of its own.\n- `levels` cut each document from the top down, at most 6. Each level has a `segment_type` (lower case, such as `book`, `section`, `article`, `paragraph`) and a `split`:\n  - `headings` at Markdown heading lines of exactly `heading_level` (`## Title` is level 2). Plain text and PDF have no Markdown headings.\n  - `pattern` at each match of a Python regular expression, matched line by line (`^` is a line start). The match starts the segment, or its named group `start` does if there is one.\n  - `pages` at each page start (PDF only).\n  - `paragraphs` at each run of non-blank lines. Keep this as the last level.\n- `heading_segment_type` makes a `headings` level's heading line a child segment of that type. `leading_segment_type` gives the text before a level's first boundary a segment of that type; `null` lets it join the parent.\n- A level that finds no boundary in a span is skipped there.\n- `body.starts_after` and `body.ends_before` are regular expressions that cut boilerplate off every file. Leave them `null` unless the sample shows a front page or an appendix to drop.\n- Keep `format`, `file_suffixes`, `document_segment_type` and `sizes` as they are unless the findings give a reason.\n\n## What to do\n\n1. Read the sample. Find the markers that open each unit of the text, from the largest to the smallest: headings, numbered or lettered parts, signs such as \"§\" or \"Art.\", dates that open entries, roman numerals. Note which markers nest inside which.\n2. Give each kind of unit one level, outermost first, with a `pattern` that matches the marker at a line start and nothing in running text. The last level stays `paragraphs`.\n3. Choose segment types that say what the units are.\n\n## What to hand in\n\nReply in two parts:\n\n1. In plain words, at most five sentences: what you changed and why, naming the markers you found. A person reads this before deciding.\n2. The whole rules value as one JSON code block (` ```json … ``` `), with every field, not only the changed ones.\n\nDo not call any tool.\n",
+          "item_id": "01a275dd-3222-7147-9db1-c227de5e8818",
+          "kind": "prompt",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"context_compaction\": {\n    \"method\": \"fit_to_budget\",\n    \"parameters\": {\n      \"maximum_input_tokens\": 30000,\n      \"reduce_in_order\": []\n    },\n    \"version\": 1\n  },\n  \"description\": \"An agent reads the converted text's structure and proposes the whole segmentation rules value that follows it, saying what it changed and why.\",\n  \"format\": \"dmw-step/2\",\n  \"inputs\": {\n    \"comment\": {\n      \"accepts\": [\"text\"],\n      \"required\": false\n    },\n    \"findings\": {\n      \"accepts\": [\"text\"],\n      \"required\": true\n    }\n  },\n  \"item_id\": \"01a275dd-3222-7147-9db1-c228b3ce7979\",\n  \"kind\": \"agent\",\n  \"limits\": {\"maximum_tool_rounds\": 1, \"maximum_tool_runs\": 0, \"timeout_seconds\": 900},\n  \"name\": \"Propose segmentation rules\",\n  \"output\": {\"kind\": \"text\"},\n  \"placeholders\": {\n    \"comment\": {\"input\": \"comment\", \"source\": \"input\"},\n    \"findings\": {\"input\": \"findings\", \"source\": \"input\"},\n    \"rules\": {\n      \"selector\": {\n        \"item\": {\"role\": \"segmentation_rules\"},\n        \"kind\": \"item\",\n        \"version\": 1\n      },\n      \"source\": \"selector\"\n    }\n  },\n  \"prompt\": \"01a275dd-3222-7147-9db1-c227de5e8818@de387fb682bd970e8d46a6909e84e0b86a4f9122\",\n  \"requirements\": [\n    {\"capability\": \"text\", \"equals\": true},\n    {\"at_least\": 32000, \"capability\": \"context_tokens\"}\n  ],\n  \"session\": {\"mode\": \"isolated\"},\n  \"skills\": [],\n  \"tools\": {\n    \"dmw\": [],\n    \"item_tools\": [],\n    \"skill_servers\": []\n  },\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Ein Agent liest die Gliederung des umgewandelten Textes und schlägt die vollständigen Segmentierungsregeln vor, die ihr folgen, und sagt, was er geändert hat und warum.\",\n      \"input_labels\": {\"comment\": \"Kommentar\", \"findings\": \"Importbefunde\"},\n      \"name\": \"Segmentierungsregeln vorschlagen\"\n    },\n    \"en\": {\n      \"description\": \"An agent reads the converted text's structure and proposes the whole segmentation rules value that follows it, saying what it changed and why.\",\n      \"input_labels\": {\"comment\": \"Comment\", \"findings\": \"Import findings\"},\n      \"name\": \"Propose segmentation rules\"\n    }\n  }\n}\n",
+          "item_id": "01a275dd-3222-7147-9db1-c228b3ce7979",
+          "kind": "step",
+          "operation": "create"
+        }
+      ],
+      "library_pins": null,
+      "merge_reason": "The versions items/ held at the seed folder, recorded by dmw-seed-history.",
+      "merged": true,
+      "recorded_change_set_id": "fa7ae6f8-65de-5184-8555-ffa4dc502672",
+      "review_history": null,
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "Seed library: items"
+    }
+  ],
+  "exported_from": {"model_version": "items-fa7ae6f865de", "project": "library"},
+  "format": "dmw-change-set-history/1"
+}
