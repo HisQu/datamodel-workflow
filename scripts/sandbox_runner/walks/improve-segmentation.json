@@ -16,20 +16,20 @@
         {"fill": "Gildenordnungen", "label": "Name des neuen Korpus"},
         {"click": "Hochladen und Import ausführen", "role": "button"},
         {"role": "radio", "until": "Ins Korpus übernehmen", "within": 900000},
-        {"click": "Importbefunde", "wait": 1500},
         {
+          "click": "Importbefunde",
           "dump": true,
           "full": true,
           "shot": "de-01-findings-say-poor",
-          "until": "The segments look poor",
-          "within": 30000
+          "wait": 2000
         },
         {"click": "Prozessschema wechseln …", "role": "button", "wait": 2000},
-        {"until": "Segmentierung verbessern", "within": 60000},
+        {"role": "button", "until": "Segmentierung verbessern", "within": 60000},
         {
           "click": "Segmentierung verbessern",
           "dump": true,
           "full": true,
+          "role": "button",
           "shot": "de-02-switch-to-improve",
           "wait": 2000
         },
