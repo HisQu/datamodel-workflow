@@ -21,6 +21,7 @@ from dmw.api.problem_responses import error_response
 from dmw.api.request_ids import request_id_of
 from dmw.api.resources import resources_of
 from dmw.api.threads_ports import skills_are_files
+from dmw.content.public.process import SkillUseMode
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -98,7 +99,7 @@ async def _turn_skills(resources: ApplicationResources, grant: ScopedTokenGrant)
     total = 0
     for skill in active.request.skills:
         rendered = await resources.content.process_items.render_skill(
-            VersionRef.parse(skill.skill), content_version
+            VersionRef.parse(skill.skill), content_version, use=SkillUseMode(skill.use)
         )
         total += sum(len(content) for content in rendered.files.values())
         if total > limit:

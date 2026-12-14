@@ -20,15 +20,17 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
+from dmw.content.process.bindings import BINDINGS_SCHEMA
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import parse_definition
+from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.flattening import step_part_kinds
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
-from dmw.content.process.steps import StepContent
+from dmw.content.process.steps import SkillUseMode, StepContent
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
@@ -70,6 +72,7 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogueListing
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_rules import DefinitionProblem
+    from dmw.content.process.definition_values import ItemSelector
     from dmw.content.process.flattening import FlatWorkflow, PartKinds
     from dmw.content.process.skill_rendering import RenderedSkill
     from dmw.content.process.steps import StepDefinition
@@ -360,10 +363,12 @@ class ProcessItemService(ItemResolution):
         return self._context.step_catalogue.listing()
 
     async def render_skill(
-        self, reference: VersionRef, version: CollectionVersionRef
+        self, reference: VersionRef, version: CollectionVersionRef, *, use: SkillUseMode
     ) -> RenderedSkill:
         """The skill's Agent Skills folder, its floating artifacts resolved as of the
-        model version `version` (P-8)."""
+        model version `version` (P-8). A file bundled by a role the project binds nothing to
+        stays role_unbound for a requested skill; an offered one renders with a one-line note
+        in that file's place, so a project without the role still gets its skills."""
         skill = await self.open_skill(reference)
         artifacts: dict[str, str] = {}
         tools: list[BundledToolSummary] = []
@@ -380,6 +385,13 @@ class ProcessItemService(ItemResolution):
                     )
                 )
             elif isinstance(bundled, BundledArtifact):
+                unbound = await self._unbound_role(version, bundled.artifact)
+                if unbound is not None and use is SkillUseMode.OFFERED:
+                    artifacts[bundled.path] = (
+                        f"This project binds no item to the role '{unbound}', so this file is "
+                        f"left out; bind one in its {BINDINGS_SCHEMA} to read it here.\n"
+                    )
+                    continue
                 artifact_reference = await self.resolve_item(
                     version, bundled.artifact, ProjectItemKind.ARTIFACT
                 )
@@ -387,6 +399,16 @@ class ProcessItemService(ItemResolution):
                     shown_artifact(await self.open_artifact(artifact_reference))
                 )
         return render_skill(reference, skill, artifacts, tuple(tools))
+
+    async def _unbound_role(
+        self, version: CollectionVersionRef, selector: ItemSelector
+    ) -> str | None:
+        """The role `selector` names when the project binds nothing to it at `version`."""
+        if not isinstance(selector, RoleItemSelector):
+            return None
+        found = await self._libraries.bindings(version)
+        bound = None if found is None else found.bindings.bound_item(selector.role)
+        return selector.role if bound is None else None
 
     async def merged_change_set_of(self, reference: VersionRef) -> ChangeSetRecord | None:
         """The merged change set that brought this item version into `main`, if any: its

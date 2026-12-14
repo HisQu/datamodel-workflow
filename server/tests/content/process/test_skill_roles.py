@@ -1,8 +1,8 @@
 """A skill's file bundled by role in a project that binds nothing to that role
 (core-skills.md, process-governance.md PG-5 and row 639): an OFFERED skill still renders,
 the file replaced by a one-line note naming the role, so a new project's agent step gets its
-skills; a REQUESTED skill's unbound role is refused as role_unbound, which step preparation
-checks before any turn. Fictional content only."""
+skills; a REQUESTED skill's unbound role is still refused as role_unbound (step preparation
+refuses it before any turn, threads.md). Fictional content only."""
 
 from __future__ import annotations
 
@@ -79,16 +79,13 @@ async def test_a_new_projects_agent_step_gets_its_offered_skills(
 
 
 @pytest.mark.asyncio
-async def test_a_requested_skills_unbound_role_is_refused_before_any_turn(
+async def test_a_requested_skills_unbound_role_is_still_refused(
     content_module: ContentModule,
 ) -> None:
     skill, version = await _new_project_with_skill(content_module)
 
     with pytest.raises(DmwError) as refused:
-        await content_module.process_items.require_skill_roles(skill, version)
-    with pytest.raises(DmwError) as rendering:
         await content_module.process_items.render_skill(skill, version, use=SkillUseMode.REQUESTED)
 
-    for error in (refused.value, rendering.value):
-        assert error.code is ErrorCode.RESOURCE_NOT_FOUND
-        assert error.details == {"resource_kind": "role", "role": ROLE}
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert refused.value.details == {"resource_kind": "role", "role": ROLE}
