@@ -159,8 +159,8 @@ def poor_segments_note(documents: Path) -> str:
     sample = text[:SAMPLE_CHARACTERS].replace("```", "'''")
     return (
         "The segments look poor: the rules found little of the text's structure. "
-        'To let an agent propose better rules, choose "Switch process schema…" and pick '
-        '"Improve the segmentation"; it keeps this upload.\n\n'
+        'To let an agent propose better rules, choose "Switch process schema…", open '
+        '"DMW basis · Corpus" and pick "Improve the segmentation"; it keeps this upload.\n\n'
         f"### Text sample (the opening of {key})\n\n```text\n{sample}\n```"
     )
 

@@ -11,7 +11,7 @@
       "required": false
     }
   },
-  "instructions": "Look at the counts, segment sizes and warnings, and open the proposed import to see each document's segments. Choose **Merge into the corpus** when they are right: other process schemas can then use the documents. If something is off, choose **Not yet** and say why in a comment, change the file or the segmentation rules, and run the import again. If the findings say the segments look poor, choose **Switch process schema…** and pick **Improve the segmentation**: an agent proposes better rules for this upload, in this Run.",
+  "instructions": "Look at the counts, segment sizes and warnings, and open the proposed import to see each document's segments. Choose **Merge into the corpus** when they are right: other process schemas can then use the documents. If something is off, choose **Not yet** and say why in a comment, change the file or the segmentation rules, and run the import again. If the findings say the segments look poor, choose **Switch process schema…**, open **DMW basis · Corpus** and pick **Improve the segmentation**: an agent proposes better rules for this upload, in this Run.",
   "item_id": "01a17af9-081d-72ed-bd7f-bcfa8b567804",
   "kind": "human",
   "name": "Check the findings",
@@ -27,7 +27,7 @@
       "choice_labels": {"merge": "Ins Korpus übernehmen", "not_yet": "Noch nicht"},
       "description": "Eine Person prüft den vorgeschlagenen Import und übernimmt ihn ins Korpus oder lässt ihn vorerst liegen.",
       "input_labels": {"findings": "Importbefunde", "import": "Importvorschlag"},
-      "instructions": "Sehen Sie sich Anzahlen, Segmentgrößen und Warnungen an und öffnen Sie den vorgeschlagenen Import, um die Segmente jedes Dokuments zu sehen. Wählen Sie **Ins Korpus übernehmen**, wenn sie stimmen: Dann können andere Prozessschemas die Dokumente verwenden. Stimmt etwas nicht, wählen Sie **Noch nicht** und begründen Sie es im Kommentar, ändern Sie die Datei oder die Segmentierungsregeln und führen Sie den Import erneut aus. Sagen die Befunde, dass die Segmente schlecht passen, wählen Sie **Prozessschema wechseln…** und dann **Segmentierung verbessern**: Ein Agent schlägt für diesen Upload bessere Regeln vor, in diesem Durchlauf.",
+      "instructions": "Sehen Sie sich Anzahlen, Segmentgrößen und Warnungen an und öffnen Sie den vorgeschlagenen Import, um die Segmente jedes Dokuments zu sehen. Wählen Sie **Ins Korpus übernehmen**, wenn sie stimmen: Dann können andere Prozessschemas die Dokumente verwenden. Stimmt etwas nicht, wählen Sie **Noch nicht** und begründen Sie es im Kommentar, ändern Sie die Datei oder die Segmentierungsregeln und führen Sie den Import erneut aus. Sagen die Befunde, dass die Segmente schlecht passen, wählen Sie **Prozessschema wechseln…**, öffnen Sie **DMW-Basis · Korpus** und wählen Sie dort **Segmentierung verbessern**: Ein Agent schlägt für diesen Upload bessere Regeln vor, in diesem Durchlauf.",
       "name": "Die Befunde prüfen"
     },
     "en": {
