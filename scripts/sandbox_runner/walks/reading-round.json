@@ -29,7 +29,7 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
@@ -39,12 +39,12 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(3)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(3)",
           "wait": 1500
         },
         {
@@ -54,12 +54,12 @@
         },
         {
           "fill": "Is the parish church the benefice or only its place?",
-          "selector": ":nth-match(li.app-statement-card, 3) textarea",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) textarea",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) button:has-text(\"Save\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
@@ -69,17 +69,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 4) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E1 Unsupported claim",
-          "selector": ":nth-match(li.app-statement-card, 4) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) select",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 4) button:has-text(\"Save\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
@@ -89,17 +89,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 5) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E2 Wrong value",
-          "selector": ":nth-match(li.app-statement-card, 5) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) select",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 5) button:has-text(\"Save\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
@@ -114,7 +114,7 @@
         },
         {
           "select": "Place or diocese",
-          "selector": "select >> nth=-1",
+          "selector": "select:visible >> nth=-1",
           "wait": 300
         },
         {
@@ -145,7 +145,7 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
@@ -163,23 +163,29 @@
           "full": true
         },
         {
+          "goto": "@document-2",
+          "wait": 6000,
+          "full": true,
+          "dump": true
+        },
+        {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E5 Wrong type or class",
-          "selector": ":nth-match(li.app-statement-card, 2) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) select",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) button:has-text(\"Save\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
@@ -194,7 +200,7 @@
         },
         {
           "select": "Role or office",
-          "selector": "select >> nth=-1",
+          "selector": "select:visible >> nth=-1",
           "wait": 300
         },
         {
@@ -264,7 +270,7 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
@@ -274,22 +280,22 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 4) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E0 Other",
-          "selector": ":nth-match(li.app-statement-card, 4) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) select",
           "wait": 300
         },
         {
@@ -299,12 +305,12 @@
         },
         {
           "fill": "Ein Amt nennt der Text nicht; vielleicht ein Lesefehler.",
-          "selector": ":nth-match(li.app-statement-card, 4) textarea",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) textarea",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 4) button:has-text(\"Speichern\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) button:has-text(\"Speichern\")",
           "wait": 1500
         },
         {
@@ -314,17 +320,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 5) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E2 Wrong value",
-          "selector": ":nth-match(li.app-statement-card, 5) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) select",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 5) button:has-text(\"Speichern\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) button:has-text(\"Speichern\")",
           "wait": 1500
         },
         {
@@ -339,7 +345,7 @@
         },
         {
           "select": "Event or grant",
-          "selector": "select >> nth=-1",
+          "selector": "select:visible >> nth=-1",
           "wait": 300
         },
         {
@@ -361,37 +367,37 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E5 Wrong type or class",
-          "selector": ":nth-match(li.app-statement-card, 2) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) select",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) button:has-text(\"Speichern\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) button:has-text(\"Speichern\")",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(3)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(3)",
           "wait": 1500
         },
         {
           "fill": "Datum nach welchem Stil?",
-          "selector": ":nth-match(li.app-statement-card, 3) textarea",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) textarea",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) button:has-text(\"Speichern\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Speichern\")",
           "wait": 1500
         },
         {
@@ -411,7 +417,7 @@
         },
         {
           "select": "Benefice",
-          "selector": "select >> nth=-1",
+          "selector": "select:visible >> nth=-1",
           "wait": 300
         },
         {
@@ -428,17 +434,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
@@ -461,47 +467,47 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E4 Wrong role or relation",
-          "selector": ":nth-match(li.app-statement-card, 2) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) select",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) button:has-text(\"Save\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 4) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 5) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E2 Wrong value",
-          "selector": ":nth-match(li.app-statement-card, 5) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) select",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 5) button:has-text(\"Save\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 5) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
@@ -516,7 +522,7 @@
         },
         {
           "select": "Place or diocese",
-          "selector": "select >> nth=-1",
+          "selector": "select:visible >> nth=-1",
           "wait": 300
         },
         {
@@ -533,17 +539,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(1)",
           "wait": 1500
         },
         {
@@ -558,7 +564,7 @@
         },
         {
           "select": "Role or office",
-          "selector": "select >> nth=-1",
+          "selector": "select:visible >> nth=-1",
           "wait": 300
         },
         {
@@ -657,22 +663,22 @@
       "actions": [
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(2)",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(2)",
           "wait": 1500
         },
         {
           "select": "E0 Other",
-          "selector": ":nth-match(li.app-statement-card, 1) select",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) select",
           "wait": 300
         },
         {
           "fill": "Saved after the lead closed the round.",
-          "selector": ":nth-match(li.app-statement-card, 1) textarea",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) textarea",
           "wait": 300
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card, 1) button:has-text(\"Save\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
