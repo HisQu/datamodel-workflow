@@ -269,13 +269,15 @@ def _record(
     entry: int,
     entity_root: str | None = None,
 ) -> str:
-    """One proposed result of instance data, recorded as an agent's turn records it; its key."""
+    """One proposed result of instance data about one regest, recorded as an agent's turn
+    records it; its key."""
     bindings = at(facts_of(world.thread_body), "bindings")
     model = text_at(bindings, "content_version")
     host = text_at(
         _ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id"
     )
     sample = agent_facts(output_entry=entry)
+    regest = next(path for path, _, _ in said if path != "head")
     facts = sample.model_copy(
         update={
             "project_id": world.project_id,
@@ -289,7 +291,8 @@ def _record(
             "generation": sample.generation.model_copy(
                 update={
                     "host": host,
-                    "subject": document.reference,
+                    # The regest its Run was about, as a regest's Run records it.
+                    "subject": f"{document.reference}#{regest}",
                     "content_version": model,
                     "corpus_version": corpus_version,
                     "references_read": (document.reference,),
