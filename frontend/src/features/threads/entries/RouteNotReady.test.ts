@@ -56,13 +56,16 @@ it.each([
   }
 });
 
-// Spec: F122, F133 (Johannes, 25 Nov 14:16): a turn that found its agent's sign-in expired, or its chosen permission
-// mode gone, on the viewer's own PC names the agent and PC and offers the fix there, as before a turn; it never ends
-// on the generic "agent not available".
+// Spec: F122, F133 (Johannes, 25 Nov 14:16): a turn that found its agent's sign-in expired on the viewer's own PC names
+// the agent and PC and offers the fix there, as before a turn; it never ends on the generic "agent not available".
+// Permissions the agent doesn't offer are the Run's own choice (TA-3; Johannes, 2 Dec 17:22): chosen again in the Run,
+// with nothing to do on the PC. A 0.1.14 or 0.1.15 connector names no Run's choice: it ran its owner's own mode, which its
+// owner chooses again on its page (Sol round 1, F7).
 it.each([
-  ["not_logged_in", "Fictional Agent isn't signed in on Fictional laptop. Sign in there.", "Sign in on Fictional laptop"],
-  ["permission_mode_unavailable", "Fictional Agent no longer offers the permission mode chosen for it on Fictional laptop, so it doesn't run. Choose one of its current modes there.", "Choose a permission mode on Fictional laptop"],
-])("offers the fix on the PC for a turn that failed as %s", async (reason, sentence, action) => {
+  ["not_logged_in", {}, "Fictional Agent isn't signed in on Fictional laptop. Sign in there.", ["Sign in on Fictional laptop"]],
+  ["permission_mode_unavailable", { permission_mode: "full_access" }, "Fictional Agent on Fictional laptop doesn't offer the permissions this Run chose, so it doesn't run. Choose others for this Run under Runs with.", []],
+  ["permission_mode_unavailable", {}, "Fictional Agent no longer offers the permission mode chosen for it on Fictional laptop, so it doesn't run. Choose one of its current modes there.", ["Choose a permission mode on Fictional laptop"]],
+])("offers the fix for a turn that failed as %s %j", async (reason, named, sentence, actions) => {
   const online = fictionalPc(true);
   vi.mocked(listConnectors).mockResolvedValue([online]);
   const i18n = createInstance();
@@ -74,12 +77,12 @@ it.each([
     await act(async () => {
       root.render(createElement(I18nextProvider, { i18n }, createElement(RecordedProblemNotice, { connectorId: "fictional-pc", problem: {
         code: "agent_unavailable", title: "Agent unavailable", status: 503, detail: "The agent is not logged in on the host's PC.",
-        details: { reason, agent_id: "fake" },
+        details: { reason, agent_id: "fake", ...named },
       } })));
       await Promise.resolve();
     });
     expect(container.textContent).toContain(sentence);
-    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(action);
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual(actions);
     expect(container.textContent).not.toContain("Agent not available");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });

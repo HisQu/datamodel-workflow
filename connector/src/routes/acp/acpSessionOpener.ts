@@ -1,6 +1,6 @@
 import type { LoadSessionRequest, McpServer, SessionConfigOption, SessionConfigSelectOption } from "@agentclientprotocol/sdk";
 
-import { neverAskingModeOf } from "../../config/agentCatalogue.js";
+import { permissionModesOf } from "./permissionModes.js";
 import type { PermissionProfileConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { AgentReport, AgentSetupRecord, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
@@ -160,7 +160,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
         return opened.configOptionsOf(created.sessionId);
       },
       modes: created.modes ?? null,
-      neverAskingMode: neverAskingModeOf(agent),
+      permissionModes: permissionModesOf(agent),
       cumulativeCost: undefined,
       busy: false,
     };

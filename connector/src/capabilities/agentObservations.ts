@@ -14,7 +14,11 @@ export type { LoginCheck } from "../agentAccounts/agentAccounts.js";
  * turn reported.
  */
 export interface AgentObservations {
-  observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void;
+  /**
+   * What a session in `setup` offered. Its permission modes count only in the agent's own setup, the probe's: a
+   * DMW-only session of a user-profile agent reads another configuration folder, which may offer others (Sol R1 F4).
+   */
+  observeSession(agentId: string, configOptions: readonly SessionConfigOption[], setup: AgentSetupKind): void;
   /** A check of the login a session with this effective `setup` uses, begun before the request whose answer shows it (connector.md TA-5b). */
   beginLoginCheck(agentId: string, setup: AgentSetupKind | undefined): LoginCheck;
   observeStatus(agentId: string, status: "not_installed" | "failed", detail: string): void;

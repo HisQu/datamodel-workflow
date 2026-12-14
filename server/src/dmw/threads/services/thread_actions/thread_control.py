@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.capabilities.permission_modes import require_offered_permission_mode
 from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
@@ -53,7 +54,7 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft, log_conflict
-from dmw.threads.services.turns.sessions import connector_report
+from dmw.threads.services.turns.sessions import offered_on
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -116,13 +117,12 @@ class Hosting:
                 details={"connector_id": str(connector_id)},
             )
         expected = loaded.view.last_number if expected_last_entry is None else expected_last_entry
+        report = await offered_on(self._context.storage, str(connector_id))
         if settings is not None:
-            stored = await connector_report(self._context.storage, str(connector_id))
-            require_offered_efforts(
-                loaded.view.settings, settings, None if stored is None else stored.report
-            )
+            require_offered_efforts(loaded.view.settings, settings, report)
             if leaves == connector_id:  # live there already: the settings alone, held so no
                 # woken advance continues a session before they retire it (Sol on cf7213c86)
+                require_offered_permission_mode(loaded.view.settings, settings, report)
                 async with self._context.runner.locks.held(thread_id):
                     await self.change_settings(
                         thread_id,
@@ -131,7 +131,7 @@ class Hosting:
                         bindings=loaded.view.bindings,
                         actor=actor,
                         advance=False,
-                        efforts_checked=True,
+                        offers_checked=True,
                     )
                 return await self._after(thread_id)
         # Checked before anything is written (W's finding on 6b1e86b78).
@@ -143,6 +143,8 @@ class Hosting:
             if loaded.view.settings.route is None
             else None
         )
+        # On another PC nothing is kept: the mode is judged by what its agent offers there.
+        require_offered_permission_mode(None, chosen or loaded.view.settings, report)
         bindings = loaded.view.bindings
         carried = None if chosen is None else CarriedSettings(settings=chosen, bindings=bindings)
         if carried is not None:
@@ -238,18 +240,17 @@ class Hosting:
         bindings: ThreadBindings,
         actor: UserId,
         advance: bool = True,
-        efforts_checked: bool = False,
+        offers_checked: bool = False,
     ) -> ThreadEntry:
         """The host replaces settings and bindings; open agent sessions close (T-5). With
         `advance=False` the caller holds the Thread and advances it once it lets go (F162);
-        `efforts_checked`: the caller checked the levels before its own first write."""
+        `offers_checked`: the caller checked what the PC offers before its own first write."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
-        if not efforts_checked:
-            stored = await connector_report(self._context.storage, loaded.view.attached_connector)
-            require_offered_efforts(
-                loaded.view.settings, settings, None if stored is None else stored.report
-            )
+        if not offers_checked:
+            report = await offered_on(self._context.storage, loaded.view.attached_connector)
+            require_offered_efforts(loaded.view.settings, settings, report)
+            require_offered_permission_mode(loaded.view.settings, settings, report)
         entry = await self._append_settings(
             loaded,
             expected_last_entry=expected_last_entry,

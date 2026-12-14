@@ -38,6 +38,19 @@ const OUTCOMES = enumMembers<RequirementOutcome>({ met: true, not_met: true, unk
 const GAP_KNOWLEDGE = enumMembers<"no" | "unknown">({ no: true, unknown: true });
 const ROUTE_KINDS = enumMembers<(AgentRoute | ApiKeyRoute)["kind"]>({ agent: true, api_key: true });
 
+/** What the agent may do without asking, chosen once per Run (connector.md TA-3): Ask first, Auto (the default) or Full access. */
+export type PermissionModeKind = ApiSchema<"PermissionModeKind">;
+export const PERMISSION_MODE_KINDS = enumMembers<PermissionModeKind>({ standard: true, auto_review: true, full_access: true });
+
+/** One of the agent's modes of a kind, in the agent's own words (TA-3). */
+export interface OfferedPermissionMode {
+  readonly kind: PermissionModeKind;
+  /** `null` for an agent DMW carries no adapter for: its own mode, a Run's Auto. */
+  readonly displayName: string | null;
+  /** The agent's own description; for Full access, the warning the agent shows. */
+  readonly description: string | null;
+}
+
 /** One source's say about a capability. */
 export interface CapabilityClaim {
   readonly value: CapabilityValue;
@@ -98,6 +111,11 @@ export interface RouteOption {
   readonly dropsDefaultReplyTools: boolean;
   /** An agent route's reasoning level for "Standard": the person's, else the installation's, where the agent offers it (module C decides); absent: the agent's own. */
   readonly standardReasoningEffort?: string;
+  /**
+   * The permission modes an agent route's agent offers on the PC (TA-3): the ceiling of the Run's choice. Empty or
+   * absent until a session showed them; `null` for an API-key route, or a connector too old to apply the Run's choice.
+   */
+  readonly permissionModes?: readonly OfferedPermissionMode[] | null;
 }
 
 export interface RouteOptionListing {
@@ -129,7 +147,7 @@ export interface StartRouteQuestion {
   readonly workflow: string;
   readonly contentVersion: string;
   /** The routes chosen so far: steps with their own leave the default's fit. */
-  readonly routes: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>> } | null;
+  readonly routes: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>>; readonly permission_mode?: PermissionModeKind } | null;
 }
 
 /**
@@ -142,7 +160,7 @@ export function listStartRouteOptions(question: StartRouteQuestion, connectorId:
     content_version: question.contentVersion,
     connector_id: connectorId,
     step_key: stepKey,
-    routes: question.routes === null ? null : { route: question.routes.route, step_routes: { ...question.routes.step_routes } },
+    routes: question.routes === null ? null : { route: question.routes.route, step_routes: { ...question.routes.step_routes }, permission_mode: question.routes.permission_mode ?? "auto_review" },
   } satisfies ApiSchema<"StartRouteOptionsBody">;
   return requestJson({
     method: "POST",
@@ -187,6 +205,10 @@ function decodeRouteOption(option: JsonObject): RouteOption {
     }),
     runsEveryTurn: readBoolean(option, "runs_every_turn"),
     dropsDefaultReplyTools: readBoolean(option, "drops_default_reply_tools"),
+    permissionModes: option["permission_modes"] == null ? null : readArray(option["permission_modes"], "permission modes", (item) => {
+      const mode = readObject(item, "permission mode");
+      return { kind: readOneOf(mode, "kind", PERMISSION_MODE_KINDS), displayName: readNullableString(mode, "display_name"), description: readNullableString(mode, "description") };
+    }),
   };
 }
 

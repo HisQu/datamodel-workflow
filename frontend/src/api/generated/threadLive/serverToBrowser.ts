@@ -166,6 +166,12 @@ export type RouteId = string;
  */
 export type HistoryPreamble = string;
 /**
+ * What the agent may do without asking in every agent turn of the Run, within what DMW
+ * lets the host do on their PC (connector.md TA-3). Settings stored before it read as Auto,
+ * and Auto is left out when stored, so they stay as they were.
+ */
+export type PermissionModeKind = "standard" | "auto_review" | "full_access";
+/**
  * A profile name on the host's PC (connector.md CN-8).
  */
 export type PermissionProfile = string;
@@ -387,6 +393,11 @@ export type TimeoutSeconds = number;
  * The allowed route after this one, named if this one's credit runs out (Q-93).
  */
 export type NextRoute = (AgentRoute | ApiKeyRoute) | null;
+/**
+ * The Run's permission mode when the turn was asked for (TA-3); requests stored before it
+ * read as Auto.
+ */
+export type PermissionModeKind1 = "standard" | "auto_review" | "full_access";
 export type PermissionProfile1 = string;
 /**
  * The participant who asked for it, or `None` for the runner.
@@ -1609,6 +1620,7 @@ export interface ThreadSettings {
   agent_setup?: AgentSetupKind;
   fallback_routes?: FallbackRoutes;
   history_preamble: HistoryPreamble;
+  permission_mode?: PermissionModeKind;
   permission_profile: PermissionProfile;
   reply_item_kinds: ReplyItemKinds;
   reply_tools: TurnTools;
@@ -1777,6 +1789,7 @@ export interface TurnRequestedPayload {
   kind: Kind10;
   limits: TurnLimits;
   next_route?: NextRoute;
+  permission_mode?: PermissionModeKind1;
   permission_profile: PermissionProfile1;
   requested_by: RequestedBy;
   route: Route1;

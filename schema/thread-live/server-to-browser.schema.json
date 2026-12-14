@@ -1358,6 +1358,12 @@
       "title": "PendingToolApproval",
       "type": "object"
     },
+    "PermissionModeKind": {
+      "description": "What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,\n2 Dec 17:22: \"run picks that ceiling but auto is standard\"). The values are the kinds the\ncarried adapters give their own modes; the connector selects the agent's mode of that\nkind. What the agent asks, the permission profile answers (CN-8).",
+      "enum": ["standard", "auto_review", "full_access"],
+      "title": "PermissionModeKind",
+      "type": "string"
+    },
     "PermissionRefusal": {
       "description": "Module A's refusal, served by every module that asks A (decided by A's access owner,\n1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here\nuntil A serves its own decisions (SOT-02 slice 3).",
       "enum": ["missing_permission"],
@@ -2969,6 +2975,11 @@
           "title": "History Preamble",
           "type": "string"
         },
+        "permission_mode": {
+          "$ref": "#/$defs/PermissionModeKind",
+          "default": "auto_review",
+          "description": "What the agent may do without asking in every agent turn of the Run, within what DMW\nlets the host do on their PC (connector.md TA-3). Settings stored before it read as Auto,\nand Auto is left out when stored, so they stay as they were."
+        },
         "permission_profile": {
           "description": "A profile name on the host's PC (connector.md CN-8).",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
@@ -4193,6 +4204,11 @@
           "default": null,
           "description": "The allowed route after this one, named if this one's credit runs out (Q-93).",
           "title": "Next Route"
+        },
+        "permission_mode": {
+          "$ref": "#/$defs/PermissionModeKind",
+          "default": "auto_review",
+          "description": "The Run's permission mode when the turn was asked for (TA-3); requests stored before it\nread as Auto."
         },
         "permission_profile": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",

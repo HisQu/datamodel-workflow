@@ -94,6 +94,16 @@ describe("the hub client against a scripted server", () => {
     expect(hub.agrees("keychain")).toBe(false);
   });
 
+  // Spec: connector.md TA-3 (Sol round 1, F1): the server sends a Run's permission mode only to a connector that lists
+  // `run_permission_modes/1`; without it every turn would run on Auto, whatever the Run chose.
+  it("lists that it applies each Run's permission mode", async () => {
+    const { server, hub, delegate } = await setUp({ features: ["run_permission_modes/1"] });
+    hub.start(delegate);
+    await eventually(() => hub.connectionState === "ready");
+    expect(server.messagesOfType("auth.response")[0]?.payload["features"]).toContain("run_permission_modes/1");
+    expect(hub.agrees("run_permission_modes/1")).toBe(true);
+  });
+
   it("offers the owner's Update (updates/1) only when a tray runs it, which alone can install one (F159)", async () => {
     const withoutTray = await setUp({ features: ["updates/1"] });
     withoutTray.hub.start(withoutTray.delegate);

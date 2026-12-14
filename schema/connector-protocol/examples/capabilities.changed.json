@@ -25,6 +25,23 @@
           ],
           "models_observed_at": "2026-10-19T11:58:00.000Z",
           "omitted_facts": 0,
+          "permission_modes": [
+            {
+              "description": "Always ask before making changes",
+              "display_name": "Manual",
+              "kind": "standard"
+            },
+            {
+              "description": "Claude handles permission decisions",
+              "display_name": "Auto",
+              "kind": "auto_review"
+            },
+            {
+              "description": "Accepts all permissions",
+              "display_name": "Bypass permissions",
+              "kind": "full_access"
+            }
+          ],
           "problem": null,
           "profile_kind": "dedicated",
           "program": {
@@ -54,6 +71,23 @@
           "models": [],
           "models_observed_at": null,
           "omitted_facts": 0,
+          "permission_modes": [
+            {
+              "description": "Requires approval to edit files and access the internet.",
+              "display_name": "Read-only",
+              "kind": "standard"
+            },
+            {
+              "description": "Only ask for actions detected as potentially unsafe",
+              "display_name": "Auto review",
+              "kind": "auto_review"
+            },
+            {
+              "description": "Unrestricted access to the internet and any file on your computer",
+              "display_name": "Full access",
+              "kind": "full_access"
+            }
+          ],
           "problem": null,
           "profile_kind": "dedicated",
           "program": {

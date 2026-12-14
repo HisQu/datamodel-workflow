@@ -106,10 +106,6 @@ export interface AgentConfiguration {
   login_hint?: string;
   model_catalogue?: ModelCatalogue;
   /**
-   * Tool approval (connector.md TA-3): the agent's own permission mode, one of the values of the `mode` option its sessions offer, as the PC owner chose it on the PC's page. Every DMW turn runs in it, and the agent asks or skips by its own rules. Unset: the mode the agent opens with.
-   */
-  permission_mode?: string;
-  /**
    * With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.
    */
   personal_plugins?: string[];

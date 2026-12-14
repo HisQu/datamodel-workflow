@@ -32,7 +32,6 @@ describe("the tested program's download, as the answer says it", () => {
     const reported = agentProgramOf({ adapter: reportedAdapter });
     const reporter = {
       discoveredProgram: (): AgentProgramCheck | null => reported === null ? null : { kind: "missing", program: reported, choice: "own", bundled: { version: "1.0.0", present: false, downloadable: true }, installed: null },
-      agentPermissionModes: () => [],
       onChange: () => undefined,
       recheckAgent: () => Promise.resolve(),
     } as unknown as CapabilityReporter;

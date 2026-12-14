@@ -104,6 +104,11 @@ longer guarantees. 0.1.16's `status_by_setup` (connector.md TA-5b) is the first 
 To withdraw a release, write the previous version into `current`. The release channel
 (`/api/connectors/releases/…`) is public: trays ask before anyone signs in.
 
+**Server first for 0.1.16.** Connector 0.1.16 applies each Run's permission mode (feature
+`run_permission_modes/1`, connector.md TA-3) and no longer reads the PC owner's. Deploy the
+server that sends it before 0.1.16 goes into `current`: a 0.1.16 connector on an older server
+gets no choice and runs every turn on Auto.
+
 ## RE-4 · What testers and users see
 
 - **Windows:** the installer is not code-signed yet, so SmartScreen says "Windows protected your

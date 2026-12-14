@@ -6,7 +6,7 @@ import type { AgentConfiguration } from "../config/generated/connectorConfigurat
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { AgentReport, AgentSetupKind, CapabilityFact, CapabilityReport, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
-import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
+import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf } from "../routes/acp/acpSessionOpener.js";
 import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/acp/agentIdentity.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
@@ -27,7 +27,7 @@ import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
 import type { FactStore } from "./facts/factStore.js";
 import { hostOverrideExpansions } from "./facts/hostOverrides.js";
 import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
-import { catalogueReport, reportedAgentModels } from "./agentModelReport.js";
+import { catalogueReport, reportedAgentModels, reportedPermissionModes } from "./agentModelReport.js";
 import { repeatWithoutOverlap } from "../timing/repeating.js";
 import type { AgentState } from "./agentState.js";
 
@@ -224,11 +224,13 @@ export class CapabilityReporter implements AgentObservations {
   /**
    * What any open session shows: the models it offers, the permission modes and the
    * model-keyed facts. Its current model is that session's own, perhaps a resumed one's, so it
-   * says nothing about the model a new session starts with (BA16-05).
+   * says nothing about the model a new session starts with (BA16-05); its modes, as the port says.
    */
-  observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
+  observeSession(agentId: string, configOptions: readonly SessionConfigOption[], setup: AgentSetupKind): void {
     const state = this.agents.get(agentId);
-    if (state !== undefined && this.recordSession(agentId, state, configOptions, false)) this.notifyChange();
+    const agent = this.dependencies.configuration.agents[agentId];
+    const ownSetup = agent !== undefined && setup === effectiveAgentSetup(agent);
+    if (state !== undefined && this.recordSession(agentId, state, configOptions, false, ownSetup)) this.notifyChange();
   }
 
   /**
@@ -243,11 +245,11 @@ export class CapabilityReporter implements AgentObservations {
     const changedDefault = state.defaultModelId !== defaultModelId || JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts);
     state.defaultModelId = defaultModelId;
     state.reasoningEfforts = reasoningEfforts;
-    if (this.recordSession(agentId, state, configOptions, true) || changedDefault) this.notifyChange();
+    if (this.recordSession(agentId, state, configOptions, true, true) || changedDefault) this.notifyChange();
   }
 
-  /** Records what a session shows, the default route's claims only from a `fresh` one; whether the report changed. */
-  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[], fresh: boolean): boolean {
+  /** Records what a session shows, the default route's claims only from a `fresh` one, its permission modes only from one in the agent's own setup; whether the report changed. */
+  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[], fresh: boolean, ownSetup: boolean): boolean {
     const models = offeredModelsOf(configOptions);
     const found = sessionConfigFacts(configOptions).filter((fact) => fresh || fact.modelId !== null);
     const sessionFacts = factsOf("agent", agentId, found, "reported");
@@ -259,10 +261,11 @@ export class CapabilityReporter implements AgentObservations {
       state.models = models;
       state.modelsObservedAt = protocolTimestamp();
     }
-    const permissionModes = offeredPermissionModesOf(configOptions);
+    const permissionModes = ownSetup ? offeredPermissionModesOf(configOptions) : [];
+    const modesChanged = permissionModes.length > 0 && JSON.stringify(state.permissionModes) !== JSON.stringify(permissionModes);
     if (permissionModes.length > 0) state.permissionModes = permissionModes;
     state.sessionFacts = mergeFacts(state.sessionFacts, sessionFacts);
-    return changed;
+    return changed || modesChanged;
   }
 
   observeStatus(agentId: string, status: "not_installed" | "failed", detail: string): void {
@@ -440,11 +443,6 @@ export class CapabilityReporter implements AgentObservations {
     return adapter === null ? null : `${adapter.package}${adapter.version === null ? "" : ` ${adapter.version}`}`;
   }
 
-  /** The permission modes the agent's latest session offered (TA-3); empty before one was observed. */
-  agentPermissionModes(agentId: string): readonly PermissionMode[] {
-    return this.agents.get(agentId)?.permissionModes ?? [];
-  }
-
   /** "Check again" (O-3): every agent looked for, probed and reported anew. */
   async recheckAgents(): Promise<void> {
     await Promise.all(Object.keys(this.dependencies.configuration.agents).map((agentId) => this.recheckAgent(agentId)));
@@ -486,6 +484,7 @@ export class CapabilityReporter implements AgentObservations {
       models_observed_at: models.observedAt,
       default_model_id: state?.defaultModelId ?? null,
       reasoning_efforts: state?.reasoningEfforts ?? [],
+      permission_modes: reportedPermissionModes(this.dependencies.configuration.agents[agentId], state?.permissionModes ?? []),
       profile_kind: profileKind,
       runtime: "acp",
       model_catalogue: catalogueReport(state?.catalogue, budget),

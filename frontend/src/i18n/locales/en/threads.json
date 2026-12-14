@@ -551,6 +551,18 @@
     "offerExplanation": "Its tools that need a PC then run on yours, for everyone in this Run."
   },
   "people": {"unknown": "Unknown person", "you": "You"},
+  "permissionMode": {
+    "auto_review": "Auto",
+    "auto_reviewHint": "The agent asks only for what it judges unsafe. The default.",
+    "full_access": "Full access",
+    "full_accessHint": "The agent acts without asking.",
+    "handOff": "Its agents run with the permissions {{mode}}. You can change that once you host it.",
+    "label": "Permissions",
+    "standard": "Ask first",
+    "standardHint": "The agent asks before it acts, and DMW answers by this PC's permission profile.",
+    "updateNeeded": "Update the DMW Connector on {{pc}} to choose this here. Until then, each agent there runs in its own mode.",
+    "withheld": "Its agent doesn't offer this on this PC: {{modes}}."
+  },
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
     "askedFor": "Asked here for “{{step}}”",
@@ -807,7 +819,8 @@
     },
     "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
     "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there.",
-    "permission_mode_unavailable": "{{agent}} no longer offers the permission mode chosen for it on {{pc}}, so it doesn't run. Choose one of its current modes there.",
+    "permission_mode_unavailable": "{{agent}} on {{pc}} doesn't offer the permissions this Run chose, so it doesn't run. Choose others for this Run under Runs with.",
+    "permission_mode_unavailable_on_pc": "{{agent}} no longer offers the permission mode chosen for it on {{pc}}, so it doesn't run. Choose one of its current modes there.",
     "usage_limit": "The account {{agent}} uses on {{pc}} has reached its {{limit}}. Sign in there with another account, choose another agent for this Run, or try again later.",
     "usage_limit_until": "The account {{agent}} uses on {{pc}} has reached its {{limit}} (free again on {{time}}). Sign in there with another account, choose another agent for this Run, or try again then."
   },

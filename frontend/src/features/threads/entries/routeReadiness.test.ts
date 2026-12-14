@@ -29,7 +29,10 @@ describe("an agent a turn found not ready on its PC", () => {
   it("is named with the turn's PC and the connector's reason", () => {
     expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_id: "claude-code", agent_error_code: -32000 }), "pc-a")).toEqual({ reason: "not_logged_in", agentId: "claude-code", connectorId: "pc-a" });
     expect(routeNotReadyOf(found({ reason: "not_installed", agent_id: "codex" }), "pc-a")).toEqual({ reason: "not_installed", agentId: "codex", connectorId: "pc-a" });
-    expect(routeNotReadyOf(found({ reason: "permission_mode_unavailable", agent_id: "codex" }), "pc-a")).toEqual({ reason: "permission_mode_unavailable", agentId: "codex", connectorId: "pc-a" });
+    // A refusal naming the Run's mode is the Run's to fix (TA-3); one naming none comes from 0.1.14 or 0.1.15, which ran
+    // its owner's own mode (Sol round 1, F7).
+    expect(routeNotReadyOf(found({ reason: "permission_mode_unavailable", agent_id: "codex", permission_mode: "standard" }), "pc-a")).toEqual({ reason: "permission_mode_unavailable", agentId: "codex", connectorId: "pc-a", runsChoice: true });
+    expect(routeNotReadyOf(found({ reason: "permission_mode_unavailable", agent_id: "codex" }), "pc-a")).toEqual({ reason: "permission_mode_unavailable", agentId: "codex", connectorId: "pc-a", runsChoice: false });
     // keeps the general words for a record that names no agent or PC, and for any other reason.
     // A connector from before it named the agent.
     expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_error_code: -32000 }), "pc-a")).toBeNull();

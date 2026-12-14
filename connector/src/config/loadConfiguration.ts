@@ -76,9 +76,10 @@ function withDefaults(raw: unknown): unknown {
 const isTable = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /**
- * Keys a connector.toml written before tool approval followed the agent's permission mode
- * (connector.md TA-3, 28 Oct) may hold, so it still loads: `[agents.<id>] restrictive_mode`
- * is read as `permission_mode`, and `[tool_consent]` `mode`, `trusted_projects` and
+ * Keys an older connector.toml may hold, so it still loads. `[agents.<id>] permission_mode`
+ * and its older name `restrictive_mode` are dropped: each Run chooses its permission mode now
+ * (connector.md TA-3; Johannes, 2 Dec 17:22). From before tool approval followed the agent's
+ * permission mode (28 Oct), `[tool_consent]` `mode`, `trusted_projects` and
  * `auto_approve` are dropped, since the mode now decides whether a run asks (a run they let
  * through unasked is asked again). `[tool_consent] web_app_answers` is dropped too: the web app
  * is where a waiting tool is answered (Johannes, 3 Nov 18:47). `[tool_runtimes.python] uv`
@@ -88,9 +89,9 @@ const isTable = (value: unknown): value is Record<string, unknown> => value !== 
 function withRetiredKeysRead(table: Record<string, unknown>): Record<string, unknown> {
   const agents = isTable(table["agents"])
     ? Object.fromEntries(Object.entries(table["agents"]).map(([agentId, agent]) => {
-      if (!isTable(agent) || !("restrictive_mode" in agent)) return [agentId, agent];
-      const { restrictive_mode: retired, ...rest } = agent;
-      return [agentId, { permission_mode: retired, ...rest }];
+      if (!isTable(agent)) return [agentId, agent];
+      const { restrictive_mode: _older, permission_mode: _retired, ...rest } = agent;
+      return [agentId, rest];
     }))
     : table["agents"];
   const consent = table["tool_consent"];
