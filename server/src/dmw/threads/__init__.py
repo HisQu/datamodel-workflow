@@ -253,11 +253,7 @@ from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHost
 from dmw.threads.services.thread_reads.facts import thread_facts
 from dmw.threads.services.thread_reads.read_values import ConnectorStatus, SearchHit
-from dmw.threads.services.thread_reads.reads import (
-    ThreadOverview,
-    ThreadStepPlan,
-    TurnProvenance,
-)
+from dmw.threads.services.thread_reads.reads import ThreadOverview, ThreadStepPlan, TurnProvenance
 from dmw.threads.services.thread_reads.route_options import RouteOption, RouteOptionListing, TurnFit
 from dmw.threads.services.tool_turns.tool_uploads import StoredUpload, ToolUploads
 from dmw.threads.services.turns.presence import ConnectorPresence, OnlineConnector
