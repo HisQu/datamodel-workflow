@@ -69,7 +69,7 @@
       "warning_one": "{{count}} warning",
       "warning_other": "{{count}} warnings"
     },
-    "showAllFindings": "Show all {{count}}",
+    "showAllFindings": "Show all ({{count}})",
     "showFewerFindings": "Show fewer",
     "status": {
       "cannot_run": "Could not run",

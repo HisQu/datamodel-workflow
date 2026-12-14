@@ -73,7 +73,7 @@
       "warning_one": "{{count}} Warnung",
       "warning_other": "{{count}} Warnungen"
     },
-    "showAllFindings": "Alle {{count}} anzeigen",
+    "showAllFindings": "Alle anzeigen ({{count}})",
     "showFewerFindings": "Weniger anzeigen",
     "status": {
       "cannot_run": "Nicht ausführbar",
