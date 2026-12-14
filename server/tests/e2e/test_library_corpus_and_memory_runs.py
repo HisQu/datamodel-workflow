@@ -119,8 +119,9 @@ def test_uploaded_document_records_run_as_their_import_and_the_answer_names_the_
 ) -> None:
     """A curator uploads one document records file, naming the library's records Workflow: the
     upload's answer names the Run it started (M2-2), whose built-in step proposes the records
-    as they are, an upsert into the corpus for its curators. A later upload of documents into
-    that corpus is refused, naming both kinds (D1 (a): one import Workflow per corpus)."""
+    as they are, an upsert into the corpus for its curators, with no connector online. A later
+    upload of documents into that corpus is refused, naming both kinds (D1 (a): one import
+    Workflow per corpus)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     corpus = demo.corpus_version.split("@")[0]
@@ -132,16 +133,16 @@ def test_uploaded_document_records_run_as_their_import_and_the_answer_names_the_
     )
     upload = f"/api/corpora/{corpus}/source-imports"
     headers = {**library_world.headers, "content-type": "application/x-tar"}
-    with current_connector(library_world):
-        uploaded = library_world.client.post(
-            upload,
-            params={"workflow": project.library_reference(RECORDS)},
-            headers=headers,
-            content=_tar({"records/register.jsonl": lines.encode()}),
-        )
-        assert uploaded.status_code == 200, uploaded.text
-        thread = str(uploaded.json()["thread_id"])
-        done = completed(demo, thread)
+    # No connector is online: the server runs the built-in step (processes.md P-3).
+    uploaded = library_world.client.post(
+        upload,
+        params={"workflow": project.library_reference(RECORDS)},
+        headers=headers,
+        content=_tar({"records/register.jsonl": lines.encode()}),
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    thread = str(uploaded.json()["thread_id"])
+    done = completed(demo, thread)
 
     assert uploaded.json()["run_failure"] is None
     outputs = step_outputs(demo, thread, "import_records")

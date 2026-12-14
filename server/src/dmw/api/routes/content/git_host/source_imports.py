@@ -11,13 +11,15 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
 - `POST /corpora/{id}/source-imports`: Local. An uncompressed tar of the uploaded files
   becomes the next commit of the corpus's upload source; needs `propose_change`. The
   first upload creates that source and its connection: with an import Workflow of the
-  DMW library the server installs, which the project runs, that is part of uploading;
-  any other Workflow binds a custom import and needs `manage_curators` (permission
-  usability audit E4; built provisionally, awaiting acceptance). Files the source holds
-  already ask for their import again, as "Update now" does. The corpus's import Workflow
-  takes one kind of file, documents or one document records file, and an upload of the
-  other kind is refused (`import_kind_mismatch`). The import's Run starts before the answer,
-  which names it (M2-2; module C's `SourceUpdates.start_now`).
+  DMW library the server installs, named in the project's bindings or not, that is part
+  of uploading; any other Workflow binds a custom import and needs `manage_curators`
+  (permission usability audit E4; built provisionally, awaiting acceptance). Files the
+  source holds already ask for their import again, as "Update now" does. The corpus's
+  import Workflow takes one kind of file, documents or one document records file: an
+  upload of the other kind is refused (`import_kind_mismatch`), and so is a records file
+  larger than one corpus import (`content_limit_exceeded`, `content.maximum_import_bytes`).
+  The import's Run starts before the answer, which names it (M2-2; module C's
+  `SourceUpdates.start_now`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -49,6 +51,7 @@ from dmw.content.public.git_host import (
     UploadManifest,
     parse_upload_archive,
     require_import_kind,
+    require_records_within_import_bound,
     upload_kind,
     workflow_import_kind,
 )
@@ -228,7 +231,7 @@ async def upload_documents(
             # Under the corpus's lock: the Workflow the upload will run takes its kind.
             runs = existing.connection.workflow if existing is not None else workflow
             if runs is not None:  # a first upload without one was refused above
-                await _require_import_kind(caller, runs, manifest)
+                await _require_importable(caller, runs, manifest)
 
     # Decide before spooling up to 1 GiB to disk; `upload_archive` decides again under the
     # corpus's write lock, just before it writes.
@@ -268,10 +271,11 @@ async def upload_documents(
     )
 
 
-async def _require_import_kind(
+async def _require_importable(
     caller: ContentCaller, workflow: str, manifest: UploadManifest
 ) -> None:
-    """The upload is of the kind of file its import Workflow takes (`import_kinds.py`). A
+    """The upload is of the kind of file its import Workflow takes, and records fit one
+    corpus import (`import_kinds.py`). A
     Workflow that cannot be read takes no kind here: its Run's start says why it cannot run
     (`run_failure`), as before an upload checked kinds."""
     try:
@@ -284,16 +288,22 @@ async def _require_import_kind(
         upload_kind([str(entry.path) for entry in manifest.entries]),
         workflow_import_kind(definition.purpose),
     )
+    require_records_within_import_bound(
+        {str(entry.path): entry.size for entry in manifest.entries},
+        caller.content.corpora.maximum_import_bytes,
+    )
 
 
 async def _ships_import_workflow(
     caller: ContentCaller, project: ProjectId, workflow: str, basis: ProjectId | None
 ) -> bool:
     """`workflow` is an import Workflow DMW ships: from DMW's own project, which holds the
-    library (`basis`, the listing's `from_basis`), at the version the project offers and
-    runs, reading the bound source version and able to start a Run. A first upload with it
-    binds nothing the project did not take from DMW; a project's own Workflow, even one of
-    the same name, does."""
+    library (`basis`, the listing's `from_basis`), at the version the project offers,
+    reading the bound source version and able to start a Run. A first upload with it
+    binds nothing the project did not take from DMW, whether or not its bindings name it;
+    a project's own Workflow, even one of the same name, does. A role it reads that the
+    project leaves unbound is its Run's to name, as for anyone (the orchestrator, 14 Dec,
+    "Frictionless by default"; built provisionally, awaiting acceptance)."""
     if basis is None:
         return False
     version = await caller.model_version(project, None)
@@ -301,7 +311,6 @@ async def _ships_import_workflow(
     return any(
         str(entry.reference) == workflow
         and entry.library == basis
-        and entry.runs_in_project
         and entry.reads_source_version
         and not entry.abstract
         for entry in listing.workflows

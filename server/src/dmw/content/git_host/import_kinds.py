@@ -7,6 +7,8 @@ from document records" (purpose `import_document_records`) imports as it is; any
 is documents, which a converter cuts into documents ("Ingest text documents", or a project's
 own import). An upload of the other kind is refused before anything is written, naming both
 kinds (the orchestrator, 3 Dec, D1 (a): one import Workflow per corpus, no new stored field).
+The import reads a records file whole, so a records upload larger than one corpus import
+(`content.maximum_import_bytes`) is refused at upload too, not first in its Run.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.problem_causes import ImportFileKind, ImportKindMismatchCause
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 DOCUMENT_RECORDS_SUFFIXES: Final = (".jsonl", ".ndjson")
 """The names a document records file (D-7) has; the web app reads the same rule."""
@@ -63,3 +65,17 @@ def require_import_kind(upload: ImportFileKind, workflow: ImportFileKind) -> Non
             mode="json"
         ),
     )
+
+
+def require_records_within_import_bound(sizes: Mapping[str, int], maximum_bytes: int) -> None:
+    """A records upload's file and segmentation, by path and size, fit one corpus import, as
+    an import body over HTTP must (`request_body.py`); documents pass, as a converter cuts them."""
+    records = records_file_of(list(sizes))
+    if records is None:
+        return
+    if sizes[records] + sizes.get(SEGMENTATION_FILE, 0) > maximum_bytes:
+        raise DmwError(
+            ErrorCode.CONTENT_LIMIT_EXCEEDED,
+            f"The import exceeds the limit content.maximum_import_bytes = {maximum_bytes}.",
+            details={"setting": "content.maximum_import_bytes", "limit": maximum_bytes},
+        )

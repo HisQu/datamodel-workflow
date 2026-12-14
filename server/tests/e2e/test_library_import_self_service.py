@@ -1,10 +1,12 @@
 """A contributor imports documents without asking (permission usability audit E4; Johannes,
 24 Nov 2026: "lift the permission blockers for actual users wanting to create processes"): the
-first local upload into a corpus, with the import Workflow DMW ships (the installed DMW
-library's "Ingest text documents"), creates the corpus's upload source with only
-`propose_change`. Binding any other Workflow, even one reading a source version from another
-library the project runs, or connecting a Cloud source, still needs `manage_curators`; a reader
-stays refused. Fictional people and texts only."""
+first local upload into a corpus, with an import Workflow DMW ships (the installed DMW
+library's "Ingest text documents" or "Update the corpus from document records"), creates the
+corpus's upload source with only `propose_change`, whether or not the project's bindings name
+that Workflow (the orchestrator, 14 Dec, "Frictionless by default"). Binding any other
+Workflow, even one reading a source version from another library the project runs, or
+connecting a Cloud source, still needs `manage_curators`; a reader stays refused. Fictional
+people and texts only."""
 
 from __future__ import annotations
 
@@ -37,6 +39,9 @@ pytestmark = pytest.mark.mongo_integration
 
 INGEST: Final = "01a17af9-081d-72ed-bd7f-bcf87be71537"
 """The library's "Ingest text documents": an import Workflow, reading the bound source."""
+RECORDS: Final = "01a158ba-bbf0-767c-a4e1-ec33b3e319bf"
+"""The library's "Update the corpus from document records", which a new project's bindings do
+not name: the library's bindings give it only "Ingest text documents"."""
 TAR: Final = {"content-type": "application/x-tar"}
 
 
@@ -86,8 +91,10 @@ def _sources(client: TestClient, headers: dict[str, str], project: str) -> list[
     return list(listed.json())
 
 
-def _shipped_import(client: TestClient, headers: dict[str, str], project: str) -> str | None:
-    """The reference of the DMW library's import Workflow the project offers, once it runs it."""
+def _shipped_import(
+    client: TestClient, headers: dict[str, str], project: str, item: str = INGEST
+) -> str | None:
+    """The reference of the DMW library's import Workflow `item` the project offers."""
     listed = client.get(f"/api/projects/{project}/content/workflows", headers=headers)
     if listed.status_code != 200:
         return None
@@ -95,9 +102,7 @@ def _shipped_import(client: TestClient, headers: dict[str, str], project: str) -
         (
             str(workflow["reference"])
             for workflow in listed.json()["workflows"]
-            if str(workflow["reference"]).startswith(f"{INGEST}@")
-            and workflow["from_basis"]
-            and workflow["runs_in_project"]
+            if str(workflow["reference"]).startswith(f"{item}@") and workflow["from_basis"]
         ),
         None,
     )
@@ -145,6 +150,15 @@ def test_a_contributor_uploads_first_and_later_with_the_import_workflow_dmw_ship
     assert later.status_code == 200, later.text
     assert (later.json()["created_source"], later.json()["commit"] is not None) == (False, True)
     assert len(_sources(client, admin, project)) == 1
+
+    # A records upload into another corpus, with the shipped Workflow the bindings don't name.
+    records = _shipped_import(client, admin, project, RECORDS)
+    assert records is not None
+    register = _corpus(client, contributor, project)
+    lines = b'{"key": "1/1", "text": "Hiltrud Erdacht, nun.", "metadata": {}}\n'
+    first_records = _upload(client, contributor, register, _tar({"register.jsonl": lines}), records)
+    assert first_records.status_code == 200, first_records.text
+    assert first_records.json()["created_source"] is True
 
 
 def test_another_import_workflow_or_a_cloud_source_still_needs_manage_curators(

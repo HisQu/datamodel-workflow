@@ -2,14 +2,20 @@
 import Workflow, which takes one kind of file. One `.jsonl` or `.ndjson` file is document
 records, with at most the corpus's new segmentation beside it; anything else is documents. An
 upload of the other kind is refused before anything is written, with a cause that names both
-kinds."""
+kinds. The import reads a records file whole, so records larger than one corpus import
+(`content.maximum_import_bytes`) are refused too, at upload as in the Run."""
 
 from __future__ import annotations
 
 import pytest
 
 from dmw.content.process.workflow_purposes import WorkflowPurpose
-from dmw.content.public.git_host import require_import_kind, upload_kind, workflow_import_kind
+from dmw.content.public.git_host import (
+    require_import_kind,
+    require_records_within_import_bound,
+    upload_kind,
+    workflow_import_kind,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.problem_causes import ImportFileKind
 
@@ -54,3 +60,18 @@ def test_an_upload_of_the_other_kind_is_refused_naming_both() -> None:
         "upload_kind": "documents",
         "workflow_kind": "document_records",
     }
+
+
+def test_records_beyond_one_import_are_refused_naming_the_setting_and_documents_pass() -> None:
+    bound = 1000
+    require_records_within_import_bound(
+        {"register.jsonl": 900, "dmw-segmentation.json": 100}, bound
+    )
+    # Documents are cut by a converter, so only the upload's own bound holds them.
+    require_records_within_import_bound({"a.txt": 5000, "b.txt": 5000}, bound)
+    with pytest.raises(DmwError) as refused:
+        require_records_within_import_bound(
+            {"register.jsonl": 900, "dmw-segmentation.json": 101}, bound
+        )
+    assert refused.value.code is ErrorCode.CONTENT_LIMIT_EXCEEDED
+    assert refused.value.details == {"setting": "content.maximum_import_bytes", "limit": bound}

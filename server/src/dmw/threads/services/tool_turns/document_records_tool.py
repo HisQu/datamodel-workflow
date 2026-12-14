@@ -19,6 +19,7 @@ from dmw.content.public.git_host import (
     SEGMENTATION_FILE,
     records_file_of,
     require_import_kind,
+    require_records_within_import_bound,
     upload_kind,
 )
 from dmw.content.public.process import CorpusImportValue, UploadedFile, ValueKind
@@ -60,15 +61,10 @@ class DocumentRecordsTool:
         corpora = self._content.corpora
         records_file = files[str(records_file_of(list(files)))]
         given = files.get(SEGMENTATION_FILE)
-        limit = corpora.maximum_import_bytes
-        if records_file.size + (0 if given is None else given.size) > limit:
-            # Neither is read beyond the limit, as an import body over HTTP is not
-            # (`request_body.py`): the segmentation comes with the import as a body's does.
-            raise DmwError(
-                ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                f"The import exceeds the limit content.maximum_import_bytes = {limit}.",
-                details={"setting": "content.maximum_import_bytes", "limit": limit},
-            )
+        # The bound the upload was admitted by, again: the setting may have changed since.
+        require_records_within_import_bound(
+            {path: file.size for path, file in files.items()}, corpora.maximum_import_bytes
+        )
         body = await reads.blob(version, frozen.paths, records_file.object_id)
         records = corpora.parse_json_lines_import(body)
         if not records:

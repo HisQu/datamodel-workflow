@@ -8,6 +8,7 @@ from dmw.content.git_host.import_kinds import (
     is_document_records_path,
     records_file_of,
     require_import_kind,
+    require_records_within_import_bound,
     upload_kind,
     workflow_import_kind,
 )
@@ -108,6 +109,7 @@ __all__ = [
     "read_upload_archive",
     "records_file_of",
     "require_import_kind",
+    "require_records_within_import_bound",
     "upload_kind",
     "user_branch",
     "workflow_import_kind",
