@@ -108,7 +108,8 @@ function inputName(input: HumanStepInput, translation: RequestTranslation | null
  */
 export function HumanStepInputs({ payload, edited, opened, inLog = false }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean; inLog?: boolean }) {
   const { t, i18n } = useTranslation();
-  const { inputs } = payload;
+  // A slot the Workflow left unwired, with nothing from this Run, has nothing to show: no empty fold (14 Dec walk).
+  const inputs = payload.inputs.filter((input) => input.value !== null || input.from_entry !== null || input.text.trim() !== "" || input.slot === edited?.slot);
   const reviewed = reviewedInputOf(payload)?.slot;
   const translation = requestTranslation(payload, i18n.resolvedLanguage);
   const { stepOutputEntries } = useThreadContext();

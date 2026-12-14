@@ -105,3 +105,12 @@ it.each([
     expect(notes?.textContent).not.toContain(words);
   }
 });;
+
+// Spec: the orchestrator, 14 Dec (walk of "Improve the ontology"): a review step whose Workflow wires no annotations
+// showed empty folds ("Annotation check, Annotations, Question flags"); a fold that has nothing to show is not drawn.
+it("draws no fold for an input that has nothing to show", async () => {
+  const payload = request({ status: "pass", results: [checkResult("pass", 0)] });
+  const unwired = { slot: "question_flags", from_entry: null, part: null, text: "", value: null, label: "Question flags" };
+  const summaries = await headings("en", { ...payload, inputs: [...payload.inputs, unwired] } as HumanStepRequestedPayload);
+  expect(summaries.map((summary) => summary.textContent)).toEqual(["Check of the annotations Pass", "Notes"]);
+});
