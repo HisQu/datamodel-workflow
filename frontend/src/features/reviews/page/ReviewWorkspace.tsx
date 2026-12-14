@@ -443,6 +443,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
               canEdit={canEdit}
               canMark={canMark}
               canMarkInBulk={changeSetOpen && mine.length > 0 && unitsHead === head}
+              headed={place.kind === "address"}
               technical={page.technical}
               editing={editing}
               noteInput={noteInput}

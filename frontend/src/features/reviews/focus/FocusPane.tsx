@@ -44,6 +44,7 @@ export default function FocusPane({
   canEdit,
   canMark,
   canMarkInBulk,
+  headed,
   technical,
   editing,
   noteInput,
@@ -70,6 +71,8 @@ export default function FocusPane({
   canMark: boolean;
   /** The viewer curates units of this open change set (CU-9). */
   canMarkInBulk: boolean;
+  /** The page's own header names the change set, so the lead does not name it again (14 Dec image check, N42). */
+  headed: boolean;
   technical: boolean;
   /** The item whose Turtle is being edited, if any. */
   editing: string | null;
@@ -118,7 +121,7 @@ export default function FocusPane({
       {editedItem !== undefined ? <TurtleEditor key={editedItem.itemId} review={review} item={editedItem} onClose={onEditDone} onChanged={onChanged} /> : null}
       {unit.kind === "conversation" ? (
         <div className="space-y-4">
-          <ReviewLead review={review} rows={rows} canMark={canMarkInBulk} onMarkUnit={onMarkUnit} onMarkAll={onMarkAll} onOpenUnit={onOpenUnit} />
+          <ReviewLead review={review} rows={rows} headed={headed} canMark={canMarkInBulk} onMarkUnit={onMarkUnit} onMarkAll={onMarkAll} onOpenUnit={onOpenUnit} />
           <DecisionHistory review={review} candidates={candidates} />
           <BulkDecisions review={review} candidates={candidates} canEdit={canEdit} onChanged={onChanged} />
           <TermDiscussionsPanel review={review} discussion={discussion} onChanged={onChanged} />

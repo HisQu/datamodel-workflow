@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { MarkVerdict } from "../../../api/content/curationApi";
@@ -23,6 +23,7 @@ import { plainTermText, termFieldChanges, type FieldChange } from "./termFieldCh
 export default function ReviewLead({
   review,
   rows,
+  headed,
   canMark,
   onMarkUnit,
   onMarkAll,
@@ -30,6 +31,8 @@ export default function ReviewLead({
 }: {
   review: Review;
   rows: readonly OutlineRow[];
+  /** The page's header names the change set; in a Run's step, folded under its details, the lead names it. */
+  headed: boolean;
   /** The change set takes marks at this head and the viewer curates some of its units. */
   canMark: boolean;
   onMarkUnit: (key: string, verdict: MarkVerdict | "cleared") => void;
@@ -37,7 +40,6 @@ export default function ReviewLead({
   onOpenUnit: (key: string) => void;
 }) {
   const { t } = useTranslation();
-  const listId = useId();
   const names = useReviewTermNames(review);
   const [more, setMore] = useState(false);
   // "Show more" only where the description is cut: a button that reveals nothing gives the person nothing (14 Dec).
@@ -71,7 +73,7 @@ export default function ReviewLead({
   return (
     <div className="space-y-4">
       <section className="space-y-2" aria-label={t("reviews.lead.label")}>
-        <h3 className="app-title text-base font-semibold [overflow-wrap:anywhere]">{changeSet.title}</h3>
+        {headed ? null : <h3 className="app-title text-base font-semibold [overflow-wrap:anywhere]">{changeSet.title}</h3>}
         {changeSet.description === "" ? null : (
           <div className="text-sm">
             <p ref={description} className={more ? "whitespace-pre-line [overflow-wrap:anywhere]" : "line-clamp-3 whitespace-pre-line [overflow-wrap:anywhere]"}>{changeSet.description}</p>
@@ -84,6 +86,7 @@ export default function ReviewLead({
         )}
         {facts.length === 0 ? null : <p className="text-sm">{facts.join(" ")}</p>}
         <MergedNow review={review} />
+        {/* The changed terms follow at once, so only places elsewhere get a link (14 Dec image check, N2). */}
         {lead.attention.length > 0 ? (
           <p className="text-sm">
             {t("reviews.lead.lookFirst")}{" "}
@@ -94,14 +97,10 @@ export default function ReviewLead({
               </span>
             ))}
           </p>
-        ) : lead.terms.length > 0 ? (
-          <p className="text-sm">
-            <a className="app-link underline" href={`#${listId}`}>{t("reviews.lead.lookAt", { count: lead.terms.length })}</a>
-          </p>
         ) : null}
       </section>
       {lead.terms.length === 0 ? null : (
-        <div id={listId}>
+        <div>
           <ListCard
             title={t("reviews.lead.terms")}
             actions={markable.length > 1 ? <AppButton size="xs" onClick={() => { onMarkAll(markable.map((row) => row.key)); }}>{t("reviews.lead.markAll", { count: markable.length })}</AppButton> : null}

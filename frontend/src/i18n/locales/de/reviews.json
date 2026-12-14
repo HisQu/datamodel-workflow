@@ -607,8 +607,6 @@
     "checksPassed_other": "Alle {{count}} Prüfungen bestanden.",
     "label": "Was sich ändert",
     "less": "Weniger anzeigen",
-    "lookAt_one": "Sehen Sie sich die Änderung unten an.",
-    "lookAt_other": "Sehen Sie sich die {{count}} Änderungen unten an.",
     "lookFirst": "Zuerst ansehen:",
     "markAll_one": "Als gesichtet markieren",
     "markAll_other": "Alle {{count}} als gesichtet markieren",

@@ -594,8 +594,6 @@
     "checksPassed_other": "All {{count}} checks passed.",
     "label": "What changed",
     "less": "Show less",
-    "lookAt_one": "Look at the change below.",
-    "lookAt_other": "Look at the {{count}} changes below.",
     "lookFirst": "Look first at:",
     "markAll_one": "Mark it as reviewed",
     "markAll_other": "Mark all {{count}} as reviewed",
