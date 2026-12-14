@@ -58,6 +58,11 @@ POOR: Final = (
     "The segments look poor: the rules found little of the text's structure.\n\n"
     f"### Text sample (the opening of {FILE})\n\n```text\n{TEXT}\n```\n"
 )
+EMPTY_SEGMENTATION: Final[dict[str, JsonValue]] = {
+    "document_segment_type": "document",
+    "format": "dmw-segmentation/1",
+    "rules": {},
+}
 REPLY: Final = (
     "Each article opens with a line that starts with § and its number, so articles are now a "
     "level above the paragraphs, and the title before the first article is a preamble.\n\n"
@@ -70,7 +75,13 @@ def test_improve_the_segmentation_merges_the_proposed_rules_and_the_import_they_
 ) -> None:
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
-    corpus = demo.corpus_version.split("@")[0]
+    # A corpus of its own: a segmented import must leave the demo corpus's stored documents,
+    # segmented another way, as they are, which the server refuses.
+    created = demo.post(
+        f"/projects/{demo.project_id}/corpora",
+        {"name": "Fictional guild orders", "segmentation": EMPTY_SEGMENTATION},
+    )
+    corpus = str(at(created, "corpus_id"))
     rules_before = project.own("segmentation_rules")
     with current_connector(library_world) as connector:
         uploaded = library_world.client.post(
@@ -137,12 +148,7 @@ def _import(world: ApiWorld, start: dict[str, JsonValue], records: list[object])
     """The converter's documents, with their segment trees, as its `corpus` output."""
     lines = "".join(compact_json_text(record) + "\n" for record in records)
     uploaded = upload_output(world, start, "corpus", lines.encode())
-    segmentation: JsonValue = {
-        "document_segment_type": "document",
-        "format": "dmw-segmentation/1",
-        "rules": {},
-        "source": "input",
-    }
+    segmentation: JsonValue = {**EMPTY_SEGMENTATION, "source": "input"}
     return {"documents": uploaded, "document_count": len(records), "segmentation": segmentation}
 
 
@@ -154,3 +160,9 @@ def _tar(files: dict[str, bytes]) -> bytes:
             member.size = len(content)
             archive.addfile(member, io.BytesIO(content))
     return buffer.getvalue()
+
+
+RUNS: Final = {
+    IMPROVE: test_improve_the_segmentation_merges_the_proposed_rules_and_the_import_they_cut,
+}
+"""Each library Workflow the tests here run, with the test that runs it."""

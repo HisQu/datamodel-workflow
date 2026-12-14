@@ -58,6 +58,11 @@ WITHOUT_TAIL: Final = {
         "Workflows end to end (W-43)",
     ),
     "Update the corpus from document records": (TAIL, "a corpus import, as above (W-43)"),
+    "Improve the segmentation": (
+        TAIL,
+        "a corpus import and its rules: its merge step merges both as the person who answered "
+        "the findings, by the project's merge rules, or both wait for a curator",
+    ),
     "Edit an item": (
         ("run_checks",),
         "a person's edit: the editor checks the draft before it saves, and every head is "
