@@ -293,6 +293,11 @@ def paired(
         return
     shutil.rmtree(stack.files / "connector" / "dist", ignore_errors=True)
     run([tool("npm"), "--prefix", "connector", "run", "build"], stack.files)
+    # The repository's own tool wheels, as a release carries them (reviewed digests, no SSH):
+    # a connector built from source has none, so a tool pinning one could not install.
+    wheels = stack.files / connectors.TOOL_WHEELS
+    run([sys.executable, "scripts/tool_wheels.py", "--release", "--out", str(wheels)], stack.files)
+    configuration = connectors.with_tool_wheels(connectors.HOST_CONFIGURATION, stack.files)
     command = [tool("node"), str(stack.files / CONNECTOR_ENTRY)]
     accounts = connectors.accounts_in(accounts_file)
     if unknown := [person for person in people if person not in accounts]:
@@ -310,7 +315,7 @@ def paired(
                     connectors.label_of(account), folder / "connectors" / person, log, variables
                 )
                 attempted.append(connector)
-                connectors.prepared(connector, logins, connectors.HOST_CONFIGURATION)
+                connectors.prepared(connector, logins, configuration)
                 connectors.pair(command, connector, stack.origin, account)
                 running.append(connectors.started(command, connector, stack.origin))
             yield
