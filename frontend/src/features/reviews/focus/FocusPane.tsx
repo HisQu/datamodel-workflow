@@ -159,6 +159,9 @@ export default function FocusPane({
         </div>
       ) : null}
       {unit.kind === "check" ? <CheckResultList results={[...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])].filter((result) => result.checkId === id)} split={reviewChecks.split} terms={reviewChecks.terms} /> : null}
+      {/* The overview's decisions are its term rows and "Mark all", and its discussion is the context column's: a bar of
+          its own would only repeat them (14 Dec, "what does each element on this page cotnribute"). */}
+      {unit.kind === "conversation" ? null : (
       <footer className="app-card sticky bottom-0 space-y-2 p-2" aria-label={t("reviews.curation.actionBar")}>
         <div className="flex flex-wrap items-center gap-2">
           {canMark ? (
@@ -209,6 +212,7 @@ export default function FocusPane({
           </form>
         ) : null}
       </footer>
+      )}
     </section>
   );
 }

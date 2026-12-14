@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { MarkVerdict } from "../../../api/content/curationApi";
@@ -39,6 +39,18 @@ export default function ReviewLead({
   const listId = useId();
   const names = useReviewTermNames(review);
   const [more, setMore] = useState(false);
+  // "Show more" only where the description is cut: a button that reveals nothing gives the person nothing (14 Dec).
+  const description = useRef<HTMLParagraphElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const element = description.current;
+    if (element === null || more) return;
+    const measure = () => { setCut(element.scrollHeight > element.clientHeight + 1); };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => { observer?.disconnect(); };
+  }, [review.changeSet.description, more]);
   const lead = reviewLead(review, rows);
   const changeSet = review.changeSet;
   const markable = canMark ? bulkMarkableRows(lead.terms, review) : [];
@@ -59,10 +71,12 @@ export default function ReviewLead({
         <h3 className="app-title text-base font-semibold [overflow-wrap:anywhere]">{changeSet.title}</h3>
         {changeSet.description === "" ? null : (
           <div className="text-sm">
-            <p className={more ? "whitespace-pre-line [overflow-wrap:anywhere]" : "line-clamp-3 whitespace-pre-line [overflow-wrap:anywhere]"}>{changeSet.description}</p>
-            <AppButton size="xs" variant="ghost" aria-expanded={more} onClick={() => { setMore(!more); }}>
-              {more ? t("reviews.lead.less") : t("reviews.lead.more")}
-            </AppButton>
+            <p ref={description} className={more ? "whitespace-pre-line [overflow-wrap:anywhere]" : "line-clamp-3 whitespace-pre-line [overflow-wrap:anywhere]"}>{changeSet.description}</p>
+            {more || cut ? (
+              <AppButton size="xs" variant="ghost" aria-expanded={more} onClick={() => { setMore(!more); }}>
+                {more ? t("reviews.lead.less") : t("reviews.lead.more")}
+              </AppButton>
+            ) : null}
           </div>
         )}
         {facts.length === 0 ? null : <p className="text-sm">{facts.join(" ")}</p>}
