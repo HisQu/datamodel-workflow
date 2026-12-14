@@ -153,34 +153,26 @@ class WorkflowListingEntry:
         declares it, and its step's translations (`translated_label`'s `filled`); `None` when
         the pins do not resolve or the step or its input is not found."""
         found = self._filled(declaration)
-        if found is None:
-            return None
-        definition, filled = found
-        return filled.name, filled.label, definition.translations
+        return None if found is None else (found[1].name, found[1].label, found[0].translations)
 
     def binding_filled(self, declaration: WorkflowInputDeclaration) -> ThreadBinding | None:
         """The Thread binding a Workflow input fills, such as `subject`, the document or
         segment the Run works on, as its step reads it; `None` for a value, or when the step
         or its input is not found."""
         found = self._filled(declaration)
-        if found is None:
+        if found is None or input_target(*found) is not InputTarget.BINDING:
             return None
-        definition, filled = found
-        if input_target(definition, filled) is not InputTarget.BINDING:
-            return None
-        return binding_of(filled)
+        return binding_of(found[1])
 
     def _filled(
         self, declaration: WorkflowInputDeclaration
     ) -> tuple[StepDefinition, InputDeclaration] | None:
-        if self.flat is None:
-            return None
-        key, name = declaration.destination_step, declaration.destination_input
-        step = next((s for s in self.flat.steps if s.key == key), None)
+        key = declaration.destination_step
+        steps = () if self.flat is None else self.flat.steps
+        step = next((s for s in steps if s.key == key), None)
         declared = self.step_declarations.get(key)
-        filled = (
-            None if declared is None else next((i for i in declared.inputs if i.name == name), None)
-        )
+        inputs = () if declared is None else declared.inputs
+        filled = next((i for i in inputs if i.name == declaration.destination_input), None)
         return None if step is None or filled is None else (step.definition, filled)
 
 
