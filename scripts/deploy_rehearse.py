@@ -72,8 +72,9 @@ OWN_CORES: Final = 1
 # stacks and stages a world: unmeasured, about twice that.
 EXPECTED_MINUTES: Final = 9
 EXPECTED_MINUTES_FROM: Final = 20
-# The step's deadline before its hold: the stacks' builds and starts and the stage (unmeasured).
-SETUP_MINUTES: Final = 45
+# The step's deadline before its hold: the stacks' builds and starts and the stage. It holds
+# both stacks' library waits (30 min each at most) and their starts; 16 min on a free host.
+SETUP_MINUTES: Final = 75
 PRIORITY: Final = 500
 
 
@@ -344,8 +345,7 @@ def _upgraded(
     its overview, every person staged signs in, and each project staged for the DMW library
     pins its latest version with no offer waiting (deploy_rehearsal_library), and the staged
     records upload's connection moved to the import offered now (deploy_rehearsal_imports).
-    First, as people would search right after the deploy: the old stack's corpus is searched,
-    each search answers at once, and it finds within a bound (deploy_rehearsal_search)."""
+    First, searches of OLD's corpus answer at once, within a bound (deploy_rehearsal_search)."""
     seed_files, origin = results / "seed", stack.installation.origin()
     searched = _staged_checks(results, commit, origin, search=(search.staged, search.answered))
     upgrades = {

@@ -192,13 +192,16 @@ export const REASONS_WITH_OWN_TEXT = {
   // A project held for its move to a new DMW process ontology: not a format problem of the item (audit B14);
   // a new Workflow or copy under a name the project or the chosen change set holds (E3, 25 Nov): another name, or edit that one.
   definition_invalid: ["process_ontology_upgrade", "workflow_name_held"],
-  // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6).
-  invalid_value: ["thread_settings_route", "scope"],
+  // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6);
+  // a reading round's refusal naming an error type not attached to that kind of statement.
+  invalid_value: ["thread_settings_route", "scope", "error_type_not_applicable"],
   // A service that did not answer in time, such as GitHub in a Cloud import's check (live, 30 Nov):
   // it took too long, so waiting a minute helps; the server's sentence names the service.
   dependency_unavailable: ["timeout"],
   // A maintained rebuild whose Run was closed: not a PC offline, which is the code's own text (Sol round 1 of #15, P2-6).
   thread_not_live: ["run_closed"],
+  // A verdict saved after its reading round's lead closed it: the round, not a stale page (workshop rehearsal, 14 Dec).
+  illegal_state_transition: ["reading_round_closed"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;

@@ -65,7 +65,10 @@ RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
 RG_PROVENANCE_MAPPING: Final = "server/seed/rg/provenance-mapping.toml"
 # A staged seed's command writes the seed files into this folder.
 SEED_OUT_VARIABLE: Final = "SANDBOX_SEED_OUT"
-SEED_SECONDS: Final = 1200
+# One seed command's bound. It holds the old stack's first library load (906 s on a loaded
+# host on 14 Dec, dmw-rehearse-lb2-b1-1f0d-e48a) and the seeds after it (a full RG seed was
+# unfinished after another 314 s); the job's own deadline still ends a command that hangs.
+SEED_SECONDS: Final = 3600
 
 
 @dataclass(frozen=True, slots=True)

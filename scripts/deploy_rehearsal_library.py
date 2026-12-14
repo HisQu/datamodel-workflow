@@ -32,8 +32,10 @@ UPDATE_TITLE: Final = "Pin the DMW library"
 MIGRATION_TITLE: Final = "Process ontology 1.0.0"
 _MIGRATION_PREFIX: Final = "Process ontology "
 # A start installs the library and reconciles every project in the background; the shipped
-# library's first load replays its history (the server tests allow it 300 s).
-WAIT_SECONDS: Final = 900
+# library's first load replays its history (the server tests allow it 300 s). On a host that
+# also ran five sandboxes the 91 merges took more than 900 s, at a steady four a minute
+# (14 Dec, dmw-rehearse-38712405-11df); the bound is the seeding client's own library wait.
+WAIT_SECONDS: Final = 1800
 POLL_SECONDS: Final = 5
 OLDER_PIN: Final = "older pin"
 FIRST_PIN: Final = "first pin"

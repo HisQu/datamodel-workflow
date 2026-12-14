@@ -245,9 +245,11 @@ class LogBuilder:
         supersedes: int | None = None,
         input_values: dict[str, JsonValue] | None = None,
         step: str | None = None,
+        session: AgentSessionMode = AgentSessionMode.FRESH,
     ) -> int:
         """With `supersedes`, a rerun that withdraws that waiting human step request;
-        `input_values`, the values the turn ran with; `step`, a step version run ad hoc."""
+        `input_values`, the values the turn ran with; `step`, a step version run ad hoc;
+        `session`, the session mode it asked for (`continue` goes on in a live one)."""
         blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
         return self._add(
             TurnRequestedPayload(
@@ -277,9 +279,7 @@ class LogBuilder:
                 route=AgentRoute(kind="agent", agent_id="fake", model_id=None),
                 permission_profile="dmw_tools_only",
                 tools=TurnTools(dmw=[], skill_servers=[], agent_skills=[]),
-                session=AgentSessionRequest(
-                    mode=AgentSessionMode.FRESH, key=str(TurnId.generate())
-                ),
+                session=AgentSessionRequest(mode=session, key=str(TurnId.generate())),
                 limits=TurnLimits(timeout_seconds=60, maximum_tool_rounds=5),
                 expected_output=ExpectedOutput(
                     kind=OutputKind.ANNOTATIONS if required else OutputKind.TEXT,

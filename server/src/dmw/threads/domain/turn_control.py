@@ -291,13 +291,27 @@ def _keep(turn: TurnRecord, keep: Keep) -> TurnDecision:
         return TurnDecision(turn, Verdict.UNCHANGED)
     match keep.source:
         case FinalRejection():
-            return _kept(turn, _with_contact(keep.completion, ProviderContact.NONE))
+            completion = _with_contact(keep.completion, ProviderContact.NONE)
         case ServerEnd(never_started=never_started):
             unsent = turn.state is TurnState.QUEUED or never_started
             contact = ProviderContact.NONE if unsent else ProviderContact.POSSIBLE
-            return _kept(turn, _with_contact(keep.completion, contact))
+            completion = _with_contact(keep.completion, contact)
         case FromConnector() | FromHolder():
-            return _kept(turn, keep.completion)
+            completion = keep.completion
+    return _kept(turn, _stop_holds(turn, completion))
+
+
+def _stop_holds(turn: TurnRecord, completion: TurnCompletion) -> TurnCompletion:
+    """A turn being cancelled that then failed before any provider contact ends `cancelled`:
+    the Stop decided it, so nothing a failure without contact brings back is asked again by
+    itself (T-5, T-6)."""
+    if (
+        turn.state is TurnState.CANCELLING
+        and completion.outcome is TurnOutcome.FAILED
+        and completion.provider_contact is ProviderContact.NONE
+    ):
+        return completion.model_copy(update={"outcome": TurnOutcome.CANCELLED})
+    return completion
 
 
 def _may_finish(turn: TurnRecord, source: KeepSource) -> bool:

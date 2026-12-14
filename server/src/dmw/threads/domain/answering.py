@@ -116,6 +116,11 @@ class PendingMessages:
     uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
     covered_by_open_turn: tuple[UncoveredMessage, ...] = ()
     failed_reply: FailedReply | None = None
+    came_back: set[int] = field(default_factory=set)
+    """Messages a turn that failed without provider contact made pending again."""
+    held: set[int] = field(default_factory=set)
+    """Messages that came back a second time: still pending, so a newer message's reply or a
+    Try again hands them over, but the runner does not ask them again by itself (T-6, T-11)."""
 
     def turn_opened(self, covers: Sequence[int]) -> None:
         """The turn covers what it names: uncovered messages, and a failed reply's when it
@@ -130,13 +135,17 @@ class PendingMessages:
     def turn_closed(
         self, kind: TurnKind, request_entry: int, outcome: TurnOutcome, contact: ProviderContact
     ) -> None:
-        """A failed turn that paid nothing makes its messages pending again (T-6); a failed
-        reply is never sent again on its own (T-11), but a person's Try again sends it."""
+        """A failed turn that paid nothing makes its messages pending again (T-6), and the
+        runner asks them once more; the second time they are `held`. A failed reply is never
+        sent again on its own (T-11), but a person's Try again sends it."""
         covered, self.covered_by_open_turn = self.covered_by_open_turn, ()
         if outcome is not TurnOutcome.FAILED:
             return
         if contact is ProviderContact.NONE:
             self.uncovered.update((message.number, message) for message in covered)
+            numbers = {message.number for message in covered}
+            self.held |= numbers & self.came_back
+            self.came_back |= numbers
         if kind is TurnKind.REPLY:
             self.failed_reply = FailedReply(request_entry, covered)
 
@@ -144,6 +153,8 @@ class PendingMessages:
         """At a fork the parent's messages are history, never pending (T-10)."""
         self.uncovered.clear()
         self.failed_reply = None
+        self.came_back.clear()
+        self.held.clear()
 
     def pending(self) -> tuple[UncoveredMessage, ...]:
         return tuple(self.uncovered[number] for number in sorted(self.uncovered))
