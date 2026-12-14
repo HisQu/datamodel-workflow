@@ -83,7 +83,7 @@ function RoundDocument({ round, item, verdicts, readings }: RoundDocumentProps) 
         {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
       </nav>
       <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} />
-      <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots?.labels ?? new Map<string, string>()} annotatorName={annotatorName}
+      <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots?.labels ?? new Map<string, string>()} slotDescriptions={slots?.descriptions ?? new Map<string, string>()} annotatorName={annotatorName}
         own={judges ? (readings.find((reading) => reading.annotator === me)?.missing ?? []) : null}
         others={readings.filter((reading) => !(judges && reading.annotator === me))} />
     </div>
@@ -94,6 +94,8 @@ interface MissingItemsProps {
   readonly round: ReadingRound;
   readonly item: number;
   readonly slots: ReadonlyMap<string, string>;
+  /** What each slot type means, as the label list describes it: shown under the chosen one. */
+  readonly slotDescriptions: ReadonlyMap<string, string>;
   /** The person's own list; `null` when they don't judge here (the lead, or a closed round). */
   readonly own: readonly MissingItem[] | null;
   /** Everyone else's the person may see. */
@@ -104,7 +106,7 @@ interface MissingItemsProps {
 }
 
 /** What the text says that no statement covers: each the words and a slot type, saved as the list changes. */
-function MissingItems({ round, item, slots, own, others, annotatorName, selectedWords }: MissingItemsProps) {
+function MissingItems({ round, item, slots, slotDescriptions, own, others, annotatorName, selectedWords }: MissingItemsProps) {
   const { t } = useTranslation();
   const [items, setItems] = useState<readonly MissingItem[]>(own ?? []);
   const [quote, setQuote] = useState("");
@@ -138,7 +140,7 @@ function MissingItems({ round, item, slots, own, others, annotatorName, selected
           <Field label={t("data.readingRounds.missingQuote")} actions={<AppButton size="xs" variant="secondary" onClick={() => { const words = selectedWords(); if (words) setQuote(words); }}>{t("data.readingRounds.useSelection")}</AppButton>}>
             {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={1} value={quote} onChange={(event) => { setQuote(event.target.value); }} />}
           </Field>
-          <Field label={t("data.readingRounds.slotType")}>
+          <Field label={t("data.readingRounds.slotType")} hint={slotDescriptions.get(slotType)}>
             {(control) => (
               <select {...control} className={FORM_CONTROL_CLASS} value={slotType} onChange={(event) => { setSlotType(event.target.value); }}>
                 <option value="" disabled>{t("data.readingRounds.chooseSlotType")}</option>

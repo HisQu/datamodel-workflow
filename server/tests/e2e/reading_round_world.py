@@ -8,7 +8,7 @@ one). Three results of instance data are recorded, proposed and never decided, a
 extraction run leaves them: one per regest, and some of their statements hold errors planted
 on purpose (a wrong date, an office the text does not give, a wrong amount, a wrong kind of
 event), so readers have something to refuse. The project has two label lists: the workshop's
-error types (M1 to M4, E1 to E4, C1 to C8 and X0) and the study method's slot types. Ada
+error types (M1 to M4, E1 to E4, C1 to C8 and X0) and its completeness classes (O1 to O5). Ada
 Fictional, the administrator, curates the project's knowledge data and opens a blind round
 through the API over three documents: Ortwin's first regest, Berta's regest, and Ortwin's vita
 assembled from both of his regests. Rita, Clara and Theo read in it; they are the project's
@@ -132,17 +132,19 @@ ERROR_TYPES: Final = (
 label list. A description reads "The run ..." where the historian's text starts with a verb, and
 is the historian's text as written otherwise."""
 SLOT_TYPES: Final = (
-    ("person", "Person"),
-    ("role_office", "Role or office"),
-    ("benefice", "Benefice"),
-    ("place_diocese", "Place or diocese"),
-    ("event_grant", "Event or grant"),
-    ("date", "Date"),
-    ("amount", "Amount"),
-    ("legal_clause", "Legal clause"),
-    ("other", "Other"),
+    ("o1", "O1 entity", "Missing is a person, benefice, institution or place the text names."),
+    ("o2", "O2 claim", "Missing is an act or state the text states."),
+    ("o3", "O3 participant or object", "Missing is a person or benefice in a claim that exists."),
+    (
+        "o4",
+        "O4 value",
+        "Missing is amount, date, vacancy reason, or the editors' question mark.",
+    ),
+    ("o5", "O5 link", "Missing is the relation between two acts or states that exist."),
 )
-"""The study method's slot types (method.md §2c)."""
+"""The workshop's completeness classes, as the RG historian listed them (14 Dec), with the rule
+"The validator reads the text and records each omission once, anchored to the words that state
+it." """
 
 EX: Final = Namespace(FICTIONAL_NAMESPACE)
 ENTITY: Final = Namespace(LOCAL_ENTITY_NAMESPACE)
@@ -375,7 +377,7 @@ def stage(client: TestClient) -> Seed:
         )
         for edit in (
             _label_list("Error types", ERROR_TYPES),
-            _label_list("Slot types", tuple((key, name, "") for key, name in SLOT_TYPES)),
+            _label_list("Slot types", SLOT_TYPES),
         )
     )
     curate_kind(client, world.headers, world.project_id, ada.user_id, KNOWLEDGE_DATA_CURATION_KIND)
