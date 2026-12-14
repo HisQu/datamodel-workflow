@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Final
 import deploy_installation
 import deploy_rehearsal_clone as clone
 import deploy_rehearsal_library as library
+import deploy_rehearsal_rules as rules
 import deploy_rehearsal_search as search
 import deploy_rehearsal_world as world
 import deploy_setup
@@ -229,6 +230,7 @@ def _rehearse(
         "--http-port", str(arguments.http_port), "--https-port", str(arguments.https_port),
     )  # fmt: skip
     stored_before: dict[str, dict[int, int]] | None = None
+    records_before = 0
     if old is not None:
         summary["old"] = stack.up(old)
         certificate = stack.trust_caddy(results)
@@ -237,11 +239,13 @@ def _rehearse(
             summary["old_restart"] = _offered_on_restart(stack, old, arguments, results)
             found = search.stage(installation.origin(), results / "seed")
             _checked(results, f"{arguments.from_commit[:12]} {found}")
+            rules.stage(installation.origin(), results / "seed")
         stored_before = {}
         for kind in world.STORED_KINDS:
             stored_before[kind.label] = stored = world.stored_shapes(stack.compose, kind)
             _checked(results, f"{arguments.from_commit[:12]} stored {_by_shape(stored, kind)}")
         summary["stored_before"] = stored_before
+        records_before = rules.records(stack.compose)
         if stack.down("old-down", volumes=False) != 0:
             message = "the old stack didn't stop; see logs/old-down.log"
             raise SandboxError(message)
@@ -252,6 +256,8 @@ def _rehearse(
     stack.trust_caddy(results)
     if stored_before is not None:
         summary["upgrade"] = _upgraded(stack, arguments.commit, stored_before, results)
+        if rules.staged(results / "seed"):
+            summary["rules"] = _rules_moved(stack, new, arguments.commit, records_before, results)
     job = os.environ.get("FLEET_JOB", "")
     ready = {
         "origin": installation.origin(),
@@ -364,6 +370,25 @@ def _upgraded(
         "signed_in": signed_in,
         "library": updates,
     }
+
+
+def _rules_moved(
+    stack: RehearsalStack, new: Path, commit: str, records_before: int, results: Path
+) -> list[str]:
+    """The merge rules' new defaults reached every project nobody set by hand, and a second
+    start of the commit's stack moves none (deploy_rehearsal_rules)."""
+    seed_files, origin = results / "seed", stack.installation.origin()
+    lines = rules.applied(stack.compose, origin, seed_files, records_before)
+    records_after = rules.records(stack.compose)
+    if stack.down("new-restart-down", volumes=False) != 0:
+        message = "the commit's stack didn't stop for a second start; see logs/new-restart-down.log"
+        raise SandboxError(message)
+    stack.up(new)
+    stack.trust_caddy(results)
+    lines.append(rules.started_again(stack.compose, origin, seed_files, records_after))
+    for line in lines:
+        _checked(results, f"{commit[:12]} rules {line}")
+    return lines
 
 
 def _written(
