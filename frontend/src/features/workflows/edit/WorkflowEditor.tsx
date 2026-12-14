@@ -27,7 +27,7 @@ import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../../
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
-import { workflowChanges } from "../model/workflowChanges";
+import { askedChanges, workflowChanges } from "../model/workflowChanges";
 import { isSubWorkflowUse, referenceOf, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting, placementPorts } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
@@ -103,13 +103,15 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
     setLastChecked(check);
   }
   const known = check.status === "checked" ? check : check.status === "checking" ? lastChecked : null;
-  const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
-  const problems = useMemo(() => editorProblems(draft, check.status === "checked" ? check.problems : []), [draft, check]);
+  // B's plan of each step input, by `<step key>.<input>`: what the Run's context fills is no start question, and a start input reads by its planned label.
+  const planned = useMemo(() => new Map([...(known?.plans?.values() ?? [])].flatMap((plan) => plan.inputs.map((input) => [`${plan.stepKey}.${input.name}`, input] as const))), [known]);
+  const changes = useMemo(() => askedChanges(workflowChanges(base.content, draft), new Set([...planned].flatMap(([destination, input]) => (input.source === "context" ? [destination] : [])))), [base.content, draft, planned]);
+  const problems = useMemo(() => editorProblems(draft, check.status === "checked" ? check.problems : [], (problem) => definitionProblemText(problem, t)), [draft, check, t]);
   const problemCounts = useMemo(() => new Map([...problems.byKey].map(([key, messages]) => [key, messages.length])), [problems]);
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
 
   const dispatch = useCallback((action: WorkflowDraftAction) => {
-    setDraft((current) => settledInputs(workflowDraft(current, action), base.content));
+    setDraft((current) => settledInputs(workflowDraft(current, action), current, base.content));
   }, [base.content]);
 
   const bind = useCallback(
@@ -298,7 +300,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           <ExportsPanel draft={draft} ports={ports} dispatch={dispatch} />
           <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
             <h3 id={headingId} className="app-title text-sm font-semibold">{t("workflows.edit.changes")}</h3>
-            <WorkflowChangeList changes={changes} before={base.content} after={draft} catalogue={catalogue} />
+            <WorkflowChangeList changes={changes} before={base.content} after={draft} catalogue={catalogue} planned={planned} />
             {problems.general.length > 0 ? (
               <ul className="app-error-text space-y-0.5 text-xs">
                 {/* A new process schema has no step yet: said as what to do, never as the validator's words. */}

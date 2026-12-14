@@ -37,6 +37,14 @@ describe("decodeStepCatalogue", () => {
     ]);
   });
 
+  // Spec (rehearsal of 14 Dec, w24): a placeholder's first selector reads the document the Run works on, wherever the server lists it.
+  it("offers a placeholder the Run's document text first", () => {
+    const [subject, ...rest] = CATALOGUE.selectors;
+    const catalogue = decodeStepCatalogue({ ...CATALOGUE, selectors: [...rest, subject] });
+    expect(selectorChoices(catalogue, null, null)[0]?.kind).toBe("subject_text");
+    expect(selectorChoices(catalogue, ["text_units"], null).map(({ kind }) => kind)).toEqual(["source_scope", "accepted_instance_data", "accepted_instance_data", "reference_vocabularies", "subject_text"]);
+  });
+
   it("flattens selector kinds into one entry per version, with the value each gives a tool input", () => {
     const catalogue = decodeStepCatalogue(CATALOGUE);
     expect(catalogue.selectors).toEqual([

@@ -46,6 +46,9 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
   const { state } = useLoad(load);
   const storedPrompt = state.status === "loaded" && state.value?.content?.kind === "prompt" ? state.value.content.definition : null;
   const shownText = draft?.kind === "new" ? draft.text : storedPrompt?.text ?? null;
+  // No prompt chosen or written yet: the form says what to do, not the server's refusal of an empty version reference (rehearsal of 14 Dec, w19).
+  const unchosen = draft?.kind === "existing" && draft.reference === "";
+  const choosesExisting = draft?.kind === "existing" && prompts.length > 0;
 
   const choose = (chosen: string) => {
     readAuthoredItem(chosen).then(
@@ -69,7 +72,7 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
         <OptionLabel>
           <input
             type="radio"
-            checked={draft?.kind === "existing"}
+            checked={choosesExisting}
             disabled={prompts.length === 0}
             onChange={() => {
               const first = prompts[0];
@@ -92,7 +95,7 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
           {t("authoring.step.agent.newPrompt")}
         </OptionLabel>
       </div>
-      {draft?.kind === "existing" ? (
+      {draft?.kind === "existing" && choosesExisting ? (
         <>
           <select className={FORM_SELECT_CLASS} aria-label={`${title}: ${t("authoring.step.agent.existingPrompt")}`} value={draft.reference} onChange={(event) => { choose(event.target.value); }}>
             {prompts.some((candidate) => candidate.reference === draft.reference) ? null : <option value={draft.reference}>{draft.reference}</option>}
@@ -128,7 +131,7 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
           <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.agent.newPromptHint")}</p>
         </>
       ) : null}
-      <FieldProblems check={check} path={path} />
+      {unchosen ? <p className={FORM_HELP_TEXT_CLASS}>{t(prompts.length === 0 ? "authoring.step.agent.writePrompt" : "authoring.step.agent.chooseOrWritePrompt")}</p> : <FieldProblems check={check} path={path} />}
     </Section>
   );
 }

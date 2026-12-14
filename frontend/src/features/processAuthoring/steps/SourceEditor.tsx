@@ -9,6 +9,7 @@ import { NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { inputLabel } from "./inputLabel";
+import { kindsText } from "../../workflows";
 
 interface SourceEditorProps {
   definition: StepDefinition;
@@ -83,8 +84,10 @@ export default function SourceEditor({ label, slotName, definition, source, slot
           >
             {choices.map((choice) => (
               <option key={selectorChoiceKey(choice)} value={selectorChoiceKey(choice)}>
-                {t(`authoring.selector.kinds.${choice.kind}`)} @{choice.version}
-                {choice.valueKind === null ? "" : ` → ${choice.valueKind}`}
+                {/* A version shows only where one kind has several; the value in words (P-F, rehearsal of 14 Dec, w24). */}
+                {t(`authoring.selector.kinds.${choice.kind}`)}
+                {choices.filter((other) => other.kind === choice.kind).length > 1 ? ` (${t("authoring.item.version", { version: choice.version })})` : ""}
+                {choice.valueKind === null ? "" : ` → ${kindsText([choice.valueKind], t)}`}
               </option>
             ))}
           </select>
@@ -107,11 +110,11 @@ export default function SourceEditor({ label, slotName, definition, source, slot
                     }
                   }}
                 />
-                <span className="font-mono">{kind}</span>
+                {kindsText([kind], t)}
               </OptionLabel>
             ))
           ) : (
-            <span>{t("authoring.source.accepts", { kinds: slot.accepts.join(", ") })}</span>
+            <span>{t("authoring.source.accepts", { kinds: kindsText(slot.accepts, t) })}</span>
           )}
           <OptionLabel>
             <input type="checkbox" checked={slot.required} onChange={(event) => { onChange(source, { ...slot, required: event.target.checked }); }} />

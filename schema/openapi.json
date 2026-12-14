@@ -6591,6 +6591,17 @@
             "title": "Accepts",
             "type": "array"
           },
+          "binding": {
+            "anyOf": [
+              {
+                "enum": ["subject", "corpus", "source_version"],
+                "type": "string"
+              },
+              {"type": "null"}
+            ],
+            "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.",
+            "title": "Binding"
+          },
           "constraints": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
             "description": "What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.",
@@ -6701,6 +6712,19 @@
             "description": "Where the problem is, such as `content.placeholders.text`.",
             "title": "Path",
             "type": "string"
+          },
+          "rule": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RuleCode"},
+              {"type": "null"}
+            ],
+            "description": "A rule a new author meets, by its code, for a form to say in the reader's language with `values`; null for a field check or any other rule, which `message` says."
+          },
+          "values": {
+            "additionalProperties": {"type": "string"},
+            "description": "What the coded rule's sentence names, such as the `input` or `step`.",
+            "title": "Values",
+            "type": "object"
           }
         },
         "required": ["path", "message"],
@@ -15568,7 +15592,7 @@
               },
               {"type": "null"}
             ],
-            "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.",
+            "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.",
             "title": "Binding"
           },
           "constraints": {
@@ -20104,6 +20128,10 @@
         "required": ["actor", "at", "reason"],
         "title": "RuleChangeBody",
         "type": "object"
+      },
+      "RuleCode": {
+        "enum": ["input_unbound", "output_part_missing", "wire_types"],
+        "type": "string"
       },
       "RuleSet": {
         "additionalProperties": false,

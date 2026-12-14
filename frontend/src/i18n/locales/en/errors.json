@@ -8,6 +8,11 @@
   "definition": {
     "invalid": "This value isn't valid here.",
     "missing": "Required.",
+    "rules": {
+      "input_unbound": "Nothing fills the required input “{{input}}”: connect an earlier step's output, give a default or choose “Asked at the start”.",
+      "output_part_missing": "Step “{{step}}” gives no part “{{part}}” any more: connect another output.",
+      "wire_types": "“{{part}}” of step “{{step}}” can give a value that the input “{{input}}” does not take: connect another output."
+    },
     "string_pattern_mismatch": "Invalid format.",
     "string_too_long_one": "At most {{count}} character.",
     "string_too_long_other": "At most {{count}} characters.",

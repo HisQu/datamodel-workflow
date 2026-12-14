@@ -8,7 +8,8 @@ import { definitionPath } from "../../processAuthoring/draft/useDefinitionCheck"
  * (`steps.2.input_bindings…`). What a binding may name and whether an input is filled are
  * B's to say (F102 CP-04; WD-1+3 D-7), so the editor adds none of its own. Problems at no
  * step are kept apart, except those at the Workflow's own name and description, which their
- * fields show (WD-1+3 4c): they count, once.
+ * fields show (WD-1+3 4c): they count, once. A step's problems are `word`ed, in the reader's
+ * language where B codes the rule (`definitionProblemText`).
  */
 export interface EditorProblems {
   readonly byKey: ReadonlyMap<string, readonly string[]>;
@@ -22,7 +23,7 @@ export interface EditorProblems {
 /** The Workflow's own name and description, in each language: the paths its text fields show problems at. */
 const OWN_TEXTS = /^(?:name|description|translations)(?:\.|$)/;
 
-export function editorProblems(draft: WorkflowContent, serverProblems: readonly DefinitionProblem[]): EditorProblems {
+export function editorProblems(draft: WorkflowContent, serverProblems: readonly DefinitionProblem[], word: (problem: DefinitionProblem) => string): EditorProblems {
   const byKey = new Map<string, string[]>();
   const refusedBindings = new Set<string>();
   const general: DefinitionProblem[] = [];
@@ -43,7 +44,7 @@ export function editorProblems(draft: WorkflowContent, serverProblems: readonly 
     } else if (key === undefined) {
       general.push(problem);
     } else {
-      add(key, problem.message);
+      add(key, word(problem));
       const slot = /^steps\.\d+\.input_bindings\.([^.]+)/.exec(path)?.[1];
       if (slot !== undefined) refusedBindings.add(`${key}.${slot}`);
     }
