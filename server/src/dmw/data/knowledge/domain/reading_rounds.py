@@ -35,7 +35,7 @@ from dmw.kernel.reference_texts import (
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
     from dmw.data.knowledge.domain.facts import RecordedStatement
 
@@ -223,12 +223,35 @@ def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> Ro
     return reading_round.items[item - 1]
 
 
-def check_verdict(reading_round: ReadingRound, verdict: StatementVerdict) -> None:
-    """A refusal names one of the round's error types, the others none; a comment is needed
-    to say why one cannot judge, and for an error type that asks for one."""
+ERROR_TYPE_NOT_APPLICABLE: Final = "error_type_not_applicable"
+"""The reason a refusal is refused whose error type does not apply to its statement."""
+
+
+def applying_error_types(
+    terms: Mapping[str, frozenset[str]], classes: frozenset[str]
+) -> tuple[str, ...]:
+    """The error types that apply to a statement whose units are of `classes`: an error type
+    whose label names no ontology terms applies to every statement; any other where one of its
+    terms is among `classes` (the owner, 14 Dec: "each error class can only be at their attached
+    ones, and we have one other that always works"). In the list's order."""
+    return tuple(key for key, named in terms.items() if not named or named & classes)
+
+
+def check_verdict(
+    reading_round: ReadingRound, verdict: StatementVerdict, applying: Collection[str]
+) -> None:
+    """A refusal names one of the round's error types that applies to the statement, the others
+    none; a comment is needed to say why one cannot judge, and for an error type that asks for
+    one."""
     refused = verdict.verdict is Verdict.REFUSE
     if refused and verdict.error_type not in reading_round.error_types.keys:
         raise DmwError(ErrorCode.INVALID_VALUE, "A refusal names one of the round's error types.")
+    if refused and verdict.error_type not in applying:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "This error type does not apply to this kind of statement.",
+            details={"reason": ERROR_TYPE_NOT_APPLICABLE, "error_type": verdict.error_type},
+        )
     if not refused and verdict.error_type is not None:
         raise DmwError(ErrorCode.INVALID_VALUE, "Only a refusal names an error type.")
     needs_comment = verdict.verdict is Verdict.CANNOT_JUDGE or (

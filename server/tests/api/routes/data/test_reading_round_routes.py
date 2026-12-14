@@ -111,6 +111,9 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     assert at(ok(client.get(path, headers=ada)), "judged") == [{ada_id: 1}], "counts are blind too"
     assert at(ok(client.get(path, headers=lead)), "judged") == [{ada_id: 1, bo_id: 1}]
     assert at(ok(client.get(path, headers=ada)), "statements") == [2]
+    # Labels that name no ontology terms apply to every statement.
+    applying = at(ok(client.get(f"{path}/documents/1", headers=ada)), "applying")
+    assert applying == {"1": ["wrong_value"], "2": ["wrong_value"]}
     assert client.get(path, headers=cy).status_code == 404, "a reader outside the round"
     assert client.get(f"{path}/export", headers=ada).status_code == 403
     assert client.post(f"{path}/close", headers=ada).status_code == 403

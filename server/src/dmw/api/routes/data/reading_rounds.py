@@ -10,7 +10,8 @@ No `from __future__ import annotations`: FastAPI reads these annotations at runt
 
 import csv
 import io
-from dataclasses import asdict, fields
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, fields
 from datetime import datetime
 from typing import Literal, Self
 
@@ -18,6 +19,7 @@ from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action, ProjectResource
+from dmw.api.content_reads import ContentReads
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
     DATA_WRITE_RESPONSES,
@@ -26,6 +28,7 @@ from dmw.api.routes.data.dependencies import (
     DataCaller,
     knowledge_data_curation,
 )
+from dmw.content.public.project import ClassParents, class_parents
 from dmw.data import (
     DocumentReading,
     ItemRequest,
@@ -165,12 +168,16 @@ class ReadingBody(_Body):
 class RoundDocumentReadingBody(_Body):
     verdicts: list[VerdictBody]
     readings: list[ReadingBody]
+    applying: dict[int, list[str]]
+    """By statement number: the error types that apply to it, the only ones a refusal of it
+    may name, in the list's order."""
 
     @classmethod
     def of(cls, view: ItemView) -> Self:
         return cls(
             verdicts=[VerdictBody.of(verdict) for verdict in view.verdicts],
             readings=[ReadingBody.of(reading) for reading in view.readings],
+            applying={number: list(keys) for number, keys in view.applying.items()},
         )
 
 
@@ -242,11 +249,14 @@ async def read_round(round_id: str, caller: Caller) -> RoundBody:
     summary="One document of a round: the verdicts on its statements the caller may see",
     responses=DATA_READ_RESPONSES,
 )
-async def read_round_document(round_id: str, item: int, caller: Caller) -> RoundDocumentReadingBody:
-    await _view(round_id, caller, Action.READ_PROJECT)
+async def read_round_document(
+    round_id: str, item: int, caller: Caller, content: ContentReader
+) -> RoundDocumentReadingBody:
+    view = await _view(round_id, caller, Action.READ_PROJECT)
     person = str(caller.principal.user_id)
+    classes = _ContentClasses(view, caller, content)
     return RoundDocumentReadingBody.of(
-        await caller.knowledge.reading_rounds.item(round_id, person, item)
+        await caller.knowledge.reading_rounds.item(round_id, person, item, classes)
     )
 
 
@@ -256,9 +266,9 @@ async def read_round_document(round_id: str, item: int, caller: Caller) -> Round
     responses=DATA_WRITE_RESPONSES,
 )
 async def put_verdict(
-    round_id: str, item: int, body: PutVerdictBody, caller: Caller
+    round_id: str, item: int, body: PutVerdictBody, caller: Caller, content: ContentReader
 ) -> VerdictBody:
-    await _view(round_id, caller, Action.COMMENT)
+    view = await _view(round_id, caller, Action.COMMENT)
     verdict = await caller.knowledge.reading_rounds.judge(
         round_id,
         str(caller.principal.user_id),
@@ -267,6 +277,7 @@ async def put_verdict(
         body.verdict,
         error_type=body.error_type,
         comment=body.comment,
+        classes=_ContentClasses(view, caller, content),
     )
     return VerdictBody.of(verdict)
 
@@ -344,3 +355,23 @@ async def _labels(reference: str, caller: DataCaller, content: ContentReader) ->
     await content.require_readable_item(version)
     labels = await caller.content.process_items.open_label_list(version)
     return LabelChoice(label_list=str(version), keys=tuple(label.key for label in labels.labels))
+
+
+@dataclass(frozen=True, slots=True)
+class _ContentClasses:
+    """What the round's error types attach to, read from module B through the round's project:
+    its label list version's terms, and a data-model version's class parents."""
+
+    view: RoundView
+    caller: DataCaller
+    content: ContentReads
+
+    async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]:
+        labels = await self.caller.content.process_items.open_label_list(
+            VersionRef.parse(label_list)
+        )
+        return {label.key: frozenset(label.ontology_terms) for label in labels.labels}
+
+    async def class_parents(self, model: str) -> ClassParents:
+        project = ProjectId.parse(self.view.reading_round.project_id)
+        return class_parents((await self.content.result_model(project, model)).triples)

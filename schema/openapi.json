@@ -19852,6 +19852,14 @@
       "RoundDocumentReadingBody": {
         "additionalProperties": false,
         "properties": {
+          "applying": {
+            "additionalProperties": {
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "title": "Applying",
+            "type": "object"
+          },
           "readings": {
             "items": {"$ref": "#/components/schemas/ReadingBody"},
             "title": "Readings",
@@ -19863,7 +19871,7 @@
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings"],
+        "required": ["verdicts", "readings", "applying"],
         "title": "RoundDocumentReadingBody",
         "type": "object"
       },

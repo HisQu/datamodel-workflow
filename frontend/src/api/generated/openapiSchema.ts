@@ -18228,6 +18228,10 @@ export interface components {
         };
         /** RoundDocumentReadingBody */
         RoundDocumentReadingBody: {
+            /** Applying */
+            applying: {
+                [key: string]: string[];
+            };
             /** Readings */
             readings: components["schemas"]["ReadingBody"][];
             /** Verdicts */

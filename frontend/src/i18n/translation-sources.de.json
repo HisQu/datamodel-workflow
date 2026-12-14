@@ -1631,6 +1631,8 @@
   "errors.problem.invalid_identifier.message": "db1037a231295654",
   "errors.problem.invalid_identifier.title": "fa9b595f8e3094c0",
   "errors.problem.invalid_value.message": "67f7d6c6e4a9bc24",
+  "errors.problem.invalid_value.reasons.error_type_not_applicable.message": "12c0a4778a5424e5",
+  "errors.problem.invalid_value.reasons.error_type_not_applicable.title": "08ecee355a5e395b",
   "errors.problem.invalid_value.reasons.scope.message": "65e027e85c377eb5",
   "errors.problem.invalid_value.reasons.scope.title": "16cb65b685cdfe92",
   "errors.problem.invalid_value.reasons.thread_settings_route.message": "a82a5897a05bb333",

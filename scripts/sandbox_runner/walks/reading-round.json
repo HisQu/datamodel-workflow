@@ -59,8 +59,13 @@
           "wait": 1500
         },
         {
-          "select": "C7 not in the text",
+          "select": "X0 other",
           "selector": ":nth-match(li.app-statement-card:visible, 4) select",
+          "wait": 300
+        },
+        {
+          "fill": "The text gives Konrad no office.",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) textarea",
           "wait": 300
         },
         {
@@ -190,7 +195,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "C4 object",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Speichern\")",
           "wait": 1500
         },
         {
@@ -230,6 +245,7 @@
           "selector": ":nth-match(li.app-statement-card:visible, 5) button:has-text(\"Speichern\")",
           "wait": 1500
         },
+        {"full": true, "shot": "de-06a-entity-claim-mixed", "wait": 500},
         {"mark": "vacant by the death", "wait": 300},
         {"click": "Markierte Wörter übernehmen", "exact": true, "role": "button", "wait": 300},
         {"select": "O4 value", "selector": "select:visible >> nth=-1", "wait": 300},
@@ -340,7 +356,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E1 kind",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
@@ -373,6 +399,7 @@
           "selector": ":nth-match(li.app-statement-card:visible, 5) button:has-text(\"Save\")",
           "wait": 1500
         },
+        {"full": true, "shot": "en-16a-entity-claim-mixed", "wait": 500},
         {"mark": "diocese of Nirgendwo", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
         {"select": "O1 entity", "selector": "select:visible >> nth=-1", "wait": 300},

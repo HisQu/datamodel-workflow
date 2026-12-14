@@ -57,6 +57,8 @@ from tests.seeding.in_process import TestClientTransport
 from tests.support import at, each, facts_of
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
@@ -81,11 +83,14 @@ MODEL: Final = OntologyModuleContent(
     name="Fictional register entries",
     turtle=PREFIXES
     + """
-ex:Person a owl:Class ; rdfs:label "Person"@en , "Person"@de .
-ex:Petition a owl:Class ; rdfs:label "Petition"@en , "Supplik"@de .
-ex:Dispensation a owl:Class ; rdfs:label "Dispensation"@en , "Dispens"@de .
-ex:Benefice a owl:Class ; rdfs:label "Benefice"@en , "Pfründe"@de .
-ex:Payment a owl:Class ; rdfs:label "Payment"@en , "Zahlung"@de .
+ex:Entity a owl:Class ; rdfs:label "Entity"@en , "Entität"@de .
+ex:Act a owl:Class ; rdfs:label "Act or state"@en , "Akt oder Zustand"@de .
+ex:Person a owl:Class ; rdfs:label "Person"@en , "Person"@de ; rdfs:subClassOf ex:Entity .
+ex:Petition a owl:Class ; rdfs:label "Petition"@en , "Supplik"@de ; rdfs:subClassOf ex:Act .
+ex:Dispensation a owl:Class ; rdfs:label "Dispensation"@en , "Dispens"@de ;
+    rdfs:subClassOf ex:Act .
+ex:Benefice a owl:Class ; rdfs:label "Benefice"@en , "Pfründe"@de ; rdfs:subClassOf ex:Entity .
+ex:Payment a owl:Class ; rdfs:label "Payment"@en , "Zahlung"@de ; rdfs:subClassOf ex:Act .
 ex:name a owl:DatatypeProperty ; rdfs:label "name"@en , "Name"@de ; rdfs:domain ex:Person .
 ex:office a owl:DatatypeProperty ; rdfs:label "office"@en , "Amt"@de ; rdfs:domain ex:Person .
 ex:petitioner a owl:ObjectProperty ; rdfs:label "petitioner"@en , "Bittsteller"@de ;
@@ -182,10 +187,10 @@ ORTWIN_FIRST: Final[tuple[Said, ...]] = (
         "Konrad Beispiel",
         _person("konrad", "Konrad Beispiel", (ENTITY.konrad, EX.office, Literal("bishop"))),
     ),
-    # Planted: the text gives 12 May (E2).
+    # Planted: the text gives 12 May (C5).
     ("subentry.1", "12 May 1468", ((ENTITY.petition, EX.date, Literal("1468-05-21")),)),
 )
-"""Planted above: Konrad's office (E1, the text gives none) and the date (E2)."""
+"""Planted above: Konrad's office (C7, the text gives none) and the date (C5)."""
 ORTWIN_SECOND: Final[tuple[Said, ...]] = (
     (
         "subentry.2",
@@ -195,7 +200,7 @@ ORTWIN_SECOND: Final[tuple[Said, ...]] = (
     ("subentry.2", "30 florins", ((ENTITY.payment, EX.amount, Literal("300 florins")),)),
     ("subentry.2", "3 June 1468", ((ENTITY.payment, EX.date, Literal("1468-06-03")),)),
 )
-"""Planted: the amount (E2, the text gives 30)."""
+"""Planted: the amount (C5, the text gives 30)."""
 BERTA_FIRST: Final[tuple[Said, ...]] = (
     ("head", "Berta Erfunden", _person("berta", "Berta Erfunden")),
     (
@@ -205,7 +210,7 @@ BERTA_FIRST: Final[tuple[Said, ...]] = (
     ),
     ("subentry.1", "4 April 1470", ((ENTITY.grant, EX.date, Literal("1470-04-04")),)),
 )
-"""Planted: a dispensation typed as a petition (E5). Not stated at all: that she is a nun,
+"""Planted: a dispensation typed as a petition (C1). Not stated at all: that she is a nun,
 and the monastery of Irgendwo (missing items)."""
 
 
@@ -328,7 +333,11 @@ def _record(
     return str(facts.key)
 
 
-def _label_list(name: str, labels: tuple[tuple[str, str, str], ...]) -> dict[str, JsonValue]:
+def _label_list(
+    name: str,
+    labels: tuple[tuple[str, str, str], ...],
+    terms: Callable[[str], list[JsonValue]] = lambda _: [],
+) -> dict[str, JsonValue]:
     return {
         "operation": "create",
         "content": {
@@ -342,12 +351,27 @@ def _label_list(name: str, labels: tuple[tuple[str, str, str], ...]) -> dict[str
                     "description": description,
                     "guidelines": "",
                     "examples": [],
-                    "ontology_terms": [],
+                    "ontology_terms": terms(key),
                 }
                 for key, label, description in labels
             ],
         },
     }
+
+
+def _statement_class(client: TestClient, world: ApiWorld) -> str:
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    return resources.knowledge.extractions.statement_class(world.project_id)
+
+
+def _attached(statement_class: str, key: str) -> list[JsonValue]:
+    """What an error type attaches to, by its family (the owner, 14 Dec: "each error class can
+    only be at their attached ones, and we have one other that always works"): M to the marked
+    words, which every statement has (the project's statement class); E to an entity; C to an
+    act or state; X0 to nothing, so it applies everywhere."""
+    family = {"m": statement_class, "e": str(EX.Entity), "c": str(EX.Act)}
+    return [family[key[0]]] if key[0] in family else []
 
 
 def stage(client: TestClient) -> Seed:
@@ -376,7 +400,9 @@ def stage(client: TestClient) -> Seed:
             "new",
         )
         for edit in (
-            _label_list("Error types", ERROR_TYPES),
+            _label_list(
+                "Error types", ERROR_TYPES, partial(_attached, _statement_class(client, world))
+            ),
             _label_list("Slot types", SLOT_TYPES),
         )
     )

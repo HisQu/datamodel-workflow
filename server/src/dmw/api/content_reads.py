@@ -7,12 +7,15 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.accounts import AccountsModule, Action, Principal, ProjectResource
+from dmw.content.public.services import ClosureView
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
     from dmw.content import ContentModule
+    from dmw.content.public.project import ModelGraph
     from dmw.content.public.versioning import CollectionRecord
     from dmw.kernel.ids import ProjectId
 
@@ -97,3 +100,11 @@ class ContentReads:
             record.collection_id, GitObjectId.parse(commit)
         )
         return resolved.reference
+
+    async def result_model(self, project_id: ProjectId, model: str) -> ModelGraph:
+        """The exact data-model version a result was read with, if the project admits it, as its
+        whole closure (its pinned libraries' terms included); else `RESOURCE_NOT_FOUND`."""
+        version = CollectionVersionRef.parse(model)
+        if await self.model_version(project_id, str(version.commit)) != version:
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
+        return await self.content.ontology.model_graph(version, ClosureView.WHOLE)

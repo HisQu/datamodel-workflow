@@ -65,6 +65,7 @@ from dmw.content.process.declarations.item_references import picked_annotation_s
 from dmw.content.process.graph.outcome_triples import CHECK_OUTCOMES
 from dmw.content.process.lifecycle import ItemLifecycle
 from dmw.content.process.staged_change_sets import StagedChangeSetValue, output_value_problems
+from dmw.content.process.vocabulary_types import ClassParents, ancestors, class_parents
 from dmw.content.project.edit_bodies import (
     CarriedCopyBody,
     CarryCopiesBody,
@@ -149,6 +150,7 @@ __all__ = [
     "ClassAxiom",
     "ClassDefinition",
     "ClassExpression",
+    "ClassParents",
     "CompetencyQuestionContent",
     "CompetencyQuestionVersion",
     "CreateItem",
@@ -224,8 +226,10 @@ __all__ = [
     "TermRestriction",
     "TermStatement",
     "TextUnit",
+    "ancestors",
     "annotation_set_basis",
     "canonical_graph",
+    "class_parents",
     "fitted_name",
     "model_graph",
     "n_triples_line",

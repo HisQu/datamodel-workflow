@@ -36,7 +36,7 @@ export default function ReadingRoundDocumentPage() {
   const { state, reload } = useLoad(load);
   useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.round.title } : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  return <RoundDocument key={`${roundId}/${itemText}`} round={state.value.round} item={item} verdicts={state.value.reading.verdicts} readings={state.value.reading.readings} />;
+  return <RoundDocument key={`${roundId}/${itemText}`} round={state.value.round} item={item} verdicts={state.value.reading.verdicts} readings={state.value.reading.readings} applying={state.value.reading.applying} />;
 }
 
 interface RoundDocumentProps {
@@ -44,9 +44,11 @@ interface RoundDocumentProps {
   readonly item: number;
   readonly verdicts: readonly StatementVerdict[];
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+  /** By statement number: the error types that apply to it, as the server decides. */
+  readonly applying: ReadonlyMap<number, readonly string[]>;
 }
 
-function RoundDocument({ round, item, verdicts, readings }: RoundDocumentProps) {
+function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocumentProps) {
   const { t } = useTranslation();
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
@@ -61,9 +63,11 @@ function RoundDocument({ round, item, verdicts, readings }: RoundDocumentProps) 
   const view = useRef<HTMLDivElement>(null);
   if (document === undefined) return <p>{t("data.readingRounds.noDocument")}</p>;
   const others = (number: number) => verdicts.filter((verdict) => verdict.number === number && !(judges && verdict.annotator === me));
+  // Only the error types attached to the statement's kind of unit, and those attached to none.
+  const offered = (number: number) => new Map([...errorNames].filter(([key]) => applying.get(number)?.includes(key) === true));
   const parts = (number: number) => (
     <div className="space-y-1">
-      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errorNames={errorNames} errorDescriptions={errors?.descriptions ?? new Map<string, string>()} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
+      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errorNames={offered(number)} errorDescriptions={errors?.descriptions ?? new Map<string, string>()} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
       <ul className="app-text-muted text-xs">
         {others(number).map((verdict) => (
           <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {t(`data.readingRounds.verdicts.${verdict.verdict}`)}{verdict.errorType === null ? "" : ` (${errorNames.get(verdict.errorType) ?? verdict.errorType})`}{verdict.comment === "" ? "" : `: ${verdict.comment}`}</li>

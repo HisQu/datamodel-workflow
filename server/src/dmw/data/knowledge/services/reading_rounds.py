@@ -6,10 +6,11 @@ never sends a digest. Who may open a round is module A's check, at the route."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Protocol, final
 
 from pydantic import ValidationError
 
+from dmw.content.public.project import ancestors
 from dmw.data.knowledge.domain.facts import AgentGeneration
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
@@ -19,7 +20,9 @@ from dmw.data.knowledge.domain.reading_rounds import (
     RoundItem,
     RoundState,
     StatementVerdict,
+    Verdict,
     Visibility,
+    applying_error_types,
     check_missing,
     check_verdict,
     check_writable,
@@ -31,16 +34,34 @@ from dmw.data.knowledge.domain.reading_rounds import (
     statement_digest,
     visibility,
 )
+from dmw.data.knowledge.graphs.ntriples import read_ntriples
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import Iri
+from dmw.kernel.rdf_vocabularies import RDF_TYPE
 from dmw.kernel.refs import SEGMENT_SEPARATOR, ResultKey, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts
-    from dmw.data.knowledge.domain.reading_rounds import LabelChoice, MissingItem, Verdict
+    from dmw.content.public.project import ClassParents
+    from dmw.data.knowledge.domain.facts import (
+        ExtractionFacts,
+        InstanceDataFacts,
+        RecordedStatement,
+    )
+    from dmw.data.knowledge.domain.reading_rounds import LabelChoice, MissingItem
     from dmw.data.knowledge.services.accepted_data import AcceptedData
     from dmw.data.knowledge.services.context import KnowledgeContext
+
+
+class UnitClasses(Protocol):
+    """What the round's error types attach to, read from the project's content (module B) by
+    the caller: each label's ontology terms in a label list version, and a data-model version's
+    class parents."""
+
+    async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]: ...
+
+    async def class_parents(self, model: str) -> ClassParents: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +110,8 @@ class ItemView:
     item: int
     verdicts: tuple[StatementVerdict, ...]
     readings: tuple[DocumentReading, ...]
+    applying: dict[int, tuple[str, ...]]
+    """By statement number: the error types that apply to it, in the list's order."""
 
 
 @final
@@ -150,12 +173,13 @@ class ReadingRounds:
             erased=erased,
         )
 
-    async def item(self, round_id: str, person: str, item: int) -> ItemView:
+    async def item(self, round_id: str, person: str, item: int, classes: UnitClasses) -> ItemView:
         reading_round, seen = await self._seen(round_id, person)
         if not 1 <= item <= len(reading_round.items):
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
         selected = reading_round.items[item - 1]
-        digests = self._digests(reading_round.project_id, selected, await self._sources([selected]))
+        sources = await self._sources([selected])
+        digests = self._digests(reading_round.project_id, selected, sources)
         only = None if seen is Visibility.ALL else person
         records = self._context.records
         verdicts = [
@@ -167,6 +191,7 @@ class ReadingRounds:
             item=item,
             verdicts=tuple(current_verdicts(verdicts, {item: digests})),
             readings=tuple(readings),
+            applying=await self._applying(reading_round, selected, sources, classes),
         )
 
     async def judge(  # noqa: PLR0913 - the annotator, the statement and the verdict's parts
@@ -179,12 +204,20 @@ class ReadingRounds:
         *,
         error_type: str | None,
         comment: str,
+        classes: UnitClasses,
     ) -> StatementVerdict:
         reading_round = await self._round(round_id)
         selected = check_writable(reading_round, annotator, item)
-        digests = self._digests(reading_round.project_id, selected, await self._sources([selected]))
+        sources = await self._sources([selected])
+        digests = self._digests(reading_round.project_id, selected, sources)
         if number not in digests:
             raise DmwError(ErrorCode.INVALID_VALUE, "The document has no such statement.")
+        refused = verdict is Verdict.REFUSE
+        applying = (
+            (await self._applying(reading_round, selected, sources, classes))[number]
+            if refused
+            else ()
+        )
         judged = StatementVerdict(
             round_id=round_id,
             annotator=annotator,
@@ -196,7 +229,7 @@ class ReadingRounds:
             comment=comment,
             at=self._context.now(),
         )
-        check_verdict(reading_round, judged)
+        check_verdict(reading_round, judged, applying)
         await self._context.records.reading_verdicts.store(judged)
         return judged
 
@@ -325,6 +358,13 @@ class ReadingRounds:
         self, project_id: str, item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]
     ) -> dict[int, str]:
         """Each statement's digest, numbered as the regest view numbers the item's."""
+        _, numbered = self._numbered(project_id, item, sources)
+        return {number: statement_digest(statement) for number, statement in numbered.items()}
+
+    def _numbered(
+        self, project_id: str, item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]
+    ) -> tuple[InstanceDataFacts, dict[int, RecordedStatement]]:
+        """The item's instance data, and its statements on the document by their numbers."""
         keys = (ResultKey.parse(source) for source in item.sources)
         parts = [(key, self._instance(project_id, key, sources)[1]) for key in keys]
         document = VersionRef.parse(item.document)
@@ -332,10 +372,34 @@ class ReadingRounds:
             instance = self._accepted_data.vita_instance(parts, document)
         else:
             instance = parts[0][1]
-        return {
-            number: statement_digest(statement)
+        return instance, {
+            number: statement
             for number, statement in enumerate(instance.statements, start=1)
             if statement.evidence_on(document)
+        }
+
+    async def _applying(
+        self,
+        reading_round: ReadingRound,
+        item: RoundItem,
+        sources: Mapping[ResultKey, ExtractionFacts],
+        classes: UnitClasses,
+    ) -> dict[int, tuple[str, ...]]:
+        """By statement number, the error types that apply to it: its units are the types of
+        every subject it says something about, their superclasses in the data model, and the
+        project's statement class, whose marked words every statement has."""
+        instance, numbered = self._numbered(reading_round.project_id, item, sources)
+        terms = await classes.label_terms(reading_round.error_types.label_list)
+        if not any(terms.values()):
+            return {number: tuple(terms) for number in numbered}
+        parents = await classes.class_parents(instance.model)
+        mapping = self._context.mapping_for(reading_round.project_id)
+        typed = _types(instance.statements)
+        return {
+            number: applying_error_types(
+                terms, _unit_classes(statement, typed, parents) | {mapping.terms.assertion_class}
+            )
+            for number, statement in numbered.items()
         }
 
 
@@ -349,3 +413,24 @@ def _part(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> str:
         if separator and document == item.document:
             return subject
     return item.document
+
+
+def _types(statements: Sequence[RecordedStatement]) -> dict[str, set[str]]:
+    """Each individual's classes, as the document's statements type it."""
+    found: dict[str, set[str]] = {}
+    for statement in statements:
+        for line in statement.triples:
+            subject, predicate, value = read_ntriples(line)
+            if predicate == RDF_TYPE and isinstance(value, Iri):
+                found.setdefault(subject.value, set()).add(value.value)
+    return found
+
+
+def _unit_classes(
+    statement: RecordedStatement, typed: Mapping[str, set[str]], parents: ClassParents
+) -> frozenset[str]:
+    """The classes of every subject the statement says something about, with their
+    superclasses: a card that holds a nested entity is of both kinds."""
+    subjects = {read_ntriples(line)[0].value for line in statement.triples}
+    kinds = {kind for subject in subjects for kind in typed.get(subject, ())}
+    return frozenset(kinds.union(*(ancestors(kind, parents) for kind in kinds)))

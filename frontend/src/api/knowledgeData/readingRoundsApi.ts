@@ -60,6 +60,8 @@ export interface MissingItem {
 export interface RoundDocumentReading {
   readonly verdicts: readonly StatementVerdict[];
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+  /** By statement number: the error types that apply to it, the only ones a refusal of it may name. */
+  readonly applying: ReadonlyMap<number, readonly string[]>;
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
@@ -112,6 +114,7 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
       const reading = readObject(item, "reading");
       return { annotator: readString(reading, "annotator"), missing: readArray(reading["missing"], "missing", readMissing) };
     }),
+    applying: new Map(Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [Number(number), strings(keys, "applying")])),
   };
 }
 
