@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { ItemLocation } from "../../../api/content/reviewDecoders";
 import { callerPart, unmarkedBecause } from "./callerPart";
 import { fictionalReview } from "./reviewFixtures";
 
-const tool = { kind: "tool", itemId: "tool-1" };
-const model = { kind: "ontology_module", itemId: "core" };
-const summary = (part: { callerCurates?: (typeof tool)[]; callerOwnWork?: (typeof tool)[] }) => ({
+const tool: ItemLocation = { kind: "tool", itemId: "tool-1" };
+const model: ItemLocation = { kind: "ontology_module", itemId: "core" };
+const summary = (part: { callerCurates?: ItemLocation[]; callerOwnWork?: ItemLocation[] }) => ({
   coverage: [], uncovered: [], callerCovered: [], callerCurates: part.callerCurates ?? [], callerOwnWork: part.callerOwnWork ?? [],
 });
 
