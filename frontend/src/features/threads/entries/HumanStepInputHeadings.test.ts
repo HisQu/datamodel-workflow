@@ -111,6 +111,6 @@ it.each([
 it("draws no fold for an input that has nothing to show", async () => {
   const payload = request({ status: "pass", results: [checkResult("pass", 0)] });
   const unwired = { slot: "question_flags", from_entry: null, part: null, text: "", value: null, label: "Question flags" };
-  const summaries = await headings("en", { ...payload, inputs: [...payload.inputs, unwired] } as HumanStepRequestedPayload);
+  const summaries = await headings("en", { ...payload, inputs: [...payload.inputs, unwired] });
   expect(summaries.map((summary) => summary.textContent)).toEqual(["Check of the annotations Pass", "Notes"]);
 });
