@@ -88,6 +88,15 @@ export function workflowChanges(before: WorkflowContent, after: WorkflowContent)
 }
 
 /**
+ * `changes` without the start inputs B plans from the Run's context (`fromContext`, as
+ * `<step key>.<input>`): the Run's document is stored with the start inputs, but the start asks
+ * for it as the document it works with, not as a question (the walk of 14 Dec).
+ */
+export function askedChanges(changes: readonly WorkflowChange[], fromContext: ReadonlySet<string>): WorkflowChange[] {
+  return changes.filter((change) => !((change.kind === "startInputAdded" || change.kind === "startInputRemoved") && fromContext.has(change.destination)));
+}
+
+/**
  * Start inputs stored or no longer stored, other than by a default (listed above) or a wire or
  * step (listed as theirs). Where `before` stores none, reading it derives the inputs it left
  * open, so storing one of those changes nothing (S4-G1).

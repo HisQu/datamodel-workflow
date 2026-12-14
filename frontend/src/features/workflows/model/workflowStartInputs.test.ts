@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
-import { workflowChanges } from "./workflowChanges";
+import { askedChanges, workflowChanges } from "./workflowChanges";
 import { settledInputs, workflowDraft, type WorkflowDraftAction } from "./workflowDraft";
 
 /**
@@ -71,5 +71,10 @@ describe("a start input chosen in the editor", () => {
   it("is listed as removed where a later version no longer stores it", () => {
     const stored: WorkflowContent = { ...NEW_SCHEMA, steps: [{ key: "read_letter", role: "main", step: AGENT_STEP, start: "automatic", input_bindings: {} }], declared_inputs: DECLARED };
     expect(workflowChanges(stored, { ...stored, declared_inputs: [] })).toEqual([{ kind: "startInputRemoved", destination: "read_letter.dokument" }]);
+  });
+
+  it("lists no start question for the Run's document, which B plans from the context (the walk of 14 Dec)", () => {
+    const changes = [{ kind: "startInputAdded", destination: "read_letter.subject" }, { kind: "startInputAdded", destination: "read_letter.frage" }] as const;
+    expect(askedChanges(changes, new Set(["read_letter.subject"]))).toEqual([{ kind: "startInputAdded", destination: "read_letter.frage" }]);
   });
 });

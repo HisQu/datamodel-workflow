@@ -14,6 +14,7 @@ import { expandableNodeIds, workflowGraph, type GraphNode } from "../model/workf
 import { definitionOfDraft } from "../model/workflowDraft";
 import type { PlacedUse, WorkflowChange } from "../model/workflowChanges";
 import { shownValue } from "../../threads/stepPlans/planText";
+import type { PlannedInput } from "../../../api/content/stepPlans";
 
 const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   stepAdded: "added",
@@ -43,10 +44,12 @@ interface WorkflowChangeListProps {
   before: WorkflowContent;
   after: WorkflowContent;
   catalogue: ProcessCatalogue;
+  /** B's plan of each step input, by `<step key>.<input>`, once a check answered: a start input reads by its label. */
+  planned?: ReadonlyMap<string, PlannedInput>;
 }
 
 /** The draft's changes, naming pinned steps and the ports their cards show (AU-6). */
-export default function WorkflowChangeList({ changes, before, after, catalogue }: WorkflowChangeListProps) {
+export default function WorkflowChangeList({ changes, before, after, catalogue, planned }: WorkflowChangeListProps) {
   const { t } = useTranslation();
   if (changes.length === 0) {
     return <p className="app-text-muted text-xs">{t("workflows.changes.none")}</p>;
@@ -65,7 +68,7 @@ export default function WorkflowChangeList({ changes, before, after, catalogue }
       {changes.map((change, index) => {
         return (
           <ChangeRow key={index} kind={KIND[change.kind]}>
-            <ChangeText change={change} before={old} after={now} />
+            <ChangeText change={change} before={old} after={now} planned={planned} />
           </ChangeRow>
         );
       })}
@@ -73,7 +76,7 @@ export default function WorkflowChangeList({ changes, before, after, catalogue }
   );
 }
 
-function ChangeText({ change, before, after }: { change: WorkflowChange; before: readonly GraphNode[]; after: readonly GraphNode[] }) {
+function ChangeText({ change, before, after, planned }: { change: WorkflowChange; before: readonly GraphNode[]; after: readonly GraphNode[]; planned: ReadonlyMap<string, PlannedInput> | undefined }) {
   const { t } = useTranslation();
   const node = (nodes: readonly GraphNode[], key: string) => nodes.find((candidate) => candidate.id === key);
   const step = (key: string, nodes = after, showVersion = false) => <StepName node={node(nodes, key)} stepKey={key} showVersion={showVersion} />;
@@ -119,8 +122,12 @@ function ChangeText({ change, before, after }: { change: WorkflowChange; before:
     case "defaultChanged":
       return line({ target: destination(change.destination) }, { before: shownValue(change.before), after: shownValue(change.after) });
     case "startInputAdded":
-    case "startInputRemoved":
-      return line({ target: destination(change.destination, change.kind === "startInputRemoved" ? before : after) });
+    case "startInputRemoved": {
+      const nodes = change.kind === "startInputRemoved" ? before : after;
+      const label = planned?.get(change.destination)?.label;
+      const at = change.destination.lastIndexOf(".");
+      return line({ target: label === undefined || at < 0 ? destination(change.destination, nodes) : <>{step(change.destination.slice(0, at), nodes)}, {label}</> });
+    }
   }
 }
 
