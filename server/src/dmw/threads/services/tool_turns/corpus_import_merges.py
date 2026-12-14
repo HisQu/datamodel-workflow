@@ -9,6 +9,12 @@ merge of a merged change set reports it again, so running the tool after a stop 
 twice. Where they may not, or the import's impact needs an acknowledgement, the import waits
 for a curator on the Reviews page, and the Run's goal (`change_set_merged`) reads that merge
 when it comes (`review_outcomes.py`).
+
+Given the rules the Run proposed ("Improve the segmentation"), it merges them first, through
+module A's standing and module B's review merge, as the Reviews page would, and only then the
+import: where the person may merge neither alone, nothing is merged and the Run waits; where
+the import is refused after the rules merged, the outcome or the error says the rules are
+merged and the import is not (the orchestrator, 14 Dec).
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import ValidationError
 
 from dmw.content.public.process import ValueKind
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId
@@ -27,6 +34,7 @@ from dmw.threads.preparation.step_catalogue.import_merge_catalogue import (
     IMPORT_MERGE_OUTPUT,
     MERGE_CHOICE,
     PROPOSED_IMPORT_INPUT,
+    PROPOSED_RULES_INPUT,
     ImportMergeOutcome,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
@@ -75,7 +83,12 @@ class CorpusImportMerges:
             )
         if found.answer.choice != MERGE_CHOICE:
             return _outcome(ImportMergeOutcome.NOT_MERGED)
-        proposal = _proposal(request)
+        proposal = _proposal(request, PROPOSED_IMPORT_INPUT, "corpus")
+        rules = (
+            _proposal(request, PROPOSED_RULES_INPUT, "project_content")
+            if PROPOSED_RULES_INPUT in request.run.inputs
+            else None
+        )
         change_set_id = ChangeSetId.parse(proposal.change_set_id)
         _, corpus = await self._content.corpus_change_sets.corpus_change_set(change_set_id)
         if corpus.project_id != turn.project_id:
@@ -87,24 +100,76 @@ class CorpusImportMerges:
         if self._curation is None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Curation answers are not connected.")
         actor = UserId.parse(found.author.user_id)
+        reason = found.answer.comment or ""
         if not await self._curation.merges_corpus_change(actor, change_set_id):
+            return _outcome(ImportMergeOutcome.WAITING_FOR_CURATOR)
+        if rules is not None and not await self._merged_rules(
+            self._curation, turn, actor, rules, reason
+        ):
             return _outcome(ImportMergeOutcome.WAITING_FOR_CURATOR)
         try:
             await self._content.corpus_change_sets.merge(
                 change_set_id,
                 reviewed_head=GitObjectId.parse(proposal.head),
                 actor=actor,
-                reason=found.answer.comment or "",
+                reason=reason,
+            )
+        except DmwError as error:
+            if rules is not None and error.code not in _HANDED_TO_CURATORS:
+                raise DmwError(
+                    error.code,
+                    f"The rules are merged; the import is not: {error.message}",
+                    details={**error.details, "rules_merged": True},
+                    cause=error,
+                ) from error
+            if error.code not in _HANDED_TO_CURATORS:
+                raise
+            return _outcome(
+                ImportMergeOutcome.WAITING_FOR_CURATOR
+                if rules is None
+                else ImportMergeOutcome.RULES_MERGED_IMPORT_WAITING
+            )
+        return _outcome(ImportMergeOutcome.MERGED)
+
+    async def _merged_rules(
+        self,
+        curation: ChangeSetCuration,
+        turn: TurnRecord,
+        actor: UserId,
+        rules: ChangeSetResult,
+        reason: str,
+    ) -> bool:
+        """Merge the proposed rules as `actor`, by module A's standing and module B's review
+        merge with every check it runs; `False` where they are a curator's to merge."""
+        content = self._content
+        change_set_id = ChangeSetId.parse(rules.change_set_id)
+        try:
+            standing = await curation.standing(
+                turn.project_id,
+                actor,
+                await content.project_change_sets.touched_items(change_set_id),
+                ReviewDecisionKind.MERGE,
+                change_set_id=change_set_id,
+            )
+            await content.reviews.merge(
+                change_set_id,
+                reviewed_head=GitObjectId.parse(rules.head),
+                covered_items=standing.covered_items,
+                acknowledgement=None,
+                reason=reason,
+                actor=actor,
+                reviewer_grants=standing.grants,
+                second_reviewer_required=standing.second_reviewer_required,
             )
         except DmwError as error:
             if error.code not in _HANDED_TO_CURATORS:
                 raise
-            return _outcome(ImportMergeOutcome.WAITING_FOR_CURATOR)
-        return _outcome(ImportMergeOutcome.MERGED)
+            return False
+        return True
 
 
-def _proposal(request: ToolTurnRequestedPayload) -> ChangeSetResult:
-    given = request.run.inputs.get(PROPOSED_IMPORT_INPUT)
+def _proposal(request: ToolTurnRequestedPayload, name: str, collection: str) -> ChangeSetResult:
+    given = request.run.inputs.get(name)
     value = given.value if given is not None else None
     try:
         # A tool input holds the change set's fields; its output kind is the input's own.
@@ -114,15 +179,15 @@ def _proposal(request: ToolTurnRequestedPayload) -> ChangeSetResult:
     except ValidationError as error:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
-            "The merge step's import input holds no change set.",
-            details={"input": PROPOSED_IMPORT_INPUT},
+            f"The merge step's {name} input holds no change set.",
+            details={"input": name},
             cause=error,
         ) from error
-    if proposal.collection != "corpus":
+    if proposal.collection != collection:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
-            "The merge step's import input is no corpus change set.",
-            details={"input": PROPOSED_IMPORT_INPUT},
+            f"The merge step's {name} input is no {collection.replace('_', ' ')} change set.",
+            details={"input": name},
         )
     return proposal
 

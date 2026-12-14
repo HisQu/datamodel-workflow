@@ -32,6 +32,10 @@ _IMPORT_MERGE_LINES: Final = {
         en="Import → waits for a curator under Corpus imports",
         de="Import → wartet auf die Kuration unter Korpusimporte",
     ),
+    "rules_merged_import_waiting": CallLine(
+        en="Rules → merged; import → waits for a curator under Corpus imports",
+        de="Regeln → übernommen; Import → wartet auf die Kuration unter Korpusimporte",
+    ),
     "not_merged": CallLine(en="Import → not merged", de="Import → nicht übernommen"),
 }
 """`builtin:merge_corpus_import@1`, by its `merged` output (`ImportMergeOutcome`)."""
