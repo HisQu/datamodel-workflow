@@ -24,6 +24,8 @@
           "wait": 2000
         },
         {"click": "Prozessschema wechseln …", "role": "button", "wait": 2000},
+        {"role": "button", "until": "DMW-Basis · Korpus", "within": 60000},
+        {"click": "DMW-Basis · Korpus", "role": "button", "wait": 1500},
         {"role": "button", "until": "Segmentierung verbessern", "within": 60000},
         {
           "click": "Segmentierung verbessern",
