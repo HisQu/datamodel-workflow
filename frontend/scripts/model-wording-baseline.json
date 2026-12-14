@@ -303,6 +303,50 @@
     "count": 1,
     "reason": "Modelling, the activity, not a model noun."
   },
+  "server/seed/rg/items/prompts/propose-the-model-change.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun. RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/prompts/propose-the-model-change.md name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\". RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/steps/propose-the-model-change.json description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun. RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/steps/propose-the-model-change.json name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\". RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/steps/propose-the-model-change.json translations.de.description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun. RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/steps/propose-the-model-change.json translations.de.name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\". RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/steps/propose-the-model-change.json translations.en.description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun. RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/steps/propose-the-model-change.json translations.en.name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\". RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/workflows/modelling-mode-annotate-and-model.json name": {
+    "count": 2,
+    "reason": "Modelling, the activity, not a model noun. The verb (to model), not a model noun. RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/workflows/modelling-mode-annotate-and-model.json translations.de.name": {
+    "count": 2,
+    "reason": "Modelling, the activity, not a model noun. The verb (to model), not a model noun. RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
+  "server/seed/rg/items/workflows/modelling-mode-annotate-and-model.json translations.en.name": {
+    "count": 2,
+    "reason": "Modelling, the activity, not a model noun. The verb (to model), not a model noun. RG's copy of the library item says the same (library boundary, 14 Dec); RG's curators word it in RG."
+  },
   "server/seed/rg/rg-derived/items/capability-overrides/context-sizes-the-host-checked.json description": {
     "count": 1,
     "reason": "Means an LLM; its owner says so."
