@@ -1252,6 +1252,13 @@ moved from the PC to the Run; the PC owner's own mode is no longer a second deci
   Bypass off withholds Full access. The connector records a user-profile agent's modes only
   from sessions in that setup, so a DMW-only Run's are unknown and its PC decides. Whatever the agent asks,
   the permission profile answers (CN-8), and below Full access the agent's own sandbox holds.
+- **The PC owner's ceiling is the agents' managed policy.** DMW adds no setting of its own
+  (orchestrator, 14 Dec, on the 2 Dec word above). Claude Code's managed settings
+  (`permissions.disableBypassPermissionsMode`) switch Bypass off, so its sessions offer no Full
+  access. Codex's managed requirements (`requirements.toml`: the allowed approval policies,
+  approvals reviewers and sandbox modes) withhold every mode they forbid: codex-acp 2.14 leaves
+  it out of the session's modes (2.12 offered it and Codex refused the turn). Either way the
+  report lacks the kind, so the server refuses it and Run preparation shows it withheld.
 - **Passed to the agent.** Every turn carries the Run's choice (`turn.start`
   `permission_mode`, feature `run_permission_modes/1`), and CN-5 step 4 selects the agent's mode
   of that kind. A mode the session doesn't offer, or that the agent doesn't state after
