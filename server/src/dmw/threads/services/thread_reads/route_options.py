@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.capabilities.permission_modes import offered_permission_modes
 from dmw.threads.capabilities.reasoning_levels import standard_reasoning_effort
 from dmw.threads.capabilities.resolution import offered_routes
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import WorkflowOutline
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.ports import MemoryPermissions, ReasoningLevelPreferences
-    from dmw.threads.protocol.capabilities import ProfileReport
+    from dmw.threads.protocol.capabilities import OfferedPermissionMode, ProfileReport
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
 
@@ -88,6 +89,9 @@ class RouteOption:
     standard_reasoning_effort: str | None = None
     """An agent route's level for "Standard": the person's or the installation's preferred
     level, where the agent offers it (`standard_reasoning_effort`); `None`: the agent's own."""
+    permission_modes: tuple[OfferedPermissionMode, ...] | None = None
+    """The permission modes an agent route's agent offers on the PC (TA-3); `None` for an
+    API-key route or a connector that predates the Run's choice (`offered_permission_modes`)."""
 
     @property
     def runs_every_turn(self) -> bool:
@@ -294,6 +298,7 @@ class RouteOptions:
                         if isinstance(route, AgentRoute)
                         else None
                     ),
+                    permission_modes=offered_permission_modes(route, report, settings.agent_setup),
                 )
             )
         return RouteOptionListing(

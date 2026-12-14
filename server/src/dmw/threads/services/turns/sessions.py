@@ -215,6 +215,13 @@ async def connector_report(storage: ThreadsStorage, connector: str | None) -> St
     return StoredReport(report=stored.capability_report(), received_at=stored.received_at)
 
 
+async def offered_on(storage: ThreadsStorage, connector: str | None) -> CapabilityReport | None:
+    """What `connector` last reported its agents and routes offer, which a host's choice is
+    checked against before it is written."""
+    stored = await connector_report(storage, connector)
+    return None if stored is None else stored.report
+
+
 def _mismatch(
     missing: list[str],
     message: str,

@@ -104,6 +104,12 @@ def parser() -> argparse.ArgumentParser:
         help="a checkout whose frontend packages the walk helpers load (default: this one)",
     )
     up.add_argument(
+        "--connector-build",
+        type=Path,
+        metavar="CHECKOUT",
+        help="run the connector built from this checkout, not the published release",
+    )
+    up.add_argument(
         "--decides",
         type=decision,
         metavar="TEXT",
@@ -197,6 +203,7 @@ def up(options: argparse.Namespace) -> int:
         connector_version=session.current_release(),
         browser_checkout=options.browser_checkout.resolve(),
         decides=options.decides,
+        connector_build=options.connector_build and options.connector_build.resolve(),
     )
     return session.up(fleet_cli(), held_session, options.deadline)
 

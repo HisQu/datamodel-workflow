@@ -21,3 +21,15 @@
   color: var(--app-accent);
 }
 
+
+/* An option that can't be chosen looks it, as a disabled button does; a chosen one keeps its fill. */
+.app-page-switcher-button:disabled {
+  cursor: not-allowed;
+}
+
+.app-page-switcher-button:disabled:not([aria-pressed="true"], [aria-selected="true"]) {
+  border-color: var(--app-border);
+  background: var(--app-surface-muted);
+  color: var(--app-text-faint);
+  box-shadow: none;
+}

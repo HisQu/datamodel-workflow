@@ -68,3 +68,25 @@ it("offers a batch keeping a vetted Run's permissions only the PCs with them, an
   expect(asksAgain).toBe(true);
   expect(container.textContent).toContain("on PC pc-2");
 });
+
+// Spec: connector.md TA-3 with the image re-check of 14 Dec: a start whose chosen permission the chosen PC's agent
+// doesn't offer can't run there; the start form says so once, as why Start is not offered (`RunPreparation`), naming
+// the modes that can be chosen, and the choice itself doesn't repeat it.
+it("tells the start form why it can't start with a permission the agent on the chosen PC doesn't offer, and says it once", async () => {
+  vi.mocked(listConnectors).mockResolvedValue([pc("pc-1", [])]);
+  const permissionModes = [{ kind: "standard", displayName: null, description: null }, { kind: "full_access", displayName: null, description: null }] as const;
+  vi.mocked(listStartRouteOptions).mockResolvedValue({ reportReceivedAt: null, overridesUsed: [], options: [{ ...offered(agent), permissionModes }], workspaceFileSteps: [], suggestedPermissionProfile: "dmw_tools_only", needsRoute: true });
+  vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "pc-1", route: agent, settings: null, lastEntryNumber: null });
+  const reasons: (string | null)[] = [];
+  function Preparation() {
+    const [draft, setDraft] = useState<StartRouteDraft | null | undefined>(undefined);
+    const onPermissionWithheld = useCallback((reason: string | null) => { reasons.push(reason); }, []);
+    const value = { projectId: "fictional-project", workflow: "annotate@1", contentVersion: "content@c1", draft, onDraftChange: setDraft, disabled: false, onPermissionWithheld };
+    return createElement(StartRoutesContext.Provider, { value }, createElement(StartRoutes));
+  }
+  await act(async () => { root.render(createElement(Preparation)); await new Promise((resolve) => setTimeout(resolve, 0)); });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  // The Run's Auto, which this agent doesn't offer.
+  expect(reasons.at(-1)).toBe("Auto is chosen, but the agent on PC pc-1 does not offer it. Choose Ask first or Full access, or another LLM whose agent offers Auto.");
+  expect(container.textContent).not.toContain("is chosen");
+});

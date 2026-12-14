@@ -3,7 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { claudeAdapter, neverAskingModeOf } from "../../src/config/agentCatalogue.js";
+import { claudeAdapter } from "../../src/config/agentCatalogue.js";
+import { permissionModeChoice, permissionModesOf } from "../../src/routes/acp/permissionModes.js";
 import { ConfigurationWriter } from "../../src/config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { temporaryDirectory } from "../support/fixtures.js";
@@ -27,12 +28,14 @@ describe("the agents a connector offers without configuration (F49)", () => {
     expect(agents["opencode"]).toBeUndefined();
   });
 
-  it("still load from a file written before tool approval followed the agent's permission mode (TA-3) or became a web app setting", () => {
+  it("still load from a file written while the PC chose each agent's permission mode, or before tool approval became a web app setting (TA-3)", () => {
     const configuration = parseConfiguration(
-      `[agents.codex]\nrestrictive_mode = "read-only"\n\n[tool_consent]\nmode = "never"\ntrusted_projects = []\nweb_app_answers = "off"\n\n[tool_consent.page]\nopen_browser = "never"\n`,
+      `[agents.codex]\nrestrictive_mode = "read-only"\n\n[agents.claude-code]\npermission_mode = "bypassPermissions"\n\n[tool_consent]\nmode = "never"\ntrusted_projects = []\nweb_app_answers = "off"\n\n[tool_consent.page]\nopen_browser = "never"\n`,
       "before.toml",
     );
-    expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
+    // Each Run chooses its permission mode now (Johannes, 2 Dec 17:22): the PC's old choice decides nothing.
+    expect(Object.keys(configuration.agents["codex"] ?? {})).not.toContain("restrictive_mode");
+    expect(Object.keys(configuration.agents["claude-code"] ?? {})).not.toContain("permission_mode");
     expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" } });
   });
 
@@ -46,9 +49,28 @@ describe("the agents a connector offers without configuration (F49)", () => {
     expect(parseConfiguration("", "empty.toml").limits.agents_at_once).toBe(5);
   });
 
-  it("know the one mode of Claude Code and Codex that never asks, and none of an agent run by a command (TA-3)", () => {
+  // Spec: TA-3 and the adapters' own kinds (claude-agent-acp 0.93 session-mode.js, codex-acp 2.2.2 AgentMode): "Ask first"
+  // is the mode that asks most, "Auto" the one that asks only for what it judges unsafe, "Full access" the one that never asks.
+  it("know Claude Code's and Codex's mode of each kind, and none of an agent run by a command (TA-3)", () => {
     const { agents } = parseConfiguration("", "empty.toml");
-    expect(["claude-code", "codex", "opencode"].map((agentId) => neverAskingModeOf(agents[agentId] ?? {}))).toEqual(["bypassPermissions", "agent-full-access", null]);
+    expect(["claude-code", "codex", "opencode"].map((agentId) => permissionModesOf(agents[agentId] ?? {}))).toEqual([
+      { standard: "default", auto_review: "auto", full_access: "bypassPermissions" },
+      { standard: "read-only", auto_review: "agent", full_access: "agent-full-access" },
+      null,
+    ]);
+  });
+
+  // Spec: the Run's choice is applied, never silently another (security review M-8); "Auto" is the default, and an agent
+  // whose modes DMW can't tell apart keeps its own for it.
+  it("turn the Run's choice into the agent's own mode, or refuse a turn the session can't run in it (TA-3)", () => {
+    const claude = permissionModesOf({ adapter: claudeAdapter });
+    const offered = ["default", "acceptEdits", "plan", "auto"];
+    expect(permissionModeChoice("auto_review", claude, offered)).toEqual({ select: "auto" });
+    expect(permissionModeChoice("standard", claude, offered)).toEqual({ select: "default" });
+    // The user's own settings may withhold Bypass (`disableBypassPermissionsMode`): that is the ceiling, not a fallback.
+    expect(permissionModeChoice("full_access", claude, offered)).toEqual({ refuse: true });
+    expect(permissionModeChoice("auto_review", null, [])).toEqual({ keep: true });
+    expect(permissionModeChoice("standard", null, ["anything"])).toEqual({ refuse: true });
   });
 });
 
@@ -137,12 +159,6 @@ describe("the one writer of connector.toml (F49, F57)", () => {
       expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
       expect(writer.setAgentProgram("codex", "bundled").change).toBe("changed");
       expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
-    }
-    // chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3).
-    {
-      const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
-      expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access").change).toBe("changed");
-      expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
     }
   });
 

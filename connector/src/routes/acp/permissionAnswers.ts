@@ -93,11 +93,12 @@ function property(value: unknown, key: string): unknown {
 const mcpToolNamePattern = /^mcp__([^_].*?)__/;
 const codexMcpTitlePattern = /^MCP \S+ on (\S+)$/;
 const codexMcpItemTitlePattern = /^mcp\.([^.\s]+)\.\S+$/;
+const codexMcpCallTitlePattern = /^([^:\s]+): \S+$/;
 
 /**
  * The MCP server a tool call belongs to, as the adapters report it: Claude's
  * `_meta.claudeCode.mcpServer.name` or an `mcp__<server>__<tool>` name; Codex's
- * `mcp.<server>.<tool>` title, "MCP <tool> on <server>" description or `rawInput.server`
+ * `mcp.<server>.<tool>` title (codex-acp 2.12; `<server>: <tool>` since 2.14), "MCP <tool> on <server>" description or `rawInput.server`
  * (`serverName` for a standalone approval). Agent-supplied text; it only ever narrows a
  * decision to servers the profile allows anyway.
  */
@@ -113,7 +114,8 @@ export function mcpServerOfToolCall(toolCall: ToolCallUpdate): string | null {
   for (const candidate of candidates) {
     if (typeof candidate !== "string") continue;
     const server =
-      mcpToolNamePattern.exec(candidate)?.[1] ?? codexMcpTitlePattern.exec(candidate)?.[1] ?? codexMcpItemTitlePattern.exec(candidate)?.[1];
+      mcpToolNamePattern.exec(candidate)?.[1] ?? codexMcpTitlePattern.exec(candidate)?.[1] ?? codexMcpItemTitlePattern.exec(candidate)?.[1] ??
+      codexMcpCallTitlePattern.exec(candidate)?.[1];
     if (server !== undefined) return server;
   }
   return null;

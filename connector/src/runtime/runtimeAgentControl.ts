@@ -4,7 +4,7 @@ import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry, AgentsAtOnc
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
 import { takeInSystemPath } from "../childProcess/systemPath.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
-import { agentProgramOf, builtInAgents, isBuiltInAgent, neverAskingModeOf } from "../config/agentCatalogue.js";
+import { agentProgramOf, builtInAgents, isBuiltInAgent } from "../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../config/configurationWriter.js";
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import { ConfigurationError, type ConnectorConfiguration } from "../config/loadConfiguration.js";
@@ -75,7 +75,7 @@ export class RuntimeAgentControl implements AgentControl {
       if (agent === undefined) {
         return {
           agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null, version: null, program_missing: null, install_url: null,
-          compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null, program: null, permission: null,
+          compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null, program: null,
         };
       }
       const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
@@ -98,30 +98,8 @@ export class RuntimeAgentControl implements AgentControl {
         ownership: program?.kind === "found" ? program.ownership : null,
         adapter: this.reporter?.agentAdapter(agentId) ?? null,
         program: this.programEntry(agentId, program),
-        permission: this.permissionEntry(agentId),
       };
     });
-  }
-
-  /** The agent's own permission modes and the one chosen here, once a session offered them (TA-3). */
-  private permissionEntry(agentId: string): AgentPageEntry["permission"] {
-    const modes = this.reporter?.agentPermissionModes(agentId) ?? [];
-    const agent = this.input.configuration.agents[agentId];
-    return modes.length === 0 || agent === undefined ? null : { chosen: agent.permission_mode ?? null, modes, never_asks: neverAskingModeOf(agent) };
-  }
-
-  /** Only a mode the agent itself offered is written: the choice is always one of its own levels. */
-  setPermissionMode(agentId: string, mode: string): boolean {
-    if (this.input.configuration.agents[agentId] === undefined || !(this.reporter?.agentPermissionModes(agentId) ?? []).some((offered) => offered.value === mode)) return false;
-    try {
-      // Also when the file says so already: a connector run for another server may have written it.
-      this.apply(agentId, new ConfigurationWriter(this.input.configurationFile).setAgentPermissionMode(agentId, mode).agent);
-      return true;
-    } catch (error) {
-      if (!(error instanceof ConfigurationError)) throw error;
-      this.input.logger.log("warn", "agent_permission_mode_refused", { agent_id: agentId, problem: error.message });
-      return false;
-    }
   }
 
   agentsAtOnce(): AgentsAtOnce {

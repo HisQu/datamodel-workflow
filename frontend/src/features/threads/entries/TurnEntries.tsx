@@ -134,7 +134,7 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
           <Chip tone="warning">{t("threads.turn.incomplete")}</Chip>
         )}
         {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
-        {setup === null ? null : <Chip size="compact">{t(`threads.turn.agentSetup.${setup.setup}`)}</Chip>}
+        {setup === null ? null : <Chip size="compact">{t("threads.turn.agentSetup.chip", { setup: t(`threads.turn.agentSetup.${setup.setup}`) })}</Chip>}
       </div>
       {payload.outcome === "failed" && turnStep === null ? <TryReplyAgain requestEntry={payload.request_entry} /> : null}
       {payload.outcome === "failed" && setup?.setup === "extend" ? <TryWithDmwOnly turnStep={turnStep} requestEntry={payload.request_entry} /> : null}

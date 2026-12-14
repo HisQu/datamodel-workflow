@@ -42,7 +42,7 @@ A walk that stops at an action is a finding. Never mark the action `optional` to
 ## The real-agent variants
 
 `real-agent-run-a.json` and `real-agent-run-c.json` are Runs A and C with a real agent: Codex
-(`gpt-6.1-sol`) on the fleet account's own sign-in, through DMW's connector on Ada's PC, and in
+on the LLM it offers as its default, on the fleet account's own sign-in, through DMW's connector on Ada's PC, and in
 Run A on Konrad's too, who takes over the host role. They run as one fleet job pinned to the host
 where that sign-in lives (`connectors` in the walk, `--on`; scripts/sandbox_runner/README.md, "A
 walk with a real agent"), Run A first, since Run C goes on in the Run that Run A started:

@@ -13,7 +13,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, StrictBool, StrictInt, StringConstraints, model_validator
 
-from dmw.threads.protocol.turns import AgentSetupKind
+from dmw.threads.protocol.turns import AgentSetupKind, PermissionModeKind
 from dmw.threads.protocol.values import (
     GtaComponent,
     LocalName,
@@ -158,6 +158,17 @@ class OfferedEffort(ProtocolModel):
     display_name: ShortText
 
 
+class OfferedPermissionMode(ProtocolModel):
+    """A permission mode an agent offers, by its kind, in the agent's own words (TA-3)."""
+
+    kind: PermissionModeKind
+    display_name: ShortText | None
+    """The agent's own name; `null` for an agent DMW carries no adapter for, whose own mode is
+    its Auto."""
+    description: ShortText | None
+    """The agent's own description; for `full_access`, the warning the agent shows."""
+
+
 class AgentInfo(ProtocolModel):
     """What the agent said about itself in ACP `initialize`."""
 
@@ -289,6 +300,10 @@ class AgentReport(ProtocolModel):
     program: AgentProgramReport | None = None
     """The agent's program; `null` for an agent without a known program, or from connectors
     that predate it."""
+    permission_modes: list[OfferedPermissionMode] | None = None
+    """The kinds of permission mode the agent offers, from its latest session; empty before
+    one, or for an agent whose modes DMW can't tell apart. `null` from connectors before
+    `run_permission_modes/1`, which run the PC owner's own mode."""
     account_change_failed: AccountChangeFailure | None = None
     """Why its last sign-in or sign-out there failed; `null` once the next one starts, when
     none failed, or from connectors that predate it."""
