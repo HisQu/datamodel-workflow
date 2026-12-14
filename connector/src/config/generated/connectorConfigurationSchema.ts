@@ -60,10 +60,6 @@ export const connectorConfigurationSchema: object = {
           "$ref": "#/$defs/ModelCatalogue",
           "description": "The agent's own installed model catalogue, read for facts such as context windows with the source reported (capabilities.md CAP-1). By default the pinned adapter's own where its program prints one (codex-acp: `codex debug models`); none for an adapter command."
         },
-        "permission_mode": {
-          "description": "Tool approval (connector.md TA-3): the agent's own permission mode, one of the values of the `mode` option its sessions offer, as the PC owner chose it on the PC's page. Every DMW turn runs in it, and the agent asks or skips by its own rules. Unset: the mode the agent opens with.",
-          "type": "string"
-        },
         "personal_plugins": {
           "default": [],
           "description": "With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.",

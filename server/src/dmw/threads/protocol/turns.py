@@ -184,6 +184,25 @@ class AgentSetupKind(StrEnum):
     """DMW's own folder for the agent, then DMW's layer: "DMW only"."""
 
 
+class PermissionModeKind(StrEnum):
+    """What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,
+    2 Dec 17:22: "run picks that ceiling but auto is standard"). The values are the kinds the
+    carried adapters give their own modes; the connector selects the agent's mode of that
+    kind. What the agent asks, the permission profile answers (CN-8)."""
+
+    STANDARD = "standard"
+    """"Ask first": the agent's mode that asks most (Claude Code Manual, Codex Read-only)."""
+    AUTO_REVIEW = "auto_review"
+    """"Auto", the default: the agent asks only for what it judges unsafe."""
+    FULL_ACCESS = "full_access"
+    """The agent's mode that never asks (Claude Code Bypass permissions, Codex Full access)."""
+
+
+RUN_PERMISSION_MODES_FEATURE: Final = "run_permission_modes/1"
+"""The connector applies a turn's `permission_mode` and reports the kinds each agent offers;
+a connector without it runs the PC owner's own mode and gets no `permission_mode`."""
+
+
 class TurnStart(ProtocolModel):
     turn_id: UuidV7
     attempt: TurnAttempt
@@ -209,6 +228,10 @@ class TurnStart(ProtocolModel):
     """`dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
     batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
     agent's configured profile."""
+    permission_mode: PermissionModeKind | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """The Run's permission mode (TA-3), sent only under `RUN_PERMISSION_MODES_FEATURE`."""
     draft: StepDraft | None = None
     """The step's draft file (T-3b, feature `run_boxes/1`); absent for other turns."""
 

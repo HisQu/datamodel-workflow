@@ -24,7 +24,6 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       discoveredProgram: () => null,
       agentCompatibility: () => ({ state: "compatible" }),
       agentAdapter: () => null,
-      agentPermissionModes: (agentId: string) => (agentId === "codex" ? [{ value: "read-only", name: "Read-only", description: null }, { value: "agent-full-access", name: "Full access", description: null }] : []),
       onChange: () => undefined,
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
@@ -56,20 +55,6 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(control.setEnabled("mine", true)).toBe(true);
     expect(configuration.agents["mine"]?.command).toEqual(["my-acp"]);
 
-    // Tool approval (TA-3): only one of the agent's own modes is written, and it applies at once.
-    // The page shows the agent's own description of its mode that never asks beside it, as its warning.
-    expect(control.entries().find((entry) => entry.agent_id === "codex")?.permission).toMatchObject({ chosen: null, never_asks: "agent-full-access" });
-    expect(control.setPermissionMode("codex", "bypassPermissions")).toBe(false);
-    expect(control.setPermissionMode("claude-code", "default")).toBe(false);
-    expect(control.setPermissionMode("codex", "agent-full-access")).toBe(true);
-    expect(configuration.agents["codex"]?.permission_mode).toBe("agent-full-access");
-    expect(control.entries().find((entry) => entry.agent_id === "codex")?.permission?.chosen).toBe("agent-full-access");
-    expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
-
-    // A connector run for another server wrote the same choice first: it still applies here.
-    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace('permission_mode = "agent-full-access"', 'permission_mode = "read-only"'), "utf8");
-    expect(control.setPermissionMode("codex", "read-only")).toBe(true);
-    expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
   });
 
   it("takes in what each switch saved without reading the file again, so a file that can't be read again changes nothing of the answer", () => {
@@ -80,7 +65,6 @@ program = "own"
     const configuration = loadConfiguration(file);
     const reporter = {
       discoveredProgram: () => null,
-      agentPermissionModes: () => [{ value: "read-only", name: "Read-only", description: null }],
       onChange: () => undefined,
       recheckAgent: () => Promise.resolve(),
     } as unknown as CapabilityReporter;
@@ -96,7 +80,6 @@ program = "own"
     fs.writeFileSync(program, "a fictional program");
     const switches: [string, () => boolean, () => unknown, unknown][] = [
       ["setEnabled", () => control.setEnabled("opencode", false), () => configuration.agents["opencode"], undefined],
-      ["setPermissionMode", () => control.setPermissionMode("claude-code", "read-only"), () => configuration.agents["claude-code"]?.permission_mode, "read-only"],
       ["setProgram", () => control.setProgram("claude-code", "bundled"), () => configuration.agents["claude-code"]?.program, "bundled"],
       ["setProgramPath", () => control.setProgramPath("claude-code", program), () => configuration.agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"], program],
     ];
@@ -108,7 +91,7 @@ program = "own"
     }
     const file_ = loadConfiguration(file);
     expect(file_.agents["opencode"]).toBeUndefined();
-    expect(file_.agents["claude-code"]).toMatchObject({ permission_mode: "read-only", program: "own", env: { CLAUDE_CODE_EXECUTABLE: program } });
+    expect(file_.agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: program } });
     expect(configuration.agents["claude-code"]).toEqual(file_.agents["claude-code"]);
   });
 
@@ -128,7 +111,6 @@ program = "own"
         discoveredProgram: notDownloaded,
         agentCompatibility: () => null,
         agentAdapter: () => null,
-        agentPermissionModes: () => [],
         onChange: () => undefined,
         recheckAgent: () => Promise.resolve(),
       } as unknown as CapabilityReporter;
@@ -194,7 +176,6 @@ program = "own"
       discoveredProgram: () => null,
       agentCompatibility: () => null,
       agentAdapter: () => null,
-      agentPermissionModes: () => [],
       onChange: () => undefined,
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
@@ -259,7 +240,6 @@ program = "own"
         },
         agentCompatibility: () => null,
         agentAdapter: () => null,
-        agentPermissionModes: () => [],
         onChange: () => undefined,
         recheckAgent: () => Promise.resolve(),
       } as unknown as CapabilityReporter;
@@ -349,7 +329,6 @@ program = "bundled"`), "utf8");
       discoveredProgram: notDownloaded,
       agentCompatibility: () => null,
       agentAdapter: () => null,
-      agentPermissionModes: () => [],
       onChange: () => undefined,
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;

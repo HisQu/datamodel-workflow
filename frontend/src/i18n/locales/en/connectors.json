@@ -71,7 +71,7 @@
       "automatic": "Automatic",
       "automaticHint": "New tool versions run on this PC without asking.",
       "label": "New tool versions",
-      "otherSetting": "What each agent may do without asking is its agent permission mode, set on the connector's page DMW on this PC. While this asks in the app, tools the agent runs follow that mode."
+      "otherSetting": "What each agent may do without asking is chosen for each Run, under Runs with. While this asks in the app, tools an agent runs follow that choice."
     },
     "update": "Update to {{version}}",
     "updateCommandNote": "Paste it into a terminal on {{pc}}. It updates the DMW Connector there and keeps its pairing.",

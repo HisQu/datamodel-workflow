@@ -25,8 +25,8 @@ describe("the agents' models before the first turn (CN-4)", () => {
 
     // BA16-05: a later session, such as a resumed one on another model, is that session's own;
     // only the fresh probe says which model, and which efforts, a new session starts with.
-    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] }]);
-    reporter.observeSession("fake", []);
+    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] }], "extend");
+    reporter.observeSession("fake", [], "extend");
     expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({
       default_model_id: "fake-model-a",
       reasoning_efforts: [{ effort_id: "medium", display_name: "Medium" }, { effort_id: "high", display_name: "High" }],
@@ -44,7 +44,7 @@ describe("the agents' models before the first turn (CN-4)", () => {
     reporter.observeSession("fake", [
       { id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] },
       { id: "effort", name: "Effort", category: "thought_level", type: "select", currentValue: "high", options: [{ value: "high", name: "High" }] },
-    ]);
+    ], "extend");
     expect(reasoning()).toEqual(["fake-model-b"]);
   });
 

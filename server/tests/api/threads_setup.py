@@ -28,7 +28,7 @@ from tests.threads.fictional_threads import (
 from tests.threads.process_support import tool_step
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
 
     from fastapi.testclient import TestClient
     from httpx2 import Response
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
     from dmw.content.public.project import OntologyModuleContent, ShapesContent
 
+type Report = dict[str, JsonValue]
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 EMAIL: Final = "ada.fictional@example.invalid"
 PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
@@ -106,16 +107,21 @@ def message(message_type: str, payload: dict[str, JsonValue]) -> str:
 
 
 @contextmanager
-def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
-    """The connector socket, authenticated and after its hello, until the block ends."""
+def connected_connector(
+    world: ApiWorld, features: Sequence[str] = ("run_boxes/1",), report: Report | None = None
+) -> Iterator[WebSocketTestSession]:
+    """The connector socket, authenticated and after its hello, until the block ends; by default
+    with run boxes (T-3b, `tests.api.draft_support`) and `capability_report()`."""
     with world.client.websocket_connect(
         "/api/connectors/live", subprotocols=[SUBPROTOCOL]
     ) as session:
-        _authenticate(world, session)
+        _authenticate(world, session, features, report or capability_report())
         yield session
 
 
-def _authenticate(world: ApiWorld, session: WebSocketTestSession) -> None:
+def _authenticate(
+    world: ApiWorld, session: WebSocketTestSession, features: Sequence[str], report: Report
+) -> None:
     challenge = session.receive_json()
     assert challenge["type"] == "auth.challenge"
     nonce = challenge["payload"]["nonce"]
@@ -130,8 +136,7 @@ def _authenticate(world: ApiWorld, session: WebSocketTestSession) -> None:
                 "signature": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
                 "connector_version": "0.0.1-fictional",
                 "protocol_versions": [1],
-                # A step's draft file (threads.md T-3b): `tests.api.draft_support` answers it.
-                "features": ["run_boxes/1"],
+                "features": list(features),
             },
         )
     )
@@ -140,7 +145,7 @@ def _authenticate(world: ApiWorld, session: WebSocketTestSession) -> None:
         message(
             "connector.hello",
             {
-                "report": capability_report(),
+                "report": report,
                 "running_turns": [],
                 "live_agent_sessions": [],
                 "pending_result_turn_ids": [],

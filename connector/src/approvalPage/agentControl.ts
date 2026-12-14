@@ -1,7 +1,6 @@
 import type { ProgramMissing } from "../agentPrograms/agentPrograms.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { AgentSignInStart } from "../protocol/messages.js";
-import type { PermissionMode } from "../routes/acp/acpSessionOpener.js";
 
 /**
  * Claude Code's or Codex's program as the page offers it (Johannes, 27 Oct): the bundled one
@@ -55,13 +54,6 @@ export interface AgentPageEntry {
   readonly adapter: string | null;
   /** Its program choice; `null` for an agent without one, such as OpenCode or one that is off. */
   readonly program: AgentProgramChoiceEntry | null;
-  /**
-   * Tool approval (connector.md TA-3): the agent's own permission modes, as its sessions
-   * offered them, the one chosen here (`null`: the mode it opens with), and its mode that
-   * never asks, whose own description the page shows beside it as its warning. `null` for an
-   * agent that is off or has offered none yet.
-   */
-  readonly permission: { readonly chosen: string | null; readonly modes: readonly PermissionMode[]; readonly never_asks: string | null } | null;
 }
 
 /**
@@ -84,8 +76,6 @@ export interface AgentControl {
   setProgramPath(agentId: string, programPath: string | null): boolean;
   /** Starts downloading the agent's bundled program, as the PC owner asked; whether it started. */
   downloadProgram(agentId: string): boolean;
-  /** Writes the agent's permission mode to connector.toml; whether the agent offers that mode. */
-  setPermissionMode(agentId: string, mode: string): boolean;
   /** How many agents may run on this PC at once (connector.md CN-14). */
   agentsAtOnce(): AgentsAtOnce;
   /** Writes it to connector.toml and applies it at once; whether it could be written. */
@@ -102,7 +92,6 @@ export type AgentPageAction =
   | { readonly kind: "agent_program"; readonly agent_id: string; readonly program: "bundled" | "own" }
   | { readonly kind: "agent_program_path"; readonly agent_id: string; readonly path: string | null }
   | { readonly kind: "agent_download"; readonly agent_id: string }
-  | { readonly kind: "agent_permission_mode"; readonly agent_id: string; readonly mode: string }
   | { readonly kind: "agents_at_once"; readonly value: AgentsAtOnce };
 
 /** Parses a write to the agent part of the page; `null` if it is not one. */
@@ -126,8 +115,6 @@ export function agentPageActionOf(path: string, body: unknown): AgentPageAction 
     return { kind: "agent_program_path", agent_id: agentId, path: programPath.trim() === "" ? null : programPath };
   }
   if (path === "/api/agents/download") return { kind: "agent_download", agent_id: agentId };
-  const mode = fields["mode"];
-  if (path === "/api/agents/permission-mode" && typeof mode === "string" && mode.length > 0 && mode.length <= 200) return { kind: "agent_permission_mode", agent_id: agentId, mode };
   return null;
 }
 
@@ -146,8 +133,6 @@ export function applyAgentPageAction(control: AgentControl, action: AgentPageAct
       return control.setProgramPath(action.agent_id, action.path);
     case "agent_download":
       return control.downloadProgram(action.agent_id);
-    case "agent_permission_mode":
-      return control.setPermissionMode(action.agent_id, action.mode);
     case "agents_at_once":
       return control.setAgentsAtOnce(action.value);
   }

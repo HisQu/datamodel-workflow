@@ -8,6 +8,7 @@ import { sameRoute, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
 import { picksLlm, stepRouteBlocked } from "./llmOptions";
 import { useRunDefaultRoute, type DefaultRouteSurface, type RunDefaultRoute } from "./runDefaultRoute";
+import RunPermissionMode from "./RunPermissionMode";
 import RunsWithRow, { type SharedPicker } from "./RunsWithRow";
 import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
 import { useRouteSave, type RouteSave } from "./useRouteSave";
@@ -28,7 +29,12 @@ export function ThreadDefaultRunsWith() {
   const run = useRunDefaultRoute();
   if (run === null) return null;
   const differ = stepsWithOwnRoute(overview.settings);
-  return <DefaultRow run={run} surface="header" note={differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })} />;
+  return (
+    <>
+      <DefaultRow run={run} surface="header" note={differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })} />
+      <RunPermissionMode run={run} />
+    </>
+  );
 }
 
 /**

@@ -8,6 +8,11 @@ export interface RouteNotReadyProblem {
   readonly agentId: string;
   /** The connector of the PC it happened on, which may no longer host the Thread. */
   readonly connectorId: string;
+  /**
+   * For `permission_mode_unavailable`: whether the PC refused the Run's own choice, which the Run changes, rather than
+   * the mode a 0.1.14 or 0.1.15 connector's owner chose for the agent there, which its owner changes on its page.
+   */
+  readonly runsChoice?: boolean;
   /** For `usage_limit`: which limit the LLM account behind the agent reached, and when it resets, if the agent said. */
   readonly usageLimit?: { readonly limit: UsageLimit; readonly resetsAt: string | null };
 }
@@ -41,7 +46,9 @@ export function routeNotReadyOf(problem: ProblemPayload["problem"], turnConnecto
     const resetsAt = typeof failed.resets_at === "string" ? failed.resets_at : null;
     return { reason: failed.reason, agentId, connectorId: turnConnectorId, usageLimit: { limit, resetsAt } };
   }
-  return problem.code === "agent_unavailable" && isReason(reason) && reason !== "usage_limit" ? { reason, agentId, connectorId: turnConnectorId } : null;
+  if (problem.code !== "agent_unavailable" || !isReason(reason) || reason === "usage_limit") return null;
+  const runsChoice = reason === "permission_mode_unavailable" ? { runsChoice: typeof details["permission_mode"] === "string" } : {};
+  return { reason, agentId, connectorId: turnConnectorId, ...runsChoice };
 }
 
 function isReason(value: unknown): value is RouteNotReadyReason {

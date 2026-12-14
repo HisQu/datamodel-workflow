@@ -109,6 +109,28 @@ export type ModelsObservedAt = string | null;
  * limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it.
  */
 export type OmittedFacts = number;
+/**
+ * The kinds of permission mode the agent offers, from its latest session; empty before
+ * one, or for an agent whose modes DMW can't tell apart. `null` from connectors before
+ * `run_permission_modes/1`, which run the PC owner's own mode.
+ */
+export type PermissionModes = OfferedPermissionMode[] | null;
+/**
+ * The agent's own description; for `full_access`, the warning the agent shows.
+ */
+export type Description = string | null;
+/**
+ * The agent's own name; `null` for an agent DMW carries no adapter for, whose own mode is
+ * its Auto.
+ */
+export type DisplayName1 = string | null;
+/**
+ * What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,
+ * 2 Dec 17:22: "run picks that ceiling but auto is standard"). The values are the kinds the
+ * carried adapters give their own modes; the connector selects the agent's mode of that
+ * kind. What the agent asks, the permission profile answers (CN-8).
+ */
+export type PermissionModeKind = "standard" | "auto_review" | "full_access";
 export type Code =
   | "internal_error"
   | "configuration_invalid"
@@ -263,7 +285,7 @@ export type Version2 = string | null;
 export type Audio = boolean;
 export type EmbeddedContext = boolean;
 export type Image = boolean;
-export type DisplayName1 = string;
+export type DisplayName2 = string;
 export type EffortId = string;
 /**
  * The reasoning efforts the agent offers for its default model, from the same session;
@@ -444,7 +466,7 @@ export type Dependencies = string[];
 /**
  * What the tool does, in its own header's words.
  */
-export type Description = string | null;
+export type Description1 = string | null;
 export type InputKinds = string[];
 /**
  * The heap limit (`--max-old-space-size`).
@@ -992,6 +1014,7 @@ export interface AgentReport {
   models: Models;
   models_observed_at: ModelsObservedAt;
   omitted_facts?: OmittedFacts;
+  permission_modes?: PermissionModes;
   problem: Problem | null;
   profile_kind: AgentProfileKind;
   /**
@@ -1049,6 +1072,14 @@ export interface OfferedModel {
   model_id: ModelId;
 }
 /**
+ * A permission mode an agent offers, by its kind, in the agent's own words (TA-3).
+ */
+export interface OfferedPermissionMode {
+  description: Description;
+  display_name: DisplayName1;
+  kind: PermissionModeKind;
+}
+/**
  * The kernel's problem details (RFC 9457) on this socket: `request_id` is the
  * `message_id` the problem is about, and `instance` is
  * `urn:dmw:connector-message:<message id>`.
@@ -1089,7 +1120,7 @@ export interface PromptCapabilities {
  * A reasoning effort an agent offers: a value of its ACP `thought_level` option.
  */
 export interface OfferedEffort {
-  display_name: DisplayName1;
+  display_name: DisplayName2;
   effort_id: EffortId;
 }
 /**
@@ -1249,7 +1280,7 @@ export interface PendingToolApproval {
 export interface ToolApprovalDetails {
   author: Author;
   dependencies: Dependencies;
-  description: Description;
+  description: Description1;
   input_kinds: InputKinds;
   /**
    * `None`: the header names none, so the server's defaults apply.

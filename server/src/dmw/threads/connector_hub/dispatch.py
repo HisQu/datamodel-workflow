@@ -30,7 +30,7 @@ from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
-from dmw.threads.protocol.turns import McpAccess, TurnStart
+from dmw.threads.protocol.turns import RUN_PERMISSION_MODES_FEATURE, McpAccess, TurnStart
 from dmw.threads.protocol.values import format_timestamp
 
 if TYPE_CHECKING:
@@ -235,6 +235,11 @@ class TurnSender:
             limits=request.limits,
             mcp=mcp,
             agent_setup=request.agent_setup,
+            permission_mode=(
+                request.permission_mode
+                if RUN_PERMISSION_MODES_FEATURE in connection.features
+                else None
+            ),
             draft=request.draft,
         )
         await connection.send(outbound.turn_start(now, start, start_message))

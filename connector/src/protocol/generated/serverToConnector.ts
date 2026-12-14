@@ -348,6 +348,13 @@ export type TimeoutSeconds = number;
 export type ExpiresAt = string;
 export type Token = string;
 export type Url = string;
+/**
+ * What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,
+ * 2 Dec 17:22: "run picks that ceiling but auto is standard"). The values are the kinds the
+ * carried adapters give their own modes; the connector selects the agent's mode of that
+ * kind. What the agent asks, the permission profile answers (CN-8).
+ */
+export type PermissionModeKind = "standard" | "auto_review" | "full_access";
 export type PermissionProfile = string;
 export type ProjectId = string;
 /**
@@ -927,6 +934,10 @@ export interface TurnStart {
    * Present for `fresh` and `isolated` sessions.
    */
   mcp: McpAccess | null;
+  /**
+   * The Run's permission mode (TA-3), sent only under `RUN_PERMISSION_MODES_FEATURE`.
+   */
+  permission_mode?: PermissionModeKind | null;
   permission_profile: PermissionProfile;
   project_id: ProjectId;
   request_entry_number: RequestEntryNumber;

@@ -319,7 +319,7 @@
     "capabilities": {
       "context_tokens": "Kontextgröße",
       "image_input": "Bildeingabe",
-      "reasoning": "Reasoning",
+      "reasoning": "Denkaufwand",
       "skills": "Skills",
       "text": "Text",
       "tools": "Tools"
@@ -552,6 +552,22 @@
     "offerExplanation": "Dann laufen seine Werkzeuge, die einen PC brauchen, auf Ihrem PC, für alle in diesem Durchlauf."
   },
   "people": {"unknown": "Unbekannte Person", "you": "Sie"},
+  "permissionMode": {
+    "auto_review": "Automatisch",
+    "auto_reviewHint": "Der Agent fragt nur vor Aktionen, die er für unsicher hält. Das ist die Voreinstellung.",
+    "chosenWithheld": "{{mode}} ist gewählt, aber der Agent auf {{pc}} bietet diese Berechtigung nicht an. Wählen Sie {{offered}} oder ein anderes LLM, dessen Agent {{mode}} anbietet.",
+    "full_access": "Vollzugriff",
+    "full_accessHint": "Der Agent handelt, ohne zu fragen, und kann auf das Internet und jede Datei auf dem PC zugreifen.",
+    "handOff": "Seine Agenten laufen mit den Berechtigungen {{mode}}. Sie können das ändern, sobald Sie ihn hosten.",
+    "label": "Berechtigungen auf dem PC",
+    "standard": "Erst fragen",
+    "standardHint": "Der Agent fragt, bevor er eine Datei ändert oder ins Internet geht, und DMW erlaubt oder verweigert jede Anfrage nach den Regeln, die für diesen PC gelten.",
+    "thisPc": "diesem PC",
+    "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um das hier zu wählen. Bis dahin läuft dort jeder Agent in seinem eigenen Modus.",
+    "withheldHint": "Vom Agenten auf diesem PC nicht angeboten.",
+    "withheld_one": "Vom Agenten auf {{pc}} nicht angeboten: {{modes}}. Der Agent eines anderen LLM bietet sie vielleicht an, oder wer den PC verwaltet, erlaubt sie in den Einstellungen des Agenten.",
+    "withheld_other": "Vom Agenten auf {{pc}} nicht angeboten: {{modes}}. Der Agent eines anderen LLM bietet sie vielleicht an, oder wer den PC verwaltet, erlaubt sie in den Einstellungen des Agenten."
+  },
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
     "askedFor": "Hier abgefragt für „{{step}}“",
@@ -808,7 +824,8 @@
     },
     "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
     "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an.",
-    "permission_mode_unavailable": "{{agent}} bietet den auf {{pc}} gewählten Berechtigungsmodus nicht mehr an und läuft deshalb nicht. Wählen Sie dort einen seiner aktuellen Modi.",
+    "permission_mode_unavailable": "{{agent}} auf {{pc}} bietet die für diesen Lauf gewählten Berechtigungen nicht an und läuft deshalb nicht. Wählen Sie unter „Läuft mit“ andere für diesen Lauf.",
+    "permission_mode_unavailable_on_pc": "{{agent}} bietet den auf {{pc}} gewählten Berechtigungsmodus nicht mehr an und läuft deshalb nicht. Wählen Sie dort einen seiner aktuellen Modi.",
     "usage_limit": "Das Konto, das {{agent}} auf {{pc}} nutzt, hat sein {{limit}} erreicht. Melden Sie sich dort mit einem anderen Konto an, wählen Sie einen anderen Agenten für diesen Durchlauf, oder versuchen Sie es später erneut.",
     "usage_limit_until": "Das Konto, das {{agent}} auf {{pc}} nutzt, hat sein {{limit}} erreicht (wieder frei am {{time}}). Melden Sie sich dort mit einem anderen Konto an, wählen Sie einen anderen Agenten für diesen Durchlauf, oder versuchen Sie es dann erneut."
   },
@@ -1090,10 +1107,11 @@
   "turn": {
     "agent": "Agent",
     "agentSetup": {
+      "chip": "Agent-Einrichtung: {{setup}}",
       "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Prüfsumme der Einrichtung",
-      "dmw_only": "Lief nur mit DMW",
-      "extend": "Lief mit Ihrer Einrichtung + DMW",
+      "dmw_only": "Nur DMW",
+      "extend": "Ihre + DMW",
       "files_one": "{{count}} Anweisungsdatei",
       "files_other": "{{count}} Anweisungsdateien",
       "hooks": "Hooks",

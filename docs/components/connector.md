@@ -143,7 +143,6 @@ origin = "https://dmw.example.invalid"
 adapter = "@agentclientprotocol/claude-agent-acp"   # a pinned dependency, or command = [...]
 profile = "dedicated"                       # or "user": the user's normal agent profile
 profile_environment_variable = "CLAUDE_CONFIG_DIR"
-permission_mode = "default"                 # tool approval: one of the agent's own modes (TA-3)
 
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"
@@ -259,7 +258,7 @@ cancel_grace_seconds = 10
    `session/new` with `cwd` (the profile's workspace, or a new empty folder) and
    `mcpServers` (CN-7, plus allowed skill servers). For `continue` without that session:
    `turn.rejected` (`agent_session_unavailable`).
-4. Select the requested LLM and the PC owner's permission mode (TA-3) with
+4. Select the requested LLM and the agent's mode of the Run's permission mode (TA-3) with
    `session/set_config_option`, if the agent offers them. A requested LLM that is not
    offered fails the turn with `model_unavailable` before any prompt.
    The optional `reasoning_effort` selects the agent's `thought_level` after the LLM
@@ -395,12 +394,11 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 | `think` | allow |
 | `switch_mode`, `other` | deny, except calls of the `dmw` MCP server and of allowed skill servers |
 
-- A chosen `permission_mode` (TA-3) the agent does not offer fails the turn with
-  `agent_unavailable` (reason `permission_mode_unavailable`, the agent's ID, never the
-  mode) before any prompt, instead of running the agent in a mode its owner did not choose
-  (security review M-8). The session already reported the agent's current modes to the
-  PC's page, where the Run sends its owner to choose one. The mode decides what the agent asks about; what
-  it asks is answered from the profile as below.
+- A Run's `permission_mode` (TA-3) the agent does not offer, or does not take, fails the
+  turn with `agent_unavailable` (reason `permission_mode_unavailable`, the agent's ID and the
+  Run's `permission_mode`) before any prompt, instead of running the agent in a mode the Run did not choose (security review
+  M-8). The Run's host chooses another under **Runs with**. The mode decides what the agent
+  asks about; what it asks is answered from the profile as below.
 - The answer uses the agent's own option IDs (T3 Code: "a display label is not
   necessarily a valid reply") and always the `allow_once` or `reject_once` kind, never an
   `always` kind, so an agent cannot remember a wider grant. Without a fitting option the
@@ -578,6 +576,9 @@ was working (X-2, the workflow walks of 29 Oct).
   `agent_session.closed`, reason `evicted`. A `continue` turn that arrives for it afterwards
   is refused `agent_session_unavailable` before any provider contact, so the server asks again
   as `fresh` ([threads.md T-5](threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth)).
+  A new session of a Thread and agent whose earlier one is still closing, as after the
+  server's `agent_session.close`, waits for that end, which the steps above bound, and is
+  not refused: one Thread and agent hold one working folder at a time.
 - **Only where agreed.** The connector lists `agent_session_eviction/1` and evicts only where
   the server's welcome agreed to it. Against an older server it keeps every idle session, as
   before.
@@ -1229,46 +1230,82 @@ version the owner declined stays declined. A later library version is a new deci
 library whose tool files exceed 512 KiB or 200 files is not offered; its tools are asked
 one by one.
 
-### TA-3 · Tool approval follows the agent's permission mode (28 Oct)
+### TA-3 · Tool approval follows the Run's permission mode (28 Oct; per Run since 3 Dec)
 
 Status: built provisionally, awaiting acceptance (a default for who may run what). Johannes,
 28 Oct ([verbatim](../sources/johannes-intent-2026-10-26.md), "Review of the overnight
 decisions", MA-B1): "simply same as the permission levels for claude code and codex and
 propagate from these settings to the providers, the simpler the better". This replaces
 J-4's "ask only for risky actions" and the opt-in rule of 21 Oct that stood here, which never
-applied.
+applied. Johannes, 2 Dec 17:22
+([verbatim](../sources/johannes-intent-2026-10-27-frontend.md), on the consolidation audit's
+C-3): "well the DMW controls how much the user can do on the PC that is already a must we
+can'T restrictit artificially, run picks that ceiling but auto is standard". So the choice
+moved from the PC to the Run; the PC owner's own mode is no longer a second decider.
 
-- **The levels are the agent's own.** Claude Code and Codex offer their permission modes as
-  the ACP session config option of category `mode`: Claude Code Manual (`default`), Accept
-  edits, Plan, Auto and, where it allows it, Bypass permissions; Codex Read-only, Workspace
-  access, Auto review and Full access. The connector keeps the modes each agent's latest
-  session offered and shows them under the agent's names, with its descriptions on hover.
-  Beside the agent's mode that never asks, its own description is shown as its warning
-  (Claude Code: "Accepts all permissions"; Codex: "Unrestricted access to the internet and any
-  file on your computer"), as the agents show theirs. No list of them is in code.
-- **One choice per agent, on the PC.** The PC's own page shows **Tool approval** on each
-  agent. The choice is `[agents.<id>] permission_mode`, written by the one writer, and only
-  a mode the agent offered. Unset: the mode the agent opens with (with profile `user`, the
-  person's own default). It is a personal setting on the PC (accounts.md, "Settings:
-  installation, project, personal"); the web app's **Set up on ‹PC›** opens the page (TA-5).
-- **Passed to the agent.** Every turn selects it (CN-5 step 4), and the agent asks or skips
-  by its own rules. What it asks is answered from the permission profile (CN-8); no question
-  reaches the person during a turn (CN-8's `ask`, Q-46).
+- **The levels are the agents' own kinds.** Claude Code and Codex offer their permission modes
+  as the ACP session config option of category `mode`, and their adapters give each mode a
+  kind: `standard`, `plan`, `auto_review` or `full_access`. A Run chooses one of three:
+  **Ask first** (`standard`, the mode that asks most: Claude Code Manual, Codex Read-only),
+  **Auto** (`auto_review`: Claude Code Auto, Codex Auto review), the default, and **Full
+  access** (`full_access`: Claude Code Bypass permissions, Codex Full access). The chosen one
+  says in one sentence what it lets the agent do, in DMW's words and the person's language;
+  Full access's sentence is its warning. The others say theirs on hover. The agents' own names
+  and descriptions stay in the report: they are English only (image check, 14 Dec).
+  A choice the agent doesn't offer is withheld: it can't be chosen, and a line says that the
+  agent on that PC doesn't offer it and what to do instead (another LLM, or whoever manages the
+  PC allows it in the agent's settings). A Run whose saved choice is withheld shows none chosen.
+- **One choice per Run.** It is the Run's setting `permission_mode` (module C's start settings,
+  `ThreadSettings`), chosen in Run preparation beside the Run's LLM and changed by the host
+  under **Runs with**. A hand-off says it, and the new host may change it. Settings stored
+  before it read as Auto, and Auto is not written, so they stay as they were. Each turn
+  request records the mode it was asked with (`TurnRequestedPayload.permission_mode`) under
+  the same rule, so a turn stored before it reads as Auto too. This optional
+  field in the stored Run settings is Johannes's store-format word of 14 Dec 13:07, given in
+  chat to the orchestrator's recommendation "Say yes to the field. It is optional, so existing
+  Runs are untouched and nothing migrates": "Yes! Can we jsut get it all done pls".
+- **The ceiling is what DMW already lets the host do on the PC.** No list of DMW's caps it.
+  The connector reports, per agent, the kinds its latest session offered
+  (`AgentReport.permission_modes`), in the agent's own words. The server refuses a kind the
+  report doesn't list (`agent_unavailable`, `permission_mode_unavailable`, naming the offered
+  kinds) when the host chooses it, and on each PC the Run newly runs on: an attach, a
+  hand-off, a batch. One it can't judge goes to the PC. What the agent offers already follows
+  the host's own setup: with `extend` their own settings apply, so a setting that switches
+  Bypass off withholds Full access. The connector records a user-profile agent's modes only
+  from sessions in that setup, so a DMW-only Run's are unknown and its PC decides. Whatever the agent asks,
+  the permission profile answers (CN-8), and below Full access the agent's own sandbox holds.
+- **The PC owner's ceiling is the agents' managed policy.** DMW adds no setting of its own
+  (orchestrator, 14 Dec, on the 2 Dec word above). Claude Code's managed settings
+  (`permissions.disableBypassPermissionsMode`) switch Bypass off, so its sessions offer no Full
+  access. Codex's managed requirements (`requirements.toml`: the allowed approval policies,
+  approvals reviewers and sandbox modes) withhold every mode they forbid: codex-acp 2.14 leaves
+  it out of the session's modes (2.12 offered it and Codex refused the turn). Either way the
+  report lacks the kind, so the server refuses it and Run preparation shows it withheld.
+- **Passed to the agent.** Every turn carries the Run's choice (`turn.start`
+  `permission_mode`, feature `run_permission_modes/1`), and CN-5 step 4 selects the agent's mode
+  of that kind. A mode the session doesn't offer, or that the agent doesn't state after
+  taking it (Claude Code may fall back from Auto), fails the turn before any prompt (CN-8). An
+  agent whose modes DMW can't tell apart (one without a carried adapter) runs Auto in its own
+  mode and no other choice, and is reported so. A connector without the feature (0.1.14, 0.1.15) gets no
+  `permission_mode` and runs the PC owner's own mode, as before; Run preparation then shows
+  the choice greyed, with an update notice. The server is updated before connector 0.1.16 is
+  offered (RE-3), so 0.1.16 never meets a server that sends no choice; if it did, it would run
+  Auto.
 - **DMW's tool runs follow it.** A `run_tool` run (`called_in`) follows the mode its agent
   turn's session is in at that moment, as the agent states it. In the agent's mode that never
   asks (Claude Code `bypassPermissions`, Codex `agent-full-access`), the version runs without
   asking; in any other mode it is asked once per version, as above. A tool step no agent
   called is asked once per version. A declined version stays declined at every level.
-- **The one constant.** ACP does not say which mode never asks, so `neverAskingModeOf`
-  (`config/agentCatalogue.ts`) names it for the two carried adapters, from the vendors'
-  documentation. An agent without a carried adapter never matches, so its runs ask. Accepted
-  as an exception to discovering provider facts (orchestrator, 28 Oct, on Johannes's "Just
-  follow industry leading standards") until the pull requests to `claude-agent-acp` and
-  `codex-acp` land: the adapters already compute each mode's kind (`full_access`) for one
-  client, and the requests have them report it to every client. They are opened after the
-  28 Oct demo; then the connector reads the kind from the session and the constant goes.
-- **Older files** still load: `restrictive_mode` is read as `permission_mode`, and
-  `[tool_consent] mode`, `trusted_projects` and `auto_approve` are dropped.
+- **The one constant.** ACP does not tell DMW which mode has which kind: the adapters report
+  the kind to one client only. So `modesByKind` (`routes/acp/permissionModes.ts`) names each
+  carried adapter's mode of each kind, from the adapters' own code. It replaced the 28 Oct
+  table of never-asking modes, the same accepted exception to discovering provider facts
+  (orchestrator, 28 Oct, on Johannes's "Just follow industry leading standards"), until the
+  pull requests to `claude-agent-acp` and `codex-acp` land that have each mode report its kind
+  to every client; then the connector reads the kind from the session and the table goes.
+- **Older files** still load: `[agents.<id>] permission_mode` and its older name
+  `restrictive_mode` are dropped, and `[tool_consent] mode`, `trusted_projects` and
+  `auto_approve` are dropped.
 
 **Honest limits.** In a mode that never asks, a tool version runs on the server's account of
 its review, and a compromised server could name a running agent turn as `called_in`; the

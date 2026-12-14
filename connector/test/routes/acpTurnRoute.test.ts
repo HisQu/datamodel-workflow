@@ -127,6 +127,24 @@ describe("the ACP route against a scripted fake agent", () => {
     await test.registry.close(session.key);
   });
 
+  // Spec: the session hotfix of 14 Dec: after agent_session_unavailable the server closes the Thread's session on the PC
+  // (agent_session.close) and asks one fresh replacement. The PC ends the old one in its own time (session/close, then
+  // its process), so the replacement waits for that end instead of being refused for the Thread's and agent's folder.
+  it("opens a fresh session of a Thread and agent once its earlier one, still closing, has ended", async () => {
+    const earlierSession = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0df1" };
+    const replacement = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0df2" };
+    const test = setUp("slow_close", { agent_session: earlierSession });
+    await test.run();
+    const closing = test.registry.close(earlierSession.key);
+    // Asked while the earlier one still closes: its adapter still runs, and no turn can find it.
+    expect(test.registry.processCount).toBe(1);
+    expect(test.registry.get(earlierSession.key)).toBeUndefined();
+    const next = await test.runNext({ agent_session: replacement });
+    await closing;
+    expect(next.build()).toMatchObject({ outcome: "completed", provider_contact: "confirmed" });
+    await test.registry.close(replacement.key);
+  });
+
   // F105: a talk continues the isolated step's own session, which closed after its turn.
   const earlier = { mode: "isolated" as const, key: "0192f0d0-5555-7000-8000-0000000c0de3" };
   const talk = { mode: "resume" as const, key: "0192f0d0-5555-7000-8000-0000000c0de4", resumes: earlier.key };
@@ -181,13 +199,14 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(missing.contact.beforeCalls).toBe(0);
   });
 
-  it("fails before any prompt when the agent does not offer the permission mode chosen for it (security M-8)", async () => {
-    const test = setUp("permission_modes", {}, 'permission_mode = "read-only"');
+  // Spec: TA-3 and security review M-8: a turn never runs in a mode other than the one its Run chose.
+  it("fails before any prompt when the agent can't run in the permission mode the Run chose (security M-8)", async () => {
+    // An agent run by a command: DMW can't tell its modes apart, so it runs only in its own, as "Auto".
+    const test = setUp("permission_modes", { permission_mode: "full_access" });
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
-    // The PC's own setting stays on the PC (D-4): the Run learns which agent and why, so its PC's owner can choose one
-    // of the agent's current modes there (F133), never the mode that was chosen.
-    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake" });
+    // The refusal names the Run's mode, so the web app tells it from an older connector's refusal of its owner's own.
+    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake", permission_mode: "full_access" });
     expect(test.readRecord().prompt).toBeUndefined();
   });
 
@@ -259,12 +278,13 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.contact.beforeCalls).toBe(0);
   });
 
-  it("runs the turn in the permission mode chosen for the agent (TA-3)", async () => {
+  // Spec: Johannes, 2 Dec 17:22, "auto is standard": a turn from a server that names no mode runs as "Auto".
+  it("runs an agent DMW can't tell the modes of in its own mode for Auto, the default (TA-3)", async () => {
     const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de3" };
-    const test = setUp("permission_modes", { agent_session: session }, 'permission_mode = "fake-full-access"');
+    const test = setUp("permission_modes", { agent_session: session });
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "completed" });
-    expect(test.readRecord().setConfigOption).toMatchObject({ configId: "mode", value: "fake-full-access" });
+    expect(test.readRecord().setConfigOption).toBeUndefined();
     // An agent run by a command has no mode DMW knows never asks, whatever its mode is called: its run_tool runs ask.
     expect(test.registry.find(session.key)?.neverAsks).toBe(false);
     await test.registry.close(session.key);
