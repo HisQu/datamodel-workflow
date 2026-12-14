@@ -102,6 +102,7 @@
     "name": "Project name",
     "renaming": "Renaming the project",
     "rules": {
+      "defaultChoice": "{{choice}} (default)",
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",
       "installationMergesSystemChangesHint": "When a DMW release moves projects to a new process ontology, DMW merges that change itself. Off: the change waits for this project's curators, and no Run starts here until they merge it.",
@@ -119,6 +120,7 @@
         "governance": "Library pins, roles and retiring items",
         "process": "Changes to process schemas, steps, prompts and artifacts"
       },
+      "mergeRowsIntro": "Each row says who merges a member's own change of its kind. Every choice but “{{allowed}}” asks another curator to approve it.",
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
         "merge_rules": "Merging one's own changes",
@@ -136,7 +138,7 @@
       "title": "Rules"
     },
     "secondCurator": {
-      "allowed": "Members merge their own alone",
+      "allowed": "Each member merges their own changes alone",
       "never": "Another curator always approves",
       "only_when_alone": "Another curator approves once the project has more members",
       "only_without_other_curator": "Another curator approves, where there is one"

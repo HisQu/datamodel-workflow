@@ -273,6 +273,11 @@ class ReviewSummaryBody(_Body):
         "items where four eyes apply (R-2)."
     )
     caller_can_merge: bool
+    caller_own_work: list[ItemLocationBody] = Field(
+        description="The touched items the caller decides as their own change without "
+        "curating them: the project's rule for each item's class lets them merge it "
+        "(ADR-0028 amendment of 14 Dec). Their merge counts it; no approval or mark does."
+    )
 
 
 class ModuleUpdateBody(_Body):
@@ -429,6 +434,7 @@ class ReviewViewBody(_Body):
                 caller_curates=_locations(summary.caller_curates),
                 caller_covered=_locations(summary.caller_covered),
                 caller_can_merge=summary.caller_can_merge,
+                caller_own_work=_locations(summary.caller_own_work),
             ),
             open_findings=OpenFindingsBody.of(view.open_findings),
             review_subject=ReviewSubjectBody.of(view.subject),

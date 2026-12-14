@@ -175,6 +175,9 @@ export interface ReviewSummary {
   readonly callerCurates: readonly ItemLocation[];
   /** What the caller's approval counts for: four eyes takes out their own executable items (R-2). */
   readonly callerCovered: readonly ItemLocation[];
+  /** The changed items the caller decides as their own change, without curating them: their merge counts it (ADR-0028
+   * amendment of 14 Dec), the same answer the merge reads. */
+  readonly callerOwnWork: readonly ItemLocation[];
 }
 
 /** The Thread step that decides a change set (ADR-0031 D4); `null` for one made outside any Workflow. */
@@ -391,6 +394,7 @@ export function readReview(value: unknown): Review {
       uncovered: readArray(summary["uncovered"], "uncovered items", readItemLocation),
       callerCurates: readArray(summary["caller_curates"], "caller's items", readItemLocation),
       callerCovered: readArray(summary["caller_covered"], "caller's counted items", readItemLocation),
+      callerOwnWork: readArray(summary["caller_own_work"], "caller's own work", readItemLocation),
     },
     openFindings: readOpenFindings(body["open_findings"]),
     maximumCommentCharacters: readInteger(body, "maximum_comment_characters"),

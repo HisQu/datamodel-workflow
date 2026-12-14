@@ -13,6 +13,14 @@ import ReviewRequests from "./ReviewRequests";
 import { unitSubject } from "./unitSubject";
 import Chip from "../../../ui/feedback/Chip";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { callerPart, type CallerPart } from "../state/callerPart";
+
+/** Who decides an item, as the caller reads it. */
+const PART_KEYS: Readonly<Record<CallerPart, string>> = {
+  curates: "reviews.curation.context.youCurate",
+  own_change: "reviews.curation.context.yourOwnChange",
+  others: "reviews.curation.context.othersCurate",
+};
 
 /**
  * The context of the unit in focus (curation-ui.md CU-10): who decides it and who
@@ -58,7 +66,6 @@ export default function ContextPane({
   const discussionHeadingId = useId();
   const people = useMemberNames(review.changeSet.projectId);
   const name = (userId: string) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId));
-  const covered = new Set(review.summary.callerCurates.map((item) => item.itemId));
   const unitItems = unit.kind === "item" ? [{ itemId: unit.key.slice(5) }] : unit.items;
   const ownItems = unitItems.flatMap((entry) => review.items.filter((item) => item.itemId === entry.itemId));
   const items = ownItems.length === 0 ? review.items : ownItems;
@@ -79,7 +86,7 @@ export default function ContextPane({
                     <span className="font-medium">{item.name}</span>
                   </p>
                   <p className="app-text-muted text-xs">
-                    {covered.has(item.itemId) ? t("reviews.curation.context.youCurate") : t("reviews.curation.context.othersCurate")}
+                    {t(PART_KEYS[callerPart(review, item.itemId)])}
                     {" · "}
                     {approvedBy.length > 0 ? t("reviews.item.approvedBy", { names: approvedBy.map(name).join(", ") }) : t("reviews.item.notApproved")}
                   </p>

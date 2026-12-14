@@ -37,7 +37,7 @@ const review = {
   },
   conflictCheck: null,
   mergeBlocks: { shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS } },
-  summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "competency_question", itemId: "q1" }], callerCovered: [] },
+  summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "competency_question", itemId: "q1" }], callerCovered: [], callerOwnWork: [] },
 } as unknown as Review;
 
 it.each(["en", "de"])("shows the drafted questions, their evidence and checks in the step, and only shows them (%s)", async (language) => {

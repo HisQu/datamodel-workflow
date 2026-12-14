@@ -102,6 +102,7 @@
     "name": "Projektname",
     "renaming": "Das Umbenennen des Projekts",
     "rules": {
+      "defaultChoice": "{{choice}} (Standard)",
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",
       "installationMergesSystemChangesHint": "Wenn eine DMW-Version Projekte auf eine neue Prozessontologie umstellt, übernimmt DMW diese Änderung selbst. Aus: Die Änderung wartet auf die Kuratierenden dieses Projekts, und hier startet kein Durchlauf, bis sie sie übernommen haben.",
@@ -119,6 +120,7 @@
         "governance": "Bibliotheks-Pins, Rollen und das Stilllegen von Einträgen",
         "process": "Änderungen an Prozessschemas, Schritten, Prompts und Artefakten"
       },
+      "mergeRowsIntro": "Jede Zeile legt fest, wer die eigene Änderung eines Mitglieds dieser Art übernimmt. Jede Wahl außer „{{allowed}}“ verlangt die Freigabe durch eine weitere kuratierende Person.",
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
         "merge_rules": "Eigene Änderungen übernehmen",
@@ -136,7 +138,7 @@
       "title": "Regeln"
     },
     "secondCurator": {
-      "allowed": "Mitglieder übernehmen ihre eigenen allein",
+      "allowed": "Jedes Mitglied übernimmt seine eigenen Änderungen allein",
       "never": "Eine weitere kuratierende Person gibt immer frei",
       "only_when_alone": "Eine weitere kuratierende Person gibt frei, sobald das Projekt weitere Mitglieder hat",
       "only_without_other_curator": "Eine weitere kuratierende Person gibt frei, sofern es eine gibt"
