@@ -49,7 +49,7 @@ from tests.e2e.dmw_process_ontology_rehearsal_world import (
 )
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
 from tests.seeding.in_process import TestClientTransport
-from tests.support import at, facts_of
+from tests.support import at, each, facts_of
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -98,12 +98,13 @@ def _notes(notes: dict[str, tuple[str, str]]) -> str:
     )
 
 
-def _patch(demo: Demo, add: str, remove: str = "") -> JsonValue:
+def _patch(based_on: str, add: str, remove: str = "") -> JsonValue:
+    """The module patched from its version `based_on`."""
     return {
         "operation": "patch_rdf",
         "kind": "ontology_module",
         "item_id": MODULE,
-        "based_on": demo.reference(MODULE).split("@")[1],
+        "based_on": based_on.rsplit("@", maxsplit=1)[-1],
         "add_turtle": add,
         "remove_turtle": remove,
     }
@@ -123,15 +124,15 @@ def _started(demo: Demo, workflow: str, title: str) -> str:
     return str(started["thread_id"])
 
 
-def _to_review(demo: Demo, connector: WebSocketTestSession, thread: str) -> str:
+def _to_review(demo: Demo, connector: WebSocketTestSession, thread: str) -> tuple[str, str]:
     """The Run described, its agent's proposal of the notes, checked and waiting in review; the
-    change set."""
+    change set and the module's version in it."""
     answer(demo, thread, "describe", comment=REQUEST)
     go_live(demo, thread)
     start = demo.next_start(connector, thread)
     assert at(start, "step_key") == "propose", start
     accept_turn(connector, start)
-    edits: list[JsonValue] = [_patch(demo, _notes(NOTES))]
+    edits: list[JsonValue] = [_patch(demo.reference(MODULE), _notes(NOTES))]
     proposed = call(
         demo,
         start,
@@ -142,14 +143,16 @@ def _to_review(demo: Demo, connector: WebSocketTestSession, thread: str) -> str:
     finish_agent(connector, start, "Proposed scope notes for four terms.")
     check_report(demo, thread)
     assert at(waiting_step(demo, thread), "step_key") == "review"
-    return proposed_change_set(demo, thread)
+    (module,) = (item for item in each(proposed, "items") if at(item, "item_id") == MODULE)
+    return proposed_change_set(demo, thread), str(at(module, "new_version"))
 
 
 def _sent_back_and_revised(
-    demo: Demo, connector: WebSocketTestSession, thread: str, change_set: str
+    demo: Demo, connector: WebSocketTestSession, thread: str, proposal: tuple[str, str]
 ) -> None:
     """A curator sends the change back with a comment; its host runs the proposing step again,
     whose agent rewords one German note in the same change set, and the review waits again."""
+    change_set, module = proposal
     head = str(demo.api.review(change_set).review.head)
     request = answer(
         demo,
@@ -165,7 +168,7 @@ def _sent_back_and_revised(
     term, german = REVISED_DE
     english, old = NOTES[term]
     old_note = _notes({term: (english, old)})
-    edits: list[JsonValue] = [_patch(demo, _notes({term: (english, german)}), old_note)]
+    edits: list[JsonValue] = [_patch(module, _notes({term: (english, german)}), old_note)]
     revised = call(
         demo,
         start,
@@ -196,10 +199,11 @@ def _stage(client: TestClient) -> Seed:
     workflow = demo.reference(IMPROVE_ONTOLOGY_WORKFLOW_ID)
     with connected_connector(world) as connector:
         waiting = _started(demo, workflow, "Waiting: scope notes")
-        waiting_change = _to_review(demo, connector, waiting)
+        waiting_change, _ = _to_review(demo, connector, waiting)
         revised = _started(demo, workflow, "Revised: scope notes")
-        revised_change = _to_review(demo, connector, revised)
-        _sent_back_and_revised(demo, connector, revised, revised_change)
+        revised_proposal = _to_review(demo, connector, revised)
+        _sent_back_and_revised(demo, connector, revised, revised_proposal)
+        revised_change = revised_proposal[0]
     pages = {
         "waiting": f"/reviews/{waiting_change}",
         "waiting-run": f"/threads/{waiting}",
