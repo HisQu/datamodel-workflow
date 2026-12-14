@@ -110,8 +110,9 @@ Absent descriptors retain the neutral default. The same declaration works with
   sign-in. The fleet keeps no record of where that lives, so the asker names the host:
   `just sandbox walk <walk.json> --on <host>` pins the job there, and its first step
   ([codex_sign_in.sh](codex_sign_in.sh)) checks the sign-in by stat, `codex login status` and one
-  tiny real call, never printing the credential or Codex's output; without it the job fails at
-  once and says why. The job holds its host between the two steps. It then builds the connector
+  tiny real call on the newest Astra the account lists (`codex debug models`; none before
+  gpt-6.3-astra, never a Sol), never printing the credential or a successful answer; without it
+  the job fails at once and says why, with the CLI's own error text, keys and tokens cut out. The job holds its host between the two steps. It then builds the connector
   from the app's commit, pairs it for each
   person through the app's own approval, runs it during the walks, then makes it forget the
   stack. The host's Codex home is linked in, never copied, and checked to be still there at the
