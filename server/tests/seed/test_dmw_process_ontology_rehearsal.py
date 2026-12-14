@@ -20,7 +20,7 @@ from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.released_ontologies import released_ontology
 from dmw.seeding import DmwApiClient, SeedingFailedError, read_process_seed, seed_processes
 from tests.api.account_signup import signed_in_invitee
-from tests.api.project_groups import join_project_group
+from tests.api.project_groups import join_project_group, set_merge_rows
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.shipped_library import shipped_load_outcome
 from tests.api.test_dmw_library import _installing
@@ -249,7 +249,10 @@ def _check_solo_and_team_merge(
 
     # Add Reader C (member_count == 2) and Curator B (2 curators):
     # (a) editorial annotation-only change still merges alone (editorial = allowed);
-    # (b) data_model change fails 409 review_approvals_missing with reader or 2nd curator.
+    # (b) data_model change fails 409 review_approvals_missing with reader or 2nd curator,
+    # in a project that asks for review of data model changes (the default since 14 Dec is
+    # `allowed`; the solo merge above merged under either).
+    set_merge_rows(client, admin, project, "only_when_alone", "data_model")
     _, reader_id = signed_in_invitee(client, admin, "reader-c@example.invalid", "Reader C")
     join_project_group(client, admin, project, SystemGroup.READERS, reader_id)
     struct_id, struct_head = _propose_patch(

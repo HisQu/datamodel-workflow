@@ -26,6 +26,16 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.tool_turns import ToolValue
 
 
+_IMPORT_MERGE_LINES: Final = {
+    "merged": CallLine(en="Import → merged into the corpus", de="Import → ins Korpus übernommen"),
+    "waiting_for_curator": CallLine(
+        en="Import → waits for a curator under Corpus imports",
+        de="Import → wartet auf die Kuration unter Korpusimporte",
+    ),
+    "not_merged": CallLine(en="Import → not merged", de="Import → nicht übernommen"),
+}
+"""`builtin:merge_corpus_import@1`, by its `merged` output (`ImportMergeOutcome`)."""
+
 BUILTIN_CALL_LINES: Final = {
     "builtin:run_checks@1": CallLine(en="Passed", de="Bestanden"),
     "builtin:check_annotations@1": CallLine(
@@ -43,6 +53,12 @@ BUILTIN_CALL_LINES: Final = {
         en="Selected the ontology slice → completed",
         de="Ontologie-Ausschnitt gewählt → abgeschlossen",
     ),
+    "builtin:import_document_records@1": CallLine(
+        en="Read the document records → completed",
+        de="Dokumentdatensätze gelesen → abgeschlossen",
+    ),
+    # Its line follows its outcome (`_IMPORT_MERGE_LINES`); this one is its merged line.
+    "builtin:merge_corpus_import@1": _IMPORT_MERGE_LINES["merged"],
     "builtin:merge_change_set@1": CallLine(
         en="Merged the change set → completed", de="Änderungssatz übernommen → abgeschlossen"
     ),
@@ -113,6 +129,14 @@ _ARTIFACT_OUTPUTS: Final = {
 
 
 def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLine | None:
+    if tool == "builtin:merge_corpus_import@1":
+        merged = outputs.get("merged")
+        chosen = _IMPORT_MERGE_LINES.get(str(merged.value)) if merged is not None else None
+        return None if chosen is None else fill_call_line(chosen, {}, {})
+    return _listed_call_line(tool, outputs)
+
+
+def _listed_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLine | None:
     line = BUILTIN_CALL_LINES.get(tool)
     if line is None:
         return None

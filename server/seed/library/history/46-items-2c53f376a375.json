@@ -1,0 +1,32 @@
+{
+  "change_sets": [
+    {
+      "acknowledged_conflicts": null,
+      "items": [
+        {
+          "file": "{\n  \"description\": \"Read the uploaded document records file of the bound source version and propose its documents as an import into this Thread's corpus, for curator review.\",\n  \"format\": \"dmw-step/2\",\n  \"input_slots\": {},\n  \"inputs\": {\n    \"documents\": {\n      \"selector\": {\n        \"kind\": \"source_version\",\n        \"paths\": [],\n        \"version\": 1\n      },\n      \"source\": \"selector\"\n    }\n  },\n  \"item_id\": \"01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0\",\n  \"kind\": \"tool\",\n  \"limits\": null,\n  \"name\": \"Import the document records\",\n  \"parameters\": {},\n  \"propose\": {\n    \"as\": {\"corpus\": \"bound\", \"kind\": \"corpus\", \"mode\": \"upsert\"},\n    \"output\": \"corpus\",\n    \"title\": \"Import document records\"\n  },\n  \"requirements\": [],\n  \"tool\": \"builtin:import_document_records@1\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Liest die hochgeladene Datei mit Dokumentdatensätzen der gebundenen Quellversion und schlägt ihre Dokumente als Import in das Korpus dieses Threads vor, zur Prüfung durch Kuratierende.\",\n      \"input_labels\": {\"corpus\": \"Korpus\", \"source_version\": \"Quellversion\"},\n      \"name\": \"Die Dokumentdatensätze importieren\"\n    },\n    \"en\": {\n      \"description\": \"Read the uploaded document records file of the bound source version and propose its documents as an import into this Thread's corpus, for curator review.\",\n      \"input_labels\": {\"corpus\": \"Corpus\", \"source_version\": \"Source version\"},\n      \"name\": \"Import the document records\"\n    }\n  }\n}\n",
+          "item_id": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0",
+          "kind": "step",
+          "operation": "replace"
+        },
+        {
+          "file": "{\n  \"derived_from\": null,\n  \"description\": \"Import an uploaded document records file into the corpus as it is, for curator review.\",\n  \"exports\": {\n    \"proposal\": {\"from_step\": \"import_records\", \"part\": \"result\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a158ba-bbf0-767c-a4e1-ec33b3e319bf\",\n  \"name\": \"Update the corpus from document records\",\n  \"purpose\": \"import_document_records\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"import_records\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@a6f5bf6b8b65348aada67991087d9d2a012464b2\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"},\n  \"theme\": \"corpus\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Importiert eine hochgeladene Datei mit Dokumentdatensätzen unverändert in das Korpus, zur Prüfung durch Kuratierende.\",\n      \"input_labels\": {\"corpus\": \"Korpus\", \"source_version\": \"Quellversion\"},\n      \"name\": \"Das Korpus aus Dokumentdatensätzen aktualisieren\"\n    },\n    \"en\": {\n      \"description\": \"Import an uploaded document records file into the corpus as it is, for curator review.\",\n      \"input_labels\": {\"corpus\": \"Corpus\", \"source_version\": \"Source version\"},\n      \"name\": \"Update the corpus from document records\"\n    }\n  }\n}\n",
+          "item_id": "01a158ba-bbf0-767c-a4e1-ec33b3e319bf",
+          "kind": "workflow",
+          "operation": "replace"
+        }
+      ],
+      "library_pins": null,
+      "merge_reason": "The versions items/ held at the seed folder, recorded by dmw-seed-history.",
+      "merged": true,
+      "recorded_change_set_id": "2c53f376-a375-5b29-a726-e96a504a2ffb",
+      "review_history": null,
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "Seed library: items"
+    }
+  ],
+  "exported_from": {"model_version": "items-2c53f376a375", "project": "library"},
+  "format": "dmw-change-set-history/1"
+}

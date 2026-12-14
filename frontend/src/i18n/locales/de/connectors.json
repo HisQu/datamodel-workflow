@@ -62,6 +62,10 @@
     "saveName": "Namen speichern",
     "startOn": "Starten Sie DMW Connector auf {{pc}} über das Startmenü.",
     "startService": "Starten Sie ihn auf {{pc}} mit systemctl --user start dmw-connector; dmw-connector status sagt dort, warum er nicht verbunden ist.",
+    "switchedOffTools": {
+      "label": "Auf diesem PC ausgeschaltete Werkzeuge",
+      "switchOn": "Einschalten"
+    },
     "thisPc": "Dieser PC",
     "title": "Diesen PC verbinden",
     "toolApproval": {

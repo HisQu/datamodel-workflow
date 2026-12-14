@@ -121,6 +121,12 @@ export const problemCodeSpecifications = {
     "status": 409,
     "title": "Illegal state transition"
   },
+  "import_kind_mismatch": {
+    "cause": "ImportKindMismatchCause",
+    "retry_helps": false,
+    "status": 409,
+    "title": "Kind mismatch"
+  },
   "internal_error": {"retry_helps": true, "status": 500, "title": "Internal error"},
   "invalid_credentials": {"retry_helps": false, "status": 401, "title": "Invalid credentials"},
   "invalid_fork_point": {"retry_helps": false, "status": 409, "title": "Invalid fork point"},
@@ -436,10 +442,21 @@ export type SystemError = string | null;
  * The bundled program's version; `null` where DMW bundles none for this system.
  */
 export type TestedVersion = string | null;
+/**
+ * What a local import uploads (content.md D-18): document files a converter cuts into
+ * documents, or one file of document records (D-7) that is imported as it is.
+ */
+export type ImportFileKind = "documents" | "document_records";
+/**
+ * What a local import uploads (content.md D-18): document files a converter cuts into
+ * documents, or one file of document records (D-7) that is imported as it is.
+ */
+export type ImportFileKind1 = "documents" | "document_records";
 export type Unread = string;
 
 export interface ProblemCauses {
   agent_failed: AgentFailedCause;
+  import_kind_mismatch: ImportKindMismatchCause;
   repository_reference_unreadable: RepositoryReferenceUnreadableCause;
 }
 /**
@@ -464,6 +481,14 @@ export interface AgentFailedCause {
   stage?: SessionOpenStage | null;
   system_error?: SystemError;
   tested_version?: TestedVersion;
+}
+/**
+ * The details of `import_kind_mismatch`: a corpus's uploads run one import Workflow, which
+ * takes one kind of file; this upload is of the other kind.
+ */
+export interface ImportKindMismatchCause {
+  upload_kind: ImportFileKind;
+  workflow_kind: ImportFileKind1;
 }
 /**
  * The details of `repository_reference_unreadable`: the part of a person's line that

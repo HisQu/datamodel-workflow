@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.project_groups import curate_kind, let_sole_curators_merge
@@ -18,8 +19,10 @@ from tests.content.mongo_support import (
     release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
+    CONTRIBUTOR_EMAIL,
     _assert_problem,
     _project_with_reader,
+    invite_member,
 )
 from tests.fictional_ontologies import PREFIXES
 
@@ -183,7 +186,6 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     curate_kind(client, administrator, project_id, administrator_id, "ontology_module")
     curate_kind(client, administrator, project_id, administrator_id, "few_shot_example")
-    let_sole_curators_merge(client, administrator, project_id, "data_model")
     base = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
@@ -202,9 +204,18 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     )
     assert merged_base.status_code == 200, merged_base.text
     core = next(item for item in base["items"] if item["kind"] == "ontology_module")
+    # Someone else's change: its curators decide; an author's own work merges alone (ADR-0028).
+    contributor = invite_member(
+        client,
+        administrator,
+        project_id,
+        SystemGroup.CONTRIBUTORS,
+        email=CONTRIBUTOR_EMAIL,
+        display_name="Cy Fictional",
+    )
     renamed = client.post(
         f"/api/projects/{project_id}/content/change-sets",
-        headers=administrator,
+        headers=contributor,
         json={
             "title": "Rename monks, ask about them",
             "edits": [

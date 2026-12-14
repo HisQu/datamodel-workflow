@@ -84,6 +84,8 @@ describe("uiErrorFromFailedResponseBody", () => {
     [503, "text/html", "<html>Bad Gateway</html>", "serverUnreachable"],
     [503, "text/plain", "", "serverUnreachable"],
     [504, "text/html", "<html>504 Gateway Time-out</html>", "serverTimedOut"],
+    // Spec (live, 14 Dec): the web proxy refuses a body over its cap with its own page.
+    [413, "text/html", "<html>413 Request Entity Too Large</html>", "requestTooLarge"],
   ] as const)("reads a gateway's own %i page (%s %j) as %s", (status, contentType, body, kind) => {
     expect(uiErrorFromFailedResponseBody(status, contentType, body)).toEqual({ kind });
   });

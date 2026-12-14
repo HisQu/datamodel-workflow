@@ -27,7 +27,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_project_libraries import bindings_artifact
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
-from tests.support import admit_any_pins, in_a_team_by_default
+from tests.support import admit_any_pins, in_a_strict_team
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -106,7 +106,7 @@ async def _propose(
     return view, await content.reviews.review_view(
         view.record.change_set_id,
         caller_covered=frozenset(),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
 
@@ -127,7 +127,7 @@ async def _merge(content: ContentModule, view: ChangeSetView, review: ReviewView
         ),
         reason="Approved.",
         actor=CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
 
@@ -180,7 +180,7 @@ async def test_a_project_with_violations_it_already_holds_still_merges_a_clean_c
     merged = await content_module.reviews.review_view(
         view.record.change_set_id,
         caller_covered=frozenset(),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert merged.change_set.record.state is ChangeSetState.MERGED
 
@@ -219,7 +219,7 @@ async def test_a_lossy_save_that_drops_a_description_is_blocked_and_goes_back(
         ),
         comment=violations.introduced[0].finding.message,
         actor=CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert sent_back.change_set.record.state is ChangeSetState.SENT_BACK
     assert _blocks(sent_back).any
@@ -302,13 +302,13 @@ async def test_a_reader_that_never_shows_merge_blocks_costs_no_base_check(
         change_set,
         caller_covered=frozenset(),
         merge_blocks=False,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     assert unread.merge_blocks is None
     assert await content_records.check_runs.latest_for(change_set, view.diff.base) is None
     read = await content_module.reviews.review_view(
-        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
     assert _blocks(read).any
 

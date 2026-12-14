@@ -10,6 +10,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import SourceView from "../../../ui/content/source/SourceView";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
+import { ToolOnMyPcs } from "../../connectors";
 import ToolDeclaration from "./ToolDeclaration";
 import { toolFileName, toolLanguage } from "./toolFiles";
 
@@ -28,6 +29,7 @@ export default function ToolDetails({ item }: { item: ItemVersion }) {
     <div className="space-y-4">
       <p className="text-sm">{item.description ?? tool.description}</p>
       <ToolDeclaration tool={tool} texts={item.toolTexts ?? null} environment={item.environment ?? null} />
+      <ToolOnMyPcs itemId={item.itemId} name={tool.name} />
       <SourceView label={t("authoring.toolPage.codeOf", { tool: tool.name })} language={toolLanguage(tool.runtime)} value={tool.code} presentation="full" />
       <StoredFile reference={item.reference} fileName={toolFileName(tool.name, tool.runtime)} language={toolLanguage(tool.runtime)} />
     </div>

@@ -62,6 +62,7 @@
     "saveName": "Save name",
     "startOn": "Start DMW Connector from the Start menu on {{pc}}.",
     "startService": "Start it on {{pc}} with systemctl --user start dmw-connector; dmw-connector status there says why it isn't connected.",
+    "switchedOffTools": {"label": "Tools switched off on this PC", "switchOn": "Switch on"},
     "thisPc": "This PC",
     "title": "Connect this PC",
     "toolApproval": {

@@ -29,6 +29,14 @@ describe("the log's blocks", () => {
     expect(shape(view.blocks)).toEqual([[2], 3, 4, 5]);
   });
 
+  // Spec: an import's merge step merges while it runs, so the merge's outcome notice lands inside its entries (14 Dec walk);
+  // it follows the step's block instead of splitting it.
+  it("shows an outcome notice that lands inside a step's entries after its block", () => {
+    const notice = entry(4, { kind: "outcome_notice", change_set_id: "c1", outcome: "merge", by: "ada", reason: "", merged_head: "h" } as unknown as EntryPayload);
+    const view = logView([toolRequested(2, "t1"), checkOutput(3, "t1", ["pass"]), notice, checkOutput(5, "t1", ["pass"]), toolFinished(6, "t1"), message(7)]);
+    expect(shape(view.blocks)).toEqual([[2, 3, 5, 6], 4, 7]);
+  });
+
   it("doesn't take another turn's output or result into a block", () => {
     const view = logView([toolRequested(2, "t1"), checkOutput(3, "t2", ["pass"]), toolFinished(4, "t2")]);
     expect(shape(view.blocks)).toEqual([[2], 3, 4]);

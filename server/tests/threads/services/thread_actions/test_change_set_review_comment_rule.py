@@ -15,7 +15,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import ReviewAnswer
-from tests.support import in_a_team_by_default
+from tests.support import in_a_strict_team
 from tests.threads.services.thread_actions.test_change_set_reviews import _review_waiting
 
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ async def test_a_change_set_review_asking_for_a_comment_refuses_a_decision_witho
     review = await world.content.reviews.review_view(
         ChangeSetId.parse(change_set.change_set_id),
         caller_covered=frozenset(),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert review.decisions == (), "nothing is recorded in module B for a refused answer"
 
@@ -94,6 +94,6 @@ async def test_a_change_set_review_asking_for_a_comment_refuses_a_decision_witho
     review = await world.content.reviews.review_view(
         ChangeSetId.parse(change_set.change_set_id),
         caller_covered=frozenset(),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert [decision.reviewer for decision in review.decisions] == [curator]

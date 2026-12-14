@@ -32,9 +32,11 @@ from dmw.content.git_host.connection_records import (
     UpdateRequest,
     UpdateRequestState,
     asked_again,
+    find_connection,
     moves_forward,
     read_connections,
     view_of,
+    with_connection,
     with_request,
     write_connections,
 )
@@ -213,7 +215,7 @@ class SourceConnectionService:
         job and is answered at once; the job asks for the head it brought (built
         provisionally: whoever may propose changes may make DMW fetch)."""
         if await self._host.mirror_of(source_id) is not None:
-            connection = _find(await self._load(source_id), connection_id)
+            connection = find_connection(await self._load(source_id), connection_id)
             await self._jobs.ask(source_id, connection_id)
             head = await self._head(source_id, connection.branch)
             return self._view(connection, head, fetching=True)  # what was read may predate it
@@ -236,7 +238,7 @@ class SourceConnectionService:
         request already; a failed one is asked again: pending, with the Thread it had, so
         that module C starts a new one."""
         data = await self._load(source_id)
-        connection = _find(data, connection_id)
+        connection = find_connection(data, connection_id)
         head = await self._head(source_id, connection.branch)
         if head is None:
             raise _invalid(_Reason.NO_COMMIT)
@@ -246,7 +248,7 @@ class SourceConnectionService:
         if updated is connection:
             updated = asked_again(connection, head)
         if updated is not connection:
-            await self._store(source_id, _replace(data, updated))
+            await self._store(source_id, with_connection(data, updated))
         return self._view(updated, head)
 
     async def pending(
@@ -288,6 +290,27 @@ class SourceConnectionService:
         data = await self._load(source_id)
         return next((c for c in data.connections if c.corpus_id == corpus_id), None)
 
+    async def all_connections(self) -> list[SourceConnection]:
+        """Every connection of every source that has any."""
+        found: list[SourceConnection] = []
+        for source_id in await self._sources():
+            found += (await self._load(source_id)).connections
+        return found
+
+    async def repin(
+        self, source_id: CollectionId, connection_id: str, *, pinned: str, to: str
+    ) -> bool:
+        """The connection's Workflow becomes `to`, if it still pins `pinned`; whether it moved.
+        Its requests stay as they are: a Run started already keeps the version it runs, and
+        a request no Run took yet starts on `to`."""
+        async with self._host.write_lock(source_id):
+            data = await self._load(source_id)
+            connection = find_connection(data, connection_id)
+            if connection.workflow != pinned:
+                return False
+            await self._store(source_id, with_connection(data, replace(connection, workflow=to)))
+            return True
+
     async def imported_into(
         self, source_id: CollectionId, corpus_id: CollectionId, source_commit: GitObjectId
     ) -> None:
@@ -305,14 +328,16 @@ class SourceConnectionService:
         thread, detail = progress.thread, progress.detail
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
-            connection = _find(data, connection_id)
+            connection = find_connection(data, connection_id)
             requests = tuple(
                 replace(request, state=state, thread=thread or request.thread, detail=detail)
                 if request.new_commit == new_commit and moves_forward(request.state, state)
                 else request
                 for request in connection.requests
             )
-            await self._store(source_id, _replace(data, replace(connection, requests=requests)))
+            await self._store(
+                source_id, with_connection(data, replace(connection, requests=requests))
+            )
 
     async def withdraw(
         self, source_id: CollectionId, connection_id: str, new_commit: GitObjectId
@@ -322,7 +347,7 @@ class SourceConnectionService:
         (`available`). Built provisionally, awaiting acceptance (the orchestrator, 16 Nov)."""
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
-            connection = _find(data, connection_id)
+            connection = find_connection(data, connection_id)
             kept = tuple(r for r in connection.requests if r.new_commit != new_commit)
             if kept == connection.requests:
                 return
@@ -333,7 +358,7 @@ class SourceConnectionService:
                 requests=kept,
                 available=head if unrequested else connection.available,
             )
-            await self._store(source_id, _replace(data, withdrawn))
+            await self._store(source_id, with_connection(data, withdrawn))
 
     async def imported(
         self, source_id: CollectionId, connection_id: str, source_commit: GitObjectId
@@ -342,11 +367,11 @@ class SourceConnectionService:
         old commit, and what "imported A" shows."""
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
-            connection = _find(data, connection_id)
+            connection = find_connection(data, connection_id)
             kept = tuple(r for r in connection.requests if r.new_commit != source_commit)
             await self._store(
                 source_id,
-                _replace(
+                with_connection(
                     data,
                     replace(
                         connection,
@@ -456,27 +481,6 @@ def _new_connection(  # noqa: PLR0913 - the facts of one connection, by keyword
         requests=(),
         available=None,
         imported_selection=None if baseline is None else baseline.selection,
-    )
-
-
-def _find(data: ConnectionsFile, connection_id: str) -> SourceConnection:
-    for connection in data.connections:
-        if connection.connection_id == connection_id:
-            return connection
-    raise DmwError(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        "No source connection has this ID.",
-        details={"resource_kind": "source_connection"},
-    )
-
-
-def _replace(data: ConnectionsFile, connection: SourceConnection) -> ConnectionsFile:
-    return replace(
-        data,
-        connections=tuple(
-            connection if c.connection_id == connection.connection_id else c
-            for c in data.connections
-        ),
     )
 
 

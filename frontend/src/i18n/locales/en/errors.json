@@ -192,6 +192,10 @@
       },
       "title": "This step is not possible right now"
     },
+    "import_kind_mismatch": {
+      "message": "Uploads into a corpus all run the import process schema its first upload chose, and that one takes either documents or a JSON Lines file of document records. Import these files into another corpus.",
+      "title": "This corpus takes the other kind of file"
+    },
     "internal_error": {
       "message": "Nothing you did caused this. Try again; if it keeps happening, please report it.",
       "title": "The server ran into an error"
@@ -546,6 +550,10 @@
   "reload": "Reload",
   "reportThis": "Report this problem",
   "requestReference": "If you report this, quote the reference {{requestId}}.",
+  "requestTooLarge": {
+    "message": "The file is larger than the server takes. Split it into smaller parts, or ask the person who runs DMW to raise the limit.",
+    "title": "Too large"
+  },
   "retry": "Try again",
   "serverTimedOut": {
     "message": "The server did not answer in time. It may be busy, for example with a large import, and still working on your request. Try again in a minute; if it happens again, please report it.",

@@ -26,6 +26,14 @@ export function updateOffer(connector: ListedConnector, offered: ConnectorDownlo
   return { version, through: platformOs === "linux" ? "installer" : "tray", install: offerFor(offered, system, arch) };
 }
 
+/**
+ * The connector version a PC last reported, the one that runs there; the version it named at
+ * pairing until its first report. The device record keeps what the PC said when it was paired.
+ */
+export function reportedVersion({ device, status }: Pick<ListedConnector, "device" | "status">): string {
+  return status.runningVersion ?? device.connectorVersion;
+}
+
 const RELEASE_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
 /** Whether release `running` comes before release `offered` (both major.minor.patch); `false` for anything else. */

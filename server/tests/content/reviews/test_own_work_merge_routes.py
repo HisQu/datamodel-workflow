@@ -1,8 +1,10 @@
-"""Members merge their own routine process work (Johannes, 25 Nov, F-A: "Yes ofc that is
-minimum!"; ADR-0028 amendment of 25 Nov, built provisionally, awaiting acceptance), over
-MongoDB: a contributor who curates nothing merges their own new and changed Workflow alone;
-an item someone else curates by an item-specific assignment, a tool, and a project whose
-`process` row says `never` still need a curator. Fictional people and content only."""
+"""Members merge their own work (ADR-0028 amendments of 25 Nov and 14 Dec; Johannes, 14 Dec
+13:18: "the people in the project are trusted", 13:20: "we do not want the extra approve
+step"), over MongoDB: in a default project a contributor who curates nothing merges their own
+new and changed Workflow and tool alone; an item someone else curates by an item-specific
+assignment, and a project whose row asks for review, still need a curator; a project with one
+member is unchanged; and own work is only the merge of one of the change set's authors.
+Fictional people and content only."""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts.domain.permission_sets import SystemGroup
+from tests.api.project_groups import set_merge_rows
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_process_contract_routes import _human_step, _workflow
 from tests.content.reviews.test_executable_merge_rule_routes import (
@@ -21,8 +24,10 @@ from tests.content.reviews.test_executable_merge_rule_routes import (
     client,
 )
 from tests.content.versioning.test_change_set_routes import (
+    CONTRIBUTOR_EMAIL,
     _assert_problem,
     _project_with_member,
+    invite_member,
 )
 from tests.support import at
 
@@ -103,9 +108,65 @@ def test_a_contributor_merges_their_own_workflow_alone(client: TestClient) -> No
     _merged_ok(client, contributor, change_set, head)
 
 
-def test_an_item_curator_keeps_a_shared_workflow_and_a_tool_needs_curation(
-    client: TestClient,
+def test_a_contributor_merges_their_own_tool_alone_and_then_changes_it(client: TestClient) -> None:
+    project_id, _, _, contributor, _ = _team(client)
+
+    change_set, head, _ = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
+    merged = _merge(client, contributor, change_set, head)
+    assert merged.status_code == 200, merged.text
+    reference = str(at(merged.json(), "review", "items", 0, "new"))
+
+    change_set, head, _ = _propose(
+        client, contributor, project_id, [_replace(client, contributor, reference, "Revised.")]
+    )
+    _merged_ok(client, contributor, change_set, head)
+
+
+def test_only_an_author_merges_a_change_as_their_own_work(client: TestClient) -> None:
+    """A merge is a person's act: a member who wrote none of the change set and curates none
+    of its items may not merge it, though the project trusts its members."""
+    project_id, administrator, _, contributor, _ = _team(client)
+    other = invite_member(
+        client,
+        administrator,
+        project_id,
+        SystemGroup.CONTRIBUTORS,
+        email=CONTRIBUTOR_EMAIL,
+        display_name="Cy Fictional",
+    )
+
+    change_set, head, _ = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
+    _assert_problem(_merge(client, other, change_set, head), 403, "permission_denied")
+    _merged_ok(client, contributor, change_set, head)
+
+
+@pytest.mark.parametrize("strict", ["only_without_other_curator", "only_when_alone", "never"])
+def test_a_project_that_asks_for_review_keeps_a_tool_for_its_curator(
+    client: TestClient, strict: str
 ) -> None:
+    project_id, administrator, _, contributor, _ = _team(client)
+    set_merge_rows(client, administrator, project_id, strict, "executable")
+
+    change_set, head, _ = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
+    _assert_problem(_merge(client, contributor, change_set, head), 403, "permission_denied")
+    # The curator, who wrote none of it, merges it.
+    _merged_ok(client, administrator, change_set, head)
+
+
+def test_a_project_with_one_member_merges_its_tools_as_before(client: TestClient) -> None:
+    """The creator alone curates every kind; under the old row (`only_when_alone`) and the new
+    default alike, their own tool merges at once."""
+    _, administrator, _, _, _ = _team(client)
+    created = client.post("/api/projects", json={"name": "Fictional solo"}, headers=administrator)
+    assert created.status_code == 201, created.text
+    solo = str(created.json()["id"])
+    for number, value in enumerate(("only_when_alone", "allowed")):
+        set_merge_rows(client, administrator, solo, value, "executable")
+        change_set, head, _ = _propose(client, administrator, solo, [_tool(f"solo_tool_{number}")])
+        _merged_ok(client, administrator, change_set, head)
+
+
+def test_an_item_curator_keeps_a_shared_workflow(client: TestClient) -> None:
     project_id, administrator, administrator_id, contributor, step = _team(client)
     shared = _merged(client, administrator, project_id, administrator_id, [_create_workflow(step)])
     reference = str(at(shared, "items", 0, "new"))
@@ -124,22 +185,6 @@ def test_an_item_curator_keeps_a_shared_workflow_and_a_tool_needs_curation(
         client, contributor, project_id, [_replace(client, contributor, reference, "Changed.")]
     )
     _assert_problem(_merge(client, contributor, change_set, head), 403, "permission_denied")
-
-    change_set, head, _ = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
-    _assert_problem(_merge(client, contributor, change_set, head), 403, "permission_denied")
-
-    # Beside their own Workflow, the tool still waits for a curator.
-    change_set, head, items = _propose(
-        client,
-        contributor,
-        project_id,
-        [_tool("tool_beside"), _create_workflow(step, "Check another fictional draft")],
-    )
-    refused = _merge(client, contributor, change_set, head)
-    _assert_problem(refused, 409, "review_approvals_missing")
-    assert [item["item_id"] for item in refused.json()["details"]["uncovered_items"]] == [
-        items["tool"]
-    ]
 
 
 def test_the_projects_process_row_can_keep_own_work_for_curators(client: TestClient) -> None:

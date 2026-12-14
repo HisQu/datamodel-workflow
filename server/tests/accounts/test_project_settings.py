@@ -1,5 +1,6 @@
 """The installation's settings and a project's rules (accounts.md ST-1, ST-2): the
-four-eyes fact from the merge rules, the first start's record from the configuration, a
+four-eyes fact as the rules service answers it (the rows' own answers are
+test_merge_rule_answers.py), the first start's record from the configuration, a
 new project's first rules from the installation's defaults, changes with a reason, who
 may pin a library into which project (JD-2), and the installation's core "DMW", which
 only releases change (ADR-0037). Fictional people only."""
@@ -26,10 +27,6 @@ from dmw.accounts import (
 )
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permissions import Action, ProjectResource
-from dmw.accounts.domain.project_settings import (
-    item_needs_second_reviewer,
-    own_work_counts,
-)
 from dmw.accounts.domain.values import ItemKindName
 from dmw.accounts.persistence.settings_documents import ProjectSettingsDocument
 from dmw.kernel.config import ChangeKind, SelfMerge
@@ -50,11 +47,6 @@ EXECUTABLE = ChangeKind.EXECUTABLE
 TOOL = ItemKindName("tool")
 ITEM = ItemId.generate()
 """A tool nobody else curates, for the rule's per-item answer."""
-CURATOR_RESTRICTING_KINDS = (ChangeKind.DATA_MODEL, ChangeKind.EXECUTABLE, ChangeKind.GOVERNANCE)
-"""The classes module B gives a project change set's items (ADR-0028-D2) whose rows decide a
-curating author's own coverage; the routine ones never do, which keeps the live behaviour of
-25 Nov (ADR-0028 amendment, F-A test 53f5e1e42); the reading of D3 against the amendment awaits
-Johannes (test_merge_rule_rows.py)."""
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -76,105 +68,6 @@ def _with_executable(
 ) -> ProjectSettings:
     rule = MergeRule(contributor=contributor, project_administrator=administrator)
     return replace(settings, merge_rules={**settings.merge_rules, kind: rule})
-
-
-def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
-    defaults = _shipped_project_defaults(tmp_path)
-    assert defaults.merge_rules[ChangeKind.EDITORIAL].contributor is SelfMerge.ALLOWED
-    assert defaults.merge_rules[ChangeKind.EXECUTABLE] == MergeRule(
-        contributor=SelfMerge.ONLY_WHEN_ALONE, project_administrator=SelfMerge.ONLY_WHEN_ALONE
-    )
-    # F-A (Johannes, 25 Nov): members merge their own routine process work.
-    assert defaults.merge_rules[ChangeKind.PROCESS] == MergeRule(
-        contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED
-    )
-
-
-@pytest.mark.parametrize(
-    ("value", "other_curator", "protected", "counts"),
-    [
-        (SelfMerge.ALLOWED, True, False, True),
-        (SelfMerge.ALLOWED, True, True, False),
-        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, True, False, False),
-        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, False, False, True),
-        (SelfMerge.NEVER, False, False, False),
-    ],
-)
-def test_own_routine_work_counts_by_the_process_row_unless_an_item_curator_keeps_it(
-    tmp_path: Path, value: SelfMerge, *, other_curator: bool, protected: bool, counts: bool
-) -> None:
-    """F-A: the `process` row in the author's column decides; an item someone else curates
-    by an item-specific assignment stays theirs to decide whatever the row says."""
-    settings = _shipped_project_defaults(tmp_path)
-    rule = MergeRule(contributor=value, project_administrator=SelfMerge.NEVER)
-    settings = replace(settings, merge_rules={**settings.merge_rules, ChangeKind.PROCESS: rule})
-    assert (
-        own_work_counts(
-            settings,
-            administrator=False,
-            member_count=2,
-            other_curator=other_curator,
-            protected=protected,
-        )
-        is counts
-    )
-
-
-@pytest.mark.parametrize(
-    ("contributor", "administrator", "in_administrators", "member_count", "other", "required"),
-    [
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, False, 1, False, False),
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, True, 2, False, True),
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ALLOWED, True, 2, True, False),
-        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ALLOWED, False, 2, True, True),
-        (SelfMerge.ALLOWED, SelfMerge.NEVER, False, 3, True, False),
-        (SelfMerge.ALLOWED, SelfMerge.NEVER, True, 1, False, True),
-        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, SelfMerge.ALLOWED, False, 2, True, True),
-        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, SelfMerge.ALLOWED, False, 2, False, False),
-    ],
-)
-@pytest.mark.parametrize("kind", list(CURATOR_RESTRICTING_KINDS))
-def test_each_class_row_decides_self_merge_by_the_authors_column(
-    tmp_path: Path,
-    kind: ChangeKind,
-    contributor: SelfMerge,
-    administrator: SelfMerge,
-    member_count: int,
-    *,
-    in_administrators: bool,
-    other: bool,
-    required: bool,
-) -> None:
-    """ADR-0028-D1, D3: an author's own coverage of an item whose change is of a class counts
-    by that class's row, in their column, project administrator or contributor, and no other
-    row decides it; `only_without_other_curator` asks whether someone else curates the item
-    (`other`), so the only curator of an item covers it in a team (accounts.md ST-2)."""
-    defaults = _shipped_project_defaults(tmp_path)
-    settings = _with_executable(defaults, contributor, administrator, kind)
-    assert (
-        item_needs_second_reviewer(
-            settings,
-            kind,
-            administrator=in_administrators,
-            member_count=member_count,
-            other_curator=other,
-        )
-        is required
-    )
-    # No other row decides it: every other row `never`, this one `allowed`.
-    strict = MergeRule(contributor=SelfMerge.NEVER, project_administrator=SelfMerge.NEVER)
-    only_this = replace(
-        settings,
-        merge_rules=dict.fromkeys(settings.merge_rules, strict)
-        | {kind: MergeRule(contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED)},
-    )
-    assert not item_needs_second_reviewer(
-        only_this,
-        kind,
-        administrator=in_administrators,
-        member_count=member_count,
-        other_curator=other,
-    )
 
 
 @pytest.mark.mongo_integration
@@ -203,23 +96,22 @@ async def test_installation_and_project_settings_change_with_a_reason(
         )
         assert (await rules.second_reviewer_rule(late.id))(administrator.id, EXECUTABLE, TOOL, ITEM)
 
+        # Shipped defaults (owner, 14 Dec): a member merges their own tool alone, beside others too.
         cleo = await invite_and_accept(accounts, administrator, "cleo.contributor", project=early)
-        assert (await rules.second_reviewer_rule(early.id))(cleo.id, EXECUTABLE, TOOL, ITEM)
-        relaxed = _with_executable(defaults, SelfMerge.ALLOWED, SelfMerge.ALLOWED)
+        assert not (await rules.second_reviewer_rule(early.id))(cleo.id, EXECUTABLE, TOOL, ITEM)
+        strict = _with_executable(defaults, SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE)
         with pytest.raises(DmwError) as denied:
-            await rules.change(principal_of(cleo), early.id, relaxed, reason="Faster.")
+            await rules.change(principal_of(cleo), early.id, strict, reason="Stricter.")
         assert denied.value.code is ErrorCode.PERMISSION_DENIED
         with pytest.raises(DmwError) as unchanged:
             await rules.change(admin, early.id, defaults, reason="Same as before.")
         assert unchanged.value.code is ErrorCode.INVALID_VALUE
 
         changed = await rules.change(
-            admin, early.id, relaxed, reason="  We review tools in our weekly meeting.  "
+            admin, early.id, strict, reason="  We review tools in our weekly meeting.  "
         )
-        assert not (await rules.second_reviewer_rule(early.id))(
-            administrator.id, EXECUTABLE, TOOL, ITEM
-        )
-        assert changed.settings == relaxed
+        assert (await rules.second_reviewer_rule(early.id))(cleo.id, EXECUTABLE, TOOL, ITEM)
+        assert changed.settings == strict
         last = changed.last_changes[ProjectRuleName.MERGE_RULES]
         assert (last.actor, last.reason) == (
             administrator.id,
@@ -227,7 +119,7 @@ async def test_installation_and_project_settings_change_with_a_reason(
         )
         assert changed.last_changes[ProjectRuleName.PUBLISH_TO_RESEARCHSPACE].reason == ""
         # A contributor reads the rules.
-        assert (await rules.rules(principal_of(cleo), early.id)).settings == relaxed
+        assert (await rules.rules(principal_of(cleo), early.id)).settings == strict
 
         history = await accounts.permission_history.history(admin, early.id, limit=50)
         assert [
@@ -417,6 +309,12 @@ async def test_only_releases_change_the_installations_core(
         assert not (await rules.second_reviewer_rule(core.project_id))(
             installation.user_id, EXECUTABLE, TOOL, ITEM
         )
+        # In a project that asks for review, the installation is no exception.
+        current = await rules.rules(admin, letters.id)
+        strict = _with_executable(
+            current.settings, SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE
+        )
+        await rules.change(admin, letters.id, strict, reason="We review tools.")
         assert (await rules.second_reviewer_rule(letters.id))(
             installation.user_id, EXECUTABLE, TOOL, ITEM
         )
