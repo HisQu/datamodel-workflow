@@ -7,6 +7,7 @@ row per statement and annotator and one per missing item. MongoDB; fictional fac
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
@@ -34,7 +35,7 @@ from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.test_lineages import ADA, _first
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Mapping
     from pathlib import Path
 
     from dmw.data import ExtractionFacts, KnowledgeData, ReadingRound
@@ -50,6 +51,25 @@ ERROR_TYPES: Final = LabelChoice(
 SLOT_TYPES: Final = LabelChoice(
     label_list=f"{ItemId.generate()}@{'b' * 40}", keys=("person", "date")
 )
+
+
+@dataclass(frozen=True, slots=True)
+class _Classes:
+    """The round's error types' ontology terms and the data model's class parents, as module B
+    would give them."""
+
+    terms: Mapping[str, frozenset[str]]
+    parents: Mapping[str, tuple[str, ...]]
+
+    async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]:  # noqa: ARG002
+        return self.terms
+
+    async def class_parents(self, model: str) -> Mapping[str, tuple[str, ...]]:  # noqa: ARG002
+        return self.parents
+
+
+NO_TERMS: Final = _Classes({key: frozenset() for key in ERROR_TYPES.keys}, {})
+"""A list whose labels name no ontology terms: every error type applies everywhere."""
 
 
 @pytest_asyncio.fixture
@@ -96,6 +116,7 @@ async def _opened(
     *,
     document: str | None = None,
     second_part: ExtractionFacts | None = None,
+    error_types: LabelChoice = ERROR_TYPES,
 ) -> ReadingRound:
     await knowledge.extractions.record(facts)
     sources: tuple[str, ...] = (str(facts.key),)
@@ -109,7 +130,7 @@ async def _opened(
             title="Fictional round",
             annotators=(ADA_READER, BO_READER),
             items=(ItemRequest(sources, document, assembled=second_part is not None),),
-            error_types=ERROR_TYPES,
+            error_types=error_types,
             comment_required_for=("other",),
             slot_types=SLOT_TYPES,
             blind=True,
@@ -140,15 +161,47 @@ async def test_a_round_counts_a_statement_shared_by_two_vita_parts_once(
     opened = await _opened(knowledge, first, document=fictional.DOCUMENT, second_part=second)
     rounds = knowledge.reading_rounds
     judged = await rounds.judge(
-        opened.round_id, ADA_READER, 1, 2, Verdict.ACCEPT, error_type=None, comment=""
+        opened.round_id,
+        ADA_READER,
+        1,
+        2,
+        Verdict.ACCEPT,
+        classes=NO_TERMS,
+        error_type=None,
+        comment="",
     )
-    assert (await rounds.view(opened.round_id, LEAD)).judged == {1: 1}
-    assert (await rounds.item(opened.round_id, ADA_READER, 1)).verdicts == (judged,)
+    overview = await rounds.view(opened.round_id, LEAD)
+    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
+    assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
         (1, ""),
         (2, "accept"),
     ]
+
+
+async def test_a_regest_is_named_by_the_segment_its_run_read_and_a_vita_by_its_document(
+    knowledge: KnowledgeData,
+) -> None:
+    """The round's documents are named as people read them, not by bare keys: a regest by its
+    part of the document (the segment its result's Run was about), an assembled vita by its
+    document (orchestrator, 14 Dec, for the validation workshop)."""
+    regest = f"{fictional.DOCUMENT}#entry.1"
+    facts = _two_statements()
+    facts = facts.model_copy(
+        update={"generation": facts.generation.model_copy(update={"subject": regest})}
+    )
+    regest_round = await _opened(knowledge, facts)
+    vita_round = await _opened(
+        knowledge,
+        facts,
+        document=fictional.DOCUMENT,
+        second_part=facts.model_copy(update={"output_entry": 9}),
+    )
+    rounds = knowledge.reading_rounds
+
+    assert (await rounds.view(regest_round.round_id, ADA_READER)).parts == {1: regest}
+    assert (await rounds.view(vita_round.round_id, ADA_READER)).parts == {1: fictional.DOCUMENT}
 
 
 async def test_a_round_judges_and_exports_only_statements_visible_on_its_document(
@@ -172,20 +225,35 @@ async def test_a_round_judges_and_exports_only_statements_visible_on_its_documen
     rounds = knowledge.reading_rounds
     with pytest.raises(DmwError) as refused:
         await rounds.judge(
-            opened.round_id, ADA_READER, 1, 1, Verdict.ACCEPT, error_type=None, comment=""
+            opened.round_id,
+            ADA_READER,
+            1,
+            1,
+            Verdict.ACCEPT,
+            classes=NO_TERMS,
+            error_type=None,
+            comment="",
         )
     assert refused.value.code is ErrorCode.INVALID_VALUE
     judged = await rounds.judge(
-        opened.round_id, ADA_READER, 1, 3, Verdict.ACCEPT, error_type=None, comment=""
+        opened.round_id,
+        ADA_READER,
+        1,
+        3,
+        Verdict.ACCEPT,
+        classes=NO_TERMS,
+        error_type=None,
+        comment="",
     )
     assert judged.statement_digest == statement_digest(shared)
     # An older writer allowed a verdict on a statement absent from this document.
     await knowledge.records.reading_verdicts.store(
         judged.model_copy(update={"number": 1, "statement_digest": statement_digest(hidden)})
     )
-    assert (await rounds.view(opened.round_id, LEAD)).judged == {1: 1}
+    overview = await rounds.view(opened.round_id, LEAD)
+    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
     assert (await rounds.view(opened.round_id, BO_READER)).judged == {}
-    assert (await rounds.item(opened.round_id, ADA_READER, 1)).verdicts == (judged,)
+    assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.annotator, row.verdict) for row in rows] == [
         (2, ADA_READER, ""),
@@ -205,15 +273,22 @@ async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a
     first, second = facts.instance_data.statements
 
     judged = await rounds.judge(
-        opened.round_id, ADA_READER, 1, 1, Verdict.ACCEPT, error_type=None, comment=""
+        opened.round_id,
+        ADA_READER,
+        1,
+        1,
+        Verdict.ACCEPT,
+        classes=NO_TERMS,
+        error_type=None,
+        comment="",
     )
 
     assert judged.statement_digest == statement_digest(first) != statement_digest(second)
     # A verdict given to the second statement as it read before: it is not this statement.
     earlier = judged.model_copy(update={"number": 2})
     await knowledge.records.reading_verdicts.store(earlier)
-    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: 1}
-    seen = await rounds.item(opened.round_id, ADA_READER, 1)
+    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: {ADA_READER: 1}}
+    seen = await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)
     assert [verdict.number for verdict in seen.verdicts] == [1]
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
@@ -242,12 +317,26 @@ async def test_a_refusal_names_one_of_the_rounds_error_types(
 
     with pytest.raises(DmwError) as refused:
         await rounds.judge(
-            opened.round_id, ADA_READER, 1, 1, verdict, error_type=error_type, comment=comment
+            opened.round_id,
+            ADA_READER,
+            1,
+            1,
+            verdict,
+            classes=NO_TERMS,
+            error_type=error_type,
+            comment=comment,
         )
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
     listed = await rounds.judge(
-        opened.round_id, ADA_READER, 1, 1, Verdict.REFUSE, error_type="wrong_value", comment=""
+        opened.round_id,
+        ADA_READER,
+        1,
+        1,
+        Verdict.REFUSE,
+        classes=NO_TERMS,
+        error_type="wrong_value",
+        comment="",
     )
     assert listed.error_type == "wrong_value"
 
@@ -259,7 +348,14 @@ async def test_verdicts_and_closing_never_move_the_results_curation_state(
     opened = await _opened(knowledge, facts)
     rounds = knowledge.reading_rounds
     await rounds.judge(
-        opened.round_id, ADA_READER, 1, 1, Verdict.REFUSE, error_type="wrong_value", comment=""
+        opened.round_id,
+        ADA_READER,
+        1,
+        1,
+        Verdict.REFUSE,
+        classes=NO_TERMS,
+        error_type="wrong_value",
+        comment="",
     )
     await rounds.save_reading(opened.round_id, BO_READER, 1, missing=(), seconds_added=5)
 
@@ -270,7 +366,14 @@ async def test_verdicts_and_closing_never_move_the_results_curation_state(
     assert record.decisions == ()
     with pytest.raises(DmwError) as late:
         await rounds.judge(
-            opened.round_id, BO_READER, 1, 2, Verdict.ACCEPT, error_type=None, comment=""
+            opened.round_id,
+            BO_READER,
+            1,
+            2,
+            Verdict.ACCEPT,
+            classes=NO_TERMS,
+            error_type=None,
+            comment="",
         )
     assert late.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
 
@@ -281,7 +384,14 @@ async def test_the_export_has_a_row_per_statement_and_annotator_and_per_missing_
     opened = await _opened(knowledge, _two_statements())
     rounds = knowledge.reading_rounds
     await rounds.judge(
-        opened.round_id, ADA_READER, 1, 2, Verdict.CANNOT_JUDGE, error_type=None, comment="Abbr."
+        opened.round_id,
+        ADA_READER,
+        1,
+        2,
+        Verdict.CANNOT_JUDGE,
+        classes=NO_TERMS,
+        error_type=None,
+        comment="Abbr.",
     )
     missing = (
         MissingItem(quote="de prov.", slot_type="date"),
@@ -318,14 +428,21 @@ async def test_a_round_keeps_its_verdicts_when_a_result_it_reads_is_erased(
     opened = await _opened(knowledge, facts)
     rounds = knowledge.reading_rounds
     await rounds.judge(
-        opened.round_id, ADA_READER, 1, 2, Verdict.ACCEPT, error_type=None, comment=""
+        opened.round_id,
+        ADA_READER,
+        1,
+        2,
+        Verdict.ACCEPT,
+        classes=NO_TERMS,
+        error_type=None,
+        comment="",
     )
 
     await knowledge.result_erasure.erase(ProjectId.parse(fictional.PROJECT), [str(facts.key)])
 
     overview = await rounds.view(opened.round_id, LEAD)
     assert overview.erased == frozenset({1})
-    assert overview.judged == {1: 1}
+    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {})
     rows = (await rounds.export(opened.round_id, LEAD)).statements
     assert [(row.statement, row.annotator, row.verdict, row.document_state) for row in rows] == [
         (2, ADA_READER, "accept", RESULT_ERASED)

@@ -16,11 +16,15 @@ does not hold the conversation up, and neither does a participant whose messages
 they hold the Thread. A candidate the log already records a problem
 for (`blocked_candidates`) is not tried again until something changes. A Thread without
 an attached connector requests no agent turn: it waits until the host attaches one. A step
-whose turn failed only because the connector no longer had its agent session, before any
-provider was contacted, is requested once more (T-5); the session record is closed, so
-the new turn is `fresh`. A talk whose resume found no session is requested once more,
-rebuilt (F105). A correction a reply handed to the waiting review is requested as that
-review's talk, before any reply (`path_corrections`).
+whose `continue` or `resume` turn failed only because the connector no longer had that
+agent session, before any provider was contacted, is requested once more (T-5); the
+Thread's sessions on that PC are closed, so the new turn is `fresh`. A talk whose resume
+found no session is requested once more, rebuilt (F105). Once more only: that turn opens a
+new session, so if it fails too the step waits for a person, and messages a failure without
+provider contact brought back a second time are not asked again by themselves
+(`held_messages`), so no refusal repeats without bound. A correction a reply handed to the
+waiting review is requested as that review's talk, before any reply
+(`path_corrections`).
 
 While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step
 waits like one on request, until a person runs it or a run to a step reaches it.
@@ -50,15 +54,19 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
 from dmw.content.public.process import NOTHING_NEEDED, StepStart
-from dmw.kernel.ids import UserId
+from dmw.kernel.ids import TurnId, UserId
 from dmw.threads.domain.answering import own_messages, replies
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content.public.process import NeededSteps
     from dmw.threads.domain.answering import UncoveredMessage
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_corrections import AskedCorrection
     from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
 
@@ -180,7 +188,8 @@ def decide(  # noqa: PLR0913 - the path, then its plan's facts by name
         view.uncovered_messages, host=view.host, serves_participants=serves_participants
     ):
         candidate = reply_candidate(reply[-1].number)
-        if candidate not in view.blocked_candidates:
+        held = all(message.number in view.held_messages for message in reply)
+        if not held and candidate not in view.blocked_candidates:
             return RequestAgentTurn(
                 turn_kind=TurnKind.REPLY,
                 step_key=None,
@@ -189,6 +198,21 @@ def decide(  # noqa: PLR0913 - the path, then its plan's facts by name
                 requested_by=UserId.parse(reply[0].author_user_id),
             )
     return NOTHING
+
+
+def asked_again(view: PathView, path: Sequence[ThreadEntry], stopped: int) -> TurnId | None:
+    """The open turn that asks again what the turn requested at entry `stopped` asked (its
+    step, or one of its messages), if one does: what a person's Stop of that turn, ended
+    meanwhile, stops, so the Stop decides the request, not one attempt at it."""
+    open_turn = view.open_turn
+    request = next((entry.payload for entry in path if entry.number == stopped), None)
+    if open_turn is None or open_turn.request_entry == stopped:
+        return None
+    if not isinstance(request, TurnRequestedPayload):
+        return None
+    same_step = request.step_key is not None and open_turn.step_key == request.step_key
+    again = same_step or bool(set(request.covers) & set(open_turn.covers))
+    return TurnId.parse(open_turn.turn_id) if again else None
 
 
 def run_needs(outline: WorkflowOutline, target: str, needed_steps: NeededSteps) -> frozenset[str]:

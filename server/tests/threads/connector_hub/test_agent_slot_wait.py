@@ -253,6 +253,37 @@ async def test_a_continue_turn_the_pc_lost_meanwhile_is_asked_again_fresh_and_un
     assert [result.provider_contact.value for result in results] == ["confirmed", "none"]
 
 
+async def test_a_pc_that_refuses_every_session_is_asked_once_more_and_told_to_close_it(
+    world: World,
+) -> None:
+    """The cycle of 14 Dec: a PC that still holds a session of the Thread refuses each new
+    one before any provider contact. The server closes the Thread's sessions there and asks
+    once more, then stops asking: the messages wait for their sender (T-5, T-6)."""
+    thread_id = await _free_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await _ask(world, thread_id, _FIRST_QUESTION, "refused-ask")
+        for count in (1, 2):
+            await socket.wait_for("turn.start", count=count)
+            start = at(socket.of_type("turn.start")[count - 1], "payload")
+            turn_id = str(at(start, "turn_id"))
+            refusal = _problem(
+                "agent_session_unavailable", turn_id, 409, "This Thread already has a live session."
+            )
+            socket.push(
+                "turn.rejected",
+                {"turn_id": turn_id, "attempt": 1, "retriable": False, "problem": refusal},
+            )
+            await socket.until_handled()
+        closed = [
+            at(close, "payload", "session_key") for close in socket.of_type("agent_session.close")
+        ]
+
+    assert len(await _requests(world, thread_id)) == 2, "asked once more, then no more"
+    assert len(socket.of_type("turn.start")) == 2
+    assert closed, "the PC is told to close the session it holds, not only the server's record"
+
+
 async def _waiting(world: World, socket: FakeConnectorSocket, thread_id: ThreadId) -> TurnRecord:
     """The Thread's turn, back in the queue (no free slot), and free to be sent again."""
     await world.threads.hosting.attach(thread_id, world.connector_id, world.host)

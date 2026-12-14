@@ -22,7 +22,7 @@ from dmw.threads.domain.lifecycles import (
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayload
 from dmw.threads.domain.workflow_event_entries import WorkflowEventPayload
-from dmw.threads.protocol.turns import ProviderContact
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -33,9 +33,8 @@ if TYPE_CHECKING:
     from dmw.threads.domain.host_change_format import CarriesSettings
     from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn, StepProgress
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
-    from dmw.threads.domain.turn_entries import RecordedProblem, StructuredOutput
+    from dmw.threads.domain.turn_entries import StructuredOutput, TurnFinishedPayload
     from dmw.threads.domain.workflow_event_entries import RunValues
-    from dmw.threads.protocol.turns import TurnOutcome
 
 HOSTING_EVENTS: Final = {
     (HostingChange.WENT_LIVE, HostingReason.ATTACHED): ThreadEvent.ATTACH,
@@ -48,12 +47,13 @@ HOSTING_EVENTS: Final = {
 }
 
 
-def session_was_gone(provider_contact: ProviderContact, problem: RecordedProblem | None) -> bool:
+def session_was_gone(finished: TurnFinishedPayload) -> bool:
     """The turn failed only because the connector no longer had its agent session (T-5)."""
     return (
-        provider_contact is ProviderContact.NONE
-        and problem is not None
-        and problem.code == ErrorCode.AGENT_SESSION_UNAVAILABLE.identifier
+        finished.outcome is TurnOutcome.FAILED
+        and finished.provider_contact is ProviderContact.NONE
+        and finished.problem is not None
+        and finished.problem.code == ErrorCode.AGENT_SESSION_UNAVAILABLE.identifier
     )
 
 

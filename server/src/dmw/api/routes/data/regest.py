@@ -217,11 +217,9 @@ async def _model(
 ) -> tuple[ModelGraph, str | None, AboxView]:
     """The exact data-model version through the project's admission, its graph, and the view
     it binds."""
-    version = CollectionVersionRef.parse(model)
-    if await content.model_version(project, str(version.commit)) != version:
-        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
-    view, profile = await _profile(content, version, assertion_class)
-    return await _whole_model(content, version), view, profile
+    graph = await content.result_model(project, model)
+    view, profile = await _profile(content, CollectionVersionRef.parse(model), assertion_class)
+    return graph, view, profile
 
 
 async def _whole_model(content: ContentReads, version: CollectionVersionRef) -> ModelGraph:

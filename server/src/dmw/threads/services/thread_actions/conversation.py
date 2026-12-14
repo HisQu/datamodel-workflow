@@ -24,6 +24,7 @@ from dmw.threads.domain.answering import (
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent
 from dmw.threads.domain.message_entries import MessagePayload
+from dmw.threads.domain.runner import asked_again
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_control import Cancel, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
@@ -330,6 +331,10 @@ class Conversation:
                 await hub.send_cancel(decision.cancel_at, turn_id)
         if decision.verdict is not Verdict.APPLIED:
             if decision.record.state.is_final:
+                current = await context.runner.load(thread_id)
+                again = asked_again(current.view, current.path, turn.request_entry)
+                if again is not None:
+                    return await self.cancel_turn(thread_id, again, actor)
                 raise IllegalStateTransitionError(
                     state_machine_name=TURN_STATE_MACHINE.name,
                     state=decision.record.state,

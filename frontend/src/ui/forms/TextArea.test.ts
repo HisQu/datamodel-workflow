@@ -52,7 +52,7 @@ function resize(next: number, height: number): void {
 
 function show(value: string, ref?: React.Ref<HTMLTextAreaElement>): HTMLTextAreaElement {
   act(() => {
-    root.render(createElement(TextArea, { "aria-label": "Note", rows: 2, value, ref, onChange: () => undefined }));
+    root.render(createElement(TextArea, { "aria-label": "Note", className: "app-input", rows: 2, value, ref, onChange: () => undefined }));
   });
   const area = container.querySelector("textarea");
   if (area === null) throw new Error("No text area");
@@ -120,7 +120,7 @@ describe("one logical line that wraps", () => {
     act(() => {
       root.render(
         createElement("form", { onSubmit: (event: { preventDefault: () => void }) => { event.preventDefault(); onSubmit(); } },
-          createElement(TextArea, { "aria-label": "Reason", rows: 1, singleLine: true, value: "", onChange: (event: { target: { value: string } }) => { onChange(event.target.value); } }),
+          createElement(TextArea, { "aria-label": "Reason", className: "app-input", rows: 1, singleLine: true, value: "", onChange: (event: { target: { value: string } }) => { onChange(event.target.value); } }),
           createElement("button", { type: "submit", disabled: submitDisabled }, "Send")),
       );
     });

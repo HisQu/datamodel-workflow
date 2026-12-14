@@ -9,6 +9,7 @@ export { default as TextWithStatements } from "./document/regest/TextWithStateme
 export type { PlacedStatement, RegestResult } from "../../vendor/regest-view";
 export { SourceDocumentContext, useDocumentName, useSourceDocument } from "./document/useSourceDocument";
 export { useDocumentLabel } from "./document/useDocumentLabel";
+export { usePartName } from "./document/usePartName";
 export { useSegmentNamer } from "./document/useSegmentNamer";
 export { upstreamLink } from "./connections/upstreamLink";
 /** The document reader without a cache, for a host that gives none (a test's). */
