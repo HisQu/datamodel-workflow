@@ -4,38 +4,23 @@ import, why and what helps instead of trying again."""
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from dmw_text_corpus.conversion import convert
 from dmw_text_corpus.rules import default_rules_value, rules_from_value
+from tests.library_tools import library_tool
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from types import ModuleType
 
     import pytest
 
     from dmw_text_corpus.findings import Findings
 
-REPOSITORY = Path(__file__).resolve().parents[3]
-TOOL = REPOSITORY / "server/seed/library/items/tools/convert-text-documents.py"
-SDK = REPOSITORY / "server/src/dmw/threads/tool_runs/sdk"
-
 
 def _tool(monkeypatch: pytest.MonkeyPatch, run_folder: Path) -> ModuleType:
-    """The tool as a module; the SDK it imports wants the run folder a connector gives."""
-    monkeypatch.setenv("DMW_RUN_FOLDER", str(run_folder))
-    monkeypatch.delitem(sys.modules, "dmw_tool_sdk", raising=False)
-    if str(SDK) not in sys.path:
-        sys.path.append(str(SDK))
-    spec = importlib.util.spec_from_file_location("convert_text_documents", TOOL)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return library_tool("convert-text-documents", monkeypatch, run_folder)
 
 
 def _converted(folder: Path, tmp_path: Path) -> Findings:

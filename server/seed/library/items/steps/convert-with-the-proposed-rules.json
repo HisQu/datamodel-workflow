@@ -1,0 +1,45 @@
+{
+  "description": "Convert the documents of the bound source version again, cut into segments by the rules the agent proposed, and propose them as an import into this Thread's corpus.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "rules": {
+      "accepts": ["item"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "documents": {
+      "selector": {
+        "kind": "source_version",
+        "paths": [],
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "rules": {"input": "rules", "source": "input"}
+  },
+  "item_id": "01a275dd-3222-7147-9db1-c22b2039af52",
+  "kind": "tool",
+  "limits": null,
+  "name": "Convert with the proposed rules",
+  "parameters": {},
+  "propose": {
+    "as": {"corpus": "bound", "kind": "corpus", "mode": "upsert"},
+    "output": "corpus",
+    "title": "Import text documents with improved segments"
+  },
+  "requirements": [],
+  "tool": "01a17af9-081d-72ed-bd7f-bcfb0bbc4849@a845b46293fad9b0799302857915e3e2a9068bf8",
+  "translations": {
+    "de": {
+      "description": "Konvertiert die Dokumente der gebundenen Quellversion erneut, nach den vom Agenten vorgeschlagenen Regeln segmentiert, und schlägt den Import in das Korpus dieses Threads vor.",
+      "input_labels": {"rules": "Vorgeschlagene Regeln", "source_version": "Quellversion"},
+      "name": "Mit den vorgeschlagenen Regeln konvertieren"
+    },
+    "en": {
+      "description": "Convert the documents of the bound source version again, cut into segments by the rules the agent proposed, and propose them as an import into this Thread's corpus.",
+      "input_labels": {"rules": "Proposed rules", "source_version": "Source version"},
+      "name": "Convert with the proposed rules"
+    }
+  }
+}

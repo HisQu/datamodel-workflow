@@ -79,7 +79,7 @@ from pathlib import Path
 
 from dmw_text_corpus.conversion import convert, input_segmentation
 from dmw_text_corpus.findings import FindingCode, Findings
-from dmw_text_corpus.rules import rules_from_value
+from dmw_text_corpus.rules import RulesError, rules_from_value
 from dmw_tool_sdk import (
     file_reference,
     output_folder,
@@ -169,7 +169,14 @@ def main() -> None:
     request = read_request()
     documents_input = request["inputs"]["documents"]
     source = staged_directory(documents_input)
-    rules = rules_from_value(request["inputs"]["rules"]["content"]["content"])
+    try:
+        rules = rules_from_value(request["inputs"]["rules"]["content"]["content"])
+    except RulesError as error:
+        message = (
+            f"The segmentation rules can't be used: {error}. If an agent proposed them, run "
+            '"Propose segmentation rules" again and say in its comment what to fix.'
+        )
+        raise SystemExit(message) from error
     documents = output_folder("corpus") / "documents.jsonl"
     # The Thread's step shows the files converted of all as a progress bar (F67).
     findings = convert(source, rules, documents, progress=report_progress)
