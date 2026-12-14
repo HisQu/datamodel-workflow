@@ -345,7 +345,7 @@
       "reference_vocabularies": "Referenzvokabulare",
       "source_scope": "Quellenauswahl",
       "source_version": "Quellversion",
-      "subject_text": "Text des Gegenstands"
+      "subject_text": "Text des Dokuments, mit dem der Durchlauf arbeitet"
     },
     "labelList": "Labelliste, die in {{name}} gelesen wird",
     "notAtMain": "{{item}}… (nicht im aktuellen Stand)",
@@ -402,12 +402,12 @@
   },
   "source": {
     "accepts": "nimmt {{kinds}}",
-    "modes": {"input": "Eingabe", "none": "Nicht genutzt", "selector": "Auswahlregel"},
+    "modes": {"input": "Ein Wert: beim Start gefragt oder aus einem früheren Schritt", "none": "Nicht genutzt", "selector": "Aus dem Dokument des Durchlaufs oder dem Projekt lesen"},
     "of": "Eingabequelle von {{name}}",
     "required": "erforderlich",
     "selectorOf": "Auswahlregel von {{name}}",
     "slot": "Eingabe: <slot/>",
-    "slotHint": "Ein Prozessschema verbindet sie mit der Ausgabe eines früheren Schritts.",
+    "slotHint": "Ein Prozessschema verbindet sie mit der Ausgabe eines früheren Schritts oder fragt beim Start danach.",
     "slotOf": "Eingabe von {{name}}"
   },
   "step": {
@@ -415,6 +415,7 @@
     "addTitle": "Schritt hinzufügen: {{name}}",
     "agent": {
       "allowedKinds": "Elementarten, die der Änderungssatz enthalten darf",
+      "chooseOrWritePrompt": "Wählen Sie einen vorhandenen Prompt oder schreiben Sie einen neuen.",
       "compaction": "Kontextverdichtung",
       "destinations": {
         "content_change_set": "in einen Änderungssatz (Datenmodellierung)",
@@ -460,7 +461,8 @@
       "skills": "Skills",
       "skillsHint": "Angeboten: Der Agent sieht die Beschreibung und entscheidet. Angefordert: Der Skill wird für den Zug geladen.",
       "tools": "Werkzeuge",
-      "toolsHint": "DMW-Werkzeuge, die der Agent aufrufen darf, und freigegebene Werkzeuge, die er ausführen darf."
+      "toolsHint": "DMW-Werkzeuge, die der Agent aufrufen darf, und freigegebene Werkzeuge, die er ausführen darf.",
+      "writePrompt": "Dieses Projekt hat noch keinen Prompt: Schreiben Sie einen neuen."
     },
     "blocked": {
       "name": "Geben Sie dem Schritt einen Namen.",
