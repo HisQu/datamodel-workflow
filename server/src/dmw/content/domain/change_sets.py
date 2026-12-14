@@ -56,6 +56,10 @@ CHANGE_SET_STATE_MACHINE: Final = StateMachine(
 )
 
 STATES_THAT_TAKE_COMMITS: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
+REVISION_REASON: Final = "Revised after it was sent back."
+"""The resubmit a person's commit to a sent-back change set records: that commit is the revision
+its review asked for, so it is in review again at once and nobody hands it in (14 Dec). A
+commit the server makes itself (a rebuilt part) resubmits nothing."""
 
 
 @dataclass(frozen=True, slots=True)

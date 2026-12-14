@@ -458,6 +458,7 @@
       "scrap": "Scrapped"
     },
     "mergeApprovals": {"by": "after approval by {{names}}"},
+    "mergeReason": "Merged as proposed.",
     "next": {
       "approvals_one": "{{count}} item still waits for another curator's approval.",
       "approvals_other": "{{count}} items still wait for other curators' approval.",
@@ -469,7 +470,6 @@
     "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
     "outdated": "on an earlier version",
     "resubmit": "Resubmit for review",
-    "mergeReason": "Merged as proposed.",
     "resubmitReason": "Changes made as requested.",
     "title": "Decisions"
   },
