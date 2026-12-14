@@ -20,11 +20,9 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.bindings import BINDINGS_SCHEMA
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import parse_definition
-from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.flattening import step_part_kinds
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
@@ -366,9 +364,7 @@ class ProcessItemService(ItemResolution):
         self, reference: VersionRef, version: CollectionVersionRef, *, use: SkillUseMode
     ) -> RenderedSkill:
         """The skill's Agent Skills folder, its floating artifacts resolved as of the
-        model version `version` (P-8). A file bundled by a role the project binds nothing to
-        stays role_unbound for a requested skill; an offered one renders with a one-line note
-        in that file's place, so a project without the role still gets its skills."""
+        model version `version` (P-8), so a project gets the skills its steps offer."""
         skill = await self.open_skill(reference)
         artifacts: dict[str, str] = {}
         tools: list[BundledToolSummary] = []
@@ -377,38 +373,23 @@ class ProcessItemService(ItemResolution):
                 tool_reference = VersionRef.parse(bundled.tool)
                 tool = await self.open_tool(tool_reference)
                 tools.append(
-                    BundledToolSummary(
-                        path=bundled.path,
-                        reference=tool_reference,
-                        name=tool.name,
-                        description=tool.description,
-                    )
+                    BundledToolSummary(bundled.path, tool_reference, tool.name, tool.description)
                 )
             elif isinstance(bundled, BundledArtifact):
-                unbound = await self._unbound_role(version, bundled.artifact)
-                if unbound is not None and use is SkillUseMode.OFFERED:
-                    artifacts[bundled.path] = (
-                        f"This project binds no item to the role '{unbound}', so this file is "
-                        f"left out; bind one in its {BINDINGS_SCHEMA} to read it here.\n"
-                    )
-                    continue
-                artifact_reference = await self.resolve_item(
-                    version, bundled.artifact, ProjectItemKind.ARTIFACT
-                )
-                artifacts[bundled.path] = _artifact_text(
-                    shown_artifact(await self.open_artifact(artifact_reference))
-                )
+                artifacts[bundled.path] = await self._bundled_text(version, bundled.artifact, use)
         return render_skill(reference, skill, artifacts, tuple(tools))
 
-    async def _unbound_role(
-        self, version: CollectionVersionRef, selector: ItemSelector
-    ) -> str | None:
-        """The role `selector` names when the project binds nothing to it at `version`."""
-        if not isinstance(selector, RoleItemSelector):
-            return None
-        found = await self._libraries.bindings(version)
-        bound = None if found is None else found.bindings.bound_item(selector.role)
-        return selector.role if bound is None else None
+    async def _bundled_text(
+        self, version: CollectionVersionRef, selector: ItemSelector, use: SkillUseMode
+    ) -> str:
+        """A bundled artifact's text; for an offered skill's role the project binds nothing
+        to, a one-line note instead (a requested skill's stays `role_unbound`)."""
+        if use is SkillUseMode.OFFERED and (
+            note := await self._libraries.unbound_note(version, selector)
+        ):
+            return note
+        found = await self.resolve_item(version, selector, ProjectItemKind.ARTIFACT)
+        return _artifact_text(shown_artifact(await self.open_artifact(found)))
 
     async def merged_change_set_of(self, reference: VersionRef) -> ChangeSetRecord | None:
         """The merged change set that brought this item version into `main`, if any: its
