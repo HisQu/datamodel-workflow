@@ -56,8 +56,10 @@ class _Content:
         assert change_set_id == RULES
         return ()
 
-    async def merge_rules(self, change_set_id: ChangeSetId, **_: object) -> None:
+    async def merge_rules(self, change_set_id: ChangeSetId, *, reason: str, **_: object) -> None:
         assert change_set_id == RULES
+        if not reason.strip():  # as module B's review merge (reviews.py)
+            raise DmwError(ErrorCode.INVALID_VALUE, "Merging needs a reason.")
         self.merged.append("rules")
 
 
@@ -84,10 +86,13 @@ def _change_set(change_set_id: ChangeSetId, collection: str) -> SimpleNamespace:
 
 
 async def _run(
-    monkeypatch: pytest.MonkeyPatch, content: _Content, curation: FakeCuration
+    monkeypatch: pytest.MonkeyPatch,
+    content: _Content,
+    curation: FakeCuration,
+    comment: str | None = "The § articles are right now.",
 ) -> dict[str, ToolValue]:
     answer = SimpleNamespace(
-        answer=SimpleNamespace(choice="merge", comment="The § articles are right now."),
+        answer=SimpleNamespace(choice="merge", comment=comment),
         author=SimpleNamespace(user_id=str(PERSON)),
     )
 
@@ -119,6 +124,19 @@ async def test_a_person_who_may_merge_both_merges_the_rules_then_the_import(
     content = _Content()
 
     outputs = await _run(monkeypatch, content, FakeCuration(curators={PERSON}))
+
+    assert content.merged == ["rules", "import"]
+    assert _said(outputs) == "merged"
+
+
+async def test_an_answer_without_a_comment_still_merges_the_rules_and_the_import(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A review merge needs a reason; a person who chose "merge" and wrote nothing gave one
+    by choosing (walk dmw-sandbox-improve-segmentation-4ff9b3cf-7306)."""
+    content = _Content()
+
+    outputs = await _run(monkeypatch, content, FakeCuration(curators={PERSON}), comment=None)
 
     assert content.merged == ["rules", "import"]
     assert _said(outputs) == "merged"

@@ -48,6 +48,9 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.thread_log.log import ThreadLog
 
+CHOSEN_IN_THE_RUN: Final = "Chosen in the Run by the person who checked the findings."
+"""The merge reason when that person wrote no comment: a review merge needs one, and choosing
+"merge" in the Run is the reason."""
 _HANDED_TO_CURATORS: Final = frozenset(
     {ErrorCode.PERMISSION_DENIED, ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED}
 )
@@ -100,7 +103,7 @@ class CorpusImportMerges:
         if self._curation is None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Curation answers are not connected.")
         actor = UserId.parse(found.author.user_id)
-        reason = found.answer.comment or ""
+        reason = found.answer.comment or CHOSEN_IN_THE_RUN
         if not await self._curation.merges_corpus_change(actor, change_set_id):
             return _outcome(ImportMergeOutcome.WAITING_FOR_CURATOR)
         if rules is not None and not await self._merged_rules(
