@@ -35,7 +35,8 @@ import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import type { FailedAttempt } from "../../entries/turnEnding";
 import WaitingStepView from "./WaitingStepView";
-import { actionOffer } from "../viewerActions";
+import { actionDecision, actionOffer } from "../viewerActions";
+import { holdStepTop } from "./holdStepTop";
 import StepReads from "../steps/StepReads";
 import { STEP_STATE_TONE } from "../../status/stepStateTone";
 import { stepStateText } from "../../status/stepStateWords";
@@ -87,13 +88,24 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // asked, so the answer is found also when the Run opens again (Bärbel's session, 26 Nov).
   const addressed = highlightedEntry !== null || addressedStep !== null || logFollow === "newestEntry";
   const waitingRequest = focused?.state === "waitingForYou" && !addressed ? (focus.waitingRequest?.number ?? null) : null;
+  // One the viewer may answer waits for them: it keeps its top in view while its content, such as a review, loads (F7).
+  const holds = waitingRequest !== null && actionDecision(overview.viewer, "answer_request", String(waitingRequest)).allowed;
   const shownRequest = useRef<number | null>(null);
+  const held = useRef<() => void>(() => undefined);
+  useEffect(() => () => { held.current(); }, []);
   useEffect(() => {
+    if (waitingRequest === null) held.current();
     if (waitingRequest === null || shownRequest.current === waitingRequest) return;
     shownRequest.current = waitingRequest;
     // After the log has followed its end on this render, so the step wins.
-    requestAnimationFrame(() => { section.current?.scrollIntoView({ block: "start" }); });
-  }, [waitingRequest, section]);
+    requestAnimationFrame(() => {
+      const step = section.current;
+      if (step === null) return;
+      held.current();
+      if (holds) held.current = holdStepTop(step);
+      else step.scrollIntoView({ block: "start" });
+    });
+  }, [waitingRequest, holds, section]);
   // A send-back moves the Run on to the step it waits on, which comes into view once for each send-back (14 Dec: "why is
   // nothign being done after i did the send back?").
   const sentBackEntry = addressed ? null : (focus.sentBack?.entry ?? null);
