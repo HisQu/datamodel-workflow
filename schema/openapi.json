@@ -19770,17 +19770,30 @@
           },
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "judged": {
-            "items": {"type": "integer"},
+            "items": {
+              "additionalProperties": {"type": "integer"},
+              "type": "object"
+            },
             "title": "Judged",
             "type": "array"
           },
           "lead": {"title": "Lead", "type": "string"},
           "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
+          "parts": {
+            "items": {"type": "string"},
+            "title": "Parts",
+            "type": "array"
+          },
           "project_id": {"title": "Project Id", "type": "string"},
           "round_id": {"title": "Round Id", "type": "string"},
           "sees": {"$ref": "#/components/schemas/Visibility"},
           "slot_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "state": {"$ref": "#/components/schemas/RoundState"},
+          "statements": {
+            "items": {"type": "integer"},
+            "title": "Statements",
+            "type": "array"
+          },
           "title": {"title": "Title", "type": "string"}
         },
         "required": [
@@ -19799,6 +19812,8 @@
           "closed_at",
           "sees",
           "judged",
+          "statements",
+          "parts",
           "erased"
         ],
         "title": "RoundBody",
@@ -19837,6 +19852,14 @@
       "RoundDocumentReadingBody": {
         "additionalProperties": false,
         "properties": {
+          "applying": {
+            "additionalProperties": {
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "title": "Applying",
+            "type": "object"
+          },
           "readings": {
             "items": {"$ref": "#/components/schemas/ReadingBody"},
             "title": "Readings",
@@ -19848,7 +19871,7 @@
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings"],
+        "required": ["verdicts", "readings", "applying"],
         "title": "RoundDocumentReadingBody",
         "type": "object"
       },

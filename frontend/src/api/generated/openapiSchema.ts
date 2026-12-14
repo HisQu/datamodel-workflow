@@ -18183,7 +18183,9 @@ export interface components {
             erased: boolean[];
             error_types: components["schemas"]["LabelChoiceBody"];
             /** Judged */
-            judged: number[];
+            judged: {
+                [key: string]: number;
+            }[];
             /** Lead */
             lead: string;
             /**
@@ -18191,6 +18193,8 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            /** Parts */
+            parts: string[];
             /** Project Id */
             project_id: string;
             /** Round Id */
@@ -18198,6 +18202,8 @@ export interface components {
             sees: components["schemas"]["Visibility"];
             slot_types: components["schemas"]["LabelChoiceBody"];
             state: components["schemas"]["RoundState"];
+            /** Statements */
+            statements: number[];
             /** Title */
             title: string;
         };
@@ -18222,6 +18228,10 @@ export interface components {
         };
         /** RoundDocumentReadingBody */
         RoundDocumentReadingBody: {
+            /** Applying */
+            applying: {
+                [key: string]: string[];
+            };
             /** Readings */
             readings: components["schemas"]["ReadingBody"][];
             /** Verdicts */

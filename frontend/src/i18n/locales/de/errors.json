@@ -47,8 +47,8 @@
       "title": "Der Agent ist gescheitert"
     },
     "agent_session_unavailable": {
-      "message": "Die Sitzung des Agenten auf dem PC, auf dem der Durchlauf läuft, ist weg. Der Zug läuft in einer neuen Sitzung erneut; es wurde nichts bezahlt.",
-      "title": "Agentensitzung beendet"
+      "message": "Der Agent auf dem PC, auf dem der Durchlauf läuft, konnte für diesen Zug keine Sitzung starten; es wurde nichts bezahlt. DMW versucht es einmal in einer neuen Sitzung. Klappt auch das nicht, prüfen Sie den Agenten auf der Seite dieses PCs oder wählen Sie einen anderen Agenten oder ein anderes LLM, und versuchen Sie es dann erneut.",
+      "title": "Agent konnte keine Sitzung starten"
     },
     "agent_unavailable": {
       "message": "Der gewählte Agent ist auf dem PC, auf dem der Durchlauf läuft, nicht installiert, nicht angemeldet oder funktioniert nicht.",
@@ -184,6 +184,12 @@
     },
     "illegal_state_transition": {
       "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen.",
+      "reasons": {
+        "reading_round_closed": {
+          "message": "Die Leitung hat diese Leserunde abgeschlossen; Urteile lassen sich nicht mehr speichern. Laden Sie die Seite neu, um die Urteile aller zu sehen.",
+          "title": "Die Runde ist abgeschlossen"
+        }
+      },
       "title": "Dieser Schritt ist gerade nicht möglich"
     },
     "internal_error": {
@@ -205,6 +211,10 @@
     "invalid_value": {
       "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
       "reasons": {
+        "error_type_not_applicable": {
+          "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",
+          "title": "Keine Fehlerart für diese Aussage"
+        },
         "scope": {
           "message": "Zu den gewählten Dokumenten passt nichts. Wählen Sie andere.",
           "title": "Kein Dokument zu bearbeiten"

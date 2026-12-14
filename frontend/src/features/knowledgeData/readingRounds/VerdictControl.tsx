@@ -17,15 +17,18 @@ interface VerdictControlProps {
   readonly own: StatementVerdict | null;
   /** The error types' names by key, from the round's label list. */
   readonly errorNames: ReadonlyMap<string, string>;
+  /** What each error type means, as the label list describes it: shown under the chosen one. */
+  readonly errorDescriptions: ReadonlyMap<string, string>;
   readonly onSaved: (verdict: StatementVerdict) => void;
 }
 
 /**
  * One annotator's verdict on one statement, under its card: accept saves at once; a refusal
  * names one of the round's error types; "cannot judge", and an error type the round marks,
- * need a comment. Shown to an annotator while the round is open.
+ * need a comment. Shown to an annotator while the round is open. A save that failed keeps the choice and says it was
+ * not saved, with "Try again" where trying again can help (not once the round is closed).
  */
-export default function VerdictControl({ round, item, number, own, errorNames, onSaved }: VerdictControlProps) {
+export default function VerdictControl({ round, item, number, own, errorNames, errorDescriptions, onSaved }: VerdictControlProps) {
   const { t } = useTranslation();
   const [verdict, setVerdict] = useState<Verdict | null>(own?.verdict ?? null);
   const [errorType, setErrorType] = useState(own?.errorType ?? "");
@@ -53,7 +56,7 @@ export default function VerdictControl({ round, item, number, own, errorNames, o
       {verdict === null || verdict === "accept" ? null : (
         <>
           {verdict === "refuse" ? (
-            <Field label={t("data.readingRounds.errorType")}>
+            <Field label={t("data.readingRounds.errorType")} hint={errorDescriptions.get(errorType)}>
               {(control) => (
                 <select {...control} className={FORM_CONTROL_CLASS} value={errorType} onChange={(event) => { setErrorType(event.target.value); }}>
                   <option value="" disabled>{t("data.readingRounds.chooseErrorType")}</option>
@@ -63,13 +66,15 @@ export default function VerdictControl({ round, item, number, own, errorNames, o
             </Field>
           ) : null}
           <Field label={t(needsComment ? "data.readingRounds.commentNeeded" : "data.readingRounds.comment")}>
-            {(control) => <TextArea {...control} rows={2} value={comment} onChange={(event) => { setComment(event.target.value); }} />}
+            {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={comment} onChange={(event) => { setComment(event.target.value); }} />}
           </Field>
           <AppButton size="xs" variant="primary" disabled={!complete || saved || submission.state.status === "submitting"} onClick={() => { save(verdict); }}>{t("common.settings.save")}</AppButton>
         </>
       )}
       {saved ? <p className="app-text-muted text-xs" role="status">{t("data.readingRounds.saved")}</p> : null}
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      {submission.state.status === "failed" ? (
+        <ErrorNotice error={submission.state.error} compact={true} title={t("data.readingRounds.notSaved")} onRetry={verdict === null ? undefined : () => { save(verdict); }} />
+      ) : null}
     </div>
   );
 }

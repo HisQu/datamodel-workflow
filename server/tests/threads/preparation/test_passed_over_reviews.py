@@ -29,7 +29,7 @@ from dmw.threads.domain.runner import NOTHING, RequestAgentTurn, RequestHumanSte
 from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.turn_inputs import wired_or_carried
 from dmw.threads.preparation.wiring_facts import needed_by_later_steps, planned_waits
-from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.protocol.turns import AgentSessionMode, ProviderContact, TurnOutcome
 from tests.content.fictional_definitions import REVIEW_STEP
 from tests.threads.log_builder import LogBuilder
 from tests.threads.planned_workflows import agent_step, planned
@@ -186,7 +186,7 @@ def test_such_a_step_whose_session_was_gone_is_not_retried_by_itself() -> None:
     refine = TurnId.generate()
     log.finished(
         refine,
-        log.requested(refine, step_key="refine"),
+        log.requested(refine, step_key="refine", session=AgentSessionMode.CONTINUE),
         outcome=TurnOutcome.FAILED,
         contact=ProviderContact.NONE,
         problem_code=ErrorCode.AGENT_SESSION_UNAVAILABLE.identifier,
