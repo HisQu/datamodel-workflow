@@ -190,6 +190,15 @@ async def _by_key_in_project(context: ToolContext, key: str) -> DocumentVersion:
     )
 
 
+async def _readable_corpus_versions(context: ToolContext) -> list[CollectionVersionRef]:
+    """The corpus versions a Run reads (threads.md T-3a): the one it binds, or each of the
+    project's (`_project_corpus_versions`) where it binds none."""
+    bound = context.loaded.view.bindings.corpus_version
+    if bound is not None:
+        return [CollectionVersionRef.parse(bound)]
+    return await _project_corpus_versions(context)
+
+
 async def _project_corpus_versions(context: ToolContext) -> list[CollectionVersionRef]:
     """The latest version of each of the project's corpora that is not archived: what a Run
     that binds no corpus reads (threads.md T-3a)."""
@@ -250,7 +259,10 @@ class CorpusHit(McpToolSchema):
 
 
 class SearchCorpusOutput(McpToolSchema):
-    corpus_version: str
+    corpus_versions: list[str] = Field(
+        description="The corpus versions searched: the Thread's, or each of the project's where "
+        "it binds none. A hit's `document` is its exact version in one of them."
+    )
     hits: list[CorpusHit]
     index: Literal["ready", "preparing"] = Field(
         default="ready",
@@ -262,8 +274,9 @@ class SearchCorpusOutput(McpToolSchema):
 class SearchCorpus(TypedTool[SearchCorpusInput]):
     name: ClassVar[str] = "search_corpus"
     description: ClassVar[str] = (
-        "Search the Thread's corpus version: documents that hold every word of the query, "
-        "each with the segment where it matches most and a snippet."
+        "Search the Thread's corpus version (each of the project's corpora where it binds "
+        "none): documents that hold every word of the query, each with the segment where it "
+        "matches most, a snippet and its exact version for read_source_text."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -283,15 +296,9 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
 
     @override
     async def run(self, context: ToolContext, arguments: SearchCorpusInput) -> ToolResult:
-        corpus_text = context.loaded.view.bindings.corpus_version
-        if corpus_text is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "The Thread binds no corpus version.",
-                details={"resource_kind": "corpus_version"},
-            )
+        versions = await _readable_corpus_versions(context)
         result = await context.content.corpus_search.search(
-            [CollectionVersionRef.parse(corpus_text)],
+            versions,
             arguments.query,
             segment_type=arguments.segment_type,
             limit=min(arguments.limit, context.settings.maximum_search_results),
@@ -306,13 +313,14 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
             )
             for hit in result.hits
         ]
+        searched = [str(version) for version in versions]
         return ToolResult(
             output=SearchCorpusOutput(
-                corpus_version=corpus_text, hits=hits, index=result.index.value
+                corpus_versions=searched, hits=hits, index=result.index.value
             ),
             recorded_arguments={"query": arguments.query, "segment_type": arguments.segment_type},
             result_summary={"hits": len(hits)},
-            references_read=(corpus_text,),
+            references_read=tuple(searched),
         )
 
 
@@ -359,12 +367,7 @@ class DescribeCorpus(TypedTool[DescribeCorpusInput]):
 
     @override
     async def run(self, context: ToolContext, arguments: DescribeCorpusInput) -> ToolResult:
-        bound = context.loaded.view.bindings.corpus_version
-        versions = (
-            [CollectionVersionRef.parse(bound)]
-            if bound is not None
-            else await _project_corpus_versions(context)
-        )
+        versions = await _readable_corpus_versions(context)
         corpora = [
             await describe_corpus_version(context.content.corpora, version) for version in versions
         ]
