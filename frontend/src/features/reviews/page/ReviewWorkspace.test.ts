@@ -87,6 +87,10 @@ it("says the block once, before its reasons, and folds Run context while keeping
   expect(fold).not.toBeNull();
   expect(fold?.open).toBe(false);
   expect(header?.querySelector("h4")?.textContent).toBe("Rename monks");
+  // F7, 15 Dec: the step's header leads into the summary and the decision bar; the folded details follow, not precede.
+  const summary = container.querySelector('section[aria-label="reviews.lead.label"]');
+  expect(summary?.compareDocumentPosition(bar as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(bar?.compareDocumentPosition(fold as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   for (const text of ["reviews.page.proposedByYou", "reviews.page.mergesInto", "reviews.page.savedFrom", "reviews.curation.download.open"]) {
     expect(fold?.textContent).toContain(text);
   }
