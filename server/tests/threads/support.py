@@ -20,6 +20,7 @@ from dmw.kernel.events import EventBus
 from dmw.kernel.ids import (
     AgentSessionKey,
     ConnectorId,
+    ItemId,
     ProjectId,
     ThreadId,
     TurnId,
@@ -96,6 +97,8 @@ class FakeIdentity:
     issued: list[str] = field(default_factory=list)
     approvals: dict[ConnectorId, ToolApprovalName] = field(default_factory=dict)
     """Each PC's tool approval setting; a PC not named here has the default, Automatic."""
+    switched_off: dict[ConnectorId, frozenset[ItemId]] = field(default_factory=dict)
+    """The tools each PC's owner switched off there; a PC not named here has none."""
 
     def issue_challenge(self) -> tuple[str, str]:
         nonce = f"nonce{len(self.issued)}"
@@ -119,6 +122,11 @@ class FakeIdentity:
         if not await self.is_active(connector_id):
             return "ask_in_app"
         return self.approvals.get(connector_id, "automatic")
+
+    async def switched_off_tools(self, connector_id: ConnectorId) -> frozenset[ItemId]:
+        if not await self.is_active(connector_id):
+            return frozenset()
+        return self.switched_off.get(connector_id, frozenset())
 
 
 @dataclass

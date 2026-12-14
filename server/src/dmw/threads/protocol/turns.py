@@ -67,6 +67,12 @@ class AgentSessionMode(StrEnum):
         return self in {AgentSessionMode.FRESH, AgentSessionMode.ISOLATED}
 
     @property
+    def needs_earlier_session(self) -> bool:
+        """Whether the turn goes on in a session the PC must still have: refused as gone
+        (`agent_session_unavailable`), it earns one replacement in a new session (T-5)."""
+        return self in {AgentSessionMode.CONTINUE, AgentSessionMode.RESUME}
+
+    @property
     def closes_after_turn(self) -> bool:
         return self in {AgentSessionMode.ISOLATED, AgentSessionMode.RESUME}
 

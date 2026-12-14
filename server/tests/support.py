@@ -94,10 +94,10 @@ def sole_curator(_author: UserId, _kind: ChangeKind, _item: ItemLocation) -> boo
     return False
 
 
-def in_a_team_by_default(_author: UserId, kind: ChangeKind, _item: ItemLocation) -> bool:
-    """Module A's self-merge answer in a team project under the shipped rows: an author's own
-    coverage of a data model, executable or governance change needs another curator; of a
-    routine one it counts."""
+def in_a_strict_team(_author: UserId, kind: ChangeKind, _item: ItemLocation) -> bool:
+    """Module A's self-merge answer in a team project whose rows ask for review (`only_when_alone`,
+    the shipped rows before 14 Dec): an author's own coverage of a data model, executable or
+    governance change needs another curator; of a routine one it counts."""
     return kind not in ROUTINE_CHANGE_KINDS
 
 

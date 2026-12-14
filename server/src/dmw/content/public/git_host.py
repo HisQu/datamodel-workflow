@@ -3,6 +3,15 @@ connections (public, Q-132)."""
 
 from dmw.content.git_host.checkpoints.service import CheckpointFile
 from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.import_kinds import (
+    SEGMENTATION_FILE,
+    is_document_records_path,
+    records_file_of,
+    require_import_kind,
+    require_records_within_import_bound,
+    upload_kind,
+    workflow_import_kind,
+)
 from dmw.content.git_host.mirror_jobs import MirrorJobs
 from dmw.content.git_host.model import (
     FetchFailure,
@@ -53,6 +62,7 @@ from dmw.content.git_host.workspaces import (
 )
 
 __all__ = [
+    "SEGMENTATION_FILE",
     "CheckpointFile",
     "CloudImport",
     "ConnectionState",
@@ -94,7 +104,13 @@ __all__ = [
     "WorkspaceService",
     "WorkspaceView",
     "device_branch",
+    "is_document_records_path",
     "parse_upload_archive",
     "read_upload_archive",
+    "records_file_of",
+    "require_import_kind",
+    "require_records_within_import_bound",
+    "upload_kind",
     "user_branch",
+    "workflow_import_kind",
 ]

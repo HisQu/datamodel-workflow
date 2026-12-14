@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Convert and segment text documents using the reviewed rules, check the findings and submit the import for curator review.",
+  "description": "Convert and segment text documents using the reviewed rules, check the findings and merge the import into the corpus.",
   "exports": {
     "import": {"from_step": "convert_documents", "part": "result"}
   },
@@ -8,7 +8,7 @@
   "item_id": "01a17af9-081d-72ed-bd7f-bcf87be71537",
   "name": "Ingest text documents",
   "outcome_conditions": [
-    {"choice": "ready", "kind": "choice_made", "step": "check_findings"}
+    {"kind": "change_set_merged", "part": "result", "step": "convert_documents"}
   ],
   "steps": [
     {
@@ -26,19 +26,29 @@
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@91113318fd1f678c5f219d783323d022e4912419"
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@d50f2de30cdf4a4e78bf2ce9a68e3d692f974f38"
+    },
+    {
+      "input_bindings": {
+        "answer": {"from_step": "check_findings", "part": "choice"},
+        "import": {"from_step": "convert_documents", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a27495-7b1a-76f2-b173-5b8028f47193@5b04f7102783f9d3f7a4b780dfb28219c0fbe5b4"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "corpus",
   "translations": {
     "de": {
-      "description": "Konvertieren und segmentieren Sie Textdokumente nach den geprüften Regeln, prüfen Sie die Befunde und reichen Sie den Import zur Kuration ein.",
+      "description": "Konvertieren und segmentieren Sie Textdokumente nach den geprüften Regeln, prüfen Sie die Befunde und übernehmen Sie den Import ins Korpus.",
       "input_labels": {"corpus": "Korpus", "source_version": "Quellversion"},
       "name": "Textdokumente einlesen"
     },
     "en": {
-      "description": "Convert and segment text documents using the reviewed rules, check the findings and submit the import for curator review.",
+      "description": "Convert and segment text documents using the reviewed rules, check the findings and merge the import into the corpus.",
       "input_labels": {"corpus": "Corpus", "source_version": "Source version"},
       "name": "Ingest text documents"
     }

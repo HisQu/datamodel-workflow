@@ -11,6 +11,8 @@ export type UiError =
   | { readonly kind: "serverUnreachable" }
   /** No answer in time: a proxy (504) or the app stopped waiting; the server may still be working. */
   | { readonly kind: "serverTimedOut" }
+  /** A proxy refused the request's body as too large (413) before the server saw it, so no problem details say by how much. */
+  | { readonly kind: "requestTooLarge" }
   /** The server answered, but not in the form the API contract promises. */
   | {
       readonly kind: "unexpectedResponse";
@@ -72,6 +74,7 @@ export function reportUiError(error: UiError): void {
       return;
     case "serverUnreachable":
     case "serverTimedOut":
+    case "requestTooLarge":
     case "appOutdated":
     case "invalidAddress":
       return;

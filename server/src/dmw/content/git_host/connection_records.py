@@ -184,6 +184,29 @@ class ConnectionsFile:
 # How a request moves. `SourceConnectionService` applies these; nothing else changes its state.
 
 
+def find_connection(data: ConnectionsFile, connection_id: str) -> SourceConnection:
+    """The connection of this ID; `RESOURCE_NOT_FOUND` if there is none."""
+    for connection in data.connections:
+        if connection.connection_id == connection_id:
+            return connection
+    raise DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "No source connection has this ID.",
+        details={"resource_kind": "source_connection"},
+    )
+
+
+def with_connection(data: ConnectionsFile, connection: SourceConnection) -> ConnectionsFile:
+    """The file with `connection` in place of the one of its ID."""
+    return replace(
+        data,
+        connections=tuple(
+            connection if c.connection_id == connection.connection_id else c
+            for c in data.connections
+        ),
+    )
+
+
 def with_request(
     connection: SourceConnection, head: GitObjectId, old: GitObjectId | None
 ) -> SourceConnection:

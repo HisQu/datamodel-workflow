@@ -350,20 +350,32 @@ async function mark(page: Page, at: Aim): Promise<void> {
   const words = at.by === "text" && !at.text.startsWith("/") ? at.text : null;
   const ends = await holder.evaluate((element, wanted) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-      const content = node.textContent ?? "";
-      const start = wanted === null ? content.search(/\S/) : content.indexOf(wanted);
-      if (start < 0) continue;
-      const range = document.createRange();
-      range.setStart(node, start);
-      range.setEnd(node, wanted === null ? content.trimEnd().length : start + wanted.length);
-      const rects = range.getClientRects();
-      const first = rects[0];
-      const last = rects[rects.length - 1];
-      if (first === undefined || last === undefined) continue;
-      return { from: { x: first.left + 1, y: first.top + first.height / 2 }, to: { x: last.right - 1, y: last.top + last.height / 2 } };
-    }
-    return null;
+    const nodes: Text[] = [];
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node as Text);
+    // The element's first text, or the words, which may run over several text nodes, as a view splits its text at
+    // its marks: a reader's drag crosses them.
+    const first = nodes.find((node) => /\S/.test(node.data));
+    const whole = nodes.map((node) => node.data).join("");
+    const start = wanted === null ? -1 : whole.indexOf(wanted);
+    const place = (offset: number) => {
+      let passed = 0;
+      for (const node of nodes) {
+        if (offset <= passed + node.length) return { node, offset: offset - passed };
+        passed += node.length;
+      }
+      return null;
+    };
+    const from = wanted === null ? (first === undefined ? null : { node: first, offset: first.data.search(/\S/) }) : start < 0 ? null : place(start + 1);
+    const to = wanted === null ? (first === undefined ? null : { node: first, offset: first.data.trimEnd().length }) : start < 0 ? null : place(start + wanted.length);
+    if (from === null || to === null) return null;
+    const range = document.createRange();
+    range.setStart(from.node, wanted === null ? from.offset : from.offset - 1);
+    range.setEnd(to.node, to.offset);
+    const rects = range.getClientRects();
+    const head = rects[0];
+    const tail = rects[rects.length - 1];
+    if (head === undefined || tail === undefined) return null;
+    return { from: { x: head.left + 1, y: head.top + head.height / 2 }, to: { x: tail.right - 1, y: tail.top + tail.height / 2 } };
   }, words);
   if (ends === null) throw new Error(`nothing to mark in ${JSON.stringify(at)}`);
   await page.mouse.move(ends.from.x, ends.from.y);

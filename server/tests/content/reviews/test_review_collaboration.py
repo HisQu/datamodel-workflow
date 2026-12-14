@@ -30,7 +30,7 @@ from dmw.kernel.checks import CheckKind, CheckResult, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
-from tests.support import admit_any_pins, in_a_team_by_default
+from tests.support import admit_any_pins, in_a_strict_team
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -134,7 +134,7 @@ async def test_a_request_is_done_once_the_asked_curator_marks_or_decides(
         covered_items=touched,
         comment="",
         actor=CY,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert (await requests.find(whole.request_id)).state is ReviewRequestState.DONE
 
@@ -321,7 +321,7 @@ async def test_the_inbox_shows_what_waits_for_the_curator_and_what_came_back_to_
         caller=ADA,
         coverage_of=_curates_all,
         limit=20,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert [e.review.record.change_set_id for e in ada.waiting_for_me] == [change_set]
     assert ada.waiting_for_me[0].to_approve
@@ -331,7 +331,7 @@ async def test_the_inbox_shows_what_waits_for_the_curator_and_what_came_back_to_
         caller=CY,
         coverage_of=_curates_nothing,
         limit=20,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert [e.requests[0].note for e in cy.waiting_for_me] == ["Second opinion?"]
     bo = await inbox.inbox(
@@ -339,7 +339,7 @@ async def test_the_inbox_shows_what_waits_for_the_curator_and_what_came_back_to_
         caller=BO,
         coverage_of=_curates_all,
         limit=20,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert not bo.waiting_for_me, "a proposer's own change set stays in their own sections"
     assert [e.review.record.change_set_id for e in bo.my_open_proposals] == [change_set]
@@ -352,7 +352,7 @@ async def test_the_inbox_shows_what_waits_for_the_curator_and_what_came_back_to_
         covered_items=touched,
         comment="Abbey needs a definition.",
         actor=ADA,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     bo = await inbox.inbox(
@@ -360,7 +360,7 @@ async def test_the_inbox_shows_what_waits_for_the_curator_and_what_came_back_to_
         caller=BO,
         coverage_of=_curates_all,
         limit=20,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert not bo.my_open_proposals
     sent_back = bo.sent_back_to_me[0].sent_back
@@ -371,7 +371,7 @@ async def test_the_inbox_shows_what_waits_for_the_curator_and_what_came_back_to_
         caller=ADA,
         coverage_of=_curates_all,
         limit=20,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert not ada.waiting_for_me
 
@@ -399,7 +399,7 @@ async def test_a_request_reaches_the_inbox_beyond_the_newest_change_sets(
         caller=CY,
         coverage_of=_curates_nothing,
         limit=1,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     assert [e.review.record.change_set_id for e in cy.waiting_for_me] == [change_set]

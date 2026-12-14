@@ -4,7 +4,7 @@ import type { Decision } from "../../../api/access/decisions";
 import AppButton from "../../../ui/buttons/AppButton";
 
 /** Why an import can't start yet: shown beside its button, never hidden (F16). */
-export type ImportBlocker = "chooseFiles" | "enterRemote" | "nameCorpus" | "workflowsLoading" | "workflowsFailed" | "libraryInstalling" | "libraryFailed" | "noContentYet" | "noImportWorkflow" | "connectRepository" | "installApp" | "consentPrivate" | "importRouteLoading" | "importRouteFailed";
+export type ImportBlocker = "chooseFiles" | "enterRemote" | "nameCorpus" | "workflowsLoading" | "workflowsFailed" | "libraryInstalling" | "libraryFailed" | "noContentYet" | "noImportWorkflow" | "connectRepository" | "installApp" | "consentPrivate" | "corpusTakesRecords" | "corpusTakesDocuments";
 
 /**
  * The form's button, with the reason it is greyed out beside it, and what resolves it where the

@@ -254,6 +254,8 @@ class _Fold:
         self.messages.turn_opened(covers)
         header.last_turn_outcome = None
         header.open_turn = OpenTurn(
+            replaceable=isinstance(payload, TurnRequestedPayload)
+            and payload.session.mode.needs_earlier_session,
             turn_id=turn_id,
             request_entry=entry.number,
             requested_at=entry.at,
@@ -268,8 +270,8 @@ class _Fold:
 
     def _turn_closed(
         self, turn_id: str, outcome: TurnOutcome, provider_contact: ProviderContact
-    ) -> str | None:
-        """Close the open turn; the step key it ran, if any."""
+    ) -> OpenTurn:
+        """Close the open turn and return it."""
         header = self.header
         open_turn = header.open_turn
         if open_turn is None or open_turn.turn_id != turn_id:
@@ -281,10 +283,11 @@ class _Fold:
         )
         header.open_turn = None
         header.last_turn_outcome = outcome
-        return open_turn.step_key
+        return open_turn
 
     def _turn_finished(self, number: int, payload: TurnFinishedPayload, *, own: bool) -> None:
-        key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
+        closed = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
+        key = closed.step_key
         self.made.agent_finished(key, number, payload)
         if key is None:
             return
@@ -292,11 +295,7 @@ class _Fold:
             payload.request_entry, False
         )
         self._step_finished(key, payload.outcome, own=own, output_missing=output_missing)
-        if (
-            own
-            and payload.outcome is TurnOutcome.FAILED
-            and session_was_gone(payload.provider_contact, payload.problem)
-        ):
+        if own and closed.replaceable and session_was_gone(payload):
             talk = payload.request_entry if payload.request_entry in self.talks else None
             self.progress.retry_fresh(key, talk=talk)
 
@@ -305,7 +304,7 @@ class _Fold:
     ) -> None:
         if self.calls.finished(number, payload):
             return  # an agent's `run_tool` run: its turn stays open, no step moves
-        key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
+        key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact).step_key
         self.made.tool_finished(
             key, payload.turn_id, completed=payload.outcome is TurnOutcome.COMPLETED
         )
@@ -475,6 +474,7 @@ class _Fold:
             open_human_step=header.open_human_step,
             last_turn_outcome=header.last_turn_outcome,
             uncovered_messages=self.messages.pending(),
+            held_messages=frozenset(self.messages.held),
             failed_reply=self.messages.failed_reply,
             step_progress=progress,
             outputs=outputs,

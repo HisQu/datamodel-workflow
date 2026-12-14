@@ -146,6 +146,7 @@
   "events": {
     "acceptForkOffer": "Hier forken",
     "continuesWith": "Weiter mit Schritt {{step}}.",
+    "corpusMerged": "Das Korpus hat eine neue Version mit diesen Dokumenten: Neue Durchläufe und Dokumentauswahlen lesen sie.",
     "forkOffered": "Fork bei Eintrag {{entry}} an {{user}} angeboten.",
     "forkedBy": "Geforkt durch {{user}} aus",
     "free": "Ohne Prozessschema.",

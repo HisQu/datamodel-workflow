@@ -335,17 +335,24 @@ def recovered(compose: list[str], kind: StoredKind) -> Recovered:
     """What the stack's server logged its `recover` wrote of `kind`; the server may log it
     after the stack is healthy, so this waits for it."""
     pattern = re.compile(rf"(\d+) {re.escape(kind.label)} written in shape (\d+)")
+    match = logged(compose, pattern, f"`N {kind.label} written in shape K`")[0]
+    return Recovered(written=int(match[1]), shape=int(match[2]))
+
+
+def logged(
+    compose: list[str], pattern: re.Pattern[str], what: str, *, wait: bool = True
+) -> list[re.Match[str]]:
+    """Every message the stack's server logged that `pattern` matches in full. With `wait`, it
+    waits until there is one, as the server may log after the stack is healthy."""
     until = time.monotonic() + WAIT_SECONDS
     logs_command = [*compose, "logs", "--no-color", "--no-log-prefix", "server"]
     while True:
-        logs = run_docker(logs_command)
-        for line in logs.stdout.splitlines():
-            if match := pattern.fullmatch(_message(line)):
-                return Recovered(written=int(match[1]), shape=int(match[2]))
+        lines = run_docker(logs_command).stdout.splitlines()
+        found = [match for line in lines if (match := pattern.fullmatch(_message(line)))]
+        if found or not wait:
+            return found
         if time.monotonic() > until:
-            message = (
-                f"the server logged no `N {kind.label} written in shape K` within {WAIT_SECONDS} s"
-            )
+            message = f"the server logged no {what} within {WAIT_SECONDS} s"
             raise SandboxError(message)
         time.sleep(POLL_SECONDS)
 

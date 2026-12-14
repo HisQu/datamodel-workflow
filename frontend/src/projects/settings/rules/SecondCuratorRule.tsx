@@ -17,8 +17,8 @@ interface SecondCuratorRuleProps {
 }
 
 /**
- * One own-change row of the merge rules (ADR-0028-D3), such as "Tools and skills with code need a
- * second curator". The stored rule has a value for authors in the project's Administrators and one
+ * One own-change row of the merge rules (ADR-0028-D3), such as "Changes to tools and skills with
+ * code: Members merge their own alone" (ADR-0028 amendment of 14 Dec). The stored rule has a value for authors in the project's Administrators and one
  * for every other author: one choice sets both while they agree, and each shows on its own only
  * when they differ (revision 2's PV-1). Unequal values are never merged silently.
  */

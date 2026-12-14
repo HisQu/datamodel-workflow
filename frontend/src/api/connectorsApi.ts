@@ -48,12 +48,20 @@ export interface Connector {
   readonly givenName: string | null;
   /** Its owner's tool approval setting (Johannes, 3 Nov 18:47). */
   readonly toolApproval: ToolApprovalMode;
+  /** The tools its owner switched off there: no version of them runs on it (Johannes, 14 Dec). */
+  readonly switchedOffTools: readonly SwitchedOffTool[];
   /** What the connector says about itself; `device.label` is the computer's own name. */
   readonly device: ConnectorDeviceDescription;
   /** ISO 8601. */
   readonly pairedAt: string;
   /** ISO 8601, or `null` while the connector is active. */
   readonly revokedAt: string | null;
+}
+
+/** A tool a PC's owner switched off there, by the name it had then. */
+export interface SwitchedOffTool {
+  readonly itemId: string;
+  readonly name: string;
 }
 
 /** A connector as the list shows it: with its presence and latest capability report. */
@@ -148,6 +156,16 @@ export function setToolApproval(connectorId: string, toolApproval: ToolApprovalM
     method: "PATCH",
     path: `/connectors/${encodeURIComponent(connectorId)}`,
     body: jsonBody({ tool_approval: toolApproval }),
+    decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
+  });
+}
+
+/** Set every tool switched off on one of your PCs: no version of these runs there. */
+export function setSwitchedOffTools(connectorId: string, tools: readonly SwitchedOffTool[]): Promise<Connector> {
+  return requestJson({
+    method: "PATCH",
+    path: `/connectors/${encodeURIComponent(connectorId)}`,
+    body: jsonBody({ switched_off_tools: tools.map((tool) => ({ item_id: tool.itemId, name: tool.name })) }),
     decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
   });
 }
@@ -332,6 +350,10 @@ function decodeConnector(connector: JsonObject): Connector {
     name: readString(connector, "name"),
     givenName: readNullableString(connector, "given_name"),
     toolApproval: readOneOf(connector, "tool_approval", TOOL_APPROVAL_MODES),
+    switchedOffTools: readArray(connector["switched_off_tools"], "switched_off_tools", (item) => {
+      const tool = readObject(item, "switched-off tool");
+      return { itemId: readString(tool, "item_id"), name: readString(tool, "name") };
+    }),
     device: decodeDevice(readObject(connector["device"], "device")),
     pairedAt: readString(connector, "paired_at"),
     revokedAt: readNullableString(connector, "revoked_at"),

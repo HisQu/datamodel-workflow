@@ -1,9 +1,10 @@
-"""The permission defaults of 25 Nov reach existing projects (Johannes, 25 Nov, G: "No in
-this case we do apply those to RG unless someone set that manually different!"), proven on
-a disposable database shaped like a live one from before this release: its first start had
-the old `process` row, one project kept it, one had it changed by hand, one had only its
-administrators' column changed. A later start moves what nobody set by hand, records it in
-the history with his words, keeps the rest, and runs once. Fictional people only."""
+"""New permission defaults reach existing projects (Johannes, 25 Nov, G: "No in this case we
+do apply those to RG unless someone set that manually different!"; 14 Dec 13:18: "curation is a
+necessary exactra setting for projects that don#T trust their memebers"), proven for each move
+on a disposable database shaped like a live one from before it: its first start had the move's
+old rows, one project kept them, one had a row changed by hand, one had only its
+administrators' column changed. A later start moves what nobody set by hand, records it in the
+history with his words, keeps the rest, and runs once. Fictional people only."""
 
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import MergeRule, ProjectRuleName, build_accounts_module
-from dmw.accounts.domain.permission_defaults_update import MIGRATION_NAME, REASON
+from dmw.accounts.domain.permission_defaults_update import DEFAULTS_MOVES, DefaultsMove
 from dmw.accounts.persistence.permission_groups import PERMISSION_MIGRATIONS_COLLECTION_NAME
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.events import EventBus
@@ -38,22 +39,25 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
-OLD = SelfMerge.ONLY_WITHOUT_OTHER_CURATOR
-OLD_DEFAULTS = f"""
-[accounts.project_defaults.merge_rules]
-process = {{ contributor = "{OLD.value}", project_administrator = "{OLD.value}" }}
-"""
+
+def _old_defaults(move: DefaultsMove) -> str:
+    rows = "\n".join(
+        f'{row.value} = {{ contributor = "{move.old.value}", '
+        f'project_administrator = "{move.old.value}" }}'
+        for row in move.rows
+    )
+    return f"[accounts.project_defaults.merge_rules]\n{rows}\n"
 
 
 @asynccontextmanager
 async def _database(
-    tmp_path: Path, clock: ControlledClock
+    tmp_path: Path, clock: ControlledClock, move: DefaultsMove
 ) -> AsyncIterator[tuple[MongoDatabaseConnection, Callable[[], AccountsModule]]]:
-    """A leased database whose installation started with the old `process` row, and a way
-    to start the accounts module on it again."""
+    """A leased database whose installation started with `move`'s old rows, and a way to
+    start the accounts module on it again."""
     with leased_database() as database_name:
         settings = accounts_test_settings(
-            tmp_path, database_name=database_name, extra_configuration=OLD_DEFAULTS
+            tmp_path, database_name=database_name, extra_configuration=_old_defaults(move)
         )
         async with open_mongo_database_connection(settings.mongo) as connection:
 
@@ -70,70 +74,76 @@ async def _database(
             yield connection, start
 
 
-def _process(settings: ProjectSettings) -> MergeRule:
-    return settings.merge_rules[ChangeKind.PROCESS]
+def _rows(settings: ProjectSettings, move: DefaultsMove) -> dict[ChangeKind, MergeRule]:
+    return {row: settings.merge_rules[row] for row in move.rows}
 
 
-async def _new_projects_process(accounts: AccountsModule, principal: Principal) -> MergeRule:
+async def _new_projects_rows(
+    accounts: AccountsModule, principal: Principal, move: DefaultsMove
+) -> dict[ChangeKind, MergeRule]:
     records = await accounts.installation_settings.history(principal, limit=1)
-    return _process(records[-1].settings.new_projects)
+    return _rows(records[-1].settings.new_projects, move)
 
 
+@pytest.mark.parametrize("move", DEFAULTS_MOVES, ids=lambda move: move.name)
 async def test_a_later_start_moves_what_nobody_set_by_hand(
-    tmp_path: Path, clock: ControlledClock
+    tmp_path: Path, clock: ControlledClock, move: DefaultsMove
 ) -> None:
-    async with _database(tmp_path, clock) as (connection, start):
+    old = MergeRule(contributor=move.old, project_administrator=move.old)
+    new = MergeRule(contributor=move.new, project_administrator=move.new)
+    chosen = move.rows[0]
+    async with _database(tmp_path, clock, move) as (connection, start):
         before = start()
         await before.ensure_storage_ready()
         administrator = await set_up_administrator(before)
         principal = principal_of(administrator)
         # A first start keeps the configuration file's values: they are the operator's.
-        assert await _new_projects_process(before, principal) == MergeRule(
-            contributor=OLD, project_administrator=OLD
-        )
+        assert await _new_projects_rows(before, principal, move) == dict.fromkeys(move.rows, old)
         untouched = await create_project(before, administrator, "Fictional registers")
         by_hand = await create_project(before, administrator, "Fictional letters")
         half = await create_project(before, administrator, "Fictional charters")
         for project, rule in (
-            (by_hand, MergeRule(contributor=SelfMerge.NEVER, project_administrator=OLD)),
-            (half, MergeRule(contributor=OLD, project_administrator=SelfMerge.ONLY_WHEN_ALONE)),
+            (by_hand, MergeRule(contributor=SelfMerge.NEVER, project_administrator=move.old)),
+            (half, MergeRule(contributor=move.old, project_administrator=SelfMerge.NEVER)),
         ):
             settings = await before.project_settings.in_force(project.id)
             await before.project_settings.change(
                 principal,
                 project.id,
-                replace(settings, merge_rules={**settings.merge_rules, ChangeKind.PROCESS: rule}),
+                replace(settings, merge_rules={**settings.merge_rules, chosen: rule}),
                 reason="Fictional choice by hand.",
             )
         untouched_before = await before.project_settings.in_force(untouched.id)
         # The live database never saw this release: no mark of its update.
         migrations = connection.document_collection(PERMISSION_MIGRATIONS_COLLECTION_NAME)
-        assert await migrations.delete_one({"_id": MIGRATION_NAME})
+        assert await migrations.delete_one({"_id": move.name})
 
         after = start()
         await after.ensure_storage_ready()
         rules = after.project_settings
-        allowed = MergeRule(contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED)
         moved = await rules.in_force(untouched.id)
         assert moved == replace(
             untouched_before,
-            merge_rules={**untouched_before.merge_rules, ChangeKind.PROCESS: allowed},
+            merge_rules={**untouched_before.merge_rules, **dict.fromkeys(move.rows, new)},
         )
-        assert _process(await rules.in_force(by_hand.id)) == MergeRule(
-            contributor=SelfMerge.NEVER, project_administrator=SelfMerge.ALLOWED
+        # A row chosen by hand keeps the chosen column; its other rows still move.
+        by_hand_rows = _rows(await rules.in_force(by_hand.id), move)
+        assert by_hand_rows[chosen] == MergeRule(
+            contributor=SelfMerge.NEVER, project_administrator=move.new
         )
-        assert _process(await rules.in_force(half.id)) == MergeRule(
-            contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ONLY_WHEN_ALONE
+        assert all(by_hand_rows[row] == new for row in move.rows[1:])
+        assert _rows(await rules.in_force(half.id), move)[chosen] == MergeRule(
+            contributor=move.new, project_administrator=SelfMerge.NEVER
         )
         # The installation's defaults for new projects move too, and new projects get them.
-        assert await _new_projects_process(after, principal) == allowed
+        assert await _new_projects_rows(after, principal, move) == dict.fromkeys(move.rows, new)
         fresh = await create_project(after, administrator, "Fictional deeds")
-        assert _process(await rules.in_force(fresh.id)) == allowed
+        assert _rows(await rules.in_force(fresh.id), move) == dict.fromkeys(move.rows, new)
         # The history says who moved it and why: the installation, in his words.
         merge_change = (await rules.rules(principal, untouched.id)).last_changes[
             ProjectRuleName.MERGE_RULES
         ]
-        assert merge_change.reason == REASON
+        assert merge_change.reason == move.reason
         assert merge_change.actor not in {None, administrator.id}
 
         # Once: a further start writes nothing.

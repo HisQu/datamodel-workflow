@@ -21,10 +21,11 @@ from dmw.accounts.domain.values import invalid_value
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId, SessionId
-    from dmw.kernel.ids import ConnectorId, UserId
+    from dmw.kernel.ids import ConnectorId, ItemId, UserId
 
 ED25519_PUBLIC_KEY_BYTES: Final = 32
 ED25519_SIGNATURE_BYTES: Final = 64
@@ -350,6 +351,9 @@ class ConnectorDevice:
     """The name its owner gave the PC (F78); `None` until they rename it."""
     tool_approval: ToolApprovalMode = ToolApprovalMode.AUTOMATIC
     """Its owner's tool approval setting; a record stored before it reads `automatic`."""
+    switched_off_tools: tuple[SwitchedOffTool, ...] = ()
+    """The tools its owner switched off on this PC, every version of each; a record stored
+    before it reads as none (Johannes, 14 Dec 13:35)."""
 
     def __post_init__(self) -> None:
         if self.given_name is not None:
@@ -365,6 +369,36 @@ class ConnectorDevice:
 
 MAXIMUM_PC_NAME_LENGTH = 80
 """As long as a computer's own name may be."""
+
+MAXIMUM_SWITCHED_OFF_TOOLS: Final = 200
+"""How many tools one PC may have switched off; a bound on the record, not a choice."""
+MAXIMUM_TOOL_NAME_LENGTH: Final = 200
+
+
+@dataclass(frozen=True, slots=True)
+class SwitchedOffTool:
+    """A tool its PC's owner switched off there (Johannes, 14 Dec 13:20: "select that they opt in
+    and out of tools under their preferences"): no version of it runs on that PC. `name` is the
+    tool's name when it was switched off, so the PC's settings name it without reading the
+    project."""
+
+    item_id: ItemId
+    name: str
+
+    def __post_init__(self) -> None:
+        checked_device_text(self.name, field_name="name", maximum_length=MAXIMUM_TOOL_NAME_LENGTH)
+
+
+def checked_switched_off_tools(tools: Sequence[SwitchedOffTool]) -> tuple[SwitchedOffTool, ...]:
+    """`tools` once each, in the order given, within the bound."""
+    unique = tuple({tool.item_id: tool for tool in tools}.values())
+    if len(unique) > MAXIMUM_SWITCHED_OFF_TOOLS:
+        raise invalid_value(
+            field="switched_off_tools",
+            rule="maximum_count",
+            message=f"At most {MAXIMUM_SWITCHED_OFF_TOOLS} tools can be switched off on one PC.",
+        )
+    return unique
 
 
 def connector_signing_input(*, server_origin: str, connector_id: ConnectorId, nonce: str) -> bytes:

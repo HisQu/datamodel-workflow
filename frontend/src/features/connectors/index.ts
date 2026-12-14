@@ -8,3 +8,4 @@ export { FollowPcProvider, useFollowing, type FollowPc } from "./pcPage/followPc
 export { default as OwnPcName } from "./management/OwnPcName";
 export { default as OpenOnPc } from "./pcPage/OpenOnPc";
 export { default as ConnectorIndicator } from "./presence/ConnectorIndicator";
+export { default as ToolOnMyPcs } from "./management/ToolOnMyPcs";

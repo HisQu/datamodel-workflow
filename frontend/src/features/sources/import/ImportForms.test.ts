@@ -4,7 +4,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as corporaApi from "../../../api/content/corporaApi";
 import * as hostingApi from "../../../api/content/hostingApi";
 import * as workflowsApi from "../../../api/content/workflowsApi";
 import * as projectsApi from "../../../api/projectsApi";
@@ -16,7 +15,7 @@ import ImportForms from "./ImportForms";
 import LocalImportForm from "./LocalImportForm";
 
 const corpus = { corpusId: "corpus", name: "Fictional plays", latestVersion: { collectionId: "corpus", commit: "v1" }, segmentation: {} };
-const fixture = vi.hoisted(() => ({ permissions: new Set<string>(), repository: "public", importRoute: "direct" }));
+const fixture = vi.hoisted(() => ({ permissions: new Set<string>(), repository: "public" }));
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
   // Module A's decision as the project overview serves it: refused for a missing permission, with its remedy.
@@ -40,6 +39,8 @@ vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
     // Listed first, as an older library converter is; the project's bindings don't name it.
     { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, startsNewWork: true },
     { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, startsNewWork: true, fromBasis: true },
+    // The library's import of one document records file, which takes nothing else (D1 (a)); the bindings don't name it.
+    { reference: "records@pinned", name: "Update the corpus from document records", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, startsNewWork: true, fromBasis: true, purpose: "import_document_records" },
   ] })),
 }));
 // The server's DMW library, installed unless a test says otherwise (#215).
@@ -67,7 +68,8 @@ vi.mock("../connections/sourceConnectionsApi", () => ({
 }));
 vi.mock("../../../api/content/hostingApi", () => ({
   readUploadWorkflow: vi.fn(() => Promise.resolve(null)),
-  uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), importState: null, fileCount: 2 })),
+  // The server starts the import's Run before it answers, and names it (M2-2).
+  uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), importState: null, fileCount: 2, threadId: "thread-1", runFailure: null, importCommit: "c".repeat(40) })),
   importFromCloud: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "letters", connectionId: "connection" })),
 }));
 vi.mock("../../../api/externalConnectionsApi", () => ({
@@ -80,10 +82,6 @@ vi.mock("../../../api/externalConnectionsApi", () => ({
 }));
 vi.mock("../../../api/content/corporaApi", () => ({
   createCorpus: vi.fn(),
-  importJsonLines: vi.fn(() => Promise.resolve({ version: { collectionId: "corpus", commit: "v2" }, createdVersion: true, addedCount: 1, modifiedCount: 0, removedCount: 0, unchangedCount: 0, segmentationChanged: false })),
-  // Module B's answer for the person and the corpus's version: direct, or a proposal its curators decide (Q-30).
-  readImportRoute: vi.fn(() => Promise.resolve(fixture.importRoute)),
-  proposeJsonLines: vi.fn(() => Promise.resolve("proposal-1")),
 }));
 
 let host: HTMLDivElement;
@@ -138,7 +136,6 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   fixture.permissions = new Set(["propose_change", "manage_curators"]);
   fixture.repository = "public";
-  fixture.importRoute = "direct";
   vi.clearAllMocks();
   await i18n.changeLanguage("en");
   host = document.createElement("div");
@@ -159,6 +156,13 @@ async function reasonWithoutContent(): Promise<string | undefined> {
   await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
   await pick([file("a.txt", "a")], false);
   const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
+  expect(button?.disabled).toBe(true);
+  return document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent ?? undefined;
+}
+
+/** The reason beside a greyed-out button. */
+function reasonBeside(label: string): string | undefined {
+  const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === label);
   expect(button?.disabled).toBe(true);
   return document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent ?? undefined;
 }
@@ -184,14 +188,15 @@ describe("Lokal", () => {
     const [corpusId, archive, workflow] = vi.mocked(hostingApi.uploadDocuments).mock.calls[0] ?? [];
     expect([corpusId, workflow]).toEqual(["corpus", "ingest@pinned"]);
     expect(await tarNames(archive as Blob)).toEqual(["a.txt", "b/c.md"]);
-    expect(corporaApi.importJsonLines).not.toHaveBeenCalled();
     expect(onStarted.mock.calls).toEqual([["thread-1"]]);
+    // The answer named the Run: nothing reads the connection list to find it.
+    expect(connectionsApi.listSourceConnections).not.toHaveBeenCalled();
   });
 
   // Spec: content.md D-18: the same files again aren't "nothing new" while the corpus lacks them (#224);
   // the form says so in place and links to the Run already there, which it doesn't turn into (#224 walk, 19 Nov).
   it("says in place that the corpus lacks files the source holds already, with a link to their import's Run", async () => {
-    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_running", fileCount: 1 });
+    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_running", fileCount: 1, threadId: "thread-1", runFailure: null, importCommit: "c".repeat(40) });
     const onStarted = vi.fn();
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
     await pick([file("a.txt", "a")], false);
@@ -206,7 +211,7 @@ describe("Lokal", () => {
 
   // Spec: content.md D-18: "nothing new to import" once the corpus holds the import of these files.
   it("says there is nothing new to import once the corpus holds the files the source holds already", async () => {
-    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "up_to_date", fileCount: 1 });
+    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "up_to_date", fileCount: 1, threadId: null, runFailure: null, importCommit: "c".repeat(40) });
     const onStarted = vi.fn();
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
     await pick([file("a.txt", "a")], false);
@@ -217,22 +222,28 @@ describe("Lokal", () => {
     expect(onStarted).not.toHaveBeenCalled();
   });
 
-  // Spec: content.md D-18: a failed import asked again starts a new Run; the preparation waits for it, not the old one.
-  it("doesn't hand an upload's import over to the failed Run its request was asked again after", async () => {
-    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_pending", fileCount: 1 });
-    vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{
-      connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
-        requests: [{ newCommit: "c".repeat(40), state: "pending", thread: "thread-failed" }], state: "update_pending" },
-      thread: null,
-    }]);
+  // Spec: M2-2: a Run the server could not start yet is followed by the upload's own commit, not the source's newest one,
+  // and why one never can is said in place.
+  it("follows the Run of the upload's commit when the server could not start it yet, and says why when it never can", async () => {
+    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_pending", fileCount: 1, threadId: null, runFailure: null, importCommit: "e".repeat(40) });
+    // Another upload landed meanwhile: the source's head is its commit, whose Run is not this upload's.
+    vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{ thread: { status: "working", threadState: "live", connectorOnline: true }, connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "f".repeat(40), upstreamAt: null, imported: null, importedAt: null,
+      requests: [{ newCommit: "e".repeat(40), state: "started", thread: "thread-2" }, { newCommit: "f".repeat(40), state: "started", thread: "thread-3" }], state: "update_running" } }]);
     const onStarted = vi.fn();
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
     await pick([file("a.txt", "a")], false);
 
     await click("Upload and run the import");
 
-    expect(document.body.textContent).toContain("Starting the import Run");
-    expect(onStarted).not.toHaveBeenCalled();
+    expect(onStarted.mock.calls).toEqual([["thread-2"]]);
+
+    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: "d".repeat(40), importState: null, fileCount: 1, threadId: null, runFailure: "workflow_unavailable", importCommit: "d".repeat(40) });
+    await pick([file("b.txt", "b")], false);
+    await click("Upload and run the import");
+
+    expect(document.body.textContent).toContain(i18n.t("sources.import.run.failed"));
+    expect(document.body.textContent).toContain(i18n.t("sources.connections.failures.workflow_unavailable"));
+    expect(onStarted.mock.calls).toEqual([["thread-2"]]); // a Run that never starts hands nothing over
   });
 
   // Spec: F16: the form shows the Workflow that runs; a corpus's later uploads run the one its first upload pinned.
@@ -269,8 +280,8 @@ describe("Lokal", () => {
   });
 
   // Spec: content.md D-18 (live, 30 Nov): a folder copied from a Git checkout goes up without Git's
-  // own folder, which the page counts; what is left decides the route, so a lone JSON Lines file
-  // beside `.git` is imported as one.
+  // own folder, which the page counts; what is left decides the kind, so a lone JSON Lines file
+  // beside `.git` is imported as document records.
   it("leaves a checkout's .git folder out, says so, and routes what is left", async () => {
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     await pick([file("Plays/a.txt", "a"), file("Plays/.git/HEAD", "ref"), file("Plays/.git/config", "c")], true);
@@ -284,9 +295,11 @@ describe("Lokal", () => {
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     const records = file("Data/records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
     await pick([records, file("Data/.git/HEAD", "ref")], true);
-    await click("Import");
+    await click("Upload and run the import");
 
-    expect(corporaApi.importJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", corpus.latestVersion, null);
+    const [, recordsArchive, workflow] = vi.mocked(hostingApi.uploadDocuments).mock.calls[1] ?? [];
+    expect(await tarNames(recordsArchive as Blob)).toEqual(["records.jsonl"]);
+    expect(workflow).toBe("records@pinned");
   });
 
   it("uploads nothing from a picked .git folder itself, and says why", async () => {
@@ -298,32 +311,48 @@ describe("Lokal", () => {
     expect(button?.disabled).toBe(true);
   });
 
-  it("imports one JSON Lines file directly into the chosen corpus", async () => {
-    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
-    const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
-    await pick([records], false);
+  // Spec: content.md D-7, D-18, M2: one JSON Lines file of document records goes up like any upload, and the library's
+  // records import runs it in a Run; no other import Workflow is offered for it.
+  it("uploads one JSON Lines file and runs the document records import on it, with Propose only", async () => {
+    fixture.permissions = new Set(["propose_change"]); // Frictionless by default (Johannes, 14 Dec): DMW's import needs no more.
+    const onStarted = vi.fn();
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
+    await pick([file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n")], false);
+    expect([document.body.textContent.includes(i18n.t("sources.import.asJsonLines")), document.body.textContent.includes(i18n.t("sources.import.customImport"))]).toEqual([true, false]);
+    expect(document.body.querySelector("select option[value='ingest@pinned']")).toBeNull();
+    await click("Upload and run the import");
 
-    await click("Import");
-
-    expect(corporaApi.importJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", corpus.latestVersion, null);
-    expect(hostingApi.uploadDocuments).not.toHaveBeenCalled();
+    const [corpusId, archive, workflow] = vi.mocked(hostingApi.uploadDocuments).mock.calls[0] ?? [];
+    expect([corpusId, workflow]).toEqual(["corpus", "records@pinned"]);
+    expect(await tarNames(archive as Blob)).toEqual(["records.jsonl"]);
+    expect(onStarted.mock.calls).toEqual([["thread-1"]]);
   });
 
-  // Spec: Q-30 and audit E4: a corpus that holds documents takes someone else's file as a proposal its
-  // curators decide; the form says so before the person submits, and never overwrites directly.
-  it("proposes a JSON Lines file for review where the person may not overwrite the corpus", async () => {
-    fixture.importRoute = "proposal";
+  // Spec: D-6 ("Segmentation is decided at import and can be changed later", IM-DOCUMENTS): a new segmentation for an
+  // existing corpus goes up beside the records, and the Run brings it with them.
+  it("uploads a new segmentation for the corpus beside the document records", async () => {
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
-    const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
-    await pick([records], false);
-    expect(document.body.textContent).toContain(i18n.t("sources.import.asProposal"));
+    await pick([file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n")], false);
+    const replace = document.body.querySelector<HTMLInputElement>("input[type=checkbox]");
+    if (replace === null) throw new Error("Missing the segmentation choice");
+    await act(async () => { replace.click(); await Promise.resolve(); });
 
-    await click("Propose for review");
+    await click("Upload and run the import");
 
-    expect(corporaApi.proposeJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", "Import records.jsonl", null);
-    expect(corporaApi.importJsonLines).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain(i18n.t("sources.import.proposed"));
-    expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the proposal")?.getAttribute("href")).toBe("/import-proposals/proposal-1");
+    const archive = vi.mocked(hostingApi.uploadDocuments).mock.calls[0]?.[1];
+    expect(await tarNames(archive as Blob)).toEqual(["records.jsonl", "dmw-segmentation.json"]);
+  });
+
+  // Spec: the orchestrator's D1 (a), 3 Dec: a corpus's uploads run one import Workflow, which takes one kind of file;
+  // the form says so before anything is uploaded.
+  it("says before uploading that a corpus whose uploads import documents takes no document records", async () => {
+    vi.mocked(hostingApi.readUploadWorkflow).mockResolvedValueOnce("ingest@pinned");
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await pick([file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n")], false);
+
+    expect(reasonBeside("Upload and run the import")).toBe(i18n.t("sources.import.blockers.corpusTakesDocuments"));
+    expect([document.body.textContent.includes(i18n.t("sources.import.asJsonLines")), document.body.querySelector("input[type=checkbox]")]).toEqual([false, null]);
+    expect(hostingApi.uploadDocuments).not.toHaveBeenCalled();
   });
 
   // Spec: audit E4: a first upload with a Workflow DMW doesn't ship binds a custom import, so it needs

@@ -43,7 +43,17 @@ export interface SourceUpload extends ImportedSource {
   /** With no new commit, how the import of these files stands; `up_to_date` only once the corpus holds them. */
   readonly importState: ConnectionState | null;
   readonly fileCount: number;
+  /** The Run that imports these files, started before the answer (M2-2); `null` if it could not start now. */
+  readonly threadId: string | null;
+  /** Why that Run can never start by itself; `null` otherwise, when the server starts it at its next round. */
+  readonly runFailure: UpdateFailure | null;
+  /** The commit whose import the upload asked for; a Run that starts later is this commit's. */
+  readonly importCommit: string | null;
 }
+
+/** Why a source update's Run can never start by itself, so a person asks for it again. */
+export type UpdateFailure = ApiSchema<"UpdateFailure">;
+export const UPDATE_FAILURES = enumMembers<UpdateFailure>({ workflow_unavailable: true, corpus_missing: true, source_commit_missing: true, host_may_not_release: true });
 
 /** A connection's state as the server serves it: its update, or while none is pending or runs, its source's fetch. */
 export type ConnectionState = ApiSchema<"ConnectionState">;
@@ -85,7 +95,9 @@ export function uploadDocuments(corpusId: string, archive: Blob, workflow: strin
     decodeResponse: (value) => {
       const body = readObject(value, "upload");
       return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"),
-        importState: body["import_state"] == null ? null : readOneOf(body, "import_state", CONNECTION_STATES), fileCount: readInteger(body, "file_count") };
+        importState: body["import_state"] == null ? null : readOneOf(body, "import_state", CONNECTION_STATES), fileCount: readInteger(body, "file_count"),
+        threadId: readNullableString(body, "thread_id"), runFailure: body["run_failure"] == null ? null : readOneOf(body, "run_failure", UPDATE_FAILURES),
+        importCommit: readNullableString(body, "import_commit") };
     },
   });
 }

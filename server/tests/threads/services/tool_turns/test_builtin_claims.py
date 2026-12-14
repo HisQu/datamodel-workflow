@@ -30,7 +30,7 @@ from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
-from tests.support import in_a_team_by_default
+from tests.support import in_a_strict_team
 from tests.threads.process_support import merge_after_review
 from tests.threads.services.thread_actions.test_change_set_reviews import (
     _approve_and_ask_to_merge,
@@ -122,7 +122,7 @@ async def test_two_processes_racing_for_a_queued_merge_turn_run_it_once(
         ChangeSetState.MERGED
     )
     review = await world.content.reviews.review_view(
-        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
     assert [d.kind for d in review.decisions].count(ReviewDecisionKind.MERGE) == 1
     (finished,) = await _merge_results(world, loaded)
@@ -164,7 +164,7 @@ async def test_a_stalled_merge_is_taken_over_only_after_its_lease_runs_out(
     after = await restarted.runner.load(loaded.thread.thread_id)
     assert after.view.step_progress["merge"].state is StepProgressState.DONE
     review = await world.content.reviews.review_view(
-        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
     assert [d.kind for d in review.decisions].count(ReviewDecisionKind.MERGE) == 1
     assert len(await _merge_results(world, loaded)) == 1
@@ -271,7 +271,7 @@ async def test_a_stale_holder_is_refused_after_the_new_holder_was_refused(
         ChangeSetState.OPEN
     )
     review = await world.content.reviews.review_view(
-        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set_id, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
     assert ReviewDecisionKind.MERGE not in [d.kind for d in review.decisions]
     assert await _merge_results(world, loaded) == [refused], "the stale holder wrote nothing"

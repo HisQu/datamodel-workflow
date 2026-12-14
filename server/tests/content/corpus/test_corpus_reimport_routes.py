@@ -17,7 +17,7 @@ from dmw.content.public.services import CorpusService
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from tests.api.account_signup import signed_in_invitee, verify_and_approve
-from tests.api.project_groups import project_group_id
+from tests.api.project_groups import let_sole_curators_merge, project_group_id
 from tests.api.threads_setup import SEGMENTATION
 from tests.content.mongo_support import (
     SETUP_TOKEN,
@@ -191,22 +191,13 @@ def test_a_contributor_proposes_a_reimport_that_the_corpus_curator_decides(
         json={"name": "Fictional register", "segmentation": SEGMENTATION},
         headers=contributor,
     ).json()["corpus_id"]
-    route = f"/api/corpora/{corpus}/import-route"
     lines = f"/api/corpora/{corpus}/imports/json-lines"
-
-    def route_of(headers: dict[str, str]) -> object:
-        answered = client.get(route, headers=headers)
-        assert answered.status_code == 200, answered.text
-        return answered.json()["route"]
-
-    assert route_of(contributor) == "direct", "a corpus without documents"
     first = client.post(
         f"/api/corpora/{corpus}/imports",
         json=_import("Ortwin Fabelmann, cleric."),
         headers=contributor,
     )
     assert first.status_code == 200, first.text
-    assert (route_of(contributor), route_of(administrator)) == ("proposal", "direct")
 
     proposed = client.post(
         lines,
@@ -238,7 +229,11 @@ def test_a_contributor_proposes_a_reimport_that_the_corpus_curator_decides(
     )
     assert pinned.status_code == 422, pinned.text
 
-    # The curators decide: the contributor may not merge it, the corpus's curator does.
+    # In a project whose rules don't count the contributor's own corpus work while the corpus
+    # has another curator, the curators decide: the contributor may not merge it, the
+    # corpus's curator does. By default the author's own import counts (`merges_corpus_change`,
+    # as an import Run's merge step asks it).
+    let_sole_curators_merge(client, administrator, project_id, "corpus", "process")
     merge = f"{seen}/merge"
     decision = {"reviewed_head": as_contributor["head"], "reason": "The deacon, as written."}
     assert client.post(merge, json=decision, headers=contributor).status_code == 403
@@ -259,17 +254,14 @@ def test_a_contributor_proposes_a_reimport_that_the_corpus_curator_decides(
     )
     assert (curated.status_code, curated.json()["created_version"]) == (200, True), curated.text
 
-    for refused in (
-        client.get(route, headers=reader),
-        client.post(
-            lines,
-            params={"mode": "upsert", "proposal_title": "Import letters.jsonl"},
-            content=LINE,
-            headers={**reader, **JSON_LINES},
-        ),
-    ):
-        assert refused.status_code == 403, refused.text
-        assert refused.json()["details"]["refusal"] == "missing_permission"
+    refused = client.post(
+        lines,
+        params={"mode": "upsert", "proposal_title": "Import letters.jsonl"},
+        content=LINE,
+        headers={**reader, **JSON_LINES},
+    )
+    assert refused.status_code == 403, refused.text
+    assert refused.json()["details"]["refusal"] == "missing_permission"
 
 
 def test_nothing_is_imported_into_dmws_own_project(client: TestClient) -> None:

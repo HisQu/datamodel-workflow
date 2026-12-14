@@ -1,5 +1,5 @@
-"""Four eyes on executable items (reviews.md R-2, security review H-1): in a shared project
-a tool needs a curator other than the change set's author; alone, the creator merges it.
+"""Four eyes on executable items (reviews.md R-2, security review H-1): in a shared project whose
+rows ask for review, a tool needs a curator other than its author; alone, the creator merges it.
 Fictional content only."""
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from dmw.content.public.reviews import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_process_item_formats import TOOL_FILE
-from tests.support import admit_any_pins, in_a_team_by_default
+from tests.support import admit_any_pins, in_a_strict_team
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -75,11 +75,11 @@ async def test_the_author_cannot_merge_their_own_tool_in_a_shared_project(
         covered_items=frozenset({tool}),
         comment="",
         actor=AUTHOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     with pytest.raises(DmwError) as raised:
-        await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=in_a_team_by_default)
+        await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=in_a_strict_team)
 
     assert raised.value.code is ErrorCode.REVIEW_APPROVALS_MISSING
     assert raised.value.details["second_reviewer_items"] == [str(tool.item_id)]
@@ -87,7 +87,7 @@ async def test_the_author_cannot_merge_their_own_tool_in_a_shared_project(
         view.record.change_set_id,
         caller_covered=frozenset({tool}),
         caller=AUTHOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert review.summary.uncovered == (tool,)
     assert not review.summary.caller_can_merge
@@ -105,14 +105,14 @@ async def test_another_curators_approval_lets_the_author_merge_the_tool(
         covered_items=frozenset({tool}),
         comment="Read the fictional tool's code.",
         actor=OTHER_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert approved.summary.uncovered == ()
     as_author = await content_module.reviews.review_view(
         view.record.change_set_id,
         caller_covered=frozenset({tool}),
         caller=AUTHOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     allowed = {
         action.action
@@ -121,7 +121,7 @@ async def test_another_curators_approval_lets_the_author_merge_the_tool(
     }
     assert "merge" in allowed, "offered to the author, as the merge below accepts it"
 
-    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=in_a_team_by_default)
+    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=in_a_strict_team)
 
 
 @pytest.mark.asyncio
@@ -182,16 +182,14 @@ async def test_skill_review_depends_on_bundled_files(
         covered_items=frozenset({location}),
         comment="",
         actor=AUTHOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     executable = path is not None and not path.lower().endswith(".md")
     assert (location in review.summary.uncovered) is executable
     assert (location in review.summary.caller_covered) is not executable
     if executable:
         with pytest.raises(DmwError) as raised:
-            await _merge(
-                content_module, view, location, actor=AUTHOR, four_eyes=in_a_team_by_default
-            )
+            await _merge(content_module, view, location, actor=AUTHOR, four_eyes=in_a_strict_team)
         assert raised.value.details["second_reviewer_items"] == [str(location.item_id)]
         approved = await content_module.reviews.decide(
             view.record.change_set_id,
@@ -200,6 +198,6 @@ async def test_skill_review_depends_on_bundled_files(
             covered_items=frozenset({location}),
             comment="",
             actor=OTHER_CURATOR,
-            second_reviewer_required=in_a_team_by_default,
+            second_reviewer_required=in_a_strict_team,
         )
         assert location not in approved.summary.uncovered

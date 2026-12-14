@@ -106,15 +106,18 @@ item by its class, by the column of the author whose approval or merge is counte
 administrator or contributor); `only_without_other_curator` asks whether someone else
 curates that item. The routine classes (`editorial`, `process`) never keep a curator's own
 item. The refusal names each kept item's class (`second_reviewer_kinds`).
-Other items of the same change set count by their own class's row. Since 25 Nov an author
-who may propose changes also covers their own routine process work without curating it
-(ADR-0028 amendment of 25 Nov, F-A, built provisionally): B classes the touched process
-definitions whose every changed file is an `editorial` or `process` change
-(`routine_changes`: Workflows, steps and artifacts only, each side of a routine class), A
-answers by the `process` row (accounts.md ST-2), and the API counts those items for the
-author's merge alone, through the review routes and a Run's merge step alike. Approvals,
-requests and marks record curation only; the summary names `caller_own_work` apart from
-`caller_curates`.
+Other items of the same change set count by their own class's row. An author who may
+propose changes also covers their own work without curating it (ADR-0028 amendments of
+25 Nov and 14 Dec; Johannes, 14 Dec 13:18: "the people in the project are trusted"): B classes
+every touched item (`own_work`: each with its class, an item with a removed file left out), A
+answers each by the row of its class in the author's column, the `process` row for a routine
+class (accounts.md ST-2), and the API counts those items for the merge of one of the change
+set's authors alone, through the review routes and a Run's merge step alike. The author of a
+change an agent proposes in a Run is the Run's host, and the merge step runs as the person who
+answered it, so a merge stays a person's act. Approvals, requests and marks record curation
+only; the summary names `caller_own_work` apart from `caller_curates`. By default every row a
+merge reads is `allowed`: in a default project a member creates, changes and merges a tool,
+an ontology change or a retirement alone; a project that wants review sets a row stricter.
 
 ### R-3 · Inconsistency and new shapes violations block a merge; other open findings need an acknowledgement (Q-40)
 

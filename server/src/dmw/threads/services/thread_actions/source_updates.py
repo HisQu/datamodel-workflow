@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.git_host import SourceConnection, UpdateRequest
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
     from dmw.threads.ports import RemovedProjects
     from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -157,13 +157,39 @@ class SourceUpdates:
         for connection, request in await connections.all_started():
             await self._guarded(self._follow, connection, request)
 
+    async def start_now(
+        self, source_id: CollectionId, connection_id: str, commit: GitObjectId
+    ) -> UpdateRequest | None:
+        """The import Run of an upload's `commit`, made now rather than at the next sweep, so
+        the upload's answer names it instead of the web app guessing it (M2-2). The sweep's own
+        start, under the same creation key, so neither makes a second Run; the sweep's next
+        round attaches and advances it, so the answer does not wait for the import. The
+        request as it stands then: started with its Thread, failed with why, or still pending,
+        which the next sweep takes up; `None` if there is no such request."""
+        connections = self._content.source_connections
+        await connections.process_events(source_id)
+        for connection, request in await connections.pending(source_id):
+            if connection.connection_id == connection_id and request.new_commit == commit:
+                await self._guarded(self._begin, connection, request)
+        for view in await connections.views(source_id):
+            if view.connection.connection_id == connection_id:
+                return next((r for r in view.connection.requests if r.new_commit == commit), None)
+        return None
+
     async def _start(self, connection: SourceConnection, request: UpdateRequest) -> None:
+        thread = await self._begin(connection, request)
+        if thread is not None:
+            await self._follow(connection, request, thread_id=thread)
+
+    async def _begin(self, connection: SourceConnection, request: UpdateRequest) -> ThreadId | None:
+        """The request's Run, made or resumed, and the request marked started with it; `None`
+        while the source's project is removed."""
         content = self._content
         source = await content.hosting.describe(connection.source_id)
         # A deleted project's request waits, pending, for a restore (F121).
         removed = self._removed_projects
         if removed is not None and await removed.is_removed(source.project_id):
-            return
+            return None
         key = creation_key(connection, request)
         # A start cut off before its request said so is the Run it made, as it was meant,
         # whatever the corpus or the project content did since.
@@ -180,7 +206,7 @@ class SourceUpdates:
                 detail=None,
             ),
         )
-        await self._follow(connection, request, thread_id=loaded.thread.thread_id)
+        return loaded.thread.thread_id
 
     async def _new_run(
         self, connection: SourceConnection, request: UpdateRequest, project_id: ProjectId, key: str
@@ -270,7 +296,7 @@ class SourceUpdates:
 
     async def _guarded(
         self,
-        work: Callable[[SourceConnection, UpdateRequest], Awaitable[None]],
+        work: Callable[[SourceConnection, UpdateRequest], Awaitable[object]],
         connection: SourceConnection,
         request: UpdateRequest,
     ) -> None:
