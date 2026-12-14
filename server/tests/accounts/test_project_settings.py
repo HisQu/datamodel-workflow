@@ -96,23 +96,22 @@ async def test_installation_and_project_settings_change_with_a_reason(
         )
         assert (await rules.second_reviewer_rule(late.id))(administrator.id, EXECUTABLE, TOOL, ITEM)
 
+        # Shipped defaults (owner, 14 Dec): a member merges their own tool alone, beside others too.
         cleo = await invite_and_accept(accounts, administrator, "cleo.contributor", project=early)
-        assert (await rules.second_reviewer_rule(early.id))(cleo.id, EXECUTABLE, TOOL, ITEM)
-        relaxed = _with_executable(defaults, SelfMerge.ALLOWED, SelfMerge.ALLOWED)
+        assert not (await rules.second_reviewer_rule(early.id))(cleo.id, EXECUTABLE, TOOL, ITEM)
+        strict = _with_executable(defaults, SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE)
         with pytest.raises(DmwError) as denied:
-            await rules.change(principal_of(cleo), early.id, relaxed, reason="Faster.")
+            await rules.change(principal_of(cleo), early.id, strict, reason="Stricter.")
         assert denied.value.code is ErrorCode.PERMISSION_DENIED
         with pytest.raises(DmwError) as unchanged:
             await rules.change(admin, early.id, defaults, reason="Same as before.")
         assert unchanged.value.code is ErrorCode.INVALID_VALUE
 
         changed = await rules.change(
-            admin, early.id, relaxed, reason="  We review tools in our weekly meeting.  "
+            admin, early.id, strict, reason="  We review tools in our weekly meeting.  "
         )
-        assert not (await rules.second_reviewer_rule(early.id))(
-            administrator.id, EXECUTABLE, TOOL, ITEM
-        )
-        assert changed.settings == relaxed
+        assert (await rules.second_reviewer_rule(early.id))(cleo.id, EXECUTABLE, TOOL, ITEM)
+        assert changed.settings == strict
         last = changed.last_changes[ProjectRuleName.MERGE_RULES]
         assert (last.actor, last.reason) == (
             administrator.id,
@@ -120,7 +119,7 @@ async def test_installation_and_project_settings_change_with_a_reason(
         )
         assert changed.last_changes[ProjectRuleName.PUBLISH_TO_RESEARCHSPACE].reason == ""
         # A contributor reads the rules.
-        assert (await rules.rules(principal_of(cleo), early.id)).settings == relaxed
+        assert (await rules.rules(principal_of(cleo), early.id)).settings == strict
 
         history = await accounts.permission_history.history(admin, early.id, limit=50)
         assert [
@@ -310,6 +309,12 @@ async def test_only_releases_change_the_installations_core(
         assert not (await rules.second_reviewer_rule(core.project_id))(
             installation.user_id, EXECUTABLE, TOOL, ITEM
         )
+        # In a project that asks for review, the installation is no exception.
+        current = await rules.rules(admin, letters.id)
+        strict = _with_executable(
+            current.settings, SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE
+        )
+        await rules.change(admin, letters.id, strict, reason="We review tools.")
         assert (await rules.second_reviewer_rule(letters.id))(
             installation.user_id, EXECUTABLE, TOOL, ITEM
         )
