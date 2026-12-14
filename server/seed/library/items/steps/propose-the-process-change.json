@@ -4,7 +4,7 @@
     "parameters": {},
     "version": 1
   },
-  "description": "Make the change to the team's process that the expert asked for and propose it as one change set for the curators' review.",
+  "description": "Build the new process or the change the expert asked for on what exists, and propose it as one change set they can merge.",
   "format": "dmw-step/2",
   "inputs": {
     "request": {
@@ -34,7 +34,7 @@
   "placeholders": {
     "request": {"input": "request", "source": "input"}
   },
-  "prompt": "01a18c14-ba5b-74ac-8cf6-d8d90fa233c2@36f22a01a7c4836b8b1e7f9ab74bec3617676f89",
+  "prompt": "01a18c14-ba5b-74ac-8cf6-d8d90fa233c2@7a7f6097aeaa82d937224c83fab1b902cc064ea0",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -44,7 +44,7 @@
   "session": {"mode": "thread"},
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c3d76da4f4@2e96d7781409d782d8f826a406c281ee9798eeaf",
+      "skill": "01a15806-d722-75c5-a78e-28c3d76da4f4@6bc97bda64b4cd8b21a46434ec2f218cf615a74d",
       "use": "requested"
     },
     {
@@ -52,12 +52,12 @@
       "use": "offered"
     },
     {
-      "skill": "01a15d32-8da8-7573-9e37-cc19761f4d74@500eec0158a724da5e526e827bf1a48493cd3370",
+      "skill": "01a15d32-8da8-7573-9e37-cc19761f4d74@4d5fbba0c862398c25fb58feeb160bc6a41ea8cb",
       "use": "offered"
     },
     {
-      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@1e346c85b724278bc0b5e9386bec0f268e51ddbb",
-      "use": "offered"
+      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@cf53c85e6cf91edc8f009352ce802b5efbb593d8",
+      "use": "requested"
     },
     {
       "skill": "01a15d32-8dab-76e8-9d7e-a89f2acbb14e@6c0b287677f1c81408fb8c19187f54e8578b67f6",
@@ -81,6 +81,7 @@
       "read_ontology_slice",
       "read_process_item",
       "read_source_text",
+      "search_corpus",
       "read_term_cards",
       "read_thread_entries",
       "search_ontology_terms",
@@ -99,7 +100,7 @@
   },
   "translations": {
     "de": {
-      "description": "Nimmt die Änderung am Prozess des Teams vor, um die die Fachperson bittet, und schlägt sie als einen Änderungssatz zur Prüfung vor.",
+      "description": "Baut den neuen Prozess oder die Änderung, um die die Fachperson bittet, auf Vorhandenem auf und schlägt sie als einen Änderungssatz vor, den sie übernehmen kann.",
       "name": "Die Prozessänderung vorschlagen"
     }
   }

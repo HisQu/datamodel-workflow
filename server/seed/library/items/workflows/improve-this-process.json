@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Describe what should change in your team’s process; the assistant checks its edits and proposes them for curator review.",
+  "description": "Describe a new process or what should change in your team’s process; the assistant builds on what exists, checks its edits and proposes them for you to merge.",
   "exports": {
     "change_set": {"from_step": "propose", "part": "result"}
   },
@@ -18,7 +18,7 @@
       "key": "describe",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@855fc3817c4046d35b34cff726571773d230d2bd"
+      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@72381ae17f0ce159d3463076320094ab7734fc1f"
     },
     {
       "input_bindings": {
@@ -27,7 +27,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@493b195ea46427592b2684614c324a8148aa3e03"
+      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@291fb7bd1a849141fa8c5ca5be1916aeb9bb369f"
     },
     {
       "input_bindings": {
@@ -61,7 +61,7 @@
   "theme": "process",
   "translations": {
     "de": {
-      "description": "Beschreiben Sie, was sich am Prozess Ihres Teams ändern soll; der Assistent prüft seine Änderungen und schlägt sie zur Kuration vor.",
+      "description": "Beschreiben Sie einen neuen Prozess oder was sich am Prozess Ihres Teams ändern soll; der Assistent baut auf Vorhandenem auf, prüft seine Änderungen und schlägt sie Ihnen zum Übernehmen vor.",
       "name": "Diesen Prozess verbessern"
     }
   }

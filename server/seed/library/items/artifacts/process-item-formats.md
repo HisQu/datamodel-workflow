@@ -60,10 +60,13 @@ A step's `parameters` are fixed per step version. They hold only values that are
 - A sub-Workflow use: `{"key", "workflow": <pinned>, "role": "input"}`. Its `exports` are its parts here.
 - `exports`: `{"<name>": {"from_step", "part"}}`.
 - `start` is the author's choice: `automatic` steps may spend money unasked.
+- The material a Workflow works on, a document, a segment or selected corpus entries, is the Run's subject, which the start form asks for with the document picker. A step reads it through a placeholder with the `subject_text` selector, which gives the step the input `subject`. A slot in a step's `inputs` takes value kinds only, never a document.
+- `declared_inputs`: values a person gives at the start for a step input. Each is `{"name", "label", "description", "accepts": [{"type": "<type IRI>", "many": true?}], "required", "default", "destination": "<step key>.<input>"}`; `destination` is the step input it fills. A required step input that no earlier step's part and no declared input fills is a problem `validate_definition` reports. "Annotate the entry" is a library Workflow that starts from a document: read it for a working example.
+- `lifecycle` (optional; left out means active): `{"state": "draft"|"active"|"deprecated"|"retired"|"withdrawn", "reason", "replaced_by"}`. Other definitions hold the same field; prompts, skills and text artifacts hold it as the header lines `lifecycle`, `lifecycle_reason` and `replaced_by`.
 
 ## Tool (`dmw-tool/1`)
 
-One script. Its first comment block, between `// /// dmw-tool` and `// ///`, holds TOML: `format`, `item_id`, `name`, `description` (one sentence), `runtime` (`node`), `model_use` (`none`), then `[inputs.<name>]` (`accepts`, `required`), `[parameters.<name>]` (`type`: `boolean`, `integer`, `number`, `string`, `enum`; `default`, bounds or `pattern` or `values`), `[outputs.<name>]` (`kind`), `[limits]` (`timeout_seconds`, `memory_megabytes`, `output_megabytes`). The code may import only Node's built-in modules and `./dmw-tool-sdk.mjs` (`readRequest`, `writeResult`). A tool runs only after a curator merges it.
+One script. Its first comment block, between `// /// dmw-tool` and `// ///`, holds TOML: `format`, `item_id`, `name`, `description` (one sentence), `runtime` (`node`), `model_use` (`none`), then `[inputs.<name>]` (`accepts`, `required`), `[parameters.<name>]` (`type`: `boolean`, `integer`, `number`, `string`, `enum`; `default`, bounds or `pattern` or `values`), `[outputs.<name>]` (`kind`), `[limits]` (`timeout_seconds`, `memory_megabytes`, `output_megabytes`). The code may import only Node's built-in modules and `./dmw-tool-sdk.mjs` (`readRequest`, `writeResult`). A tool runs only after a person merges it.
 
 ## Skill (`dmw-skill/1`)
 
