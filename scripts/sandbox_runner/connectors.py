@@ -54,12 +54,23 @@ HOST_CONFIGURATION: Final = (
     CONFIGURATION
     + '\n[agents.codex]\nenv = { DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent/no-bus" }\n'
 )
+# The connector's own scripted ACP agent, which never reaches a provider: for a walk that needs an
+# agent DMW carries no adapter for, whose only permission choice is Auto (connector.md TA-3).
+SCRIPTED_AGENT: Final = Path("connector") / "test" / "fakes" / "fakeAcpAgent.mjs"
 # Codex's profile folder in a connector's data folder (the connector's dedicated profile, its
 # CODEX_HOME): where a login is linked in.
 CODEX_PROFILE: Final = "agent-profiles/codex"
 LINKED_LOGINS: Final = (CODEX_PROFILE,)
 PAIR_SECONDS: Final = 120
 FORGET_SECONDS: Final = 60
+
+
+def with_scripted_agent(configuration: str, node: str, checkout: Path) -> str:
+    """`configuration` with an agent `scripted` that runs the checkout's scripted ACP agent."""
+    command = [node, str(checkout / SCRIPTED_AGENT)]
+    table = json.dumps([part.replace("\\", "/") for part in command])  # noqa: TID251 - a TOML array
+    # `user`: the scripted agent has no configuration folder of its own to set aside.
+    return f'{configuration}\n[agents.scripted]\ncommand = {table}\nprofile = "user"\n'
 
 
 @dataclass(frozen=True, slots=True)

@@ -122,6 +122,10 @@ Absent descriptors retain the neutral default. The same declaration works with
   given a bus that leads nowhere, so its sign-in stays in its home's `auth.json`. The person's
   paired PC makes Codex the start form's LLM, and the walks pick and check its own default
   ("Default (…)"), never an LLM by name.
+- **`scripted_agent`:** `true` adds an agent `scripted` beside Codex on each connector: the
+  connector's own scripted ACP agent (`connector/test/fakes/fakeAcpAgent.mjs`), which never
+  reaches a provider. DMW carries no adapter for it, so its only permission choice is Auto, and
+  a walk shows how Ask first and Full access look when withheld.
 - **`minutes`:** how long the walk may take, for its agent's turns (default 10). The job's
   deadline grows by it, up to a held stack's two hours.
 
