@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 UPGRADE: Final = RG_DERIVED_ITEMS.parent / "rg-stack-upgrade"
 DEMO_EXAMPLES: Final = RG_DERIVED_ITEMS.parent / "rg-demo-examples"
+LIBRARY_MOVE_DEMOS: Final = RG_DERIVED_ITEMS.parent / "rg-library-move-demos"
 RGO_CORE: Final = "src/ontology/rgo_core.ttl"
 """It declares the ontology <https://hisqu.de/rgo>, whose three other files have no header."""
 OWL_ONTOLOGY: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Ontology")
@@ -55,6 +56,11 @@ def test_it_moves_only_items_the_rg_seeds_hold_each_over_their_version(
         str(item.file.item_id): item.blob
         for item in (*seed.items, *read_process_seed(DEMO_EXAMPLES).items)
     }
+    # The library move's demo seed moved two demo items on since; this seed is written over
+    # the versions before it.
+    (moved_on,) = read_process_seed(LIBRARY_MOVE_DEMOS).layers
+    assert moved_on.replaces is not None
+    held |= {item_id: str(version) for item_id, version in moved_on.replaces.items()}
 
     assert layer.replaces is not None
     assert set(layer.replaces) == {str(item.file.item_id) for item in upgrade}
