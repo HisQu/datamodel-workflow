@@ -39,8 +39,8 @@ vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
     // Listed first, as an older library converter is; the project's bindings don't name it.
     { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, startsNewWork: true },
     { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, startsNewWork: true, fromBasis: true },
-    // The library's import of one document records file, which takes nothing else (D1 (a)).
-    { reference: "records@pinned", name: "Update the corpus from document records", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: true, startsNewWork: true, fromBasis: true, purpose: "import_document_records" },
+    // The library's import of one document records file, which takes nothing else (D1 (a)); the bindings don't name it.
+    { reference: "records@pinned", name: "Update the corpus from document records", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, startsNewWork: true, fromBasis: true, purpose: "import_document_records" },
   ] })),
 }));
 // The server's DMW library, installed unless a test says otherwise (#215).
@@ -313,13 +313,13 @@ describe("Lokal", () => {
 
   // Spec: content.md D-7, D-18, M2: one JSON Lines file of document records goes up like any upload, and the library's
   // records import runs it in a Run; no other import Workflow is offered for it.
-  it("uploads one JSON Lines file and runs the document records import on it", async () => {
+  it("uploads one JSON Lines file and runs the document records import on it, with Propose only", async () => {
+    fixture.permissions = new Set(["propose_change"]); // Frictionless by default (Johannes, 14 Dec): DMW's import needs no more.
     const onStarted = vi.fn();
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
     await pick([file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n")], false);
-    expect(document.body.textContent).toContain(i18n.t("sources.import.asJsonLines"));
+    expect([document.body.textContent.includes(i18n.t("sources.import.asJsonLines")), document.body.textContent.includes(i18n.t("sources.import.customImport"))]).toEqual([true, false]);
     expect(document.body.querySelector("select option[value='ingest@pinned']")).toBeNull();
-
     await click("Upload and run the import");
 
     const [corpusId, archive, workflow] = vi.mocked(hostingApi.uploadDocuments).mock.calls[0] ?? [];

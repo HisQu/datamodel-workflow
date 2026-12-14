@@ -133,8 +133,8 @@
   },
   "import": {
     "advanced": "Advanced",
-    "asDocuments": "The files are uploaded, and a Run of the import process schema converts them. A curator reviews the result.",
-    "asJsonLines": "A JSON Lines file of document records is uploaded, and a Run of the import process schema imports it as it is. A curator reviews the result.",
+    "asDocuments": "The files are uploaded, and a Run of the import process schema converts them. There you check the result and merge it into the corpus.",
+    "asJsonLines": "A JSON Lines file of document records is uploaded, and a Run of the import process schema imports it as it is. There you check the result and merge it into the corpus.",
     "blockers": {
       "chooseFiles": "Choose a file or a folder first.",
       "connectRepository": "Connect to the repository's host first.",
@@ -186,7 +186,6 @@
     "corpus": "Corpus",
     "corpusName": "Corpus name",
     "customImport": "DMW doesn't ship this process schema, so a corpus's first upload with it sets up a custom import, which needs the right to manage people. Choose one DMW ships, such as “Ingest text documents”, to upload without it.",
-    "customRecordsImport": "This project doesn't run DMW's import of document records yet, so a corpus's first upload with it needs the right to manage people.",
     "files": "File or folder",
     "filesHint": "A JSON Lines file, or text documents: TXT, Markdown, HTML, DOCX, PDF.",
     "gitFolderLeftOut_one": "{{count}} file in the .git folder is not uploaded: Git keeps its own data there, not documents.",
@@ -247,7 +246,7 @@
       "title": "The upload took too long"
     },
     "workflow": "Import process schema",
-    "workflowHint": "Runs in a Run: you review what it found there, and a curator merges the result.",
+    "workflowHint": "Runs in a Run: you check what it found and merge the result into the corpus.",
     "workflowPinned": "Uploads into this corpus run the process schema its first upload chose, in a Run."
   },
   "index": {

@@ -145,12 +145,13 @@ export function recheckAfter(workflows: ImportWorkflows): number | null {
 export type ImportWorkflowChoice = ReturnType<typeof useImportWorkflow>;
 
 /**
- * An import Workflow DMW ships: from the DMW library the server installs, run by the project. A
- * corpus's first upload with it needs only Propose; with any other it binds a custom import,
- * which needs Manage people (module B, `POST /corpora/{id}/source-imports`).
+ * An import Workflow DMW ships: from the DMW library the server installs, whether or not the
+ * project's bindings name it. A corpus's first upload with it needs only Propose; with any other
+ * it binds a custom import, which needs Manage people (module B, `POST /corpora/{id}/source-imports`;
+ * Johannes, 14 Dec, "Frictionless by default").
  */
 export function shipsImport(workflow: WorkflowSummary): boolean {
-  return workflow.fromBasis && workflow.runsInProject;
+  return workflow.fromBasis;
 }
 
 /**

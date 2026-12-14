@@ -133,8 +133,8 @@
   },
   "import": {
     "advanced": "Erweitert",
-    "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Das Ergebnis geht zum Review an Kuratierende.",
-    "asJsonLines": "Eine JSON-Lines-Datei mit Dokumentdatensätzen wird hochgeladen, und ein Durchlauf des Import-Prozessschemas importiert sie unverändert. Eine Kuratorin oder ein Kurator prüft das Ergebnis.",
+    "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Dort prüfen Sie das Ergebnis und übernehmen es ins Korpus.",
+    "asJsonLines": "Eine JSON-Lines-Datei mit Dokumentdatensätzen wird hochgeladen, und ein Durchlauf des Import-Prozessschemas importiert sie unverändert. Dort prüfen Sie das Ergebnis und übernehmen es ins Korpus.",
     "blockers": {
       "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
       "connectRepository": "Verbinden Sie sich zuerst mit dem Dienst des Repositorys.",
@@ -186,7 +186,6 @@
     "corpus": "Korpus",
     "corpusName": "Name des Korpus",
     "customImport": "DMW liefert dieses Prozessschema nicht mit. Der erste Upload in ein Korpus richtet damit einen eigenen Import ein, und der braucht das Recht, Personen zu verwalten. Wählen Sie eines, das DMW mitliefert, etwa „Textdokumente einlesen“, um ohne dieses Recht hochzuladen.",
-    "customRecordsImport": "Dieses Projekt führt DMWs Import von Dokumentdatensätzen noch nicht aus, daher braucht der erste Upload eines Korpus damit das Recht, Personen zu verwalten.",
     "files": "Datei oder Ordner",
     "filesHint": "Eine JSON-Lines-Datei oder Textdokumente: TXT, Markdown, HTML, DOCX, PDF.",
     "gitFolderLeftOut_one": "{{count}} Datei im Ordner .git wird nicht hochgeladen: Darin verwaltet Git seine eigenen Daten, keine Dokumente.",
@@ -247,7 +246,7 @@
       "title": "Das Hochladen hat zu lange gedauert"
     },
     "workflow": "Import-Prozessschema",
-    "workflowHint": "Läuft in einem Durchlauf: Dort sehen Sie durch, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
+    "workflowHint": "Läuft in einem Durchlauf: Dort prüfen Sie, was er gefunden hat, und übernehmen das Ergebnis ins Korpus.",
     "workflowPinned": "Uploads in dieses Korpus laufen als Durchlauf des Prozessschemas, das sein erster Upload gewählt hat."
   },
   "index": {
