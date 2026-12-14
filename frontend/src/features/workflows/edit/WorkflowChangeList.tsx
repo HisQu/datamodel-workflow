@@ -34,6 +34,8 @@ const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   defaultAdded: "added",
   defaultChanged: "changed",
   defaultRemoved: "removed",
+  startInputAdded: "added",
+  startInputRemoved: "removed",
 };
 
 interface WorkflowChangeListProps {
@@ -116,6 +118,9 @@ function ChangeText({ change, before, after }: { change: WorkflowChange; before:
       return line({ target: destination(change.destination, change.kind === "defaultRemoved" ? before : after) }, { value: shownValue(change.value) });
     case "defaultChanged":
       return line({ target: destination(change.destination) }, { before: shownValue(change.before), after: shownValue(change.after) });
+    case "startInputAdded":
+    case "startInputRemoved":
+      return line({ target: destination(change.destination, change.kind === "startInputRemoved" ? before : after) });
   }
 }
 
