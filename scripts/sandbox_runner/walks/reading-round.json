@@ -1,0 +1,720 @@
+{
+  "seed": "staged:tests.e2e.reading_round_world",
+  "after": "tests.e2e.reading_round_walk",
+  "segments": [
+    {
+      "as": "rita",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "goto": "@documents",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-01-documents-rounds"
+        },
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-02-round-reader-open"
+        },
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-03-document-before-verdict"
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-04-accept-saved",
+          "full": true
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(3)",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-05-cannot-judge-needs-comment",
+          "full": true
+        },
+        {
+          "fill": "Is the parish church the benefice or only its place?",
+          "selector": ":nth-match(li.app-statement-card, 3) textarea",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) button:has-text(\"Save\")",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-06-cannot-judge-saved",
+          "full": true
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 4) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E1 Unsupported claim",
+          "selector": ":nth-match(li.app-statement-card, 4) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 4) button:has-text(\"Save\")",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-07-refuse-saved",
+          "full": true
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 5) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E2 Wrong value",
+          "selector": ":nth-match(li.app-statement-card, 5) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 5) button:has-text(\"Save\")",
+          "wait": 1500
+        },
+        {
+          "mark": "diocese of Nirgendwo",
+          "wait": 300
+        },
+        {
+          "click": "Use the selected words",
+          "role": "button",
+          "exact": true,
+          "wait": 300
+        },
+        {
+          "select": "Place or diocese",
+          "selector": "select >> nth=-1",
+          "wait": 300
+        },
+        {
+          "click": "Add",
+          "role": "button",
+          "exact": true,
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-08-missing-box",
+          "full": true
+        },
+        {
+          "click": "Next document",
+          "role": "link",
+          "exact": true,
+          "wait": 6000
+        },
+        {
+          "wait": 500,
+          "shot": "en-09-next-document",
+          "full": true
+        },
+        {
+          "drop": "/verdicts",
+          "method": "PUT"
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-10-answer-lost",
+          "full": true
+        },
+        {
+          "press": "Reload",
+          "wait": 6000
+        },
+        {
+          "wait": 500,
+          "shot": "en-11-after-reload",
+          "full": true
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E5 Wrong type or class",
+          "selector": ":nth-match(li.app-statement-card, 2) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) button:has-text(\"Save\")",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "mark": "nun of Irgendwo",
+          "wait": 300
+        },
+        {
+          "click": "Use the selected words",
+          "role": "button",
+          "exact": true,
+          "wait": 300
+        },
+        {
+          "select": "Role or office",
+          "selector": "select >> nth=-1",
+          "wait": 300
+        },
+        {
+          "click": "Add",
+          "role": "button",
+          "exact": true,
+          "wait": 1500
+        },
+        {
+          "goto": "@documents",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-12-documents-after-leaving"
+        },
+        {
+          "click": "Pilot round: two regests and a vita",
+          "role": "link",
+          "exact": true,
+          "wait": 5000
+        },
+        {
+          "wait": 500,
+          "shot": "en-13-round-reader-progress",
+          "full": true
+        },
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-14-document-1-returned"
+        },
+        {
+          "goto": "@document-3",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-15-vita-open"
+        }
+      ]
+    },
+    {
+      "as": "clara",
+      "locale": "de-DE",
+      "actions": [
+        {
+          "goto": "@documents",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "de-01-documents-rounds"
+        },
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "de-02-round-reader-open"
+        },
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "de-03-document-second-reader-blind"
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "de-04-accept-saved",
+          "full": true
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 4) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E0 Other",
+          "selector": ":nth-match(li.app-statement-card, 4) select",
+          "wait": 300
+        },
+        {
+          "wait": 500,
+          "shot": "de-05-other-needs-comment",
+          "full": true
+        },
+        {
+          "fill": "Ein Amt nennt der Text nicht; vielleicht ein Lesefehler.",
+          "selector": ":nth-match(li.app-statement-card, 4) textarea",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 4) button:has-text(\"Speichern\")",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "de-06-refuse-saved",
+          "full": true
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 5) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E2 Wrong value",
+          "selector": ":nth-match(li.app-statement-card, 5) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 5) button:has-text(\"Speichern\")",
+          "wait": 1500
+        },
+        {
+          "mark": "vacant by the death",
+          "wait": 300
+        },
+        {
+          "click": "Markierte Wörter übernehmen",
+          "role": "button",
+          "exact": true,
+          "wait": 300
+        },
+        {
+          "select": "Event or grant",
+          "selector": "select >> nth=-1",
+          "wait": 300
+        },
+        {
+          "click": "Hinzufügen",
+          "role": "button",
+          "exact": true,
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "de-07-missing-box",
+          "full": true
+        },
+        {
+          "click": "Nächstes Dokument",
+          "role": "link",
+          "exact": true,
+          "wait": 6000
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E5 Wrong type or class",
+          "selector": ":nth-match(li.app-statement-card, 2) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) button:has-text(\"Speichern\")",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(3)",
+          "wait": 1500
+        },
+        {
+          "fill": "Datum nach welchem Stil?",
+          "selector": ":nth-match(li.app-statement-card, 3) textarea",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) button:has-text(\"Speichern\")",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "de-08-cannot-judge-saved",
+          "full": true
+        },
+        {
+          "mark": "monastery of Irgendwo",
+          "wait": 300
+        },
+        {
+          "click": "Markierte Wörter übernehmen",
+          "role": "button",
+          "exact": true,
+          "wait": 300
+        },
+        {
+          "select": "Benefice",
+          "selector": "select >> nth=-1",
+          "wait": 300
+        },
+        {
+          "click": "Hinzufügen",
+          "role": "button",
+          "exact": true,
+          "wait": 1500
+        },
+        {
+          "click": "Nächstes Dokument",
+          "role": "link",
+          "exact": true,
+          "wait": 6000
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "de-09-vita-judging",
+          "full": true
+        }
+      ]
+    },
+    {
+      "as": "theo",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-16-document-third-reader-blind"
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E4 Wrong role or relation",
+          "selector": ":nth-match(li.app-statement-card, 2) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) button:has-text(\"Save\")",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 4) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 5) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E2 Wrong value",
+          "selector": ":nth-match(li.app-statement-card, 5) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 5) button:has-text(\"Save\")",
+          "wait": 1500
+        },
+        {
+          "mark": "diocese of Nirgendwo",
+          "wait": 300
+        },
+        {
+          "click": "Use the selected words",
+          "role": "button",
+          "exact": true,
+          "wait": 300
+        },
+        {
+          "select": "Place or diocese",
+          "selector": "select >> nth=-1",
+          "wait": 300
+        },
+        {
+          "click": "Add",
+          "role": "button",
+          "exact": true,
+          "wait": 1500
+        },
+        {
+          "goto": "@document-2",
+          "wait": 6000,
+          "full": true,
+          "dump": true
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 2) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 3) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {
+          "mark": "nun of Irgendwo",
+          "wait": 300
+        },
+        {
+          "click": "Use the selected words",
+          "role": "button",
+          "exact": true,
+          "wait": 300
+        },
+        {
+          "select": "Role or office",
+          "selector": "select >> nth=-1",
+          "wait": 300
+        },
+        {
+          "click": "Add",
+          "role": "button",
+          "exact": true,
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-17-third-reader-document-2",
+          "full": true
+        }
+      ]
+    },
+    {
+      "as": "administrator",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "goto": "@documents",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-18-documents-lead"
+        },
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-19-round-lead-open"
+        },
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-20-document-lead-open"
+        }
+      ]
+    },
+    {
+      "as": "administrator",
+      "locale": "de-DE",
+      "actions": [
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "de-10-round-lead-open"
+        },
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "de-11-document-lead-open"
+        },
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true
+        },
+        {
+          "click": "Runde abschließen",
+          "role": "button",
+          "exact": true,
+          "wait": 4000
+        },
+        {
+          "wait": 500,
+          "shot": "de-12-round-lead-closed-downloads",
+          "full": true
+        }
+      ]
+    },
+    {
+      "as": "administrator",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-21-round-lead-closed-downloads"
+        }
+      ]
+    },
+    {
+      "as": "rita",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E0 Other",
+          "selector": ":nth-match(li.app-statement-card, 1) select",
+          "wait": 300
+        },
+        {
+          "fill": "Saved after the lead closed the round.",
+          "selector": ":nth-match(li.app-statement-card, 1) textarea",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card, 1) button:has-text(\"Save\")",
+          "wait": 1500
+        },
+        {
+          "wait": 500,
+          "shot": "en-22-save-after-close",
+          "full": true
+        },
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-23-closed-others-verdicts"
+        },
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-24-round-reader-closed"
+        }
+      ]
+    },
+    {
+      "as": "clara",
+      "locale": "de-DE",
+      "actions": [
+        {
+          "goto": "@document-1",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "de-13-closed-others-verdicts"
+        },
+        {
+          "goto": "@round",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "de-14-round-reader-closed"
+        }
+      ]
+    }
+  ]
+}

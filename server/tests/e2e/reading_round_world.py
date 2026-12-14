@@ -1,0 +1,393 @@
+"""A reading round to rehearse a validation study in the browser (knowledge-data.md, "As built:
+reading rounds"), staged for `just sandbox walk` (`walks/reading-round.json`).
+
+    python -m tests.e2e.reading_round_world --sandbox-stage
+
+Two fictional register entries: Ortwin's vita (a head and two regests) and Berta's (a head and
+one). Three results of instance data are recorded, proposed and never decided, as a frozen
+extraction run leaves them: one per regest, and some of their statements hold errors planted
+on purpose (a wrong date, an office the text does not give, a wrong amount, a wrong kind of
+event), so readers have something to refuse. The project has two label lists, error types E0
+to E8 and slot types, as the study's method names them (fictional project data, not RG's). Ada
+Fictional, the administrator, curates the project's knowledge data and opens a blind round
+through the API over three documents: Ortwin's first regest, Berta's regest, and Ortwin's vita
+assembled from both of his regests. Rita, Clara and Theo read in it; they are the project's
+Readers. Fictional people and texts only.
+"""
+
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from functools import partial
+from typing import TYPE_CHECKING, Final
+
+from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib.namespace import RDF
+
+from dmw.accounts import ProjectRole
+from dmw.api.resources import ApplicationResources
+from dmw.content.public.project import OntologyModuleContent
+from dmw.data import (
+    KNOWLEDGE_DATA_CURATION_KIND,
+    InstanceDataFacts,
+    RecordedEvidence,
+    RecordedStatement,
+)
+from dmw.kernel.instance_iris import LOCAL_ENTITY_NAMESPACE
+from dmw.kernel.json_forms import compact_json_text
+from dmw.seeding import DmwApiClient
+from tests.api.project_groups import curate_kind
+from tests.api.test_pinned_library_reads import _merged
+from tests.api.threads_setup import EMAIL, PASSWORD, _ok, build_api_world
+from tests.data.knowledge.fictional_facts import agent_facts
+from tests.e2e.sandbox_seed import (
+    CLARA,
+    RITA,
+    Membership,
+    Person,
+    Seed,
+    administrator,
+    approved_member,
+    staged_in_process,
+    text_at,
+)
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.seeding.in_process import TestClientTransport
+from tests.support import at, each, facts_of
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+    from pydantic import JsonValue
+
+    from tests.api.threads_setup import ApiWorld
+
+THEO: Final = Person("theo.textkritik@example.invalid", "Theo Textkritik")
+"""The third reader; Rita and Clara are the sandbox's own fictional people."""
+
+ORTWIN: Final = (
+    "Ortwin Fabelmann, cleric of the diocese of Nirgendwo.\n"
+    "1. Asks for the parish church of Sonstwo, vacant by the death of Konrad Beispiel; "
+    "granted, 12 May 1468.\n"
+    "2. Pays 30 florins for the annates of the parish church of Sonstwo, 3 June 1468."
+)
+BERTA: Final = (
+    "Berta Erfunden, nun of Irgendwo.\n"
+    "1. Obtains a dispensation to hold an office in the monastery of Irgendwo, 4 April 1470."
+)
+
+MODEL: Final = OntologyModuleContent(
+    kind="ontology_module",
+    name="Fictional register entries",
+    turtle=PREFIXES
+    + """
+ex:Person a owl:Class ; rdfs:label "Person"@en , "Person"@de .
+ex:Petition a owl:Class ; rdfs:label "Petition"@en , "Supplik"@de .
+ex:Dispensation a owl:Class ; rdfs:label "Dispensation"@en , "Dispens"@de .
+ex:Benefice a owl:Class ; rdfs:label "Benefice"@en , "Pfründe"@de .
+ex:Payment a owl:Class ; rdfs:label "Payment"@en , "Zahlung"@de .
+ex:name a owl:DatatypeProperty ; rdfs:label "name"@en , "Name"@de ; rdfs:domain ex:Person .
+ex:office a owl:DatatypeProperty ; rdfs:label "office"@en , "Amt"@de ; rdfs:domain ex:Person .
+ex:petitioner a owl:ObjectProperty ; rdfs:label "petitioner"@en , "Bittsteller"@de ;
+    rdfs:range ex:Person .
+ex:benefice a owl:ObjectProperty ; rdfs:label "benefice"@en , "Pfründe"@de ;
+    rdfs:range ex:Benefice .
+ex:place a owl:DatatypeProperty ; rdfs:label "place"@en , "Ort"@de .
+ex:date a owl:DatatypeProperty ; rdfs:label "date"@en , "Datum"@de .
+ex:payer a owl:ObjectProperty ; rdfs:label "payer"@en , "Zahler"@de ; rdfs:range ex:Person .
+ex:amount a owl:DatatypeProperty ; rdfs:label "amount"@en , "Betrag"@de ;
+    rdfs:domain ex:Payment .
+""",
+)
+
+ERROR_TYPES: Final = (
+    ("e1", "E1 Unsupported claim", "The statement asserts something the text does not say."),
+    ("e2", "E2 Wrong value", "A date, number, amount or other literal contradicts the text."),
+    ("e3", "E3 Wrong entity or identity", "A mention is linked to the wrong referent."),
+    ("e4", "E4 Wrong role or relation", "The right participants, but the wrong role."),
+    ("e5", "E5 Wrong type or class", "The content node has the wrong class or event type."),
+    ("e6", "E6 Wrong evidence span", "The content is right, but its quote is wrong."),
+    ("e7", "E7 Correct content, wrong modelling", "True to the text, against the pattern."),
+    ("e8", "E8 Wrong normalisation", "The reading is right, its normalised form wrong."),
+    ("e0", "E0 Other", "None fits. A comment is required."),
+)
+"""The study method's codes (method.md §3), as a fictional project's label list."""
+SLOT_TYPES: Final = (
+    ("person", "Person"),
+    ("role_office", "Role or office"),
+    ("benefice", "Benefice"),
+    ("place_diocese", "Place or diocese"),
+    ("event_grant", "Event or grant"),
+    ("date", "Date"),
+    ("amount", "Amount"),
+    ("legal_clause", "Legal clause"),
+    ("other", "Other"),
+)
+"""The study method's slot types (method.md §2c)."""
+
+EX: Final = Namespace(FICTIONAL_NAMESPACE)
+ENTITY: Final = Namespace(LOCAL_ENTITY_NAMESPACE)
+
+type Triple = tuple[URIRef, URIRef, URIRef | Literal]
+type Said = tuple[str, str, tuple[Triple, ...]]
+"""A statement: the segment path its words are in, the words, and its triples."""
+
+
+def _person(local: str, name: str, *more: Triple) -> tuple[Triple, ...]:
+    return ((ENTITY[local], RDF.type, EX.Person), (ENTITY[local], EX.name, Literal(name)), *more)
+
+
+ORTWIN_FIRST: Final[tuple[Said, ...]] = (
+    ("head", "Ortwin Fabelmann", _person("ortwin", "Ortwin Fabelmann")),
+    (
+        "subentry.1",
+        "Asks for",
+        (
+            (ENTITY.petition, RDF.type, EX.Petition),
+            (ENTITY.petition, EX.petitioner, ENTITY.ortwin),
+        ),
+    ),
+    (
+        "subentry.1",
+        "the parish church of Sonstwo",
+        (
+            (ENTITY.petition, EX.benefice, ENTITY.church),
+            (ENTITY.church, RDF.type, EX.Benefice),
+            (ENTITY.church, EX.place, Literal("Sonstwo")),
+        ),
+    ),
+    (
+        "subentry.1",
+        "Konrad Beispiel",
+        _person("konrad", "Konrad Beispiel", (ENTITY.konrad, EX.office, Literal("bishop"))),
+    ),
+    # Planted: the text gives 12 May (E2).
+    ("subentry.1", "12 May 1468", ((ENTITY.petition, EX.date, Literal("1468-05-21")),)),
+)
+"""Planted above: Konrad's office (E1, the text gives none) and the date (E2)."""
+ORTWIN_SECOND: Final[tuple[Said, ...]] = (
+    (
+        "subentry.2",
+        "Pays",
+        ((ENTITY.payment, RDF.type, EX.Payment), (ENTITY.payment, EX.payer, ENTITY.ortwin)),
+    ),
+    ("subentry.2", "30 florins", ((ENTITY.payment, EX.amount, Literal("300 florins")),)),
+    ("subentry.2", "3 June 1468", ((ENTITY.payment, EX.date, Literal("1468-06-03")),)),
+)
+"""Planted: the amount (E2, the text gives 30)."""
+BERTA_FIRST: Final[tuple[Said, ...]] = (
+    ("head", "Berta Erfunden", _person("berta", "Berta Erfunden")),
+    (
+        "subentry.1",
+        "Obtains a dispensation",
+        ((ENTITY.grant, RDF.type, EX.Petition), (ENTITY.grant, EX.petitioner, ENTITY.berta)),
+    ),
+    ("subentry.1", "4 April 1470", ((ENTITY.grant, EX.date, Literal("1470-04-04")),)),
+)
+"""Planted: a dispensation typed as a petition (E5). Not stated at all: that she is a nun,
+and the monastery of Irgendwo (missing items)."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Document:
+    reference: str
+    text: str
+    segments: dict[str, int]
+    """Each segment path's start in the document's text."""
+
+
+def _documents(world: ApiWorld) -> tuple[str, dict[str, _Document]]:
+    """Berta's entry added beside Ortwin's (`build_api_world`'s one): the corpus version, and
+    both documents by their key."""
+    client, headers = world.client, world.headers
+    corpus_id, _, head = str(
+        at(facts_of(world.thread_body), "bindings", "corpus_version")
+    ).partition("@")
+    imported = _ok(
+        client.post(
+            f"/api/corpora/{corpus_id}/imports",
+            json={
+                "mode": "upsert",
+                "expected_version": head,
+                "segmentation": None,
+                "documents": [{"key": "2/1", "text": BERTA, "metadata": {}}],
+            },
+            headers=headers,
+        )
+    )
+    version = str(imported["version"])
+    listing = _ok(
+        client.get(
+            f"/api/corpora/{corpus_id}/versions/{version.split('@')[1]}/documents", headers=headers
+        )
+    )
+    documents: dict[str, _Document] = {}
+    for entry in each(listing, "documents"):
+        reference = text_at(entry, "reference")
+        read = _ok(client.get(f"/api/content/documents/{reference}", headers=headers))
+        segments = {
+            text_at(segment, "path"): int(str(at(segment, "start")))
+            for segment in each(read, "segments", "children")
+        }
+        name = {"1/1": "ortwin", "2/1": "berta"}[text_at(read, "key")]
+        documents[name] = _Document(reference, text_at(read, "text"), segments)
+    assert set(documents) == {"ortwin", "berta"}, documents
+    return version, documents
+
+
+def _statements(document: _Document, said: tuple[Said, ...]) -> tuple[RecordedStatement, ...]:
+    recorded = []
+    for path, words, triples in said:
+        start = document.text.index(words, document.segments[path])
+        graph = Graph()
+        for triple in triples:
+            graph.add(triple)
+        recorded.append(
+            RecordedStatement(
+                triples=tuple(sorted(graph.serialize(format="nt").splitlines())),
+                evidence=(
+                    RecordedEvidence(
+                        segment=f"{document.reference}#{path}",
+                        start=start,
+                        end=start + len(words),
+                        quote=words,
+                    ),
+                ),
+                note="",
+            )
+        )
+    return tuple(recorded)
+
+
+def _record(
+    client: TestClient,
+    world: ApiWorld,
+    *,
+    corpus_version: str,
+    document: _Document,
+    said: tuple[Said, ...],
+    entry: int,
+    entity_root: str | None = None,
+) -> str:
+    """One proposed result of instance data, recorded as an agent's turn records it; its key."""
+    bindings = at(facts_of(world.thread_body), "bindings")
+    model = text_at(bindings, "content_version")
+    host = text_at(
+        _ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id"
+    )
+    sample = agent_facts(output_entry=entry)
+    facts = sample.model_copy(
+        update={
+            "project_id": world.project_id,
+            "document": document.reference,
+            "annotations": (),
+            "labels": (),
+            "label_list": None,
+            "instance_data": InstanceDataFacts(
+                model=model, entity_root=entity_root, statements=_statements(document, said)
+            ),
+            "generation": sample.generation.model_copy(
+                update={
+                    "host": host,
+                    "subject": document.reference,
+                    "content_version": model,
+                    "corpus_version": corpus_version,
+                    "references_read": (document.reference,),
+                }
+            ),
+        }
+    )
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    client.portal.call(partial(resources.knowledge.extractions.record, facts))
+    return str(facts.key)
+
+
+def _label_list(name: str, labels: tuple[tuple[str, str, str], ...]) -> dict[str, JsonValue]:
+    return {
+        "operation": "create",
+        "content": {
+            "kind": "label_list",
+            "name": name,
+            "description": "",
+            "labels": [
+                {
+                    "key": key,
+                    "name": label,
+                    "description": description,
+                    "guidelines": "",
+                    "examples": [],
+                    "ontology_terms": [],
+                }
+                for key, label, description in labels
+            ],
+        },
+    }
+
+
+def stage(client: TestClient) -> Seed:
+    world = build_api_world(client, model=(MODEL,), entry=ORTWIN)
+    ada = administrator(world)
+    corpus_version, documents = _documents(world)
+    ortwin, berta = documents["ortwin"], documents["berta"]
+    first = _record(
+        client, world, corpus_version=corpus_version, document=ortwin, said=ORTWIN_FIRST, entry=7
+    )
+    second = _record(
+        client,
+        world,
+        corpus_version=corpus_version,
+        document=ortwin,
+        said=ORTWIN_SECOND,
+        entry=9,
+        entity_root=first,  # Revision 0: the key is the entry, its lineage's first (Q-118 (b)).
+    )
+    bertas = _record(
+        client, world, corpus_version=corpus_version, document=berta, said=BERTA_FIRST, entry=11
+    )
+    errors, slots = (
+        text_at(
+            each(_merged(client, world.headers, world.project_id, ada.user_id, [edit]), "items")[0],
+            "new",
+        )
+        for edit in (
+            _label_list("Error types", ERROR_TYPES),
+            _label_list("Slot types", tuple((key, name, "") for key, name in SLOT_TYPES)),
+        )
+    )
+    curate_kind(client, world.headers, world.project_id, ada.user_id, KNOWLEDGE_DATA_CURATION_KIND)
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(EMAIL, PASSWORD)
+    readers = {
+        name: approved_member(api, person, Membership(world.project_id, ProjectRole.READER))
+        for name, person in (("rita", RITA), ("clara", CLARA), ("theo", THEO))
+    }
+    opened = _ok(
+        client.post(
+            f"/api/projects/{world.project_id}/knowledge-data/reading-rounds",
+            json={
+                "title": "Pilot round: two regests and a vita",
+                "annotators": [account.user_id for account in readers.values()],
+                "documents": [
+                    {"sources": [first]},
+                    {"sources": [bertas]},
+                    {"sources": [first, second], "document": ortwin.reference, "assembled": True},
+                ],
+                "error_types": errors,
+                "comment_required_for": ["e0"],
+                "slot_types": slots,
+            },
+            headers=world.headers,
+        ),
+        201,
+    )
+    round_id = text_at(opened, "round_id")
+    pages = {"documents": "/documents", "round": f"/documents/reading-rounds/{round_id}"}
+    pages |= {f"document-{n}": f"{pages['round']}/{n}" for n in (1, 2, 3)}
+    print(compact_json_text(pages))  # noqa: T201 - the stage's log names the round
+    return Seed({"administrator": ada, **readers}, pages)
+
+
+if __name__ == "__main__":
+    sys.exit(staged_in_process(stage))
