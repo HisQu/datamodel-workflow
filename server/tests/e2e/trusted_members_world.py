@@ -6,8 +6,9 @@ curation is a necessary exactra setting for projects that don#T trust their meme
 
 Stages, against the started app, with the project defaults the app ships: Ada Curator, the first
 administrator, creates "Fictional letters" and "Fictional strict". Bruno Beispiel joins both and
-Rita Lesefeld the first, as contributors who curate nothing. In "Fictional letters" Bruno adds a
-tool, a step that runs it and a Workflow, and merges them alone over the API; he then proposes a
+Rita Lesefeld the first, as contributors who curate nothing. Ada imports a fictional register
+into "Fictional letters". There Bruno adds a tool, a step that runs it and a Workflow that
+exports its result, and merges them alone over the API; he then proposes a
 change to his tool, and Ada proposes a fictional ontology module, both left for the walk to
 merge. "Fictional strict" asks for a curator on tools (`only_without_other_curator`); Bruno
 proposes a tool there too. Pages: `bruno-tool-change`, `ada-model`, `strict-tool`, the
@@ -23,6 +24,7 @@ from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.project_groups import starter_group_in
+from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.process.item_checks.support import step, tool_step
 from tests.e2e.sandbox_seed import (
     ADA,
@@ -45,6 +47,7 @@ if TYPE_CHECKING:
     from dmw.seeding import DmwApiClient
 
 STEP_DESCRIPTION: Final = "Expand the abbreviations of a fictional register."
+WORKFLOW_DESCRIPTION: Final = "Expands the abbreviations of one fictional register entry."
 
 
 def _project(api: DmwApiClient, name: str) -> str:
@@ -90,9 +93,11 @@ def _merged_alone(bruno: DmwApiClient, project_id: str) -> tuple[str, str]:
     with_step = bruno.commit_item_edits(proposed.change_set.change_set_id, proposed.head, [run_it])
     (step_ref,) = (item.new for item in with_step.items if item.kind == "step")
     assert step_ref is not None
+    sequence = workflow([use("expand", step_ref)]).model_dump(mode="json")
+    exports: JsonValue = {"expanded": {"from_step": "expand", "part": "expanded"}}
     pipeline: JsonValue = {
         "operation": "create",
-        "content": workflow([use("expand", step_ref)]).model_dump(mode="json"),
+        "content": {**sequence, "description": WORKFLOW_DESCRIPTION, "exports": exports},
     }
     whole = bruno.commit_item_edits(with_step.change_set.change_set_id, with_step.head, [pipeline])
     bruno.merge(whole.change_set.change_set_id, whole.head, "Bruno's own tool, step and Workflow.")
@@ -124,6 +129,14 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     letters = _project(admin, "Fictional letters")
     strict = _project(admin, "Fictional strict")
     _ask_for_a_curator_on_tools(admin, strict)
+    register = admin.create_corpus(letters, "Fictional register", REGISTER_SEGMENTATION)
+    admin.import_json_lines(
+        register.corpus_id,
+        b"".join(
+            f"{compact_json_text(record.model_dump(mode='json'))}\n".encode()
+            for record in REGISTER_RECORDS
+        ),
+    )
     bruno = approved_member(admin, BRUNO, Membership(letters, ProjectRole.CONTRIBUTOR))
     rita = approved_member(admin, RITA, Membership(letters, ProjectRole.CONTRIBUTOR))
     as_bruno = signed_in(api, bruno)

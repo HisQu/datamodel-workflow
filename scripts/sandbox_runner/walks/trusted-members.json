@@ -65,14 +65,11 @@
           "wait": 1500,
           "within": 60000
         },
-        {
-          "click": "/Durchlauf starten/",
-          "dump": true,
-          "full": true,
-          "nth": 0,
-          "shot": "09-rita-startformular",
-          "wait": 5000
-        },
+        {"click": "/Durchlauf starten/", "dump": true, "full": true, "nth": 0, "wait": 4000},
+        {"fill": "1/1", "label": "Text oder Schlüssel suchen"},
+        {"role": "button", "until": "/1\\/1/", "within": 180000},
+        {"click": "/1\\/1/", "nth": 0, "role": "button", "wait": 2000},
+        {"dump": true, "full": true, "shot": "09-rita-startformular", "wait": 1000},
         {"click": "Starten", "exact": true, "role": "button", "wait": 8000},
         {"dump": true, "full": true, "shot": "10-rita-lauf-gestartet", "wait": 3000}
       ],
