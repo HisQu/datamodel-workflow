@@ -719,6 +719,7 @@
       "preparing": "Checking what the process schema’s steps need…",
       "quoted": "“{{input}}”",
       "start": "Start",
+      "subjectInput": "Document of the Run",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",
       "takes": "Takes {{inputs}}.",

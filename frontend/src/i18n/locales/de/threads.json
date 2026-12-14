@@ -719,6 +719,7 @@
       "preparing": "Was die Schritte des Prozessschemas brauchen, wird geprüft…",
       "quoted": "„{{input}}“",
       "start": "Starten",
+      "subjectInput": "Dokument des Durchlaufs",
       "steps_one": "{{count}} Schritt",
       "steps_other": "{{count}} Schritte",
       "takes": "Nimmt {{inputs}}.",

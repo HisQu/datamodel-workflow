@@ -2,7 +2,9 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readTypeLineage, type TypeLineage } from "./typeLineage";
-import { readTypeRef, type DataTypeRef } from "./workflowsApi";
+import { readThreadBinding, readTypeRef, type DataTypeRef, type ThreadBinding } from "./workflowsApi";
+
+export type { ThreadBinding };
 import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readProjectedValue, type ProjectedValue } from "../threads/liveMessages";
 
@@ -102,11 +104,6 @@ export interface AskedInput extends PlannedInput {
   readonly destination: string;
 }
 
-/** The Thread binding that fills a context input: `subject` is the entries a Thread works on. */
-export type ThreadBinding = NonNullable<ApiSchema<"PreparedInputBody">["binding"]>;
-
-const THREAD_BINDINGS = enumMembers<ThreadBinding>({ subject: true, corpus: true, source_version: true });
-
 /** A Workflow input a start fills; `destination` is the step input it goes to. */
 export interface ExposedInput extends PlannedInput {
   readonly destination: string;
@@ -189,7 +186,7 @@ export function readPreparedWorkflow(object: JsonObject): PreparedWorkflow {
       return {
         ...readPlannedInput(input),
         destination: readString(input, "destination"),
-        binding: input["binding"] === undefined || input["binding"] === null ? null : readOneOf(input, "binding", THREAD_BINDINGS),
+        binding: readThreadBinding(input),
       };
     }),
     steps: readArray(object["steps"], "step plans", readStepPlan),

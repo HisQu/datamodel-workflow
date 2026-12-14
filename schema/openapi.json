@@ -6581,6 +6581,17 @@
             "title": "Accepts",
             "type": "array"
           },
+          "binding": {
+            "anyOf": [
+              {
+                "enum": ["subject", "corpus", "source_version"],
+                "type": "string"
+              },
+              {"type": "null"}
+            ],
+            "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.",
+            "title": "Binding"
+          },
           "constraints": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
             "description": "What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.",
@@ -15558,7 +15569,7 @@
               },
               {"type": "null"}
             ],
-            "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.",
+            "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.",
             "title": "Binding"
           },
           "constraints": {

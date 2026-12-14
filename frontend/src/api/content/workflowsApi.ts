@@ -67,6 +67,18 @@ export interface WorkflowInputSummary {
   /** The data types it accepts: a value of any of them. */
   readonly accepts: readonly DataTypeRef[];
   readonly required: boolean;
+  /** The Thread binding it fills, such as `subject`, the document the Run works on; `null` for an input a value fills. */
+  readonly binding: ThreadBinding | null;
+}
+
+/** The Thread binding that fills a context input: `subject` is the document or entries a Run works on (F99). */
+export type ThreadBinding = NonNullable<ApiSchema<"DeclaredWorkflowInputBody">["binding"]>;
+
+const THREAD_BINDINGS = enumMembers<ThreadBinding>({ subject: true, corpus: true, source_version: true });
+
+/** An input's `binding`; `null` where it has none. */
+export function readThreadBinding(input: JsonObject): ThreadBinding | null {
+  return input["binding"] === undefined || input["binding"] === null ? null : readOneOf(input, "binding", THREAD_BINDINGS);
 }
 
 /** A more general Workflow, at the version the listing's content version sees. */
@@ -154,6 +166,7 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
             label: readString(input, "label"),
             accepts: readArray(input["accepts"], "accepted types", readTypeRef),
             required: readBoolean(input, "required"),
+            binding: readThreadBinding(input),
           };
         }),
         purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),

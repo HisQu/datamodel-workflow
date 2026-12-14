@@ -9858,6 +9858,11 @@ export interface components {
              */
             accepts: components["schemas"]["TypeRef"][];
             /**
+             * Binding
+             * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.
+             */
+            binding?: ("subject" | "corpus" | "source_version") | null;
+            /**
              * Constraints
              * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
              */
@@ -15508,7 +15513,7 @@ export interface components {
             accepts: components["schemas"]["TypeRef"][];
             /**
              * Binding
-             * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.
+             * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.
              */
             binding?: ("subject" | "corpus" | "source_version") | null;
             /**
