@@ -1,8 +1,6 @@
 import { WorkspaceLink } from "../../../shell/workspace";
-import { parseContentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { useSegmentNamer } from "./useSegmentNamer";
-import { useDocumentLabel } from "./useDocumentLabel";
+import { usePartName } from "./usePartName";
 
 /**
  * A document version as people read it (`useDocumentName`), linking to that exact version.
@@ -11,13 +9,7 @@ import { useDocumentLabel } from "./useDocumentLabel";
  * "Document" stands in. The raw reference shows nowhere, not even on hover (F77, F78, F94, F163).
  */
 export default function DocumentVersionName({ reference }: { reference: string }) {
-  const address = parseContentAddress(reference);
-  const document = address?.document;
-  const version: DocumentVersionRef | null = document?.version == null ? null : { documentId: document.documentId, version: document.version };
-  const segmentPath = address?.segmentPath ?? null;
-  const documentName = useDocumentLabel(version);
-  const segmentDisplayName = useSegmentNamer();
-  const name = segmentPath === null ? documentName : `${documentName}, ${segmentDisplayName(segmentPath)}`;
+  const { name, version, segmentPath } = usePartName(reference);
   if (version === null) {
     return <span>{name}</span>;
   }

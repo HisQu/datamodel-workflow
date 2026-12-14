@@ -184,6 +184,12 @@
     },
     "illegal_state_transition": {
       "message": "The item has changed since you opened it. Reload it to see its current state.",
+      "reasons": {
+        "reading_round_closed": {
+          "message": "The lead has closed this reading round, so verdicts can no longer be saved. Reload the page to see everyone's verdicts.",
+          "title": "The round is closed"
+        }
+      },
       "title": "This step is not possible right now"
     },
     "internal_error": {
@@ -205,6 +211,10 @@
     "invalid_value": {
       "message": "One of the values does not meet the server's rules. Correct it and try again.",
       "reasons": {
+        "error_type_not_applicable": {
+          "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",
+          "title": "Not an error type for this statement"
+        },
         "scope": {
           "message": "Nothing matches the documents you chose. Choose others.",
           "title": "No document to run on"
