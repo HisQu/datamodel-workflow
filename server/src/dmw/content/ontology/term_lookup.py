@@ -30,20 +30,14 @@ from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 from typing import TYPE_CHECKING, Final, Protocol
 
-from dmw.content.ontology.model_graph import DEFINITION_PREDICATES
-from dmw.content.rdf.terms import SKOS_NAMESPACE, Iri, Literal
+from dmw.content.ontology.model_graph import ALTERNATIVE_LABEL_PREDICATES, DEFINITION_PREDICATES
+from dmw.content.rdf.terms import Iri, Literal
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
 
-ALTERNATIVE_LABEL_PREDICATES: Final = (
-    Iri(f"{SKOS_NAMESPACE}altLabel"),
-    Iri(f"{SKOS_NAMESPACE}hiddenLabel"),
-    Iri("http://purl.obolibrary.org/obo/IAO_0000118"),
-)
-"""`skos:altLabel`, `skos:hiddenLabel` and OBO's alternative term."""
 DEFINITION_LEAD_CHARACTERS: Final = 30
 """How much of a long definition a hit keeps before the matched word."""
 MINIMUM_SHARED_WORD_LENGTH: Final = 3

@@ -719,7 +719,7 @@
     "added": "neu",
     "definition_changed": "Definition geändert",
     "hierarchy_changed": "Ober- oder Unterklassen geändert",
-    "label_changed": "Bezeichnung geändert",
+    "label_changed": "Bezeichnungen oder Anmerkungen geändert",
     "other_changed": "geändert",
     "removed": "entfernt",
     "renamed": "umbenannt",

@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import TermChangeKind
 from dmw.content.conflicts.term_changes import module_term_changes
+from dmw.content.ontology.model_graph import ANNOTATION_PREDICATES
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import BINDINGS_SCHEMA
 from dmw.content.process.definition_files import parse_definition
@@ -35,9 +36,7 @@ from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.terms import (
     DASH_NAMESPACE,
     RDF_TYPE,
-    RDFS_NAMESPACE,
     SHACL_NAMESPACE,
-    SKOS_NAMESPACE,
     Iri,
 )
 from dmw.content.rdf.triple_diff import diff_graphs
@@ -65,30 +64,6 @@ _CLASS_ORDER: Final = (
 )
 """ADR-0028-D2: an item's class is the highest that applies."""
 
-_ANNOTATION_PREDICATES: Final = frozenset(
-    {
-        Iri(f"{RDFS_NAMESPACE}label"),
-        Iri(f"{RDFS_NAMESPACE}comment"),
-        Iri("http://purl.org/dc/terms/description"),
-        Iri("http://purl.obolibrary.org/obo/IAO_0000115"),
-        *(
-            Iri(f"{SKOS_NAMESPACE}{name}")
-            for name in (
-                "prefLabel",
-                "altLabel",
-                "hiddenLabel",
-                "note",
-                "definition",
-                "scopeNote",
-                "editorialNote",
-                "historyNote",
-                "changeNote",
-                "example",
-            )
-        ),
-    }
-)
-"""ADR-0028-D2's annotation triples: labels, comments, SKOS labels and notes, descriptions."""
 
 _DISPLAY_HINTS: Final = frozenset(
     {
@@ -106,7 +81,7 @@ _TERM_REASONS: Final[Mapping[TermChangeKind, ChangeReason]] = {
     TermChangeKind.RENAMED: ChangeReason.TERMS_RENAMED,
     TermChangeKind.SIGNATURE_CHANGED: ChangeReason.TERM_SIGNATURES_CHANGED,
     TermChangeKind.HIERARCHY_CHANGED: ChangeReason.TERM_HIERARCHY_CHANGED,
-    TermChangeKind.LABEL_CHANGED: ChangeReason.EDITORIAL,
+    TermChangeKind.WORDING_CHANGED: ChangeReason.EDITORIAL,
     TermChangeKind.DEFINITION_CHANGED: ChangeReason.EDITORIAL,
     TermChangeKind.OTHER_CHANGED: ChangeReason.STATEMENTS_CHANGED,
 }
@@ -272,7 +247,7 @@ def _triple_reasons(
         for change in module_term_changes(base.header.item_id, base.graph, head.graph)
         for kind in change.kinds
     }
-    annotations_only = all(triple.predicate in _ANNOTATION_PREDICATES for triple in changed)
+    annotations_only = all(triple.predicate in ANNOTATION_PREDICATES for triple in changed)
     if annotations_only and not term_kinds & _STRUCTURAL_TERM_CHANGES:
         return frozenset({ChangeReason.EDITORIAL})
     reasons = {_TERM_REASONS[term_kind] for term_kind in term_kinds}
@@ -294,7 +269,7 @@ def _is_display_triple(triple: RdfTriple) -> bool:
     """An annotation, a display hint or a property group's declaration: a shapes triple no
     validator reads (ADR-0028-D2, amended 28 Oct)."""
     return (
-        triple.predicate in _ANNOTATION_PREDICATES
+        triple.predicate in ANNOTATION_PREDICATES
         or triple.predicate in _DISPLAY_HINTS
         or (triple.predicate == RDF_TYPE and triple.object == _SHACL_PROPERTY_GROUP)
     )

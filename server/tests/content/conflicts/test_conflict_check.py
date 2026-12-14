@@ -134,7 +134,7 @@ async def test_renaming_a_class_used_by_an_example_and_a_question_is_a_conflict(
     assert run.outcome.findings[0].item is not None
     assert run.outcome.findings[0].item.kind is ProjectItemKind.FEW_SHOT_EXAMPLE
     assert run.outcome.counts[ConflictLevel.CONFLICT] == len(used)
-    assert run.rules.rules_version == "default@1"
+    assert run.rules.rules_version == "default@2"
 
 
 @pytest.mark.asyncio
@@ -205,7 +205,7 @@ async def test_skos_annotations_change_the_annotated_term_not_the_skos_propertie
 
     terms = {change.iri: change.kinds for change in run.outcome.term_changes}
     assert terms == {
-        f"{EX}Monk": (TermChangeKind.DEFINITION_CHANGED, TermChangeKind.OTHER_CHANGED),
+        f"{EX}Monk": (TermChangeKind.WORDING_CHANGED, TermChangeKind.DEFINITION_CHANGED),
         f"{EX}Abbey": (TermChangeKind.ADDED,),
     }, "skos:definition, skos:example and skos:prefLabel are no changed terms"
     assert set(_used(run, f"{EX}Monk")) == {
@@ -215,6 +215,32 @@ async def test_skos_annotations_change_the_annotated_term_not_the_skos_propertie
     assert [finding.term for finding in run.outcome.findings if finding.item is None] == [
         f"{EX}Abbey"
     ]
+
+
+@pytest.mark.asyncio
+async def test_notes_on_a_used_class_tell_nothing_that_uses_it(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    noted = "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n" + CORE.replace(
+        'rdfs:label "Monk"@en ;',
+        'rdfs:label "Monk"@en , "Mönch"@de ;\n'
+        '    skos:scopeNote "Not a lay brother."@en , "Kein Laienbruder."@de ;',
+    )
+    noted_and_moved = noted.replace(
+        "rdfs:subClassOf ex:Person .", "rdfs:subClassOf ex:Agent .\nex:Agent a owl:Class ."
+    )
+
+    notes_only = await _conflicts_of(content_module, content_records, noted)
+    with_a_new_parent = await _conflicts_of(content_module, content_records, noted_and_moved)
+
+    assert [(change.iri, change.kinds) for change in notes_only.outcome.term_changes] == [
+        (f"{EX}Monk", (TermChangeKind.WORDING_CHANGED,))
+    ], "the term is still listed as changed, so its review has a section for it"
+    assert notes_only.outcome.findings == ()
+    assert set(notes_only.outcome.counts.values()) <= {0}
+    assert {f.level for f in _used(with_a_new_parent, f"{EX}Monk").values()} == {
+        ConflictLevel.CHECK
+    }, "a real change of meaning beside the notes still tells the term's users"
 
 
 @pytest.mark.asyncio

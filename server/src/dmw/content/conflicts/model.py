@@ -43,9 +43,16 @@ class TermChangeKind(StrEnum):
     ADDED = "added"
     SIGNATURE_CHANGED = "signature_changed"
     HIERARCHY_CHANGED = "hierarchy_changed"
-    LABEL_CHANGED = "label_changed"
+    WORDING_CHANGED = "label_changed"
+    """Its labels, notes, examples or descriptions (`WORDING_PREDICATES`), nothing it means.
+    Stored as `label_changed`, its name from before notes counted here."""
     DEFINITION_CHANGED = "definition_changed"
     OTHER_CHANGED = "other_changed"
+
+    @property
+    def changes_meaning(self) -> bool:
+        """Whether what uses the term may now read it differently (reviews.md R-5)."""
+        return self is not TermChangeKind.WORDING_CHANGED
 
 
 class FindingKind(StrEnum):
@@ -71,9 +78,11 @@ class ConflictRules:
     check_regressed: ConflictLevel
     unused_term_changed: ConflictLevel
 
-    def level_of(self, kinds: tuple[TermChangeKind, ...]) -> ConflictLevel:
-        """The most severe level of the term's change kinds."""
-        return max((self.term_levels[kind] for kind in kinds), key=lambda level: level.severity)
+    def level_of(self, kinds: tuple[TermChangeKind, ...]) -> ConflictLevel | None:
+        """The most severe level of the term's change kinds; none when only its wording
+        changed, which tells nothing that uses it of a change."""
+        levels = [self.term_levels[kind] for kind in kinds if kind.changes_meaning]
+        return max(levels, key=lambda level: level.severity) if levels else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,7 +212,6 @@ def conflict_rules_of(settings: ConflictRuleSettings) -> ConflictRules:
             TermChangeKind.RENAMED: ConflictLevel(settings.term_renamed),
             TermChangeKind.SIGNATURE_CHANGED: ConflictLevel(settings.term_signature_changed),
             TermChangeKind.HIERARCHY_CHANGED: ConflictLevel(settings.term_hierarchy_changed),
-            TermChangeKind.LABEL_CHANGED: ConflictLevel(settings.term_label_changed),
             TermChangeKind.DEFINITION_CHANGED: ConflictLevel(settings.term_definition_changed),
             TermChangeKind.OTHER_CHANGED: ConflictLevel(settings.term_other_changed),
             TermChangeKind.ADDED: ConflictLevel(settings.term_added),

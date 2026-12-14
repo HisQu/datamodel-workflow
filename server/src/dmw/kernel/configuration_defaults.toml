@@ -277,14 +277,14 @@ maximum_listed_discussion_entries = 500
 
 # The conflict check's levels (requirements §6.10, reviews.md R-5): "conflict" (review
 # needed), "check" (look at it) or "info" (no action). Change rules_version when you tune
-# them; every conflict check run records the rules it used.
+# them; every conflict check run records the rules it used. A change of a term's wording
+# alone (labels, notes, examples) has no level: nothing that uses the term is told.
 [content.conflict_rules]
-rules_version = "default@1"
+rules_version = "default@2"
 term_removed = "conflict"
 term_renamed = "conflict"
 term_signature_changed = "conflict"
 term_hierarchy_changed = "check"
-term_label_changed = "check"
 term_definition_changed = "check"
 term_other_changed = "check"
 term_added = "info"

@@ -706,7 +706,7 @@
     "added": "new",
     "definition_changed": "definition changed",
     "hierarchy_changed": "superclass or subclasses changed",
-    "label_changed": "label changed",
+    "label_changed": "labels or notes changed",
     "other_changed": "other details changed",
     "removed": "removed",
     "renamed": "renamed",
