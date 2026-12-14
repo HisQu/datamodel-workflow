@@ -93,7 +93,7 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
               <li key={skill.itemId} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1">{skill.name}</span>
                 <select
-                  className={`${FORM_SELECT_CLASS} w-auto text-xs`}
+                  className={`${FORM_SELECT_CLASS} !w-auto shrink-0 text-xs`}
                   aria-label={t("authoring.step.agent.skillUse", { name: skill.name })}
                   value={use?.use ?? "none"}
                   onChange={(event) => {
@@ -126,7 +126,7 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
           {(control) => (
             <select
               {...control}
-              className={`${FORM_SELECT_CLASS} w-auto`}
+              className={`${FORM_SELECT_CLASS} !w-auto`}
               value={`${step.context_compaction.method}@${String(step.context_compaction.version)}`}
               onChange={(event) => {
                 const chosen = compactions.find((method) => `${method.method}@${String(method.version)}` === event.target.value);
@@ -176,7 +176,7 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
         <div className={NESTED_OPTIONS_CLASS}>
           <Field layout="inline" label={t("authoring.step.agent.labelListIn")}>
             {(control) => (
-              <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={output.label_list_placeholder} onChange={(event) => { onChange({ ...step, output: { ...output, label_list_placeholder: event.target.value } }); }}>
+              <select {...control} className={`${FORM_SELECT_CLASS} !w-auto`} value={output.label_list_placeholder} onChange={(event) => { onChange({ ...step, output: { ...output, label_list_placeholder: event.target.value } }); }}>
                 {names.includes(output.label_list_placeholder) ? null : <option value={output.label_list_placeholder}>{output.label_list_placeholder || "—"}</option>}
                 {names.map((name) => <option key={name} value={name}>{`{${name}}`}</option>)}
               </select>
