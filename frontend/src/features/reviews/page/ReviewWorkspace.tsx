@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { WorkspaceLink, usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
 import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
 import { getReviewDiscussion } from "../../../api/content/discussionsApi";
-import { listReviewRequests } from "../../../api/content/reviewCollaborationApi";
+import { listReviewRequests, markUnitsOk } from "../../../api/content/reviewCollaborationApi";
 import { getReview } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -24,7 +24,8 @@ import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
 import { allows, type DecisionAction } from "../state/decisionRules";
 import { findingUnits } from "../state/findingUnits";
-import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
+import { reviewKeyAction } from "../state/keyboard";
+import KeyHelp from "./KeyHelp";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
@@ -85,7 +86,8 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const [helpOpen, setHelpOpen] = useState(false);
   const [noteRequests, setNoteRequests] = useState(0);
   const [requested, setRequested] = useState<{ readonly action: DecisionAction; readonly count: number } | null>(null);
-  const [storedOutlineOpen, setStoredOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline", true);
+  // The overview lists every changed term: the outline starts closed (14 Dec 14:21), under a new key, as the old stored the old default.
+  const [storedOutlineOpen, setStoredOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline-opened", false);
   const [storedContextOpen, setStoredContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
   // In a Run, the outline and the context go to its page's margins where it has them; the review's own page keeps them.
   // It asks for them once the review has loaded, when its panes exist: before, the Run's column keeps its full width.
@@ -194,6 +196,14 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     },
     [loaded, row, inputs, marking, changeSetId, units, discussion, select, showFocus],
   );
+
+  // Marks from the overview's list stay on the overview: the list is where the person works. Several are all "OK".
+  const markFromOverview = useCallback((keys: readonly string[], verdict: MarkVerdict | "cleared") => {
+    if (loaded !== null) marking.submit(async () => {
+      await (keys.length === 1 && keys[0] !== undefined ? markUnit(changeSetId, { head: loaded.head, unitKey: keys[0], verdict, note: "" }) : markUnitsOk(changeSetId, loaded.head, keys));
+      units.refresh();
+    });
+  }, [loaded, marking, changeSetId, units]);
 
   // The unit's discussion is in the context column: open it first, then focus once it shows.
   // This review's own column, not one of a review in another tab (ADR-0039).
@@ -357,18 +367,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           </button>
         </div>
       </details>
-      {helpOpen ? (
-        <section className="app-card p-3" aria-label={t("reviews.curation.keys.title")}>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {KEY_HELP.map(([keys, label]) => (
-              <div key={label} className="contents">
-                <dt className="font-mono">{keys}</dt>
-                <dd>{t(`reviews.curation.keys.${label}`)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
+      {helpOpen ? <KeyHelp /> : null}
       {/* The page's one "what now" first; what it lists below follows it (Sol r1). */}
       <DecisionBar
         review={value}
@@ -448,6 +447,9 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
               noteInput={noteInput}
               noteRequests={noteRequests}
               onMark={mark}
+              onMarkUnit={(key, verdict) => { markFromOverview([key], verdict); }}
+              onMarkAll={(keys) => { markFromOverview(keys, "ok"); }}
+              onOpenUnit={(key) => { select(key); showFocus(); }}
               onComment={() => {
                 openDiscussion(false);
               }}

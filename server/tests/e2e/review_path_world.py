@@ -60,8 +60,11 @@ def _propose(
     start: dict[str, JsonValue],
     turtle: str,
     title: str,
+    *,
+    description: str = "",
 ) -> None:
-    """The agent's proposal: `turtle` added to the seed's ontology module."""
+    """The agent's proposal: `turtle` added to the seed's ontology module, with the agent's own
+    `description` of it."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
     edits: list[JsonValue] = [
@@ -74,7 +77,12 @@ def _propose(
             "remove_turtle": "",
         }
     ]
-    proposed = call(demo, start, "propose_change_set", {"title": title, "edits": edits})
+    proposed = call(
+        demo,
+        start,
+        "propose_change_set",
+        {"title": title, "description": description, "edits": edits},
+    )
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, start, f"Proposed: {title}.")
 
@@ -84,16 +92,21 @@ def staged_review(
 ) -> tuple[str, str]:
     """A modelling Run in a seeded project of `world` whose change set, titled `title`, adds
     `turtle` (classes on the seed's `pet:` prefix): the Run and its change set."""
-    return _review_in(seed_demo(world), turtle=turtle, title=title)
+    return review_in(seed_demo(world), turtle=turtle, title=title)
 
 
-def _review_in(demo: Demo, *, turtle: str, title: str) -> tuple[str, str]:
+def review_in(demo: Demo, *, turtle: str, title: str, description: str = "") -> tuple[str, str]:
+    """A modelling Run in `demo`'s project whose agent proposes `turtle` added to the seed's
+    ontology module as a change set titled `title`, described by `description`, and waits on
+    its review: the Run and its change set."""
     world = demo.world
     with connected_connector(world) as connector:
         thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), f"Model {title.lower()}")
         annotate(demo, connector, attach(demo, thread, connector))
         confirm_annotations(demo, thread)
-        _propose(demo, connector, demo.next_start(connector), turtle, title)
+        _propose(
+            demo, connector, demo.next_start(connector), turtle, title, description=description
+        )
         check_report(demo, thread)
     return thread, proposed_change_set(demo, thread)
 
@@ -132,7 +145,7 @@ def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
     ada = administrator(world)
     demo = seed_demo(world)
-    thread, change_set = _review_in(demo, turtle=TWO_CLASSES, title="Two fictional classes")
+    thread, change_set = review_in(demo, turtle=TWO_CLASSES, title="Two fictional classes")
     review = client.get(f"/api/content/change-sets/{change_set}/review", headers=world.headers)
     assert review.status_code == 200, review.text
     assert at(review.json(), "open_findings", "open_candidate_count") == 2, review.text

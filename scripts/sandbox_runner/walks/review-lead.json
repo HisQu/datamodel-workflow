@@ -1,0 +1,61 @@
+{
+  "seed": "staged:tests.e2e.review_lead_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@notes",
+          "shot": "en-01-notes-first-screen",
+          "wait": 8000
+        },
+        {
+          "click": "Show more",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-02-notes-description",
+          "wait": 500
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@mixed",
+          "shot": "en-03-one-meaning-change",
+          "wait": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@notes",
+          "shot": "de-01-notes-first-screen",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@mixed",
+          "shot": "de-03-one-meaning-change",
+          "wait": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@notes", "shot": "en-m380-notes", "wait": 8000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 380
+    }
+  ]
+}

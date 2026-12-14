@@ -407,11 +407,6 @@
     },
     {
       "check": "empty-state",
-      "file": "features/reviews/bulk/BulkDecisions.tsx",
-      "reason": "Bulk review says nothing is available only when both markable and keepable lists are empty. EmptyState in ui/feedback replaces that compound-empty paragraph; the two decision checklists remain with BulkDecisions."
-    },
-    {
-      "check": "empty-state",
       "file": "features/reviews/conflicts/ConflictsPanel.tsx",
       "reason": "A completed conflict check with no findings renders a private conflicts.none paragraph, separate from the not-run message. EmptyState in ui/feedback replaces the no-findings branch while conflict reruns and level grouping stay here."
     },

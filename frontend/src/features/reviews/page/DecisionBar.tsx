@@ -63,7 +63,8 @@ export default function DecisionBar({
   const step = review.openDecisions.nextStep;
   const primary = primaryAction(actions, review, state);
   const approvals = review.openDecisions.approvalItems.length;
-  const sentence = step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking") : t(`reviews.decisions.next.${step}`, { count: approvals });
+  // Nothing stopping the merge is not said: the enabled Merge says it, and the review's lead says who may merge (14 Dec).
+  const sentence = step === "merge" ? null : step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking") : t(`reviews.decisions.next.${step}`, { count: approvals });
   const busy = submission.state.status === "submitting";
   // Merge says the reason its command refuses with first (module B's order).
   const mergeRefusal = servedAction(review, "merge")?.refusal;
