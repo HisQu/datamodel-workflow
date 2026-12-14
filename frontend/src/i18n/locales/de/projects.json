@@ -117,7 +117,7 @@
         "data_model": "Änderungen am Datenmodell",
         "executable": "Änderungen an Werkzeugen und Skills mit Code",
         "governance": "Bibliotheks-Pins, Rollen und das Stilllegen von Einträgen",
-        "process": "Änderungen an Workflows, Schritten, Prompts und Artefakten"
+        "process": "Änderungen an Prozessschemas, Schritten, Prompts und Artefakten"
       },
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",

@@ -117,7 +117,7 @@
         "data_model": "Changes to the data model",
         "executable": "Changes to tools and skills with code",
         "governance": "Library pins, roles and retiring items",
-        "process": "Changes to Workflows, steps, prompts and artifacts"
+        "process": "Changes to process schemas, steps, prompts and artifacts"
       },
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
