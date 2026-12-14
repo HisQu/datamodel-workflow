@@ -502,7 +502,7 @@
       "title": "Tool not allowed"
     },
     "tool_not_reviewed": {
-      "message": "It runs once its change is merged into the project. Ask a curator to review it.",
+      "message": "It runs once its change is merged into the project.",
       "title": "This tool version hasn't been reviewed yet"
     },
     "tool_output_too_large": {

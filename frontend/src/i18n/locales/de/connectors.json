@@ -91,7 +91,7 @@
       "note": "Wo Sie es gelesen haben",
       "notePlaceholder": "Zum Beispiel: die Seite des Anbieters zu diesem LLM",
       "question": "Tragen Sie das vom LLM-Anbieter angegebene Kontextfenster ein.",
-      "reviewNotice": "Kommt als Element für Fähigkeitskorrekturen in einen Änderungssatz. Kuratierende sehen es im Review durch wie jedes Element.",
+      "reviewNotice": "Kommt als Element für Fähigkeitskorrekturen in einen Änderungssatz. Wie jedes Element gilt es, sobald der Änderungssatz übernommen ist.",
       "title": "Kontextgröße von {{model}} ist unbekannt",
       "tokens": "Kontextgröße (Tokens)"
     }

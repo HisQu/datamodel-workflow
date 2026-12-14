@@ -155,7 +155,7 @@
       "unchanged": "Der Text ist unverändert."
     },
     "propose": "Vorschlagen",
-    "subtitle": "Ihre Änderung wird Teil eines Änderungssatzes. Kuratierende sehen ihn im Review durch, bevor er in die Ontologie übernommen wird.",
+    "subtitle": "Ihre Änderung wird Teil eines Änderungssatzes. Sie kommt in die Ontologie, wenn der Änderungssatz übernommen wird.",
     "target": "Änderungssatz",
     "title": "Titel des Änderungssatzes",
     "titles": {

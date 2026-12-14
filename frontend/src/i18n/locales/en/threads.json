@@ -1201,7 +1201,7 @@
   },
   "waits": {
     "blocked": "Blocked",
-    "changeSetCurators": "Waits for a curator of the change.",
+    "changeSetCurators": "Waits for someone who may merge the change.",
     "completedInFork": "A fork of this Run completed its process schema:",
     "completedInForkBadge": "Completed in a fork",
     "forkYourself": "Fork it to go on yourself.",
