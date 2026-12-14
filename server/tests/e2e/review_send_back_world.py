@@ -38,6 +38,7 @@ from tests.e2e.acceptance_demo import (
     go_live,
     proposed_change_set,
     renewed_step,
+    run_step,
     waiting_step,
 )
 from tests.e2e.acceptance_script import check_report
@@ -147,8 +148,8 @@ def _to_review(demo: Demo, connector: WebSocketTestSession, thread: str) -> str:
 def _sent_back_and_revised(
     demo: Demo, connector: WebSocketTestSession, thread: str, change_set: str
 ) -> None:
-    """A curator sends the change back with a comment; the agent rewords one German note in the
-    same change set, and the review waits again."""
+    """A curator sends the change back with a comment; its host runs the proposing step again,
+    whose agent rewords one German note in the same change set, and the review waits again."""
     head = str(demo.api.review(change_set).review.head)
     request = answer(
         demo,
@@ -157,6 +158,7 @@ def _sent_back_and_revised(
         review={"decision": "request_changes", "reviewed_head": head},
         comment=SEND_BACK,
     )
+    run_step(demo, thread, "propose")  # the host runs the step the send-back made due again
     start = demo.next_start(connector, thread)
     assert at(start, "step_key") == "propose", start
     accept_turn(connector, start)
