@@ -144,6 +144,7 @@
   "events": {
     "acceptForkOffer": "Fork here",
     "continuesWith": "Continues with step {{step}}.",
+    "corpusMerged": "The corpus has a new version with these documents: new Runs and document pickers read it.",
     "forkOffered": "Fork offered to {{user}} at entry {{entry}}.",
     "forkedBy": "Forked by {{user}} from",
     "free": "without a process schema.",
@@ -169,7 +170,6 @@
       "reopened_by_host": "reopened by the person running it"
     },
     "noRoute": "no agent",
-    "corpusMerged": "The corpus has a new version with these documents: new Runs and document pickers read it.",
     "outcome": {
       "merge": "{{by}} merged the change set.",
       "merge_you": "You merged the change set.",
