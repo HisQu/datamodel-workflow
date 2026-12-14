@@ -7,11 +7,11 @@ On the old stack Ada uploads a document records file into a new corpus with the 
 pinned to that version, and a Run takes the import. On the new stack, once its start has moved
 the connections, the connection pins the version its project offers now.
 
-Where the old stack offered an earlier version (before f021feb61), its Run waits at its first
-step, an import in progress: the connection moved, the request still names that Run, which
-still opens, and a second records upload runs the new version to a proposed corpus change set,
-with no connector online. Where the old stack already offered this version, nothing moves: the
-first upload's Run, in whatever state it reached, keeps its request, unfailed, and still opens.
+Either way the first upload's Run, in whatever state it reached, keeps its request, unfailed,
+and still opens. Where the old stack offered an earlier version, the connection moved; where it
+offered this one, nothing moves. Only where the first import still waits at its start (an old
+stack before f021feb61, whose import needed a connector) does a second records upload run the
+new version to a proposed corpus change set, with no connector online.
 """
 
 from __future__ import annotations
@@ -95,25 +95,21 @@ def moved(origin: str, seed_files: Path) -> list[str]:
 
     pin = _until(pinned_now, "the connection's move to the offered records import")
     request = _request(origin, token, state["source"], state["connection"], state["commit"])
-    if pin == first:
-        # An old stack that already offers this release's import ran the first upload with it,
-        # needing no connector, so its Run may have gone on to its proposal: it only has to be
-        # the same Run, unfailed, and still open. Uploads themselves are the product tests'.
-        if request.get("thread") != state["thread"] or request.get("failure") is not None:
-            message = f"the first upload's import changed on the new stack: {request}"
-            raise SandboxError(message)
-        accounts.api(origin, "GET", f"/threads/{state['thread']}", None, token)
-        return [
-            f"nothing to move: the connection already pins the offered records import {pin}",
-            f"the first upload's import Run keeps its request ({request.get('state')}) and "
-            "still opens",
-        ]
-    lines = [f"the connection moved from {first} to {pin}"]
-    if request.get("thread") != state["thread"] or request.get("state") != "started":
-        message = f"the import in progress changed on the new stack: {request}"
+    # An old stack from f021feb61 on runs the first upload itself, needing no connector, so its
+    # Run may have gone on to its proposal: it only has to be the same Run, unfailed, and open.
+    if request.get("thread") != state["thread"] or request.get("failure") is not None:
+        message = f"the first upload's import changed on the new stack: {request}"
         raise SandboxError(message)
     accounts.api(origin, "GET", f"/threads/{state['thread']}", None, token)
-    lines.append("the import Run in progress keeps its request and still opens")
+    kept = f"the first upload's import Run keeps its request ({request.get('state')}) and opens"
+    if pin == first:
+        nothing = f"nothing to move: the connection already pins the offered records import {pin}"
+        return [nothing, kept]
+    lines = [f"the connection moved from {first} to {pin}", kept]
+    if request.get("state") != "started":
+        # Only an import still waiting at its start (an old stack before f021feb61) leaves the
+        # corpus free for a second upload to prove the new version; uploads are the product's.
+        return lines
     answer = _upload(origin, token, corpus, None, {"register.jsonl": _records(("2/1",))})
     thread = accounts.text_at(answer, "thread_id")
     _until(lambda: _proposed(origin, token, project, thread), "the new upload's proposal")
