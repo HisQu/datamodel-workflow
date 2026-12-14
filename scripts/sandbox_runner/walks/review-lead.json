@@ -65,10 +65,9 @@
           "exact": true,
           "nth": 0,
           "role": "button",
-          "shot": "en-05-merge-form-no-reason",
-          "wait": 1500
+          "shot": "en-05-merged-in-one-click",
+          "wait": 8000
         },
-        {"click": "Merge this version", "exact": true, "nth": 1, "role": "button", "wait": 8000},
         {"dump": true, "full": true, "shot": "en-06-merged-review", "wait": 500},
         {
           "dump": true,

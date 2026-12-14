@@ -3,6 +3,24 @@
   "segments": [
     {
       "actions": [
+        {"goto": "@revised-run", "shot": "en-00-run-opened-viewport", "wait": 8000}
+      ],
+      "as": "administrator",
+      "height": 800,
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@revised-run", "shot": "de-00-run-opened-viewport", "wait": 8000}
+      ],
+      "as": "administrator",
+      "height": 800,
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
         {
           "dump": true,
           "full": true,
@@ -65,15 +83,7 @@
           "shot": "en-06-revised-in-review",
           "wait": 8000
         },
-        {
-          "click": "Merge this version",
-          "exact": true,
-          "nth": 0,
-          "role": "button",
-          "shot": "en-07-merge-form-no-reason",
-          "wait": 1500
-        },
-        {"click": "Merge this version", "exact": true, "nth": 1, "role": "button", "wait": 10000},
+        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 10000},
         {"dump": true, "full": true, "shot": "en-08-after-merge", "wait": 500},
         {
           "dump": true,
