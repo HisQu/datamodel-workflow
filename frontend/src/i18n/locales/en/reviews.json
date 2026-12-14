@@ -265,8 +265,10 @@
       "marks": "Marks",
       "othersCurate": "curated by others",
       "outdated": "earlier version",
+      "ownMerged": "merged",
+      "ownNotMerged": "not merged yet",
       "youCurate": "you curate it",
-      "yourOwnChange": "your own change: you decide"
+      "yourOwnChange": "your own change: you merge it yourself"
     },
     "decide": {
       "unmarked_one": "{{count}} of your sections is not marked as reviewed. Approve anyway?",
@@ -472,8 +474,8 @@
       "check": "This version has not been checked yet.",
       "checking": "Checking this version…",
       "confirm": "Before merging, confirm once what is still open:",
-      "curatorApprovals_one": "{{count}} item waits for a curator's approval.",
-      "curatorApprovals_other": "{{count}} items wait for a curator's approval.",
+      "curatorApprovals_one": "{{count}} item waits for another curating person's approval.",
+      "curatorApprovals_other": "{{count}} items wait for another curating person's approval.",
       "merge": "Nothing stops the merge.",
       "whoApproves": "This project's rules say who approves."
     },

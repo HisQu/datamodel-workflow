@@ -120,7 +120,7 @@
         "governance": "Bibliotheks-Pins, Rollen und das Stilllegen von Einträgen",
         "process": "Änderungen an Prozessschemas, Schritten, Prompts und Artefakten"
       },
-      "mergeRowsIntro": "Jede Zeile legt fest, wer die eigene Änderung eines Mitglieds dieser Art übernimmt. Jede Wahl außer „{{allowed}}“ verlangt die Freigabe durch eine weitere kuratierende Person.",
+      "mergeRowsIntro": "Jede Zeile gilt für eine Art von Änderung. Sie legt fest, ob ein Mitglied seine eigene Änderung allein übernimmt oder ob eine weitere kuratierende Person sie zuerst freigibt.",
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
         "merge_rules": "Eigene Änderungen übernehmen",

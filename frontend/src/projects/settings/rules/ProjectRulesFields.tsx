@@ -59,7 +59,7 @@ function MergeRuleFields({ rules, defaults, onChange }: Pick<ProjectRulesFieldsP
   const { t } = useTranslation();
   return (
     <>
-      <p>{t("projects.settings.rules.mergeRowsIntro", { allowed: t("projects.settings.secondCurator.allowed") })}</p>
+      <p>{t("projects.settings.rules.mergeRowsIntro")}</p>
       {MERGE_RULE_ROWS.map((kind) => {
         const rule = rules.mergeRules[kind];
         return rule === undefined ? null : (

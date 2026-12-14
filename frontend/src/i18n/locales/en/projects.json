@@ -120,7 +120,7 @@
         "governance": "Library pins, roles and retiring items",
         "process": "Changes to process schemas, steps, prompts and artifacts"
       },
-      "mergeRowsIntro": "Each row says who merges a member's own change of its kind. Every choice but “{{allowed}}” asks another curator to approve it.",
+      "mergeRowsIntro": "Each row is one kind of change. It decides whether a member merges their own change alone, or whether another curating person approves it first.",
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
         "merge_rules": "Merging one's own changes",

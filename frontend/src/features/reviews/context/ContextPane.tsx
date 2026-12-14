@@ -79,6 +79,15 @@ export default function ContextPane({
           <ul className="space-y-2 text-sm">
             {items.map((item) => {
               const approvedBy = review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
+              const part = callerPart(review, item.itemId);
+              // One's own change has no Freigabe: whether it is merged yet, in the bar's words.
+              const merged = review.changeSet.state === "merged";
+              const state =
+                part === "own_change"
+                  ? t(merged ? "reviews.curation.context.ownMerged" : "reviews.curation.context.ownNotMerged")
+                  : approvedBy.length > 0
+                    ? t("reviews.item.approvedBy", { names: approvedBy.map(name).join(", ") })
+                    : t("reviews.item.notApproved");
               return (
                 <li key={item.itemId} className="space-y-0.5">
                   <p>
@@ -86,9 +95,9 @@ export default function ContextPane({
                     <span className="font-medium">{item.name}</span>
                   </p>
                   <p className="app-text-muted text-xs">
-                    {t(PART_KEYS[callerPart(review, item.itemId)])}
+                    {t(PART_KEYS[part])}
                     {" · "}
-                    {approvedBy.length > 0 ? t("reviews.item.approvedBy", { names: approvedBy.map(name).join(", ") }) : t("reviews.item.notApproved")}
+                    {state}
                   </p>
                   <p className="flex flex-wrap gap-2 text-xs">
                     {item.newReference !== null ? (
