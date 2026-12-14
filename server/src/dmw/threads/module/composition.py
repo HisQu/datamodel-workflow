@@ -1,5 +1,4 @@
-"""`build_threads_module`: module C's services, wired together into `ThreadsModule`. Built
-without I/O.
+"""`build_threads_module`: module C's services wired together into `ThreadsModule`, no I/O.
 
 Module C imports B, D and the kernel only. What it needs of module A (connector
 identities, scoped tokens, display names) arrives through the ports in `ports.py`, which
@@ -216,6 +215,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             ),
             events=events,
             now=now,
+            maximum_skill_folder_bytes=mcp.maximum_skill_folder_bytes,
             removed_projects=removed_projects,
         )
     )

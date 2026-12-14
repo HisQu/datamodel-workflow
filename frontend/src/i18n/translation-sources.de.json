@@ -1726,6 +1726,7 @@
   "errors.problem.resource_not_found.resourceKinds.entry": "879c530a0852bd0b",
   "errors.problem.resource_not_found.resourceKinds.host_offer": "9ab446733d01403e",
   "errors.problem.resource_not_found.resourceKinds.ontology_term": "dff95e292aca418a",
+  "errors.problem.resource_not_found.resourceKinds.role": "4ab6047a37737c8c",
   "errors.problem.resource_not_found.resourceKinds.thread": "097561867f4be830",
   "errors.problem.resource_not_found.resourceKinds.turn": "764373545fa836f6",
   "errors.problem.resource_not_found.title": "e3ebaa16dd9d9b9f",

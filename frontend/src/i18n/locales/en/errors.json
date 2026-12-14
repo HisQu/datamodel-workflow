@@ -395,6 +395,7 @@
         "entry": "The Run has no entry with this number.",
         "host_offer": "This offer does not exist, or it is not for you. Ask the person whose PC runs the Run to send it again.",
         "ontology_term": "This version of the ontology declares no such term. It may have been added later or removed; choose another version.",
+        "role": "A skill of this step needs an item for a role the project binds nothing to. Choose one in the project's bindings, then run the step again.",
         "thread": "No Run has this ID, or you may not read it. Check the link or the reference.",
         "turn": "This turn does not exist in the Run. Reload the Run."
       },
