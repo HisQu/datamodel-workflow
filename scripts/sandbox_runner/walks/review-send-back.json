@@ -87,11 +87,13 @@
         {"until": "You merged the change set", "within": 240000},
         {"dump": true, "full": true, "shot": "en-08-after-merge", "wait": 500},
         {
+          "click": "See the review and its decisions",
           "dump": true,
           "full": true,
-          "goto": "@revised",
+          "nth": 1,
+          "role": "link",
           "shot": "en-09-merged-what-now-exists",
-          "wait": 8000
+          "wait": 10000
         },
         {
           "dump": true,
