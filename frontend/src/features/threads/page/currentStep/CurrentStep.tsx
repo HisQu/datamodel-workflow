@@ -94,6 +94,15 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
     // After the log has followed its end on this render, so the step wins.
     requestAnimationFrame(() => { section.current?.scrollIntoView({ block: "start" }); });
   }, [waitingRequest, section]);
+  // A send-back moves the Run on to the step it waits on, which comes into view once for each send-back (14 Dec: "why is
+  // nothign being done after i did the send back?").
+  const sentBackEntry = addressed ? null : (focus.sentBack?.entry ?? null);
+  const shownSendBack = useRef<number | null>(null);
+  useEffect(() => {
+    if (sentBackEntry === null || shownSendBack.current === sentBackEntry) return;
+    shownSendBack.current = sentBackEntry;
+    requestAnimationFrame(() => { section.current?.scrollIntoView({ block: "start" }); });
+  }, [sentBackEntry, section]);
   const { current, values: runValues, plan: draftPlan, pending: draftPending } = draft;
   // What an agent step's prompt fills itself, before it runs (F148): as its run would fill it with the typed values.
   const agentStep = current !== null && focus.plans.get(current.stepKey)?.stepKind === "agent" && current.state !== "running";
@@ -193,6 +202,19 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               {instructions}
             </details>
           ) : instructions}
+          {/* Nothing runs after a send-back until someone runs this step (ADR-0026: a click is required): it says so, with
+              the comment its run takes (14 Dec). */}
+          {focus.sentBack === null ? null : (
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold">{t("threads.current.sentBack")}</p>
+              {focus.sentBack.comment === null || focus.sentBack.comment === "" ? null : (
+                <>
+                  <p>{t("threads.current.sentBackComment")}</p>
+                  <blockquote className="app-text-muted whitespace-pre-wrap border-l-2 pl-2">{focus.sentBack.comment}</blockquote>
+                </>
+              )}
+            </div>
+          )}
           {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} />}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />

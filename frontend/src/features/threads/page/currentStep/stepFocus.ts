@@ -97,3 +97,25 @@ export function withDraft(current: CurrentStep | null, drafting: boolean, draftR
   if (current.state === "failed") return { current, pending: false };
   return { current: { ...current, state: draftReasons === 0 ? "ready" : "needsInput" }, pending: false };
 }
+
+/** A curator's send-back to a step that has not run since: its next run takes the comment as input (ADR-0026 Q6). */
+export interface SentBack {
+  /** The log entry of the send-back. */
+  readonly entry: number;
+  readonly comment: string | null;
+}
+
+/**
+ * The newest send-back to the current step that no turn of it took up yet, as module C's fold keeps it for the step's
+ * next turn (`sent_back_comments`), while the step waits to be run; `null` otherwise or without one in the log held.
+ * After a send-back nothing runs until someone runs the step (ADR-0026, "a click is required"), so the step says why it
+ * waits (14 Dec: "why is nothign being done after i did the send back?").
+ */
+export function pendingSendBack(entries: readonly ThreadEntry[], current: CurrentStep | null): SentBack | null {
+  if (current === null || (current.state !== "ready" && current.state !== "needsInput")) return null;
+  for (const { number, payload } of entries.toReversed()) {
+    if ((payload.kind === "turn_requested" || payload.kind === "tool_turn_requested") && payload.step_key === current.stepKey) return null;
+    if (payload.kind === "human_input" && payload.review?.decision === "request_changes" && payload.review.send_back_to === current.stepKey) return { entry: number, comment: payload.comment };
+  }
+  return null;
+}

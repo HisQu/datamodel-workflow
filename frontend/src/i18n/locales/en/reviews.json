@@ -471,6 +471,7 @@
     "outdated": "on an earlier version",
     "resubmit": "Resubmit for review",
     "resubmitReason": "Changes made as requested.",
+    "sentBack": "Sent back: it is in review again once its revision arrives.",
     "title": "Decisions"
   },
   "definition": {

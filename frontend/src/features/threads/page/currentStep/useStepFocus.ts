@@ -7,7 +7,7 @@ import { useLoad } from "../../../../shared/loading/useLoad";
 import { recordsProblem } from "../../entries/recordedProblems";
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
 import { failedAttemptOf, type FailedAttempt } from "../../entries/turnEnding";
-import { stepFocus, stepStopped, type StepFocus } from "./stepFocus";
+import { pendingSendBack, stepFocus, stepStopped, type SentBack, type StepFocus } from "./stepFocus";
 import { stepsInWorkflow, type StepInWorkflow } from "./stepUses";
 import type { StepPlansRead } from "./useStepPlans";
 
@@ -24,6 +24,8 @@ export interface StepFocusView extends StepFocus {
   readonly failedAttempt: number | null;
   /** How the failed current step's latest attempt ended, so it says why; `null` otherwise or while not held. */
   readonly failedEnding: FailedAttempt | null;
+  /** The send-back the current step waits to be run on, with the comment its run takes; `null` without one. */
+  readonly sentBack: SentBack | null;
   /** Why the step's plans or its person request couldn't be read; `null` while both read (A3-11). */
   readonly readFailed: UiError | null;
   /** Reads what failed again. */
@@ -57,13 +59,14 @@ export function useStepFocus({ threadId, process, order, current, attempts, entr
   return useMemo(() => {
     // Module B names a reason a value does not fit: Run waits, though C says Ready.
     const focus = stepFocus({ order, current, planLacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0 });
+    const sentBack = pendingSendBack(entries, focus.current);
     const readFailed = plansFailed ?? requestFailed;
     const retryRead = () => {
       if (plansFailed !== null) retryPlans();
       if (requestFailed !== null) retryRequest();
     };
-    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null, failedAttempt, failedEnding, readFailed, retryRead };
-  }, [order, current, waitingRequest, steps, plans, process, failedAttempt, failedEnding, plansFailed, requestFailed, retryPlans, retryRequest]);
+    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null, failedAttempt, failedEnding, sentBack, readFailed, retryRead };
+  }, [order, current, waitingRequest, steps, plans, process, failedAttempt, failedEnding, entries, plansFailed, requestFailed, retryPlans, retryRequest]);
 }
 
 interface WaitingRequestRead {

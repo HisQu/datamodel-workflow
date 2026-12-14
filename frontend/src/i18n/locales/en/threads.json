@@ -124,6 +124,8 @@
     "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
     "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
     "seeWhy": "See why in the log",
+    "sentBack": "Sent back to be revised. Nothing runs until you run this step.",
+    "sentBackComment": "Its run takes this comment:",
     "skip": "Skip",
     "stepReadFailed": "This step couldn't be read",
     "stopped": "This attempt was cancelled before it finished. Nothing is tried again on its own.",

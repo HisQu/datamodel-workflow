@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ProjectedStep, StepDisplayState } from "../../../../api/threads/liveMessages";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
-import { stepFocus, logFollowPlace, withDraft, type StepFocusFacts } from "./stepFocus";
+import { stepFocus, logFollowPlace, pendingSendBack, withDraft, type StepFocusFacts } from "./stepFocus";
 
 // Spec: W-22 P7 (D10): module C names the Run's current step and its state; the Run view only chooses what the step offers.
 const ORDER = ["extract", "review", "build"];
@@ -60,4 +60,15 @@ it("keeps a question the viewer asked after the waiting step asked in view with 
   const renewed = entry(26, agent, "human_step_requested");
   expect(logFollowPlace(renewed, [request, entry(22, ada, "message"), renewed], "ada")).toBe("held");
   expect(logFollowPlace(null, [], "ada")).toBe("paneEnd");
+});
+
+it("a step sent back says so with the comment while it waits to be run, until a turn of it takes the comment up", () => {
+  const entry = (number: number, payload: object) => ({ number, payload }) as unknown as ThreadEntry;
+  const draft = { stepKey: "draft", position: 1, state: "ready", shown: "ready" } as const;
+  const sendBack = entry(30, { kind: "human_input", comment: "Cite the charter.", review: { decision: "request_changes", send_back_to: "draft" } });
+  expect(pendingSendBack([entry(29, { kind: "turn_requested", step_key: "draft" }), sendBack], draft)).toEqual({ entry: 30, comment: "Cite the charter." });
+  expect(pendingSendBack([sendBack], { ...draft, state: "running", shown: "running" })).toBeNull();
+  expect(pendingSendBack([sendBack], { ...draft, stepKey: "check" })).toBeNull();
+  expect(pendingSendBack([sendBack, entry(31, { kind: "turn_requested", step_key: "draft" })], draft)).toBeNull();
+  expect(pendingSendBack([entry(28, { kind: "human_input", comment: null, review: { decision: "approve" } })], draft)).toBeNull();
 });

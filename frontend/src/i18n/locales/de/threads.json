@@ -124,6 +124,8 @@
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
     "runTakeOver": "Nur {{host}} kann diese Schritte ausführen. Übernehmen Sie diesen Durchlauf, um sie selbst auszuführen.",
     "seeWhy": "Warum, steht im Verlauf",
+    "sentBack": "Zur Überarbeitung zurückgegeben. Nichts läuft, bis Sie diesen Schritt ausführen.",
+    "sentBackComment": "Der Schritt erhält diesen Kommentar:",
     "skip": "Überspringen",
     "stepReadFailed": "Dieser Schritt ließ sich nicht lesen",
     "stopped": "Dieser Versuch wurde abgebrochen, bevor er fertig war. Nichts wird von selbst wiederholt.",

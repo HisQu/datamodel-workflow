@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { checkAgain } from "../../../api/content/reviewsApi";
+import { checkAgain, resubmitChangeSet } from "../../../api/content/reviewsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
@@ -18,8 +18,9 @@ import DecisionBar from "./DecisionBar";
  * who may not check sees the sentence alone; "Check this version" is offered where that start failed. Fictional data.
  */
 
-vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn() }));
+vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn(), resubmitChangeSet: vi.fn() }));
 const started = vi.mocked(checkAgain);
+const resubmitted = vi.mocked(resubmitChangeSet);
 
 const unchecked = (mayCheck: boolean): Review =>
   fictionalReview({
@@ -111,4 +112,18 @@ it("names the sections the one confirmation covers, without a number, and leads 
   expect(container.textContent).not.toMatch(/\d+ (open decision|finding)/);
   expect(buttonNamed("Next unresolved section")).toBe(false);
   expect(started).not.toHaveBeenCalled();
+});
+
+// Spec: 14 Dec (Johannes, "is this not redundant?"): a sent-back change set waits for its revision, which puts it in
+// review again by itself; where its proposer hands it in by hand, Resubmit is one click, with no form.
+it("says a sent-back change set waits for its revision, and resubmits in one click", async () => {
+  resubmitted.mockResolvedValue(undefined);
+  const base = fictionalReview();
+  const review = fictionalReview({ changeSet: { ...base.changeSet, state: "sent_back" }, actions: servedActions({ merge: "change_set_state", approve: "change_set_state", request_changes: "change_set_state", resubmit: null }) });
+  await show(review);
+  expect(container.textContent).toContain("Sent back: it is in review again once its revision arrives.");
+  const resubmit = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Resubmit for review");
+  await act(async () => { resubmit?.click(); await Promise.resolve(); });
+  expect(resubmitted).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.any(String));
+  expect(container.querySelector("textarea")).toBeNull();
 });

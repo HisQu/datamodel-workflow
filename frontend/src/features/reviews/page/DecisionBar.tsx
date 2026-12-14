@@ -65,7 +65,8 @@ export default function DecisionBar({
   const primary = primaryAction(actions, review, state);
   const approvals = review.openDecisions.approvalItems.length;
   // Nothing stopping the merge is not said: the enabled Merge says it, and the review's lead says who may merge (14 Dec).
-  const sentence = step === "merge" ? null : step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking") : t(`reviews.decisions.next.${step}`, { count: approvals });
+  // Sent back, it waits for its revision, which puts it in review again by itself (14 Dec).
+  const sentence = changeSet.state === "sent_back" ? t("reviews.decisions.sentBack") : step === "merge" ? null : step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking") : t(`reviews.decisions.next.${step}`, { count: approvals });
   const busy = submission.state.status === "submitting";
   // Merge says the reason its command refuses with first (module B's order).
   const mergeRefusal = servedAction(review, "merge")?.refusal;
@@ -79,7 +80,7 @@ export default function DecisionBar({
     <section data-decision-bar className="app-card sticky top-0 z-20 space-y-2 p-3 shadow-md [container-type:inline-size]" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 basis-full text-sm pane-lg:min-w-[18rem] pane-lg:basis-0 pane-lg:flex-1" role="status">
-          <span className={classNames("font-semibold", step === "merge" ? "app-status-text-success" : "app-status-text-error")}>
+          <span className={classNames("font-semibold", changeSet.state === "sent_back" ? "" : step === "merge" ? "app-status-text-success" : "app-status-text-error")}>
             {sentence}
           </span>
           {/* Where each open finding is shown and cleared, by name and no number (#241): a count beside fewer links read as stuck. */}
