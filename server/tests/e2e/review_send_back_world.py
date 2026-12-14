@@ -209,4 +209,4 @@ def _stage(client: TestClient) -> Seed:
 
 
 if __name__ == "__main__":
-    sys.exit(staged_in_process(_stage))
+    sys.exit(staged_in_process(_stage, dmw_library=True))
