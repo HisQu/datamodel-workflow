@@ -462,6 +462,7 @@
     "mergeApprovals": {"by": "after approval by {{names}}"},
     "mergeReason": "Merged as proposed.",
     "mergeWithNote": "Merge with a note…",
+    "more": "More",
     "next": {
       "approvals_one": "{{count}} item still waits for another curator's approval.",
       "approvals_other": "{{count}} items still wait for other curators' approval.",

@@ -475,6 +475,7 @@
     "mergeApprovals": {"by": "nach Freigabe durch {{names}}"},
     "mergeReason": "Wie vorgeschlagen übernommen.",
     "mergeWithNote": "Mit Notiz übernehmen…",
+    "more": "Mehr",
     "next": {
       "approvals_one": "{{count}} Element wartet noch auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
       "approvals_other": "{{count}} Elemente warten noch auf die Freigabe anderer Kuratorinnen oder Kuratoren.",

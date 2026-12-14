@@ -1,10 +1,12 @@
 import { resubmitChangeSet } from "../../../api/content/reviewsApi";
-import { Fragment, useState, type Dispatch } from "react";
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
+import { useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import MenuButton, { type MenuItem } from "../../../ui/overlays/MenuButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { actionAvailable, curatesNone, offeredActions, primaryAction, servedAction, type DecisionAction } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
@@ -78,6 +80,11 @@ export default function DecisionBar({
   const mergeRefusal = servedAction(review, "merge")?.refusal;
   const mergeReason =
     mergeRefusal === "merge_blocked" ? t(review.mergeBlocks.unchecked ? "reviews.mergeBlocks.unchecked" : "reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: approvals }) : undefined;
+  // The bar keeps one line at a Run's step column (F7, 15 Dec): a note on the merge and Scrap open from one "More".
+  const more: MenuItem[] = [
+    ...(actions.includes("merge") && mergesAtOnce ? [{ id: "mergeWithNote", label: t("reviews.decisions.mergeWithNote"), disabled: busy || !actionAvailable("merge", review, state), action: { kind: "select" as const, onSelect: () => { setPending("merge"); } } }] : []),
+    ...(actions.includes("scrap") ? [{ id: "scrap", label: t(ACTION_LABEL_KEYS.scrap), className: "app-status-text-error", disabled: busy || !actionAvailable("scrap", review, state), action: { kind: "select" as const, onSelect: () => { setPending("scrap"); } } }] : []),
+  ];
 
   return (
     // The bar is its own size container: the summary sits beside the buttons only where the bar itself is wide, and never
@@ -85,7 +92,7 @@ export default function DecisionBar({
     // them in a Run column narrowed for the margins and wrapped one word per line under them (Johannes, 4 Nov 14:31).
     <section data-decision-bar className="app-card sticky top-0 z-20 space-y-2 p-3 shadow-md [container-type:inline-size]" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 basis-full text-sm pane-lg:min-w-[18rem] pane-lg:basis-0 pane-lg:flex-1" role="status">
+        <p className={classNames("min-w-0 basis-full text-sm pane-lg:min-w-[18rem] pane-lg:basis-0 pane-lg:flex-1", sentence === null && step !== "confirm" ? "sr-only" : "")} role="status">
           <span className={classNames("font-semibold", changeSet.state === "sent_back" ? "" : step === "merge" ? "app-status-text-success" : "app-status-text-error")}>
             {sentence}
           </span>
@@ -110,12 +117,11 @@ export default function DecisionBar({
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {/* Only where the review's own start failed; one who may not check sees the sentence alone (R-3). */}
           {step === "check" && checking.status === "failed" ? <CheckVersionButton review={review} onChanged={onChanged} /> : null}
-          {actions.map((action) => (
-            <Fragment key={action}>
+          {actions.filter((action) => action !== "scrap").map((action) => (
             <AppButton
+              key={action}
               size="sm"
-              variant={action === primary ? "primary" : action === "scrap" ? "ghost" : "secondary"}
-              className={action === "scrap" ? "app-status-text-error" : undefined}
+              variant={action === primary ? "primary" : "secondary"}
               aria-expanded={pending === action}
               disabled={busy || !actionAvailable(action, review, state)}
               // A merge that waits says why on hover and on focus, as every unavailable action does (P-B).
@@ -142,13 +148,19 @@ export default function DecisionBar({
             >
               {t(ACTION_LABEL_KEYS[action])}
             </AppButton>
-            {action === "merge" && mergesAtOnce ? (
-              <AppButton size="sm" variant="ghost" aria-expanded={pending === "merge"} disabled={busy || !actionAvailable("merge", review, state)} onClick={() => { setPending(pending === "merge" ? null : "merge"); }}>
-                {t("reviews.decisions.mergeWithNote")}
-              </AppButton>
-            ) : null}
-            </Fragment>
           ))}
+          {more.length === 0 ? null : (
+            <MenuButton
+              align="right"
+              sections={[{ id: "more", items: more }]}
+              renderTrigger={(trigger) => (
+                <AppButton {...trigger} size="sm" variant="ghost">
+                  {t("reviews.decisions.more")}
+                  <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
+                </AppButton>
+              )}
+            />
+          )}
         </div>
       </div>
       {curatesNone(review) ? <p className="app-text-muted text-sm">{t("reviews.decisions.notCurator")}</p> : null}

@@ -131,8 +131,8 @@ it("says a sent-back change set waits for its revision, and resubmits in one cli
 
 // Spec: the owner, 14 Dec, of the merge form ("is this not redundant?"), and the standing rule of no extra confirmation
 // by default: "Merge this version" merges at once, with DMW's proposed versions and no reason of the person's; a note or
-// other versions open behind "Merge with a note…".
-it("merges in one click, and opens the form only behind Merge with a note", async () => {
+// other versions open behind "Merge with a note…". It and Scrap share one "More", so the bar keeps one line (F7, 15 Dec).
+it("merges in one click, and opens the form only behind More, Merge with a note", async () => {
   merged.mockResolvedValue(fictionalReview());
   const base = fictionalReview();
   const review = fictionalReview({ actions: servedActions({ merge: null }), openFindings: { ...base.openFindings, needsAcknowledgement: false }, openDecisions: { nextStep: "merge", approvalItems: [] } });
@@ -148,7 +148,12 @@ it("merges in one click, and opens the form only behind Merge with a note", asyn
   expect(merged).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.objectContaining({ reviewedHead: review.head, reason: "Merged as proposed.", versionBump: null }));
   expect(container.querySelector("textarea")).toBeNull();
 
-  const withNote = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Merge with a note…");
+  const button = (text: string) => [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent.trim() === text);
+  expect(button("Merge with a note…")).toBeUndefined();
+  expect(button("Scrap")).toBeUndefined();
+  await act(async () => { button("More")?.click(); await Promise.resolve(); });
+  const withNote = button("Merge with a note…");
+  expect(button("Scrap")).toBeDefined();
   await act(async () => { withNote?.click(); await Promise.resolve(); });
   expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe("Why merge this version? (optional)");
   expect(merged).toHaveBeenCalledTimes(1);
