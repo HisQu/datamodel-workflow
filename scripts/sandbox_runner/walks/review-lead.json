@@ -11,14 +11,6 @@
           "wait": 8000
         },
         {
-          "click": "Show more",
-          "exact": true,
-          "nth": 0,
-          "role": "button",
-          "shot": "en-02-notes-description",
-          "wait": 500
-        },
-        {
           "dump": true,
           "full": true,
           "goto": "@mixed",
@@ -51,7 +43,15 @@
     },
     {
       "actions": [
-        {"full": true, "goto": "@notes", "shot": "en-m380-notes", "wait": 8000}
+        {"full": true, "goto": "@notes", "shot": "en-m380-notes", "wait": 8000},
+        {
+          "click": "Show more",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-m380-notes-description",
+          "wait": 500
+        }
       ],
       "as": "administrator",
       "locale": "en-GB",
