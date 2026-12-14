@@ -63,9 +63,11 @@ export default function ReviewLead({
       ? lead.terms.length === 0 ? null : t("reviews.lead.wordingOnly", { count: lead.terms.length })
       : [t("reviews.lead.meaning", { count: lead.meaningChanged.length, names: lead.meaningChanged.map((row) => row.name).join(", ") }), wording === 0 ? null : t("reviews.lead.alsoWording", { count: wording })].filter((fact) => fact !== null).join(" ");
   const checks = lead.checks === null ? null : lead.checks.failed.length === 0 ? t("reviews.lead.checksPassed", { count: lead.checks.total }) : t("reviews.lead.checksFailed", { failed: lead.checks.failed.length, count: lead.checks.total });
+  // The warnings the checks list beside "passed", so the lead says what the checks' own chip says (14 Dec image check, N1).
+  const warnings = lead.checks === null || lead.checks.warnings === 0 ? null : t("reviews.lead.checkWarnings", { count: lead.checks.warnings });
   const users = lead.terms.length === 0 ? null : usersToLook === 0 ? t("reviews.lead.usersFine") : t("reviews.lead.usersToLook", { count: usersToLook });
   const merge = lead.merge === "alone" ? t("reviews.lead.mergeAlone") : lead.merge === "needs_another" ? t("reviews.lead.mergeNeedsAnother") : lead.merge === "blocked" ? t("reviews.lead.mergeBlocked") : null;
-  const facts = [kind, checks, users, merge].filter((fact) => fact !== null);
+  const facts = [kind, checks, warnings, users, merge].filter((fact) => fact !== null);
   return (
     <div className="space-y-4">
       <section className="space-y-2" aria-label={t("reviews.lead.label")}>

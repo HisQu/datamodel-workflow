@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReviewUnit } from "../../../api/content/curationApi";
 import type { TermChange } from "../../../api/content/conflictCheckDecoders";
-import type { ItemChange } from "../../../api/content/reviewDecoders";
+import type { CheckResult, ItemChange } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { EX, fictionalReview, servedActions } from "../state/reviewFixtures";
 import { reviewLead } from "./leadFacts";
@@ -43,5 +43,18 @@ describe("reviewLead (14 Dec: what changed, and where to look)", () => {
     expect(reviewLead(fictionalReview({ actions: servedActions({ merge: null }) }), ROWS).merge).toBe("alone");
     expect(reviewLead(fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) }), ROWS).merge).toBe("needs_another");
     expect(reviewLead(fictionalReview({ actions: servedActions({ merge: "merge_blocked" }) }), ROWS).merge).toBe("blocked");
+  });
+
+  // Spec: the 14 Dec image check (N1): "All 30 checks passed" stood above a chip saying "Pass · 6 warnings". The lead
+  // counts the warnings the passing checks list; no finding says whether this change made it, so it says no more.
+  it("counts the warnings that passing checks list", () => {
+    const shapes: CheckResult = {
+      checkId: "shapes", kind: "shapes", status: "pass", title: null, summary: "Fictional shapes.", cannotRunReason: null, solutionCount: null,
+      findings: [{ message: "A fictional smell.", severity: "warning" }, { message: "Another.", severity: "warning" }, { message: "A note.", severity: "info" }],
+      findingCount: 3, ruleSet: null, consolidation: null, answer: null,
+    };
+    const review = fictionalReview({ checks: { checkRunId: "run", status: "pass", results: [shapes], processResults: null } });
+
+    expect(reviewLead(review, ROWS).checks).toEqual({ total: 1, failed: [], warnings: 2 });
   });
 });

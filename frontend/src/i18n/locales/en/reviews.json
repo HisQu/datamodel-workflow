@@ -586,6 +586,8 @@
   "lead": {
     "alsoWording_one": "{{count}} more term: only its labels or notes changed.",
     "alsoWording_other": "{{count}} more terms: only their labels or notes changed.",
+    "checkWarnings_one": "They list 1 warning, which does not block the merge.",
+    "checkWarnings_other": "They list {{count}} warnings, which do not block the merge.",
     "checksFailed_one": "The one check failed.",
     "checksFailed_other": "{{failed}} of {{count}} checks failed.",
     "checksPassed_one": "The one check passed.",

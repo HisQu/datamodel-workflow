@@ -599,6 +599,8 @@
   "lead": {
     "alsoWording_one": "{{count}} weiterer Begriff: nur Bezeichnungen oder Anmerkungen geändert.",
     "alsoWording_other": "{{count}} weitere Begriffe: nur Bezeichnungen oder Anmerkungen geändert.",
+    "checkWarnings_one": "Sie nennen 1 Warnung, die die Übernahme nicht blockiert.",
+    "checkWarnings_other": "Sie nennen {{count}} Warnungen, die die Übernahme nicht blockieren.",
     "checksFailed_one": "Die eine Prüfung ist fehlgeschlagen.",
     "checksFailed_other": "{{failed}} von {{count}} Prüfungen fehlgeschlagen.",
     "checksPassed_one": "Die eine Prüfung ist bestanden.",

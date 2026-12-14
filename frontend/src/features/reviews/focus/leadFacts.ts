@@ -2,6 +2,7 @@ import type { CheckResult, Review } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { findingUnits } from "../state/findingUnits";
 import { servedAction } from "../state/decisionRules";
+import { severityCounts } from "../checks/checkRollup";
 
 /**
  * What a review leads with (Johannes, 14 Dec 14:20 to 14:26): the facts DMW itself can state about a change, from its
@@ -15,8 +16,9 @@ export interface ReviewLead {
   readonly meaningChanged: readonly OutlineRow[];
   /** The places with an open finding, a failing check or a possible duplicate (`findingUnits`), the overview excepted. */
   readonly attention: readonly OutlineRow[];
-  /** The checks of this version; `null` before they ran. */
-  readonly checks: { readonly total: number; readonly failed: readonly CheckResult[] } | null;
+  /** The checks of this version, and the warnings they list, which fail none (`checkRollup`); `null` before they ran. Nothing
+   * says whether this change made a warning, so the lead says only how many there are. */
+  readonly checks: { readonly total: number; readonly failed: readonly CheckResult[]; readonly warnings: number } | null;
   /** What the merge waits for: nothing, another person's approval, a block, or a state that takes no merge. */
   readonly merge: "alone" | "needs_another" | "blocked" | "unavailable";
 }
@@ -40,7 +42,7 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
       return changed === undefined || changed.some((kind) => kind !== "label_changed");
     }),
     attention: findingUnits(review, rows).filter((row) => row.unit.kind !== "conversation"),
-    checks: results === null ? null : { total: results.length, failed: results.filter((result) => FAILED_STATUSES.has(result.status)) },
+    checks: results === null ? null : { total: results.length, failed: results.filter((result) => FAILED_STATUSES.has(result.status)), warnings: severityCounts(results).bySeverity.warning },
     merge: refusal === null ? "alone" : refusal === "approvals_missing" ? "needs_another" : refusal === "merge_blocked" ? "blocked" : "unavailable",
   };
 }
