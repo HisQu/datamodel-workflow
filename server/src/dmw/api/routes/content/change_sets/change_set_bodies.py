@@ -206,6 +206,10 @@ class ItemDiffBody(_Body):
             " (ADR-0037 D7): the library version it derives from and is compared with."
         )
     )
+    translated_names: dict[str, str] = Field(
+        description="A process definition's name in its other languages, by language tag; a"
+        " reader's language picks one, else `name`."
+    )
 
     @classmethod
     def of(cls, diff: ItemDiff) -> Self:
@@ -231,6 +235,7 @@ class ItemDiffBody(_Body):
             ),
             changed_fields=list(content.changed_fields) if isinstance(content, FieldDiff) else None,
             library_source=None if diff.library_source is None else str(diff.library_source),
+            translated_names=dict(diff.translated_names),
         )
 
 

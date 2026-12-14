@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_context import BlobReader
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.project.rdf_item_files import RdfItemCodec
-    from dmw.content.versioning.ports import FileChange, VersionStore
+    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.refs import GitObjectId
 
 _EMPTY_GRAPH = CanonicalGraph(frozenset())
@@ -73,45 +73,36 @@ def diff_items(  # noqa: PLR0913 - one diff, by keyword
         if source is not None:
             old = source.content
         content_diff: ListedTripleDiff | FieldDiff
+        translated: tuple[tuple[str, str], ...] = ()
         if location.kind.is_rdf_graph:
             name, content_diff = _rdf_item_diff(
                 old, new, codec, maximum_listed_triples, kind=location.kind
             )
         else:
-            name, content_diff = _field_diff(old, new, kind=location.kind)
+            name, translated, content_diff = _field_diff(old, new, kind=location.kind)
         if source is not None and isinstance(content_diff, FieldDiff):
             # Recording its source is what makes it a copy, not an edit the person made.
             content_diff = FieldDiff(
                 tuple(field for field in content_diff.changed_fields if field != "derived_from")
             )
         diffs.append(
-            _item_diff(
-                location, change, name, content_diff, None if source is None else source.source
+            ItemDiff(
+                kind=location.kind,
+                item_id=location.item_id,
+                change=change.kind,
+                name=name,
+                old=_reference(location, change.old_blob),
+                new=_reference(location, change.new_blob),
+                content=content_diff,
+                library_source=None if source is None else source.source,
+                translated_names=translated,
             )
         )
     return tuple(diffs)
 
 
-def _item_diff(
-    location: ItemLocation,
-    change: FileChange,
-    name: str,
-    content_diff: ListedTripleDiff | FieldDiff,
-    library_source: VersionRef | None,
-) -> ItemDiff:
-    def reference(blob: GitObjectId | None) -> VersionRef | None:
-        return VersionRef(item_id=location.item_id, version=blob) if blob is not None else None
-
-    return ItemDiff(
-        kind=location.kind,
-        item_id=location.item_id,
-        change=change.kind,
-        name=name,
-        old=reference(change.old_blob),
-        new=reference(change.new_blob),
-        content=content_diff,
-        library_source=library_source,
-    )
+def _reference(location: ItemLocation, blob: GitObjectId | None) -> VersionRef | None:
+    return VersionRef(item_id=location.item_id, version=blob) if blob is not None else None
 
 
 def _rdf_item_diff(
@@ -151,7 +142,9 @@ def _rdf_item_diff(
 
 def _field_diff(
     old: bytes | None, new: bytes | None, *, kind: ProjectItemKind
-) -> tuple[str, FieldDiff]:
+) -> tuple[str, tuple[tuple[str, str], ...], FieldDiff]:
+    """Its name, its names in other languages (a definition's `translations`) and what
+    changed."""
     fields_of = _definition_fields if kind.is_process_definition else _content_fields
     old_fields = fields_of(old)
     new_fields = fields_of(new)
@@ -162,7 +155,17 @@ def _field_diff(
         if old_fields.get(field) != new_fields.get(field)
     )
     name_field = "question" if kind is ProjectItemKind.COMPETENCY_QUESTION else "name"
-    return str(named[name_field]), FieldDiff(changed_fields=tuple(changed))
+    translations = named.get("translations")
+    translated = (
+        tuple(
+            (language, str(text["name"]))
+            for language, text in sorted(translations.items())
+            if isinstance(text, dict) and text.get("name")
+        )
+        if isinstance(translations, dict)
+        else ()
+    )
+    return str(named[name_field]), translated, FieldDiff(changed_fields=tuple(changed))
 
 
 def _content_fields(content: bytes | None) -> dict[str, object]:

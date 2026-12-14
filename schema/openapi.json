@@ -11541,6 +11541,12 @@
             "description": "Version reference before the change set.",
             "title": "Old"
           },
+          "translated_names": {
+            "additionalProperties": {"type": "string"},
+            "description": "A process definition's name in its other languages, by language tag; a reader's language picks one, else `name`.",
+            "title": "Translated Names",
+            "type": "object"
+          },
           "triples": {
             "anyOf": [
               {"$ref": "#/components/schemas/TripleDiffBody"},
@@ -11558,7 +11564,8 @@
           "new",
           "triples",
           "changed_fields",
-          "library_source"
+          "library_source",
+          "translated_names"
         ],
         "title": "ItemDiffBody",
         "type": "object"

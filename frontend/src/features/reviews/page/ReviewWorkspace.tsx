@@ -24,6 +24,7 @@ import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
 import { allows, type DecisionAction } from "../state/decisionRules";
 import { findingUnits } from "../state/findingUnits";
+import { withReaderNames } from "../state/readerNames";
 import { reviewKeyAction } from "../state/keyboard";
 import KeyHelp from "./KeyHelp";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
@@ -69,7 +70,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const language = i18n.resolvedLanguage ?? "en";
   const [search, setSearch] = usePaneQuery();
   const redirect = usePaneRedirect();
-  const loadReview = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
+  const loadReview = useCallback(async (signal: AbortSignal) => withReaderNames(await getReview(changeSetId, signal), language), [changeSetId, language]);
   const loadDiscussion = useCallback((signal: AbortSignal) => getReviewDiscussion(changeSetId, signal), [changeSetId]);
   const loadUnits = useCallback((signal: AbortSignal) => getUnits(changeSetId, signal), [changeSetId]);
   const loadCandidates = useCallback((signal: AbortSignal) => getCandidates(changeSetId, signal), [changeSetId]);

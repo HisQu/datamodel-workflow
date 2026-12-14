@@ -151,6 +151,9 @@ class ItemDiff:
     """For an added item its commit recorded as this project's own version of a library item
     (ADR-0037 D7, `library_edits.py`): that library version, which `content` is compared with.
     The file is new to the project; to the person it changes that item."""
+    translated_names: tuple[tuple[str, str], ...] = ()
+    """A process definition's name in its other languages, by language tag, from its
+    `translations` at the newer side: what a reader of that language calls it (P-21)."""
 
 
 @dataclass(frozen=True, slots=True)

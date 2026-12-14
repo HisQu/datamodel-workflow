@@ -1,3 +1,5 @@
+import { inLanguage } from "./inLanguage";
+
 /** A corpus's own name for a kind of segment in the reader's language (`segment_labels`), if it gives one. */
 export type SegmentTypeLabel = (segmentType: string) => string | undefined;
 
@@ -32,8 +34,7 @@ export function segmentDisplayName(segmentPath: string, labelOf: SegmentTypeLabe
  * `undefined` if none of these is given, so the kind's own name shows.
  */
 export function segmentLabelIn(labels: Readonly<Record<string, string>> | undefined, language: string): string | undefined {
-  if (labels === undefined) return undefined;
-  return labels[language] ?? labels[language.split("-")[0] ?? ""] ?? labels["en"];
+  return inLanguage(labels, language) ?? labels?.["en"];
 }
 
 /** Names segment paths in `language` with the first of `corpora` that names each kind, else the kind's own name. */
