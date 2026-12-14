@@ -598,8 +598,10 @@
   "lead": {
     "alsoWording_one": "{{count}} weiterer Begriff: nur Bezeichnungen oder Anmerkungen geändert.",
     "alsoWording_other": "{{count}} weitere Begriffe: nur Bezeichnungen oder Anmerkungen geändert.",
-    "checksFailed": "{{failed}} von {{count}} Prüfungen fehlgeschlagen.",
-    "checksPassed": "Alle {{count}} Prüfungen bestanden.",
+    "checksFailed_one": "Die eine Prüfung ist fehlgeschlagen.",
+    "checksFailed_other": "{{failed}} von {{count}} Prüfungen fehlgeschlagen.",
+    "checksPassed_one": "Die eine Prüfung ist bestanden.",
+    "checksPassed_other": "Alle {{count}} Prüfungen bestanden.",
     "label": "Was sich ändert",
     "less": "Weniger anzeigen",
     "lookAt_one": "Sehen Sie sich die Änderung unten an.",

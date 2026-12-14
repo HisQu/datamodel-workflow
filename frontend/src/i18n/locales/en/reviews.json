@@ -585,8 +585,10 @@
   "lead": {
     "alsoWording_one": "{{count}} more term: only its labels or notes changed.",
     "alsoWording_other": "{{count}} more terms: only their labels or notes changed.",
-    "checksFailed": "{{failed}} of {{count}} checks failed.",
-    "checksPassed": "All {{count}} checks passed.",
+    "checksFailed_one": "The one check failed.",
+    "checksFailed_other": "{{failed}} of {{count}} checks failed.",
+    "checksPassed_one": "The one check passed.",
+    "checksPassed_other": "All {{count}} checks passed.",
     "label": "What changed",
     "less": "Show less",
     "lookAt_one": "Look at the change below.",
