@@ -1,0 +1,224 @@
+{
+  "file": "gildenordnung.txt",
+  "flat": [
+    {
+      "key": "gildenordnung.txt",
+      "metadata": {
+        "converter": "dmw-text-corpus 0.2.0",
+        "file": "gildenordnung.txt",
+        "format": "txt",
+        "source_sha256": "3266063f4cb926434dc18edd9a22281fea7c21532b66b8a38a0cbb806b263b44",
+        "text_sha256": "99a1cb36e7f3e4289d845ae4caa913e8c61f05e436b2d370096a73497ac281e2",
+        "title": "Ordnung der fiktiven Gilde der Kartenmacher"
+      },
+      "segments": {
+        "children": [
+          {
+            "children": [],
+            "end": 43,
+            "ordinal": 1,
+            "start": 0,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 53,
+            "ordinal": 2,
+            "start": 45,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 104,
+            "ordinal": 3,
+            "start": 55,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 129,
+            "ordinal": 4,
+            "start": 106,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 140,
+            "ordinal": 5,
+            "start": 131,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 165,
+            "ordinal": 6,
+            "start": 142,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 193,
+            "ordinal": 7,
+            "start": 167,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 209,
+            "ordinal": 8,
+            "start": 195,
+            "type": "paragraph"
+          },
+          {
+            "children": [],
+            "end": 256,
+            "ordinal": 9,
+            "start": 211,
+            "type": "paragraph"
+          }
+        ],
+        "end": 256,
+        "ordinal": null,
+        "start": 0,
+        "type": "document"
+      },
+      "text": "Ordnung der fiktiven Gilde der Kartenmacher\n\n§ 1 Name\n\nDie Gilde führt den Namen Gilde der Kartenmacher.\n\nIhr Sitz ist Nirgendwo.\n\n§ 2 Zweck\n\nSie pflegt alte Karten.\n\nSie berät ihre Mitglieder.\n\n§ 3 Mitglieder\n\nMitglied wird, wer eine Karte gezeichnet hat."
+    }
+  ],
+  "improved": [
+    {
+      "key": "gildenordnung.txt",
+      "metadata": {
+        "converter": "dmw-text-corpus 0.2.0",
+        "file": "gildenordnung.txt",
+        "format": "txt",
+        "source_sha256": "3266063f4cb926434dc18edd9a22281fea7c21532b66b8a38a0cbb806b263b44",
+        "text_sha256": "99a1cb36e7f3e4289d845ae4caa913e8c61f05e436b2d370096a73497ac281e2",
+        "title": "Ordnung der fiktiven Gilde der Kartenmacher"
+      },
+      "segments": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [],
+                "end": 43,
+                "ordinal": 1,
+                "start": 0,
+                "type": "paragraph"
+              }
+            ],
+            "end": 43,
+            "ordinal": null,
+            "start": 0,
+            "type": "preamble"
+          },
+          {
+            "children": [
+              {
+                "children": [],
+                "end": 53,
+                "ordinal": 1,
+                "start": 45,
+                "type": "paragraph"
+              },
+              {
+                "children": [],
+                "end": 104,
+                "ordinal": 2,
+                "start": 55,
+                "type": "paragraph"
+              },
+              {
+                "children": [],
+                "end": 129,
+                "ordinal": 3,
+                "start": 106,
+                "type": "paragraph"
+              }
+            ],
+            "end": 129,
+            "ordinal": 1,
+            "start": 45,
+            "type": "article"
+          },
+          {
+            "children": [
+              {
+                "children": [],
+                "end": 140,
+                "ordinal": 1,
+                "start": 131,
+                "type": "paragraph"
+              },
+              {
+                "children": [],
+                "end": 165,
+                "ordinal": 2,
+                "start": 142,
+                "type": "paragraph"
+              },
+              {
+                "children": [],
+                "end": 193,
+                "ordinal": 3,
+                "start": 167,
+                "type": "paragraph"
+              }
+            ],
+            "end": 193,
+            "ordinal": 2,
+            "start": 131,
+            "type": "article"
+          },
+          {
+            "children": [
+              {
+                "children": [],
+                "end": 209,
+                "ordinal": 1,
+                "start": 195,
+                "type": "paragraph"
+              },
+              {
+                "children": [],
+                "end": 256,
+                "ordinal": 2,
+                "start": 211,
+                "type": "paragraph"
+              }
+            ],
+            "end": 256,
+            "ordinal": 3,
+            "start": 195,
+            "type": "article"
+          }
+        ],
+        "end": 256,
+        "ordinal": null,
+        "start": 0,
+        "type": "document"
+      },
+      "text": "Ordnung der fiktiven Gilde der Kartenmacher\n\n§ 1 Name\n\nDie Gilde führt den Namen Gilde der Kartenmacher.\n\nIhr Sitz ist Nirgendwo.\n\n§ 2 Zweck\n\nSie pflegt alte Karten.\n\nSie berät ihre Mitglieder.\n\n§ 3 Mitglieder\n\nMitglied wird, wer eine Karte gezeichnet hat."
+    }
+  ],
+  "proposed_rules": {
+    "body": {"ends_before": null, "starts_after": null},
+    "document_segment_type": "document",
+    "documents": {"split": "file"},
+    "file_suffixes": [".docx", ".htm", ".html", ".markdown", ".md", ".pdf", ".txt"],
+    "format": "dmw-text-segmentation/1",
+    "levels": [
+      {
+        "heading_segment_type": null,
+        "leading_segment_type": "preamble",
+        "pattern": "^§ \\d+",
+        "segment_type": "article",
+        "split": "pattern"
+      },
+      {"segment_type": "paragraph", "split": "paragraphs"}
+    ],
+    "sizes": {"large_segment_characters": 20000, "small_segment_characters": 10}
+  },
+  "text": "Ordnung der fiktiven Gilde der Kartenmacher\n\n§ 1 Name\n\nDie Gilde führt den Namen Gilde der Kartenmacher.\n\nIhr Sitz ist Nirgendwo.\n\n§ 2 Zweck\n\nSie pflegt alte Karten.\n\nSie berät ihre Mitglieder.\n\n§ 3 Mitglieder\n\nMitglied wird, wer eine Karte gezeichnet hat.\n"
+}

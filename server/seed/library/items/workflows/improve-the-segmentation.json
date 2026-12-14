@@ -1,0 +1,75 @@
+{
+  "derived_from": null,
+  "description": "An agent proposes segmentation rules that follow the text's structure, the documents are converted again with them, a person checks the new segments and merges the rules and the import together.",
+  "exports": {
+    "import": {"from_step": "convert_documents", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a275e4-8708-71c3-b1e1-e0a038681a91",
+  "name": "Improve the segmentation",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "result", "step": "convert_documents"}
+  ],
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "propose_rules",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a275dd-3222-7147-9db1-c228b3ce7979@a93754eb09e92922b9064a97f847195e078f828f"
+    },
+    {
+      "input_bindings": {
+        "proposal": {"from_step": "propose_rules", "part": "answer"}
+      },
+      "key": "stage_rules",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a275dd-3222-7147-9db1-c22afbdb0b82@0c4283fea72daf5270677c6cf48d865c1b469cf7"
+    },
+    {
+      "input_bindings": {
+        "rules": {"from_step": "stage_rules", "part": "rules"}
+      },
+      "key": "convert_documents",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a275dd-3222-7147-9db1-c22b2039af52@9075d9a34815389b36e0c60530756167e9888f4b"
+    },
+    {
+      "input_bindings": {
+        "findings": {"from_step": "convert_documents", "part": "findings"},
+        "import": {"from_step": "convert_documents", "part": "result"}
+      },
+      "key": "check_findings",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@34573b3e88e1c3c981387fc37b126a85cf081409"
+    },
+    {
+      "input_bindings": {
+        "answer": {"from_step": "check_findings", "part": "choice"},
+        "import": {"from_step": "convert_documents", "part": "result"},
+        "rules": {"from_step": "stage_rules", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a275dd-3222-7147-9db1-c22c4de80e5f@125b29eb3ae00b134d44ebc6641b8c6508e2b60c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "corpus",
+  "translations": {
+    "de": {
+      "description": "Ein Agent schlägt Segmentierungsregeln vor, die der Gliederung des Textes folgen, die Dokumente werden damit erneut konvertiert, eine Person prüft die neuen Segmente und übernimmt Regeln und Import zusammen.",
+      "input_labels": {"comment": "Kommentar", "findings": "Importbefunde"},
+      "name": "Segmentierung verbessern"
+    },
+    "en": {
+      "description": "An agent proposes segmentation rules that follow the text's structure, the documents are converted again with them, a person checks the new segments and merges the rules and the import together.",
+      "input_labels": {"comment": "Comment", "findings": "Import findings"},
+      "name": "Improve the segmentation"
+    }
+  }
+}
