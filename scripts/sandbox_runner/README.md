@@ -120,8 +120,8 @@ Absent descriptors retain the neutral default. The same declaration works with
   ([keychain.sh](keychain.sh)): a private D-Bus session and a GNOME Keyring downloaded and
   unpacked into the job's folder, never installed, never on the account's own session. Codex is
   given a bus that leads nowhere, so its sign-in stays in its home's `auth.json`. The person's
-  paired PC makes Codex the start form's LLM, and the walks check that it is its default,
-  6.1 Sol.
+  paired PC makes Codex the start form's LLM, and the walks pick and check its own default
+  ("Default (…)"), never an LLM by name.
 - **`minutes`:** how long the walk may take, for its agent's turns (default 10). The job's
   deadline grows by it, up to a held stack's two hours.
 

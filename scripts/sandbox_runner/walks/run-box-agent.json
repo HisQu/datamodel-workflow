@@ -18,14 +18,14 @@
         {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
         {
           "click": true,
-          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-matches('^Default \\\\(')",
           "wait": 2000
         },
         {"exact": true, "hover": "Change", "nth": 0, "role": "button"},
         {
           "dump": true,
           "full": true,
-          "hover": "/^Codex · 6\\.1 Sol( · |$)/",
+          "hover": "/^Codex · Default \\(/",
           "shot": "box-agent-01-start-form"
         },
         {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
