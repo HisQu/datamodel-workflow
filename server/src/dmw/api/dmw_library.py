@@ -11,7 +11,8 @@ standing to merge; module B writes them (`LibraryUpdates`).
   this release ships (`upgrade_every_project`, V21; the installation's standing to merge
   each system change is `installation_standing`, which the project's rules may withhold),
   then reconciles every project
-  (`keep_every_project_pinning`).
+  (`keep_every_project_pinning`) and moves the source connections its new records import
+  replaces (`repin_records_imports`, temporary).
 - `start_new_project` gives a project just created the library, with its starters, once
   this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
   Only a project whose creator asked for it gets it (`Project.starts_with_dmw_library`): a
@@ -40,7 +41,7 @@ from dmw.api.in_process import InProcessApi
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.content.public.process import CoreOrigin
 from dmw.content.public.reviews import no_author
-from dmw.content.public.services import SystemMergeStanding
+from dmw.content.public.services import SystemMergeStanding, repin_records_imports
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
 
@@ -171,6 +172,8 @@ async def install_dmw_library(  # noqa: PLR0913 - the application and the module
             published.state = "installed"
             await upgrade_every_project(accounts, content, project)
             await keep_every_project_pinning(accounts, content, project)
+            # Temporary: connections on the records import's first version (its module says).
+            await repin_records_imports(content, project)
     except Exception as error:
         if published.state == "loading":
             published.reason = (

@@ -140,7 +140,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
-    from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
     from dmw.threads.services.turns.turn_results import TurnResults
 
 _logger: Final = logging.getLogger(__name__)
@@ -193,7 +192,6 @@ class BuiltinToolRunner:
         content: ContentModule,
         results: ToolTurnResults,
         turn_results: TurnResults,
-        uploads: ToolUploads,
         log: ThreadLog,
         curation: ChangeSetCuration | None,
         claims: BuiltinTurnClaims,
@@ -206,7 +204,7 @@ class BuiltinToolRunner:
         self._batch = BatchTools(content, storage, source_inputs)
         self._claims = claims
         self._merges = ChangeSetMerges(content, storage, log, curation)
-        self._records = DocumentRecordsTool(content, uploads)
+        self._records = DocumentRecordsTool(content, results.uploads)
         self._releases = ReleaseEffects(storage, log, releases, run_permissions)
         self._ontology_releases = OntologyReleaseEffects(
             storage, log, content, run_permissions, draft_pull_requests

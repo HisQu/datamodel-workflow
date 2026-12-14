@@ -73,6 +73,10 @@ from dmw.content.services.process.process_listing import (
     WorkflowListingEntry,
     search_texts,
 )
+from dmw.content.services.process.records_import_repin import (
+    RecordsImportRepin,
+    repin_records_imports,
+)
 from dmw.content.services.process.term_card_reads import TermCardReads, term_card_reads
 from dmw.content.services.process.type_contracts import (
     TypeContract,
@@ -228,6 +232,7 @@ __all__ = [
     "ReadinessCase",
     "ReadinessCaseKind",
     "RebuildDue",
+    "RecordsImportRepin",
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",
@@ -255,6 +260,7 @@ __all__ = [
     "WorkflowListing",
     "WorkflowListingEntry",
     "build_project_content_counter",
+    "repin_records_imports",
     "review_subjects",
     "search_texts",
     "term_card_reads",
