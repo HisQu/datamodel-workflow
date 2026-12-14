@@ -74,7 +74,7 @@
       "automatic": "Automatisch",
       "automaticHint": "Neue Werkzeugversionen laufen auf diesem PC, ohne zu fragen.",
       "label": "Neue Werkzeugversionen",
-      "otherSetting": "Was jeder Agent ohne Rückfrage darf, ist sein Berechtigungsmodus, eingestellt auf der Connector-Seite „DMW auf diesem PC“. Solange hier in der App gefragt wird, folgen ihm die Werkzeuge, die der Agent ausführt."
+      "otherSetting": "Was jeder Agent ohne Rückfrage darf, wird für jeden Lauf unter „Läuft mit“ gewählt. Solange hier in der App gefragt wird, folgen dieser Wahl die Werkzeuge, die ein Agent ausführt."
     },
     "update": "Auf {{version}} aktualisieren",
     "updateCommandNote": "Fügen Sie ihn in ein Terminal auf {{pc}} ein. Er aktualisiert den DMW Connector dort und behält die Kopplung.",

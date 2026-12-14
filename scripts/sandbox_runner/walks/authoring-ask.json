@@ -41,14 +41,14 @@
         {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
         {
           "click": true,
-          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-matches('^Default \\\\(')",
           "wait": 2000
         },
         {
           "hover": true,
           "selector": "div:has(> span:text-is('Runs with')) button:text-is('Change')"
         },
-        {"hover": "/^Codex · 6\\.1 Sol( · |$)/"},
+        {"hover": "/^Codex · Default \\(/"},
         {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
         {
           "dump": true,
@@ -102,14 +102,14 @@
         {"click": "All", "exact": true, "nth": 0, "role": "button", "wait": 300},
         {
           "click": true,
-          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-is('6.1 Sol')",
+          "selector": "[role='listbox'] [role='option']:not([aria-disabled='true']) span:text-matches('^Default \\\\(')",
           "wait": 2000
         },
         {
           "hover": true,
           "selector": "div:has(> span:text-is('Runs with')) button:text-is('Change')"
         },
-        {"hover": "/^Codex · 6\\.1 Sol( · |$)/"},
+        {"hover": "/^Codex · Default \\(/"},
         {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
         {
           "dump": true,

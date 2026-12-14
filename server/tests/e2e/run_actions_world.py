@@ -110,9 +110,17 @@ def _on_request(client: TestClient, world: ApiWorld) -> tuple[str, str]:
 
 
 def _started(
-    client: TestClient, world: ApiWorld, *, key: str, title: str, workflow: str, version: str
+    client: TestClient,
+    world: ApiWorld,
+    *,
+    key: str,
+    title: str,
+    workflow: str,
+    version: str,
+    settings: dict[str, JsonValue] | None = None,
 ) -> str:
-    """A saved Run, hosted by the administrator, on the world's entry and LLM."""
+    """A saved Run, hosted by the administrator, on the world's entry and LLM, with the world's
+    settings or `settings`."""
     facts = facts_of(world.thread_body)
     bindings = facts["bindings"]
     assert isinstance(bindings, dict)
@@ -123,7 +131,7 @@ def _started(
                 "title": title,
                 "workflow": workflow,
                 "bindings": {**bindings, "content_version": version},
-                "settings": facts["settings"],
+                "settings": facts["settings"] if settings is None else settings,
                 "client_request_id": f"start-{key}",
             },
             headers=world.headers,

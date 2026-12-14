@@ -956,6 +956,12 @@ export const serverToConnectorSchema: object = {
       "title": "PageSection",
       "type": "string"
     },
+    "PermissionModeKind": {
+      "description": "What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,\n2 Dec 17:22: \"run picks that ceiling but auto is standard\"). The values are the kinds the\ncarried adapters give their own modes; the connector selects the agent's mode of that\nkind. What the agent asks, the permission profile answers (CN-8).",
+      "enum": ["standard", "auto_review", "full_access"],
+      "title": "PermissionModeKind",
+      "type": "string"
+    },
     "Problem": {
       "description": "The kernel's problem details (RFC 9457) on this socket: `request_id` is the\n`message_id` the problem is about, and `instance` is\n`urn:dmw:connector-message:<message id>`.",
       "properties": {
@@ -1811,6 +1817,14 @@ export const serverToConnectorSchema: object = {
             {"type": "null"}
           ],
           "description": "Present for `fresh` and `isolated` sessions."
+        },
+        "permission_mode": {
+          "anyOf": [
+            {"$ref": "#/$defs/PermissionModeKind"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The Run's permission mode (TA-3), sent only under `RUN_PERMISSION_MODES_FEATURE`."
         },
         "permission_profile": {
           "default": "dmw_tools_only",

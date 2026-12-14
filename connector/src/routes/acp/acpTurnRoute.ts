@@ -17,6 +17,7 @@ import {
   currentModelIdOf,
   currentReasoningEffortOf,
   isAuthenticationRequired,
+  currentModeOf,
   LoginRefusedError,
   modeConfigOption,
   modelConfigOption,
@@ -28,6 +29,7 @@ import {
   thoughtLevelConfigOption,
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
+import { permissionModeChoice } from "./permissionModes.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
 import { effectiveAgentSetup } from "./adapterLaunch.js";
 import { AgentAnswerTimeoutError, type AnswerLimit } from "./acpAgentConnection.js";
@@ -89,6 +91,8 @@ export class AcpTurnRoute implements TurnRoute {
     const agent = this.dependencies.configuration.agents[route.agent_id];
     const login = agentObservations.beginLoginCheck(route.agent_id, agent === undefined ? undefined : effectiveAgentSetup(agent, turn.agent_setup));
     try {
+      // Its earlier session, still closing, holds the Thread's and agent's folder until it has ended.
+      await this.dependencies.registry.closingOf(turn.thread_id, route.agent_id);
       const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal, execution.box);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };
@@ -162,11 +166,11 @@ export class AcpTurnRoute implements TurnRoute {
     return journaled?.agentId === agentId ? journaled.agentSessionId : undefined;
   }
 
-  /** CN-5 step 4: select the requested model, effort and the PC owner's permission mode (TA-3), before any prompt. */
+  /** CN-5 step 4: select the requested model, effort and the Run's permission mode (TA-3), before any prompt. */
   private async selectModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     const { connection, acpSessionId } = session;
     const limit: AnswerLimit = { milliseconds: this.dependencies.configuration.limits.agent_session_open_timeout_seconds * 1000, stopSignal: execution.stopSignal };
-    if (execution.turn.agent_session.mode !== "continue") this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
+    if (execution.turn.agent_session.mode !== "continue") this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions, session.agentSetup.setup);
     const modelOption = modelConfigOption(session.configOptions);
     if (route.model_id !== null) {
       const offered = modelOption !== undefined && selectOptionsOf(modelOption).some((choice) => choice.value === route.model_id);
@@ -187,27 +191,37 @@ export class AcpTurnRoute implements TurnRoute {
     // The Run's own level, else "Standard"'s first level this session offers, else the agent's own (F106).
     const effort = route.reasoning_effort ?? route.preferred_reasoning_efforts?.find((level) => offeredEfforts.includes(level));
     if (effortOption !== undefined && effort !== undefined && effortOption.currentValue !== effort) await connection.setConfigOption(acpSessionId, effortOption.id, effort, limit);
-    const permissionMode = this.dependencies.configuration.agents[session.agentId]?.permission_mode;
-    if (permissionMode !== undefined) {
-      const modeOption = modeConfigOption(session.configOptions);
-      if (modeOption !== undefined && selectOptionsOf(modeOption).some((choice) => choice.value === permissionMode)) {
-        await connection.setConfigOption(acpSessionId, modeOption.id, permissionMode, limit);
-      } else if (session.modes?.availableModes.some((mode) => mode.id === permissionMode) === true) {
-        await connection.setMode(acpSessionId, permissionMode, limit);
-      } else {
-        // Running without it would run the agent in a mode its owner did not choose (security review M-8).
-        // The PC's own setting is not the Run's to see (D-4): the reason names the agent, whose current modes the
-        // session just reported to the PC's page, where its owner chooses one.
-        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.", { reason: "permission_mode_unavailable", agent_id: session.agentId });
-        return false;
-      }
-    }
+    if (!(await this.selectPermissionMode(execution, session, limit))) return false;
     const agentInfo = connection.initializeResponse.agentInfo;
     this.dependencies.agentObservations.observeAgentVersion(session.agentId, agentInfo?.version ?? null);
     // The model the agent confirms, not the one asked for (R2-3); the prompt follows changes.
     this.setAgentRan(execution, session, { name: agentInfo?.name, version: agentInfo?.version, modelId: currentModelIdOf(session.configOptions) });
     execution.result.setAgentSetup(session.agentSetup);
     return true;
+  }
+
+  /** The agent's mode of the kind the Run chose (TA-3; "auto_review" from a server that predates the choice), before any prompt. */
+  private async selectPermissionMode(execution: TurnExecution, session: AcpLiveSession, limit: AnswerLimit): Promise<boolean> {
+    const modeOption = modeConfigOption(session.configOptions);
+    const offered = modeOption !== undefined ? selectOptionsOf(modeOption).map((choice) => choice.value) : (session.modes?.availableModes.map((mode) => mode.id) ?? []);
+    // Named in a refusal: the web app tells it from a 0.1.14 or 0.1.15 connector's refusal of its owner's own mode.
+    const kind = execution.turn.permission_mode ?? "auto_review";
+    const choice = permissionModeChoice(kind, session.permissionModes, offered);
+    if ("refuse" in choice) {
+      this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode this Run chose.", { reason: "permission_mode_unavailable", agent_id: session.agentId, permission_mode: kind });
+      return false;
+    }
+    if (!("select" in choice)) return true;
+    if (modeOption === undefined) {
+      await session.connection.setMode(session.acpSessionId, choice.select, limit);
+      return true;
+    }
+    // The agent may take a mode and fall back to another, as Claude Code's Auto does for an LLM without it (Sol R1 F2):
+    // the turn runs only in the mode the agent then states.
+    const stated = modeOption.currentValue === choice.select ? session.configOptions : await session.connection.setConfigOption(session.acpSessionId, modeOption.id, choice.select, limit);
+    if (currentModeOf(stated) === choice.select) return true;
+    this.fail(execution, "agent_unavailable", "The agent did not take the permission mode this Run chose.", { reason: "permission_mode_unavailable", agent_id: session.agentId, permission_mode: kind });
+    return false;
   }
 
   /** What the Run is told of the agent that ran, its usage too: checked identity (D-4); the agent's own text goes to the PC's log. */

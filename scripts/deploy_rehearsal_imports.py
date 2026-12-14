@@ -2,13 +2,16 @@
 D-12; server/src/dmw/content/services/process/import_connections_repin.py). Fictional data
 only; standard library only, as the deploy scripts.
 
-On the old stack Ada uploads a document records file into a new corpus with the first version
-of "Update the corpus from document records", as the old upload form offered it: the corpus's
-upload source is pinned to that version, and its Run starts and waits at its first step, an
-import in progress. On the new stack, once its start has moved the connections, the connection
-pins the version its project offers now, which imports document records; the request of the
-Run in progress names the same Run, which still opens; and a second records upload into the
-corpus runs the new version to a proposed corpus change set, with no connector online.
+On the old stack Ada uploads a document records file into a new corpus with the version of
+"Update the corpus from document records" its upload form offers: the corpus's upload source is
+pinned to that version, and a Run takes the import. On the new stack, once its start has moved
+the connections, the connection pins the version its project offers now.
+
+Where the old stack offered an earlier version (before f021feb61), its Run waits at its first
+step, an import in progress: the connection moved, the request still names that Run, which
+still opens, and a second records upload runs the new version to a proposed corpus change set,
+with no connector online. Where the old stack already offered this version, nothing moves: the
+first upload's Run, in whatever state it reached, keeps its request, unfailed, and still opens.
 """
 
 from __future__ import annotations
@@ -64,7 +67,7 @@ def stage(origin: str, seed_files: Path) -> str:
     connection = _until(lambda: _started(origin, token, corpus), "the old stack's import Run")
     state = {"project": project, "corpus": corpus, "first": first, **connection}
     (seed_files / IMPORTS_FILE).write_text(json.dumps(state) + "\n", encoding="utf-8")  # noqa: TID251
-    return f"a records upload pinned to {first} with its import Run in progress"
+    return f"a records upload pinned to {first}, its import taken by a Run"
 
 
 def staged(seed_files: Path) -> bool:
@@ -72,20 +75,40 @@ def staged(seed_files: Path) -> bool:
 
 
 def moved(origin: str, seed_files: Path) -> list[str]:
-    """On the new stack: the connection moved, the Run in progress kept, a new upload imported;
-    check lines, or SandboxError."""
+    """On the new stack: the connection pins the offered import, and the first upload's Run
+    keeps its request; after a move, a new upload imports too. Check lines, or SandboxError."""
     state = json.loads((seed_files / IMPORTS_FILE).read_text(encoding="utf-8"))
     token = _ada(origin, seed_files)
     project, corpus, first = state["project"], state["corpus"], state["first"]
 
+    # The move is the last step of the start's background install: the library this release
+    # ships is loaded (`/dmw-library` names its project), the project pins it, so it offers the
+    # library's own records import, and then the connections move. Waiting for the project's
+    # offer to equal the library's own version, not just any offer, keeps an upgrade that does
+    # change the version from passing on the old pin before the install re-offers.
+    shipped = _until(lambda: _shipped_records_workflow(origin, token), "the new stack's library")
+
     def pinned_now() -> str | None:
         offered = _records_workflow(origin, token, project)
         pin = _upload_source(origin, token, corpus)
-        return pin if offered is not None and pin == offered and pin != first else None
+        return pin if offered == shipped and pin == shipped else None
 
     pin = _until(pinned_now, "the connection's move to the offered records import")
-    lines = [f"the connection moved from {first} to {pin}"]
     request = _request(origin, token, state["source"], state["connection"], state["commit"])
+    if pin == first:
+        # An old stack that already offers this release's import ran the first upload with it,
+        # needing no connector, so its Run may have gone on to its proposal: it only has to be
+        # the same Run, unfailed, and still open. Uploads themselves are the product tests'.
+        if request.get("thread") != state["thread"] or request.get("failure") is not None:
+            message = f"the first upload's import changed on the new stack: {request}"
+            raise SandboxError(message)
+        accounts.api(origin, "GET", f"/threads/{state['thread']}", None, token)
+        return [
+            f"nothing to move: the connection already pins the offered records import {pin}",
+            f"the first upload's import Run keeps its request ({request.get('state')}) and "
+            "still opens",
+        ]
+    lines = [f"the connection moved from {first} to {pin}"]
     if request.get("thread") != state["thread"] or request.get("state") != "started":
         message = f"the import in progress changed on the new stack: {request}"
         raise SandboxError(message)
@@ -114,13 +137,23 @@ def _records_workflow(origin: str, token: str, project: str) -> str | None:
     return None
 
 
+def _shipped_records_workflow(origin: str, token: str) -> str | None:
+    """The records import of the library this start installed, once it has: `/dmw-library`
+    names no project while this start's library load runs."""
+    found = accounts.api(origin, "GET", "/dmw-library", None, token)
+    library = found.get("project_id") if isinstance(found, dict) else None
+    return _records_workflow(origin, token, library) if isinstance(library, str) else None
+
+
 def _upload_source(origin: str, token: str, corpus: str) -> str | None:
     found = accounts.api(origin, "GET", f"/corpora/{corpus}/source-imports", None, token)
     return found.get("workflow") if isinstance(found, dict) else None
 
 
 def _started(origin: str, token: str, corpus: str) -> dict[str, str] | None:
-    """The upload source's connection and its one request, once a Run started it."""
+    """The upload source's connection and its one request, once a Run took it. An old stack
+    that offers this release's import runs it to its proposal by itself, which can come
+    before the first look; a failed request stops the rehearsal at once."""
     found = accounts.api(origin, "GET", f"/corpora/{corpus}/source-imports", None, token)
     if not isinstance(found, dict):
         return None
@@ -130,7 +163,10 @@ def _started(origin: str, token: str, corpus: str) -> dict[str, str] | None:
     for item in listed if isinstance(listed, list) else []:
         if isinstance(item, dict) and item.get("connection_id") == connection:
             for request in item.get("requests") or []:
-                if request.get("state") == "started" and request.get("thread"):
+                if request.get("state") == "failed":
+                    message = f"the old stack's import failed: {request}"
+                    raise SandboxError(message)
+                if request.get("state") in {"started", "proposed"} and request.get("thread"):
                     return {
                         "source": source,
                         "connection": connection,

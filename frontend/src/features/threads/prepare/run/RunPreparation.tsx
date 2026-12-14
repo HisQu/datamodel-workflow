@@ -1,4 +1,4 @@
-import { useId, useCallback, useEffect, useMemo, useRef } from "react";
+import { useId, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEntryState } from "../../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
@@ -225,11 +225,14 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const choosesRoutes = workflow !== null && (batch !== null || (routeNeed.status === "loaded" && routeNeed.value));
   // An LLM the start needs and nobody chose, with none to choose until a PC connects: Start asks for it (TR-B5-01, F101).
   const lacksLlm = choosesRoutes && routeDraft === null;
-  const routeChosen = !choosesRoutes || (routeDraft !== undefined && routeDraft !== null);
+  // A chosen permission mode the agent on the chosen PC doesn't offer holds Start, said as its reason (connector.md TA-3).
+  const [permissionWithheld, setPermissionWithheld] = useState<string | null>(null);
+  const modeWithheld = choosesRoutes ? permissionWithheld : null;
+  const routeChosen = !choosesRoutes || (routeDraft !== undefined && routeDraft !== null && modeWithheld === null);
   const ready = batch !== null
     ? workflow !== null && contentVersion !== null && corpusVersion !== null && prepared.status === "loaded" && blockers?.text === null && batchPlan !== null && "scope" in batchPlan && unitsAnswer !== null && unitsProblem === null && routeChosen
     : workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && routeChosen);
-  const missingSentences = [blockers?.text ?? null, unitsProblem, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
+  const missingSentences = [blockers?.text ?? null, unitsProblem, lacksLlm ? t("threads.prepare.run.missingLlm") : null, modeWithheld].filter((sentence) => sentence !== null);
   const missing = ready || missingSentences.length === 0 ? null : missingSentences.join(" ");
 
   // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
@@ -295,7 +298,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     });
   };
 
-  const routes = workflow === null || contentVersion === null || !choosesRoutes ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting, ...(batch === null ? {} : { firstDraft: firstBatchDraft, ...(vetted !== null && batch.keepsVetted ? { profile: vetted.settings.permission_profile } : {}) }) };
+  const routes = workflow === null || contentVersion === null || !choosesRoutes ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting, onPermissionWithheld: setPermissionWithheld, ...(batch === null ? {} : { firstDraft: firstBatchDraft, ...(vetted !== null && batch.keepsVetted ? { profile: vetted.settings.permission_profile } : {}) }) };
 
   return (
     <StartRoutesContext.Provider value={routes}>

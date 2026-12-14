@@ -9,7 +9,8 @@ import { codexAdapter } from "./adapterLaunch.js";
  * own apps, computer and browser use and sub-agents, which DMW neither sees nor governs.
  * codex-acp merges the JSON in `CODEX_CONFIG` into every session's configuration, so the
  * connector switches those tools off there. Keys are Codex configuration paths (checked
- * with `codex features list`, Codex 0.160.1 in codex-acp 2.2.2; each still there in 0.171.0, 25 Nov).
+ * with `codex features list`, Codex 0.160.1 in codex-acp 2.2.2; each still there in 0.171.0, 25 Nov, and
+ * in 0.177.4, 14 Dec, whose config validation also takes `agents`, `memories` and `web_search`).
  */
 export { codexAdapter };
 export const codexConfigVariable = "CODEX_CONFIG";

@@ -49,7 +49,8 @@ def stage(origin: str, seed_files: Path) -> None:
     project = accounts.text_at(created, "id")
     path = f"/projects/{project}/settings"
     rules = _rules(session.call("GET", path))
-    merge_rules = {**_object(rules.get("merge_rules")), "executable": CHOSEN}
+    started_with = _object(rules.get("merge_rules"))
+    merge_rules = {**started_with, "executable": CHOSEN}
     session.call(
         "PUT",
         path,
@@ -58,9 +59,12 @@ def stage(origin: str, seed_files: Path) -> None:
             "reason": "Fictional: tools get a look.",
         },
     )
-    (seed_files / RULES_FILE).write_text(
-        json.dumps({"chosen": project}), encoding="utf-8"
-    )
+    # An old stack whose new project already starts at the new defaults made the move itself.
+    staged_world = {
+        "chosen": project,
+        "moved_before": all(started_with.get(row) == ALLOWED for row in ROWS),
+    }
+    (seed_files / RULES_FILE).write_text(json.dumps(staged_world), encoding="utf-8")
 
 
 def staged(seed_files: Path) -> bool:
@@ -76,7 +80,12 @@ def applied(
     compose: list[str], origin: str, seed_files: Path, records_before: int
 ) -> list[str]:
     """On the commit's stack: the move's logged counts, each project's rows, and its records,
-    as check lines; SandboxError where one is wrong."""
+    as check lines; SandboxError where one is wrong. Where the old stack had made the move
+    itself, the commit's stack moves no row and writes no record (the move runs once)."""
+    staged_world = json.loads((seed_files / RULES_FILE).read_text(encoding="utf-8"))
+    chosen = staged_world["chosen"]
+    if staged_world.get("moved_before"):
+        return _nothing_to_move(compose, origin, seed_files, records_before, chosen)
     logged = {
         match[1]: (int(match[2]), int(match[3]))
         for match in world.logged(compose, _LOGGED, f"`{MOVE}: row ... moved`")
@@ -84,7 +93,6 @@ def applied(
     if sorted(logged) != sorted(ROWS):
         message = f"{MOVE} logged rows {sorted(logged)}, not {sorted(ROWS)}"
         raise SandboxError(message)
-    chosen = json.loads((seed_files / RULES_FILE).read_text(encoding="utf-8"))["chosen"]
     moved, kept = _project_rows(library.ada_session(origin, seed_files), chosen)
     lines = [
         f"row {row}: moved in {logged[row][0]}, kept by hand in {logged[row][1]}"
@@ -96,6 +104,26 @@ def applied(
     lines.append(f"permission records written: {written}")
     expected = max(logged[row][0] for row in ROWS) + 1
     if logged["executable"][1] != 1 or kept != [chosen] or written != expected:
+        message = f"{MOVE} moved or wrote what it should not: {lines}"
+        raise SandboxError(message)
+    return lines
+
+
+def _nothing_to_move(
+    compose: list[str], origin: str, seed_files: Path, records_before: int, chosen: str
+) -> list[str]:
+    """After a deploy from a stack that had made the move: no row logged, no record written,
+    and every project reads what it read before."""
+    moved, kept = _project_rows(library.ada_session(origin, seed_files), chosen)
+    again = world.logged(compose, _LOGGED, "", wait=False)
+    written = records(compose) - records_before
+    lines = [
+        f"the old stack had made the move: {len(again)} rows moved now",
+        f"projects at the new defaults: {', '.join(moved)}",
+        f"project keeping its chosen executable row: {', '.join(kept)}",
+        f"permission records written: {written}",
+    ]
+    if again or written or kept != [chosen]:
         message = f"{MOVE} moved or wrote what it should not: {lines}"
         raise SandboxError(message)
     return lines

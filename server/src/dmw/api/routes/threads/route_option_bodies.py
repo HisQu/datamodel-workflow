@@ -17,6 +17,7 @@ from dmw.threads import (
     AutomaticHost,
     CapabilityClaim,
     CapabilitySource,
+    OfferedPermissionMode,
     RequirementBasis,
     RequirementOutcome,
     ResolvedCapability,
@@ -120,6 +121,11 @@ class RouteOptionBody(_Body):
     the installation's, where the agent offers it for its default LLM; `null`: the agent's
     own."""
 
+    permission_modes: list[OfferedPermissionMode] | None = None
+    """The permission modes an agent route's agent offers on the PC, in its own words (TA-3);
+    empty until a session showed them; `null` for an API-key route, or a connector that
+    predates the Run's choice and runs its owner's own mode."""
+
     @classmethod
     def of(cls, option: RouteOption, vocabulary: CapabilityVocabulary) -> Self:
         known = option.capabilities
@@ -149,6 +155,9 @@ class RouteOptionBody(_Body):
             runs_every_turn=option.runs_every_turn,
             drops_default_reply_tools=option.drops_default_reply_tools,
             standard_reasoning_effort=option.standard_reasoning_effort,
+            permission_modes=(
+                None if option.permission_modes is None else list(option.permission_modes)
+            ),
         )
 
 

@@ -193,6 +193,8 @@ agent({ name: "fake-acp-agent" })
         // `resumable` reopens a session with session/resume, `loadable` with session/load; others neither.
         ...(scenario === "loadable" ? { loadSession: true } : {}),
         ...(scenario === "resumable" ? { sessionCapabilities: { resume: {} } } : {}),
+        // `slow_close` answers session/close after a while, as an agent ending its work does.
+        ...(scenario === "slow_close" ? { sessionCapabilities: { close: {} } } : {}),
       },
       authMethods: authMethodsFor(context.params.clientCapabilities),
     };
@@ -217,13 +219,17 @@ agent({ name: "fake-acp-agent" })
     const sessionId = `fake-session-${sessions.size + 1}`;
     sessions.set(sessionId, { cwd: context.params.cwd, onCancel: null });
     // An agent that names no model: the turn runs on its default model, ID unknown.
-    if (scenario === "permission_modes") return { sessionId, configOptions: [modelOption, modeOption] };
+    if (scenario === "permission_modes" || scenario === "permission_mode_fallback") return { sessionId, configOptions: [modelOption, modeOption] };
     if (scenario === "reasoning_efforts") return { sessionId, configOptions: [modelOption, effortOption] };
     // The provider released an LLM since the agent's last session.
     if (scenario === "model_released") return { sessionId, configOptions: [{ ...modelOption, options: [...modelOption.options, { value: "fake-model-c", name: "Fake model C" }] }] };
     // `unchecked_identity`: the current model is free text, not a model ID.
     if (scenario === "unchecked_identity") return { sessionId, configOptions: [{ ...modelOption, currentValue: "Bearer dmwm_fictionaltoken0123456789" }] };
     return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
+  })
+  .onRequest(methods.agent.session.close, async () => {
+    await new Promise((resolve) => { setTimeout(resolve, 400); });
+    return {};
   })
   .onRequest(methods.agent.session.resume, (context) => reopen("resumeSession", context))
   .onRequest(methods.agent.session.load, async (context) => {
@@ -240,7 +246,9 @@ agent({ name: "fake-acp-agent" })
       if (context.params.configId === effortOption.id) session.effort = context.params.value;
       return { configOptions: [{ ...modelOption, currentValue: session.model ?? modelOption.currentValue }, { ...effortOption, currentValue: session.effort ?? effortOption.currentValue }] };
     }
-    if (context.params.configId === modeOption.id) return { configOptions: [modelOption, { ...modeOption, currentValue: context.params.value }] };
+    // `permission_mode_fallback`: the agent takes the request and stays in its manual mode, as Claude Code's Auto does
+    // for an LLM without it.
+    if (context.params.configId === modeOption.id) return { configOptions: [modelOption, { ...modeOption, currentValue: scenario === "permission_mode_fallback" ? modeOption.currentValue : context.params.value }] };
     if (context.params.configId !== modelOption.id) return { configOptions: [modelOption] };
     // An agent may select the model under an ID of its own, as some resolve aliases.
     const selected = scenario === "model_alias" ? `${context.params.value}-2026-10` : context.params.value;

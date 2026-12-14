@@ -44,10 +44,11 @@ it("starts a memory's own Thread and asks its keep step with the passages and th
   });
 });
 
-// Spec: F106 with TR-A2-04: the LLMs chosen before Start go with the start, so the first agent step runs on them.
+// Spec: F106 with TR-A2-04: the LLMs chosen before Start go with the start, so the first agent step runs on them,
+// with the Run's permission mode, Auto unless chosen otherwise (TA-3).
 it("sends the LLMs the start chose with the start", async () => {
   const route = { kind: "agent", agent_id: "codex", model_id: "fictional-large", reasoning_effort: "high" } as const;
   const own = { kind: "agent", agent_id: "codex", model_id: "fictional-small" } as const;
   await startRun({ projectId: "p", title: "Tag places", workflow: "tag@1", contentVersion: "c1", corpusVersion: null, entries: [], routes: { connectorId: "pc-a", route, stepRoutes: { tag: own } }, requestKey: "key-3" });
-  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "tag@1", routes: { route, step_routes: { tag: own } } }));
+  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "tag@1", routes: { route, step_routes: { tag: own }, permission_mode: "auto_review" } }));
 });

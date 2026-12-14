@@ -84,13 +84,10 @@ class ThreadStarts:
         self, settings: ThreadSettings | None, routes: StartRoutes | None
     ) -> ThreadSettings:
         """What a start runs with: its settings or the defaults, with the LLM routes it chose
-        over them (F106), for a Thread, a batch's children and the questions asked before."""
+        over them (F106) and its permission mode where it names one (TA-3), for a Thread, a
+        batch's children and the questions asked before."""
         chosen = settings or self.default_settings()
-        if routes is None:
-            return chosen
-        return chosen.model_copy(
-            update={"route": routes.route, "step_routes": dict(routes.step_routes)}
-        )
+        return chosen if routes is None else routes.applied_to(chosen)
 
     async def purpose_of(self, project: ProjectId, workflow: VersionRef) -> WorkflowPurpose | None:
         """The job this project's Workflow does for the web app's entry points (ADR-0031 D3)."""
