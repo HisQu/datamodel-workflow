@@ -554,14 +554,17 @@
   "permissionMode": {
     "auto_review": "Auto",
     "auto_reviewHint": "The agent asks only for what it judges unsafe. The default.",
+    "chosenWithheld": "{{mode}} is chosen, but the agent on {{pc}} doesn't offer it, so the Run can't run there. Choose another, choose an LLM whose agent offers it, or have whoever manages the PC allow it in the agent's settings.",
     "full_access": "Full access",
-    "full_accessHint": "The agent acts without asking.",
+    "full_accessHint": "The agent acts without asking and can reach the internet and any file on the PC.",
     "handOff": "Its agents run with the permissions {{mode}}. You can change that once you host it.",
     "label": "Permissions",
     "standard": "Ask first",
     "standardHint": "The agent asks before it acts, and DMW answers by this PC's permission profile.",
+    "thisPc": "this PC",
     "updateNeeded": "Update the DMW Connector on {{pc}} to choose this here. Until then, each agent there runs in its own mode.",
-    "withheld": "Its agent doesn't offer this on this PC: {{modes}}."
+    "withheld": "{{modes}}: not offered by the agent on {{pc}}. To use it, choose an LLM whose agent offers it, or have whoever manages the PC allow it in the agent's settings.",
+    "withheldHint": "Not offered by the agent on this PC."
   },
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
@@ -1101,8 +1104,8 @@
     "agentSetup": {
       "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Setup digest",
-      "dmw_only": "Ran with DMW only",
-      "extend": "Ran with your setup + DMW",
+      "dmw_only": "Agent setup: DMW only",
+      "extend": "Agent setup: yours + DMW",
       "files_one": "{{count}} instruction file",
       "files_other": "{{count}} instruction files",
       "hooks": "Hooks",

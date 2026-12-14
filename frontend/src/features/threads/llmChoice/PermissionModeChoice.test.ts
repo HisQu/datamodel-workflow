@@ -41,7 +41,7 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
   });
 
   // Spec: "we can'T restrictit artificially": the ceiling is what the agent offers on the PC, and only that.
-  it("offers what the agent offers on the PC and nothing it withholds, in the agent's own words", async () => {
+  it("offers what the agent offers on the PC, and says why the rest is withheld and what to do", async () => {
     const view = await rendered("auto_review", [ASK_FIRST, AUTO]);
     try {
       expect(view.button("Auto")?.getAttribute("aria-pressed")).toBe("true");
@@ -49,19 +49,40 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
       expect(view.button("Full access")?.disabled).toBe(true);
       await act(async () => { view.button("Ask first")?.click(); await Promise.resolve(); });
       expect(view.onChoose).toHaveBeenCalledWith("standard");
-      expect(view.container.textContent).toContain("Manual: Always ask before making changes");
-      // Sol round 1, F7: why a choice is withheld is said in the text, which a keyboard reaches, not only on hover.
-      expect(view.container.textContent).toContain("Its agent doesn't offer this on this PC: Full access.");
+      // Sol round 1, F7, and the image check of 14 Dec: the reason and the next step are in the text, which a keyboard
+      // reaches, not only on hover over a disabled choice.
+      expect(view.container.textContent).toContain("Full access: not offered by the agent on Fictional laptop. To use it, choose an LLM whose agent offers it");
     } finally {
       view.unmount();
     }
   });
 
-  // Spec: TA-3: beside the mode that never asks, the agent's own description is its warning.
-  it("shows the agent's own warning while Full access is chosen", async () => {
-    const view = await rendered("full_access", [ASK_FIRST, AUTO, FULL]);
+  // Spec: image check of 14 Dec: the chosen mode explains itself in one sentence, in the person's language, so the
+  // default says what it lets the agent do; Full access's sentence is its warning.
+  it("says in one sentence what the chosen mode lets the agent do", async () => {
+    const auto = await rendered("auto_review", [ASK_FIRST, AUTO, FULL]);
     try {
-      expect(view.container.textContent).toContain("Accepts all permissions");
+      expect(auto.container.textContent).toContain("The agent asks only for what it judges unsafe. The default.");
+    } finally {
+      auto.unmount();
+    }
+    const full = await rendered("full_access", [ASK_FIRST, AUTO, FULL]);
+    try {
+      expect(full.container.textContent).toContain("The agent acts without asking and can reach the internet and any file on the PC.");
+      // The agent's own English words are not the UI's.
+      expect(full.container.textContent).not.toContain("Accepts all permissions");
+    } finally {
+      full.unmount();
+    }
+  });
+
+  // Spec: image check of 14 Dec: a Run whose saved choice the PC's agent doesn't offer must not look as if it had it.
+  it("shows no mode as chosen when the chosen one is withheld, and says what to do", async () => {
+    const view = await rendered("full_access", [ASK_FIRST, AUTO]);
+    try {
+      expect(["Ask first", "Auto", "Full access"].map((text) => view.button(text)?.getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
+      expect(view.container.textContent).toContain("Full access is chosen, but the agent on Fictional laptop doesn't offer it, so the Run can't run there.");
+      expect(view.container.textContent).not.toContain("The agent acts without asking");
     } finally {
       view.unmount();
     }

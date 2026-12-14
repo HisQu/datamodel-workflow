@@ -1230,9 +1230,13 @@ moved from the PC to the Run; the PC owner's own mode is no longer a second deci
   kind: `standard`, `plan`, `auto_review` or `full_access`. A Run chooses one of three:
   **Ask first** (`standard`, the mode that asks most: Claude Code Manual, Codex Read-only),
   **Auto** (`auto_review`: Claude Code Auto, Codex Auto review), the default, and **Full
-  access** (`full_access`: Claude Code Bypass permissions, Codex Full access). Each choice shows
-  the agent's own name and description on hover; Full access shows the agent's own description
-  as its warning, as the agents show theirs.
+  access** (`full_access`: Claude Code Bypass permissions, Codex Full access). The chosen one
+  says in one sentence what it lets the agent do, in DMW's words and the person's language;
+  Full access's sentence is its warning. The others say theirs on hover. The agents' own names
+  and descriptions stay in the report: they are English only (image check, 14 Dec).
+  A choice the agent doesn't offer is withheld: it can't be chosen, and a line says that the
+  agent on that PC doesn't offer it and what to do instead (another LLM, or whoever manages the
+  PC allows it in the agent's settings). A Run whose saved choice is withheld shows none chosen.
 - **One choice per Run.** It is the Run's setting `permission_mode` (module C's start settings,
   `ThreadSettings`), chosen in Run preparation beside the Run's LLM and changed by the host
   under **Runs with**. A hand-off says it, and the new host may change it. Settings stored

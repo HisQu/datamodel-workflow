@@ -25,18 +25,24 @@ interface PermissionModeChoiceProps {
 
 /**
  * The Run's permission mode (connector.md TA-3; Johannes, 2 Dec 17:22: "run picks that ceiling but auto is standard"):
- * what its agent may do without asking, once for the Run, within what the agent offers on the host's PC. Each choice
- * says on hover what the agent calls it and how it describes it; Full access shows the agent's own warning.
+ * what its agent may do without asking, once for the Run, within what the agent offers on the host's PC. The chosen
+ * mode says in one sentence what it lets the agent do, in DMW's words and the person's language; the others say theirs
+ * on hover. A mode the agent doesn't offer is withheld: not choosable, with the reason and what to do instead, and a
+ * Run whose saved choice is withheld shows no mode as chosen.
  */
 export default function PermissionModeChoice({ selected, offered, pc, mayChoose, onChoose, busy, error }: PermissionModeChoiceProps) {
   const { t } = useTranslation();
   const label = t("threads.permissionMode.label");
   const tooOld = offered === null;
   const known = offered === undefined || offered === null || offered.length === 0 ? null : offered;
-  const own = (kind: PermissionModeKind) => known?.find((mode) => mode.kind === kind);
-  const warning = selected === "full_access" ? (own("full_access")?.description ?? null) : null;
+  const isWithheld = (kind: PermissionModeKind) => known !== null && !known.some((mode) => mode.kind === kind);
+  const where = pc ?? t("threads.permissionMode.thisPc");
+  const name = (kind: PermissionModeKind) => t(`threads.permissionMode.${kind}`);
+  const withheld = KINDS.filter(isWithheld);
   // Said in the text too, not only on hover over a disabled choice, so a keyboard reaches it (Sol R1 F7).
-  const withheld = known === null ? [] : KINDS.filter((kind) => own(kind) === undefined).map((kind) => t(`threads.permissionMode.${kind}`));
+  const withheldNote = isWithheld(selected)
+    ? t("threads.permissionMode.chosenWithheld", { mode: name(selected), pc: where })
+    : withheld.length === 0 ? null : t("threads.permissionMode.withheld", { modes: withheld.map(name).join(", "), pc: where });
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -44,22 +50,20 @@ export default function PermissionModeChoice({ selected, offered, pc, mayChoose,
         <SegmentedControl<PermissionModeKind>
           label={label}
           size="small"
-          selected={selected}
+          selected={isWithheld(selected) ? null : selected}
           onSelect={(kind) => { if (kind !== selected && !busy) onChoose(kind); }}
-          options={KINDS.map((kind) => {
-            const mode = own(kind);
-            return {
-              key: kind,
-              label: t(`threads.permissionMode.${kind}`),
-              title: mode?.displayName == null ? t(`threads.permissionMode.${kind}Hint`) : [mode.displayName, mode.description].filter(Boolean).join(": "),
-              disabled: !mayChoose || tooOld || busy || (known !== null && mode === undefined),
-            };
-          })}
+          options={KINDS.map((kind) => ({
+            key: kind,
+            label: name(kind),
+            // The chosen mode's sentence is shown under it, so its hover would only repeat it.
+            ...(kind === selected && !isWithheld(kind) ? {} : { title: t(isWithheld(kind) ? "threads.permissionMode.withheldHint" : `threads.permissionMode.${kind}Hint`) }),
+            disabled: !mayChoose || tooOld || busy || isWithheld(kind),
+          }))}
         />
       </div>
+      {isWithheld(selected) ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(`threads.permissionMode.${selected}Hint`)}</p>}
       {tooOld && pc !== null ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.permissionMode.updateNeeded", { pc })}</p> : null}
-      {withheld.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.permissionMode.withheld", { modes: withheld.join(", ") })}</p>}
-      {warning === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{warning}</p>}
+      {withheldNote === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{withheldNote}</p>}
       {error === null ? null : <ErrorNotice error={error} compact />}
     </div>
   );

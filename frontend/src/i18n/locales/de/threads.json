@@ -554,14 +554,17 @@
   "permissionMode": {
     "auto_review": "Automatisch",
     "auto_reviewHint": "Der Agent fragt nur bei dem, was er für unsicher hält. Die Voreinstellung.",
+    "chosenWithheld": "{{mode}} ist gewählt, aber der Agent auf {{pc}} bietet es nicht an, daher kann der Durchlauf dort nicht laufen. Wählen Sie etwas anderes oder ein LLM, dessen Agent es anbietet, oder lassen Sie es von der Person, die den PC verwaltet, in den Einstellungen des Agenten erlauben.",
     "full_access": "Vollzugriff",
-    "full_accessHint": "Der Agent handelt, ohne zu fragen.",
+    "full_accessHint": "Der Agent handelt, ohne zu fragen, und kann auf das Internet und jede Datei des PCs zugreifen.",
     "handOff": "Seine Agenten laufen mit den Berechtigungen {{mode}}. Sie können das ändern, sobald Sie ihn hosten.",
     "label": "Berechtigungen",
     "standard": "Erst fragen",
     "standardHint": "Der Agent fragt, bevor er handelt, und DMW antwortet nach dem Berechtigungsprofil dieses PCs.",
+    "thisPc": "diesem PC",
     "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um das hier zu wählen. Bis dahin läuft dort jeder Agent in seinem eigenen Modus.",
-    "withheld": "Sein Agent bietet auf diesem PC nicht an: {{modes}}."
+    "withheld": "{{modes}}: vom Agenten auf {{pc}} nicht angeboten. Um es zu nutzen, wählen Sie ein LLM, dessen Agent es anbietet, oder lassen Sie es von der Person, die den PC verwaltet, in den Einstellungen des Agenten erlauben.",
+    "withheldHint": "Vom Agenten auf diesem PC nicht angeboten."
   },
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
@@ -1104,8 +1107,8 @@
     "agentSetup": {
       "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Prüfsumme der Einrichtung",
-      "dmw_only": "Lief nur mit DMW",
-      "extend": "Lief mit Ihrer Einrichtung + DMW",
+      "dmw_only": "Agent-Einrichtung: nur DMW",
+      "extend": "Agent-Einrichtung: Ihre + DMW",
       "files_one": "{{count}} Anweisungsdatei",
       "files_other": "{{count}} Anweisungsdateien",
       "hooks": "Hooks",
