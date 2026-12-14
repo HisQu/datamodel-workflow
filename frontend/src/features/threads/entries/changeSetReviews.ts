@@ -35,7 +35,7 @@ export function changeSetOutputs(entries: readonly ThreadEntry[]): ReadonlyMap<s
   for (const entry of entries) {
     const payload = entry.payload;
     if (payload.kind === "step_output" && payload.output.output_kind === "change_set") {
-      outputs.set(payload.output.change_set_id, { entry: entry.number, head: payload.output.head, collection: payload.output.collection });
+      outputs.set(payload.output.change_set_id, { entry: entry.number, head: payload.output.head, collection: payload.output.collection ?? "project_content" });
     }
   }
   return outputs;
