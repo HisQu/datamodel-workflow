@@ -1,6 +1,6 @@
-// Spec: the 14 Dec image check (N2, N42): "Look at the 4 changes below." sat right on top of the changed terms, and the
-// merged review page named its change set twice. The terms follow at once, so no link points at them; where the page's
-// own header names the change set, the lead does not name it again; in a Run's step, whose header is folded, it does.
+// Spec: the 14 Dec image check (N2, N42): "Look at the 4 changes below." sat on top of the changed terms, and the merged
+// review page named its change set twice. The terms follow the decision bar, so no link points at them; where the page's
+// own header names the change set, the summary does not name it again; in a Run's step, whose details fold below, it does.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -10,7 +10,7 @@ import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { EX, fictionalReview } from "../state/reviewFixtures";
-import ReviewLead from "./ReviewLead";
+import ReviewSummary from "./ReviewSummary";
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");
@@ -21,14 +21,13 @@ const unit: ReviewUnit = { key, kind: "term", digest: key, items: [], change: "c
 const ROWS: readonly OutlineRow[] = [{ key, unit, group: "terms", name: "Monk", level: null, candidatesToResolve: 0, myMark: null, markedBy: [], needsMe: true }];
 
 const shown = (headed: boolean) =>
-  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ReviewLead, {
-    review: fictionalReview(), rows: ROWS, headed, canMark: false, onMarkUnit: () => undefined, onMarkAll: () => undefined, onOpenUnit: () => undefined,
+  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ReviewSummary, {
+    review: fictionalReview(), rows: ROWS, headed, onOpenUnit: () => undefined,
   }))));
 
 it("names the change set only where no header does, and points no link at the terms that follow", () => {
   const title = fictionalReview().changeSet.title;
   expect(shown(true)).not.toContain(`>${title}</h3>`);
   expect(shown(false)).toContain(`>${title}</h3>`);
-  expect(shown(true)).toContain("Monk");
   expect(shown(true)).not.toMatch(/changes? below/);
 });

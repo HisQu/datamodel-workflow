@@ -19,6 +19,7 @@ import PresenceBar from "../context/PresenceBar";
 import { othersAt } from "../context/presenceNames";
 import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
+import ReviewSummary from "../focus/ReviewSummary";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
@@ -335,9 +336,9 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const preloaded = discussion.state.status === "loaded" ? discussion.state.value : null;
   const approverNames = (entry: (typeof rows)[number]) =>
     entry.unit.items.flatMap((item) => value.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? []).map((userId) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId)));
-
-  return (
-    <div ref={root} className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
+  // In a Run's step its details fold below the terms: the step's header leads into summary and decision bar (14 Dec, F7).
+  const details = (
+    <>
       <details open={place.kind === "address"}>
         <summary className={place.kind === "address" ? "hidden" : "app-text-muted cursor-pointer text-xs"}>{t("reviews.page.details")}</summary>
         <div className="flex flex-wrap items-start gap-2">
@@ -358,18 +359,21 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           <button
             type="button"
             className={chipClassName()}
-            aria-expanded={helpOpen}
-            aria-keyshortcuts="?"
-            onClick={() => {
-              setHelpOpen(!helpOpen);
-            }}
+            aria-expanded={helpOpen} aria-keyshortcuts="?"
+            onClick={() => { setHelpOpen(!helpOpen); }}
           >
             {t("reviews.curation.keys.title")}
           </button>
         </div>
       </details>
       {helpOpen ? <KeyHelp /> : null}
-      {/* The page's one "what now" first; what it lists below follows it (Sol r1). */}
+    </>
+  );
+  return (
+    <div ref={root} className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
+      {place.kind === "address" ? details : null}
+      <ReviewSummary review={value} rows={rows} headed={place.kind === "address"} onOpenUnit={(key) => { select(key); showFocus(); }} />
+      {/* The page's one "what now" right under what it is about; what it lists follows it (Sol r1). */}
       <DecisionBar
         review={value}
         state={page}
@@ -443,7 +447,6 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
               canEdit={canEdit}
               canMark={canMark}
               canMarkInBulk={changeSetOpen && mine.length > 0 && unitsHead === head}
-              headed={place.kind === "address"}
               technical={page.technical}
               editing={editing}
               noteInput={noteInput}
@@ -452,16 +455,12 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
               onMarkUnit={(key, verdict) => { markFromOverview([key], verdict); }}
               onMarkAll={(keys) => { markFromOverview(keys, "ok"); }}
               onOpenUnit={(key) => { select(key); showFocus(); }}
-              onComment={() => {
-                openDiscussion(false);
-              }}
+              onComment={() => { openDiscussion(false); }}
               onFocusItem={(itemId) => {
                 const target = rows.find((entry) => entry.key === `item:${itemId}` || entry.key === `affected:${itemId}` || entry.unit.items.some((item) => item.itemId === itemId));
                 select(target?.key ?? null);
               }}
-              onEditDone={() => {
-                setEditing(null);
-              }}
+              onEditDone={() => { setEditing(null); }}
               onChanged={reloadAll}
             />
           </div>
@@ -495,6 +494,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           }
         />
       )}
+      {place.kind === "step" ? details : null}
     </div>
   );
 }

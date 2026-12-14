@@ -174,6 +174,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const asks = request === null ? null : (requestTranslation(request, i18n.resolvedLanguage)?.instructions ?? request.instructions);
   const instructions = asks !== null && asks !== "" ? <RunMarkdown content={asks} className="app-markdown text-sm" />
     : summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>;
+  const reviewStep = request !== null && responseDefinition(request.response).kind === "review_change_set";
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
   // Stopped before this agent step (O4), or waiting for what it needs, its prompt comes first, with what is asked; the
   // context it was given stays folded, on demand (#231; review P2-03).
@@ -196,12 +197,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
             {labelled === null ? null : <Chip tone={STEP_STATE_TONE[labelled]} size="compact">{stepStateText(labelled, t)}</Chip>}
           </div>
-          {instructions !== null && request !== null && responseDefinition(request.response).kind === "review_change_set" ? (
-            <details>
-              <summary className="app-text-muted cursor-pointer text-xs">{t("reviews.page.instructions")}</summary>
-              {instructions}
-            </details>
-          ) : instructions}
+          {reviewStep ? null : instructions}
           {/* Nothing runs after a send-back until someone runs this step (ADR-0026: a click is required): it says so, with
               the comment its run takes (14 Dec). */}
           {focus.sentBack === null ? null : (
@@ -218,6 +214,13 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} />}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
+          ) : null}
+          {/* A review's step header leads into its summary and decision bar; its standing instructions fold below (F7). */}
+          {reviewStep && instructions !== null ? (
+            <details>
+              <summary className="app-text-muted cursor-pointer text-xs">{t("reviews.page.instructions")}</summary>
+              {instructions}
+            </details>
           ) : null}
           {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3).
               An attempt that recorded no problem, stopped or without the step's result, says so instead (F133). */}

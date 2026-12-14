@@ -29,8 +29,8 @@ import type { DefinitionChange } from "../../../api/content/classDefinitionDecod
 /**
  * The unit in focus (curation-ui.md CU-1, CU-3), and the action bar every unit has: OK
  * (`o`), Needs change (`x`, with a note that becomes a comment), Comment (`c`), Next
- * unresolved (`n`). The conversation unit is the overview: it leads with what changed
- * (`ReviewLead`), then the decision history, term alignments, and the conflicts and checks,
+ * unresolved (`n`). The conversation unit is the overview: it lists the changed terms
+ * (`ReviewLead`, under the page's `ReviewSummary`), then the decision history, term alignments, and the conflicts and checks,
  * each folded unless it needs the person, so nothing of the M5 page is lost.
  */
 export default function FocusPane({
@@ -44,7 +44,6 @@ export default function FocusPane({
   canEdit,
   canMark,
   canMarkInBulk,
-  headed,
   technical,
   editing,
   noteInput,
@@ -71,8 +70,6 @@ export default function FocusPane({
   canMark: boolean;
   /** The viewer curates units of this open change set (CU-9). */
   canMarkInBulk: boolean;
-  /** The page's own header names the change set, so the lead does not name it again (14 Dec image check, N42). */
-  headed: boolean;
   technical: boolean;
   /** The item whose Turtle is being edited, if any. */
   editing: string | null;
@@ -110,7 +107,7 @@ export default function FocusPane({
   const editedItem = editing === null ? undefined : review.items.find((item) => item.itemId === editing);
   return (
     <section className="space-y-4" aria-labelledby={headingId}>
-      {/* The overview's own title is the change set's (`ReviewLead`); a heading "Review overview" told nothing (14 Dec). */}
+      {/* The overview's own title is the change set's (`ReviewSummary`); a heading "Review overview" told nothing (14 Dec). */}
       <header className={unit.kind === "conversation" ? "sr-only" : "space-y-0.5"}>
         <p className="app-text-muted text-xs uppercase tracking-wide">{t(`reviews.curation.outline.groups.${row.group}`)}</p>
         <h3 id={headingId} className="app-title text-lg font-semibold">
@@ -121,7 +118,7 @@ export default function FocusPane({
       {editedItem !== undefined ? <TurtleEditor key={editedItem.itemId} review={review} item={editedItem} onClose={onEditDone} onChanged={onChanged} /> : null}
       {unit.kind === "conversation" ? (
         <div className="space-y-4">
-          <ReviewLead review={review} rows={rows} headed={headed} canMark={canMarkInBulk} onMarkUnit={onMarkUnit} onMarkAll={onMarkAll} onOpenUnit={onOpenUnit} />
+          <ReviewLead review={review} rows={rows} canMark={canMarkInBulk} onMarkUnit={onMarkUnit} onMarkAll={onMarkAll} onOpenUnit={onOpenUnit} />
           <DecisionHistory review={review} candidates={candidates} />
           <BulkDecisions review={review} candidates={candidates} canEdit={canEdit} onChanged={onChanged} />
           <TermDiscussionsPanel review={review} discussion={discussion} onChanged={onChanged} />
