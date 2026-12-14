@@ -12,11 +12,15 @@ As a script it starts and removes a disposable stack (`just verify`; cloud CI):
         starts it, runs the command with DMW_TEST_MONGO_URL set, and removes it on every exit
   python scripts/mongo_search.py up <name> --owner <task> [--profile full-suite]
         prints DMW_TEST_MONGO_URL=...; `down <name>` removes exactly what `up` made
+  python scripts/mongo_search.py subnet <network>
+        prints a free subnet for another test network (`free_subnet`)
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import ipaddress
 import os
 import re
 import secrets
@@ -46,6 +50,13 @@ REPLICA_SET_SETUP: Final = "scripts/mongo/replica-set.js"
 MONGOT_PASSWORD_VARIABLE: Final = "MONGOT_PASSWORD"  # noqa: S105 - the variable's name
 PASSWORD_BYTES: Final = 24
 PING: Final = "db.runCommand({ping: 1}).ok"
+TEST_SUBNETS: Final = ipaddress.IPv4Network("10.213.0.0/16")
+"""Where test networks take their /24 (`free_subnet`): outside Docker's default pools, so no
+network Docker places by itself is in the way, and outside the app stack's fixed subnet
+(compose.yaml), which a deploy rehearsal on the same host needs (TR-256). On 14 Dec no fleet
+host had a route into it."""
+SUBNET_ATTEMPTS: Final = 8
+SUBNETS_FORMAT: Final = "{{.Name}}{{range .IPAM.Config}} {{.Subnet}}{{end}}"
 READY_TIMEOUT_SECONDS: Final = 240
 """mongot takes up to a minute to report SERVING on a busy PC; a gate's host is busier."""
 
@@ -188,10 +199,38 @@ def _checked(
     return result.stdout
 
 
+def candidate_subnet(name: str, attempt: int = 0) -> ipaddress.IPv4Network:
+    """The /24 the test network `name` tries at `attempt`: from TEST_SUBNETS, by its name's
+    digest, so concurrent runs differ."""
+    start = int.from_bytes(hashlib.sha256(name.encode()).digest()[:2], "big")
+    return list(TEST_SUBNETS.subnets(new_prefix=24))[(start + attempt) % 256]
+
+
+def free_subnet(docker: str, name: str) -> str:
+    """The first of `name`'s SUBNET_ATTEMPTS candidates no network on the host overlaps; the
+    networks in the way, named, when none is free."""
+    names = _checked([docker, "network", "ls", "--quiet"]).split()
+    shown = _checked([docker, "network", "inspect", "--format", SUBNETS_FORMAT, *names])
+    taken = [
+        (held, ipaddress.ip_network(subnet))
+        for held, *subnets in (line.split() for line in shown.splitlines() if line.strip())
+        for subnet in subnets
+    ]
+    for attempt in range(SUBNET_ATTEMPTS):
+        candidate = candidate_subnet(name, attempt)
+        if not any(candidate.overlaps(subnet) for _, subnet in taken):
+            return str(candidate)
+    clashes = ", ".join(sorted({held for held, subnet in taken if subnet.overlaps(TEST_SUBNETS)}))
+    message = f"No free test subnet for {name} in {TEST_SUBNETS}: networks there: {clashes}."
+    raise SearchStackError(message)
+
+
 def create_network(docker: str, stack: SearchStack, labels: Mapping[str, str]) -> None:
-    """The stack's network, unless it exists already."""
+    """The stack's network on its own subnet (`free_subnet`), unless it exists already."""
     if _docker([docker, "network", "inspect", stack.network]).returncode != 0:
-        _checked([docker, "network", "create", *label_arguments(labels), stack.network])
+        subnet = ["--subnet", free_subnet(docker, stack.network)]
+        _checked([docker, "network", "create", *subnet, *label_arguments(labels), stack.network])
+        sys.stderr.write(f"Network {stack.network} on {subnet[1]}.\n")
 
 
 def prepare_replica_set(docker: str, stack: SearchStack, password: str, root: Path) -> None:
@@ -374,7 +413,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     run.add_argument("argv", nargs=argparse.REMAINDER, help="-- the command; it gets the URL")
     down = commands.add_parser("down", help="remove what `up` started under this name")
     down.add_argument("name")
+    subnet = commands.add_parser("subnet", help="print a free subnet for this test network")
+    subnet.add_argument("name")
     options = parser.parse_args(arguments)
+    if options.command == "subnet":
+        sys.stdout.write(free_subnet("docker", options.name) + "\n")
+        return 0
     stack = SearchStack.named(options.name)
     if options.command == "down":
         return _removed(stack)
