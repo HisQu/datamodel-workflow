@@ -51,7 +51,7 @@ if TYPE_CHECKING:
         Publication,
         VersionRequest,
     )
-    from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ProjectId, ThreadId, UserId
+    from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ItemId, ProjectId, ThreadId, UserId
     from dmw.threads import DraftPullRequest
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
@@ -371,6 +371,12 @@ class AccountsConnectorIdentity:
         if connector is None or connector.tool_approval is not ToolApprovalMode.AUTOMATIC:
             return "ask_in_app"
         return "automatic"
+
+    async def switched_off_tools(self, connector_id: ConnectorId) -> frozenset[ItemId]:
+        connector = await self._accounts.connector_authentication.active_connector(connector_id)
+        if connector is None:
+            return frozenset()
+        return frozenset(tool.item_id for tool in connector.switched_off_tools)
 
 
 @final

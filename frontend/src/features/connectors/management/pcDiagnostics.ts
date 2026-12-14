@@ -1,5 +1,6 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { ReportedAgent, ReportedApiRoute } from "../../../api/connectorStatus";
+import { reportedVersion } from "./connectorUpdate";
 
 /** A release version as connectors, GTA and agent programs name them; only its numeric core is copied, since a suffix is free text. */
 const releaseVersion = /^([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})(?:[-+][0-9A-Za-z.-]{1,40})?$/;
@@ -17,9 +18,10 @@ const version = (value: string | null): string => (value === null ? null : relea
  * its numeric core, and one or a system in another form is `unknown`. Never a name, path, address, key or what the connector
  * or an agent wrote in words; the raw text stays on the PC's own page.
  */
-export function pcDiagnosticsText({ device, status }: ListedConnector): string {
+export function pcDiagnosticsText(connector: ListedConnector): string {
+  const { device, status } = connector;
   const system = `${checked(device.platformOs, (os) => systems.has(os))}-${checked(device.platformArch, (arch) => architectures.has(arch))}`;
-  const lines = [`DMW connector ${version(status.runningVersion ?? device.connectorVersion)} on ${system}`];
+  const lines = [`DMW connector ${version(reportedVersion(connector))} on ${system}`];
   if (status.reportReceivedAt === null) return [...lines, "no report yet"].join("\n");
   lines.push(`${status.online ? "online" : "offline"}, report ${status.reportReceivedAt}`);
   // The revision is a Git commit's hexadecimal ID by the protocol's own form.

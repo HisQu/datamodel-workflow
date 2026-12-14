@@ -21,7 +21,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ThreadId, UserId
 from tests.content.conflicts.test_conflict_check import CORE, MONK_QUERY, _core, _merged_base
-from tests.support import admit_any_pins, in_a_team_by_default
+from tests.support import admit_any_pins, in_a_strict_team
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -94,7 +94,7 @@ async def test_merge_needs_every_touched_items_curator_on_the_reviewed_head(
                 acknowledgement=None,
                 reason="Only the model curator.",
                 actor=MODEL_CURATOR,
-                second_reviewer_required=in_a_team_by_default,
+                second_reviewer_required=in_a_strict_team,
             )
         )
         is ErrorCode.REVIEW_APPROVALS_MISSING
@@ -108,7 +108,7 @@ async def test_merge_needs_every_touched_items_curator_on_the_reviewed_head(
                 covered_items=frozenset({question}),
                 comment="",
                 actor=QUESTION_CURATOR,
-                second_reviewer_required=in_a_team_by_default,
+                second_reviewer_required=in_a_strict_team,
             )
         )
         is ErrorCode.REVIEW_DECISION_STALE
@@ -121,7 +121,7 @@ async def test_merge_needs_every_touched_items_curator_on_the_reviewed_head(
         covered_items=frozenset({question}),
         comment="The question follows the rename.",
         actor=QUESTION_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert approved.summary.uncovered == (module,)
     assert approved.open_findings.conflict_finding_count > 0
@@ -134,7 +134,7 @@ async def test_merge_needs_every_touched_items_curator_on_the_reviewed_head(
                 acknowledgement=None,
                 reason="Approved by both.",
                 actor=MODEL_CURATOR,
-                second_reviewer_required=in_a_team_by_default,
+                second_reviewer_required=in_a_strict_team,
             )
         )
         is ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED
@@ -155,7 +155,7 @@ async def test_merge_needs_every_touched_items_curator_on_the_reviewed_head(
         ),
         reason="Approved by both.",
         actor=MODEL_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     assert merged.change_set.record.state is ChangeSetState.MERGED
@@ -188,7 +188,7 @@ async def test_merge_admission_refuses_what_merge_refuses_and_writes_nothing(
             acknowledgement=acknowledgement,
             reason="Approved by both.",
             actor=MODEL_CURATOR,
-            second_reviewer_required=in_a_team_by_default,
+            second_reviewer_required=in_a_strict_team,
         )
 
     assert await _error_code(admission(None)) is ErrorCode.REVIEW_APPROVALS_MISSING
@@ -199,7 +199,7 @@ async def test_merge_admission_refuses_what_merge_refuses_and_writes_nothing(
         covered_items=frozenset({question}),
         comment="",
         actor=QUESTION_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert await _error_code(admission(None)) is ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED
     conflict_check = approved.conflict_check
@@ -215,7 +215,7 @@ async def test_merge_admission_refuses_what_merge_refuses_and_writes_nothing(
     )  # type: ignore[misc]
 
     after = await reviews.review_view(
-        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
     assert after.change_set.record.state is ChangeSetState.OPEN
     assert [decision.kind for decision in after.decisions] == [ReviewDecisionKind.APPROVE]
@@ -235,7 +235,7 @@ async def test_a_new_commit_makes_earlier_approvals_outdated(
         covered_items=frozenset({question, module}),
         comment="",
         actor=MODEL_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     newer = await content_module.project_change_sets.commit_item_edits(
@@ -251,7 +251,7 @@ async def test_a_new_commit_makes_earlier_approvals_outdated(
         admit_pins=admit_any_pins,
     )
     review = await reviews.review_view(
-        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
 
     assert newer.diff.head != view.diff.head
@@ -265,7 +265,7 @@ async def test_a_new_commit_makes_earlier_approvals_outdated(
                 covered_items=frozenset({module}),
                 comment="Stale.",
                 actor=MODEL_CURATOR,
-                second_reviewer_required=in_a_team_by_default,
+                second_reviewer_required=in_a_strict_team,
             )
         )
         is ErrorCode.REVIEW_DECISION_STALE
@@ -296,7 +296,7 @@ async def test_a_logically_inconsistent_model_is_never_merged_even_with_an_ackno
     reviewed = await reviews.review_view(
         view.record.change_set_id,
         caller_covered=frozenset(),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     check_run = reviewed.change_set.check_run
     assert check_run is not None
@@ -321,7 +321,7 @@ async def test_a_logically_inconsistent_model_is_never_merged_even_with_an_ackno
             ),
             reason="Approved.",
             actor=MODEL_CURATOR,
-            second_reviewer_required=in_a_team_by_default,
+            second_reviewer_required=in_a_strict_team,
         )
     )
 
@@ -329,7 +329,7 @@ async def test_a_logically_inconsistent_model_is_never_merged_even_with_an_ackno
     after = await reviews.review_view(
         view.record.change_set_id,
         caller_covered=frozenset(),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert after.change_set.record.state is not ChangeSetState.MERGED
 
@@ -377,7 +377,7 @@ async def test_a_commit_after_the_head_check_is_never_scrapped_or_sent_back(
                 covered_items=frozenset({module}),
                 comment="Decided on the head that was reviewed.",
                 actor=MODEL_CURATOR,
-                second_reviewer_required=in_a_team_by_default,
+                second_reviewer_required=in_a_strict_team,
             )
         )
 
@@ -410,7 +410,7 @@ async def test_outcomes_are_published_and_a_review_subject_is_claimed_once(
     assert (await subjects.claim(change_set, thread_id=second, step_key="review")) == claimed
     assert claimed.is_step(first, "review")
     shown = await reviews.review_view(
-        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_team_by_default
+        change_set, caller_covered=frozenset(), second_reviewer_required=in_a_strict_team
     )
     assert shown.subject == claimed, "the review page links the Thread step (ADR-0031 D4)"
 
@@ -421,7 +421,7 @@ async def test_outcomes_are_published_and_a_review_subject_is_claimed_once(
         covered_items=frozenset({question}),
         comment="",
         actor=QUESTION_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert published == []
     await content_module.change_sets.merge_change_set(
@@ -447,7 +447,7 @@ async def test_a_sent_back_change_set_is_not_admitted_for_a_merge(
         covered_items=frozenset({module}),
         comment="Rename the example too.",
         actor=MODEL_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     refused = reviews.merge_admission(
         change_set,
@@ -456,6 +456,6 @@ async def test_a_sent_back_change_set_is_not_admitted_for_a_merge(
         acknowledgement=None,
         reason="Fictional.",
         actor=MODEL_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert await _error_code(refused) is ErrorCode.ILLEGAL_STATE_TRANSITION

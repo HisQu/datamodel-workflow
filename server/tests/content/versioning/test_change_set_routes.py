@@ -14,7 +14,7 @@ from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import curate_kind, let_sole_curators_merge, project_group_id
+from tests.api.project_groups import curate_kind, project_group_id
 from tests.content.mongo_support import (
     SETUP_TOKEN,
     mongo_test_settings,
@@ -32,6 +32,7 @@ pytestmark = pytest.mark.mongo_integration
 
 ADMINISTRATOR_EMAIL: Final = "ada.fictional@example.invalid"
 READER_EMAIL: Final = "bo.fictional@example.invalid"
+CONTRIBUTOR_EMAIL: Final = "cy.fictional@example.invalid"
 PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
 
 
@@ -83,11 +84,27 @@ def _project_with_member(
     )
     assert project.status_code == 201, project.text
     project_id: str = project.json()["id"]
+    reader = invite_member(
+        client, administrator, project_id, group, email=READER_EMAIL, display_name="Bo Fictional"
+    )
+    return project_id, administrator, administrator_id, reader
+
+
+def invite_member(
+    client: TestClient,
+    administrator: dict[str, str],
+    project_id: str,
+    group: SystemGroup,
+    *,
+    email: str,
+    display_name: str,
+) -> dict[str, str]:
+    """A new member of the project in `group`, signed in: their headers."""
     invitation = client.post(
         "/api/accounts/invitations",
         headers=administrator,
         json={
-            "email": READER_EMAIL,
+            "email": email,
             "account_role": "member",
             "groups": [project_group_id(client, administrator, project_id, group)],
         },
@@ -98,13 +115,13 @@ def _project_with_member(
         json={
             "acceptance_token": invitation.json()["acceptance_token"],
             "password": PASSWORD,
-            "display_name": "Bo Fictional",
+            "display_name": display_name,
         },
     )
     assert accepted.status_code == 201, accepted.text
-    verify_and_approve(client, READER_EMAIL, administrator)
-    reader, _ = _log_in(client, READER_EMAIL)
-    return project_id, administrator, administrator_id, reader
+    verify_and_approve(client, email, administrator)
+    headers, _ = _log_in(client, email)
+    return headers
 
 
 def _proposal() -> dict[str, object]:
@@ -151,7 +168,6 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     client: TestClient,
 ) -> None:
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
-    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     _assert_problem(
         client.post(
             f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=reader
@@ -160,8 +176,17 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
         "permission_denied",
     )
 
+    # Someone else's change: its curators decide; an author's own work merges alone (ADR-0028).
+    contributor = invite_member(
+        client,
+        administrator,
+        project_id,
+        SystemGroup.CONTRIBUTORS,
+        email=CONTRIBUTOR_EMAIL,
+        display_name="Cy Fictional",
+    )
     proposed = client.post(
-        f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=administrator
+        f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=contributor
     )
 
     assert proposed.status_code == 201, proposed.text

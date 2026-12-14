@@ -31,6 +31,7 @@ from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import ReviewDecisionKind, ReviewRefusal, SecondReviewerRequired
 from dmw.content.public.services import PinAdmission
+from dmw.kernel.config import ChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 
@@ -140,7 +141,8 @@ class ContentCaller(ContentReads):
         ):
             return False
         counts = await self.accounts.project_settings.own_work_rule(project_id)
-        return counts(user, ItemKindName(CORPUS_CURATION_KIND), ItemId.parse(str(corpus_id)))
+        corpus_item = ItemId.parse(str(corpus_id))
+        return counts(user, ChangeKind.CORPUS, ItemKindName(CORPUS_CURATION_KIND), corpus_item)
 
     async def second_reviewer_required(self, project_id: ProjectId) -> SecondReviewerRequired:
         """Whether an author's own coverage of an item whose change is of a class needs a
@@ -167,9 +169,11 @@ class ContentCaller(ContentReads):
         self, project_id: ProjectId, change_set_id: ChangeSetId | None
     ) -> frozenset[ItemLocation]:
         """The touched items the caller covers as an author of the change set without
-        curating them: routine process work the project's rules let them merge themselves
-        (F-A, built provisionally, awaiting acceptance). Module B classes the items; module
-        A answers for each. Nothing for a caller who may not propose changes here."""
+        curating them: their own work, which the row of each item's class lets them merge
+        themselves (ADR-0028 amendment of 14 Dec). Module B classes the items; module A
+        answers for each. Nothing for a caller who may not propose changes here. Only a
+        person's merge asks it: a review route's caller or the person whose answer a review
+        step merges by."""
         if change_set_id is None:
             return frozenset()
         user = self.principal.user_id
@@ -180,12 +184,14 @@ class ContentCaller(ContentReads):
             )
         ):
             return frozenset()
-        routine = await change_sets.routine_changes(change_set_id)
-        if not routine:
+        own = await change_sets.own_work(change_set_id)
+        if not own:
             return frozenset()
         counts = await self.accounts.project_settings.own_work_rule(project_id)
         return frozenset(
-            item for item in routine if counts(user, ItemKindName(item.kind.value), item.item_id)
+            item
+            for item, kind in own.items()
+            if counts(user, kind, ItemKindName(item.kind.value), item.item_id)
         )
 
     async def covered_for_decision(

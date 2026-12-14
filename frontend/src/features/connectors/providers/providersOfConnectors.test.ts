@@ -13,7 +13,7 @@ function pc(id: string, status: Partial<ConnectorStatus>, extra: Partial<ListedC
     state: "active",
     name: `fictional-${id}`,
     givenName: null,
-    toolApproval: "automatic",
+    toolApproval: "automatic", switchedOffTools: [],
     device: { label: `fictional-${id}`, platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: AT,
     revokedAt: null,

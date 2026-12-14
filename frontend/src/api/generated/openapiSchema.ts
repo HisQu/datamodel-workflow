@@ -1554,7 +1554,7 @@ export interface paths {
         delete: operations["revoke_connector_api_connectors__connector_id__delete"];
         options?: never;
         head?: never;
-        /** Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval */
+        /** Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval or the tools switched off on it */
         patch: operations["update_connector_api_connectors__connector_id__patch"];
         trace?: never;
     };
@@ -8876,6 +8876,11 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
             state: components["schemas"]["ConnectorDeviceState"];
+            /**
+             * Switched Off Tools
+             * @description The tools that never run on it, every version of each, newest last.
+             */
+            switched_off_tools: components["schemas"]["SwitchedOffToolBody"][];
             /** @description Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`). */
             tool_approval: components["schemas"]["ToolApprovalMode"];
             /** User Id */
@@ -8915,6 +8920,11 @@ export interface components {
             revoked_at: string | null;
             state: components["schemas"]["ConnectorDeviceState"];
             status: components["schemas"]["ConnectorStatusBody"];
+            /**
+             * Switched Off Tools
+             * @description The tools that never run on it, every version of each, newest last.
+             */
+            switched_off_tools: components["schemas"]["SwitchedOffToolBody"][];
             /** @description Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`). */
             tool_approval: components["schemas"]["ToolApprovalMode"];
             /** User Id */
@@ -9011,6 +9021,11 @@ export interface components {
              * @description The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.
              */
             name?: string | null;
+            /**
+             * Switched Off Tools
+             * @description Every tool switched off on it, replacing the list: no version of these runs there. Left out: unchanged.
+             */
+            switched_off_tools?: components["schemas"]["SwitchedOffToolBody"][] | null;
             /** @description Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged. */
             tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
         };
@@ -20046,6 +20061,19 @@ export interface components {
              * @description Each step's plan before anything ran: which step fills which input, what it waits for, and what it asks for on their behalf.
              */
             steps: components["schemas"]["StepPlanBody"][];
+        };
+        /**
+         * SwitchedOffToolBody
+         * @description A tool its PC's owner switched off there: no version of it runs on that PC.
+         */
+        SwitchedOffToolBody: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Name
+             * @description The tool's name when it was switched off.
+             */
+            name: string;
         };
         /** SystemAuthor */
         SystemAuthor: {

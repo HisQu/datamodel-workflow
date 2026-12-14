@@ -50,7 +50,7 @@ from dmw.seeding import DmwApiClient, process_seed, read_process_seed, seed_proc
 from dmw.threads.services.tool_turns.ontology_release_effects import dry_run_text
 from tests.api.account_signup import signed_in_invitee
 from tests.api.library_extraction import LIBRARY
-from tests.api.project_groups import curate_kind, join_project_group
+from tests.api.project_groups import curate_kind, join_project_group, set_merge_rows
 from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, shipped_load_outcome
 from tests.api.test_dmw_library import _installing, _log_in_headers
@@ -166,6 +166,8 @@ def _walk(  # noqa: PLR0915 - one walk, step by step as the module docstring lis
         curate_kind(client, administrator, project, curator_a_id, kind)
     workflow = agent_workflow(client, curator_a, project)
     _join_as_curator(client, administrator, project, curator_b_id)
+    # The project asks for review of data model changes (the default is `allowed` since 14 Dec).
+    set_merge_rows(client, administrator, project, "only_when_alone", "data_model")
 
     # (b) The agent's turn: read the controlled values, propose the pairs.
     world = agent_thread(client, curator_a, project, workflow)

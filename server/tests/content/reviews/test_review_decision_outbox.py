@@ -16,7 +16,7 @@ from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import ThreadEntryRef
 from tests.content.reviews.test_reviews import MODEL_CURATOR, _renaming_change_set
-from tests.support import in_a_team_by_default
+from tests.support import in_a_strict_team
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -47,7 +47,7 @@ async def test_a_send_back_answer_is_recorded_once_and_waits_in_the_outbox(
             comment="Rename the fictional example too.",
             actor=MODEL_CURATOR,
             thread_answer=_ANSWER,
-            second_reviewer_required=in_a_team_by_default,
+            second_reviewer_required=in_a_strict_team,
         )
 
     with monkeypatch.context() as patch:

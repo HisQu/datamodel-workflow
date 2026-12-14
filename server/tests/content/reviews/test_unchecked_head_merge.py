@@ -19,7 +19,7 @@ from dmw.content.services.change_sets.head_checks import HeadCheckFlights
 from dmw.kernel.errors import ErrorCode
 from tests.content.conflicts.test_conflict_check import CORE, _core, _merged_base
 from tests.content.reviews.test_reviews import MODEL_CURATOR, PROPOSER, _error_code
-from tests.support import admit_any_pins, in_a_team_by_default
+from tests.support import admit_any_pins, in_a_strict_team
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -74,7 +74,7 @@ async def test_acknowledging_a_missing_check_run_never_merges_an_inconsistent_he
             acknowledgement=acknowledgement,
             reason="Approved.",
             actor=MODEL_CURATOR,
-            second_reviewer_required=in_a_team_by_default,
+            second_reviewer_required=in_a_strict_team,
         )
 
     unseen = AcknowledgementRequest(
@@ -85,7 +85,7 @@ async def test_acknowledging_a_missing_check_run_never_merges_an_inconsistent_he
     shown = await reviews.review_view(
         change_set,
         caller_covered=frozenset({module}),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
 
     assert refused is admitted is ErrorCode.MERGE_BLOCKED_UNCHECKED
@@ -98,7 +98,7 @@ async def test_acknowledging_a_missing_check_run_never_merges_an_inconsistent_he
     checked = await reviews.review_view(
         change_set,
         caller_covered=frozenset({module}),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert checked.change_set.check_run is not None
     acknowledged = AcknowledgementRequest(
@@ -254,13 +254,13 @@ async def test_a_scrapped_change_set_is_not_checked_again_on_request(
         covered_items=frozenset({module}),
         comment="Not needed.",
         actor=MODEL_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     review = await content_module.reviews.review_view(
         change_set,
         caller_covered=frozenset({module}),
         caller=MODEL_CURATOR,
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     actions = review_actions(review, may_propose=True, may_comment=True, answering=None)
     offered = next(action for action in actions if action.action == "rerun_conflict_check")

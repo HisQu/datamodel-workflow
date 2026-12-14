@@ -9,7 +9,7 @@ const READY_AGENT = { agentId: "fake", status: "ready", unavailableBecause: null
 
 function pc(id: string, options: { platformOs?: string; online?: boolean; runningVersion?: string } = {}): ListedConnector {
   return {
-    connectorId: id, userId: "fictional-owner", state: "active", name: `Fictional ${id}`, givenName: null, toolApproval: "automatic",
+    connectorId: id, userId: "fictional-owner", state: "active", name: `Fictional ${id}`, givenName: null, toolApproval: "automatic", switchedOffTools: [],
     device: { label: id, platformOs: options.platformOs ?? "linux", platformArch: "x64", connectorVersion: "0.1.10", keyFingerprint: "00:11" },
     pairedAt: AT, revokedAt: null, hostedByServer: false,
     status: {

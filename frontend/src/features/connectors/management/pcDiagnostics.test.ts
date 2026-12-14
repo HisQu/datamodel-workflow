@@ -23,7 +23,7 @@ const reported: ConnectorStatus = {
 function pc(status: ConnectorStatus): ListedConnector {
   return {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active", name: "Fictional laptop", givenName: "Fictional laptop",
-    toolApproval: "automatic", pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
+    toolApproval: "automatic", switchedOffTools: [], pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
     device: { label: "FICTIONAL-DEVICE", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.10-private.client.example", keyFingerprint: "00:11:22" },
     status,
   };

@@ -205,20 +205,22 @@ def _column(rule: MergeRule, *, administrator: bool) -> SelfMerge:
     return rule.project_administrator if administrator else rule.contributor
 
 
-def own_work_counts(
+def own_work_counts(  # noqa: PLR0913 - the rules, the class, and the facts of the author
     settings: ProjectSettings,
+    kind: ChangeKind,
     *,
     administrator: bool,
     member_count: int,
     other_curator: bool,
     protected: bool,
 ) -> bool:
-    """Whether an author covers their own routine process work on one item without curating
-    it (F-A; Johannes, 25 Nov: "Yes ofc that is minimum!"; ADR-0028 amendment of 25 Nov, built
-    provisionally, awaiting acceptance): the `process` row in the author's column says so,
-    and nobody else curates that item by an item-specific assignment (`protected`), the
-    explicit way a project keeps a shared item for its curator."""
-    value = _column(settings.merge_rules[ChangeKind.PROCESS], administrator=administrator)
+    """Whether an author covers their own change of class `kind` to one item without curating
+    it (ADR-0028 amendments of 25 Nov and 14 Dec; Johannes, 14 Dec 13:18: "the people in the
+    project are trusted"): the row of that class in the author's column says so, the `process`
+    row for a routine class, and nobody else curates that item by an item-specific assignment
+    (`protected`), the explicit way a project keeps a shared item for its curator."""
+    row = ChangeKind.PROCESS if kind in ROUTINE_CHANGE_KINDS else kind
+    value = _column(settings.merge_rules[row], administrator=administrator)
     return not protected and author_coverage_counts(
         value, member_count=member_count, other_curator=other_curator
     )
