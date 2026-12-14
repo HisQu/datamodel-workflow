@@ -47,8 +47,8 @@
       "title": "Der Agent ist gescheitert"
     },
     "agent_session_unavailable": {
-      "message": "Die Sitzung des Agenten auf dem PC, auf dem der Durchlauf läuft, ist weg. Der Zug läuft in einer neuen Sitzung erneut; es wurde nichts bezahlt.",
-      "title": "Agentensitzung beendet"
+      "message": "Der Agent auf dem PC, auf dem der Durchlauf läuft, konnte für diesen Zug keine Sitzung starten; es wurde nichts bezahlt. DMW versucht es einmal in einer neuen Sitzung. Klappt auch das nicht, prüfen Sie den Agenten auf der Seite dieses PCs oder wählen Sie einen anderen Agenten oder ein anderes LLM, und versuchen Sie es dann erneut.",
+      "title": "Agent konnte keine Sitzung starten"
     },
     "agent_unavailable": {
       "message": "Der gewählte Agent ist auf dem PC, auf dem der Durchlauf läuft, nicht installiert, nicht angemeldet oder funktioniert nicht.",

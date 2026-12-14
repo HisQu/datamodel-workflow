@@ -47,8 +47,8 @@
       "title": "The agent failed"
     },
     "agent_session_unavailable": {
-      "message": "The agent's session on the PC this Run runs on is gone. The turn runs again in a fresh session; nothing was paid.",
-      "title": "Agent session ended"
+      "message": "The agent on the PC this Run runs on could not start a session for this turn; nothing was paid. DMW tries once more in a new session. If that fails too, check the agent on that PC's page or choose another agent or LLM, then try again.",
+      "title": "Agent could not start a session"
     },
     "agent_unavailable": {
       "message": "The chosen agent is not installed, not logged in or not working on the PC this Run runs on.",

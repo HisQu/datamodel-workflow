@@ -197,6 +197,9 @@ class OpenTurn:
     from the request on, before its turn record is written."""
     step_key: str | None
     covers: tuple[int, ...]
+    asked_again: bool = False
+    """Its step was asked again by itself after a turn that failed without provider contact
+    (`retry_fresh`, T-5): failing so again, it is not asked a third time."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,7 +246,8 @@ class StepProgress:
     """Became due through progress in this Thread, and not requested since."""
     retry_fresh: bool = False
     """Its last turn failed because the connector no longer had the agent session, before
-    any provider was contacted: the runner requests it once more, as fresh (T-5)."""
+    any provider was contacted: the runner requests it once more, as fresh (T-5). Never set
+    by a turn that was that once more (`OpenTurn.asked_again`): the step waits for a person."""
     retry_talk: int | None = None
     """With `retry_fresh`: the request entry of the talk whose resume found no session; the
     runner requests that talk once more, rebuilt (F105)."""
@@ -321,6 +325,8 @@ class PathView:
     last_turn_outcome: TurnOutcome | None
     """The outcome of the last finished turn; `None` before any, or once another is requested."""
     uncovered_messages: tuple[UncoveredMessage, ...]
+    held_messages: frozenset[int]
+    """Uncovered messages the runner does not ask again by itself (`PendingMessages.held`)."""
     failed_reply: FailedReply | None
     """The latest reply turn, when it failed and no turn was requested since (A3-3)."""
     step_progress: Mapping[str, StepProgress]

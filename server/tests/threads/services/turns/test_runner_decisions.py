@@ -21,6 +21,7 @@ from dmw.threads.domain.runner import (
     NoDecision,
     RequestAgentTurn,
     RequestHumanStep,
+    asked_again,
     decide,
 )
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
@@ -322,6 +323,77 @@ def test_a_step_whose_agent_session_was_gone_is_requested_once_more() -> None:
         contact=ProviderContact.POSSIBLE,
     )
     assert isinstance(_decide(_view(log), OUTLINE), NoDecision), "a possibly paid failure stays"
+
+
+def _refused(log: LogBuilder, request: int, turn: TurnId) -> None:
+    """The PC refused the turn's session before any provider contact, as it does each time
+    it still holds another session of the Thread and agent."""
+    log.finished(
+        turn,
+        request,
+        outcome=TurnOutcome.FAILED,
+        contact=ProviderContact.NONE,
+        problem_code="agent_session_unavailable",
+    )
+
+
+def test_a_step_whose_new_session_is_refused_too_waits_for_a_person() -> None:
+    """The cycle of 14 Dec: a PC that refuses every attempt is asked once more, in a new
+    session, then the step stops and stays due for a person's run."""
+    log = LogBuilder().started(workflow=True).attached()
+    asked = []
+    for _attempt in range(5):
+        decision = _decide(_view(log), OUTLINE)
+        if not isinstance(decision, RequestAgentTurn):
+            break
+        asked.append(decision.candidate)
+        turn = TurnId.generate()
+        _refused(log, log.requested(turn, step_key="annotate"), turn)
+
+    assert asked == ["step:annotate", "step:annotate:fresh"]
+    assert _view(log).step_progress["annotate"].state is StepProgressState.FAILED
+
+
+def test_a_reply_that_fails_without_provider_contact_is_asked_once_more() -> None:
+    """T-6 and T-11: the messages come back, the runner asks them once more, then they wait
+    for their sender's Try again or next message, which hands them over again."""
+    log = LogBuilder().started(workflow=False).attached()
+    first = log.message("Who held the benefice?")
+    asked = []
+    for _attempt in range(5):
+        decision = _decide(_view(log, workflow=False), None)
+        if not isinstance(decision, RequestAgentTurn):
+            break
+        asked.append(decision.candidate)
+        turn = TurnId.generate()
+        covers = tuple(message.number for message in decision.covers)
+        _refused(log, log.requested(turn, step_key=None, covers=covers), turn)
+
+    assert asked == [f"reply:{first}", f"reply:{first}"]
+    view = _view(log, workflow=False)
+    assert [message.number for message in view.uncovered_messages] == [first], "still pending"
+    later = log.message("And who before him?")
+    decision = _decide(_view(log, workflow=False), None)
+    assert isinstance(decision, RequestAgentTurn)
+    assert [message.number for message in decision.covers] == [first, later]
+
+
+def test_a_stop_of_the_ended_turn_stops_the_turn_asked_again() -> None:
+    """The Stop shown for the refused turn reaches the one the runner asked again for its
+    step, so the cycle ends however the click falls."""
+    log = LogBuilder().started(workflow=True).attached()
+    refused = TurnId.generate()
+    stopped = log.requested(refused, step_key="annotate")
+    _refused(log, stopped, refused)
+    again = TurnId.generate()
+    log.requested(again, step_key="annotate")
+
+    assert asked_again(_view(log), log.entries, stopped) == again
+    other = LogBuilder().started(workflow=True).attached()
+    other_stopped = other.requested(refused, step_key="annotate")
+    _refused(other, other_stopped, refused)
+    other.requested(TurnId.generate(), step_key="propose")
+    assert asked_again(_view(other), other.entries, other_stopped) is None, "another step"
 
 
 def test_nothing_runs_at_a_fork() -> None:
