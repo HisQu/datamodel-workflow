@@ -37,7 +37,8 @@ interface SegmentedControlProps<K extends string> {
  */
 export default function SegmentedControl<K extends string>({ label, options, selected, onSelect, size = "small", fill = false, className }: SegmentedControlProps<K>) {
   const { t } = useTranslation();
-  const tooltip = useAnchoredTooltip<string>();
+  // Keyed by option, so a hint shows only while its option still has one: one chosen meanwhile may have lost it.
+  const tooltip = useAnchoredTooltip<K>();
   const hintId = useId();
   const shown = options.flatMap((option) => {
     const requirement = option.requires === undefined ? null : requirementOf(t, option.requires);
@@ -46,6 +47,7 @@ export default function SegmentedControl<K extends string>({ label, options, sel
     // An option one may choose explains itself on hover or focus; a refused one keeps its reason as before.
     return [{ option, reason, hint: reason === null ? (option.title ?? null) : null }];
   });
+  const shownHint = shown.find(({ option }) => option.key === tooltip.shown?.content)?.hint ?? null;
   return (
     <div className={classNames("flex flex-wrap gap-1", className)} role="group" aria-label={label}>
       {shown.map(({ option, reason, hint }) => (
@@ -54,7 +56,7 @@ export default function SegmentedControl<K extends string>({ label, options, sel
           type="button"
           aria-pressed={option.key === selected}
           title={reason ?? undefined}
-          {...(hint === null ? {} : { "aria-describedby": `${hintId}-${option.key}`, ...tooltip.hoverProps(hint), ...tooltip.focusProps(hint) })}
+          {...(hint === null ? {} : { "aria-describedby": `${hintId}-${option.key}`, ...tooltip.hoverProps(option.key), ...tooltip.focusProps(option.key) })}
           disabled={reason !== null || option.disabled}
           className={classNames(switcherOptionClassName(size, option.key === selected), fill && "flex-1")}
           onClick={() => {
@@ -66,7 +68,7 @@ export default function SegmentedControl<K extends string>({ label, options, sel
       ))}
       {/* Each hint as its option's description, outside the button so it doesn't join the option's name. */}
       {shown.map(({ option, hint }) => (hint === null ? null : <span key={option.key} id={`${hintId}-${option.key}`} className="sr-only">{hint}</span>))}
-      {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{tooltip.shown.content}</AnchoredTooltip>}
+      {shownHint === null || tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{shownHint}</AnchoredTooltip>}
     </div>
   );
 }
