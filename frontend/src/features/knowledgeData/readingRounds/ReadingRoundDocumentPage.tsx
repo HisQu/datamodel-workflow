@@ -136,7 +136,7 @@ function MissingItems({ round, item, slots, own, others, annotatorName, selected
       {writes ? (
         <div className="space-y-2">
           <Field label={t("data.readingRounds.missingQuote")} actions={<AppButton size="xs" variant="secondary" onClick={() => { const words = selectedWords(); if (words) setQuote(words); }}>{t("data.readingRounds.useSelection")}</AppButton>}>
-            {(control) => <TextArea {...control} rows={1} value={quote} onChange={(event) => { setQuote(event.target.value); }} />}
+            {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={1} value={quote} onChange={(event) => { setQuote(event.target.value); }} />}
           </Field>
           <Field label={t("data.readingRounds.slotType")}>
             {(control) => (

@@ -30,6 +30,8 @@ export interface ReadingRound {
   readonly commentRequiredFor: readonly string[];
   readonly slotTypes: string;
   readonly open: boolean;
+  /** Whether each annotator sees only their own verdicts while it is open. */
+  readonly blind: boolean;
   /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
   readonly seesAll: boolean;
   /** By document: the statements each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
@@ -80,6 +82,7 @@ function readRoundBody(value: unknown): ReadingRound {
     commentRequiredFor: strings(body["comment_required_for"], "comment_required_for"),
     slotTypes: list("slot_types"),
     open: readOneOf(body, "state", ["open", "closed"]) === "open",
+    blind: readBoolean(body, "blind"),
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
     judged: readArray(body["judged"], "judged", (item) => {
       const counts = readObject(item, "judged");

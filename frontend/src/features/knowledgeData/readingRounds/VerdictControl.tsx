@@ -25,7 +25,8 @@ interface VerdictControlProps {
 /**
  * One annotator's verdict on one statement, under its card: accept saves at once; a refusal
  * names one of the round's error types; "cannot judge", and an error type the round marks,
- * need a comment. Shown to an annotator while the round is open.
+ * need a comment. Shown to an annotator while the round is open. A save that failed keeps the choice and says it was
+ * not saved, with "Try again" where trying again can help (not once the round is closed).
  */
 export default function VerdictControl({ round, item, number, own, errorNames, errorDescriptions, onSaved }: VerdictControlProps) {
   const { t } = useTranslation();
@@ -65,13 +66,15 @@ export default function VerdictControl({ round, item, number, own, errorNames, e
             </Field>
           ) : null}
           <Field label={t(needsComment ? "data.readingRounds.commentNeeded" : "data.readingRounds.comment")}>
-            {(control) => <TextArea {...control} rows={2} value={comment} onChange={(event) => { setComment(event.target.value); }} />}
+            {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={comment} onChange={(event) => { setComment(event.target.value); }} />}
           </Field>
           <AppButton size="xs" variant="primary" disabled={!complete || saved || submission.state.status === "submitting"} onClick={() => { save(verdict); }}>{t("common.settings.save")}</AppButton>
         </>
       )}
       {saved ? <p className="app-text-muted text-xs" role="status">{t("data.readingRounds.saved")}</p> : null}
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      {submission.state.status === "failed" ? (
+        <ErrorNotice error={submission.state.error} compact={true} title={t("data.readingRounds.notSaved")} onRetry={verdict === null ? undefined : () => { save(verdict); }} />
+      ) : null}
     </div>
   );
 }

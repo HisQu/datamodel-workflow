@@ -45,7 +45,7 @@ function RoundOverview({ round, onClosed }: { round: ReadingRound; onClosed: () 
         <h2 className="app-title text-xl font-bold">{round.title}</h2>
         <Chip tone={round.open ? "info" : "neutral"}>{t(round.open ? "data.readingRounds.open" : "data.readingRounds.closed")}</Chip>
       </header>
-      <p className="app-text-muted text-sm">{t(round.seesAll ? "data.readingRounds.seesAll" : "data.readingRounds.seesOwn")}</p>
+      <p className="app-text-muted text-sm">{t(!round.seesAll ? "data.readingRounds.seesOwn" : round.open && round.blind ? "data.readingRounds.leadSeesAll" : "data.readingRounds.seesAll")}</p>
       {next < 0 ? null : <WorkspaceLink route={appPaths.readingRoundDocument(round.roundId, next + 1)} className="app-link underline">{t("data.readingRounds.continue", { position: next + 1 })}</WorkspaceLink>}
       <ListCard title={t("data.readingRounds.documents")}>
         <ol>
