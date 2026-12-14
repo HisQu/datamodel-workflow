@@ -6,7 +6,7 @@
     {
       "actions": [
         {"goto": "@import", "wait": 2000},
-        {"until": "Textdokumente einlesen", "within": 180000},
+        {"role": "button", "until": "Hochladen und Import ausführen", "within": 180000},
         {
           "attach": "improve-segmentation/gildenordnung.txt",
           "selector": "input[type=file]:not([webkitdirectory])",
