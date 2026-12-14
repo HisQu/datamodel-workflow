@@ -4,8 +4,7 @@ import type { UiError } from "../../../errors/uiError";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
-
-const KINDS: readonly PermissionModeKind[] = ["standard", "auto_review", "full_access"];
+import { chosenWithheldText, PERMISSION_MODE_KINDS, withheldKinds } from "./permissionModeNotes";
 
 interface PermissionModeChoiceProps {
   selected: PermissionModeKind;
@@ -21,6 +20,8 @@ interface PermissionModeChoiceProps {
   onChoose: (kind: PermissionModeKind) => void;
   busy: boolean;
   error: UiError | null;
+  /** On the start form, a chosen kind the agent doesn't offer is said as why Start is not offered, so not here too. */
+  startSaysChosenWithheld?: boolean;
 }
 
 /**
@@ -30,21 +31,20 @@ interface PermissionModeChoiceProps {
  * on hover. A mode the agent doesn't offer is withheld: not choosable, with the reason and what to do instead, and a
  * Run whose saved choice is withheld shows no mode as chosen.
  */
-export default function PermissionModeChoice({ selected, offered, pc, mayChoose, onChoose, busy, error }: PermissionModeChoiceProps) {
-  const { t } = useTranslation();
+export default function PermissionModeChoice({ selected, offered, pc, mayChoose, onChoose, busy, error, startSaysChosenWithheld = false }: PermissionModeChoiceProps) {
+  const { t, i18n } = useTranslation();
   const label = t("threads.permissionMode.label");
   const tooOld = offered === null;
-  const known = offered === undefined || offered === null || offered.length === 0 ? null : offered;
-  const isWithheld = (kind: PermissionModeKind) => known !== null && !known.some((mode) => mode.kind === kind);
-  const where = pc ?? t("threads.permissionMode.thisPc");
+  const withheld = withheldKinds(offered);
+  const isWithheld = (kind: PermissionModeKind) => withheld.includes(kind);
   const name = (kind: PermissionModeKind) => t(`threads.permissionMode.${kind}`);
-  const withheld = KINDS.filter(isWithheld);
   // Said in the text too, not only on hover over a disabled choice, so a keyboard reaches it (Sol R1 F7).
   const withheldNote = isWithheld(selected)
-    ? t("threads.permissionMode.chosenWithheld", { mode: name(selected), pc: where })
-    : withheld.length === 0 ? null : t("threads.permissionMode.withheld", { modes: withheld.map(name).join(", "), pc: where });
+    ? (startSaysChosenWithheld ? null : chosenWithheldText(t, i18n.resolvedLanguage, selected, offered, pc))
+    : withheld.length === 0 ? null : t("threads.permissionMode.withheld", { count: withheld.length, modes: withheld.map(name).join(", "), pc: pc ?? t("threads.permissionMode.thisPc") });
   return (
-    <div className="space-y-1">
+    // The row and its sentences, which a hover's text leaves visible.
+    <div className="space-y-1" data-permission-mode-choice="">
       <div className="flex flex-wrap items-center gap-2">
         <span className="app-text-muted text-xs">{label}</span>
         <SegmentedControl<PermissionModeKind>
@@ -52,7 +52,8 @@ export default function PermissionModeChoice({ selected, offered, pc, mayChoose,
           size="small"
           selected={isWithheld(selected) ? null : selected}
           onSelect={(kind) => { if (kind !== selected && !busy) onChoose(kind); }}
-          options={KINDS.map((kind) => ({
+          hintsClearOf="[data-permission-mode-choice]"
+          options={PERMISSION_MODE_KINDS.map((kind) => ({
             key: kind,
             label: name(kind),
             // The chosen mode's sentence is shown under it, so its hover would only repeat it.

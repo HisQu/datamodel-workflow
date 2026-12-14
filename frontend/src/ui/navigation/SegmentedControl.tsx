@@ -28,6 +28,8 @@ interface SegmentedControlProps<K extends string> {
   size?: SwitcherSize;
   /** Options share the width, as in a narrow sidebar. */
   fill?: boolean;
+  /** A selector for the area around the options, such as their sentences, that a hint's text leaves visible. */
+  hintsClearOf?: string;
   className?: string;
 }
 
@@ -35,7 +37,7 @@ interface SegmentedControlProps<K extends string> {
  * One choice from a few options shown side by side: a filter, a mode or a kind. Each option
  * is a button that says whether it is pressed. For views with their own panel use Tabs.
  */
-export default function SegmentedControl<K extends string>({ label, options, selected, onSelect, size = "small", fill = false, className }: SegmentedControlProps<K>) {
+export default function SegmentedControl<K extends string>({ label, options, selected, onSelect, size = "small", fill = false, hintsClearOf, className }: SegmentedControlProps<K>) {
   const { t } = useTranslation();
   // Keyed by option, so a hint shows only while its option still has one: one chosen meanwhile may have lost it.
   const tooltip = useAnchoredTooltip<K>();
@@ -68,7 +70,7 @@ export default function SegmentedControl<K extends string>({ label, options, sel
       ))}
       {/* Each hint as its option's description, outside the button so it doesn't join the option's name. */}
       {shown.map(({ option, hint }) => (hint === null ? null : <span key={option.key} id={`${hintId}-${option.key}`} className="sr-only">{hint}</span>))}
-      {shownHint === null || tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{shownHint}</AnchoredTooltip>}
+      {shownHint === null || tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor} clearOf={hintsClearOf === undefined ? null : tooltip.shown.anchor.closest(hintsClearOf)}>{shownHint}</AnchoredTooltip>}
     </div>
   );
 }

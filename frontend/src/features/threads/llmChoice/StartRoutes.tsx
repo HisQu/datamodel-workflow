@@ -7,6 +7,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { optionOf } from "../hosting/routeChoices";
 import { offeredModes, permissionModeRoute, picksLlm, withoutEffort, type ConnectorOptions } from "./llmOptions";
 import PermissionModeChoice from "./PermissionModeChoice";
+import { chosenWithheldText } from "./permissionModeNotes";
 import RunsWithRow from "./RunsWithRow";
 import { draftWithDefault, draftWithStepRoute, type StartRouteDraft } from "./startRouteDraft";
 import { StartRoutesContext, type StartRoutesValue } from "./startRoutesContext";
@@ -31,7 +32,7 @@ export function StartRoutes() {
 }
 
 function StartDefault({ value }: { value: StartRoutesValue }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { draft, onDraftChange } = value;
   // The steps with their own route leave the default's fit, so the question carries them.
   const question = useQuestion(value, draft ?? null);
@@ -62,6 +63,15 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
   const shown = choices.find((choice) => choice.connector.connectorId === draft?.connectorId);
   const modeRoute = draft === null || draft === undefined ? null : permissionModeRoute(draft.route, draft.stepRoutes);
+  const offered = modeRoute === null || state.status !== "loaded" ? undefined : offeredModes(optionOf(shown?.listing.options ?? null, withoutEffort(modeRoute)));
+  const selectedMode = draft?.permissionMode ?? "auto_review";
+  // A chosen mode the agent there doesn't offer holds Start, which says why (connector.md TA-3).
+  const withheldReason = chosenWithheldText(t, i18n.resolvedLanguage, selectedMode, offered, shown?.connector.name ?? null);
+  const { onPermissionWithheld } = value;
+  useEffect(() => {
+    onPermissionWithheld?.(withheldReason);
+    return () => { onPermissionWithheld?.(null); };
+  }, [onPermissionWithheld, withheldReason]);
   // A batch runs wholly on the chosen PC, which may not be the one hosting would pick: the row names it (Sol r1).
   const pc = firstDraft === undefined ? undefined : shown?.connector.name;
   const lacking = profile !== undefined && state.status === "loaded" && choices.length === 0 ? t("batches.start.noPcWithProfile", { profile }) : null;
@@ -84,13 +94,14 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
     />
     {draft === null || draft === undefined || modeRoute === null ? null : (
       <PermissionModeChoice
-        selected={draft.permissionMode ?? "auto_review"}
-        offered={state.status === "loaded" ? offeredModes(optionOf(shown?.listing.options ?? null, withoutEffort(modeRoute))) : undefined}
+        selected={selectedMode}
+        offered={offered}
         pc={shown?.connector.name ?? null}
         mayChoose={!value.disabled}
         onChoose={(kind) => { onDraftChange({ ...draft, permissionMode: kind }); }}
         busy={false}
         error={null}
+        startSaysChosenWithheld={onPermissionWithheld !== undefined}
       />
     )}
     </>

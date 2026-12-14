@@ -16,14 +16,14 @@ const FULL: OfferedPermissionMode = { kind: "full_access", displayName: "Bypass 
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-async function rendered(selected: PermissionModeKind, offered: readonly OfferedPermissionMode[] | null | undefined, onChoose = vi.fn()) {
+async function rendered(selected: PermissionModeKind, offered: readonly OfferedPermissionMode[] | null | undefined, onChoose = vi.fn(), startSaysChosenWithheld = false) {
   const i18n = createInstance();
   await i18n.init({ lng: "en", resources: { en: { translation: ENGLISH } }, interpolation: { escapeValue: false } });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
-    root.render(createElement(I18nextProvider, { i18n }, createElement(PermissionModeChoice, { selected, offered, pc: "Fictional laptop", mayChoose: true, onChoose, busy: false, error: null })));
+    root.render(createElement(I18nextProvider, { i18n }, createElement(PermissionModeChoice, { selected, offered, pc: "Fictional laptop", mayChoose: true, onChoose, busy: false, error: null, startSaysChosenWithheld })));
     await Promise.resolve();
   });
   const button = (text: string) => [...container.querySelectorAll("button")].find((each) => each.textContent === text);
@@ -51,7 +51,7 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
       expect(view.onChoose).toHaveBeenCalledWith("standard");
       // Sol round 1, F7, and the image check of 14 Dec: the reason and the next step are in the text, which a keyboard
       // reaches, not only on hover over a disabled choice.
-      expect(view.container.textContent).toContain("Full access: not offered by the agent on Fictional laptop. To use it, choose an LLM whose agent offers it");
+      expect(view.container.textContent).toContain("Not offered by the agent on Fictional laptop: Full access. Another LLM's agent may offer it, or whoever manages the PC can allow it in the agent's settings.");
     } finally {
       view.unmount();
     }
@@ -62,7 +62,7 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
   it("says in one sentence what the chosen mode lets the agent do", async () => {
     const auto = await rendered("auto_review", [ASK_FIRST, AUTO, FULL]);
     try {
-      expect(auto.container.textContent).toContain("The agent asks only for what it judges unsafe. The default.");
+      expect(auto.container.textContent).toContain("The agent asks only before actions it judges unsafe. This is the default.");
     } finally {
       auto.unmount();
     }
@@ -76,15 +76,23 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
     }
   });
 
-  // Spec: image check of 14 Dec: a Run whose saved choice the PC's agent doesn't offer must not look as if it had it.
-  it("shows no mode as chosen when the chosen one is withheld, and says what to do", async () => {
+  // Spec: image check of 14 Dec: a Run whose saved choice the PC's agent doesn't offer must not look as if it had it,
+  // and the re-check: what to do names the modes that can be chosen, so nobody picks another withheld one.
+  it("shows no mode as chosen when the chosen one is withheld, and names the ones that can be chosen", async () => {
     const view = await rendered("full_access", [ASK_FIRST, AUTO]);
     try {
       expect(["Ask first", "Auto", "Full access"].map((text) => view.button(text)?.getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
-      expect(view.container.textContent).toContain("Full access is chosen, but the agent on Fictional laptop doesn't offer it, so the Run can't run there.");
+      expect(view.container.textContent).toContain("Full access is chosen, but the agent on Fictional laptop does not offer it. Choose Ask first or Auto, or another LLM whose agent offers Full access.");
       expect(view.container.textContent).not.toContain("The agent acts without asking");
     } finally {
       view.unmount();
+    }
+    // The re-check of 14 Dec: on the start form it is said once, as why Start is not offered.
+    const start = await rendered("full_access", [ASK_FIRST, AUTO], vi.fn(), true);
+    try {
+      expect(start.container.textContent).not.toContain("is chosen");
+    } finally {
+      start.unmount();
     }
   });
 

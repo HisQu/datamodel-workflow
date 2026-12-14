@@ -318,7 +318,7 @@
     "capabilities": {
       "context_tokens": "Kontextgröße",
       "image_input": "Bildeingabe",
-      "reasoning": "Reasoning",
+      "reasoning": "Denkaufwand",
       "skills": "Skills",
       "text": "Text",
       "tools": "Tools"
@@ -553,18 +553,19 @@
   "people": {"unknown": "Unbekannte Person", "you": "Sie"},
   "permissionMode": {
     "auto_review": "Automatisch",
-    "auto_reviewHint": "Der Agent fragt nur bei dem, was er für unsicher hält. Die Voreinstellung.",
-    "chosenWithheld": "{{mode}} ist gewählt, aber der Agent auf {{pc}} bietet es nicht an, daher kann der Durchlauf dort nicht laufen. Wählen Sie etwas anderes oder ein LLM, dessen Agent es anbietet, oder lassen Sie es von der Person, die den PC verwaltet, in den Einstellungen des Agenten erlauben.",
+    "auto_reviewHint": "Der Agent fragt nur vor Aktionen, die er für unsicher hält. Das ist die Voreinstellung.",
+    "chosenWithheld": "{{mode}} ist gewählt, aber der Agent auf {{pc}} bietet diese Berechtigung nicht an. Wählen Sie {{offered}} oder ein anderes LLM, dessen Agent sie anbietet.",
     "full_access": "Vollzugriff",
-    "full_accessHint": "Der Agent handelt, ohne zu fragen, und kann auf das Internet und jede Datei des PCs zugreifen.",
+    "full_accessHint": "Der Agent handelt, ohne zu fragen, und kann auf das Internet und jede Datei auf dem PC zugreifen.",
     "handOff": "Seine Agenten laufen mit den Berechtigungen {{mode}}. Sie können das ändern, sobald Sie ihn hosten.",
-    "label": "Berechtigungen",
+    "label": "Berechtigungen auf dem PC",
     "standard": "Erst fragen",
-    "standardHint": "Der Agent fragt, bevor er handelt, und DMW antwortet nach dem Berechtigungsprofil dieses PCs.",
+    "standardHint": "Der Agent fragt, bevor er eine Datei ändert oder ins Internet geht, und DMW erlaubt oder verweigert jede Anfrage nach den Regeln, die für diesen PC gelten.",
     "thisPc": "diesem PC",
     "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um das hier zu wählen. Bis dahin läuft dort jeder Agent in seinem eigenen Modus.",
-    "withheld": "{{modes}}: vom Agenten auf {{pc}} nicht angeboten. Um es zu nutzen, wählen Sie ein LLM, dessen Agent es anbietet, oder lassen Sie es von der Person, die den PC verwaltet, in den Einstellungen des Agenten erlauben.",
-    "withheldHint": "Vom Agenten auf diesem PC nicht angeboten."
+    "withheldHint": "Vom Agenten auf diesem PC nicht angeboten.",
+    "withheld_one": "Vom Agenten auf {{pc}} nicht angeboten: {{modes}}. Der Agent eines anderen LLM bietet sie vielleicht an, oder wer den PC verwaltet, erlaubt sie in den Einstellungen des Agenten.",
+    "withheld_other": "Vom Agenten auf {{pc}} nicht angeboten: {{modes}}. Der Agent eines anderen LLM bietet sie vielleicht an, oder wer den PC verwaltet, erlaubt sie in den Einstellungen des Agenten."
   },
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
