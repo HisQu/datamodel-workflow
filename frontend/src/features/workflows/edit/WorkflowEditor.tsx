@@ -109,7 +109,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
 
   const dispatch = useCallback((action: WorkflowDraftAction) => {
-    setDraft((current) => settledInputs(workflowDraft(current, action), base.content));
+    setDraft((current) => settledInputs(workflowDraft(current, action), current, base.content));
   }, [base.content]);
 
   const bind = useCallback(

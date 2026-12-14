@@ -8,7 +8,8 @@ import { settledInputs, workflowDraft, type WorkflowDraftAction } from "./workfl
  * process schema by hand gives a step's document input at each Run's start. Choosing "Asked at
  * the start" stores the input as a library schema's `declared_inputs` do (B's coverage counts
  * only a stored input as filling a slot), the draft keeps it although the schema was opened
- * storing none, and the change list names it, so it can be saved. "Not bound" takes it back.
+ * storing none, and the change list names it, so it can be saved. "Not bound" takes it back,
+ * also one the opened version stored (the hand-over of 14 Dec, number 5).
  * Fictional versions.
  */
 const AGENT_STEP = "0192f0e2-eeee-7000-8000-000000000001@a1";
@@ -23,7 +24,7 @@ const NEW_SCHEMA: WorkflowContent = { kind: "workflow", name: "", description: "
 const DECLARED = [documentInput("read_letter.dokument")];
 
 function edited(opened: WorkflowContent, edits: readonly WorkflowDraftAction[]): WorkflowContent {
-  return edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), opened), opened);
+  return edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), draft, opened), opened);
 }
 
 const ADD_STEP: WorkflowDraftAction = { type: "add", use: { kind: "step", reference: AGENT_STEP }, role: "main", name: "Read letter" };
@@ -58,6 +59,13 @@ describe("a start input chosen in the editor", () => {
     const draft = edited(opened, [{ type: "unbind", key: "read_letter", slot: "dokument" }, { type: "askAtStart", destination: "read_letter.dokument", declared: DECLARED }]);
     expect(draft.declared_inputs).toEqual(DECLARED);
     expect(workflowChanges(opened, draft)).toContainEqual({ kind: "startInputAdded", destination: "read_letter.dokument" });
+  });
+
+  it("is taken back where the opened version stored it, and stays out through later edits", () => {
+    const stored: WorkflowContent = { ...NEW_SCHEMA, name: "Namen aus Briefen", steps: [{ key: "read_letter", role: "main", step: AGENT_STEP, start: "automatic", input_bindings: {} }], declared_inputs: DECLARED };
+    const draft = edited(stored, [{ type: "unstore", destination: "read_letter.dokument" }, { type: "setRole", key: "read_letter", role: "main" }]);
+    expect(draft.declared_inputs ?? []).toEqual([]);
+    expect(workflowChanges(stored, draft)).toContainEqual({ kind: "startInputRemoved", destination: "read_letter.dokument" });
   });
 
   it("is listed as removed where a later version no longer stores it", () => {
