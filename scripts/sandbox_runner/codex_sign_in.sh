@@ -35,7 +35,7 @@ echo "codex login status: exit $status (output discarded)" >> "$out"
 # The tiny real call: its answer is kept in this variable only, then dropped. Its exit code
 # decides; a failed call's answer only names the reason (a refused sign-in fails the call).
 answer=$(DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/no-bus" timeout 120 "$codex" exec \
-    --skip-git-repo-check --sandbox read-only -m gpt-6.1-sol "Reply with the single word OK." \
+    --skip-git-repo-check --sandbox read-only -m gpt-6.3-astra "Reply with the single word OK." \
     < /dev/null 2>&1)
 called=$?
 refused=no
