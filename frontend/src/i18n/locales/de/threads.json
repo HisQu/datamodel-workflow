@@ -554,7 +554,7 @@
   "permissionMode": {
     "auto_review": "Automatisch",
     "auto_reviewHint": "Der Agent fragt nur vor Aktionen, die er für unsicher hält. Das ist die Voreinstellung.",
-    "chosenWithheld": "{{mode}} ist gewählt, aber der Agent auf {{pc}} bietet diese Berechtigung nicht an. Wählen Sie {{offered}} oder ein anderes LLM, dessen Agent sie anbietet.",
+    "chosenWithheld": "{{mode}} ist gewählt, aber der Agent auf {{pc}} bietet diese Berechtigung nicht an. Wählen Sie {{offered}} oder ein anderes LLM, dessen Agent {{mode}} anbietet.",
     "full_access": "Vollzugriff",
     "full_accessHint": "Der Agent handelt, ohne zu fragen, und kann auf das Internet und jede Datei auf dem PC zugreifen.",
     "handOff": "Seine Agenten laufen mit den Berechtigungen {{mode}}. Sie können das ändern, sobald Sie ihn hosten.",
