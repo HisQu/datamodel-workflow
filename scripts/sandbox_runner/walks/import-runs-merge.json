@@ -42,7 +42,7 @@
           "within": 60000
         },
         {"goto": "@import", "wait": 2000},
-        {"until": "Textdokumente einlesen", "within": 60000},
+        {"until": "Import-Prozessschema", "within": 60000},
         {"label": "Korpus", "select": "Briefregister"},
         {
           "attach": "import-self-service/letter-2.txt",
