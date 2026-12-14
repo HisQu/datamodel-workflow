@@ -51,6 +51,23 @@ def test_the_reply_s_rules_become_the_rules_item_s_new_content(
     rules_from_value(staged["content"]["content"])
 
 
+def test_rules_answered_inside_the_whole_rules_item_are_taken_from_its_content(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A real agent copied the rules item it was shown, with its name and schema, and changed
+    the rules inside (walk dmw-sandbox-improve-segmentation-44a736f3-cc49)."""
+    tool = library_tool("stage-segmentation-rules", monkeypatch, tmp_path)
+    item = {
+        "content": PROPOSED,
+        "kind": "artifact",
+        "media_type": "application/json",
+        "name": "Segmentation rules",
+        "schema": "dmw-text-segmentation/1",
+    }
+
+    assert tool.proposed_rules(_reply(item)) == PROPOSED
+
+
 @pytest.mark.parametrize(
     ("reply", "says"),
     [

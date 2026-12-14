@@ -7,6 +7,8 @@ Propose segmentation rules for this upload. The converter cut the files into doc
 
 ## The current rules
 
+The project's rules item. The rules value is its `content`, the object that starts with `"format"`.
+
 {rules}
 
 ## The findings and the text sample
@@ -41,6 +43,6 @@ Propose segmentation rules for this upload. The converter cut the files into doc
 Reply in two parts:
 
 1. In plain words, at most five sentences: what you changed and why, naming the markers you found. A person reads this before deciding.
-2. The whole rules value as one JSON code block (` ```json … ``` `), with every field, not only the changed ones.
+2. The whole rules value as one JSON code block (` ```json … ``` `), with every field, not only the changed ones. Hand in only the value (the item's `content`), not the item around it.
 
 Do not call any tool.

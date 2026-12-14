@@ -79,6 +79,9 @@ def proposed_rules(reply: str) -> object:
     except json.JSONDecodeError as error:
         message = f"The agent's rules are not valid JSON ({error.msg}). {AGAIN}"
         raise SystemExit(message) from error
+    if isinstance(value, dict) and "format" not in value and isinstance(value.get("content"), dict):
+        # The whole rules item, as the agent was shown it: its rules are its content.
+        value = value["content"]
     missing = [part for part in RULES_PARTS if not isinstance(value, dict) or part not in value]
     if missing or value.get("format") != RULES_FORMAT or not value.get("levels"):
         named = ", ".join(missing) or "format or levels"

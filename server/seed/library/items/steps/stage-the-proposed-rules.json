@@ -33,7 +33,7 @@
     "title": "Improve the segmentation rules"
   },
   "requirements": [],
-  "tool": "01a275dd-3222-7147-9db1-c22968d7d75f@e3a3eccea5806ce5ec74e01fc16fea979aa36a8e",
+  "tool": "01a275dd-3222-7147-9db1-c22968d7d75f@eaa089601c7b9793b99570b1d6163b27e57b5fcd",
   "translations": {
     "de": {
       "description": "Übernimmt die Regeln aus dem Vorschlag des Agenten, prüft sie und schlägt sie als neue Version der Segmentierungsregeln des Projekts vor.",
