@@ -19,6 +19,7 @@ Read the Workflow and Step sections of `references/process-formats.md` and the s
 | `read_process_item` | read a Workflow and its steps exactly as stored |
 | `read_process_graph` | see a Workflow's steps, bindings and roles as triples (`about` its item ID) |
 | `item_usages` | list every Workflow that pins a step or sub-Workflow you change |
+| `describe_corpus` | learn what the corpus holds: documents, segments by type, metadata keys |
 | `search_corpus`, `read_source_text` | see the documents the Workflow will work on |
 | `validate_definition` | check every new and changed item before proposing |
 | `propose_change_set` | propose everything together; add commits to it on review |
@@ -26,7 +27,7 @@ Read the Workflow and Step sections of `references/process-formats.md` and the s
 ## Steps
 
 1. **State the purpose** of the Workflow and its result, one sentence each. For a variant, also name the Workflow it varies and the difference in one sentence. If either is unclear, ask one question and stop.
-2. **Search and read.** Search this project's and its libraries' Workflows, steps, prompts, tools and label lists for the purpose, and read the closest Workflow whole, with its steps. Read the process graph about it to see which roles its steps read. Look at the material the Workflow will work on (`search_corpus`, `read_source_text`) so its steps fit it. Prefer the closest Workflow as the original of a variant, even for a request that says "new"; write one from nothing only when none comes close, and say why.
+2. **Search and read.** Search this project's and its libraries' Workflows, steps, prompts, tools and label lists for the purpose, and read the closest Workflow whole, with its steps. Read the process graph about it to see which roles its steps read. Look at the material the Workflow will work on (`describe_corpus`, then `search_corpus` and `read_source_text`) so its steps fit it. Prefer the closest Workflow as the original of a variant, even for a request that says "new"; write one from nothing only when none comes close, and say why.
 3. **Choose the cheapest variation** that gives the difference:
    1. other data only: no new Workflow; say which role to bind to which item, and stop;
    2. a behaviour option of one step: a parameter, in a new version of that step;

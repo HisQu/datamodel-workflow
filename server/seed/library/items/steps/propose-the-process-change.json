@@ -34,7 +34,7 @@
   "placeholders": {
     "request": {"input": "request", "source": "input"}
   },
-  "prompt": "01a18c14-ba5b-74ac-8cf6-d8d90fa233c2@7a7f6097aeaa82d937224c83fab1b902cc064ea0",
+  "prompt": "01a18c14-ba5b-74ac-8cf6-d8d90fa233c2@905e0ff2151fc9eb61c2d4b96452bb606ebfabb8",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -56,7 +56,7 @@
       "use": "offered"
     },
     {
-      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@faa7ca4f8de809470b3dfd2318bd52ee5e6792d7",
+      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@808fac6a8acf75fd8e6c8fec71108249e6ddc958",
       "use": "requested"
     },
     {
@@ -82,6 +82,7 @@
       "read_process_item",
       "read_source_text",
       "search_corpus",
+      "describe_corpus",
       "read_term_cards",
       "read_thread_entries",
       "search_ontology_terms",

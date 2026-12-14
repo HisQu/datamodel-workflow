@@ -1,4 +1,4 @@
-"""`read_source_text` and `search_corpus` (mcp-endpoint.md, Tools)."""
+"""`read_source_text`, `search_corpus` and `describe_corpus` (mcp-endpoint.md, Tools)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.content.public.corpus import describe_corpus_version
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
@@ -164,10 +165,7 @@ async def _by_key_in_project(context: ToolContext, key: str) -> DocumentVersion:
     match; several are named by exact reference, for the agent to pick."""
     corpora = context.content.corpora
     found: list[DocumentVersion] = []
-    for record in await corpora.list_corpora(context.loaded.thread.project_id):
-        if record.archived_at is not None:
-            continue
-        latest = await corpora.latest_version(record.collection_id)
+    for latest in await _project_corpus_versions(context):
         document = await corpora.find_document_by_key(latest, key)
         if document is not None:
             found.append(document)
@@ -190,6 +188,17 @@ async def _by_key_in_project(context: ToolContext, key: str) -> DocumentVersion:
             "references": [str(document.reference) for document in found],
         },
     )
+
+
+async def _project_corpus_versions(context: ToolContext) -> list[CollectionVersionRef]:
+    """The latest version of each of the project's corpora that is not archived: what a Run
+    that binds no corpus reads (threads.md T-3a)."""
+    corpora = context.content.corpora
+    return [
+        await corpora.latest_version(record.collection_id)
+        for record in await corpora.list_corpora(context.loaded.thread.project_id)
+        if record.archived_at is None
+    ]
 
 
 def _outline(
@@ -304,4 +313,74 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
             recorded_arguments={"query": arguments.query, "segment_type": arguments.segment_type},
             result_summary={"hits": len(hits)},
             references_read=(corpus_text,),
+        )
+
+
+class DescribeCorpusInput(McpToolSchema):
+    pass
+
+
+class CorpusDescriptionBody(McpToolSchema):
+    corpus_version: str
+    documents: int
+    described_documents: int
+    """The first documents `segment_types` and `metadata_keys` count."""
+    segment_types: dict[str, int]
+    metadata_keys: list[str]
+
+
+class DescribeCorpusOutput(McpToolSchema):
+    corpora: list[CorpusDescriptionBody]
+
+
+class DescribeCorpus(TypedTool[DescribeCorpusInput]):
+    name: ClassVar[str] = "describe_corpus"
+    description: ClassVar[str] = (
+        "What the Thread's corpus version holds (each of the project's corpora where it binds "
+        "none), in counts and kinds only: documents, segments by type, metadata keys. No text. "
+        "Segment types and metadata keys count the first `described_documents` of `documents`: "
+        "where that is fewer, they describe a sample, so say so."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Described the corpus → {documents:document|documents}",
+        de="Korpus beschrieben → {documents:Dokument|Dokumente}",
+    )
+
+    @property
+    @override
+    def input_model(self) -> type[DescribeCorpusInput]:
+        return DescribeCorpusInput
+
+    @property
+    @override
+    def output_model(self) -> type[McpToolSchema]:
+        return DescribeCorpusOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: DescribeCorpusInput) -> ToolResult:
+        bound = context.loaded.view.bindings.corpus_version
+        versions = (
+            [CollectionVersionRef.parse(bound)]
+            if bound is not None
+            else await _project_corpus_versions(context)
+        )
+        corpora = [
+            await describe_corpus_version(context.content.corpora, version) for version in versions
+        ]
+        bodies = [
+            CorpusDescriptionBody(
+                corpus_version=str(corpus.version),
+                documents=corpus.documents,
+                described_documents=corpus.described_documents,
+                segment_types=dict(corpus.segment_types),
+                metadata_keys=list(corpus.metadata_keys),
+            )
+            for corpus in corpora
+        ]
+        return ToolResult(
+            output=DescribeCorpusOutput(corpora=bodies),
+            recorded_arguments={},
+            result_summary={"documents": sum(corpus.documents for corpus in corpora)},
+            references_read=tuple(str(version) for version in versions),
         )
