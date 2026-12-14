@@ -1102,10 +1102,11 @@
   "turn": {
     "agent": "Agent",
     "agentSetup": {
+      "chip": "Agent setup: {{setup}}",
       "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Setup digest",
-      "dmw_only": "Agent setup: DMW only",
-      "extend": "Agent setup: yours + DMW",
+      "dmw_only": "DMW only",
+      "extend": "Yours + DMW",
       "files_one": "{{count}} instruction file",
       "files_other": "{{count}} instruction files",
       "hooks": "Hooks",
