@@ -1,0 +1,82 @@
+{
+  "seed": "staged-over-api:tests.e2e.trusted_members_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "full": true,
+          "goto": "@bruno-tool-change",
+          "shot": "01-bruno-werkzeug-aenderung",
+          "until": "Änderungssatz übernehmen",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"click": "Änderungssatz übernehmen", "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "Meine eigene Verbesserung des fiktiven Werkzeugs.", "label": "/Warum diesen/"},
+        {"click": "Änderungssatz übernehmen", "nth": 1, "role": "button", "wait": 5000},
+        {
+          "full": true,
+          "shot": "02-bruno-allein-uebernommen",
+          "until": "Übernommen in Fictional letters",
+          "wait": 1500,
+          "within": 120000
+        },
+        {
+          "full": true,
+          "goto": "@strict-tool",
+          "shot": "03-streng-wartet-auf-kuratierende",
+          "wait": 10000
+        }
+      ],
+      "as": "bruno"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@letters-rules", "shot": "04-regeln-standard", "wait": 6000},
+        {"full": true, "goto": "@strict-rules", "shot": "05-regeln-streng", "wait": 6000},
+        {
+          "full": true,
+          "goto": "@ada-model",
+          "shot": "06-ada-modell-vorgeschlagen",
+          "until": "Änderungssatz übernehmen",
+          "wait": 1500,
+          "within": 120000
+        },
+        {"click": "Änderungssatz übernehmen", "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "Das fiktive Modell der Briefe.", "label": "/Warum diesen/"},
+        {"click": "Änderungssatz übernehmen", "nth": 1, "role": "button", "wait": 5000},
+        {
+          "full": true,
+          "shot": "07-ada-modell-allein-uebernommen",
+          "until": "Übernommen in Fictional letters",
+          "wait": 1500,
+          "within": 120000
+        }
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {
+          "full": true,
+          "goto": "@run-workflow",
+          "shot": "08-rita-werkzeug-workflow",
+          "until": "/Durchlauf starten/",
+          "wait": 1500,
+          "within": 60000
+        },
+        {
+          "click": "/Durchlauf starten/",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "shot": "09-rita-startformular",
+          "wait": 5000
+        },
+        {"click": "Starten", "exact": true, "role": "button", "wait": 8000},
+        {"dump": true, "full": true, "shot": "10-rita-lauf-gestartet", "wait": 3000}
+      ],
+      "as": "rita"
+    }
+  ]
+}
