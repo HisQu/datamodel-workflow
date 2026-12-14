@@ -161,7 +161,9 @@ For walks an agent drives step by step with live agent turns. The stack runs as 
 two steps (`up` seeds it and returns its accounts; `hold` serves it), reached from this PC
 through `fleet forward`; the connectors and their dedicated agent logins stay here (decision D1).
 `up` pairs the published connector (from `.local/connector-releases`, never installed) for Ada
-and Konrad when the seed made them, prints `READY <origin>`, and keeps them running. Its run
+and Konrad when the seed made them, prints `READY <origin>`, and keeps them running. With
+`--connector-build <checkout>` it builds that checkout's connector and runs it with Node instead,
+as a walk job does, so a candidate's agent programs and LLMs are what the walk meets. Its run
 folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read: `state.json`
 (`origin`, `worktree` for their browser packages, `connector_exe`, `phase`, `job`),
 `accounts.json`, `connectors/<role>/`, `logs/`. A stack is held at most 120 minutes; `down`, the

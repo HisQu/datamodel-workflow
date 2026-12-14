@@ -7,7 +7,10 @@
 # sign-in the service no longer takes (Office-PC, 29 Oct), so one tiny real call follows under a
 # deadline; a 401 from it means no sign-in. The call's LLM is discovered, not named here: the
 # newest Astra the account lists (`codex debug models`), never a Sol and never one before
-# gpt-6.3-astra (the owner's rule of 13 Dec, Lords rule.astra-and-terra). A successful call's
+# gpt-6.3-astra (the owner's rule of 13 Dec, Lords rule.astra-and-terra). The walks run the
+# connector's bundled Codex, not this host's: when the host's CLI lists no such Astra (an older
+# CLI asks the provider with its own version), the call is skipped and said so, and the sign-in
+# rests on `codex login status`; the walk's first turn shows a refused one. A successful call's
 # answer is dropped; a failed call or listing keeps the CLI's own error text, its last lines
 # with anything shaped like a key or token cut out, so the record says why. Codex gets a bus
 # that leads nowhere, as in the walks (connectors.HOST_CONFIGURATION), so it can only use its
@@ -81,7 +84,12 @@ print("picked: " + (newest[1] if newest is not None and newest[0] >= FLOOR else 
 ')
 echo "codex debug models: $(printf '%s\n' "$picked" | sed -n 's/^offered: //p')" >> "$out"
 model=$(printf '%s\n' "$picked" | sed -n 's/^picked: //p')
-[ -n "$model" ] || absent "the account offers no Astra at gpt-6.3-astra or newer"
+if [ -z "$model" ]; then
+    echo "codex exec: skipped: this host's Codex lists no Astra at gpt-6.3-astra or newer; the walk's bundled Codex lists its own" >> "$out"
+    echo "verdict: present (login status only)" >> "$out"
+    cat "$out"
+    exit 0
+fi
 
 # The tiny real call: a successful answer is dropped; a failed one keeps its error text.
 answer=$(DBUS_SESSION_BUS_ADDRESS="$nobus" timeout 120 "$codex" exec \
