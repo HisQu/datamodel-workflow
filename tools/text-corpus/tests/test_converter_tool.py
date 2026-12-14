@@ -95,3 +95,38 @@ def test_files_without_readable_text_point_to_other_files_or_text_recognition(
     assert message.startswith("No document to import: the files hold no text DMW can read")
     assert "Trying again won't help" in message
     assert "text recognition (OCR) outside DMW" in message
+
+
+LAW_CODE = (
+    "Ordnung der fiktiven Gilde\n\n"
+    "§ 1 Name\n\nDie Gilde führt den Namen Gilde der Kartenmacher.\n\n"
+    "§ 2 Zweck\n\nSie pflegt alte Karten.\n\nSie berät ihre Mitglieder.\n"
+)
+
+
+def test_a_flat_document_looks_poor_and_the_note_shows_its_opening(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "upload"
+    folder.mkdir()
+    (folder / "ordnung.txt").write_text(LAW_CODE, encoding="utf-8")
+    tool = _tool(monkeypatch, tmp_path)
+    findings = _converted(folder, tmp_path)
+
+    note = tool.poor_segments_note(tmp_path / "documents.jsonl")
+
+    assert tool.looks_poor(findings)
+    assert note.startswith("The segments look poor:")
+    assert '"Improve the segmentation"' in note
+    assert "§ 1 Name\n\nDie Gilde" in note
+
+
+def test_a_document_whose_headings_the_rules_cut_does_not_look_poor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "upload"
+    folder.mkdir()
+    (folder / "ordnung.md").write_text(LAW_CODE.replace("§ ", "# § "), encoding="utf-8")
+    tool = _tool(monkeypatch, tmp_path)
+
+    assert not tool.looks_poor(_converted(folder, tmp_path))

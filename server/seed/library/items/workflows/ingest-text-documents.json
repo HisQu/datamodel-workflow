@@ -16,7 +16,7 @@
       "key": "convert_documents",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcf9ff84c070@aa5623ef94738ae6eecae197592696129b926e2a"
+      "step": "01a17af9-081d-72ed-bd7f-bcf9ff84c070@e885867bdca8dd200770294f84cfcebabe36be8c"
     },
     {
       "input_bindings": {
@@ -26,7 +26,7 @@
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@d50f2de30cdf4a4e78bf2ce9a68e3d692f974f38"
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@34573b3e88e1c3c981387fc37b126a85cf081409"
     },
     {
       "input_bindings": {

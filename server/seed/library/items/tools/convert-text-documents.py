@@ -74,6 +74,7 @@ name, digests and, for PDFs, the page map) and the findings, written for the per
 checks them.
 """
 
+import json
 from pathlib import Path
 
 from dmw_text_corpus.conversion import convert, input_segmentation
@@ -134,6 +135,36 @@ def nothing_to_import(findings: Findings, left_out: str) -> str:
     ).rstrip()
 
 
+SAMPLE_CHARACTERS = 3000
+"""How much of the largest document the findings show when the segments look poor."""
+
+
+def looks_poor(findings: Findings) -> bool:
+    """No level above the last cut anything (flat paragraphs), or a segment is above the
+    rules' size bound: the segments likely miss the text's structure."""
+    upper = {level.segment_type for level in findings.rules.levels[:-1]}
+    flat = bool(upper) and not upper & findings.segment_sizes.keys()
+    return flat or any(f.code is FindingCode.SEGMENT_LARGE for f in findings.findings)
+
+
+def poor_segments_note(documents: Path) -> str:
+    """The sentence that says the segments look poor, and the opening of the largest
+    document with its line breaks, which a person or an agent can read the structure from."""
+    key, text = "", ""
+    with documents.open(encoding="utf-8") as lines:
+        for line in lines:
+            record = json.loads(line)
+            if len(record["text"]) > len(text):
+                key, text = record["key"], record["text"]
+    sample = text[:SAMPLE_CHARACTERS].replace("```", "'''")
+    return (
+        "The segments look poor: the rules found little of the text's structure. "
+        'To let an agent propose better rules, choose "Switch process schema…" and pick '
+        '"Improve the segmentation"; it keeps this upload.\n\n'
+        f"### Text sample (the opening of {key})\n\n```text\n{sample}\n```"
+    )
+
+
 def main() -> None:
     request = read_request()
     documents_input = request["inputs"]["documents"]
@@ -150,6 +181,8 @@ def main() -> None:
         raise SystemExit(message)
     if left_out:
         report = f"{left_out}\n\n{report}"
+    if looks_poor(findings):
+        report = f"{report}\n{poor_segments_note(documents)}\n"
     write_result(
         {
             "corpus": {
