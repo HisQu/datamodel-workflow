@@ -22,7 +22,7 @@ import pytest
 
 from dmw.accounts import SystemGroup
 from tests.api.account_signup import signed_in_invitee
-from tests.api.project_groups import project_group_id
+from tests.api.project_groups import let_sole_curators_merge, project_group_id
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP
 from tests.api.test_dmw_library import _log_in_headers, _wait_for
 from tests.api.threads_setup import SEGMENTATION
@@ -130,20 +130,6 @@ def _merge_answered(client: TestClient, headers: dict[str, str], thread: str) ->
     )
 
 
-def _corpus_rule_never(client: TestClient, admin: dict[str, str], project: str) -> None:
-    """A stricter project: a contributor's own work counts for no corpus or process merge."""
-    path = f"/api/projects/{project}/settings"
-    rules = client.get(path, headers=admin).json()["rules"]
-    never = {"contributor": "never", "project_administrator": "never"}
-    merge_rules = {**rules["merge_rules"], "corpus": never, "process": never}
-    changed = client.put(
-        path,
-        headers=admin,
-        json={"rules": {**rules, "merge_rules": merge_rules}, "reason": "Fictional."},
-    )
-    assert changed.status_code == 200, changed.text
-
-
 def _shipped_import(
     client: TestClient, headers: dict[str, str], project: str, item: str = INGEST
 ) -> str | None:
@@ -215,8 +201,9 @@ def test_a_contributor_uploads_first_and_later_with_the_import_workflow_dmw_ship
     merged = _merge_answered(client, contributor, str(first_records.json()["thread_id"]))
     assert at(merged, "outcome", "state") == "satisfied", merged
 
-    # A stricter project: their answer leaves the import for a curator, and the goal unmet.
-    _corpus_rule_never(client, admin, project)
+    # A stricter project, where the corpus's other curator decides: their answer leaves the
+    # import for that curator, and the goal unmet.
+    let_sole_curators_merge(client, admin, project, "corpus", "process")
     letters = _corpus(client, admin, project)
     second_records = _upload(client, contributor, letters, _tar({"register.jsonl": lines}), records)
     assert second_records.status_code == 200, second_records.text

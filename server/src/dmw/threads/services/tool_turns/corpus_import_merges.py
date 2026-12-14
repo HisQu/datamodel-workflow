@@ -105,8 +105,12 @@ class CorpusImportMerges:
 
 def _proposal(request: ToolTurnRequestedPayload) -> ChangeSetResult:
     given = request.run.inputs.get(PROPOSED_IMPORT_INPUT)
+    value = given.value if given is not None else None
     try:
-        proposal = ChangeSetResult.model_validate(given.value if given is not None else None)
+        # A tool input holds the change set's fields; its output kind is the input's own.
+        proposal = ChangeSetResult.model_validate(
+            {**value, "output_kind": "change_set"} if isinstance(value, dict) else value
+        )
     except ValidationError as error:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,

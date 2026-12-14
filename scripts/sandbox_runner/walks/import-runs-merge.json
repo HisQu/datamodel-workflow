@@ -49,7 +49,7 @@
           "dump": true,
           "full": true,
           "shot": "de-06-merged-in-the-run",
-          "until": "Import ins Korpus übernommen",
+          "until": "ins Korpus übernommen",
           "within": 60000
         },
         {"dump": true, "full": true, "goto": "@documents", "shot": "de-07-documents", "wait": 4000}

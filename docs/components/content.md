@@ -1141,15 +1141,20 @@ for imports a Workflow proposes (processes.md P-7), the web app's file imports i
 (D-18). The direct import routes (`/corpora/{id}/imports`, `/imports/json-lines`), which the
 seeding commands and project tools call, take a corpus's first import with `propose_change`;
 once the corpus holds documents, they need a curator of the corpus (security review M-4), and
-everyone else proposes a corpus change set. Curators merge an import's corpus change set on
-the Reviews page; the Run's own review step takes project change sets only, so both import
-Workflows end at the proposal (P1, a package of its own: corpus change sets in the shared
-review and merge steps).
+everyone else proposes a corpus change set. Both DMW-library import Workflows end with
+"Merge the import" (`builtin:merge_corpus_import@1`): the findings step's answer "Merge into
+the corpus" merges the import in the Run, as the person who answered, when they may merge it
+alone (`merges_corpus_change`): they curate the corpus, or they opened the change set and
+module A's rule for an author's own work counts it (by default it does; built provisionally,
+awaiting acceptance). Otherwise the step says the import waits for a curator, who merges it
+on the Reviews page, which asks the same question; the Run's goal (`change_set_merged`)
+reads that merge when it comes.
 
 - A **corpus change set** is a change set (D-5) on the corpus's repository. The import is
   planned on `main` (D-7, pre-cut segments included), committed on the change-set branch,
-  and merged by a curator of the corpus: a curator assignment of kind `corpus`, for every
-  corpus of the project or for one (`CORPUS_CURATION_KIND`). The merge is the new corpus
+  and merged by a curator of the corpus (a curator assignment of kind `corpus`, for every
+  corpus of the project or for one: `CORPUS_CURATION_KIND`) or by its author alone, as
+  above. The merge is the new corpus
   version; nothing is imported before.
 - It merges only onto the version it was planned on (`content_version_conflict`
   otherwise): documents match by key, so an import planned on an older version could add a

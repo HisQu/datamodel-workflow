@@ -26,6 +26,16 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.tool_turns import ToolValue
 
 
+_IMPORT_MERGE_LINES: Final = {
+    "merged": CallLine(en="Import → merged into the corpus", de="Import → ins Korpus übernommen"),
+    "waiting_for_curator": CallLine(
+        en="Import → waits for a curator under Corpus imports",
+        de="Import → wartet auf die Kuration unter Korpusimporte",
+    ),
+    "not_merged": CallLine(en="Import → not merged", de="Import → nicht übernommen"),
+}
+"""`builtin:merge_corpus_import@1`, by its `merged` output (`ImportMergeOutcome`)."""
+
 BUILTIN_CALL_LINES: Final = {
     "builtin:run_checks@1": CallLine(en="Passed", de="Bestanden"),
     "builtin:check_annotations@1": CallLine(
@@ -47,6 +57,8 @@ BUILTIN_CALL_LINES: Final = {
         en="Read the document records → completed",
         de="Dokumentdatensätze gelesen → abgeschlossen",
     ),
+    # Its line follows its outcome (`_IMPORT_MERGE_LINES`); this one is its merged line.
+    "builtin:merge_corpus_import@1": _IMPORT_MERGE_LINES["merged"],
     "builtin:merge_change_set@1": CallLine(
         en="Merged the change set → completed", de="Änderungssatz übernommen → abgeschlossen"
     ),
@@ -99,16 +111,6 @@ BUILTIN_CALL_LINES: Final = {
         de="Upstream vorgeschlagen → {status:status}",
     ),
 }
-
-_IMPORT_MERGE_LINES: Final = {
-    "merged": CallLine(en="Merged the import into the corpus", de="Import ins Korpus übernommen"),
-    "waiting_for_curator": CallLine(
-        en="Waiting for a curator: the import is under Corpus imports",
-        de="Wartet auf die Kuration: der Import liegt unter Korpusimporte",
-    ),
-    "not_merged": CallLine(en="Not merged", de="Nicht übernommen"),
-}
-"""`builtin:merge_corpus_import@1`, by its `merged` output (`ImportMergeOutcome`)."""
 
 _PUBLICATION_STATUSES: Final = {
     "builtin:export_release@1": publication_status,

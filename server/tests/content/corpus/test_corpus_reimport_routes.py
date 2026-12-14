@@ -17,7 +17,7 @@ from dmw.content.public.services import CorpusService
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from tests.api.account_signup import signed_in_invitee, verify_and_approve
-from tests.api.project_groups import project_group_id
+from tests.api.project_groups import let_sole_curators_merge, project_group_id
 from tests.api.threads_setup import SEGMENTATION
 from tests.content.mongo_support import (
     SETUP_TOKEN,
@@ -229,7 +229,11 @@ def test_a_contributor_proposes_a_reimport_that_the_corpus_curator_decides(
     )
     assert pinned.status_code == 422, pinned.text
 
-    # The curators decide: the contributor may not merge it, the corpus's curator does.
+    # In a project whose rules don't count the contributor's own corpus work while the corpus
+    # has another curator, the curators decide: the contributor may not merge it, the
+    # corpus's curator does. By default the author's own import counts (`merges_corpus_change`,
+    # as an import Run's merge step asks it).
+    let_sole_curators_merge(client, administrator, project_id, "corpus", "process")
     merge = f"{seen}/merge"
     decision = {"reviewed_head": as_contributor["head"], "reason": "The deacon, as written."}
     assert client.post(merge, json=decision, headers=contributor).status_code == 403
