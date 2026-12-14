@@ -126,8 +126,10 @@ class ContentCaller(ContentReads):
     async def merges_corpus_change(self, change_set_id: ChangeSetId) -> bool:
         """Whether the caller may merge this corpus change set alone: they curate its corpus,
         or they opened it, may propose changes in its project, and module A's rule for an
-        author's own work counts it (`own_work_rule`; built provisionally, awaiting
-        acceptance). The Reviews page's merge and an import Run's merge both ask this."""
+        author's own work counts it (`own_work_rule`; Johannes, 14 Dec, "Frictionless by
+        default": "the people in the project are trusted ... curation is a necessary exactra
+        setting for projects that don#T trust their memebers"). The Reviews page's merge and
+        an import Run's merge both ask this."""
         record, corpus = await self.content.corpus_change_sets.corpus_change_set(change_set_id)
         project_id, corpus_id = corpus.project_id, corpus.collection_id
         if await self.curates_corpus(project_id, corpus_id):

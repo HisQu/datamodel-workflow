@@ -143,8 +143,8 @@ async def merge_corpus_change_set(
     change_set_id: str, body: CorpusMergeBody, caller: Caller
 ) -> CorpusChangeSetBody:
     """Curators, or its author where the project's rules count it as their own work
-    (`merges_corpus_change`), merge with impact acknowledgement; built provisionally,
-    awaiting acceptance."""
+    (`merges_corpus_change`; Johannes, 14 Dec, "Frictionless by default"), merge with impact
+    acknowledgement."""
     change_set = ChangeSetId.parse(change_set_id)
     if not await caller.merges_corpus_change(change_set):
         await _reviewable(change_set_id, caller)  # refuses as before, naming the grant

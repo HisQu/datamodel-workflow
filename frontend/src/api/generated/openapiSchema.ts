@@ -2216,8 +2216,8 @@ export interface paths {
         /**
          * Merge the reviewed import: a new corpus version (its curators, or its author alone)
          * @description Curators, or its author where the project's rules count it as their own work
-         *     (`merges_corpus_change`), merge with impact acknowledgement; built provisionally,
-         *     awaiting acceptance.
+         *     (`merges_corpus_change`; Johannes, 14 Dec, "Frictionless by default"), merge with impact
+         *     acknowledgement.
          */
         post: operations["merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post"];
         delete?: never;

@@ -1145,8 +1145,11 @@ everyone else proposes a corpus change set. Both DMW-library import Workflows en
 "Merge the import" (`builtin:merge_corpus_import@1`): the findings step's answer "Merge into
 the corpus" merges the import in the Run, as the person who answered, when they may merge it
 alone (`merges_corpus_change`): they curate the corpus, or they opened the change set and
-module A's rule for an author's own work counts it (by default it does; built provisionally,
-awaiting acceptance). Otherwise the step says the import waits for a curator, who merges it
+module A's rule for an author's own work counts it. By default it does (Johannes, 14 Dec 13:18,
+"Frictionless by default": "the people in the project are trusted ... curation is a necessary
+exactra setting for projects that don#T trust their memebers"); a stricter project's rule,
+such as one where a corpus with another curator is that curator's to merge, keeps the merge
+with the curator. Otherwise the step says the import waits for a curator, who merges it
 on the Reviews page, which asks the same question; the Run's goal (`change_set_merged`)
 reads that merge when it comes.
 

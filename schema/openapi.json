@@ -38962,7 +38962,7 @@
     },
     "/api/content/corpus-change-sets/{change_set_id}/merge": {
       "post": {
-        "description": "Curators, or its author where the project's rules count it as their own work\n(`merges_corpus_change`), merge with impact acknowledgement; built provisionally,\nawaiting acceptance.",
+        "description": "Curators, or its author where the project's rules count it as their own work\n(`merges_corpus_change`; Johannes, 14 Dec, \"Frictionless by default\"), merge with impact\nacknowledgement.",
         "operationId": "merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post",
         "parameters": [
           {
