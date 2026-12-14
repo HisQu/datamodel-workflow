@@ -88,7 +88,7 @@ async function page(entries: readonly ThreadEntry[], inStep: number | null = nul
     openHumanStepEntry: inStep, requestInStep: inStep, supersededRequests: new Set<number>(), outputsInStep,
     openRuns: new Map<string, StepDisplayState>(), currentStep: { current: null },
     stepName: (stepKey: string | null) => stepKey ?? "",
-    changeSetReviewAt: (changeSetId: string) => reviews.get(changeSetId) ?? null,
+    changeSetReviewAt: (changeSetId: string, after?: number) => (reviews.get(changeSetId) ?? []).find((review) => after === undefined || review > after) ?? null,
     changeSetOutputAt: (changeSetId: string) => changeSetOutputs(entries).get(changeSetId) ?? null,
   } as unknown as ThreadContextValue;
   const log = view.blocks.map((block) => {
@@ -166,4 +166,20 @@ it("keeps an earlier output drawn where the current step reads the newest one, w
   expect(container.querySelector("[data-current-step]")?.textContent).toContain("the item's editor");
   expect(inEntry(24)?.textContent).toContain(DESCRIBED);
   expect(count(DESCRIBED)).toBe(1);
+});
+
+// Spec: the 14 Dec image check (N39, N49): after a send-back, the first proposal (#6) said "Reviewed in entry 22 ↑", the
+// revision's review, with an arrow up at an entry below. Each output links to the first review after it, down the page.
+it("links each proposal to the first review after it, down the page", async () => {
+  const reviewAt = (number: number, from: number, head: string) => entry(number, {
+    kind: "human_step_requested", step: "review@1", step_key: "review", instructions: "Look at the change.",
+    inputs: [{ slot: "change_set", label: "Proposed changes", from_entry: from, part: null, text: "", value: changeSet(head) }],
+    response: { kind: "review_output", input: "change_set", comment: "optional" },
+  } as unknown as HumanStepRequestedPayload);
+  await page([made(6, "propose-1", "head-1"), reviewAt(12, 6, "head-1"), made(16, "propose-2", "head-2"), reviewAt(22, 16, "head-2")]);
+
+  const first = linkIn(inEntry(6), i18n.t("threads.output.reviewedIn", { entry: 12 }));
+  expect(first?.getAttribute("href")).toBe(appPaths.thread(RUN, 12));
+  expect(first?.className).toContain("app-link-cue-down");
+  expect(linkIn(inEntry(16), i18n.t("threads.output.reviewedIn", { entry: 22 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 22));
 });
