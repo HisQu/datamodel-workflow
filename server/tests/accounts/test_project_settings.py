@@ -78,16 +78,20 @@ def _with_executable(
     return replace(settings, merge_rules={**settings.merge_rules, kind: rule})
 
 
-def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
+def test_a_new_project_trusts_its_members_with_every_class_a_merge_reads(tmp_path: Path) -> None:
+    """ADR-0028 amendment of 14 Dec (Johannes, 14 Dec 13:18, 13:20: "we do not want the extra
+    approve step"): every row a merge reads lets an author's own work count, in both columns."""
     defaults = _shipped_project_defaults(tmp_path)
-    assert defaults.merge_rules[ChangeKind.EDITORIAL].contributor is SelfMerge.ALLOWED
-    assert defaults.merge_rules[ChangeKind.EXECUTABLE] == MergeRule(
-        contributor=SelfMerge.ONLY_WHEN_ALONE, project_administrator=SelfMerge.ONLY_WHEN_ALONE
-    )
-    # F-A (Johannes, 25 Nov): members merge their own routine process work.
-    assert defaults.merge_rules[ChangeKind.PROCESS] == MergeRule(
-        contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED
-    )
+    for kind in (
+        ChangeKind.EDITORIAL,
+        ChangeKind.PROCESS,
+        ChangeKind.DATA_MODEL,
+        ChangeKind.EXECUTABLE,
+        ChangeKind.GOVERNANCE,
+    ):
+        assert defaults.merge_rules[kind] == MergeRule(
+            contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED
+        ), kind
 
 
 @pytest.mark.parametrize(
@@ -100,17 +104,42 @@ def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
         (SelfMerge.NEVER, False, False, False),
     ],
 )
-def test_own_routine_work_counts_by_the_process_row_unless_an_item_curator_keeps_it(
-    tmp_path: Path, value: SelfMerge, *, other_curator: bool, protected: bool, counts: bool
+@pytest.mark.parametrize(
+    ("kind", "row"),
+    [
+        (ChangeKind.EDITORIAL, ChangeKind.PROCESS),
+        (ChangeKind.PROCESS, ChangeKind.PROCESS),
+        (ChangeKind.EXECUTABLE, ChangeKind.EXECUTABLE),
+        (ChangeKind.DATA_MODEL, ChangeKind.DATA_MODEL),
+        (ChangeKind.GOVERNANCE, ChangeKind.GOVERNANCE),
+    ],
+)
+def test_own_work_counts_by_its_class_row_unless_an_item_curator_keeps_it(
+    tmp_path: Path,
+    kind: ChangeKind,
+    row: ChangeKind,
+    value: SelfMerge,
+    *,
+    other_curator: bool,
+    protected: bool,
+    counts: bool,
 ) -> None:
-    """F-A: the `process` row in the author's column decides; an item someone else curates
-    by an item-specific assignment stays theirs to decide whatever the row says."""
+    """ADR-0028 amendments of 25 Nov and 14 Dec: the row of the change's class in the
+    author's column decides, the `process` row for a routine class; every other row is set
+    the other way, so only the deciding row can give the answer. An item someone else
+    curates by an item-specific assignment stays theirs to decide whatever the row says."""
     settings = _shipped_project_defaults(tmp_path)
-    rule = MergeRule(contributor=value, project_administrator=SelfMerge.NEVER)
-    settings = replace(settings, merge_rules={**settings.merge_rules, ChangeKind.PROCESS: rule})
+    opposite = SelfMerge.NEVER if counts else SelfMerge.ALLOWED
+    rules = {
+        change: MergeRule(contributor=opposite, project_administrator=SelfMerge.NEVER)
+        for change in settings.merge_rules
+    }
+    rules[row] = MergeRule(contributor=value, project_administrator=SelfMerge.NEVER)
+    settings = replace(settings, merge_rules=rules)
     assert (
         own_work_counts(
             settings,
+            kind,
             administrator=False,
             member_count=2,
             other_curator=other_curator,

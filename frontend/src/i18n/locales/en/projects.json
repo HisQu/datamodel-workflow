@@ -111,13 +111,13 @@
         "data_model": "Classes, properties, shapes and competency questions, such as adding a class or tightening a shape.",
         "executable": "Tools, and skills that bring code with them.",
         "governance": "Library pins, role targets, marking an item deprecated or retiring it, and any change DMW cannot sort into the other kinds.",
-        "process": "Prompts, steps, process schemas, artifacts, examples and skills without code."
+        "process": "Prompts, steps, process schemas, artifacts, examples and skills without code. A curator's own changes here always merge."
       },
       "mergeRows": {
-        "data_model": "Data model changes need a second curator",
-        "executable": "Tools and skills with code need a second curator",
-        "governance": "Library pins, roles and retiring items need a second curator",
-        "process": "Own changes to process schemas, steps and artifacts need a curator"
+        "data_model": "Changes to the data model",
+        "executable": "Changes to tools and skills with code",
+        "governance": "Library pins, roles and retiring items",
+        "process": "Changes to Workflows, steps, prompts and artifacts"
       },
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
@@ -136,10 +136,10 @@
       "title": "Rules"
     },
     "secondCurator": {
-      "allowed": "Never",
-      "never": "Always",
-      "only_when_alone": "Once the project has other members",
-      "only_without_other_curator": "When someone else curates them"
+      "allowed": "Members merge their own alone",
+      "never": "Another curator always approves",
+      "only_when_alone": "Another curator approves once the project has more members",
+      "only_without_other_curator": "Another curator approves, where there is one"
     },
     "tabs": {
       "access": "Access",

@@ -77,8 +77,9 @@ class ProjectRules:
     """Every kind a curator assignment can name, as modules B and D register them."""
 
 
-type OwnWorkRule = Callable[[UserId, ItemKindName, ItemId], bool]
-"""Whether an author covers their own routine process work on one item (F-A)."""
+type OwnWorkRule = Callable[[UserId, ChangeKind, ItemKindName, ItemId], bool]
+"""Whether an author covers their own work on one item whose change is of a class, without
+curating it (ADR-0028 amendment of 14 Dec)."""
 type SecondReviewerRule = Callable[[UserId, ChangeKind, ItemKindName, ItemId], bool]
 """Whether an author's own coverage of one item, whose change is of a class, needs a second
 reviewer (ADR-0028-D1, D3)."""
@@ -221,18 +222,21 @@ class ProjectSettingsService:
         return second_reviewer_required
 
     async def own_work_rule(self, project_id: ProjectId) -> OwnWorkRule:
-        """Module B's fact for routine process work (F-A, built provisionally, awaiting
-        acceptance): whether an author covers their own routine work on one item without
-        curating it, from the merge rules' `process` row in their column (ADR-0028-D3) and
-        whether someone else curates the item, by its kind or by an item-specific assignment
-        that keeps it for them. The caller has checked that the author may propose changes
-        in the project. If the rule changed while it was read, nobody's does (fail closed)."""
+        """Module B's fact for an author's own work (ADR-0028 amendment of 14 Dec): whether
+        an author covers their own change to one item without curating it, from the row of the
+        change's class in their column (`own_work_counts`) and whether someone else curates
+        the item, by its kind or by an item-specific assignment that keeps it for them. The
+        caller has checked that the author may propose changes in the project. If the rule
+        changed while it was read, nobody's does (fail closed)."""
         facts = await self._review_facts(project_id, item_curations=True)
 
-        def counts(author: UserId, item_kind: ItemKindName, item_id: ItemId) -> bool:
+        def counts(
+            author: UserId, kind: ChangeKind, item_kind: ItemKindName, item_id: ItemId
+        ) -> bool:
             others = _others_curating(facts, project_id, author, item_kind, item_id)
             return facts.settled and own_work_counts(
                 facts.settings,
+                kind,
                 administrator=author in facts.administrators,
                 member_count=len(facts.members),
                 other_curator=others is not _OthersCurating.NOBODY,

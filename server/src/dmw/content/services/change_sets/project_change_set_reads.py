@@ -21,7 +21,7 @@ from dmw.content.services.change_sets.change_set_reads import (
     authors_until,
     change_classes_between,
     diff_base,
-    routine_changes_between,
+    own_work_between,
 )
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import library_blob_reader_at
@@ -159,13 +159,14 @@ class ProjectChangeSetReads:
             lambda store, _, base, head: change_classes_between(store, base, head, codec),
         )
 
-    async def routine_changes(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:
-        """The touched items that are routine process work (ADR-0028-D2): what an author
-        may cover themselves where the project's rules let them (F-A)."""
+    async def own_work(self, change_set_id: ChangeSetId) -> dict[ItemLocation, ChangeKind]:
+        """The touched items an author may cover as their own work, each with its class of
+        change, whose row decides whether the project's rules let them (ADR-0028 amendment of
+        14 Dec): every touched item but one with a removed file."""
         codec = self._context.item_files
         return await self._read_diff(
             change_set_id,
-            lambda store, _, base, head: routine_changes_between(store, base, head, codec),
+            lambda store, _, base, head: own_work_between(store, base, head, codec),
         )
 
     async def authors(self, change_set_id: ChangeSetId) -> frozenset[UserId]:
