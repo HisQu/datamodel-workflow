@@ -1,0 +1,111 @@
+{
+  "seed": "staged:tests.e2e.review_send_back_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@waiting",
+          "shot": "de-01-review-opened",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@revised",
+          "shot": "de-05-revised-in-review",
+          "wait": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@waiting",
+          "shot": "en-01-review-opened",
+          "wait": 8000
+        },
+        {
+          "click": "Send back",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-02-send-back-form",
+          "wait": 1500
+        },
+        {
+          "fill": "Fictional: say in each note which neighbouring term it is not.",
+          "label": "What should change?"
+        },
+        {"click": "Send back", "exact": true, "nth": 1, "role": "button", "wait": 8000},
+        {"dump": true, "full": true, "shot": "en-03-after-send-back", "wait": 500},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@waiting-run",
+          "shot": "en-04-run-waits-for-revision",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@revised-run",
+          "shot": "en-05-run-revised",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@revised",
+          "shot": "en-06-revised-in-review",
+          "wait": 8000
+        },
+        {
+          "click": "Merge this version",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-07-merge-form-no-reason",
+          "wait": 1500
+        },
+        {"click": "Merge this version", "exact": true, "nth": 1, "role": "button", "wait": 10000},
+        {"dump": true, "full": true, "shot": "en-08-after-merge", "wait": 500},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@revised",
+          "shot": "en-09-merged-what-now-exists",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@revised-run",
+          "shot": "en-10-run-merged",
+          "wait": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "full": true,
+          "goto": "@waiting-run",
+          "shot": "de-04-run-waits-for-revision",
+          "wait": 8000
+        },
+        {"full": true, "goto": "@revised", "shot": "de-09-merged-what-now-exists", "wait": 8000},
+        {"full": true, "goto": "@revised-run", "shot": "de-10-run-merged", "wait": 8000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}
