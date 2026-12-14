@@ -1,0 +1,61 @@
+{
+  "seed": "staged-over-api:tests.e2e.import_self_service_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@import", "wait": 2000},
+        {"until": "Textdokumente einlesen", "within": 180000},
+        {"select": "Letters", "selector": "select"},
+        {
+          "attach": "import-self-service/letters.jsonl",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {
+          "shot": "de-01-records-refused-in-a-documents-corpus",
+          "until": "Uploads in dieses Korpus importieren Dokumente",
+          "within": 20000
+        },
+        {"goto": "@import", "wait": 2000},
+        {"until": "Textdokumente einlesen", "within": 60000},
+        {
+          "attach": "import-self-service/letters.jsonl",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {"label": "Korpus", "select": "Neues Korpus …"},
+        {"fill": "Briefregister", "label": "Name des neuen Korpus"},
+        {
+          "shot": "de-02-records-into-a-new-corpus",
+          "until": "Das Korpus aus Dokumentdatensätzen aktualisieren",
+          "within": 20000
+        },
+        {"click": "Hochladen und Import ausführen", "role": "button"},
+        {
+          "full": true,
+          "shot": "de-03-upload-turns-into-its-run",
+          "until": "Briefregister",
+          "within": 30000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-04-findings-step",
+          "until": "Sehen Sie sich Anzahlen",
+          "within": 120000
+        },
+        {"click": "Ins Korpus übernehmen", "wait": 1000},
+        {"full": true, "shot": "de-05-answer-chosen", "wait": 500},
+        {"click": "Antworten", "exact": true, "role": "button"},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-06-merged-in-the-run",
+          "until": "Import ins Korpus übernommen",
+          "within": 60000
+        },
+        {"dump": true, "full": true, "goto": "@documents", "shot": "de-07-documents", "wait": 4000}
+      ],
+      "as": "contributor",
+      "locale": "de-DE"
+    }
+  ]
+}
