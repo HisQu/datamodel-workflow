@@ -293,6 +293,8 @@ def paired(
         return
     shutil.rmtree(stack.files / "connector" / "dist", ignore_errors=True)
     run([tool("npm"), "--prefix", "connector", "run", "build"], stack.files)
+    wheels = connectors.release_wheels(stack.files, folder / "tool-wheels")
+    configuration = connectors.with_tool_wheels(connectors.HOST_CONFIGURATION, wheels)
     command = [tool("node"), str(stack.files / CONNECTOR_ENTRY)]
     accounts = connectors.accounts_in(accounts_file)
     if unknown := [person for person in people if person not in accounts]:
@@ -310,7 +312,7 @@ def paired(
                     connectors.label_of(account), folder / "connectors" / person, log, variables
                 )
                 attempted.append(connector)
-                connectors.prepared(connector, logins, connectors.HOST_CONFIGURATION)
+                connectors.prepared(connector, logins, configuration)
                 connectors.pair(command, connector, stack.origin, account)
                 running.append(connectors.started(command, connector, stack.origin))
             yield

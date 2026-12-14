@@ -231,7 +231,9 @@ def connected(session: Session, started: Started) -> None:
     command = [str(started.executable)]
     checkout = shared_checkout()
     logins = connectors.dedicated_logins(connectors.logins_folder(checkout))
-    configuration = connectors.with_tool_wheels(connectors.CONFIGURATION, checkout)
+    configuration = connectors.with_tool_wheels(
+        connectors.CONFIGURATION, checkout / connectors.TOOL_WHEELS
+    )
     for role, account in people(run).items():
         stop_if_asked(run)
         connector = run.connector(role, account)

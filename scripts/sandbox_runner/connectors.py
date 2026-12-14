@@ -26,6 +26,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal, get_args
 
+from gate_runner.common import run
+
 from . import SandboxError
 from .accounts import Account, api, session_token
 from .stack import Service
@@ -127,16 +129,28 @@ def extracted(releases: Path, version: str, into: Path) -> Path:
     return executable
 
 
-def with_tool_wheels(configuration: str, checkout: Path) -> str:
-    """`configuration` with the checkout's tool wheels as uv's find_links, when it has them, so
-    a library tool that pins `embedding` installs as on a developer's PC; unchanged otherwise."""
-    wheels = (checkout / TOOL_WHEELS).as_posix()
-    if not any(Path(wheels).glob("*.whl")):
+def with_tool_wheels(configuration: str, *folders: Path) -> str:
+    """`configuration` with each folder that holds wheels as uv's find_links, so a library tool
+    that pins `embedding` or `dmw-text-corpus` installs as on a developer's PC; unchanged when
+    none does."""
+    listed = [folder.as_posix() for folder in folders if any(folder.glob("*.whl"))]
+    if not listed:
         return configuration
-    if "'" in wheels:
-        message = f"{wheels}: a folder with a quote can't be a TOML literal string"
+    if quoted := [folder for folder in listed if "'" in folder]:
+        message = f"{quoted[0]}: a folder with a quote can't be a TOML literal string"
         raise SandboxError(message)
-    return f"{configuration}\n[tool_runtimes.python]\nfind_links = ['{wheels}']\n"
+    links = ", ".join(f"'{folder}'" for folder in listed)
+    return f"{configuration}\n[tool_runtimes.python]\nfind_links = [{links}]\n"
+
+
+def release_wheels(checkout: Path, into: Path) -> Path:
+    """The tool wheels a release carries, built from `checkout` into `into`, for a connector
+    built from that checkout's source, which carries none: `just tool-wheels --release` builds
+    each package of the checkout and refuses any wheel but the reviewed one tool_wheels.toml
+    pins."""
+    script = checkout / "scripts" / "tool_wheels.py"
+    run([sys.executable, str(script), "--release", "--out", str(into)], checkout)
+    return into
 
 
 def dedicated_logins(logins: Path) -> dict[str, Path]:
