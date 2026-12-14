@@ -7,7 +7,7 @@
         "converter": "dmw-text-corpus 0.2.0",
         "file": "gildenordnung.txt",
         "format": "txt",
-        "source_sha256": "3266063f4cb926434dc18edd9a22281fea7c21532b66b8a38a0cbb806b263b44",
+        "source_sha256": "093e501d06ea9daff27f85017098ae2d78ff8d5a93bbca875cf2b31a89bed2b8",
         "text_sha256": "99a1cb36e7f3e4289d845ae4caa913e8c61f05e436b2d370096a73497ac281e2",
         "title": "Ordnung der fiktiven Gilde der Kartenmacher"
       },
@@ -92,7 +92,7 @@
         "converter": "dmw-text-corpus 0.2.0",
         "file": "gildenordnung.txt",
         "format": "txt",
-        "source_sha256": "3266063f4cb926434dc18edd9a22281fea7c21532b66b8a38a0cbb806b263b44",
+        "source_sha256": "093e501d06ea9daff27f85017098ae2d78ff8d5a93bbca875cf2b31a89bed2b8",
         "text_sha256": "99a1cb36e7f3e4289d845ae4caa913e8c61f05e436b2d370096a73497ac281e2",
         "title": "Ordnung der fiktiven Gilde der Kartenmacher"
       },

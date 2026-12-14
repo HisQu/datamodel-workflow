@@ -1,0 +1,26 @@
+{
+  "change_sets": [
+    {
+      "acknowledged_conflicts": null,
+      "items": [
+        {
+          "file": "{\n  \"declared_inputs\": [\n    {\n      \"accepts\": [\n        {\"type\": \"http://www.w3.org/2001/XMLSchema#string\"}\n      ],\n      \"default\": null,\n      \"description\": \"The findings of the conversion to improve, with the opening of its largest document.\",\n      \"destination\": \"propose_rules.findings\",\n      \"label\": \"Import findings\",\n      \"name\": \"findings\",\n      \"required\": true\n    },\n    {\n      \"accepts\": [\n        {\"type\": \"http://www.w3.org/2001/XMLSchema#string\"}\n      ],\n      \"default\": null,\n      \"description\": \"What the agent should change, if a person says so.\",\n      \"destination\": \"propose_rules.comment\",\n      \"label\": \"Comment\",\n      \"name\": \"comment\",\n      \"required\": false\n    }\n  ],\n  \"derived_from\": null,\n  \"description\": \"An agent proposes segmentation rules that follow the text's structure, the documents are converted again with them, a person checks the new segments and merges the rules and the import together.\",\n  \"exports\": {\n    \"import\": {\"from_step\": \"convert_documents\", \"part\": \"result\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a275e4-8708-71c3-b1e1-e0a038681a91\",\n  \"name\": \"Improve the segmentation\",\n  \"outcome_conditions\": [\n    {\"kind\": \"change_set_merged\", \"part\": \"result\", \"step\": \"convert_documents\"}\n  ],\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"propose_rules\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a275dd-3222-7147-9db1-c228b3ce7979@a93754eb09e92922b9064a97f847195e078f828f\"\n    },\n    {\n      \"input_bindings\": {\n        \"proposal\": {\"from_step\": \"propose_rules\", \"part\": \"answer\"}\n      },\n      \"key\": \"stage_rules\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a275dd-3222-7147-9db1-c22afbdb0b82@0c4283fea72daf5270677c6cf48d865c1b469cf7\"\n    },\n    {\n      \"input_bindings\": {\n        \"rules\": {\"from_step\": \"stage_rules\", \"part\": \"rules\"}\n      },\n      \"key\": \"convert_documents\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a275dd-3222-7147-9db1-c22b2039af52@9075d9a34815389b36e0c60530756167e9888f4b\"\n    },\n    {\n      \"input_bindings\": {\n        \"findings\": {\"from_step\": \"convert_documents\", \"part\": \"findings\"},\n        \"import\": {\"from_step\": \"convert_documents\", \"part\": \"result\"}\n      },\n      \"key\": \"check_findings\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17af9-081d-72ed-bd7f-bcfa8b567804@34573b3e88e1c3c981387fc37b126a85cf081409\"\n    },\n    {\n      \"input_bindings\": {\n        \"answer\": {\"from_step\": \"check_findings\", \"part\": \"choice\"},\n        \"import\": {\"from_step\": \"convert_documents\", \"part\": \"result\"},\n        \"rules\": {\"from_step\": \"stage_rules\", \"part\": \"result\"}\n      },\n      \"key\": \"merge\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a275dd-3222-7147-9db1-c22c4de80e5f@125b29eb3ae00b134d44ebc6641b8c6508e2b60c\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"},\n  \"theme\": \"corpus\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Ein Agent schlägt Segmentierungsregeln vor, die der Gliederung des Textes folgen, die Dokumente werden damit erneut konvertiert, eine Person prüft die neuen Segmente und übernimmt Regeln und Import zusammen.\",\n      \"input_labels\": {\"comment\": \"Kommentar\", \"findings\": \"Importbefunde\"},\n      \"name\": \"Segmentierung verbessern\"\n    },\n    \"en\": {\n      \"description\": \"An agent proposes segmentation rules that follow the text's structure, the documents are converted again with them, a person checks the new segments and merges the rules and the import together.\",\n      \"input_labels\": {\"comment\": \"Comment\", \"findings\": \"Import findings\"},\n      \"name\": \"Improve the segmentation\"\n    }\n  }\n}\n",
+          "item_id": "01a275e4-8708-71c3-b1e1-e0a038681a91",
+          "kind": "workflow",
+          "operation": "replace"
+        }
+      ],
+      "library_pins": null,
+      "merge_reason": "The versions items/ held at the seed folder, recorded by dmw-seed-history.",
+      "merged": true,
+      "recorded_change_set_id": "6529b567-5989-57a8-9931-5c77e42a7f99",
+      "review_history": null,
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "Seed library: items"
+    }
+  ],
+  "exported_from": {"model_version": "items-6529b5675989", "project": "library"},
+  "format": "dmw-change-set-history/1"
+}

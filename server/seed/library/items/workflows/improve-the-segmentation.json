@@ -1,4 +1,28 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "The findings of the conversion to improve, with the opening of its largest document.",
+      "destination": "propose_rules.findings",
+      "label": "Import findings",
+      "name": "findings",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "What the agent should change, if a person says so.",
+      "destination": "propose_rules.comment",
+      "label": "Comment",
+      "name": "comment",
+      "required": false
+    }
+  ],
   "derived_from": null,
   "description": "An agent proposes segmentation rules that follow the text's structure, the documents are converted again with them, a person checks the new segments and merges the rules and the import together.",
   "exports": {

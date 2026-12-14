@@ -23,7 +23,7 @@ FIXTURE = REPOSITORY / "server/tests/e2e/fixtures/segmentation-improvement.json"
 def _converted(fixture: dict[str, object], rules: object, root: Path) -> list[object]:
     folder = root / "upload"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / str(fixture["file"])).write_text(str(fixture["text"]), encoding="utf-8")
+    (folder / str(fixture["file"])).write_bytes(str(fixture["text"]).encode())
     target = root / "documents.jsonl"
     convert(folder, rules_from_value(rules), target)
     return [json.loads(line) for line in target.read_text(encoding="utf-8").splitlines()]
@@ -36,7 +36,7 @@ def test_the_default_rules_make_one_flat_document_that_looks_poor(
     tool = library_tool("convert-text-documents", monkeypatch, tmp_path)
     folder = tmp_path / "upload"
     folder.mkdir()
-    (folder / fixture["file"]).write_text(fixture["text"], encoding="utf-8")
+    (folder / fixture["file"]).write_bytes(fixture["text"].encode())
     rules = rules_from_value(default_rules_value())
 
     findings = convert(folder, rules, tmp_path / "documents.jsonl")
