@@ -2214,8 +2214,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Merge the reviewed import: a new corpus version (curators of the corpus only)
-         * @description Curators merge with impact acknowledgement; built provisionally, awaiting acceptance.
+         * Merge the reviewed import: a new corpus version (its curators, or its author alone)
+         * @description Curators, or its author where the project's rules count it as their own work
+         *     (`merges_corpus_change`), merge with impact acknowledgement; built provisionally,
+         *     awaiting acceptance.
          */
         post: operations["merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post"];
         delete?: never;

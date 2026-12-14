@@ -38962,7 +38962,7 @@
     },
     "/api/content/corpus-change-sets/{change_set_id}/merge": {
       "post": {
-        "description": "Curators merge with impact acknowledgement; built provisionally, awaiting acceptance.",
+        "description": "Curators, or its author where the project's rules count it as their own work\n(`merges_corpus_change`), merge with impact acknowledgement; built provisionally,\nawaiting acceptance.",
         "operationId": "merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post",
         "parameters": [
           {
@@ -39062,7 +39062,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Merge the reviewed import: a new corpus version (curators of the corpus only)",
+        "summary": "Merge the reviewed import: a new corpus version (its curators, or its author alone)",
         "tags": ["corpus change sets"]
       }
     },

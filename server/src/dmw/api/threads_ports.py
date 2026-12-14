@@ -222,6 +222,13 @@ class AccountsChangeSetCuration:
             second_reviewer_required=await caller.second_reviewer_required(project_id),
         )
 
+    async def merges_corpus_change(self, actor: UserId, change_set_id: ChangeSetId) -> bool:
+        principal = await self._accounts.users.active_principal(actor)
+        if principal is None:
+            return False
+        caller = ContentCaller(principal=principal, accounts=self._accounts, content=self._content)
+        return await caller.merges_corpus_change(change_set_id)
+
 
 @final
 class AccountsResultCuration:

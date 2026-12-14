@@ -5,8 +5,10 @@ library's "Ingest text documents" or "Update the corpus from document records"),
 corpus's upload source with only `propose_change`, whether or not the project's bindings name
 that Workflow (the orchestrator, 14 Dec, "Frictionless by default"). Binding any other
 Workflow, even one reading a source version from another library the project runs, or
-connecting a Cloud source, still needs `manage_curators`; a reader stays refused. Fictional
-people and texts only."""
+connecting a Cloud source, still needs `manage_curators`; a reader stays refused. The
+contributor's answer "merge" merges their import in the Run where the project's rules count
+it as their own work; under a stricter rule the Run says it waits for a curator and its goal
+stays unmet. Fictional people and texts only."""
 
 from __future__ import annotations
 
@@ -91,6 +93,57 @@ def _sources(client: TestClient, headers: dict[str, str], project: str) -> list[
     return list(listed.json())
 
 
+def _projection(client: TestClient, headers: dict[str, str], thread: str) -> object:
+    read = client.get(f"/api/threads/{thread}", headers=headers)
+    assert read.status_code == 200, read.text
+    return at(read.json(), "facts", "projection")
+
+
+def _merge_answered(client: TestClient, headers: dict[str, str], thread: str) -> object:
+    """The person answers the Run's findings step "merge"; the Run's Workflow line once its
+    merge step has run."""
+    step = _wait_for(
+        lambda: at(_projection(client, headers, thread), "open_human_step"),
+        within=30,
+        failure="The Run did not ask for the findings in time.",
+    )
+    assert at(step, "step_key") == "check_import", step
+    answered = client.post(
+        f"/api/threads/{thread}/human-inputs",
+        headers=headers,
+        json={
+            "answers_entry": at(step, "request_entry"),
+            "choice": "merge",
+            "comment": "As uploaded.",
+            "client_request_id": f"merge-{thread}",
+        },
+    )
+    assert answered.status_code == 201, answered.text
+    return _wait_for(
+        lambda: (
+            line
+            if at(line := at(_projection(client, headers, thread), "workflow"), "completed")
+            else None
+        ),
+        within=30,
+        failure="The Run did not complete in time.",
+    )
+
+
+def _corpus_rule_never(client: TestClient, admin: dict[str, str], project: str) -> None:
+    """A stricter project: a contributor's own work counts for no corpus or process merge."""
+    path = f"/api/projects/{project}/settings"
+    rules = client.get(path, headers=admin).json()["rules"]
+    never = {"contributor": "never", "project_administrator": "never"}
+    merge_rules = {**rules["merge_rules"], "corpus": never, "process": never}
+    changed = client.put(
+        path,
+        headers=admin,
+        json={"rules": {**rules, "merge_rules": merge_rules}, "reason": "Fictional."},
+    )
+    assert changed.status_code == 200, changed.text
+
+
 def _shipped_import(
     client: TestClient, headers: dict[str, str], project: str, item: str = INGEST
 ) -> str | None:
@@ -159,6 +212,16 @@ def test_a_contributor_uploads_first_and_later_with_the_import_workflow_dmw_ship
     first_records = _upload(client, contributor, register, _tar({"register.jsonl": lines}), records)
     assert first_records.status_code == 200, first_records.text
     assert first_records.json()["created_source"] is True
+    merged = _merge_answered(client, contributor, str(first_records.json()["thread_id"]))
+    assert at(merged, "outcome", "state") == "satisfied", merged
+
+    # A stricter project: their answer leaves the import for a curator, and the goal unmet.
+    _corpus_rule_never(client, admin, project)
+    letters = _corpus(client, admin, project)
+    second_records = _upload(client, contributor, letters, _tar({"register.jsonl": lines}), records)
+    assert second_records.status_code == 200, second_records.text
+    waiting = _merge_answered(client, contributor, str(second_records.json()["thread_id"]))
+    assert at(waiting, "outcome", "state") != "satisfied", waiting
 
 
 def test_another_import_workflow_or_a_cloud_source_still_needs_manage_curators(

@@ -797,17 +797,19 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   `content_limit_exceeded`, naming the setting and its limit; documents keep the upload's own
   bound. A body the web proxy refuses before the server sees it (HTTP 413 without problem
   details) reads in the web app as "larger than the server takes" (`requestTooLarge`).
-- **Connections on the records import's first version move.** The first version of "Update
-  the corpus from document records" states no purpose, so it takes documents, and the old
-  upload form offered it for records. At every start, after the DMW library's pin in each
-  project, a connection pinned to an earlier version of a Workflow whose offered version
-  imports document records moves to that version if its source holds records or nothing yet;
-  one holding documents stays. Only the pin changes: a started Run keeps its version, which
-  stays runnable (PG-6), and a second start moves nothing. Counts only are logged
-  ("Records imports: …"; `records_import_repin.py`, temporary). The orchestrator asked
-  Johannes on 14 Dec "Imports: yes to moving the old collections by a proven migration?";
-  his answer, 13:09: "Yes get it all done pls and ship today if possible so maybe even felix
-  can test it right awa".
+- **Connections on earlier import versions move.** The first version of "Update the corpus
+  from document records" states no purpose, so it takes documents, and the old upload form
+  offered it for records. Both DMW-library import Workflows also ended at a proposal a curator
+  merged elsewhere; their versions in this release merge in the Run. At every start, after
+  the DMW library's pin in each project, a connection pinned to an earlier version of a
+  DMW-library import Workflow moves to the version its project offers if that version takes
+  the kind of file its source holds, or it holds nothing yet; one holding the other kind
+  stays, and so does one on a project's own import Workflow. Only the pin changes: a started
+  Run keeps its version, which stays runnable (PG-6), and a second start moves nothing.
+  Counts only are logged ("Import connections: …"; `import_connections_repin.py`,
+  temporary). The orchestrator asked Johannes on 14 Dec "Imports: yes to moving the old
+  collections by a proven migration?"; his answer, 13:09: "Yes get it all done pls and ship
+  today if possible so maybe even felix can test it right awa".
 - **Local: documents** (one file or a folder of TXT, Markdown, HTML, DOCX or PDF files):
   `POST /api/corpora/{id}/source-imports` with an uncompressed POSIX tar of the files
   (`application/x-tar`, streamed to disk up to `content.hosting.maximum_upload_bytes`, 1 GiB

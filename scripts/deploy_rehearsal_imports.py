@@ -1,6 +1,6 @@
-"""A deploy rehearsal's move of records imports (scripts/deploy_rehearse.py, docs/deploy.md D-12;
-server/src/dmw/content/services/process/records_import_repin.py). Fictional data only; standard
-library only, as the deploy scripts.
+"""A deploy rehearsal's move of records imports (scripts/deploy_rehearse.py, docs/deploy.md
+D-12; server/src/dmw/content/services/process/import_connections_repin.py). Fictional data
+only; standard library only, as the deploy scripts.
 
 On the old stack Ada uploads a document records file into a new corpus with the first version
 of "Update the corpus from document records", as the old upload form offered it: the corpus's

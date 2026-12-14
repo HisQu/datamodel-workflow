@@ -42,6 +42,10 @@ from dmw.content.services.corpus.impact import (
     ImpactReportService,
     TermDependentSource,
 )
+from dmw.content.services.process.import_connections_repin import (
+    ImportConnectionsRepin,
+    repin_import_connections,
+)
 from dmw.content.services.process.maintain_offers import MaintainOfferService
 from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.maintained_verdicts import (
@@ -72,10 +76,6 @@ from dmw.content.services.process.process_listing import (
     WorkflowListing,
     WorkflowListingEntry,
     search_texts,
-)
-from dmw.content.services.process.records_import_repin import (
-    RecordsImportRepin,
-    repin_records_imports,
 )
 from dmw.content.services.process.term_card_reads import TermCardReads, term_card_reads
 from dmw.content.services.process.type_contracts import (
@@ -188,6 +188,7 @@ __all__ = [
     "ImpactFinding",
     "ImpactReport",
     "ImpactReportService",
+    "ImportConnectionsRepin",
     "InstanceDataService",
     "InstanceProblem",
     "ItemChange",
@@ -232,7 +233,6 @@ __all__ = [
     "ReadinessCase",
     "ReadinessCaseKind",
     "RebuildDue",
-    "RecordsImportRepin",
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",
@@ -260,7 +260,7 @@ __all__ = [
     "WorkflowListing",
     "WorkflowListingEntry",
     "build_project_content_counter",
-    "repin_records_imports",
+    "repin_import_connections",
     "review_subjects",
     "search_texts",
     "term_card_reads",

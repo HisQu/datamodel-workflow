@@ -100,6 +100,16 @@ BUILTIN_CALL_LINES: Final = {
     ),
 }
 
+_IMPORT_MERGE_LINES: Final = {
+    "merged": CallLine(en="Merged the import into the corpus", de="Import ins Korpus übernommen"),
+    "waiting_for_curator": CallLine(
+        en="Waiting for a curator: the import is under Corpus imports",
+        de="Wartet auf die Kuration: der Import liegt unter Korpusimporte",
+    ),
+    "not_merged": CallLine(en="Not merged", de="Nicht übernommen"),
+}
+"""`builtin:merge_corpus_import@1`, by its `merged` output (`ImportMergeOutcome`)."""
+
 _PUBLICATION_STATUSES: Final = {
     "builtin:export_release@1": publication_status,
     "builtin:publish_ontology_release@1": ontology_publication_status,
@@ -117,6 +127,14 @@ _ARTIFACT_OUTPUTS: Final = {
 
 
 def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLine | None:
+    if tool == "builtin:merge_corpus_import@1":
+        merged = outputs.get("merged")
+        chosen = _IMPORT_MERGE_LINES.get(str(merged.value)) if merged is not None else None
+        return None if chosen is None else fill_call_line(chosen, {}, {})
+    return _listed_call_line(tool, outputs)
+
+
+def _listed_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLine | None:
     line = BUILTIN_CALL_LINES.get(tool)
     if line is None:
         return None
