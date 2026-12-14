@@ -26,12 +26,12 @@
         {"click": "Prozessschema wechseln …", "role": "button", "wait": 2000},
         {"role": "button", "until": "DMW-Basis · Korpus", "within": 60000},
         {"click": "DMW-Basis · Korpus", "role": "button", "wait": 1500},
-        {"role": "button", "until": "Segmentierung verbessern", "within": 60000},
+        {"role": "radio", "until": "Segmentierung verbessern", "within": 60000},
         {
           "click": "Segmentierung verbessern",
           "dump": true,
           "full": true,
-          "role": "button",
+          "role": "radio",
           "shot": "de-02-switch-to-improve",
           "wait": 2000
         },
