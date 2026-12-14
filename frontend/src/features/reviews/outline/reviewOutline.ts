@@ -163,6 +163,8 @@ export function unitLevel(unit: ReviewUnit, review: Review): ConflictLevel | nul
 
 export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
   const covered = new Set(inputs.review.summary.callerCurates.map((item) => item.itemId));
+  // A merged or scrapped change set needs nobody any more: no section is marked as waiting for the viewer (14 Dec).
+  const closed = inputs.review.changeSet.state === "merged" || inputs.review.changeSet.state === "scrapped";
   return inputs.units.map((unit) => {
     const marks = inputs.marks.filter((mark) => mark.unitKey === unit.key && mark.current);
     const mine = marks.find((mark) => mark.reviewer === inputs.viewer);
@@ -177,7 +179,7 @@ export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
       candidatesToResolve,
       myMark: mine?.verdict ?? null,
       markedBy: marks.map((mark) => mark.reviewer),
-      needsMe: (curated && mine === undefined) || (candidatesToResolve > 0 && inputs.viewerCanEdit),
+      needsMe: !closed && ((curated && mine === undefined) || (candidatesToResolve > 0 && inputs.viewerCanEdit)),
     };
   });
 }

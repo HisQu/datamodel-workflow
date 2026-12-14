@@ -53,7 +53,7 @@
     "notRun": "This version has not been checked.",
     "nothingNew": "This change brings nothing new here.",
     "process": "Process checks",
-    "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement.",
+    "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement when you merge. Warnings ask nothing of you.",
     "questionAnswers_one": "{{count}} question: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",
     "questionAnswers_other": "{{count}} questions: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",
     "questionCoverage_one": "{{count}} question: {{checked}} checked, {{notChecked}} not checked.",
@@ -69,6 +69,8 @@
       "warning_one": "{{count}} warning",
       "warning_other": "{{count}} warnings"
     },
+    "showAllFindings": "Show all {{count}}",
+    "showFewerFindings": "Show fewer",
     "status": {
       "cannot_run": "Could not run",
       "fail": "Fail",
@@ -555,6 +557,7 @@
     "loadingText": "Loading the texts…",
     "lookedAt": "I have looked at this",
     "notApproved": "not approved yet",
+    "openMerged": "Open the merged version",
     "openNew": "Open the proposed version",
     "openOld": "Open the previous version",
     "removed_one": "{{count}} statement removed",
@@ -718,6 +721,7 @@
   "states": {
     "merged": "Merged",
     "open": "Waiting for review",
+    "readyToMerge": "Ready to merge",
     "scrapped": "Scrapped",
     "sent_back": "Sent back"
   },

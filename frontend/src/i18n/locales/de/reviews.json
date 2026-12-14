@@ -57,7 +57,7 @@
     "notRun": "Diese Version wurde nicht geprüft.",
     "nothingNew": "Diese Änderung bringt hier nichts Neues.",
     "process": "Prozessprüfungen",
-    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Befunde müssen Sie bestätigen.",
+    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Verletzungen bestätigen Sie beim Übernehmen. Warnungen verlangen nichts von Ihnen.",
     "questionAnswers_one": "{{count}} Frage: {{answered}} von diesen Daten beantwortet, {{unanswered}} unbeantwortet, {{notRunnable}} nicht ausführbar.",
     "questionAnswers_other": "{{count}} Fragen: {{answered}} von diesen Daten beantwortet, {{unanswered}} unbeantwortet, {{notRunnable}} nicht ausführbar.",
     "questionCoverage_one": "{{count}} Frage: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
@@ -73,6 +73,8 @@
       "warning_one": "{{count}} Warnung",
       "warning_other": "{{count}} Warnungen"
     },
+    "showAllFindings": "Alle {{count}} anzeigen",
+    "showFewerFindings": "Weniger anzeigen",
     "status": {
       "cannot_run": "Nicht ausführbar",
       "fail": "Fehlgeschlagen",
@@ -568,6 +570,7 @@
     "loadingText": "Die Texte werden geladen …",
     "lookedAt": "Habe ich angesehen",
     "notApproved": "noch nicht freigegeben",
+    "openMerged": "Übernommene Version öffnen",
     "openNew": "Vorgeschlagene Version öffnen",
     "openOld": "Vorherige Version öffnen",
     "removed_one": "{{count}} Aussage entfernt",
@@ -731,6 +734,7 @@
   "states": {
     "merged": "Übernommen",
     "open": "Wartet auf Review",
+    "readyToMerge": "Bereit zum Übernehmen",
     "scrapped": "Verworfen",
     "sent_back": "Zurückgeschickt"
   },

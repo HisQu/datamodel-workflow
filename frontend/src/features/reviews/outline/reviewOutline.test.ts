@@ -53,6 +53,15 @@ describe("reviewOutline", () => {
     expect(classes).toEqual(["Monk label", "Abbey label"]);
   });
 
+  // Spec: 14 Dec image check: after the merge, the outline still showed every section as waiting for the viewer.
+  it("shows no section of a merged change set as waiting for the viewer", () => {
+    const open = reviewOutline(inputs()).flatMap((group) => group.rows);
+    expect(open.some((row) => row.needsMe)).toBe(true);
+    const review = fictionalReview();
+    const merged = { ...inputs(), review: { ...review, changeSet: { ...review.changeSet, state: "merged" as const } } };
+    expect(reviewOutline(merged).flatMap((group) => group.rows).some((row) => row.needsMe)).toBe(false);
+  });
+
   it("filters to possible duplicates and by text, keeping the conversation", () => {
     expect(reviewOutline(inputs(), "duplicates").flatMap((group) => group.rows.map((row) => row.key))).toEqual(["conversation", `term:${EX}Abbey`]);
     expect(reviewOutline(inputs(), "all", "lives").flatMap((group) => group.rows.map((row) => row.key))).toEqual(["conversation", `term:${EX}livesIn`]);

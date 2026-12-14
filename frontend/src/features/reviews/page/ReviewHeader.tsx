@@ -9,6 +9,7 @@ import { useProjects } from "../../../projects/projectContext";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames } from "../../../projects/members/useMemberNames";
 import ReviewStateBadge from "../list/ReviewStateBadge";
+import { allows } from "../state/decisionRules";
 
 /**
  * Title, state, who proposed it when, and the Thread entries it was saved from. `compact` in
@@ -32,7 +33,7 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
         ) : (
           <h2 className="app-title flex-1 text-xl font-bold">{readableChangeSetTitle(changeSet.title)}</h2>
         )}
-        <ReviewStateBadge state={changeSet.state} />
+        <ReviewStateBadge state={changeSet.state} mergeable={allows(review, "merge")} />
       </div>
       <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-sm">
         {changeSet.openedBy === people.currentUserId

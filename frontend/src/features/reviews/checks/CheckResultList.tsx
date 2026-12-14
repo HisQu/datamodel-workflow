@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CheckResult, QuestionAnswer, ResultFinding } from "../../../api/content/reviewDecoders";
+import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
 import { severityCounts, statusText, statusTone } from "./checkRollup";
 import CheckFindingView, { type CheckedTerms } from "./CheckFindingView";
@@ -41,6 +43,9 @@ export default function CheckResultList({ results, split, terms = null }: {
   terms?: CheckedTerms | null;
 }) {
   const { t } = useTranslation();
+  // The checks whose every listed finding the person opened: "5 shown · 7 listed" without a way to the other two gave
+  // nothing (14 Dec image check).
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const listed = (findings: readonly ResultFinding[], limit = SHOWN_FINDINGS) => findings.length === 0 ? null : (
     <ul className="app-text-muted list-disc pl-5 text-xs">
       {findings.slice(0, limit).map((finding, index) => (
@@ -75,7 +80,8 @@ export default function CheckResultList({ results, split, terms = null }: {
           const theirs = shownFindings(compared?.upstream.map((entry) => entry.finding) ?? []);
           const lines = shownFindings(result.findings);
           // A compared check lists all B listed, new and already there; the rest are only counted.
-          const shown = compared !== undefined ? brought.length + already.length + theirs.length : Math.min(lines.length, SHOWN_FINDINGS);
+          const open = opened.has(result.checkId);
+          const shown = compared !== undefined ? brought.length + already.length + theirs.length : open ? lines.length : Math.min(lines.length, SHOWN_FINDINGS);
           const counts = severityCounts([result]);
           const title = shownTitle(result);
           const summary = checkSummaryText(result, t);
@@ -124,7 +130,22 @@ export default function CheckResultList({ results, split, terms = null }: {
                     </details>
                   ) : null}
                 </>
-              ) : listed(lines)}
+              ) : (
+                <>
+                  {listed(lines, open ? Infinity : SHOWN_FINDINGS)}
+                  {lines.length > SHOWN_FINDINGS ? (
+                    <AppButton size="xs" variant="ghost" aria-expanded={open} onClick={() => {
+                      setOpened((before) => {
+                        const after = new Set(before);
+                        if (open) after.delete(result.checkId); else after.add(result.checkId);
+                        return after;
+                      });
+                    }}>
+                      {open ? t("reviews.checks.showFewerFindings") : t("reviews.checks.showAllFindings", { count: lines.length })}
+                    </AppButton>
+                  ) : null}
+                </>
+              )}
               {result.findingCount > shown ? (
                 <span className="app-text-muted block text-xs">
                   {t("reviews.checks.findingCounts", {
