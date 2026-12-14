@@ -578,7 +578,7 @@
     "newNamedInTitle": "Neues Werkzeug in {{project}}: {{name}}",
     "newTitle": "Neues Werkzeug",
     "notATool": "Noch kein Werkzeug: {{problems}}",
-    "reviewNotice": "Code läuft, sobald sein Änderungssatz übernommen ist, und auf dem PC einer anderen Person erst, wenn sie ihn dort freigibt. Sofern das Projekt eine Freigabe verlangt, bitten Sie im Review des Änderungssatzes darum.",
+    "reviewNotice": "Code läuft, sobald sein Änderungssatz übernommen ist. Auf dem PC einer anderen Person läuft er nach deren Einstellung „Neue Werkzeugversionen“: sofort oder erst, wenn sie ihn dort erlaubt. Sofern das Projekt eine Freigabe verlangt, bitten Sie im Review des Änderungssatzes darum.",
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "toolPage": {

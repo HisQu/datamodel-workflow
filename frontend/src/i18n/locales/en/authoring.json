@@ -574,7 +574,7 @@
     "newNamedInTitle": "New tool in {{project}}: {{name}}",
     "newTitle": "New tool",
     "notATool": "Not a tool yet: {{problems}}",
-    "reviewNotice": "Code runs once its change set is merged, and on another person's PC only after they approve it there. Where the project requires an approval, ask for it in the change set's review.",
+    "reviewNotice": "Code runs once its change set is merged. On another person's PC it runs by that PC's setting “New tool versions”: at once, or after its owner allows it. Where the project requires an approval, ask for it in the change set's review.",
     "withAgent": "Write it with the agent instead"
   },
   "toolPage": {
