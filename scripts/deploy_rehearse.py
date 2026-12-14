@@ -71,8 +71,9 @@ OWN_CORES: Final = 1
 # stacks and stages a world: unmeasured, about twice that.
 EXPECTED_MINUTES: Final = 9
 EXPECTED_MINUTES_FROM: Final = 20
-# The step's deadline before its hold: the stacks' builds and starts and the stage (unmeasured).
-SETUP_MINUTES: Final = 45
+# The step's deadline before its hold: the stacks' builds and starts and the stage. It holds
+# both stacks' library waits (30 min each at most) and their starts; 16 min on a free host.
+SETUP_MINUTES: Final = 75
 PRIORITY: Final = 500
 
 

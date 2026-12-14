@@ -30,6 +30,8 @@ export interface ApiRequest {
   readonly path: `/${string}`;
   readonly body?: RequestBody;
   readonly signal?: AbortSignal;
+  /** Sent even if the page unloads meanwhile, as a page's last save is (the browser allows at most 64 KiB of such bodies). */
+  readonly keepalive?: boolean;
 }
 
 export interface JsonRequest<TResponse> extends ApiRequest {
@@ -177,6 +179,7 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
       body,
       credentials: "same-origin",
       signal: request.signal ?? null,
+      keepalive: request.keepalive ?? false,
     });
   } catch (error) {
     if (isAbortError(error)) {
