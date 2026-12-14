@@ -30,7 +30,7 @@
   "tool": "builtin:merge_corpus_import@1",
   "translations": {
     "de": {
-      "description": "Übernimmt die vorgeschlagenen Segmentierungsregeln und dann den damit geschnittenen Import, als die Person, die den Befundschritt beantwortet hat, wenn sie beides allein übernehmen darf; sonst warten beide auf die Kuration.",
+      "description": "Übernimmt die vorgeschlagenen Regeln und dann den damit geschnittenen Import als die Person, die die Befunde beantwortet hat, wenn sie beides allein darf; sonst warten beide auf die Kuration.",
       "input_labels": {
         "answer": "Antwort",
         "import": "Vorgeschlagener Import",

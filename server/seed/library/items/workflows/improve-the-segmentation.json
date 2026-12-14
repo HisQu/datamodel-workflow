@@ -79,14 +79,14 @@
       "key": "merge",
       "role": "main",
       "start": "automatic",
-      "step": "01a275dd-3222-7147-9db1-c22c4de80e5f@125b29eb3ae00b134d44ebc6641b8c6508e2b60c"
+      "step": "01a275dd-3222-7147-9db1-c22c4de80e5f@af6757828fc68daa4a735ebb93cef2db74c4eca7"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "corpus",
   "translations": {
     "de": {
-      "description": "Ein Agent schlägt Segmentierungsregeln vor, die der Gliederung des Textes folgen, die Dokumente werden damit erneut konvertiert, eine Person prüft die neuen Segmente und übernimmt Regeln und Import zusammen.",
+      "description": "Ein Agent schlägt Segmentierungsregeln nach der Gliederung des Textes vor, die Dokumente werden damit neu konvertiert, eine Person prüft die Segmente und übernimmt Regeln und Import zusammen.",
       "input_labels": {"comment": "Kommentar", "findings": "Importbefunde"},
       "name": "Segmentierung verbessern"
     },
