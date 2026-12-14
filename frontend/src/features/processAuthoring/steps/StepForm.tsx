@@ -12,7 +12,7 @@ import { useCopyDestination } from "../draft/useCopyDestination";
 import { useProjectName } from "../../../projects/projectContext";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
-import { incompleteLanguages } from "../draft/bilingualTexts";
+import { incompleteLanguages, readerName } from "../draft/bilingualTexts";
 import ItemTextFields from "../draft/ItemTextFields";
 import { derivingTargetOf, itemEditAt, savedReference, useDerivationRoot, type ItemTarget } from "../draft/itemEdits";
 import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
@@ -55,7 +55,7 @@ interface StepFormProps {
  * set for review. Nothing is saved before that.
  */
 export default function StepForm({ projectId, options, base, template = null, onAdded, closeRef, changeSetId = null }: StepFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const copyIn = useCopyDestination(projectId, base?.reference ?? null);
   const project = useProjectName(projectId);
   const start = base?.definition ?? template;
@@ -116,6 +116,8 @@ export default function StepForm({ projectId, options, base, template = null, on
     }
   };
 
+  // The change set's title names the item as its creator reads it (the review rework, 14 Dec).
+  const name = changeSetName(t, readerName(step, i18n.resolvedLanguage));
   return (
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
@@ -157,7 +159,7 @@ export default function StepForm({ projectId, options, base, template = null, on
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={copyIn !== null ? t("authoring.step.copyTitle", { name: changeSetName(t, step.name), project: copyIn }) : base === null && project !== undefined ? t("authoring.step.newInTitle", { name: changeSetName(t, step.name), project }) : t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name: changeSetName(t, step.name) })}
+          defaultTitle={copyIn !== null ? t("authoring.step.copyTitle", { name, project: copyIn }) : base === null && project !== undefined ? t("authoring.step.newInTitle", { name, project }) : t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name })}
           {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
           blockedBy={blockedBy}

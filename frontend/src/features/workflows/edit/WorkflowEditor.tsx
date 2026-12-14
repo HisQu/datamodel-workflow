@@ -18,7 +18,7 @@ import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
-import { formLanguages, incompleteLanguages, translatedText } from "../../processAuthoring/draft/bilingualTexts";
+import { incompleteLanguages, readerName } from "../../processAuthoring/draft/bilingualTexts";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import ItemTextFields from "../../processAuthoring/draft/ItemTextFields";
 import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot, type ItemTarget } from "../../processAuthoring/draft/itemEdits";
@@ -231,6 +231,8 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
     dispatchCarry({ type: "workflowSaved", submitted: sending.current });
   };
 
+  // The change set's title names the item as its creator reads it (the review rework, 14 Dec).
+  const name = changeSetName(t, readerName(draft, i18n.resolvedLanguage));
   return (
     <div className="app-workflow-editor space-y-3">
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
@@ -316,7 +318,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           ref={connectSaver}
           key={stepChangeSetId ?? "new"}
           projectId={projectId}
-          defaultTitle={copyIn !== null ? t("workflows.edit.copyChangeSetTitle", { name: changeSetName(t, draft.name), project: copyIn }) : base.reference === null && projectName !== undefined ? t("workflows.edit.newInChangeSetTitle", { name: changeSetName(t, draft.name), project: projectName }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: changeSetName(t, draft.name) })}
+          defaultTitle={copyIn !== null ? t("workflows.edit.copyChangeSetTitle", { name, project: copyIn }) : base.reference === null && projectName !== undefined ? t("workflows.edit.newInChangeSetTitle", { name, project: projectName }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name })}
           {...saveWording(t, copyIn !== null ? "copy" : base.reference === null ? "new" : "change", copyIn ?? projectName)}
           refusalAction={(error) => (nameHeld(error) ? <AppButton variant="secondary" size="sm" onClick={toName}>{t("workflows.edit.changeName")}</AppButton> : null)}
           commits={commits}
@@ -334,7 +336,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
         />
       </div>
       {drawer === null ? null : (
-        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: translatedText(drawer.base.definition.translations, formLanguages(i18n.resolvedLanguage)[0], { field: "name" }) ?? drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
+        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: readerName(drawer.base.definition, i18n.resolvedLanguage) })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
           {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2), and copies the Workflows on the way. */}
           <ChangeSetStepContext.Provider value={COMMIT_ONLY}>
             <DerivationRootContext.Provider value={null}>
