@@ -56,6 +56,40 @@
       "as": "administrator",
       "locale": "en-GB",
       "width": 380
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@notes", "wait": 8000},
+        {
+          "click": "Merge this version",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-05-merge-form-no-reason",
+          "wait": 1500
+        },
+        {"click": "Merge this version", "exact": true, "nth": 1, "role": "button", "wait": 8000},
+        {"dump": true, "full": true, "shot": "en-06-merged-card", "wait": 500},
+        {"full": true, "goto": "@mixed-run", "wait": 8000},
+        {"click": "Send back", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "fill": "Fictional: keep Provision apart from Confirmation.",
+          "label": "What should change?"
+        },
+        {"click": "Send back", "exact": true, "nth": 1, "role": "button", "wait": 8000},
+        {"dump": true, "full": true, "shot": "en-07-run-after-send-back", "wait": 500},
+        {"full": true, "goto": "@mixed", "shot": "en-08-review-sent-back", "wait": 8000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@notes", "shot": "de-06-merged-card", "wait": 8000},
+        {"full": true, "goto": "@mixed-run", "shot": "de-07-run-after-send-back", "wait": 8000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
     }
   ]
 }
