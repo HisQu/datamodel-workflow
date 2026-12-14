@@ -123,10 +123,13 @@ export function putVerdict(roundId: string, item: number, verdict: Omit<Statemen
   return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
 }
 
-/** The person's missing items as they are now, and the seconds the document was shown since the last save. */
+/**
+ * The person's missing items as they are now, and the seconds the document was shown since the last save. Time is
+ * saved as the page is left, by reload or closing it too, so that save outlives the page.
+ */
 export function putReading(roundId: string, item: number, missing: readonly MissingItem[], secondsAdded: number): Promise<void> {
   const body = { missing: missing.map(({ quote, slotType }) => ({ quote, slot_type: slotType })), seconds_added: secondsAdded };
-  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), decodeResponse: () => undefined });
+  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), keepalive: secondsAdded > 0, decodeResponse: () => undefined });
 }
 
 export function closeReadingRound(roundId: string): Promise<ReadingRound> {
