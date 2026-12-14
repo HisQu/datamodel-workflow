@@ -100,13 +100,19 @@ def let_sole_curators_merge(
     """Set the project's merge-rule rows of the change classes `kinds` to
     `only_without_other_curator` in both columns (ADR-0028-D3): an item's only curator then
     merges their own change to it, though the project has other members."""
+    set_merge_rows(client, headers, project_id, "only_without_other_curator", *kinds)
+
+
+def set_merge_rows(
+    client: httpx2.Client, headers: dict[str, str], project_id: str, value: str, *kinds: str
+) -> None:
+    """Set the project's merge-rule rows of the change classes `kinds` to `value` in both
+    columns (ADR-0028-D3); `only_when_alone` is how a team project asks for review, as every
+    project did by default before 14 Dec."""
     path = f"/api/projects/{project_id}/settings"
     rules = client.get(path, headers=headers).json()["rules"]
-    sole = {
-        "contributor": "only_without_other_curator",
-        "project_administrator": "only_without_other_curator",
-    }
-    merge_rules = {**rules["merge_rules"], **dict.fromkeys(kinds, sole)}
+    row = {"contributor": value, "project_administrator": value}
+    merge_rules = {**rules["merge_rules"], **dict.fromkeys(kinds, row)}
     changed = client.put(
         path,
         headers=headers,

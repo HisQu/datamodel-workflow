@@ -30,7 +30,7 @@ from dmw.content.rdf.sparql_terms import rewritten_sparql
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
-from tests.support import admit_any_pins, in_a_team_by_default
+from tests.support import admit_any_pins, in_a_strict_team
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -179,7 +179,7 @@ async def test_the_matcher_proposes_a_look_alike_with_its_evidence(
     review = await content_module.reviews.review_view(
         view.record.change_set_id,
         caller_covered=frozenset(),
-        second_reviewer_required=in_a_team_by_default,
+        second_reviewer_required=in_a_strict_team,
     )
     assert review.open_findings.open_candidate_count >= 1
 

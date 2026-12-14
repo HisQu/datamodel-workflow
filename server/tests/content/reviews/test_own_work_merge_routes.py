@@ -14,7 +14,7 @@ import pytest
 
 from dmw.accounts.domain.permission_sets import SystemGroup
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import project_group_id
+from tests.api.project_groups import project_group_id, set_merge_rows
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_process_contract_routes import _human_step, _workflow
 from tests.content.reviews.test_executable_merge_rule_routes import (
@@ -135,23 +135,6 @@ def _another_contributor(
     return headers
 
 
-def _set_row(
-    client: TestClient, administrator: dict[str, str], project_id: str, row: str, value: str
-) -> None:
-    path = f"/api/projects/{project_id}/settings"
-    rules = client.get(path, headers=administrator).json()["rules"]
-    merge_rules = {
-        **rules["merge_rules"],
-        row: {"contributor": value, "project_administrator": value},
-    }
-    changed = client.put(
-        path,
-        headers=administrator,
-        json={"rules": {**rules, "merge_rules": merge_rules}, "reason": "Fictional."},
-    )
-    assert changed.status_code == 200, changed.text
-
-
 def test_a_contributor_merges_their_own_tool_alone_and_then_changes_it(client: TestClient) -> None:
     project_id, _, _, contributor, _ = _team(client)
 
@@ -182,7 +165,7 @@ def test_a_project_that_asks_for_review_keeps_a_tool_for_its_curator(
     client: TestClient, strict: str
 ) -> None:
     project_id, administrator, _, contributor, _ = _team(client)
-    _set_row(client, administrator, project_id, "executable", strict)
+    set_merge_rows(client, administrator, project_id, strict, "executable")
 
     change_set, head, _ = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
     _assert_problem(_merge(client, contributor, change_set, head), 403, "permission_denied")
@@ -198,7 +181,7 @@ def test_a_project_with_one_member_merges_its_tools_as_before(client: TestClient
     assert created.status_code == 201, created.text
     solo = str(created.json()["id"])
     for number, value in enumerate(("allowed", "only_when_alone")):
-        _set_row(client, administrator, solo, "executable", value)
+        set_merge_rows(client, administrator, solo, value, "executable")
         change_set, head, _ = _propose(client, administrator, solo, [_tool(f"solo_tool_{number}")])
         _merged_ok(client, administrator, change_set, head)
 

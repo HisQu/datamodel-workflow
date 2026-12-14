@@ -23,7 +23,7 @@ from dmw.content.public.process import BuiltinToolRef
 from dmw.kernel.json_forms import readable_json_bytes, readable_json_text
 from dmw.seeding import DmwApiClient
 from tests.api.account_signup import signed_in_invitee
-from tests.api.project_groups import curate_kind, project_group_id
+from tests.api.project_groups import curate_kind, project_group_id, set_merge_rows
 from tests.api.routes.data.test_instance_data_routes import _statement
 from tests.content.reviews.test_executable_merge_rule_routes import _tool
 from tests.content.reviews.test_shape_blocks import MONKS_HAVE_NAMES, _example
@@ -134,10 +134,11 @@ def test_the_audit_traces_accepted_statements_and_finds_what_is_wrong(
 
 
 def _second_curator(world: ApiWorld) -> tuple[dict[str, str], str]:
-    """Bo joins as a contributor who curates prompts and tools: from now on, by the
-    project's default rules, an author's own approval of executable work no longer counts
-    (`only_when_alone`)."""
+    """The project asks for review of executable work (`only_when_alone`; the default is
+    `allowed` since 14 Dec), and Bo joins as a contributor who curates prompts and tools: from
+    now on an author's own approval of executable work no longer counts."""
     client, ada, project = world.client, world.headers, world.project_id
+    set_merge_rows(client, ada, project, "only_when_alone", "executable")
     group = project_group_id(client, ada, project, SystemGroup.CONTRIBUTORS)
     bo, bo_id = signed_in_invitee(client, ada, SECOND_CURATOR, "Bo Fictional", [group])
     for kind in ("prompt", "tool"):
