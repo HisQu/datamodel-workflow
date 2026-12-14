@@ -128,6 +128,15 @@ describe("permission answers (connector.md CN-8)", () => {
     expect(decidePermission(correlated, context())).toBe("deny");
   });
 
+  it("answers codex-acp 2.14's MCP approvals, whose calls are titled `<server>: <tool>`", () => {
+    // The approval carries only the call's ID; the title comes from the call seen before it.
+    const correlated = call("execute", [], { title: "dmw: submit_annotations" });
+    expect(decidePermission(correlated, context(), true)).toBe("allow");
+    expect(decidePermission(correlated, context({}, ["zotero"]), true)).toBe("deny");
+    expect(decidePermission(call("execute", [], { title: "zotero: lookup" }), context(), true)).toBe("deny");
+    expect(mcpServerOfToolCall(call("other", [], { title: "Read file: notes.md" }))).toBeNull();
+  });
+
   it("answers with the agent's own once options, never an always option", () => {
     expect(answerFor("allow", options)).toEqual({ outcome: "selected", optionId: "once" });
     expect(answerFor("deny", options)).toEqual({ outcome: "selected", optionId: "no" });

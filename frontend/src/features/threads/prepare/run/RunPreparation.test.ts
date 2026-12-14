@@ -482,7 +482,7 @@ it("starts the chosen Workflow on the chosen documents as a batch from the same 
   // The batch's request key carries a SHA-256 digest, which runs off the faked clock: wait until the batch is started.
   await act(async () => { startButton().click(); await vi.waitFor(() => { expect(controlBatch).toHaveBeenCalled(); }); });
   const route = { kind: "agent", agent_id: "fictional-agent", model_id: null };
-  expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "annotate@1", corpusVersion: `letters@${COMMIT}`, scope: { documents: [`charter-7@${"b".repeat(40)}`] }, threadSettings: null, routes: { route, step_routes: {} }, connectorId: "pc-1" }));
+  expect(planBatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "annotate@1", corpusVersion: `letters@${COMMIT}`, scope: { documents: [`charter-7@${"b".repeat(40)}`] }, threadSettings: null, routes: { route, step_routes: {}, permission_mode: "auto_review" }, connectorId: "pc-1" }));
   expect(controlBatch).toHaveBeenCalledWith("batch-1", "start");
   expect(startThread).not.toHaveBeenCalled();
 });

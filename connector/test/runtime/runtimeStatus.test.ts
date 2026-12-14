@@ -8,7 +8,7 @@ function agent(state: AgentPageEntry["state"], programMissing: AgentPageEntry["p
   return {
     agent_id: "claude-code", title: "Claude Code", state, detail: null, signing_in: false, hint: null, version: "2.1.311", program_missing: programMissing, install_url: null,
     compatibility, compatibility_detail: compatibility === "incompatible" ? "It speaks ACP version 2; this connector speaks version 1." : null,
-    program_path: "C:/Users/someone/.local/bin/claude.exe", ownership: "user", adapter: "@agentclientprotocol/claude-agent-acp 0.93.0", program: null, permission: null,
+    program_path: "C:/Users/someone/.local/bin/claude.exe", ownership: "user", adapter: "@agentclientprotocol/claude-agent-acp 0.93.0", program: null,
   };
 }
 

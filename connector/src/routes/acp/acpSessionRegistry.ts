@@ -1,5 +1,6 @@
 import type { SessionConfigOption, SessionModeState } from "@agentclientprotocol/sdk";
 
+import type { PermissionModesByKind } from "./permissionModes.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { AgentSetupRecord, UsageCost } from "../../protocol/messages.js";
 import { withTimeout } from "../../timing/timeouts.js";
@@ -12,6 +13,7 @@ import { currentModeOf } from "./acpSessionOpener.js";
 /** One live ACP session: the server's session key mapped to the agent's own ID at the edge (T-5). */
 export interface AcpLiveSession {
   readonly key: string;
+  readonly threadId: string;
   readonly agentId: string;
   readonly profileName: string;
   /** What the session runs with, fixed when it opens (agent-profiles.md AP-3). */
@@ -29,8 +31,8 @@ export interface AcpLiveSession {
   /** As the agent last stated them, kept by the connection for the session's life (R3-3). */
   readonly configOptions: readonly SessionConfigOption[];
   readonly modes: SessionModeState | null;
-  /** The agent's mode that never asks (TA-3), fixed when the session opens; `null` for an agent without one. */
-  readonly neverAskingMode: string | null;
+  /** The agent's mode of each kind (TA-3), fixed when the session opens; `null` for an agent DMW carries no adapter for. */
+  readonly permissionModes: PermissionModesByKind | null;
   /**
    * The agent's cumulative cost after the last turn: `undefined` before the first turn
    * (zero), `null` when it was not reported.
@@ -112,7 +114,7 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
       routeId: session.agentId,
       profileName: session.profileName,
       agentSetup: session.agentSetup.setup,
-      neverAsks: session.neverAskingMode !== null && currentModeOf(session.configOptions) === session.neverAskingMode,
+      neverAsks: session.permissionModes !== null && currentModeOf(session.configOptions) === session.permissionModes.full_access,
       skillServers: session.skillServers,
       busy: session.busy,
     };
@@ -162,6 +164,19 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   givingWay(sessionKey: string): Promise<void> | null {
     const claim = this.claims.get(sessionKey);
     return claim === undefined || claim.givingWay.length === 0 ? null : claim.ready;
+  }
+
+  /**
+   * The end of every session of `threadId` and `agentId` still closing, each bounded (`end`): a new one waits for it,
+   * since a Thread and agent hold one working folder at a time (workingFolders.ts), and the server asks a fresh
+   * session right after it asked this PC to close the old one (threads.md T-5).
+   */
+  closingOf(threadId: string, agentId: string): Promise<void> {
+    const ends = [...this.sessions.values()].flatMap((session) => {
+      const end = this.closing.get(session.key);
+      return end !== undefined && session.threadId === threadId && session.agentId === agentId ? [end] : [];
+    });
+    return Promise.all(ends).then(() => undefined);
   }
 
   /** Closes a session the connector or server no longer needs; no notification is sent. */

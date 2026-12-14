@@ -23,7 +23,7 @@ from dmw.threads.domain.values import (
     ThreadsModel,
     VersionRefText,
 )
-from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute, TurnTools
+from dmw.threads.protocol.turns import AgentSetupKind, PermissionModeKind, TurnRoute, TurnTools
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -144,13 +144,21 @@ class StepRoute:
 
 class StartRoutes(ThreadsModel):
     """The LLM routes a start chooses (F106, TR-A2-04): the Thread's default and any agent
-    step's own, set before the first agent step can run. The start's other settings are
-    `ThreadStarts.default_settings()`."""
+    step's own, set before the first agent step can run, with the Run's permission mode on
+    them. The start's other settings are `ThreadStarts.default_settings()`."""
 
     route: TurnRoute
     step_routes: dict[StepKey, TurnRoute] = Field(
         default_factory=dict, max_length=MAXIMUM_STEP_ROUTES
     )
+    permission_mode: PermissionModeKind = PermissionModeKind.AUTO_REVIEW
+
+    def applied_to(self, settings: ThreadSettings) -> ThreadSettings:
+        """`settings` with the start's routes, and its permission mode where it names one (TA-3)."""
+        update: dict[str, object] = {"route": self.route, "step_routes": dict(self.step_routes)}
+        if "permission_mode" in self.model_fields_set:
+            update["permission_mode"] = self.permission_mode
+        return settings.model_copy(update=update)
 
 
 class ThreadSettings(ThreadsModel):
@@ -176,6 +184,13 @@ class ThreadSettings(ThreadsModel):
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not
     the host's own setup (agent-profiles.md AP-6, "DMW only"). Batch items always do."""
+    permission_mode: PermissionModeKind = Field(
+        default=PermissionModeKind.AUTO_REVIEW,
+        exclude_if=lambda value: value is PermissionModeKind.AUTO_REVIEW,
+    )
+    """What the agent may do without asking in every agent turn of the Run, within what DMW
+    lets the host do on their PC (connector.md TA-3). Settings stored before it read as Auto,
+    and Auto is left out when stored, so they stay as they were."""
     stop_before_agent_steps: bool = False
     """"Stop before agent steps": an agent step that would start by itself waits until a
     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow

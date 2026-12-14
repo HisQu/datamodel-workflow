@@ -1,9 +1,9 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import AppButton from "../../../ui/buttons/AppButton";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import SuggestionList from "../../../ui/forms/SuggestionList";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
@@ -46,13 +46,15 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
   const [pickedTab, setTab] = useState<Tab | null>(null);
   const tab = pickedTab ?? (stars.length > 0 ? "starred" : "all");
   const [search, setSearch] = useState("");
-  const [active, setActive] = useState(0);
+  // `null` until the person moves: the chosen LLM's row, so the list opens where the choice is.
+  const [moved, setMoved] = useState<number | null>(null);
   const listId = useId();
 
   const options = useMemo(() => llmOptionsOf(choices), [choices]);
 
   const shown = options.filter((option) => (tab === "all" || isStarred(stars, option.star)) && matchesSearch(option, search));
   const chosen = options.find((option) => choosesRoute(option, value?.route ?? null, value?.connectorId ?? null));
+  const active = moved ?? Math.max(0, chosen === undefined ? 0 : shown.indexOf(chosen));
   const effort = value?.route.kind === "agent" ? (value.route.reasoning_effort ?? null) : null;
   const choose = (option: LlmOption) => {
     if (blockedReason(option) !== null) return;
@@ -75,12 +77,12 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
         placeholder={t("threads.llm.search")}
         className={FORM_CONTROL_CLASS}
         value={search}
-        onChange={(event) => { setSearch(event.target.value); setActive(0); }}
+        onChange={(event) => { setSearch(event.target.value); setMoved(0); }}
         onKeyDown={(event) => {
           const next = nextSuggestionIndex(event.key, active, shown.length);
           if (next !== null) {
             event.preventDefault();
-            setActive(next);
+            setMoved(next);
           } else if (event.key === "Enter") {
             const option = shown[active];
             if (option !== undefined) {
@@ -90,13 +92,12 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
           }
         }}
       />
-      <div className="flex gap-1" role="group" aria-label={t("threads.llm.show")}>
-        {(["starred", "all"] as const).map((name) => (
-          <AppButton key={name} variant={tab === name ? "primary" : "secondary"} size="xs" aria-pressed={tab === name} onClick={() => { setTab(name); setActive(0); }}>
-            {t(`threads.llm.tabs.${name}`)}
-          </AppButton>
-        ))}
-      </div>
+      <SegmentedControl<Tab>
+        label={t("threads.llm.show")}
+        selected={tab}
+        onSelect={(name) => { setTab(name); setMoved(0); }}
+        options={(["starred", "all"] as const).map((name) => ({ key: name, label: t(`threads.llm.tabs.${name}`) }))}
+      />
       {shown.length === 0 ? (
         <EmptyState size="small">{t(tab === "starred" && search === "" ? "threads.llm.noStars" : "threads.llm.noMatch")}</EmptyState>
       ) : (
@@ -126,16 +127,18 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
         />
       )}
       {chosen !== undefined && chosen.efforts.length > 0 && value !== null ? (
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("threads.llm.effort")}>
+        <div className="flex flex-wrap items-center gap-1">
           <span className={FORM_HELP_TEXT_CLASS}>{t("threads.llm.effort")}</span>
-          {[null, ...chosen.efforts].map((offered) => {
-            const id = offered?.effortId ?? null;
-            return (
-              <AppButton key={id ?? ""} variant={effort === id ? "primary" : "secondary"} size="xs" aria-pressed={effort === id} onClick={() => { onChoose({ ...value, route: withEffort(value.route, id) }); }}>
-                {offered?.displayName ?? (chosen.standardEffort === null ? t("threads.llm.default") : t("threads.llm.defaultLevel", { level: chosen.standardEffort.displayName }))}
-              </AppButton>
-            );
-          })}
+          {/* "" is the agent's own default effort. */}
+          <SegmentedControl<string>
+            label={t("threads.llm.effort")}
+            selected={effort ?? ""}
+            onSelect={(id) => { onChoose({ ...value, route: withEffort(value.route, id === "" ? null : id) }); }}
+            options={[
+              { key: "", label: chosen.standardEffort === null ? t("threads.llm.default") : t("threads.llm.defaultLevel", { level: chosen.standardEffort.displayName }) },
+              ...chosen.efforts.map((offered) => ({ key: offered.effortId, label: offered.displayName })),
+            ]}
+          />
         </div>
       ) : null}
       {shownPc === undefined ? null : (

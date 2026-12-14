@@ -276,18 +276,22 @@ def walks_on_stack(
         walked: list[dict[str, object]] = []
         summary["walks"] = walked
         people = tuple(dict.fromkeys(person for walk in job.walks for person in walk.connectors))
-        with paired(stack, seed_files / seeds.ACCOUNTS_FILE, people, Path(folder)):
+        scripted = any(walk.scripted_agent for walk in job.walks)
+        with paired(
+            stack, seed_files / seeds.ACCOUNTS_FILE, people, Path(folder), scripted=scripted
+        ):
             walked.extend(walk_once(stack, seed_files, results, walk) for walk in job.walks)
         return [str(each["name"]) for each in walked if each["outcome"] != "passed"]
 
 
 @contextlib.contextmanager
 def paired(
-    stack: Stack, accounts_file: Path, people: tuple[str, ...], folder: Path
+    stack: Stack, accounts_file: Path, people: tuple[str, ...], folder: Path, *, scripted: bool
 ) -> Iterator[None]:
     """Each person's connector, built from the app's commit, paired and running on this host with
-    the host's own Codex sign-in in the job's own keychain, while the walks run; then stopped,
-    made to forget the stack, and its login link removed. No people: nothing."""
+    the host's own Codex sign-in in the job's own keychain, and the scripted agent beside Codex
+    if a walk asks (`scripted_agent`), while the walks run; then stopped, made to forget the
+    stack, and its login link removed. No people: nothing."""
     if not people:
         yield
         return
@@ -301,6 +305,8 @@ def paired(
         message = f"`connectors`: the seed made no {', '.join(unknown)}"
         raise SandboxError(message)
     logins = connectors.host_logins()
+    if scripted:
+        configuration = connectors.with_scripted_agent(configuration, tool("node"), stack.files)
     attempted: list[connectors.Connector] = []
     running: list[Service] = []
     with keychain.private_keychain(folder / "keychain", stack.logs / "keychain.log") as variables:

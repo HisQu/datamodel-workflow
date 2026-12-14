@@ -51,12 +51,13 @@ MOST_ATTACHED_BYTES: Final = 64 * 1024
 @dataclass(frozen=True, slots=True)
 class Walk:
     """A checked walk file: its name, its seed, its text as the job carries it, and what its
-    job needs for it (connectors, minutes, the module run after it)."""
+    job needs for it (connectors, a scripted agent on them, minutes, the module run after it)."""
 
     name: str
     seed: str
     text: str
     connectors: tuple[str, ...] = ()
+    scripted_agent: bool = False
     minutes: int = WALK_MIN
     after: str | None = None
 
@@ -146,6 +147,7 @@ def checked(name: str, walk: object, where: str) -> Walk:
         seed=str(walk["seed"]),
         text=text,
         connectors=tuple(walk.get("connectors", ())),
+        scripted_agent=walk.get("scripted_agent", False) is True,
         minutes=walk.get("minutes", WALK_MIN),
         after=walk.get("after"),
     )
@@ -182,11 +184,14 @@ def shape_problems(walk: object) -> list[str]:
 
 
 def agent_problems(walk: dict[str, object]) -> list[str]:
-    """What is wrong with a real-agent walk's `connectors` and `minutes`."""
+    """What is wrong with a real-agent walk's `connectors`, `scripted_agent` and `minutes`."""
     problems = []
     people = walk.get("connectors", [])
     if not isinstance(people, list) or not all(isinstance(p, str) and p for p in people):
         problems.append("`connectors` lists the people whose PC runs a connector")
+    scripted = walk.get("scripted_agent", False)
+    if not isinstance(scripted, bool) or (scripted and not people):
+        problems.append("`scripted_agent` is true or false, and true only with `connectors`")
     minutes = walk.get("minutes", WALK_MIN)
     if not isinstance(minutes, int) or not 1 <= minutes <= MOST_WALK_MINUTES:
         problems.append(f"`minutes` is a whole number from 1 to {MOST_WALK_MINUTES}")

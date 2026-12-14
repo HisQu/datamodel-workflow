@@ -110,8 +110,9 @@ Absent descriptors retain the neutral default. The same declaration works with
   sign-in. The fleet keeps no record of where that lives, so the asker names the host:
   `just sandbox walk <walk.json> --on <host>` pins the job there, and its first step
   ([codex_sign_in.sh](codex_sign_in.sh)) checks the sign-in by stat, `codex login status` and one
-  tiny real call, never printing the credential or Codex's output; without it the job fails at
-  once and says why. The job holds its host between the two steps. It then builds the connector
+  tiny real call on the newest Astra the account lists (`codex debug models`; none before
+  gpt-6.3-astra, never a Sol), never printing the credential or a successful answer; without it
+  the job fails at once and says why, with the CLI's own error text, keys and tokens cut out. The job holds its host between the two steps. It then builds the connector
   from the app's commit, with the tool wheels a release carries built from that commit
   (`just tool-wheels --release`: the reviewed digests only) as its `find_links`, pairs it for each
   person through the app's own approval, runs it during the walks, then makes it forget the
@@ -120,8 +121,12 @@ Absent descriptors retain the neutral default. The same declaration works with
   ([keychain.sh](keychain.sh)): a private D-Bus session and a GNOME Keyring downloaded and
   unpacked into the job's folder, never installed, never on the account's own session. Codex is
   given a bus that leads nowhere, so its sign-in stays in its home's `auth.json`. The person's
-  paired PC makes Codex the start form's LLM, and the walks check that it is its default,
-  6.1 Sol.
+  paired PC makes Codex the start form's LLM, and the walks pick and check its own default
+  ("Default (…)"), never an LLM by name.
+- **`scripted_agent`:** `true` adds an agent `scripted` beside Codex on each connector: the
+  connector's own scripted ACP agent (`connector/test/fakes/fakeAcpAgent.mjs`), which never
+  reaches a provider. DMW carries no adapter for it, so its only permission choice is Auto, and
+  a walk shows how Ask first and Full access look when withheld.
 - **`minutes`:** how long the walk may take, for its agent's turns (default 10). The job's
   deadline grows by it, up to a held stack's two hours.
 
@@ -161,7 +166,9 @@ For walks an agent drives step by step with live agent turns. The stack runs as 
 two steps (`up` seeds it and returns its accounts; `hold` serves it), reached from this PC
 through `fleet forward`; the connectors and their dedicated agent logins stay here (decision D1).
 `up` pairs the published connector (from `.local/connector-releases`, never installed) for Ada
-and Konrad when the seed made them, prints `READY <origin>`, and keeps them running. Its run
+and Konrad when the seed made them, prints `READY <origin>`, and keeps them running. With
+`--connector-build <checkout>` it builds that checkout's connector and runs it with Node instead,
+as a walk job does, so a candidate's agent programs and LLMs are what the walk meets. Its run
 folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read: `state.json`
 (`origin`, `worktree` for their browser packages, `connector_exe`, `phase`, `job`),
 `accounts.json`, `connectors/<role>/`, `logs/`. A stack is held at most 120 minutes; `down`, the

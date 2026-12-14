@@ -6399,6 +6399,13 @@ export interface components {
              * @default 0
              */
             omitted_facts: number;
+            /**
+             * Permission Modes
+             * @description The kinds of permission mode the agent offers, from its latest session; empty before
+             *     one, or for an agent whose modes DMW can't tell apart. `null` from connectors before
+             *     `run_permission_modes/1`, which run the PC owner's own mode.
+             */
+            permission_modes?: components["schemas"]["OfferedPermissionMode"][] | null;
             problem: components["schemas"]["Problem"] | null;
             profile_kind: components["schemas"]["AgentProfileKind"];
             /**
@@ -14511,6 +14518,24 @@ export interface components {
             model_id: string;
         };
         /**
+         * OfferedPermissionMode
+         * @description A permission mode an agent offers, by its kind, in the agent's own words (TA-3).
+         */
+        OfferedPermissionMode: {
+            /**
+             * Description
+             * @description The agent's own description; for `full_access`, the warning the agent shows.
+             */
+            description: string | null;
+            /**
+             * Display Name
+             * @description The agent's own name; `null` for an agent DMW carries no adapter for, whose own mode is
+             *     its Auto.
+             */
+            display_name: string | null;
+            kind: components["schemas"]["PermissionModeKind"];
+        };
+        /**
          * OntologyHeaderBody
          * @description What a module's one owl:Ontology says of itself.
          */
@@ -15134,6 +15159,15 @@ export interface components {
             /** @description None for a rule change. */
             user: components["schemas"]["PersonBody"] | null;
         };
+        /**
+         * PermissionModeKind
+         * @description What an agent may do without asking, chosen once per Run (connector.md TA-3; Johannes,
+         *     2 Dec 17:22: "run picks that ceiling but auto is standard"). The values are the kinds the
+         *     carried adapters give their own modes; the connector selects the agent's mode of that
+         *     kind. What the agent asks, the permission profile answers (CN-8).
+         * @enum {string}
+         */
+        PermissionModeKind: "standard" | "auto_review" | "full_access";
         /**
          * PermissionRefusal
          * @description Module A's refusal, served by every module that asks A (decided by A's access owner,
@@ -18294,6 +18328,8 @@ export interface components {
             drops_default_reply_tools: boolean;
             /** Fits */
             fits: components["schemas"]["TurnFitBody"][];
+            /** Permission Modes */
+            permission_modes?: components["schemas"]["OfferedPermissionMode"][] | null;
             /** Route */
             route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             /** Route Identity */
@@ -19487,10 +19523,12 @@ export interface components {
         /**
          * StartRoutes
          * @description The LLM routes a start chooses (F106, TR-A2-04): the Thread's default and any agent
-         *     step's own, set before the first agent step can run. The start's other settings are
-         *     `ThreadStarts.default_settings()`.
+         *     step's own, set before the first agent step can run, with the Run's permission mode on
+         *     them. The start's other settings are `ThreadStarts.default_settings()`.
          */
         StartRoutes: {
+            /** @default auto_review */
+            permission_mode: components["schemas"]["PermissionModeKind"];
             /** Route */
             route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             /** Step Routes */
@@ -20940,6 +20978,13 @@ export interface components {
              */
             history_preamble: string;
             /**
+             * @description What the agent may do without asking in every agent turn of the Run, within what DMW
+             *     lets the host do on their PC (connector.md TA-3). Settings stored before it read as Auto,
+             *     and Auto is left out when stored, so they stay as they were.
+             * @default auto_review
+             */
+            permission_mode: components["schemas"]["PermissionModeKind"];
+            /**
              * Permission Profile
              * @description A profile name on the host's PC (connector.md CN-8).
              */
@@ -22138,6 +22183,12 @@ export interface components {
              * @description The allowed route after this one, named if this one's credit runs out (Q-93).
              */
             next_route?: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
+            /**
+             * @description The Run's permission mode when the turn was asked for (TA-3); requests stored before it
+             *     read as Auto.
+             * @default auto_review
+             */
+            permission_mode: components["schemas"]["PermissionModeKind"];
             /** Permission Profile */
             permission_profile: string;
             /**

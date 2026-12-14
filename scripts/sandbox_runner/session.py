@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
-from gate_runner.common import ROOT, GateError, capture
+from gate_runner.common import ROOT, GateError, capture, run, tool
 from gate_runner.snapshot import try_lock
 from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
@@ -106,6 +106,9 @@ class Session:
     connector_version: str
     browser_checkout: Path
     decides: str | None = None
+    connector_build: Path | None = None
+    """A checkout whose connector is built and run with Node, as a walk job's is (job_body.paired),
+    instead of the published release: a candidate's own LLMs and agent programs."""
 
 
 def releases() -> Path:
@@ -156,7 +159,8 @@ class Started:
     # The forward to the hold step's control port, which `ended` asks the hold to end on.
     control: Service | None = None
     control_port: int | None = None
-    executable: Path | None = None
+    # How the connectors start: the published executable, or Node with a build's entry point.
+    command: list[str] | None = None
     # Every connector that tried to pair, paired or not, so none keeps a key for the stack.
     attempted: dict[Role, connectors.Connector] = field(default_factory=dict)
     running: dict[Role, Service] = field(default_factory=dict)
@@ -223,20 +227,28 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
 
 
 def connected(session: Session, started: Started) -> None:
-    """The published connector, paired and running, for each person the seed made."""
-    run = session.run
-    folder = run.folder / f"connector-{session.connector_version}"
-    started.executable = connectors.extracted(releases(), session.connector_version, folder)
-    run.update(phase="pairing", connector_exe=str(started.executable))
-    command = [str(started.executable)]
+    """The published connector, or `connector_build`'s, paired and running, for each person the
+    seed made."""
+    held = session.run
+    if session.connector_build is None:
+        folder = held.folder / f"connector-{session.connector_version}"
+        started.command = [str(connectors.extracted(releases(), session.connector_version, folder))]
+    else:
+        run([tool("npm"), "--prefix", "connector", "run", "build"], session.connector_build)
+        entry = session.connector_build / "connector" / "dist" / "cli" / "main.js"
+        started.command = [tool("node"), str(entry)]
+    held.update(phase="pairing", connector_exe=started.command[-1])
+    command = started.command
     checkout = shared_checkout()
     logins = connectors.dedicated_logins(connectors.logins_folder(checkout))
-    configuration = connectors.with_tool_wheels(
-        connectors.CONFIGURATION, checkout / connectors.TOOL_WHEELS
-    )
-    for role, account in people(run).items():
-        stop_if_asked(run)
-        connector = run.connector(role, account)
+    wheels = [checkout / connectors.TOOL_WHEELS]
+    if session.connector_build is not None:
+        built = connectors.release_wheels(session.connector_build, held.folder / "tool-wheels")
+        wheels.append(built)
+    configuration = connectors.with_tool_wheels(connectors.CONFIGURATION, *wheels)
+    for role, account in people(held).items():
+        stop_if_asked(held)
+        connector = held.connector(role, account)
         started.attempted[role] = connector
         connectors.prepared(connector, logins, configuration)
         connectors.pair(command, connector, started.origin, account)
@@ -249,9 +261,9 @@ def ended(cli: str, run: Run, started: Started) -> None:
     run.update(phase="stopping")
     for service in started.running.values():
         service.stop()
-    if started.executable is not None:
+    if started.command is not None:
         for role, connector in started.attempted.items():
-            answer = connectors.forget([str(started.executable)], connector, started.origin)
+            answer = connectors.forget(started.command, connector, started.origin)
             print(f"{role}'s connector forgot {started.origin}: {answer}")
     for role in ROLES:
         connectors.unlinked(run.connector_folder(role) / "data", connectors.LINKED_LOGINS)
@@ -339,13 +351,12 @@ def supervise(run: Run, started: Started) -> None:
     """Until `down`, or the forward's end, which comes with the job's; a connector that stopped
     starts again."""
     restarted: dict[Role, float] = {}
-    executable, forward = started.executable, started.forward
-    while executable and forward and forward.running() and not run.stop_file.exists():
+    command, forward = started.command, started.forward
+    while command and forward and forward.running() and not run.stop_file.exists():
         for role, service in started.running.items():
             idle = time.monotonic() - restarted.get(role, 0.0)
             if not service.running() and idle > RESTART_SECONDS:
                 connector = started.attempted[role]
-                command = [str(executable)]
                 started.running[role] = connectors.started(command, connector, started.origin)
                 restarted[role] = time.monotonic()
         time.sleep(5)

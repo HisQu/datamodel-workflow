@@ -31,3 +31,32 @@ it("shows an option's hint when it gets keyboard focus, in the shared tooltip", 
     container.remove();
   }
 });
+
+// Spec: image check of 14 Dec on the Run's permission choice: an option chosen while its hint shows says what it does
+// under the control instead, so the hint, which the option no longer has, goes and covers nothing.
+it("takes an option's hint away once the option no longer has one", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const render = (selected: string) => { root.render(createElement(SegmentedControl<string>, {
+    label: "Permissions",
+    selected,
+    onSelect: vi.fn(),
+    options: [
+      { key: "ask", label: "Ask first", ...(selected === "ask" ? {} : { title: "Asks before it acts" }) },
+      { key: "auto", label: "Auto", ...(selected === "auto" ? {} : { title: "Asks only for what it judges unsafe" }) },
+    ],
+  })); };
+  try {
+    await act(async () => { render("ask"); await Promise.resolve(); });
+    const auto = [...container.querySelectorAll("button")].find((button) => button.textContent === "Auto");
+    await act(async () => { auto?.focus(); await Promise.resolve(); });
+    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Asks only for what it judges unsafe");
+    await act(async () => { render("auto"); await Promise.resolve(); });
+    expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    container.remove();
+  }
+});

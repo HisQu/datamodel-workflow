@@ -175,7 +175,7 @@ from dmw.threads.protocol.agent_sign_out_messages import (
     AgentSignOutRequest,
     AgentSignOutStart,
 )
-from dmw.threads.protocol.capabilities import CapabilityReport
+from dmw.threads.protocol.capabilities import CapabilityReport, OfferedPermissionMode
 from dmw.threads.protocol.page_messages import PageOpening, PageSection
 from dmw.threads.protocol.schema_export import write_connector_protocol_schemas
 from dmw.threads.protocol.tool_approval_messages import (
@@ -194,6 +194,7 @@ from dmw.threads.protocol.turns import (
     AgentRoute,
     AgentSetupKind,
     ApiKeyRoute,
+    PermissionModeKind,
     TurnKind,
     TurnOutcome,
     TurnRoute,
@@ -356,6 +357,7 @@ __all__ = [
     "Mention",
     "MergeAcknowledgementAnswer",
     "MountPolicy",
+    "OfferedPermissionMode",
     "OnlineConnector",
     "OpenHostOffer",
     "OpenedDraftPullRequest",
@@ -368,6 +370,7 @@ __all__ = [
     "PassageAnswer",
     "PcRequestUnanswered",
     "PendingToolApproval",
+    "PermissionModeKind",
     "PermissionSource",
     "PersonalMemoryPolicyName",
     "PlaceholderUse",

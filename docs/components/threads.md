@@ -381,6 +381,14 @@ flowchart LR
   The built-in profile's default is `sandboxed`. Facts checked on 1 Dec, for the pinned
   Claude Code 2.1.300 and Codex 0.160.1:
 
+  Re-checked on 14 Dec for Codex 0.177.4 (connector 0.1.16), unchanged. Its source at
+  `rust-v0.177.4` picks Seatbelt on macOS and Bubblewrap with seccomp on Linux
+  (`sandboxing/src/manager.rs`, `get_platform_sandbox`; Bubblewrap from `PATH` or Codex's
+  own copy, `linux-sandbox/README.md`). On Windows it picks none unless `[windows] sandbox`
+  or a Windows sandbox feature is set (`core/src/windows_sandbox.rs`). The bundled
+  `codex.exe` lists both Windows sandbox features as removed and off (`codex features list`).
+  codex-acp 2.14.1 keeps 2.12.0's modes: Auto review is `workspace-write` with network off.
+
   | Harness | Windows 11 | Linux | macOS |
   |---|---|---|---|
   | Claude Code | no command sandbox (WSL2 only): `deny` | opt-in Bubblewrap: the connector turns it on (writes to the box, empty network allow-list) | opt-in Seatbelt: as on Linux |

@@ -80,6 +80,8 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
     <StatusMessage tone="info" title={t(hostRoleText(overview, "offerTitle"), { host: nameOf(overview.host) })}>
       <div className="space-y-3">
         <p>{t(hostRoleText(overview, "offerExplanation"))}</p>
+        {/* The Run's permission mode goes with it (TA-3): said here; its new host changes it under "Runs with". */}
+        {overview.needs.llm ? <p className="app-help-text text-xs">{t("threads.permissionMode.handOff", { mode: t(`threads.permissionMode.${overview.settings.permission_mode ?? "auto_review"}`) })}</p> : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         {choosing ? (
           <HostingChoiceForm

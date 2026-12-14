@@ -159,7 +159,7 @@ describe("context windows of agents (D17: discovered, never a constant)", () => 
     expect(first?.default_model_id).toBeNull();
     await reporter.observeUnknownModels();
     expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").agents[0]?.default_model_id).toBe("fake-model-a");
-    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "session-only", options: [{ value: "session-only", name: "Session only" }] }]);
+    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "session-only", options: [{ value: "session-only", name: "Session only" }] }], "extend");
     await reporter.discoverAgents();
     expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").agents[0]?.models).toEqual([{ model_id: "session-only", display_name: "Session only" }]);
   });
@@ -234,7 +234,7 @@ note = "fictional owner override"
     for (const [keys, models] of [[["tools", "text", "reasoning", "image_input"], 5001], [Array.from({ length: 11 }, (_, index) => `fictional_key_${String(index)}`), 15_000]] as const) {
       const { reporter } = reporterFor(overrideToml(keys), listed, {});
       await reporter.discoverAgents();
-      reporter.observeSession("fake", offering(models));
+      reporter.observeSession("fake", offering(models), "extend");
       const report = reporter.buildReport("0192f0d0-0000-7000-8000-00000000000e");
       expect((report.facts ?? []).length).toBeLessThanOrEqual(reportFactLimit);
       expect(report.agents[0]).toMatchObject({ status: "failed", problem: { code: "configuration_invalid" } });
@@ -278,7 +278,7 @@ value = false
 
     await reporter.discoverAgents();
     // The owner's overrides on another agent take almost all of the shared room, and all fit.
-    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fictional-0", options: Array.from({ length: reportFactLimit - 10 }, (_, index) => ({ value: `fictional-${String(index)}`, name: `Fictional ${String(index)}` })) }]);
+    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fictional-0", options: Array.from({ length: reportFactLimit - 10 }, (_, index) => ({ value: `fictional-${String(index)}`, name: `Fictional ${String(index)}` })) }], "extend");
     const report = reporter.buildReport("0192f0d0-0000-7000-8000-000000000011");
     expect((report.facts ?? []).length).toBe(reportFactLimit);
     const byId = Object.fromEntries(report.agents.map((agent) => [agent.agent_id, agent]));

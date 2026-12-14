@@ -9,7 +9,7 @@ import {
   toolRunsInTurnFeature,
   workspacesFeature,
   pagesFeature,
-  runBoxesFeature,
+  runBoxesFeature, runPermissionModesFeature,
   agentProgramsFeature,
   agentSignInFeature,
   agentSignOutFeature,
@@ -193,7 +193,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, agentSignOutFeature, agentProgramsFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, runBoxesFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
+            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, agentSignOutFeature, agentProgramsFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, runBoxesFeature, runPermissionModesFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;

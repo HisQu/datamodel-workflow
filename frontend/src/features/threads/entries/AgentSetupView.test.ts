@@ -78,7 +78,7 @@ beforeEach(async () => {
 describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
   it("names the setup, counts what loaded, lists names and the digest, and says memory saving is off", () => {
     const shown = text(renderToStaticMarkup(createElement("dl", null, createElement(AgentSetupSummary, { setup: extended }))));
-    expect(shown).toContain("Ran with your setup + DMW · 1 personal skill, 1 MCP server, 1 instruction file");
+    expect(shown).toContain("Yours + DMW · 1 personal skill, 1 MCP server, 1 instruction file");
     expect(shown).toContain("fictional-notes (loaded)");
     expect(shown).toContain("fictional-mail (not ticked, off)");
     expect(shown).toContain("saving: off");

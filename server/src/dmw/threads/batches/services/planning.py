@@ -28,6 +28,7 @@ from dmw.threads.batches.domain.states import BatchItemState, BatchState
 from dmw.threads.batches.persistence.batches import StoredBatch, scope_document
 from dmw.threads.batches.persistence.items import NO_USAGE, StoredItem
 from dmw.threads.batches.services.plan_sources import reviewed_plan
+from dmw.threads.capabilities.permission_modes import require_offered_permission_mode
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import entry_types
@@ -347,6 +348,7 @@ class BatchPlanning:
                 "The chosen PC has no permission profile of this name.",
                 details={"field": "thread_settings.permission_profile"},
             )
+        require_offered_permission_mode(None, request.thread_settings, report.capability_report())
 
     async def _resolve(
         self, corpus_version: CollectionVersionRef, scope: SourceScope

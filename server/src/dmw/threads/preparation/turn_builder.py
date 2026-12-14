@@ -330,6 +330,7 @@ class TurnBuilder:
             skills=body.skills,
             next_route=next_route,
             agent_setup=agent_setup,
+            permission_mode=settings.permission_mode,
             input_values=dict(body.input_values),
             item_tools=tuple(str(tool.reference) for tool in given),
             talk=body.talk,
