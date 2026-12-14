@@ -59,7 +59,7 @@
           "wait": 1500
         },
         {
-          "select": "E1 Unsupported claim",
+          "select": "C7 not in the text",
           "selector": ":nth-match(li.app-statement-card:visible, 4) select",
           "wait": 300
         },
@@ -75,7 +75,7 @@
           "wait": 1500
         },
         {
-          "select": "E2 Wrong value",
+          "select": "C5 value",
           "selector": ":nth-match(li.app-statement-card:visible, 5) select",
           "wait": 300
         },
@@ -109,7 +109,7 @@
           "wait": 1500
         },
         {
-          "select": "E5 Wrong type or class",
+          "select": "C1 type",
           "selector": ":nth-match(li.app-statement-card:visible, 2) select",
           "wait": 300
         },
@@ -199,7 +199,7 @@
           "wait": 1500
         },
         {
-          "select": "E0 Other",
+          "select": "X0 other",
           "selector": ":nth-match(li.app-statement-card:visible, 4) select",
           "wait": 300
         },
@@ -221,7 +221,7 @@
           "wait": 1500
         },
         {
-          "select": "E2 Wrong value",
+          "select": "C5 value",
           "selector": ":nth-match(li.app-statement-card:visible, 5) select",
           "wait": 300
         },
@@ -251,7 +251,7 @@
           "wait": 1500
         },
         {
-          "select": "E5 Wrong type or class",
+          "select": "C1 type",
           "selector": ":nth-match(li.app-statement-card:visible, 2) select",
           "wait": 300
         },
@@ -329,7 +329,7 @@
           "wait": 1500
         },
         {
-          "select": "E4 Wrong role or relation",
+          "select": "M1 span",
           "selector": ":nth-match(li.app-statement-card:visible, 2) select",
           "wait": 300
         },
@@ -345,7 +345,17 @@
         },
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 4) [role=group] > button:nth-of-type(1)",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "select": "E4 attribute",
+          "selector": ":nth-match(li.app-statement-card:visible, 4) select",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 4) button:has-text(\"Save\")",
           "wait": 1500
         },
         {
@@ -354,7 +364,7 @@
           "wait": 1500
         },
         {
-          "select": "E2 Wrong value",
+          "select": "C5 value",
           "selector": ":nth-match(li.app-statement-card:visible, 5) select",
           "wait": 300
         },
@@ -469,7 +479,7 @@
           "wait": 1500
         },
         {
-          "select": "E0 Other",
+          "select": "X0 other",
           "selector": ":nth-match(li.app-statement-card:visible, 1) select",
           "wait": 300
         },

@@ -7,8 +7,8 @@ Two fictional register entries: Ortwin's vita (a head and two regests) and Berta
 one). Three results of instance data are recorded, proposed and never decided, as a frozen
 extraction run leaves them: one per regest, and some of their statements hold errors planted
 on purpose (a wrong date, an office the text does not give, a wrong amount, a wrong kind of
-event), so readers have something to refuse. The project has two label lists, error types E0
-to E8 and slot types, as the study's method names them (fictional project data, not RG's). Ada
+event), so readers have something to refuse. The project has two label lists: the workshop's
+error types (M1 to M4, E1 to E4, C1 to C8 and X0) and the study method's slot types. Ada
 Fictional, the administrator, curates the project's knowledge data and opens a blind round
 through the API over three documents: Ortwin's first regest, Berta's regest, and Ortwin's vita
 assembled from both of his regests. Rita, Clara and Theo read in it; they are the project's
@@ -101,17 +101,36 @@ ex:amount a owl:DatatypeProperty ; rdfs:label "amount"@en , "Betrag"@de ;
 )
 
 ERROR_TYPES: Final = (
-    ("e1", "E1 Unsupported claim", "The statement asserts something the text does not say."),
-    ("e2", "E2 Wrong value", "A date, number, amount or other literal contradicts the text."),
-    ("e3", "E3 Wrong entity or identity", "A mention is linked to the wrong referent."),
-    ("e4", "E4 Wrong role or relation", "The right participants, but the wrong role."),
-    ("e5", "E5 Wrong type or class", "The content node has the wrong class or event type."),
-    ("e6", "E6 Wrong evidence span", "The content is right, but its quote is wrong."),
-    ("e7", "E7 Correct content, wrong modelling", "True to the text, against the pattern."),
-    ("e8", "E8 Wrong normalisation", "The reading is right, its normalised form wrong."),
-    ("e0", "E0 Other", "None fits. A comment is required."),
+    ("m1", "M1 span", "The run marked too many or too few words."),
+    (
+        "m2",
+        "M2 mention mode",
+        "The run took a name for a back-reference or the reverse,"
+        " or a kind for a particular entity.",
+    ),
+    ("m3", "M3 antecedent", "The run resolved a back-reference to the wrong earlier mention."),
+    ("m4", "M4 no entity", "The run marked words that name no entity."),
+    ("e1", "E1 kind", "The run gave the entity the wrong kind."),
+    ("e2", "E2 merged", "The run made one entity of two."),
+    ("e3", "E3 split", "The run made two entities of one."),
+    (
+        "e4",
+        "E4 attribute",
+        "The run attached place, diocese, patron saint or office to the wrong entity.",
+    ),
+    ("c1", "C1 type", "The run chose the wrong act or state."),
+    ("c2", "C2 participant", "The run put the wrong person or institution into the claim."),
+    ("c3", "C3 role", "Right person, wrong role."),
+    ("c4", "C4 object", "The wrong benefice or thing."),
+    ("c5", "C5 value", "Wrong amount, currency, vacancy reason, date or other value."),
+    ("c6", "C6 structure", "Acts flattened, or a clause attached to the wrong act."),
+    ("c7", "C7 not in the text", "The run states what the text does not say, however plausible."),
+    ("c8", "C8 duplicate", "The same act or state stated twice."),
+    ("x0", "X0 other", "None of the classes fits (comment required)."),
 )
-"""The study method's codes (method.md §3), as a fictional project's label list."""
+"""The workshop's error types, as the RG historian listed them (14 Dec), in a fictional project's
+label list. A description reads "The run ..." where the historian's text starts with a verb, and
+is the historian's text as written otherwise."""
 SLOT_TYPES: Final = (
     ("person", "Person"),
     ("role_office", "Role or office"),
@@ -378,7 +397,7 @@ def stage(client: TestClient) -> Seed:
                     {"sources": [first, second], "document": ortwin.reference, "assembled": True},
                 ],
                 "error_types": errors,
-                "comment_required_for": ["e0"],
+                "comment_required_for": ["x0"],
                 "slot_types": slots,
             },
             headers=world.headers,
