@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
-import type { DefinitionCheck } from "../draft/useDefinitionCheck";
+import { problemAt, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import AgentStepBehaviour from "./AgentStepBehaviour";
 import Section from "../../../ui/forms/Section";
 import type { PromptDraft } from "./promptDraft";
@@ -78,6 +78,7 @@ export default function AgentStepFields({ step, prompt, instructions, options, c
                 options={options}
                 accepts={null}
                 optional={false}
+                holdsProblem={problemAt(check, `placeholders.${name}`) || (step.placeholders[name]?.source === "input" && problemAt(check, `inputs.${step.placeholders[name].input}`))}
                 onChange={(source, slot) => {
                   if (source !== null) {
                     onChange(withPlaceholderSource(step, name, source, slot), prompt);

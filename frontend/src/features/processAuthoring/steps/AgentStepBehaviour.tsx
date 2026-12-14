@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { enumMembers, type ApiSchema } from "../../../api/apiSchema";
 import { ANNOTATION_DESTINATIONS, type AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
-import type { DefinitionCheck } from "../draft/useDefinitionCheck";
+import { problemAt, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import Section from "../../../ui/forms/Section";
+import ProblemFold from "../draft/ProblemFold";
 import RequirementsEditor from "./RequirementsEditor";
 import StepLimitsFields from "./StepLimitsFields";
 import { withDmwTool } from "./stepDefinitions";
@@ -53,10 +55,13 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
   const itemTools = itemsOfKind(options, "tool");
   const skills = itemsOfKind(options, "skill");
   const compactions = catalogue?.compactionMethods ?? [{ method: step.context_compaction.method, version: step.context_compaction.version, description: "" }];
+  const [limitsIncomplete, setLimitsIncomplete] = useState(false);
+  const holds = (...paths: string[]) => paths.some((path) => problemAt(check, path));
 
   return (
     <>
-      <Section title={t("authoring.step.agent.tools")} hint={t("authoring.step.agent.toolsHint")}>
+      <ProblemFold title={t("authoring.step.agent.tools")} holdsProblem={holds("tools")}>
+        <p className="app-help-text text-xs">{t("authoring.step.agent.toolsHint")}</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {dmwTools.map((tool) => (
             <OptionLabel key={tool} size="small">
@@ -83,7 +88,7 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
           </FieldGroup>
         )}
         <FieldProblems check={check} path="tools" />
-      </Section>
+      </ProblemFold>
       <Section title={t("authoring.step.agent.skills")} hint={t("authoring.step.agent.skillsHint")}>
         {skills.length === 0 ? <EmptyState size="small">{t("authoring.step.agent.noSkills")}</EmptyState> : null}
         <ul className="space-y-1">
@@ -113,7 +118,7 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         <FieldProblems check={check} path="skills" />
       </Section>
       <OutputFields step={step} names={names} onChange={onChange} />
-      <Section title={t("authoring.step.agent.running")}>
+      <ProblemFold title={t("authoring.step.agent.running")} holdsProblem={limitsIncomplete || holds("session", "context_compaction", "requirements", "limits")}>
         <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.agent.session")}>
           {(["isolated", "thread"] as const).map((mode) => (
             <OptionLabel key={mode}>
@@ -143,9 +148,9 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         <FieldProblems check={check} path="context_compaction" />
         <RequirementsEditor requirements={step.requirements} onChange={(requirements) => { onChange({ ...step, requirements }); }} />
         <FieldProblems check={check} path="requirements" />
-        <StepLimitsFields step={step} onChange={onChange} {...(onLimitsIncomplete === undefined ? {} : { onIncomplete: onLimitsIncomplete })} />
+        <StepLimitsFields step={step} onChange={onChange} onIncomplete={(incomplete) => { setLimitsIncomplete(incomplete); onLimitsIncomplete?.(incomplete); }} />
         <FieldProblems check={check} path="limits" />
-      </Section>
+      </ProblemFold>
     </>
   );
 }
