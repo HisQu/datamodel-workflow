@@ -169,6 +169,7 @@
       "reopened_by_host": "von der Person wieder geöffnet, die ihn ausführt"
     },
     "noRoute": "keinen Agenten",
+    "corpusMerged": "Das Korpus hat eine neue Version mit diesen Dokumenten: Neue Durchläufe und Dokumentauswahlen lesen sie.",
     "outcome": {
       "merge": "{{by}} hat den Änderungssatz übernommen.",
       "merge_you": "Sie haben den Änderungssatz übernommen.",

@@ -18,23 +18,24 @@ export function changeSetReviews(entries: readonly ThreadEntry[]): ReadonlyMap<s
   return reviews;
 }
 
-/** A step's output that made a change set: its entry and the revision it recorded. */
+/** A step's output that made a change set: its entry, the revision it recorded and the collection it changes. */
 export interface ChangeSetOutput {
   readonly entry: number;
   readonly head: string;
+  readonly collection: "project_content" | "corpus";
 }
 
 /**
  * By change set: the newest step output among a Run's entries that made it. With no later review, it draws the change
  * set, so an earlier step's output of it shows one line linking there (Johannes, 19 Nov 09:44: "there is still
- * redundant stuff in the run threads views"). A corpus import's proposal draws nothing in the Run, so it is none.
+ * redundant stuff in the run threads views"). A corpus import's proposal is one too, so its merge line links to it.
  */
 export function changeSetOutputs(entries: readonly ThreadEntry[]): ReadonlyMap<string, ChangeSetOutput> {
   const outputs = new Map<string, ChangeSetOutput>();
   for (const entry of entries) {
     const payload = entry.payload;
-    if (payload.kind === "step_output" && payload.output.output_kind === "change_set" && payload.output.collection !== "corpus") {
-      outputs.set(payload.output.change_set_id, { entry: entry.number, head: payload.output.head });
+    if (payload.kind === "step_output" && payload.output.output_kind === "change_set") {
+      outputs.set(payload.output.change_set_id, { entry: entry.number, head: payload.output.head, collection: payload.output.collection });
     }
   }
   return outputs;

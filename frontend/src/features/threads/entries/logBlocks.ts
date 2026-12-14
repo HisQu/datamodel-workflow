@@ -5,7 +5,8 @@ import { reviewedInputOf } from "./humanStepResponse";
 /**
  * The log as the reader sees it (design review item 3): one block per tool step instead of
  * its request, each output and its result. Entries stay in log order (threads.md T-1): a
- * step's entries form one block only while nothing else comes between them. Pure, so the
+ * step's entries form one block only while nothing else comes between them, except an outcome
+ * notice the step's own run caused (an import's merge step): it follows the block. Pure, so the
  * grouping is tested in one place. Consecutive agent calls form their own compact block.
  */
 
@@ -72,6 +73,11 @@ export function logView(entries: readonly ThreadEntry[]): LogView {
   const turnSteps = new Map<string, TurnStep>();
   const agentTurns = new Map<string, AgentTurn>();
   const reviewed = new Map<number, StructuredOutput>();
+  let held: ThreadEntry[] = [];
+  const release = () => {
+    blocks.push(...held.map((entry) => ({ kind: "entry" as const, entry })));
+    held = [];
+  };
   for (const entry of entries) {
     const payload = entry.payload;
     const reviewedValue = payload.kind === "human_step_requested" ? reviewedInputOf(payload)?.value : null;
@@ -87,6 +93,7 @@ export function logView(entries: readonly ThreadEntry[]): LogView {
     const last = blocks.at(-1);
     const open = last?.kind === "toolStep" && last.finished === null ? last : null;
     if (payload.kind === "tool_call" && agentMemorySave(payload) === null) {
+      release();
       const call = { ...entry, payload };
       if (last?.kind === "toolCalls" && last.turnId === payload.turn_id) {
         blocks[blocks.length - 1] = { ...last, calls: [...last.calls, call] };
@@ -94,15 +101,21 @@ export function logView(entries: readonly ThreadEntry[]): LogView {
         blocks.push({ kind: "toolCalls", turnId: payload.turn_id, calls: [call] });
       }
     } else if (payload.kind === "tool_turn_requested") {
+      release();
       blocks.push({ kind: "toolStep", turnId: payload.turn_id, request: { ...entry, payload }, outputs: [], finished: null });
     } else if (open !== null && payload.kind === "step_output" && payload.turn_id === open.turnId) {
       blocks[blocks.length - 1] = { ...open, outputs: [...open.outputs, { ...entry, payload }] };
     } else if (open !== null && payload.kind === "tool_turn_finished" && payload.turn_id === open.turnId) {
       blocks[blocks.length - 1] = { ...open, finished: { ...entry, payload } };
+      release();
+    } else if (open !== null && payload.kind === "outcome_notice") {
+      held.push(entry);
     } else {
+      release();
       blocks.push({ kind: "entry", entry });
     }
   }
+  release();
   return { blocks, turnSteps, agentTurns, reviewed };
 }
 
