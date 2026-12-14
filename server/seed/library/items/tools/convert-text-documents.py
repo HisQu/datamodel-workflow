@@ -77,6 +77,7 @@ checks them.
 from pathlib import Path
 
 from dmw_text_corpus.conversion import convert, input_segmentation
+from dmw_text_corpus.findings import FindingCode, Findings
 from dmw_text_corpus.rules import rules_from_value
 from dmw_tool_sdk import (
     file_reference,
@@ -99,6 +100,40 @@ def staged_directory(value: object) -> Path:
     return Path(directory)
 
 
+NAMED_LEFT_OUT = 5
+"""Skipped files the sentence names; the rest are counted."""
+
+
+def left_out_sentence(findings: Findings) -> str:
+    """One sentence naming the files of a type the rules don't read, or "" for none."""
+    skipped = [f.where for f in findings.findings if f.code is FindingCode.FILE_SKIPPED]
+    if not skipped:
+        return ""
+    rest = len(skipped) - NAMED_LEFT_OUT
+    named = ", ".join(skipped[:NAMED_LEFT_OUT]) + (f" and {rest} more" if rest > 0 else "")
+    noun = "file" if len(skipped) == 1 else "files"
+    return (
+        f"Left out {len(skipped)} {noun} of a type this import doesn't read "
+        f"(it reads {', '.join(sorted(findings.rules.file_suffixes))}): {named}."
+    )
+
+
+def nothing_to_import(findings: Findings, left_out: str) -> str:
+    """Why no document came out, and what helps instead of trying again."""
+    unreadable = any(f.code is FindingCode.FILE_UNREADABLE for f in findings.findings)
+    if not findings.files and not unreadable:
+        return (
+            "No document to import: none of the files is a type this import reads. "
+            f"Trying again won't help; upload files of a type it reads instead. {left_out}"
+        ).rstrip()
+    return (
+        "No document to import: the files hold no text DMW can read, such as scans "
+        "without a text layer or damaged files. Trying again won't help; upload other "
+        "files, or run text recognition (OCR) outside DMW and upload its text. "
+        f"{left_out}"
+    ).rstrip()
+
+
 def main() -> None:
     request = read_request()
     documents_input = request["inputs"]["documents"]
@@ -108,9 +143,13 @@ def main() -> None:
     # The Thread's step shows the files converted of all as a progress bar (F67).
     findings = convert(source, rules, documents, progress=report_progress)
     report = findings.report(f"Conversion of {documents_input['source']}")
+    left_out = left_out_sentence(findings)
     if findings.document_count == 0:
-        message = f"No documents to import.\n\n{report}"
+        # Nothing to import is no passing failure: the first sentence says what helps.
+        message = f"{nothing_to_import(findings, left_out)}\n\n{report}"
         raise SystemExit(message)
+    if left_out:
+        report = f"{left_out}\n\n{report}"
     write_result(
         {
             "corpus": {

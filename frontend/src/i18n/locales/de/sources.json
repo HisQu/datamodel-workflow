@@ -133,7 +133,7 @@
   },
   "import": {
     "advanced": "Erweitert",
-    "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Dort prüfen Sie das Ergebnis und übernehmen es ins Korpus.",
+    "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Dort prüfen Sie das Ergebnis und übernehmen es ins Korpus. Die Segmentierungsregeln des Imports legen fest, welche Dateitypen er liest; Dateien anderer Typen werden ausgelassen und in den Befunden genannt.",
     "asJsonLines": "Eine JSON-Lines-Datei mit Dokumentdatensätzen wird hochgeladen, und ein Durchlauf des Import-Prozessschemas importiert sie unverändert. Dort prüfen Sie das Ergebnis und übernehmen es ins Korpus.",
     "blockers": {
       "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
