@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Final
 
 import deploy_installation
 import deploy_rehearsal_clone as clone
+import deploy_rehearsal_imports as imports
 import deploy_rehearsal_library as library
 import deploy_rehearsal_search as search
 import deploy_rehearsal_world as world
@@ -237,6 +238,8 @@ def _rehearse(
             summary["old_restart"] = _offered_on_restart(stack, old, arguments, results)
             found = search.stage(installation.origin(), results / "seed")
             _checked(results, f"{arguments.from_commit[:12]} {found}")
+            pinned = imports.stage(installation.origin(), results / "seed")
+            _checked(results, f"{arguments.from_commit[:12]} imports {pinned}")
         stored_before = {}
         for kind in world.STORED_KINDS:
             stored_before[kind.label] = stored = world.stored_shapes(stack.compose, kind)
@@ -333,7 +336,9 @@ def _upgraded(
     """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread and turn
     record OLD stored in an older one and left none there, each staged Run's list line equals
     its overview, every person staged signs in, and each project staged for the DMW library
-    pins its latest version with no offer waiting (deploy_rehearsal_library). First, as people
+    pins its latest version with no offer waiting (deploy_rehearsal_library), and the records
+    upload staged on the first version of its import moved to the one offered now
+    (deploy_rehearsal_imports). First, as people
     would search right after the deploy: the old stack's corpus is searched, each search answers
     at once, and it finds within a bound (deploy_rehearsal_search)."""
     seed_files = results / "seed"
@@ -357,12 +362,18 @@ def _upgraded(
         updates = library.applied(stack.installation.origin(), seed_files)
         for line in updates:
             _checked(results, f"{commit[:12]} library {line}")
+    moves: list[str] = []
+    if imports.staged(seed_files):
+        moves = imports.moved(stack.installation.origin(), seed_files)
+        for line in moves:
+            _checked(results, f"{commit[:12]} imports {line}")
     return {
         **upgrades,
         "search": searched,
         "runs": runs,
         "signed_in": signed_in,
         "library": updates,
+        "imports": moves,
     }
 
 
