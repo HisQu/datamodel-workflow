@@ -24,7 +24,7 @@ from dmw.threads.domain.runner import (
     asked_again,
     decide,
 )
-from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.protocol.turns import AgentSessionMode, ProviderContact, TurnOutcome
 from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder, settings
 
 if TYPE_CHECKING:
@@ -302,7 +302,7 @@ def test_a_required_output_missing_fails_the_step_and_nothing_reruns() -> None:
 def test_a_step_whose_agent_session_was_gone_is_requested_once_more() -> None:
     log = LogBuilder().started(workflow=True).attached()
     turn = TurnId.generate()
-    request = log.requested(turn, step_key="annotate")
+    request = log.requested(turn, step_key="annotate", session=AgentSessionMode.CONTINUE)
     log.finished(
         turn,
         request,
@@ -338,20 +338,27 @@ def _refused(log: LogBuilder, request: int, turn: TurnId) -> None:
 
 
 def test_a_step_whose_new_session_is_refused_too_waits_for_a_person() -> None:
-    """The cycle of 14 Dec: a PC that refuses every attempt is asked once more, in a new
-    session, then the step stops and stays due for a person's run."""
+    """The cycle of 14 Dec: a PC that refuses every attempt. A refused `continue` earns one
+    replacement in a new session (T-5); refused too, the step stops and waits for a
+    person's run. A refused new session earns none."""
     log = LogBuilder().started(workflow=True).attached()
     asked = []
+    session = AgentSessionMode.CONTINUE
     for _attempt in range(5):
         decision = _decide(_view(log), OUTLINE)
         if not isinstance(decision, RequestAgentTurn):
             break
         asked.append(decision.candidate)
         turn = TurnId.generate()
-        _refused(log, log.requested(turn, step_key="annotate"), turn)
+        _refused(log, log.requested(turn, step_key="annotate", session=session), turn)
+        session = AgentSessionMode.FRESH  # what the runner asks for a replacement
 
     assert asked == ["step:annotate", "step:annotate:fresh"]
     assert _view(log).step_progress["annotate"].state is StepProgressState.FAILED
+    fresh = LogBuilder().started(workflow=True).attached()
+    first = TurnId.generate()
+    _refused(fresh, fresh.requested(first, step_key="annotate"), first)
+    assert isinstance(_decide(_view(fresh), OUTLINE), NoDecision)
 
 
 def test_a_reply_that_fails_without_provider_contact_is_asked_once_more() -> None:

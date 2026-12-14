@@ -254,7 +254,8 @@ class _Fold:
         self.messages.turn_opened(covers)
         header.last_turn_outcome = None
         header.open_turn = OpenTurn(
-            asked_again=self.progress.retries_fresh(step_key),
+            replaceable=isinstance(payload, TurnRequestedPayload)
+            and payload.session.mode.needs_earlier_session,
             turn_id=turn_id,
             request_entry=entry.number,
             requested_at=entry.at,
@@ -294,8 +295,7 @@ class _Fold:
             payload.request_entry, False
         )
         self._step_finished(key, payload.outcome, own=own, output_missing=output_missing)
-        failed = payload.outcome is TurnOutcome.FAILED and not closed.asked_again
-        if own and failed and session_was_gone(payload.provider_contact, payload.problem):
+        if own and closed.replaceable and session_was_gone(payload):
             talk = payload.request_entry if payload.request_entry in self.talks else None
             self.progress.retry_fresh(key, talk=talk)
 

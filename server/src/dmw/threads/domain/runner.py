@@ -16,13 +16,14 @@ does not hold the conversation up, and neither does a participant whose messages
 they hold the Thread. A candidate the log already records a problem
 for (`blocked_candidates`) is not tried again until something changes. A Thread without
 an attached connector requests no agent turn: it waits until the host attaches one. A step
-whose turn failed only because the connector no longer had its agent session, before any
-provider was contacted, is requested once more (T-5); the Thread's sessions on that PC are
-closed, so the new turn is `fresh`. A talk whose resume found no session is requested once
-more, rebuilt (F105). Once more only: if that turn fails so too, the step waits for a person,
-and messages a failure without provider contact brought back a second time are not asked
-again by themselves (`held_messages`), so no refusal repeats without bound. A correction a
-reply handed to the waiting review is requested as that review's talk, before any reply
+whose `continue` or `resume` turn failed only because the connector no longer had that
+agent session, before any provider was contacted, is requested once more (T-5); the
+Thread's sessions on that PC are closed, so the new turn is `fresh`. A talk whose resume
+found no session is requested once more, rebuilt (F105). Once more only: that turn opens a
+new session, so if it fails too the step waits for a person, and messages a failure without
+provider contact brought back a second time are not asked again by themselves
+(`held_messages`), so no refusal repeats without bound. A correction a reply handed to the
+waiting review is requested as that review's talk, before any reply
 (`path_corrections`).
 
 While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step

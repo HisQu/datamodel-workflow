@@ -214,11 +214,6 @@ class WorkflowProgress:
             if StepProgressEvent.REOPENED in STEP_PROGRESS_STATE_MACHINE.allowed_events(state):
                 self.event(later.key, StepProgressEvent.REOPENED)
 
-    def retries_fresh(self, key: str | None) -> bool:
-        """Whether a turn for `key` now is the runner's one fresh retry of it (T-5)."""
-        progress = self.steps.get(key) if key is not None else None
-        return progress is not None and progress.retry_fresh
-
     def retry_fresh(self, key: str, *, talk: int | None) -> None:
         """`talk`: the request entry of a talk to request again, rebuilt (F105)."""
         if key in self.steps:

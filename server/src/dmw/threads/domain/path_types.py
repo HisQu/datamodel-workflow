@@ -197,9 +197,9 @@ class OpenTurn:
     from the request on, before its turn record is written."""
     step_key: str | None
     covers: tuple[int, ...]
-    asked_again: bool = False
-    """Its step was asked again by itself after a turn that failed without provider contact
-    (`retry_fresh`, T-5): failing so again, it is not asked a third time."""
+    replaceable: bool = False
+    """It goes on in an earlier session (`continue`, `resume`): refused as gone, its step
+    earns one replacement in a new session (T-5), which is never replaceable itself."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,8 +246,9 @@ class StepProgress:
     """Became due through progress in this Thread, and not requested since."""
     retry_fresh: bool = False
     """Its last turn failed because the connector no longer had the agent session, before
-    any provider was contacted: the runner requests it once more, as fresh (T-5). Never set
-    by a turn that was that once more (`OpenTurn.asked_again`): the step waits for a person."""
+    any provider was contacted: the runner requests it once more, as fresh (T-5). Set only
+    for a turn that went on in an earlier session (`OpenTurn.replaceable`); the replacement
+    opens a new one, so if it fails too the step waits for a person."""
     retry_talk: int | None = None
     """With `retry_fresh`: the request entry of the talk whose resume found no session; the
     runner requests that talk once more, rebuilt (F105)."""

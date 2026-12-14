@@ -508,10 +508,9 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 - If the connector no longer has a `continue` session, it rejects the turn
   (`agent_session_unavailable`) before contacting any provider. The turn finishes
   `failed` with `provider_contact: none`, and the runner requests it once more as
-  `fresh`. That repeat is safe because nothing was paid. It happens once: if the new
-  session is refused too, the step waits for a person's run (14 Dec hotfix). The server
-  first closes the Thread's sessions on that PC, on the PC too, because the connector keeps
-  one live session per Thread and agent and refuses a new one beside it.
+  `fresh`. That repeat is safe because nothing was paid. The server first closes the
+  Thread's sessions on that PC, on the PC too: the connector keeps one live session per
+  Thread and agent and refuses a new one beside it.
 - Sessions close when the Thread is saved, closed or handed off, when the route or
   profile changes, when the host resets the session, and before the session's MCP token
   expires ([mcp-endpoint.md](mcp-endpoint.md#tokens)). The host's connector also closes an
