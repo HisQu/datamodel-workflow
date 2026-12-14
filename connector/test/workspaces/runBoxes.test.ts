@@ -85,10 +85,12 @@ describe("a Run's box", () => {
     expect(box.readOnly).toContain(path.join(box.folder, "skills"));
   });
 
-  it("refuses a skill whose file would lie outside its own folder", async () => {
+  it("refuses a skill whose file would lie outside its own folder, by a name the log records", async () => {
     const escaping: FetchedSkill = { ...fictionalSkill, files: { "../../work/planted.md": "x" } };
     const boxes = testRunBoxes(temporaryDirectory("box-escape"), testConfiguration(), [escaping]);
-    await expect(boxes.open(turnStartMessage().payload, new AbortController().signal)).rejects.toBeInstanceOf(SkillFetchRefused);
+    const opening = boxes.open(turnStartMessage().payload, new AbortController().signal);
+    await expect(opening).rejects.toBeInstanceOf(SkillFetchRefused);
+    await expect(opening).rejects.toHaveProperty("name", "SkillFetchRefused");
   });
 
   // Sol review at 68ec54ebf, P1: nothing the box writes or removes lands outside it, whatever the agent left in it.
