@@ -189,9 +189,13 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       const about = statementCard(main, viewAt(item.shown.modelCommit).statements)?.about.individual;
       // The kind its card shows: what a shaped card is about, else what the line's first description describes.
       const shown = about ?? main?.individual;
-      const classes = shown === undefined ? [] : mostSpecificClasses(shown.classes, (iri) => terms?.get(iri)?.parents ?? []);
+      const classesOf = (individual: typeof shown) => individual === undefined ? [] : mostSpecificClasses(individual.classes, (iri) => terms?.get(iri)?.parents ?? []);
+      const classes = classesOf(shown);
+      // A line that is only evidence, such as a mention, is named by what its evidence is ("#13 Explicit mention"), never
+      // a bare "Statement 13" (reading rounds, 15 Dec); its colour stays the evidence's.
+      const named = shown === undefined ? classesOf(item.layout.evidence[0]?.individual) : classes;
       // A kind is named with a capital, as Daniel's viewer names every kind (`cap`).
-      return { about, classes, kind: sentenceCase(classes.map((iri) => termName(iri, terms, language)).join(" ")), colour: shown === undefined ? undefined : familyColour(shown.classes) };
+      return { about, classes, kind: sentenceCase(named.map((iri) => termName(iri, terms, language)).join(" ")), colour: shown === undefined ? undefined : familyColour(shown.classes) };
     });
     // The number each line's card shows, by statement key.
     const numberOf = new Map<string, number>();

@@ -184,7 +184,7 @@ function Card({ card, number, participation, cards, commit, colour, inferred, na
                 <div key={index}>
                   {actor === null ? "?" : <Participant value={actor} cards={cards} commit={commit} />}
                   {elsewhere.length === 0 ? null : <span className="app-text-muted"> (<NamedIn texts={elsewhere} />)</span>}
-                  {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} event={card.about.individual.classes} roleWords={level === "essentials" ? [] : participation.roleWords ?? []} />}
+                  {participant.roles.map((role, roleIndex) => <Role key={roleIndex} role={role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} event={card.about.individual.classes} roleWords={level === "essentials" ? [] : participation.roleWords ?? []} />)}
                 </div>
               );
             })}
@@ -202,7 +202,7 @@ function Card({ card, number, participation, cards, commit, colour, inferred, na
  * being the church (Daniel's viewer, `participant`). Where the profile words such a role for the statement's event,
  * it reads "as previous holder of …" (interim `roleWords`, until the data model labels its role terms).
  */
-function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role: NonNullable<StatementCard["participants"][number]["role"]>; asRole: string; event: readonly string[]; roleWords: readonly RoleWordShape[] }) {
+function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role: StatementCard["participants"][number]["roles"][number]; asRole: string; event: readonly string[]; roleWords: readonly RoleWordShape[] }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const references = useContext(ReferencesContext);

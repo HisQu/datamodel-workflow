@@ -17,14 +17,15 @@ interface LabelChoiceProps {
 /**
  * One label of a round's list, chosen by what it means (the owner, 15 Dec: "the error types names
  * are non important, they just need to know the error and its example"): each option reads as the
- * label's description with its first example beneath; the name stays small beside it.
+ * label's description with its first example beneath; the name stays small beside it. One option a row, so each
+ * description reads in full lines (the owner, 15 Dec: "again two columns for error types?").
  */
 export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: LabelChoiceProps) {
   const { t } = useTranslation();
   const name = useId();
   return (
     <FieldGroup legend={legend}>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2">
         {keys.map((key) => {
           const example = labels?.examples.get(key);
           return (

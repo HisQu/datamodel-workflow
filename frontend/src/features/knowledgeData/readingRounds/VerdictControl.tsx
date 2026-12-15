@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { putVerdict, VERDICTS, type ReadingRound, type StatementVerdict, type Verdict } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
@@ -29,7 +30,8 @@ interface VerdictControlProps {
  * chooses one of the round's error types by what it means; "cannot judge", and an error type the round marks,
  * need a comment. Shown to an annotator while the round is open. A save that failed keeps the choice and says it was
  * not saved, with "Try again" where trying again can help (not once the round is closed). A saved
- * error type folds to its own card, with one button to show the offered ones again.
+ * error type folds to its own card, with one button to show the offered ones again; the fold keeps the reader at the
+ * card they judged (the owner, 15 Dec), its end where it was on screen.
  */
 export default function VerdictControl({ round, item, number, own, errors, offered, onSaved }: VerdictControlProps) {
   const { t } = useTranslation();
@@ -38,7 +40,11 @@ export default function VerdictControl({ round, item, number, own, errors, offer
   const [comment, setComment] = useState(own?.comment ?? "");
   const [changing, setChanging] = useState(false);
   const submission = useSubmission();
+  const control = useRef<HTMLDivElement>(null);
+  // Where the control ended on screen when it was saved, until the saved verdict has folded it.
+  const endBefore = useRef<number | null>(null);
   const save = (chosen: Verdict) => {
+    endBefore.current = control.current?.getBoundingClientRect().bottom ?? null;
     setChanging(false);
     submission.submit(async () => {
       onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment }));
@@ -54,8 +60,15 @@ export default function VerdictControl({ round, item, number, own, errors, offer
   const needsComment = verdict === "cannot_judge" || (verdict === "refuse" && round.commentRequiredFor.includes(errorType));
   const complete = verdict !== null && (verdict !== "refuse" || errorType !== "") && (!needsComment || comment.trim() !== "");
   const saved = own !== null && own.verdict === verdict && (own.errorType ?? "") === (verdict === "refuse" ? errorType : "") && own.comment === comment;
+  useLayoutEffect(() => {
+    const element = control.current, before = endBefore.current;
+    if (!saved || element === null || before === null) return;
+    endBefore.current = null;
+    const moved = element.getBoundingClientRect().bottom - before;
+    if (moved !== 0) (scrollPaneOf(element) ?? window).scrollBy({ top: moved });
+  }, [saved]);
   return (
-    <div className="space-y-2 text-sm" onClick={(event) => { event.stopPropagation(); }}>
+    <div ref={control} className="space-y-2 text-sm" onClick={(event) => { event.stopPropagation(); }}>
       <SegmentedControl label={t("data.readingRounds.verdict")} selected={verdict} onSelect={choose}
         options={VERDICTS.map((key) => ({ key, label: t(`data.readingRounds.verdicts.${key}`) }))} />
       {verdict === null || verdict === "accept" ? null : (
