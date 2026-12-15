@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
+import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, RUNS_ORDERS, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
@@ -39,6 +39,13 @@ export default function PersonalPreferences() {
           value={preferences.autoSettleAfter}
           options={AUTO_SETTLE_CHOICES.map((choice) => ({ value: choice, label: t(`profile.threadView.autoSettleChoices.${choice}`) }))}
           onChange={(choice) => void changePreferences({ autoSettleAfter: choice })}
+          disabled={busy}
+        />
+        <OptionCard
+          label={t("threads.list.order.label")}
+          value={preferences.runsOrder}
+          options={RUNS_ORDERS.map((order) => ({ value: order, label: t(`threads.list.order.${order}`) }))}
+          onChange={(order) => void changePreferences({ runsOrder: order })}
           disabled={busy}
         />
         <OptionCard

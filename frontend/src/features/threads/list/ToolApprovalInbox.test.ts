@@ -60,7 +60,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
   const root = createRoot(host);
   try {
     act(() => {
-      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: true, onPlace: () => undefined }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: true, shown: { clock: "started", at: "2026-10-01T09:00:00Z" }, onPlace: () => undefined }))));
     });
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
     // T3 Code's labels (the orchestrator, 23:36): a pending approval is its own label, Approval.
@@ -74,7 +74,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
     expect(readThread).not.toHaveBeenCalled();
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
     act(() => {
-      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary: { ...summary, projection: { ...summary.projection, display_status: "working", waits: [] } }, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: true, onPlace: () => undefined }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary: { ...summary, projection: { ...summary.projection, display_status: "working", waits: [] } }, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: true, shown: { clock: "started", at: "2026-10-01T09:00:00Z" }, onPlace: () => undefined }))));
     });
     expect(host.textContent).not.toContain("Tool approval");
     expect(host.textContent).toContain("Fictional preparation");

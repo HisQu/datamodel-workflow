@@ -454,6 +454,7 @@
     "empty": "No Runs yet.",
     "fork": "Fork",
     "ofWorkflow": "Runs of",
+    "order": {"label": "Sort Runs", "last_activity": "Last activity", "started": "Started"},
     "placement": {
       "custom": "Another time",
       "dropToPin": "Drop here to pin",
@@ -489,6 +490,11 @@
       "woke": "Woke",
       "wokeTitle": "Its snooze has ended. Opening it dismisses this.",
       "working": "Working ({{count}})"
+    },
+    "time": {
+      "last_activity": "Last activity {{time}}",
+      "settled": "Settled {{time}}",
+      "started": "Started {{time}}"
     },
     "title": "Runs",
     "unread": "New entries"
