@@ -508,7 +508,7 @@
       "title": "Werkzeug nicht erlaubt"
     },
     "tool_not_reviewed": {
-      "message": "Sie läuft, sobald ihre Änderung ins Projekt übernommen ist. Bitten Sie eine Kuratorin oder einen Kurator um ein Review.",
+      "message": "Sie läuft, sobald ihre Änderung ins Projekt übernommen ist.",
       "title": "Diese Werkzeugversion hatte noch kein Review"
     },
     "tool_output_too_large": {

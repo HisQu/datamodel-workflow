@@ -155,7 +155,7 @@
       "unchanged": "The text is unchanged."
     },
     "propose": "Propose",
-    "subtitle": "Your change becomes part of a change set. Curators review it before it enters the ontology.",
+    "subtitle": "Your change becomes part of a change set. It enters the ontology when the change set is merged.",
     "target": "Change set",
     "title": "Title of the change set",
     "titles": {

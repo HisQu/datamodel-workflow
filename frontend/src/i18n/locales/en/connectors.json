@@ -88,7 +88,7 @@
       "note": "Where you read it",
       "notePlaceholder": "For example: the provider's page for this LLM",
       "question": "Enter the context window reported by the LLM provider.",
-      "reviewNotice": "Goes into a change set as a capability corrections item. Curators review it like any item.",
+      "reviewNotice": "Goes into a change set as a capability corrections item. Like any item, it applies once the change set is merged.",
       "title": "Context size of {{model}} is unknown",
       "tokens": "Context size (tokens)"
     }

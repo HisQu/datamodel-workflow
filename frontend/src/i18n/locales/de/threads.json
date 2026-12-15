@@ -1235,7 +1235,7 @@
   },
   "waits": {
     "blocked": "Blockiert",
-    "changeSetCurators": "Wartet auf die Kuration der Änderung.",
+    "changeSetCurators": "Wartet auf jemanden, der die Änderung übernehmen darf.",
     "completedInFork": "Ein Fork dieses Durchlaufs hat sein Prozessschema abgeschlossen:",
     "completedInForkBadge": "In einem Fork abgeschlossen",
     "forkYourself": "Forken Sie ihn, um selbst weiterzumachen.",

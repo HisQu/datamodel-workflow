@@ -16,8 +16,8 @@ describe("whom a waiting person step waits for (W-22 slice 1)", () => {
     expect(requestWaitText(waiting("host"), null, null, en)).toBe("Waits for your answer.");
   });
 
-  it("names the curators of a review or a result and a memory's owner, whoever hosts", () => {
-    expect(requestWaitText(waiting("change_set_curators"), null, "Hanna", en)).toBe("Waits for a curator of the change.");
+  it("names who may merge a change set, a result's curators and a memory's owner, whoever hosts", () => {
+    expect(requestWaitText(waiting("change_set_curators"), null, "Hanna", en)).toBe("Waits for someone who may merge the change.");
     expect(requestWaitText(waiting("result_curators"), null, "Hanna", de)).toBe("Wartet auf die Kuration des Ergebnisses.");
     expect(requestWaitText(waiting("memory_owner"), null, null, en)).toBe("Waits for the memory's owner.");
   });
