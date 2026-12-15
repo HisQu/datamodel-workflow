@@ -105,7 +105,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
       const parts = [...(held.get(number) ?? new Map<string, readonly string[]>())];
       if (units.get(number) !== "mention" && parts.length === 0) return null;
       return (
-        <div className="basis-full space-y-1 pb-1">
+        <div className="space-y-1 pb-1">
           {units.get(number) === "mention" ? judged(number, { verdicts: RIGHT_OR_WRONG, label, marks: [mark] })
             : parts.map(([part, offered]) => <div key={part}>{judged(number, { part, verdicts: RIGHT_OR_WRONG, label, marks: [mark] }, offered)}</div>)}
         </div>

@@ -21,7 +21,13 @@
   contain: paint;
 }
 
-.app-pinned-text::after {
+/* A list of choices that scrolls in itself ends in the same fade, so a cut row reads as more to scroll. */
+.app-choice-list {
+  position: relative;
+}
+
+.app-pinned-text::after,
+.app-choice-list::after {
   content: "";
   position: sticky;
   bottom: 0;
@@ -35,4 +41,9 @@
 /* A card revealed while its part's text is pinned comes into view below the row and that text, at its tallest. */
 .app-pinned-text ~ * .app-statement-card {
   scroll-margin-top: calc(33vh + 1rem);
+}
+
+/* In its own row at the list's end, the fade covers nothing when the list is scrolled to its end. */
+.app-choice-list::after {
+  margin-top: 0;
 }
