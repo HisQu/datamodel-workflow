@@ -256,11 +256,7 @@
         {"click": true, "selector": "label:visible:has-text(\"O4 value\")", "wait": 300},
         {"click": "Hinzufügen", "exact": true, "role": "button", "wait": 1500},
         {"full": true, "shot": "de-07-missing-box", "wait": 500},
-        {
-          "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Fehlerart ändern\")",
-          "wait": 500
-        },
+        {"click": true, "selector": ":nth-match(li.app-statement-card:visible, 3) button:text-is(\"Ändern\")", "wait": 500},
         {"full": true, "shot": "de-06b-error-type-reopened", "wait": 500},
         {"click": "Nächstes Dokument", "exact": true, "role": "link", "wait": 6000},
         {"drop": "/verdicts", "method": "PUT"},

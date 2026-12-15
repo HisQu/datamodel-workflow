@@ -21,12 +21,21 @@
   contain: paint;
 }
 
+/* An Erwähnung's text with its words lit, at the foot of the control row while its card is judged (PinnedMention). */
+.app-pinned-mention {
+  max-height: 25vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--app-border);
+  contain: paint;
+}
+
 /* A list of choices that scrolls in itself ends in the same fade, so a cut row reads as more to scroll. */
 .app-choice-list {
   position: relative;
 }
 
 .app-pinned-text::after,
+.app-pinned-mention::after,
 .app-choice-list::after {
   content: "";
   position: sticky;
