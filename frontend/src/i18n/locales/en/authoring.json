@@ -209,7 +209,7 @@
     "adding": "Adding…",
     "askReviewer": "The change set is merged in its review. Where the project requires an approval, or a second person should look, such as at code others run, ask there with “Ask someone to look”.",
     "copyInto": "Copy into {{project}}",
-    "hint": "Nothing is written to the project until curators merge the change set.",
+    "hint": "Nothing is written to the project until the change set is merged.",
     "newIn": "New in {{project}}",
     "nothingToChange": "Nothing to change: the latest version already holds this, so no change set opened.",
     "openReview": "Open its review",

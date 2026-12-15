@@ -213,7 +213,7 @@
     "adding": "Wird hinzugefügt…",
     "askReviewer": "Der Änderungssatz wird in seinem Review übernommen. Wo das Projekt eine Freigabe verlangt oder eine zweite Person draufschauen soll, etwa bei Code, den andere ausführen, bitten Sie dort mit „Jemanden um Durchsicht bitten“.",
     "copyInto": "Kopie nach {{project}}",
-    "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren den Änderungssatz übernehmen.",
+    "hint": "Ins Projekt wird erst geschrieben, wenn der Änderungssatz übernommen wird.",
     "newIn": "Neu in {{project}}",
     "nothingToChange": "Nichts zu ändern: Die neueste Version enthält das schon, darum wurde kein Änderungssatz geöffnet.",
     "openReview": "Review öffnen",
