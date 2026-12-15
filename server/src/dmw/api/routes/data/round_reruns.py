@@ -135,17 +135,22 @@ async def rerun_items(
 async def _lead_host(
     threads: ThreadsModule, run: ThreadId, review: int, lead: UserId
 ) -> AutomaticHost | None:
-    """Where the lead runs the rerun without asking: on the Run's own route where a connector of
-    theirs offers it, else where their own start of it would run, the routes the Run's host chose
-    left out (the owner, 15 Dec: "rerun it on their connector"); `None` when they would choose."""
-    host = await threads.automatic_hosting.for_actor(run, lead)
+    """Where the lead runs the rerun without asking, chosen as a start of the Run's Workflow would
+    be, so the route runs its agent step: the Run's own route where a connector of theirs offers
+    it, else their own, the routes the Run's host chose left out (the owner, 15 Dec: "rerun it on
+    their connector"); `None` when they would choose. A Thread's own choice (`for_actor`) would
+    keep its route at the review, where no agent step is left, so a talk could not run on it."""
     view = (await threads.starts.fork_point(run, review)).view
-    if host is not None or view.workflow is None:
-        return host
+    if view.workflow is None:
+        return None
     own = view.settings.model_copy(update={"route": None, "step_routes": {}, "fallback_routes": ()})
-    return await threads.automatic_hosting.for_start(
-        workflow=VersionRef.parse(view.workflow),
-        content_version=view.bindings.content_version,
-        settings=own,
-        actor=lead,
-    )
+    for settings in (view.settings, own):
+        host = await threads.automatic_hosting.for_start(
+            workflow=VersionRef.parse(view.workflow),
+            content_version=view.bindings.content_version,
+            settings=settings,
+            actor=lead,
+        )
+        if host is not None:
+            return host
+    return None
