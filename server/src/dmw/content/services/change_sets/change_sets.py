@@ -371,7 +371,7 @@ class ChangeSetService:
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
     ) -> ChangeSetRecord:
         record = await self.change_set(change_set_id)
-        if record.state is ChangeSetState.OPEN:
+        if record.revised_into_review:
             return record  # A person's revision resubmitted it already (`REVISION_REASON`).
         return await self._record(record, ChangeSetEvent.RESUBMIT, actor, reason)
 

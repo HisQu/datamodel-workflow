@@ -194,6 +194,13 @@ class ChangeSetRecord:
         return self.state in STATES_THAT_TAKE_COMMITS
 
     @property
+    def revised_into_review(self) -> bool:
+        """In review again by a person's revision, its last transition: the resubmit that follows
+        it is already done. Any other open change set refuses a resubmit (illegal transition)."""
+        last = self.history[-1].reason if self.history else None
+        return self.state is ChangeSetState.OPEN and last == REVISION_REASON
+
+    @property
     def proposal_pending(self) -> bool:
         """A keyed proposal its retry is still finishing: until then it is its retry's alone,
         taking no other commit (D-11) and listed nowhere."""
