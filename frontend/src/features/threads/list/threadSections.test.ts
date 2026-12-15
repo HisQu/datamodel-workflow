@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
+import type { RunsOrder } from "../../../api/userPreferencesApi";
 import { THREAD_SECTIONS, confirmedNow, threadSections, waitingForInput } from "./threadSections";
 
 const NOW = Date.parse("2026-10-27T12:00:00Z");
@@ -24,8 +25,9 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
 const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
   threadId, state: "active", pinnedAt: null, pinRank: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
 });
-const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[]) => {
-  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada");
+/** The sections' Runs by ID; by last activity unless `order` says otherwise, the orders the specs below were written for. */
+const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[], order: RunsOrder = "last_activity") => {
+  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada", order);
   return Object.fromEntries(THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]));
 };
 
@@ -112,6 +114,65 @@ it("orders by turns and what people wrote, not by any newer entry", () => {
   ).toMatchObject({ active: ["b", "a"], working: ["w2", "w1"] });
 });
 
+// Spec: Johannes, 30 Nov 13:33: "by default sorted by when a Run's first message was sent, not resorted by the last
+// comment; last activity is a sorting option and a personal preference"; the orchestrator's brief of 15 Dec: the time a
+// row shows is the time its section orders by, and a settled row shows when it was settled, as T3 Code's.
+it("orders Active, Working and Shared by start, newest first, when the person sorts by start, and each row shows that time", () => {
+  const sections = threadSections(
+    [
+      thread("old-but-busy", { latestTurnFinishedAt: "2026-10-27T11:00:00Z" }),
+      thread("new-and-quiet", { createdAt: "2026-10-20T09:00:00Z" }),
+      thread("working", { createdAt: "2026-10-10T09:00:00Z", projection: { revision: 2, through_entry: 1, display_status: "working" }, latestPersonWrittenAt: "2026-10-27T11:30:00Z" }),
+      thread("theirs", { host: "bo", createdAt: "2026-10-05T09:00:00Z" }),
+      thread("settled"),
+    ],
+    new Map([["settled", placement("settled", { state: "settled", settledAt: "2026-10-26T10:00:00Z" })]]),
+    NOW,
+    "ada",
+    "started",
+  );
+  expect(sections.active.map(({ summary, shown }) => [summary.threadId, shown])).toEqual([
+    ["new-and-quiet", { clock: "started", at: "2026-10-20T09:00:00Z" }],
+    ["old-but-busy", { clock: "started", at: "2026-10-01T09:00:00Z" }],
+  ]);
+  expect(sections.working[0]?.shown).toEqual({ clock: "started", at: "2026-10-10T09:00:00Z" });
+  expect(sections.shared[0]?.shown).toEqual({ clock: "started", at: "2026-10-05T09:00:00Z" });
+  expect(sections.settled[0]?.shown).toEqual({ clock: "settled", at: "2026-10-26T10:00:00Z" });
+});
+
+// Spec: the owner, 15 Dec 10:07 ("some 20 hours ago for which i am pretty sure not all of them are actually at that
+// time"): an entry nobody made, such as the connector going offline, is the Run's newest entry but neither moves it nor
+// gives its row a time, under either order.
+it("neither moves nor re-dates a Run for a connector notice", () => {
+  const runs = [
+    thread("noticed", { createdAt: "2026-10-01T09:00:00Z", latestTurnFinishedAt: "2026-10-02T09:00:00Z", lastEntryAt: "2026-10-27T11:59:00Z" }),
+    thread("worked", { createdAt: "2026-10-01T10:00:00Z", latestTurnFinishedAt: "2026-10-03T09:00:00Z", lastEntryAt: "2026-10-03T09:00:00Z" }),
+  ];
+  for (const order of ["started", "last_activity"] as const) {
+    const active = threadSections(runs, new Map(), NOW, "ada", order).active;
+    expect(active.map(({ summary }) => summary.threadId)).toEqual(["worked", "noticed"]);
+    expect(active.map(({ shown }) => shown.at)).not.toContain("2026-10-27T11:59:00Z");
+  }
+  expect(threadSections(runs, new Map(), NOW, "ada", "last_activity").active[1]?.shown).toEqual({ clock: "last_activity", at: "2026-10-02T09:00:00Z" });
+});
+
+// Spec: the orchestrator's brief of 15 Dec, point 4: Pinned keeps its drag order, Snoozed and Settled theirs, whatever
+// the person's order.
+it("keeps Pinned in drag order, Snoozed by wake time and Settled by settle time under either order", () => {
+  const runs = [thread("pin-dragged-second", { createdAt: "2026-10-20T09:00:00Z" }), thread("pin-dragged-first"), thread("wakes-late", { createdAt: "2026-10-20T09:00:00Z" }), thread("wakes-soon"), thread("settled-late"), thread("settled-early", { createdAt: "2026-10-20T09:00:00Z" })];
+  const placements = [
+    placement("pin-dragged-second", { pinnedAt: "2026-10-26T09:00:00Z", pinRank: 2 }),
+    placement("pin-dragged-first", { pinnedAt: "2026-10-26T09:00:00Z", pinRank: 1 }),
+    placement("wakes-late", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-29T09:00:00Z" }),
+    placement("wakes-soon", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-27T18:00:00Z" }),
+    placement("settled-late", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
+    placement("settled-early", { state: "settled", settledAt: "2026-10-20T10:00:00Z" }),
+  ];
+  for (const order of ["started", "last_activity"] as const) {
+    expect(sectionsOf(runs, placements, order)).toMatchObject({ pinned: ["pin-dragged-first", "pin-dragged-second"], snoozed: ["wakes-soon", "wakes-late"], settled: ["settled-late", "settled-early"] });
+  }
+});
+
 // Spec: F109, Johannes (29 Oct): "Just because a thread was shared to us does not mean we can't do that through showing it in a category on the left. Just like settled is one."
 it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed or settled", () => {
   expect(
@@ -136,10 +197,11 @@ it("lets the person settle only their own Runs", () => {
     new Map([["theirs-pinned", placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" })]]),
     NOW,
     "ada",
+    "started",
   );
   const settleable = [...sections.pinned, ...sections.active, ...sections.shared].filter(({ canSettle }) => canSettle);
   expect(settleable.map(({ summary }) => summary.threadId)).toEqual(["mine"]);
-  expect(threadSections([waitingAt("mine", null)], new Map(), NOW, null).active[0]?.canSettle).toBe(false);
+  expect(threadSections([waitingAt("mine", null)], new Map(), NOW, null, "started").active[0]?.canSettle).toBe(false);
 });
 
 // Spec: Johannes, 4 Nov 23:04, replacing run-frame P3's one inbox entrance: "one run is one thread like in t3 code, we
@@ -156,7 +218,7 @@ it("lists a Run waiting at its review in its own section, once", () => {
 
 // Spec: Johannes, 5 Nov 15:35 (P4): other people's waiting Runs stay under Shared, grouped by host.
 it("keeps a shared Run waiting for this person's input under Shared", () => {
-  const sections = threadSections([waitingAt("their-review", "cs-2", { host: "bo" }), thread("their-other", { host: "bo" })], new Map(), NOW, "ada", new Set(["their-review"]));
+  const sections = threadSections([waitingAt("their-review", "cs-2", { host: "bo" }), thread("their-other", { host: "bo" })], new Map(), NOW, "ada", "last_activity", new Set(["their-review"]));
   expect(sections.active.map((placed) => placed.summary.threadId)).toEqual([]);
   expect(sections.shared.map((placed) => placed.summary.threadId)).toEqual(["their-other", "their-review"]);
 });
@@ -176,6 +238,7 @@ it("puts a snoozed Run waiting for this person in Active; a pinned one stays pin
     ]),
     NOW,
     "ada",
+    "started",
     new Set(["snoozed", "settled", "pinned"]),
   );
   expect(sections.active.map((placed) => placed.summary.threadId)).toEqual(["snoozed"]);
@@ -197,6 +260,7 @@ it("offers Settle all for the Active Runs waiting for input that may be settled"
     new Map(),
     NOW,
     "ada",
+    "started",
     new Set(["review-waits"]),
   );
   expect(waitingForInput(sections.active, new Set(["review-waits"])).map((placed) => placed.summary.threadId).sort()).toEqual(["review-waits", "step-waits"]);
@@ -205,7 +269,7 @@ it("offers Settle all for the Active Runs waiting for input that may be settled"
 // Spec: Sol, 1 Dec, on Johannes's 13:15 Settle all: a Run answered while the confirmation was open no longer waits for
 // input, so it isn't settled with the others; it is named apart.
 it("settles only the confirmed Runs that still wait for input", () => {
-  const placedRun = (threadId: string) => ({ summary: thread(threadId), placement: undefined, place: "active" as const, canSettle: true });
+  const placedRun = (threadId: string) => ({ summary: thread(threadId), placement: undefined, place: "active" as const, canSettle: true, shown: { clock: "started" as const, at: "2026-10-01T09:00:00Z" } });
   const split = confirmedNow([placedRun("a"), placedRun("b"), placedRun("c")], [placedRun("a"), placedRun("c"), placedRun("d")]);
   expect(split.stillWaiting.map(({ summary }) => summary.threadId)).toEqual(["a", "c"]);
   expect(split.noLongerWaiting.map(({ summary }) => summary.threadId)).toEqual(["b"]);

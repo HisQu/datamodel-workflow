@@ -12,12 +12,12 @@ import ThreadsSidebar from "./ThreadsSidebar";
 
 /** New Thread is never hidden without saying why (F107, P-B). Fictional data only. */
 
-const { chosen, prepare, retry } = vi.hoisted(() => {
+const { chosen, prepare, retry, changePreferences } = vi.hoisted(() => {
   const chosen: {
-    core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
+    order: "started" | "last_activity"; core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
     placements: Map<string, ThreadPlacement>; waiting: InboxEntry[]; names: Record<string, string>;
-  } = { core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
-  return { chosen, prepare: vi.fn(), retry: vi.fn() };
+  } = { order: "started", core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
+  return { chosen, prepare: vi.fn(), retry: vi.fn(), changePreferences: vi.fn(() => Promise.resolve()) };
 });
 
 vi.mock("react-i18next", async () => {
@@ -55,12 +55,15 @@ vi.mock("../../reviews", async (importOriginal) => ({
   } satisfies Inbox }),
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
+vi.mock("../../profile", async (original) => ({ ...await original<object>(), useUserPreferences: () => ({ preferences: { runsOrder: chosen.order } }), changePreferences }));
 vi.mock("../../items", async (original) => ({ ...await original<object>(), ItemReferenceName: () => "Fictional Workflow" }));
 
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  chosen.order = "started";
+  changePreferences.mockClear();
   chosen.core = false;
   chosen.mayPropose = true;
   chosen.failed = false;
@@ -204,4 +207,32 @@ it("lists only a Workflow's Runs for an address that names it, until all Runs ar
   expect(listed()).toHaveLength(3);
   expect(host.textContent).not.toContain("threads.list.ofWorkflow");
   expect(host.querySelector(`a[href="${appPaths.thread("second")}"]`)).not.toBeNull();
+});
+
+// Spec: Johannes, 30 Nov 13:33 ("by default sorted by when a Run's first message was sent ... last activity is a
+// sorting option and a personal preference") and 15 Dec ("just like in t3 code"): the list orders by the person's
+// remembered choice, each row's time is the one it is ordered by and says so on hover, and the list's own switch
+// changes that one preference.
+it("orders the Runs by the person's remembered choice, says which time each row shows, and changes the choice", () => {
+  const run = (threadId: string, createdAt: string, latestTurnFinishedAt: string | null) => ({
+    threadId, projectId: "project", title: threadId, host: "ada", state: "saved" as const, attachedConnector: null, parent: null,
+    canSettle: true, canSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-30T12:00:00Z", createdAt,
+    latestTurnRequestedAt: null, latestTurnFinishedAt, latestPersonWrittenAt: null, subject: null,
+    projection: { revision: 1, through_entry: 1, display_status: "done" as const },
+  });
+  chosen.threads = [run("older-but-busy", "2026-11-01T09:00:00Z", "2026-11-20T09:00:00Z"), run("newer-and-quiet", "2026-11-10T09:00:00Z", null)];
+  const listed = () => [...host.querySelectorAll("nav a")].map((link) => link.textContent).filter((text) => text.includes("-"));
+  const times = () => [...host.querySelectorAll("nav time")].map((time) => [time.getAttribute("dateTime"), time.getAttribute("title")?.split(" ")[0]]);
+  show();
+  expect(listed()[0]).toContain("newer-and-quiet");
+  expect(times()).toEqual([["2026-11-10T09:00:00Z", "threads.list.time.started"], ["2026-11-01T09:00:00Z", "threads.list.time.started"]]);
+  const choice = (key: string) => [...host.querySelectorAll("button")].find((button) => button.textContent === key);
+  expect(choice("threads.list.order.started")?.getAttribute("aria-pressed")).toBe("true");
+  act(() => { choice("threads.list.order.last_activity")?.click(); });
+  expect(changePreferences).toHaveBeenCalledExactlyOnceWith({ runsOrder: "last_activity" });
+
+  chosen.order = "last_activity";
+  show();
+  expect(listed()[0]).toContain("older-but-busy");
+  expect(times()[0]).toEqual(["2026-11-20T09:00:00Z", "threads.list.time.last_activity"]);
 });

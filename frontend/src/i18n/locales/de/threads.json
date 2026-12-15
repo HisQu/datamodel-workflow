@@ -454,6 +454,11 @@
     "empty": "Noch keine Durchläufe.",
     "fork": "Fork",
     "ofWorkflow": "Durchläufe von",
+    "order": {
+      "label": "Durchläufe sortieren",
+      "last_activity": "Letzte Aktivität",
+      "started": "Gestartet"
+    },
     "placement": {
       "custom": "Andere Zeit",
       "dropToPin": "Zum Anheften hier ablegen",
@@ -489,6 +494,11 @@
       "woke": "Geweckt",
       "wokeTitle": "Die Zurückstellung ist vorbei. Öffnen blendet das aus.",
       "working": "Arbeitet ({{count}})"
+    },
+    "time": {
+      "last_activity": "Letzte Aktivität {{time}}",
+      "settled": "Archiviert {{time}}",
+      "started": "Gestartet {{time}}"
     },
     "title": "Durchläufe",
     "unread": "Neue Einträge"
