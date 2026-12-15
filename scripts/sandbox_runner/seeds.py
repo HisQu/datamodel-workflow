@@ -32,7 +32,7 @@ import pinned_versions
 from process_tree import ProcessTree
 
 from . import SandboxError
-from .accounts import add_member, create
+from .accounts import CAST, add_member, create
 from .stack import SERVER_TEMPLATE, own_environment
 
 if TYPE_CHECKING:
@@ -57,9 +57,12 @@ SEED_FILES: Final = (ACCOUNTS_FILE, PAGES_FILE)
 # The tool's own code that decides what a snapshot holds, at the tool's commit: the recipes and
 # people, and the stack's configuration. Nothing else of the tool's (its commands, the walk
 # driver, the README) changes a seed, so changing it rebuilds none. Each recipe adds the app's.
-SEED_WRITERS: Final = tuple(
-    f"scripts/sandbox_runner/{name}"
-    for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
+SEED_WRITERS: Final = (
+    *(
+        f"scripts/sandbox_runner/{name}"
+        for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
+    ),
+    "server/tests/e2e/sandbox_cast.py",
 )
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
 RG_PROVENANCE_MAPPING: Final = "server/seed/rg/provenance-mapping.toml"
@@ -198,10 +201,12 @@ def snapshot_key(
     app_commit: str,
     files: Path,
     mapping: MappingInput | None = None,
+    *,
+    held: bool = False,
 ) -> str:
     """The recipe; the git ids of its keyed paths and the server template at the app's commit,
     and of the tool's SEED_WRITERS at the checkout's HEAD; the RG_data commit; the pinned
-    MongoDB image."""
+    MongoDB image; and whether a held stack's people have the cast's held password."""
     app = [f"{app_commit}:{path}" for path in (*recipe.keyed_paths, SERVER_TEMPLATE)]
     trees = app + [f"HEAD:{path}" for path in SEED_WRITERS]
     git = shutil.which("git") or "git"
@@ -228,6 +233,7 @@ def snapshot_key(
         rg and rg_data_commit(rg),
         mongo,
         "provenance-mapping:absent" if mapping is None else mapping.identity,
+        *(["held"] if held else []),
     ]
     return hashlib.sha256("\n".join(material).encode("utf-8")).hexdigest()[:16]
 
@@ -255,12 +261,21 @@ def restore(stack: Stack, snapshot: Snapshot, seed_files: Path) -> None:
         tar.extractall(stack.data_directory, filter="data")
 
 
-def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files: Path) -> None:
+def build(  # noqa: PLR0913
+    recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files: Path, *, held: bool
+) -> None:
     """Seed the stack, its app stopped again, write the seed files, and store the snapshot.
-    `rg_data` is a git object source holding the RG_data commit (`just seed-rg`'s rg_data)."""
+    `rg_data` is a git object source holding the RG_data commit (`just seed-rg`'s rg_data).
+    A held stack's people (`held`) get the cast's held password, a staged world's through
+    the cast's HELD_VARIABLE."""
+    marked = {CAST.HELD_VARIABLE: "1"} if held else {}
     match recipe:
         case StagedSeed(over_api=False):
-            environment = {**stack.server_environment(), SEED_OUT_VARIABLE: str(seed_files)}
+            environment = {
+                **stack.server_environment(),
+                **marked,
+                SEED_OUT_VARIABLE: str(seed_files),
+            }
             run_seed_command(recipe.command, stack.files, stack.logs, environment, None)
         case StagedSeed(over_api=True):
             stack.start_app()
@@ -268,13 +283,14 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
                 **stack.server_environment(),
                 "SANDBOX_ORIGIN": stack.origin,
                 "SANDBOX_SETUP_TOKEN": stack.setup_token,
+                **marked,
                 SEED_OUT_VARIABLE: str(seed_files),
             }
             run_seed_command(recipe.command, stack.files, stack.logs, environment, None)
             stack.stop_app()
         case ApiSeed(projects=projects):
             stack.start_app()
-            accounts = create(stack.origin, stack.setup_token)
+            accounts = create(stack.origin, stack.setup_token, held=held)
             (seed_files / ACCOUNTS_FILE).write_text(accounts.to_json(), encoding="utf-8")
             environment = {
                 **own_environment(),

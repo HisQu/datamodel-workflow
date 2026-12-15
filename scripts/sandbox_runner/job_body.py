@@ -215,17 +215,18 @@ def configure_provenance(stack: Stack, recipe: seeds.SeedRecipe) -> MappingInput
 
 
 def seed_stack(
-    stack: Stack, recipe: seeds.SeedRecipe, app_commit: str, seed_files: Path
+    stack: Stack, recipe: seeds.SeedRecipe, app_commit: str, seed_files: Path, *, held: bool = False
 ) -> dict[str, object]:
-    """One configuration for stage, server and either a built or restored seed."""
+    """One configuration for stage, server and either a built or restored seed; a held stack's
+    (`held`) under a key of its own, its people with the cast's held password."""
     seeded = time.monotonic()
     mapping = configure_provenance(stack, recipe)
-    key = seeds.snapshot_key(recipe, ROOT, app_commit, stack.files, mapping)
+    key = seeds.snapshot_key(recipe, ROOT, app_commit, stack.files, mapping, held=held)
     snapshot = seeds.stored(recipe, key)
     if snapshot is not None:
         seeds.restore(stack, snapshot, seed_files)
     else:
-        seeds.build(recipe, key, stack, git_objects(), seed_files)
+        seeds.build(recipe, key, stack, git_objects(), seed_files, held=held)
     return {
         "recipe": recipe.name,
         "key": key,

@@ -28,8 +28,8 @@ from tests.api.routes.data.test_instance_data_routes import MODEL
 from tests.api.threads_setup import build_api_world
 from tests.e2e.chat_correction_world import _waiting_review
 from tests.e2e.library_project import current_connector, pinned_project
+from tests.e2e.sandbox_cast import KONRAD
 from tests.e2e.sandbox_seed import (
-    KONRAD,
     Membership,
     Seed,
     administrator,

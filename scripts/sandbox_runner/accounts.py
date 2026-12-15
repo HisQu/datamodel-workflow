@@ -1,21 +1,43 @@
 """The sandbox's two fictional people, made through the app's own API: Ada Curator, the first
-administrator, and Konrad Quellenfeld, an approved historian. Their passwords are made for one
-seed, kept with its snapshot and never printed. Moved from wf-sandbox's sandbox.py."""
+administrator, and Konrad Quellenfeld, an approved historian, from the one cast and password maker
+(server/tests/e2e/sandbox_cast.py). Their passwords are kept with the seed's snapshot and never
+printed. Moved from wf-sandbox's sandbox.py."""
 
 from __future__ import annotations
 
+import importlib.util
 import json
-import secrets
+import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+from gate_runner.common import ROOT
 
 from . import SandboxError
 
+if TYPE_CHECKING:
+    from types import ModuleType
+
 REQUEST_SECONDS: Final = 60
-ADMINISTRATOR: Final = ("ada.curator@example.invalid", "Ada Curator")
-HISTORIAN: Final = ("konrad.quellenfeld@example.invalid", "Konrad Quellenfeld")
+
+
+def _cast() -> ModuleType:
+    """server/tests/e2e/sandbox_cast.py, loaded by its path: this tool runs on bare Python."""
+    spec = importlib.util.spec_from_file_location(
+        "sandbox_cast", ROOT / "server" / "tests" / "e2e" / "sandbox_cast.py"
+    )
+    if spec is None or spec.loader is None:
+        message = "server/tests/e2e/sandbox_cast.py can't be loaded"
+        raise SandboxError(message)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["sandbox_cast"] = module  # its dataclass looks its module up there
+    spec.loader.exec_module(module)
+    return module
+
+
+CAST: Final = _cast()
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,14 +67,15 @@ def _person(account: Account) -> dict[str, str]:
     return {"email": account.email, "name": account.name, "password": account.password}
 
 
-def _new(person: tuple[str, str]) -> Account:
-    email, name = person
-    return Account(email=email, name=name, password=f"Fictional-{secrets.token_hex(8)}-Walk!")
+def _new(person: str, *, held: bool) -> Account:
+    cast = getattr(CAST, person)
+    return Account(email=cast.email, name=cast.name, password=CAST.new_password(held=held))
 
 
-def create(origin: str, setup_token: str) -> Accounts:
-    """Ada as the first administrator; Konrad invited by her, accepted and approved."""
-    administrator, historian = _new(ADMINISTRATOR), _new(HISTORIAN)
+def create(origin: str, setup_token: str, *, held: bool = False) -> Accounts:
+    """Ada as the first administrator; Konrad invited by her, accepted and approved. A held
+    stack's people get the cast's held password, every other seed's new ones."""
+    administrator, historian = _new("ADA", held=held), _new("KONRAD", held=held)
     api(
         origin,
         "POST",

@@ -171,7 +171,9 @@ and Konrad when the seed made them, prints `READY <origin>`, and keeps them runn
 as a walk job does, so a candidate's agent programs and LLMs are what the walk meets. Its run
 folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read: `state.json`
 (`origin`, `worktree` for their browser packages, `connector_exe`, `phase`, `job`),
-`accounts.json`, `connectors/<role>/`, `logs/`. A stack is held at most 120 minutes; `down`, the
+`accounts.json`, `connectors/<role>/`, `logs/`. Its people are the one cast of
+`server/tests/e2e/sandbox_cast.py`, all with that file's held password on every held stack;
+walks, tests and rehearsals make new ones. A stack is held at most 120 minutes; `down`, the
 job's end or the forward's makes the connectors forget it and asks the hold step to end itself
 through a second forward, its control port. The fleet then fetches the hold's outputs as its
 step lands, so `job/<id>/` holds `hold.json` and the server log through the hold's end. A hold

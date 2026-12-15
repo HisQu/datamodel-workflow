@@ -13,7 +13,8 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING
 
-from tests.e2e.sandbox_seed import ADA, Seed, first_administrator, signed_in, staged_over_api
+from tests.e2e.sandbox_cast import ADA
+from tests.e2e.sandbox_seed import Seed, first_administrator, signed_in, staged_over_api
 
 if TYPE_CHECKING:
     from dmw.seeding import DmwApiClient

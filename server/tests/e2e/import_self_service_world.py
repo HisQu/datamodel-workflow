@@ -18,10 +18,8 @@ from urllib.parse import quote
 
 from dmw.accounts import ProjectRole
 from tests.api.threads_setup import SEGMENTATION
+from tests.e2e.sandbox_cast import ADA, CLARA, KONRAD
 from tests.e2e.sandbox_seed import (
-    ADA,
-    CLARA,
-    KONRAD,
     Membership,
     Seed,
     approved_member,

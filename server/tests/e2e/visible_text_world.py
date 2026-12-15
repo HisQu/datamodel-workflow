@@ -48,8 +48,8 @@ from tests.api.threads_setup import (
     receive_until,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.e2e.sandbox_cast import KONRAD
 from tests.e2e.sandbox_seed import (
-    KONRAD,
     STAGE_FLAG,
     Membership,
     Seed,

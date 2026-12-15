@@ -42,11 +42,9 @@ from tests.api.test_pinned_library_reads import _merged
 from tests.api.threads_setup import EMAIL, PASSWORD, _ok, build_api_world
 from tests.data.knowledge.fictional_facts import agent_facts
 from tests.e2e.reading_round_labels import ERROR_TYPES, SLOT_TYPES
+from tests.e2e.sandbox_cast import CLARA, RITA, THEO
 from tests.e2e.sandbox_seed import (
-    CLARA,
-    RITA,
     Membership,
-    Person,
     Seed,
     administrator,
     approved_member,
@@ -64,9 +62,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from tests.api.threads_setup import ApiWorld
-
-THEO: Final = Person("theo.textkritik@example.invalid", "Theo Textkritik")
-"""The third reader; Rita and Clara are the sandbox's own fictional people."""
 
 ORTWIN: Final = (
     "Ortwin Fabelmann, cleric of the diocese of Nirgendwo.\n"

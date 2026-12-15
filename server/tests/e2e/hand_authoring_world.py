@@ -24,9 +24,8 @@ from urllib.parse import quote, urlencode
 
 from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
+from tests.e2e.sandbox_cast import ADA, KONRAD
 from tests.e2e.sandbox_seed import (
-    ADA,
-    KONRAD,
     Membership,
     Seed,
     approved_member,

@@ -27,7 +27,6 @@ import contextlib
 import io
 import json
 import os
-import secrets
 import sys
 import traceback
 from dataclasses import dataclass
@@ -49,6 +48,7 @@ from dmw.seeding import DmwApiClient, UrllibTransport
 from tests.api.project_groups import starter_group_in
 from tests.api.threads_setup import EMAIL, PASSWORD, SERVER_ORIGIN
 from tests.content.mongo_support import SETUP_TOKEN
+from tests.e2e.sandbox_cast import Person, new_password
 from tests.support import at
 
 if TYPE_CHECKING:
@@ -69,24 +69,6 @@ ORIGIN_VARIABLE: Final = "SANDBOX_ORIGIN"
 SETUP_TOKEN_VARIABLE: Final = "SANDBOX_SETUP_TOKEN"  # noqa: S105 - the variable's name
 ACCOUNTS_FILE: Final = "accounts.json"
 PAGES_FILE: Final = "pages.json"
-
-
-@dataclass(frozen=True, slots=True)
-class Person:
-    """A fictional person a world can make."""
-
-    email: str
-    name: str
-
-
-ADA: Final = Person("ada.curator@example.invalid", "Ada Curator")
-"""The first administrator; the sandbox's own `rg-texts` seed makes her and Konrad too."""
-KONRAD: Final = Person("konrad.quellenfeld@example.invalid", "Konrad Quellenfeld")
-RITA: Final = Person("rita.lesefeld@example.invalid", "Rita Lesefeld")
-BRUNO: Final = Person("bruno.beispiel@example.invalid", "Bruno Beispiel")
-"""A project administrator, who may release under the shipped defaults (F17)."""
-CLARA: Final = Person("clara.muster@example.invalid", "Clara Muster")
-"""A reader of the project."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,8 +107,8 @@ class ApiSession:
 
 
 def first_administrator(api: DmwApiClient, person: Person, setup_token: str) -> Account:
-    """`person` set up as the installation's first administrator, with a new password."""
-    password = _new_password()
+    """`person` set up as the installation's first administrator, with the cast's password."""
+    password = new_password()
     body: JsonValue = {
         "setup_token": setup_token,
         "email": person.email,
@@ -142,7 +124,7 @@ def approved_member(
 ) -> Account:
     """`person` invited by a signed-in administrator, accepted and approved: a member who can
     sign in, and in `member_of`'s project the starter group of its role when given (GS-7)."""
-    password = _new_password()
+    password = new_password()
     groups: list[JsonValue] = (
         []
         if member_of is None
@@ -290,10 +272,6 @@ def after_walk(
         sys.stderr.write(f"removed what held the session's credentials: {names}\n")
         return 1
     return 1 if failed else 0
-
-
-def _new_password() -> str:
-    return f"Fictional-{secrets.token_hex(8)}-Walk!"
 
 
 def _write(seed: Seed) -> None:

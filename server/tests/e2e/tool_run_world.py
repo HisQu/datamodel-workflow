@@ -31,8 +31,8 @@ from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import _new, _ok, accept_turn, build_api_world, message
 from tests.e2e.run_graph_world import _started, _step, _workflow
+from tests.e2e.sandbox_cast import KONRAD
 from tests.e2e.sandbox_seed import (
-    KONRAD,
     Membership,
     Seed,
     administrator,
