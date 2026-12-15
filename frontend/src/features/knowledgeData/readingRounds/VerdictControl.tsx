@@ -8,7 +8,7 @@ import Field from "../../../ui/forms/Field";
 import TextArea from "../../../ui/forms/TextArea";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import type { LabelListNames } from "../../annotation";
+import { labelMeaning, type LabelListNames } from "../../annotation";
 import { showCard } from "./cardInView";
 import LabelChoice from "./LabelChoice";
 
@@ -23,8 +23,9 @@ interface VerdictControlProps {
   /** The error types offered on this statement, in the list's order. */
   readonly offered: readonly string[];
   readonly onSaved: (verdict: StatementVerdict) => void;
-  /** A part of the statement (a mention, an attestation), by IRI: an error is only reported on it, or withdrawn. */
-  readonly part?: string;
+  /** A part of the statement (a mention, an attestation), by IRI, and the words it marks: an error is only reported on
+   * it, or withdrawn. */
+  readonly part?: { readonly iri: string; readonly words: string };
 }
 
 /**
@@ -34,8 +35,9 @@ interface VerdictControlProps {
  * not saved, with "Try again" where trying again can help (not once the round is closed). A saved
  * error type folds to its own card, with one button to show the offered ones again. Opening the choice and saving keep
  * the card in view below the sticky text (the owner, 15 Dec: the reader stays at the card they judged). On a part of the statement, where the marked
- * words lie (the owner, 15 Dec: "why are M thigns at entities not at their attestation"), one quiet button reports an
- * error instead of the three verdicts, and a reported one can be withdrawn.
+ * words lie (the owner, 15 Dec: "why are M thigns at entities not at their attestation"), one button reports an error
+ * instead of the three verdicts, under a heading quoting the words, with Cancel; a saved report folds to one line, so it
+ * reads as no verdict on the card, and can be changed or withdrawn.
  */
 export default function VerdictControl({ round, item, number, own, errors, offered, onSaved, part }: VerdictControlProps) {
   const { t } = useTranslation();
@@ -51,7 +53,7 @@ export default function VerdictControl({ round, item, number, own, errors, offer
     follow.current = "save";
     setChanging(false);
     submission.submit(async () => {
-      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment, part: part ?? null }));
+      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment, part: part?.iri ?? null }));
     });
   };
   const choose = (chosen: Verdict) => {
@@ -65,6 +67,8 @@ export default function VerdictControl({ round, item, number, own, errors, offer
   const needsComment = verdict === "cannot_judge" || (verdict === "refuse" && round.commentRequiredFor.includes(errorType));
   const complete = verdict !== null && (verdict !== "refuse" || errorType !== "") && (!needsComment || comment.trim() !== "");
   const saved = own !== null && own.verdict === verdict && (own.errorType ?? "") === (verdict === "refuse" ? errorType : "") && own.comment === comment;
+  const folded = part !== undefined && saved && verdict === "refuse" && !changing;
+  const cancel = () => { setChanging(false); setVerdict(own?.verdict ?? null); setErrorType(own?.errorType ?? ""); setComment(own?.comment ?? ""); };
   useLayoutEffect(() => {
     const element = control.current;
     if (element === null || follow.current === null || (follow.current === "save" && !saved)) return;
@@ -76,9 +80,20 @@ export default function VerdictControl({ round, item, number, own, errors, offer
       {part === undefined ? (
         <SegmentedControl label={t("data.readingRounds.verdict")} selected={verdict} onSelect={choose}
           options={VERDICTS.map((key) => ({ key, label: t(`data.readingRounds.verdicts.${key}`) }))} />
-      ) : verdict !== "refuse" ? <AppButton size="xs" variant="ghost" onClick={() => { follow.current = "open"; setVerdict("refuse"); }}>{t("data.readingRounds.reportError")}</AppButton>
-        : saved ? <AppButton size="xs" variant="secondary" onClick={() => { choose("accept"); }}>{t("data.readingRounds.withdrawReport")}</AppButton> : null}
-      {verdict === null || verdict === "accept" ? null : (
+      ) : verdict !== "refuse" ? <AppButton size="xs" variant="secondary" onClick={() => { follow.current = "open"; setVerdict("refuse"); }}>{t("data.readingRounds.reportError")}</AppButton>
+        : folded ? (
+          <p className="flex flex-wrap items-center gap-2 text-xs">
+            <span>{t("data.readingRounds.reported", { error: labelMeaning(errors, errorType) })}</span>
+            <AppButton size="xs" variant="ghost" onClick={() => { follow.current = "open"; setChanging(true); }}>{t("data.readingRounds.changeReport")}</AppButton>
+            <AppButton size="xs" variant="ghost" onClick={() => { choose("accept"); }}>{t("data.readingRounds.withdrawReport")}</AppButton>
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-medium">{t("data.readingRounds.reportOn", { words: part.words })}</p>
+            <AppButton size="xs" variant="ghost" className="ml-auto" onClick={cancel}>{t("common.cancel")}</AppButton>
+          </div>
+        )}
+      {verdict === null || verdict === "accept" || folded ? null : (
         <>
           {verdict === "refuse" ? (
             <>
@@ -92,7 +107,7 @@ export default function VerdictControl({ round, item, number, own, errors, offer
           <AppButton size="xs" variant="primary" disabled={!complete || saved || submission.state.status === "submitting"} onClick={() => { save(verdict); }}>{t("common.settings.save")}</AppButton>
         </>
       )}
-      {saved ? <p className="app-text-muted text-xs" role="status">{t("data.readingRounds.saved")}</p> : null}
+      {saved && !folded ? <p className="app-text-muted text-xs" role="status">{t("data.readingRounds.saved")}</p> : null}
       {submission.state.status === "failed" ? (
         <ErrorNotice error={submission.state.error} compact={true} title={t("data.readingRounds.notSaved")} onRetry={verdict === null ? undefined : () => { save(verdict); }} />
       ) : null}

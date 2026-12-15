@@ -163,6 +163,7 @@
     "addMissing": "Add",
     "annotator": "Reader {{number}}",
     "changeErrorType": "Change the error type",
+    "changeReport": "Change",
     "close": "Close the round",
     "closeConfirm": "A closed round cannot be reopened, and its readers then see each other's verdicts.",
     "closeTitle": "Close the round?",
@@ -189,7 +190,10 @@
     "position": "Document {{item}} of {{count}}",
     "previous": "Previous document",
     "remove": "Remove",
-    "reportError": "Report an error here",
+    "reportError": "Report an error in these marked words",
+    "reportMarks": "Report an error in the marked words",
+    "reportOn": "Error in the marked words “{{words}}”",
+    "reported": "Reported: {{error}}",
     "resultErased": "result erased",
     "saved": "Saved",
     "seesAll": "Everyone's verdicts are shown.",
@@ -200,6 +204,7 @@
     "verdict": "Verdict",
     "verdicts": {"accept": "Correct", "cannot_judge": "Cannot judge", "refuse": "Wrong"},
     "vita": "vita",
+    "wholeStatement": "Your verdict on the statement as a whole",
     "withdrawReport": "Withdraw"
   },
   "release": {

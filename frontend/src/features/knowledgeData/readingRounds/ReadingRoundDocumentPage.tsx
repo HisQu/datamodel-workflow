@@ -18,6 +18,7 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { labelMeaning, sourceWords, useLabelListNames, type LabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import LabelChoice from "./LabelChoice";
+import { showCard } from "./cardInView";
 import VerdictControl from "./VerdictControl";
 import { useShownSeconds } from "./visibleSeconds";
 
@@ -67,10 +68,27 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
   const saved = (verdict: StatementVerdict) => { setOwn((current) => new Map(current).set(placeOf(verdict.number, verdict.part), verdict)); };
   const annotatorName = (annotator: string) => t("data.readingRounds.annotator", { number: round.annotators.indexOf(annotator) + 1 });
   const view = useRef<HTMLDivElement>(null);
+  // The cards whose evidence the reader opened to report on its marked words.
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   if (document === undefined) return <p>{t("data.readingRounds.noDocument")}</p>;
   const others = (number: number, part: string | null = null) => verdicts.filter((verdict) => verdict.number === number && verdict.part === part && !(judges && verdict.annotator === me));
+  // The owner's image check, 15 Dec: a reader must find where to say "these marked words are wrong" in the default view.
+  const openMarks = (number: number, button: HTMLElement) => {
+    setOpened((current) => new Set(current).add(number));
+    requestAnimationFrame(() => {
+      const fold = button.closest(".app-statement-card")?.querySelector<HTMLElement>("details");
+      if (fold) showCard(fold, true);
+    });
+  };
+  // Apart from the evidence above it, under a rule that says what it judges.
   const parts = (number: number) => (
-    <div className="space-y-1">
+    <div className="mt-2 space-y-1 border-t border-[var(--app-border)] pt-2">
+      {judges ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="app-text-muted text-xs">{t("data.readingRounds.wholeStatement")}</span>
+          {(offeredParts.get(number)?.size ?? 0) === 0 ? null : <AppButton size="xs" variant="secondary" className="ml-auto" onClick={(event) => { openMarks(number, event.currentTarget); }}>{t("data.readingRounds.reportMarks")}</AppButton>}
+        </div>
+      ) : null}
       {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(placeOf(number, null)) ?? null} errors={errors} offered={applying.get(number) ?? []} onSaved={saved} /> : null}
       <ul className="app-text-muted text-xs">
         {others(number).map((verdict) => (
@@ -80,12 +98,12 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
     </div>
   );
   // Under a mention or an attestation, the person's report of an error on it, and the others' they may see.
-  const partReports = (number: number, part: string) => {
+  const partReports = (number: number, part: string, words: string) => {
     const offered = offeredParts.get(number)?.get(part);
     if (offered === undefined) return null;
     return (
       <div className="space-y-1">
-        {judges ? <VerdictControl round={round} item={item} number={number} part={part} own={own.get(placeOf(number, part)) ?? null} errors={errors} offered={offered} onSaved={saved} /> : null}
+        {judges ? <VerdictControl round={round} item={item} number={number} part={{ iri: part, words }} own={own.get(placeOf(number, part)) ?? null} errors={errors} offered={offered} onSaved={saved} /> : null}
         <ul className="app-text-muted text-xs">
           {others(number, part).filter((verdict) => verdict.verdict === "refuse").map((verdict) => (
             <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {labelMeaning(errors, verdict.errorType ?? "")}{verdict.comment === "" ? null : <> <q>{verdict.comment}</q></>}</li>
@@ -105,7 +123,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
         {previous === null ? null : <WorkspaceLink route={previous} placement="active" className="app-link">{t("data.readingRounds.previous")}</WorkspaceLink>}
         {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
       </nav>
-      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} evidenceParts={partReports} />
+      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} evidenceParts={{ show: partReports, open: opened }} />
       <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots} annotatorName={annotatorName}
         own={judges ? (readings.find((reading) => reading.annotator === me)?.missing ?? []) : null}
         others={readings.filter((reading) => !(judges && reading.annotator === me))} />

@@ -23,4 +23,15 @@ export function showCard(element: HTMLElement, opened = false): void {
   const choice = element.getBoundingClientRect();
   const by = opened ? Math.max(fits, choice.top + Math.min(choice.height, (view.bottom - top) / 2) - view.bottom) : fits;
   if (by !== 0) (pane ?? window).scrollBy({ top: by });
+  showWords(card, middle);
+}
+
+/** The pinned text, in its own scroll, keeps the card's marked words in view (the regest view's `data-evidence-keys`). */
+function showWords(card: HTMLElement, middle: number): void {
+  const keys = (card.dataset["statements"] ?? "").split(" ").filter((key) => key !== "");
+  const pinned = [...card.ownerDocument.querySelectorAll<HTMLElement>(".app-pinned-text")].find((band) => band.getBoundingClientRect().top < middle);
+  const words = keys.length === 0 ? null : pinned?.querySelector(keys.map((key) => `[data-evidence-keys~=${JSON.stringify(key)}]`).join(", "));
+  if (pinned === undefined || words == null) return;
+  const [band, marked] = [pinned.getBoundingClientRect(), words.getBoundingClientRect()];
+  if (marked.top < band.top || marked.bottom > band.bottom) pinned.scrollBy({ top: marked.top - band.top - (band.height - marked.height) / 2 });
 }

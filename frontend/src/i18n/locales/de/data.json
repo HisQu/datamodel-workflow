@@ -163,6 +163,7 @@
     "addMissing": "Hinzufügen",
     "annotator": "Lesende Person {{number}}",
     "changeErrorType": "Fehlerart ändern",
+    "changeReport": "Ändern",
     "close": "Runde abschließen",
     "closeConfirm": "Eine abgeschlossene Runde lässt sich nicht wieder öffnen, und ihre Lesenden sehen dann die Urteile der anderen.",
     "closeTitle": "Runde abschließen?",
@@ -189,7 +190,10 @@
     "position": "Dokument {{item}} von {{count}}",
     "previous": "Vorheriges Dokument",
     "remove": "Entfernen",
-    "reportError": "Hier einen Fehler melden",
+    "reportError": "Fehler in dieser Markierung melden",
+    "reportMarks": "Fehler in der Markierung melden",
+    "reportOn": "Fehler in der Markierung „{{words}}“",
+    "reported": "Gemeldet: {{error}}",
     "resultErased": "Ergebnis gelöscht",
     "saved": "Gespeichert",
     "seesAll": "Die Urteile aller werden gezeigt.",
@@ -200,6 +204,7 @@
     "verdict": "Urteil",
     "verdicts": {"accept": "Richtig", "cannot_judge": "Nicht beurteilbar", "refuse": "Falsch"},
     "vita": "Vita",
+    "wholeStatement": "Ihr Urteil über die Aussage als Ganzes",
     "withdrawReport": "Zurücknehmen"
   },
   "release": {
