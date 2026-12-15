@@ -3,15 +3,16 @@ export function formatNumber(value: number, language: string | undefined): strin
   return new Intl.NumberFormat(language).format(value);
 }
 
-/** A size in bytes in the largest decimal unit it reaches ("41.2 GB", "512 kB"). */
+/** Binary (IEC) units, largest first: the server's sizes are set in them ("2 GiB"). */
+const BYTE_UNITS: readonly (readonly [number, string])[] = [
+  [2 ** 30, "GiB"],
+  [2 ** 20, "MiB"],
+  [2 ** 10, "KiB"],
+];
+
+/** A size in bytes in the largest binary unit it reaches, a no-break space before the unit
+ * ("2 GiB", "469,3 GiB", "512 B"), so a setting of 2 GiB reads as it was set. */
 export function formatBytes(bytes: number, language: string | undefined): string {
-  const [value, unit] =
-    bytes >= 1_000_000_000
-      ? [bytes / 1_000_000_000, "gigabyte"]
-      : bytes >= 1_000_000
-        ? [bytes / 1_000_000, "megabyte"]
-        : bytes >= 1000
-          ? [bytes / 1000, "kilobyte"]
-          : [bytes, "byte"];
-  return new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "narrow", maximumFractionDigits: 1 }).format(value);
+  const [size, unit] = BYTE_UNITS.find(([unitSize]) => bytes >= unitSize) ?? [1, "B"];
+  return `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(bytes / size)}\u00a0${unit}`;
 }

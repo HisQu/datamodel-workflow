@@ -29,7 +29,7 @@ beforeEach(async () => {
   vi.mocked(readInstallationSettings).mockResolvedValue([RECORD]);
   vi.mocked(changeInstallationSettings).mockResolvedValue([RECORD]);
   vi.mocked(readInstallationCapacity).mockResolvedValue({
-    accounts: 37, accountLimit: 200, freeDiskBytes: 3_000_000_000, minimumFreeDiskBytes: 4_294_967_296, registrationClosedBecause: "storage_low",
+    accounts: 37, accountLimit: 200, freeDiskBytes: 3 * 2 ** 30, minimumFreeDiskBytes: 4 * 2 ** 30, registrationClosedBecause: "storage_low",
   });
   vi.mocked(readAccessList).mockResolvedValue({
     projectId: null, revision: 1, groups: [], people: [], includableGroupIds: [], givable: new Set(), itemKinds: ["artifact"], namedGroups: new Map(), namedPeople: new Map(),
@@ -111,7 +111,7 @@ it("sets an agent's reasoning level back to the agent's own", async () => {
 it("shows the accounts against their limit, the free disk space, and why sign-ups are closed", () => {
   const text = container.textContent;
   expect(text).toContain("Accounts: 37 of 200");
-  expect(text).toContain("3GB");
+  expect(text).toContain("Free disk space: 3\u00a0GiB (keeps 4\u00a0GiB free)");
   expect(text).toContain(i18n.t("administration.installation.capacity.closed.storage_low"));
 });
 

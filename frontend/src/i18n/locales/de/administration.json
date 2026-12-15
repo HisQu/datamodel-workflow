@@ -50,7 +50,7 @@
   "installation": {
     "accessRequests": "Personen können fehlende Berechtigungen anfragen",
     "accessRequestsHint": "Wo eine Berechtigung fehlt, fragen Personen sie an, und wer sie hinzufügen könnte, entscheidet. Aus: Sie erfahren trotzdem, wer entscheidet.",
-    "accountLimit": "Konten dieser Installation",
+    "accountLimit": "Kontengrenze",
     "accountLimitHint": "Leer: keine Grenze. Gesperrte und abgelehnte Konten zählen nicht.",
     "capacity": {
       "accounts": "Konten: {{accounts}} von {{limit}}",

@@ -46,7 +46,7 @@
   "installation": {
     "accessRequests": "People can ask for permissions they lack",
     "accessRequestsHint": "Where a permission is missing, people ask for it, and whoever could add them decides. Off, they're still told who decides.",
-    "accountLimit": "Accounts this installation holds",
+    "accountLimit": "Account limit",
     "accountLimitHint": "Empty: no limit. Disabled and rejected accounts don't count.",
     "capacity": {
       "accounts": "Accounts: {{accounts}} of {{limit}}",
