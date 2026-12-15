@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
 import type { LabelListNames } from "../../../annotation";
 import { ItemReferenceName } from "../../../items";
-import { termName, useTermCardsByCommit } from "../../../ontology";
+import { termName, type TermCards } from "../../../ontology";
 import { classesByKind } from "./roundOpening";
 
 /**
@@ -10,11 +9,12 @@ import { classesByKind } from "./roundOpening";
  * how many apply there, and the list itself to open (the owner, 15 Dec: "what types of error type model we use etc.? Like
  * for per type of thing").
  */
-/** `statementClass`: the project's, whose classes apply to the marked words every statement has (the round's rule, `applying_error_types`). */
-export default function ListKinds({ projectId, list, names, statementClass }: { projectId: string; list: string; names: LabelListNames | null; statementClass: string }) {
+/**
+ * `cards`: the data model's terms at its latest version, `null` if they could not be read (a term's own name stands in);
+ * `statementClass`: the project's, whose classes apply to the marked words every statement has (the round's rule, `applying_error_types`).
+ */
+export default function ListKinds({ list, names, cards, statementClass }: { list: string; names: LabelListNames | null; cards: TermCards | null; statementClass: string }) {
   const { t, i18n } = useTranslation();
-  const commit = parseCollectionVersionRef(list)?.commit ?? "";
-  const cards = useTermCardsByCommit(projectId, [commit]).get(commit) ?? null;
   if (names === null) return null;
   const kind = (term: string) => term === statementClass ? t("data.readingRounds.opening.markedWords") : termName(term, cards, i18n.resolvedLanguage ?? "en");
   return (

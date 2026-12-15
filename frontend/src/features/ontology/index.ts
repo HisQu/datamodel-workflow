@@ -3,7 +3,7 @@
  * exported here (DR-A-08).
  */
 /** The data model's terms at the model versions a view shows statements of (F94). */
-export { declaredNamespaces, termName, useTermCardsByCommit, type TermCards } from "./terms/termNames";
+export { declaredNamespaces, termCardsOf, termName, useTermCardsByCommit, type TermCards } from "./terms/termNames";
 /** Labels in the reader's language first, for names a project gives in several (C-B7 AB-5 profile titles). */
 export { orderedLabels } from "./viewer/ontologyModel";
 /** The Data model's term hierarchy, narrowed to the terms a change set touches, as a review shows it (#240). */
