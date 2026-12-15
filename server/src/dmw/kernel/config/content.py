@@ -112,8 +112,9 @@ class HostingSettings(SettingsSection):
     upload_receive_deadline_seconds: PositiveInt
     """Longest one upload's body may take to arrive; then it is refused and its file removed."""
     minimum_free_disk_bytes: int = Field(ge=0)
-    """Free space an upload leaves on the staging and repository disk, which other apps
-    share; an upload that would go below it is refused before anything is written."""
+    """Free space the installation's data volume keeps (`DataVolume`), which other apps
+    share: an upload that would go below it is refused before anything is written, and
+    below it no new accounts, members' projects or imports are taken on."""
     maximum_upload_folders: PositiveInt
     """Folders one upload may hold."""
     maximum_upload_path_segments: PositiveInt

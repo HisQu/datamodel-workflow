@@ -38,7 +38,9 @@ flowchart LR
   Building the images on the server takes about 2 GB more for a few minutes. The dry run's
   measured use is in D-11.
 - **Disk:** 20 GB to start: images about 3 GB, the full RG corpus with its search index a few
-  GB, and backups.
+  GB, and backups. The server keeps 4 GiB free (`content.hosting.minimum_free_disk_bytes`):
+  below it, it takes on no sign-ups, members' projects, uploads or imports, so a redeploy
+  still has room for its new images (accounts.md SU-1).
 
 ## D-2 · DNS, TLS and the front
 

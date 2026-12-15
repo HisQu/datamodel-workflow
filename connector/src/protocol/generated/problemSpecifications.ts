@@ -9,6 +9,7 @@ export const problemCodeSpecifications = {
     "title": "Acceptance blocked by checks"
   },
   "account_disabled": {"retry_helps": false, "status": 403, "title": "Account disabled"},
+  "account_limit_reached": {"retry_helps": false, "status": 409, "title": "Account limit reached"},
   "account_pending": {"retry_helps": false, "status": 403, "title": "Account not active yet"},
   "agent_failed": {
     "cause": "AgentFailedCause",
@@ -323,6 +324,7 @@ export const problemCodeSpecifications = {
     "status": 500,
     "title": "Invalid state machine definition"
   },
+  "storage_low": {"retry_helps": false, "status": 507, "title": "Storage low"},
   "stored_content_invalid": {
     "retry_helps": false,
     "status": 500,

@@ -10847,6 +10847,49 @@
         "title": "InputSource",
         "type": "object"
       },
+      "InstallationCapacityBody": {
+        "additionalProperties": false,
+        "description": "The two fail-safes before new accounts, projects and uploads, as they stand now.",
+        "properties": {
+          "account_limit": {
+            "anyOf": [
+              {"exclusiveMinimum": 0, "type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Account Limit"
+          },
+          "accounts": {
+            "description": "People's accounts that count against the limit: waiting for their email, waiting for approval, or active.",
+            "title": "Accounts",
+            "type": "integer"
+          },
+          "free_disk_bytes": {
+            "description": "Free space on the data volume, read now.",
+            "title": "Free Disk Bytes",
+            "type": "integer"
+          },
+          "minimum_free_disk_bytes": {
+            "description": "The floor it keeps free (`content.hosting.minimum_free_disk_bytes`).",
+            "title": "Minimum Free Disk Bytes",
+            "type": "integer"
+          },
+          "registration_closed_because": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RegistrationClosure"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": [
+          "accounts",
+          "account_limit",
+          "free_disk_bytes",
+          "minimum_free_disk_bytes",
+          "registration_closed_because"
+        ],
+        "title": "InstallationCapacityBody",
+        "type": "object"
+      },
       "InstallationSettingName": {
         "enum": [
           "members_create_projects",
@@ -10857,7 +10900,8 @@
           "deleted_project_restore_days",
           "new_account_groups",
           "access_requests",
-          "reasoning_levels"
+          "reasoning_levels",
+          "account_limit"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -10903,6 +10947,14 @@
             "title": "Access Requests",
             "type": "boolean"
           },
+          "account_limit": {
+            "anyOf": [
+              {"exclusiveMinimum": 0, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "How many accounts the installation holds before sign-ups and invitations make no more; None: no limit. Existing accounts are never affected.",
+            "title": "Account Limit"
+          },
           "creator_curates": {"title": "Creator Curates", "type": "boolean"},
           "deleted_project_restore_days": {
             "description": "How many days an administrator can restore a deleted project before it may be purged (F121, built provisionally).",
@@ -10940,6 +10992,7 @@
           "deleted_project_restore_days",
           "new_account_groups",
           "access_requests",
+          "account_limit",
           "reasoning_levels"
         ],
         "title": "InstallationSettingsValuesBody",
@@ -15960,6 +16013,7 @@
               "internal_error",
               "configuration_invalid",
               "dependency_unavailable",
+              "storage_low",
               "invalid_identifier",
               "invalid_version_reference",
               "illegal_state_transition",
@@ -15989,6 +16043,7 @@
               "email_link_conflict",
               "project_creation_not_allowed",
               "project_limit_reached",
+              "account_limit_reached",
               "project_restore_period_running",
               "project_purge_unavailable",
               "content_version_conflict",
@@ -18446,9 +18501,22 @@
         "title": "RegistrationBody",
         "type": "object"
       },
+      "RegistrationClosure": {
+        "description": "Why self-registration takes no one now, whatever its mode.",
+        "enum": ["account_limit", "storage_low"],
+        "title": "RegistrationClosure",
+        "type": "string"
+      },
       "RegistrationStatusBody": {
         "additionalProperties": false,
         "properties": {
+          "closed_because": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RegistrationClosure"},
+              {"type": "null"}
+            ],
+            "description": "Set while a mode other than `off` takes no one: `account_limit` (the installation holds as many accounts as it allows) or `storage_low` (its disk is below the floor it keeps free)."
+          },
           "email_delivery": {
             "description": "False when the server sends no mail: an administrator then approves accounts whose email is not verified, and a forgotten password needs an administrator.",
             "title": "Email Delivery",
@@ -18456,7 +18524,7 @@
           },
           "self_registration": {"$ref": "#/components/schemas/SelfRegistration"}
         },
-        "required": ["self_registration", "email_delivery"],
+        "required": ["self_registration", "email_delivery", "closed_because"],
         "title": "RegistrationStatusBody",
         "type": "object"
       },
@@ -30771,6 +30839,50 @@
         "tags": ["projects"]
       }
     },
+    "/api/accounts/installation-capacity": {
+      "get": {
+        "operationId": "read_installation_capacity_api_accounts_installation_capacity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InstallationCapacityBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Accounts against their limit and the data volume's free space (administrators)",
+        "tags": ["projects"]
+      }
+    },
     "/api/accounts/installation-settings": {
       "get": {
         "operationId": "read_installation_settings_api_accounts_installation_settings_get",
@@ -31855,6 +31967,15 @@
             },
             "description": "`self_registration_closed`."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`account_limit_reached`: the installation holds as many accounts as it allows."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -31881,6 +32002,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "Create an account that waits for email verification (and approval)",

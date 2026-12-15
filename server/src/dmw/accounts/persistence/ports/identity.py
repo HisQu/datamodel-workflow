@@ -124,6 +124,10 @@ class UserRecords(Protocol):
 
     async def list_in_states(self, states: Iterable[AccountState]) -> list[User]: ...
 
+    async def count_persons_in_states(self, states: Iterable[AccountState]) -> int:
+        """People's accounts in `states`; the installation's own is no one's."""
+        ...
+
     async def change_account_role(
         self, user_id: UserId, *, expected: AccountRole, target: AccountRole
     ) -> User | None:

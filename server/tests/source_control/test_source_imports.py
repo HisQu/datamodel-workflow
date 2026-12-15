@@ -25,6 +25,7 @@ from dmw.content.public.git_host import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -65,7 +66,10 @@ class _Imports:
         self.harness = GitHostHarness(tmp_path)
         self.connections = self.harness.connections()
         self.imports = SourceImports(
-            self.harness.host, self.connections, upload_limits=TEST_UPLOAD_LIMITS
+            self.harness.host,
+            self.connections,
+            upload_limits=TEST_UPLOAD_LIMITS,
+            volume=ROOMY_DATA_VOLUME,
         )
 
     async def update_now(self, source: CollectionId, connection: str) -> ConnectionView:

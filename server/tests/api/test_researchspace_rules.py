@@ -22,6 +22,7 @@ from tests.accounts.support import (
     set_up_administrator,
 )
 from tests.mongo_databases import leased_database
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -49,6 +50,7 @@ async def test_a_deleted_project_publishes_nothing_until_it_is_restored(tmp_path
                 clock=ControlledClock(),
                 events=events,
                 curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+                data_volume=ROOMY_DATA_VOLUME,
             )
             await accounts.ensure_storage_ready()
             administrator = await set_up_administrator(accounts)

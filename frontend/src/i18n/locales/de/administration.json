@@ -50,6 +50,17 @@
   "installation": {
     "accessRequests": "Personen können fehlende Berechtigungen anfragen",
     "accessRequestsHint": "Wo eine Berechtigung fehlt, fragen Personen sie an, und wer sie hinzufügen könnte, entscheidet. Aus: Sie erfahren trotzdem, wer entscheidet.",
+    "accountLimit": "Konten dieser Installation",
+    "accountLimitHint": "Leer: keine Grenze. Ist sie erreicht, kann sich niemand neu anmelden oder für ein neues Konto eingeladen werden; bestehende Konten arbeiten weiter wie bisher. Gesperrte und abgelehnte Konten zählen nicht.",
+    "capacity": {
+      "accounts": "Konten: {{accounts}} von {{limit}}",
+      "accountsUnlimited": "Konten: {{accounts}}, keine Grenze",
+      "closed": {
+        "account_limit": "Die Kontengrenze ist erreicht: Niemand kann sich neu anmelden oder für ein neues Konto eingeladen werden. Heben Sie die Grenze an, oder sperren oder lehnen Sie Konten ab.",
+        "storage_low": "Auf dem Server ist kaum noch Speicherplatz frei: keine Anmeldungen, keine neuen Projekte oder Einladungen von Mitgliedern, keine Uploads oder Importe. Die Arbeit der Administration, Lesen und Prüfen gehen weiter. Schaffen Sie Platz auf dem Server."
+      },
+      "disk": "Freier Speicherplatz: {{free}}. Der Server hält mindestens {{floor}} frei; das legt seine Konfigurationsdatei fest."
+    },
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
     "deletedProjectRestoreDays": "Tage, die ein gelöschtes Projekt wiederherstellbar bleibt",
@@ -61,6 +72,7 @@
     "memberProjectLimitHint": "Leer: unbegrenzt. Für Administratorinnen und Administratoren gilt keine Grenze.",
     "names": {
       "access_requests": "Zugriff anfragen",
+      "account_limit": "Kontengrenze",
       "creator_curates": "Ersteller kuratiert",
       "deleted_project_restore_days": "Wiederherstellungsfrist gelöschter Projekte",
       "member_project_limit": "Projektgrenze",

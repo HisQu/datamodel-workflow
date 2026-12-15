@@ -18,6 +18,7 @@ from dmw.accounts import (
     EmailAddress,
     MessageLocale,
     Registration,
+    RegistrationClosure,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import Accounts, client_address
@@ -50,6 +51,13 @@ class RegistrationStatusBody(ResponseBody):
         description=(
             "False when the server sends no mail: an administrator then approves accounts "
             "whose email is not verified, and a forgotten password needs an administrator."
+        )
+    )
+    closed_because: RegistrationClosure | None = Field(
+        description=(
+            "Set while a mode other than `off` takes no one: `account_limit` (the "
+            "installation holds as many accounts as it allows) or `storage_low` (its disk "
+            "is below the floor it keeps free)."
         )
     )
 
@@ -89,9 +97,11 @@ _ACCEPTED: Final = RequestAcceptedBody(status="accepted")
 
 @registration_router.get("/registration", summary="Whether people may create their own account")
 async def report_registration(accounts: Accounts) -> RegistrationStatusBody:
-    status = accounts.registration.status()
+    status = await accounts.registration.status()
     return RegistrationStatusBody(
-        self_registration=status.self_registration, email_delivery=status.email_delivery
+        self_registration=status.self_registration,
+        email_delivery=status.email_delivery,
+        closed_because=status.closed_because,
     )
 
 
@@ -102,6 +112,12 @@ async def report_registration(accounts: Accounts) -> RegistrationStatusBody:
     responses={
         **_REQUEST_RESPONSES,
         403: problem_response_documentation("`self_registration_closed`."),
+        409: problem_response_documentation(
+            "`account_limit_reached`: the installation holds as many accounts as it allows."
+        ),
+        507: problem_response_documentation(
+            "`storage_low`: the server's disk is below the floor it keeps free."
+        ),
     },
 )
 async def register(

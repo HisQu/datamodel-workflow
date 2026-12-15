@@ -19,6 +19,7 @@ from dmw.accounts.services.access_control import AccessControl
 from dmw.accounts.services.access_lists import AccessListService
 from dmw.accounts.services.access_requests.remedies import AccessRemedies
 from dmw.accounts.services.access_requests.requests import AccessRequestService
+from dmw.accounts.services.account_capacity import AccountCapacity
 from dmw.accounts.services.avatars import AvatarService
 from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
 from dmw.accounts.services.companion_login import CompanionLoginService
@@ -79,6 +80,7 @@ if TYPE_CHECKING:
         AccountsSettings,
         ConnectorHubSettings,
     )
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.kernel.secret_vault import KeyVault
@@ -167,6 +169,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     oidc_engine: OidcEngine | None = None,
     curatable_item_kinds: frozenset[ItemKindName],
     vault: KeyVault | None = None,
+    data_volume: DataVolume,
 ) -> AccountsModule:
     """The module over MongoDB. `connector_hub` holds the pairing and connector
     authentication settings (`[threads.connector_hub]`), which module A enforces; its
@@ -175,7 +178,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     `oidc_engine` replaces the configured Hydra adapter (tests). `curatable_item_kinds` are
     the kinds module B's items have (A never interprets them); a project's creator curates
     them where the installation's `creator_curates` is set. `vault` is the server's one
-    secret vault; without it external connections are off."""
+    secret vault; without it external connections are off. `data_volume` is the
+    installation's (`DataVolume.of`): new accounts and projects stop below its floor."""
     storage = MongoAccountRecords(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = configured_connector_policy(connector_hub)
@@ -184,6 +188,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     installed = InstalledSettings(
         storage.permission_events, clock, InstallationSettings.from_configuration(settings)
     )
+    capacity = AccountCapacity(users=storage.users, installed=installed, volume=data_volume)
     rules = RulesInForce(storage.permission_events, storage.groups, clock, installed)
     reader = PermissionReader(storage)
     access = AccessControl(
@@ -260,6 +265,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         mode=settings.self_registration,
         settings=settings.sign_up,
         history=history,
+        capacity=capacity,
     )
 
     companion_identity = CompanionIdentityService(
@@ -301,6 +307,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         rules=project_settings,
         starter=starter,
         reader=reader,
+        volume=data_volume,
     )
     installation = InstallationService(
         storage=storage,
@@ -377,6 +384,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             onboarding=onboarding,
             reader=reader,
             starter=starter,
+            capacity=capacity,
         ),
         users=UserAdministrationService(
             onboarding=onboarding,
@@ -448,6 +456,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             events=storage.permission_events,
             access=access,
             groups=storage.groups,
+            capacity=capacity,
         ),
         server_key_users=ServerKeyUsers(
             users=storage.users, projects=storage.projects, access=access, reader=reader

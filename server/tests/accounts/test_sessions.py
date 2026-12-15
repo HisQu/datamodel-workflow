@@ -34,6 +34,7 @@ from tests.accounts.support import (
     principal_of,
     set_up_administrator,
 )
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -178,6 +179,7 @@ async def test_login_rehashes_a_password_after_the_parameters_change(
                 clock=clock,
                 events=EventBus(),
                 curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+                data_volume=ROOMY_DATA_VOLUME,
             ),
             administrator,
         )

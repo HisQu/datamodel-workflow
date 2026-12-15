@@ -407,6 +407,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/installation-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Accounts against their limit and the data volume's free space (administrators) */
+        get: operations["read_installation_capacity_api_accounts_installation_capacity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/installation-settings": {
         parameters: {
             query?: never;
@@ -12525,10 +12542,34 @@ export interface components {
             source: "input";
         };
         /**
+         * InstallationCapacityBody
+         * @description The two fail-safes before new accounts, projects and uploads, as they stand now.
+         */
+        InstallationCapacityBody: {
+            /** Account Limit */
+            account_limit: number | null;
+            /**
+             * Accounts
+             * @description People's accounts that count against the limit: waiting for their email, waiting for approval, or active.
+             */
+            accounts: number;
+            /**
+             * Free Disk Bytes
+             * @description Free space on the data volume, read now.
+             */
+            free_disk_bytes: number;
+            /**
+             * Minimum Free Disk Bytes
+             * @description The floor it keeps free (`content.hosting.minimum_free_disk_bytes`).
+             */
+            minimum_free_disk_bytes: number;
+            registration_closed_because: components["schemas"]["RegistrationClosure"] | null;
+        };
+        /**
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups" | "access_requests" | "reasoning_levels";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups" | "access_requests" | "reasoning_levels" | "account_limit";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -12557,6 +12598,11 @@ export interface components {
              * @description People may ask for a permission they lack where they meet the refusal (GS-8).
              */
             access_requests: boolean;
+            /**
+             * Account Limit
+             * @description How many accounts the installation holds before sign-ups and invitations make no more; None: no limit. Existing accounts are never affected.
+             */
+            account_limit: number | null;
             /** Creator Curates */
             creator_curates: boolean;
             /**
@@ -15800,7 +15846,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "import_kind_mismatch" | "segmentation_configuration_invalid" | "repository_reference_unreadable" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "merge_blocked_by_maintained_items" | "merge_blocked_unchecked" | "maintained_item_edited" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "output_missing" | "predecessor_failed" | "failure_unclassified" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "storage_low" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "account_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "import_kind_mismatch" | "segmentation_configuration_invalid" | "repository_reference_unreadable" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "merge_blocked_by_maintained_items" | "merge_blocked_unchecked" | "maintained_item_edited" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "output_missing" | "predecessor_failed" | "failure_unclassified" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /**
@@ -17396,8 +17442,16 @@ export interface components {
              */
             password: string;
         };
+        /**
+         * RegistrationClosure
+         * @description Why self-registration takes no one now, whatever its mode.
+         * @enum {string}
+         */
+        RegistrationClosure: "account_limit" | "storage_low";
         /** RegistrationStatusBody */
         RegistrationStatusBody: {
+            /** @description Set while a mode other than `off` takes no one: `account_limit` (the installation holds as many accounts as it allows) or `storage_low` (its disk is below the floor it keeps free). */
+            closed_because: components["schemas"]["RegistrationClosure"] | null;
             /**
              * Email Delivery
              * @description False when the server sends no mail: an administrator then approves accounts whose email is not verified, and a forgotten password needs an administrator.
@@ -25524,6 +25578,56 @@ export interface operations {
             };
         };
     };
+    read_installation_capacity_api_accounts_installation_capacity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationCapacityBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_installation_settings_api_accounts_installation_settings_get: {
         parameters: {
             query?: {
@@ -26621,6 +26725,16 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
+            /** @description `account_limit_reached`: the installation holds as many accounts as it allows. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
             /** @description `request_validation_failed` or `invalid_value`. */
             422: {
                 headers: {
@@ -26643,6 +26757,16 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
                 headers: {
                     [name: string]: unknown;
                 };

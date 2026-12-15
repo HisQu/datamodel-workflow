@@ -84,7 +84,6 @@ TEST_UPLOAD_LIMITS = UploadLimits(
     staging_bytes=2 * 1024 * 1024,
     maximum_active=2,
     receive_deadline_seconds=60,
-    minimum_free_disk_bytes=0,
     maximum_folders=100,
     maximum_path_segments=1000,
 )

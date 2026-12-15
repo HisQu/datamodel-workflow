@@ -56,6 +56,7 @@ from tests.api.companion_live import (
 )
 from tests.data.knowledge.test_real_exchange import release_package
 from tests.mongo_databases import leased_database
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -332,6 +333,7 @@ async def test_real_researchspace_release_as_a_signed_in_historian(tmp_path: Pat
                     clock=ControlledClock(),
                     events=EventBus(),
                     curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+                    data_volume=ROOMY_DATA_VOLUME,
                 )
                 await accounts.ensure_storage_ready()
                 administrator = await set_up_administrator(accounts)

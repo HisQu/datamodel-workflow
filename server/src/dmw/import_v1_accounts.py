@@ -28,6 +28,7 @@ from bson.json_util import JSONOptions
 
 from dmw.accounts import SystemClock, build_accounts_module
 from dmw.kernel.config import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -93,6 +94,7 @@ async def _import(settings: DmwSettings, v1_users: list[Mapping[str, object]]) -
             connection,
             settings.accounts,
             connector_hub=settings.threads.connector_hub,
+            data_volume=DataVolume.of(settings.content),
             clock=SystemClock(),
             events=EventBus(),
             # Curation is no part of an import.

@@ -146,7 +146,11 @@ class CorpusChangeSetService:
         """Open a change set holding the import; `None` if it would change nothing. Without
         `provenance`, a person proposed the file themselves: no tool made it. With
         `client_key`, repeating the call resumes the change set it opened, so a tool turn's
-        result recorded again after a stop proposes once (ADR-0026, option A)."""
+        result recorded again after a stop proposes once (ADR-0026, option A). A person's
+        own file is refused below the data volume's floor; a tool turn's result is not, so a
+        running Run finishes."""
+        if provenance is None:
+            self._context.data_volume.require_room()
         await self._context.collection(corpus_id, CollectionKind.CORPUS)
         check_import_records(request.records, self._context.import_limits)
         if request.segmentation is not None:

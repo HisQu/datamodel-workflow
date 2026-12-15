@@ -33,6 +33,7 @@ class InstallationSettingName(StrEnum):
     NEW_ACCOUNT_GROUPS = "new_account_groups"
     ACCESS_REQUESTS = "access_requests"
     REASONING_LEVELS = "reasoning_levels"
+    ACCOUNT_LIMIT = "account_limit"
 
 
 DEFAULT_DELETED_PROJECT_RESTORE_DAYS: Final = 30
@@ -40,6 +41,9 @@ DEFAULT_DELETED_PROJECT_RESTORE_DAYS: Final = 30
 Google Drive's bin and GitHub's organisations keep deleted things for 30 and 90 days."""
 DELETED_PROJECT_RESTORE_DAYS_RANGE: Final = range(1, 366)
 """At least a day, so a deletion is never purged at once; at most a year."""
+DEFAULT_ACCOUNT_LIMIT: Final = 200
+"""Accounts the installation holds before it creates no more (Johannes, 15 Dec 2026: "if we
+hit 200 users ... we can have fail safes to not overflow the server"). Built provisionally."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -76,6 +80,10 @@ class InstallationSettings:
     module C applies it only where the agent offers it. Administrators change it. `None`
     only in records made before the setting existed, which read as the configuration
     file's (`InstalledSettings`)."""
+    account_limit: int | None = DEFAULT_ACCOUNT_LIMIT
+    """How many accounts the installation holds before sign-ups and invitations create no
+    more (`AccountCapacity`); None: no limit. Existing accounts are never affected.
+    The default at the first start and in records made before the setting existed."""
 
     @classmethod
     def from_configuration(cls, settings: AccountsSettings) -> Self:

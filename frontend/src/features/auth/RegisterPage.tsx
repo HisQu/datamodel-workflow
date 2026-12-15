@@ -1,6 +1,7 @@
 import { useCallback, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { messageLocaleOf, readRegistrationStatus, register, requestEmailVerification } from "../../api/accountsApi";
+import { registrationOpen } from "./registrationOffer";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
@@ -30,7 +31,10 @@ export default function RegisterPage() {
       {status.status === "loaded" && status.value.selfRegistration === "off" ? (
         <StatusMessage tone="info">{t("register.closed")}</StatusMessage>
       ) : null}
-      {status.status === "loaded" && status.value.selfRegistration !== "off" && submittedEmail === null ? (
+      {status.status === "loaded" && status.value.closedBecause !== null && submittedEmail === null ? (
+        <StatusMessage tone="info">{t(`register.closedBecause.${status.value.closedBecause}`)}</StatusMessage>
+      ) : null}
+      {status.status === "loaded" && registrationOpen(status.value) && submittedEmail === null ? (
         <RegistrationForm onRegistered={setSubmittedEmail} />
       ) : null}
       {status.status === "loaded" && submittedEmail !== null ? (

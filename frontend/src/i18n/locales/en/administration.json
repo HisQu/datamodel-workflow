@@ -46,6 +46,17 @@
   "installation": {
     "accessRequests": "People can ask for permissions they lack",
     "accessRequestsHint": "Where a permission is missing, people ask for it, and whoever could add them decides. Off, they're still told who decides.",
+    "accountLimit": "Accounts this installation holds",
+    "accountLimitHint": "Empty: no limit. Once reached, nobody can sign up or be invited to a new account; existing accounts work as before. Disabled and rejected accounts don't count.",
+    "capacity": {
+      "accounts": "Accounts: {{accounts}} of {{limit}}",
+      "accountsUnlimited": "Accounts: {{accounts}}, no limit",
+      "closed": {
+        "account_limit": "The account limit is reached: nobody can sign up or be invited to a new account. Raise the limit, or disable or reject accounts.",
+        "storage_low": "The server is low on disk space: no sign-ups, no new projects or invitations from members, no uploads or imports. Administrators' work, reading and reviewing go on. Free space on the server."
+      },
+      "disk": "Free disk space: {{free}}. The server keeps at least {{floor}} free; its configuration file sets that."
+    },
     "changed": "Changed: {{names}}",
     "creatorCurates": "A project's creator curates every kind of item",
     "deletedProjectRestoreDays": "Days a deleted project can be restored",
@@ -57,6 +68,7 @@
     "memberProjectLimitHint": "Empty: no limit. Administrators have none.",
     "names": {
       "access_requests": "asking for access",
+      "account_limit": "account limit",
       "creator_curates": "creator curates",
       "deleted_project_restore_days": "restore period for deleted projects",
       "member_project_limit": "project limit",

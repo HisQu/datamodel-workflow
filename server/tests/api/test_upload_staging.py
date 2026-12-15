@@ -24,6 +24,7 @@ from dmw.content.public.git_host import (
     SourceUpload,
     parse_upload_archive,
 )
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
@@ -92,7 +93,7 @@ def _staged(root: Path) -> list[Path]:
 
 async def _stage_one(root: Path) -> bytes:
     async with bounded_streamed_body(
-        _request([BODY]), ONE_AT_A_TIME, DiskHeadroom(root, 0)
+        _request([BODY]), ONE_AT_A_TIME, DiskHeadroom(DataVolume(root, 0))
     ) as path:
         return path.read_bytes()
 
@@ -102,7 +103,7 @@ async def test_an_upload_beyond_the_active_count_is_refused_and_writes_nothing(
 ) -> None:
     # Spec: the package contract (point 2): active uploads are capped by count
     # (maximum_active_uploads); a refused upload says so and writes nothing.
-    disk = DiskHeadroom(tmp_path, 0)
+    disk = DiskHeadroom(DataVolume(tmp_path, 0))
     async with bounded_streamed_body(_request([BODY]), ONE_AT_A_TIME, disk) as first:
         with pytest.raises(DmwError) as raised:
             await _stage_one(tmp_path)
@@ -123,7 +124,7 @@ async def test_an_upload_beyond_the_staging_bytes_is_refused_and_writes_nothing(
     request = _request([BODY], declared=len(BODY))
 
     with pytest.raises(DmwError) as raised:
-        async with bounded_streamed_body(request, limits, DiskHeadroom(tmp_path, 0)):
+        async with bounded_streamed_body(request, limits, DiskHeadroom(DataVolume(tmp_path, 0))):
             pytest.fail("staged beyond the staging budget")
 
     assert raised.value.code is ErrorCode.CONTENT_LIMIT_EXCEEDED
@@ -146,10 +147,13 @@ async def test_a_body_being_staged_and_a_publication_share_one_count_of_the_disk
     # that would cross the floor with it is refused (Sol P1, both rounds).
     harness = GitHostHarness(tmp_path)
     floor = _fixed_free_space(monkeypatch) - GIB - 2 * MIB
-    limits = replace(
-        TEST_UPLOAD_LIMITS, maximum_bytes=GIB, staging_bytes=GIB, minimum_free_disk_bytes=floor
+    limits = replace(TEST_UPLOAD_LIMITS, maximum_bytes=GIB, staging_bytes=GIB)
+    imports = SourceImports(
+        harness.host,
+        harness.connections(),
+        upload_limits=limits,
+        volume=DataVolume(harness.host.root_directory, floor),
     )
-    imports = SourceImports(harness.host, harness.connections(), upload_limits=limits)
     corpus = await harness.adopt(ProjectId.generate(), CollectionKind.CORPUS)
     archive = tmp_path / "upload.tar"
     archive.write_bytes(_tar({"Briefe/eins.txt": b"eins\n"}))
@@ -168,7 +172,7 @@ async def test_a_body_being_staged_and_a_publication_share_one_count_of_the_disk
         with pytest.raises(DmwError) as raised:
             await publish()
 
-    assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert raised.value.code is ErrorCode.STORAGE_LOW
     assert (await publish()).commit is not None
 
 
@@ -178,7 +182,7 @@ async def test_the_disk_count_recovers_after_a_cancelled_or_disconnected_upload(
     # Spec: the package contract (point 5): an upload cancelled while it is received, or
     # whose client goes away, gives its whole claim back. The floor leaves room for exactly
     # one upload's claim, so anything kept refuses the last upload.
-    disk = DiskHeadroom(tmp_path, _fixed_free_space(monkeypatch) - 2 * MIB)
+    disk = DiskHeadroom(DataVolume(tmp_path, _fixed_free_space(monkeypatch) - 2 * MIB))
     admitted = asyncio.Event()
 
     async def hang() -> Message:
@@ -210,13 +214,13 @@ async def test_an_upload_that_would_take_the_disk_below_its_floor_is_not_staged(
 ) -> None:
     # Spec: the package contract (point 1): before a request reserves staging, an upload
     # that would leave less than minimum_free_disk_bytes free is refused; it holds nothing.
-    full = DiskHeadroom(tmp_path, shutil.disk_usage(tmp_path).free + GIB)
+    full = DiskHeadroom(DataVolume(tmp_path, shutil.disk_usage(tmp_path).free + GIB))
 
     with pytest.raises(DmwError) as raised:
         async with bounded_streamed_body(_request([BODY]), ONE_AT_A_TIME, full):
             pytest.fail("staged although the disk is below its floor")
 
-    assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert raised.value.code is ErrorCode.STORAGE_LOW
     assert not (tmp_path / STAGING_FOLDER).exists()
     assert await _stage_one(tmp_path) == BODY
 
@@ -235,7 +239,7 @@ async def test_an_upload_still_arriving_at_its_deadline_is_refused_and_removed(
     request = _request([BODY], trickle=True)
 
     with pytest.raises(DmwError) as raised:
-        async with bounded_streamed_body(request, limits, DiskHeadroom(tmp_path, 0)):
+        async with bounded_streamed_body(request, limits, DiskHeadroom(DataVolume(tmp_path, 0))):
             pytest.fail("a body still arriving was handed on")
 
     assert raised.value.code is ErrorCode.CONTENT_LIMIT_EXCEEDED
@@ -256,7 +260,7 @@ async def test_the_admission_is_given_back_when_the_staged_file_cannot_be_remove
     (left,) = _staged(tmp_path)
 
     assert await _stage_one(tmp_path) == BODY
-    remove_staged_uploads(DiskHeadroom(tmp_path, 0))
+    remove_staged_uploads(DiskHeadroom(DataVolume(tmp_path, 0)))
     assert not left.exists()
 
 
@@ -277,13 +281,13 @@ async def test_the_start_up_sweep_removes_only_staged_upload_files(
     ]
     for path in (*staged, *kept):
         path.write_bytes(b"fictional")
-    disk = DiskHeadroom(tmp_path, 0)
+    disk = DiskHeadroom(DataVolume(tmp_path, 0))
 
     with monkeypatch.context() as patched:
         patched.setattr(Path, "unlink", _refuse_removal)
         remove_staged_uploads(disk)
     remove_staged_uploads(disk)
-    remove_staged_uploads(DiskHeadroom(tmp_path / "never-made", 0))
+    remove_staged_uploads(DiskHeadroom(DataVolume(tmp_path / "never-made", 0)))
 
     assert not any(path.exists() for path in staged)
     assert all(path.exists() for path in kept)
@@ -306,8 +310,8 @@ async def test_the_start_up_sweep_never_removes_through_a_link(tmp_path: Path) -
     except OSError:
         pytest.skip("this host refuses to make links")
 
-    remove_staged_uploads(DiskHeadroom(linked_root, 0))
-    remove_staged_uploads(DiskHeadroom(real_root, 0))
+    remove_staged_uploads(DiskHeadroom(DataVolume(linked_root, 0)))
+    remove_staged_uploads(DiskHeadroom(DataVolume(real_root, 0)))
 
     assert precious.read_bytes() == b"fictional"
     assert (real_root / STAGING_FOLDER / "dmw-upload-9z8y7x6w.tar").is_symlink()

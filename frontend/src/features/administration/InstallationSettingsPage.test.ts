@@ -4,11 +4,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readAccessList, readStarterGroups } from "../../api/access/accessApi";
-import { changeInstallationSettings, readInstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
+import { changeInstallationSettings, readInstallationCapacity, readInstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
 import i18n from "../../i18n";
 import InstallationSettingsPage from "./InstallationSettingsPage";
 
-vi.mock("../../api/settingsApi", async (original) => ({ ...await original(), readInstallationSettings: vi.fn(), changeInstallationSettings: vi.fn() }));
+vi.mock("../../api/settingsApi", async (original) => ({ ...await original(), readInstallationSettings: vi.fn(), changeInstallationSettings: vi.fn(), readInstallationCapacity: vi.fn() }));
 vi.mock("../../api/access/accessApi", () => ({ readAccessList: vi.fn(), readStarterGroups: vi.fn() }));
 vi.mock("../../api/projectsApi", async (original) => ({ ...await original(), listProjects: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../api/connectorsApi", async (original) => ({ ...await original(), listConnectors: vi.fn(() => Promise.resolve([])) }));
@@ -16,7 +16,7 @@ vi.mock("../../api/connectorsApi", async (original) => ({ ...await original(), l
 const RECORD: InstallationSettingsRecord = {
   at: "2026-11-01T08:00:00Z", actor: null, reason: "", changed: [],
   settings: {
-    memberProjectLimit: null, creatorCurates: true, deletedProjectRestoreDays: 30, newAccountGroups: [], accessRequests: true, reasoningLevels: { codex: "xhigh" },
+    memberProjectLimit: null, accountLimit: 200, creatorCurates: true, deletedProjectRestoreDays: 30, newAccountGroups: [], accessRequests: true, reasoningLevels: { codex: "xhigh" },
     newProjects: { mergeRules: {}, personalSkillsInSharedThreads: false, publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null },
   },
 };
@@ -28,6 +28,9 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.mocked(readInstallationSettings).mockResolvedValue([RECORD]);
   vi.mocked(changeInstallationSettings).mockResolvedValue([RECORD]);
+  vi.mocked(readInstallationCapacity).mockResolvedValue({
+    accounts: 37, accountLimit: 200, freeDiskBytes: 3_000_000_000, minimumFreeDiskBytes: 4_294_967_296, registrationClosedBecause: "storage_low",
+  });
   vi.mocked(readAccessList).mockResolvedValue({
     projectId: null, revision: 1, groups: [], people: [], includableGroupIds: [], givable: new Set(), itemKinds: ["artifact"], namedGroups: new Map(), namedPeople: new Map(),
   });
@@ -100,4 +103,38 @@ it("sets an agent's reasoning level back to the agent's own", async () => {
   await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); await Promise.resolve(); });
 
   expect(changeInstallationSettings).toHaveBeenCalledWith(expect.objectContaining({ reasoningLevels: {} }), "Fictional: the agent decides");
+});
+
+// Spec: the package contract of open-installation-guards (Johannes, 15 Dec: "if we hit 200 users
+// or the file system is low we can have fail safes"): the administrator sees both fail-safes
+// where the installation's settings are, and why sign-ups are closed.
+it("shows the accounts against their limit, the free disk space, and why sign-ups are closed", () => {
+  const text = container.textContent;
+  expect(text).toContain("Accounts: 37 of 200");
+  expect(text).toContain("3GB");
+  expect(text).toContain(i18n.t("administration.installation.capacity.closed.storage_low"));
+});
+
+// Spec: the same contract: the account limit is an installation setting an administrator
+// changes with a reason; empty means no limit.
+it("clears the account limit as a change with its reason", async () => {
+  const label = [...container.querySelectorAll("label")].find((each) => each.textContent.startsWith(i18n.t("administration.installation.accountLimit")));
+  const limit = label === undefined ? null : container.querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`);
+  expect(limit?.value).toBe("200");
+  await act(async () => {
+    if (limit === null) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(limit, "");
+    limit.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  const reason = container.querySelector("textarea");
+  await act(async () => {
+    if (reason === null) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(reason, "Fictional: a larger server");
+    reason.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); await Promise.resolve(); });
+
+  expect(changeInstallationSettings).toHaveBeenCalledWith(expect.objectContaining({ accountLimit: null }), "Fictional: a larger server");
 });

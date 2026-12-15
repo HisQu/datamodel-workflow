@@ -158,9 +158,13 @@ export interface RegistrationStatus {
   readonly selfRegistration: SelfRegistration;
   /** False when the server sends no mail: the operator must configure email for verification. */
   readonly emailDelivery: boolean;
+  /** Why a mode other than `off` takes no one now: the account limit, or a server low on disk. */
+  readonly closedBecause: RegistrationClosure | null;
 }
 
 export type SelfRegistration = ApiSchema<"SelfRegistration">;
+export type RegistrationClosure = ApiSchema<"RegistrationClosure">;
+
 export type AccountState = ApiSchema<"AccountState">;
 export type MessageLocale = ApiSchema<"MessageLocale">;
 
@@ -172,6 +176,7 @@ export interface NewRegistration {
 }
 
 const SELF_REGISTRATION_MODES = enumMembers<SelfRegistration>({ off: true, with_approval: true, open: true });
+export const REGISTRATION_CLOSURES = enumMembers<RegistrationClosure>({ account_limit: true, storage_low: true });
 export const ACCOUNT_STATES = enumMembers<AccountState>({
   pending_verification: true,
   pending_approval: true,
@@ -197,6 +202,8 @@ export function readRegistrationStatus(signal?: AbortSignal): Promise<Registrati
       return {
         selfRegistration: readOneOf(status, "self_registration", SELF_REGISTRATION_MODES),
         emailDelivery: readBoolean(status, "email_delivery"),
+        closedBecause:
+          status["closed_because"] === null ? null : readOneOf(status, "closed_because", REGISTRATION_CLOSURES),
       };
     },
   });

@@ -115,7 +115,11 @@ def test_a_registration_is_verified_by_link_and_approved_by_an_administrator(app
     client = app.client
     administrator = _administrator(client)
     status = client.get("/api/accounts/registration").json()
-    assert status == {"self_registration": "with_approval", "email_delivery": False}
+    assert status == {
+        "self_registration": "with_approval",
+        "email_delivery": False,
+        "closed_because": None,
+    }
 
     registered = client.post(
         "/api/accounts/registrations",

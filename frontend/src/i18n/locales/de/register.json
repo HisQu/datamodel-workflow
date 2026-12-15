@@ -2,6 +2,10 @@
   "checkEmailMessage": "Wenn sich {{email}} registrieren lässt, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um die Adresse zu bestätigen.",
   "checkEmailTitle": "Sehen Sie in Ihr Postfach",
   "closed": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator.",
+  "closedBecause": {
+    "account_limit": "Diese Installation hat so viele Konten, wie sie erlaubt, und nimmt vorerst keine neuen Anmeldungen an. Fragen Sie eine Administratorin oder einen Administrator.",
+    "storage_low": "Auf dem Server ist kaum noch Speicherplatz frei, deshalb nimmt er vorerst keine neuen Anmeldungen an. Versuchen Sie es später noch einmal."
+  },
   "intro": "Wir senden einen Link an Ihre E-Mail-Adresse. Öffnen Sie ihn, um die Adresse zu bestätigen.",
   "noEmailDelivery": "Diese Installation versendet keine E-Mails. Bitten Sie den Betreiber, den E-Mail-Versand für die Bestätigung einzurichten.",
   "resend": "Link erneut senden",

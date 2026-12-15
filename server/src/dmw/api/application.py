@@ -76,6 +76,7 @@ from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import build_content_module
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -212,6 +213,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 connection,
                 settings.accounts,
                 vault=vault.vault,
+                data_volume=DataVolume.of(settings.content),
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,

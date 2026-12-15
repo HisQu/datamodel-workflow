@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../api/accountsApi";
+import { registrationOpen } from "./registrationOffer";
+import RegistrationClosedNote from "./RegistrationClosedNote";
 import { appPaths, carryingReturnAfterSignIn, HOME_PATH, returnAfterSignInOf } from "../../shared/routing/appPaths";
 import { isProblemWithCode, toUiError } from "../../errors/uiError";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -175,7 +177,8 @@ export default function LoginForm() {
               {submitting ? t("login.pleaseWait") : t("login.submit")}
             </AppButton>
 
-            {registration.status === "loaded" && registration.value.selfRegistration !== "off" ? (
+            {registration.status === "loaded" ? <RegistrationClosedNote status={registration.value} className="mt-4 text-sm app-text-muted" /> : null}
+            {registration.status === "loaded" && registrationOpen(registration.value) ? (
               <div className="mt-4 text-sm">
                 {t("login.noAccount")}{" "}
                 <Link to={appPaths.register()} state={returnAfterSignInOf(location.state)} className="app-link underline">

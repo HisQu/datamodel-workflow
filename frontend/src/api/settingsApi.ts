@@ -2,6 +2,7 @@ import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { decodePerson, type HistoryPerson } from "./people";
+import { REGISTRATION_CLOSURES, type RegistrationClosure } from "./accountsApi";
 
 /**
  * A project's rules and the installation's settings (accounts.md ST-1): the
@@ -15,7 +16,7 @@ export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_wi
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
 export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, server_key_groups: true, installation_merges_system_changes: true, new_member_group: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
-const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true, reasoning_levels: true });
+const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true, reasoning_levels: true, account_limit: true });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
 export type ChangeKind = ApiSchema<"ChangeKind">;
@@ -53,6 +54,8 @@ export interface InstallationSettings {
   readonly newAccountGroups: readonly string[];
   /** GS-8: people may ask for a permission they lack where they meet the refusal. */
   readonly accessRequests: boolean;
+  /** How many accounts the installation holds before sign-ups and invitations make no more; `null`: no limit. */
+  readonly accountLimit: number | null;
   /** The reasoning level per agent ID for Runs and people left at "Standard"; applied only where the agent offers it (module C). */
   readonly reasoningLevels: Readonly<Record<string, string>>;
 }
@@ -117,6 +120,36 @@ export function changeInstallationSettings(settings: InstallationSettings, reaso
 
 const INSTALLATION_SETTINGS_PATH = "/accounts/installation-settings";
 
+/** The two fail-safes before new accounts, projects and uploads, as they stand now (administrators). */
+export interface InstallationCapacity {
+  /** People's accounts that count: waiting for their email, waiting for approval, or active. */
+  readonly accounts: number;
+  readonly accountLimit: number | null;
+  readonly freeDiskBytes: number;
+  /** The floor the server's disk keeps free; set in the server's configuration file. */
+  readonly minimumFreeDiskBytes: number;
+  readonly registrationClosedBecause: RegistrationClosure | null;
+}
+
+export function readInstallationCapacity(signal?: AbortSignal): Promise<InstallationCapacity> {
+  return requestJson({
+    method: "GET",
+    path: "/accounts/installation-capacity",
+    signal,
+    decodeResponse: (body) => {
+      const capacity = readObject(body, "installation capacity");
+      return {
+        accounts: readInteger(capacity, "accounts"),
+        accountLimit: readNullableInteger(capacity, "account_limit"),
+        freeDiskBytes: readInteger(capacity, "free_disk_bytes"),
+        minimumFreeDiskBytes: readInteger(capacity, "minimum_free_disk_bytes"),
+        registrationClosedBecause:
+          capacity["registration_closed_because"] === null ? null : readOneOf(capacity, "registration_closed_because", REGISTRATION_CLOSURES),
+      };
+    },
+  });
+}
+
 function projectSettingsPath(projectId: string): `/${string}` {
   return `/projects/${encodeURIComponent(projectId)}/settings`;
 }
@@ -180,6 +213,7 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
     deletedProjectRestoreDays: readInteger(settings, "deleted_project_restore_days"),
     newAccountGroups: readArray(settings["new_account_groups"], "groups new accounts join", (group) => readString({ group }, "group")),
     accessRequests: readBoolean(settings, "access_requests"),
+    accountLimit: readNullableInteger(settings, "account_limit"),
     reasoningLevels: Object.fromEntries(
       readArray(settings["reasoning_levels"], "reasoning levels", (item) => {
         const level = readObject(item, "reasoning level");
@@ -228,6 +262,7 @@ function encodeInstallation(settings: InstallationSettings): ApiSchema<"Installa
     deleted_project_restore_days: settings.deletedProjectRestoreDays,
     new_account_groups: [...settings.newAccountGroups],
     access_requests: settings.accessRequests,
+    account_limit: settings.accountLimit,
     reasoning_levels: Object.entries(settings.reasoningLevels).map(([agentId, effortId]) => ({ agent_id: agentId, effort_id: effortId })),
   };
 }

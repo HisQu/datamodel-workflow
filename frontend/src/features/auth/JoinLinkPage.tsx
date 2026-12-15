@@ -3,6 +3,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { readRegistrationStatus } from "../../api/accountsApi";
+import { registrationOpen } from "./registrationOffer";
+import RegistrationClosedNote from "./RegistrationClosedNote";
 import { retryWhileBusy } from "../../api/http/busyRetry";
 import { joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffer, type JoinLinkPreview } from "../../api/joinLinksApi";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -223,7 +225,8 @@ function SignedOut({ secret }: { secret: string }) {
   return (
     <div className="space-y-2">
       <AppButton variant="primary" onClick={signIn}>{t("joinLink.signInToJoin")}</AppButton>
-      {registration.status === "loaded" && registration.value.selfRegistration !== "off" ? (
+      {registration.status === "loaded" ? <RegistrationClosedNote status={registration.value} /> : null}
+      {registration.status === "loaded" && registrationOpen(registration.value) ? (
         <p className="app-text-muted">
           {t("joinLink.newHere")}{" "}
           <button type="button" onClick={register} className="app-link underline">{t("login.register")}</button>

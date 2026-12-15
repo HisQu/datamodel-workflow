@@ -98,6 +98,7 @@ from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgra
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.config import SearchEngine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.instance_iris import InstanceIris
 
@@ -226,6 +227,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             maximum_segment_depth=settings.maximum_segment_depth,
             maximum_boundary_pattern_length=settings.maximum_boundary_pattern_length,
         ),
+        data_volume=DataVolume.of(settings),
         item_files=ItemFileCodec(
             rdf=RdfItemCodec(
                 syntax=OxigraphRdfSyntax(),
@@ -459,15 +461,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         source_imports=SourceImports(
             hosting,
             source_connections,
-            upload_limits=UploadLimits(
-                maximum_bytes=settings.hosting.maximum_upload_bytes,
-                staging_bytes=settings.hosting.upload_staging_bytes,
-                maximum_active=settings.hosting.maximum_active_uploads,
-                receive_deadline_seconds=settings.hosting.upload_receive_deadline_seconds,
-                minimum_free_disk_bytes=settings.hosting.minimum_free_disk_bytes,
-                maximum_folders=settings.hosting.maximum_upload_folders,
-                maximum_path_segments=settings.hosting.maximum_upload_path_segments,
-            ),
+            upload_limits=UploadLimits.of(settings.hosting),
+            volume=context.data_volume,
         ),
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes

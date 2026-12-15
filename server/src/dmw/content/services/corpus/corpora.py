@@ -188,12 +188,11 @@ class CorpusService:
         expected_version: GitObjectId | None,
         actor: UserId,
     ) -> CorpusImportResult:
-        """Import documents as one new corpus version, or none if nothing changed.
-
-        `expected_version` makes the import conditional on the corpus version it was
-        prepared against; `None` takes the latest. Either way the commit is a
-        compare-and-swap on that version.
-        """
+        """Import documents as one new corpus version, or none if nothing changed; refused
+        below the data volume's floor. `expected_version` makes the import conditional on the
+        version it was prepared against (`None`: the latest); either way the commit is a
+        compare-and-swap on that version."""
+        self._context.data_volume.require_room()
         await self._context.collection(corpus_id, CollectionKind.CORPUS)
         check_import_records(request.records, self._context.import_limits)
         if request.segmentation is not None:

@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock, PasswordHasher
+    from dmw.accounts.services.account_capacity import AccountCapacity, RegistrationClosure
     from dmw.accounts.services.email_links import EmailTokenIssuer
     from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -61,6 +62,8 @@ class RegistrationStatus:
     self_registration: SelfRegistration
     email_delivery: bool
     """False with sender `none`: no email is delivered; verification needs mail configured."""
+    closed_because: RegistrationClosure | None
+    """Why a mode other than `off` takes no one now (`AccountCapacity`)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -74,6 +77,7 @@ class Registration:
 @final
 class RegistrationService:
     __slots__ = (
+        "_capacity",
         "_clock",
         "_hasher",
         "_history",
@@ -101,7 +105,9 @@ class RegistrationService:
         settings: SignUpSettings,
         history: PermissionHistoryService,
         onboarding: AccountOnboarding,
+        capacity: AccountCapacity,
     ) -> None:
+        self._capacity = capacity
         self._onboarding = onboarding
         self._users = users
         self._hasher = hasher
@@ -114,16 +120,28 @@ class RegistrationService:
         self._settings = settings
         self._history = history
 
-    def status(self) -> RegistrationStatus:
+    def mode(self) -> SelfRegistration:
+        """The configured mode, read as the sign-in page reads it."""
+        return (
+            self._mode
+            if self._mode is SelfRegistration.OFF
+            else SelfRegistration.WITH_APPROVAL
+            if self._settings.approval is SignUpApproval.REQUIRED
+            else SelfRegistration.OPEN
+        )
+
+    @property
+    def email_delivery(self) -> bool:
+        return self._outbox.delivers
+
+    async def status(self) -> RegistrationStatus:
+        mode = self.mode()
         return RegistrationStatus(
-            self_registration=(
-                self._mode
-                if self._mode is SelfRegistration.OFF
-                else SelfRegistration.WITH_APPROVAL
-                if self._settings.approval is SignUpApproval.REQUIRED
-                else SelfRegistration.OPEN
-            ),
-            email_delivery=self._outbox.delivers,
+            self_registration=mode,
+            email_delivery=self.email_delivery,
+            closed_because=None
+            if mode is SelfRegistration.OFF
+            else (await self._capacity.read()).registration_closure,
         )
 
     async def register(self, registration: Registration, address: ClientAddress) -> None:
@@ -134,6 +152,7 @@ class RegistrationService:
                 ErrorCode.SELF_REGISTRATION_CLOSED,
                 "This installation creates accounts by invitation only.",
             )
+        await self._capacity.require_new_account(None)
         self._throttle.admit(registration.email, address)
         self._policy.check(registration.password)
         password_hash = await self._hasher.hash(registration.password)

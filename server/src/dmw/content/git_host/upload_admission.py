@@ -5,16 +5,15 @@ published at once. The HTTP layer stages within them; `uploads` checks the archi
 
 from __future__ import annotations
 
-import shutil
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
-
-from dmw.kernel.errors import DmwError, ErrorCode
+from typing import TYPE_CHECKING, Final, Self
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content.git_host.uploads import UploadManifest
+    from dmw.kernel.config import HostingSettings
+    from dmw.kernel.data_volume import DataVolume
 
 _ALLOCATION_PER_FILE: Final = 8192
 """A file's loose object, rounded up to file-system blocks, and its tree entry."""
@@ -37,56 +36,50 @@ class UploadLimits:
     """Uploads being received at once."""
     receive_deadline_seconds: int
     """Longest one upload's body may take to arrive, however steadily it trickles."""
-    minimum_free_disk_bytes: int
-    """Free space the repositories' disk, where bodies are staged too, keeps after an upload."""
     maximum_folders: int
     """Folders the upload's files lie in, which become Git trees."""
     maximum_path_segments: int
     """All path components of all files together; bounds the tree writes as well."""
 
+    @classmethod
+    def of(cls, hosting: HostingSettings) -> Self:
+        return cls(
+            maximum_bytes=hosting.maximum_upload_bytes,
+            staging_bytes=hosting.upload_staging_bytes,
+            maximum_active=hosting.maximum_active_uploads,
+            receive_deadline_seconds=hosting.upload_receive_deadline_seconds,
+            maximum_folders=hosting.maximum_upload_folders,
+            maximum_path_segments=hosting.maximum_upload_path_segments,
+        )
+
 
 class DiskHeadroom:
-    """The repositories' disk, on which upload bodies are staged too, and the bytes promised
-    to upload writes that are not on it yet: a body being received, a commit being written.
-    A promise that would leave less than `minimum_free_disk_bytes` free is refused
-    (`dependency_unavailable`): the server is shared. One per server, so uploads at once see
-    each other's promises; claims run on its event loop, with no await between check and
-    count."""
+    """The repositories' disk (`DataVolume`), on which upload bodies are staged too, and the
+    bytes promised to upload writes that are not on it yet: a body being received, a commit
+    being written. A promise that would leave less than the volume's floor free is refused
+    (`storage_low`): the server is shared. One per server, so uploads at once see each
+    other's promises; claims run on its event loop, with no await between check and count."""
 
-    __slots__ = ("_directory", "_minimum_free_bytes", "_promised")
+    __slots__ = ("_promised", "_volume")
 
-    def __init__(self, directory: Path, minimum_free_bytes: int) -> None:
-        self._directory = directory
-        self._minimum_free_bytes = minimum_free_bytes
+    def __init__(self, volume: DataVolume) -> None:
+        self._volume = volume
         self._promised = 0
 
     @property
     def directory(self) -> Path:
-        return self._directory
+        return self._volume.directory
+
+    def require_room(self) -> None:
+        """Raise `storage_low` if the disk, less what is promised, is below its floor."""
+        self._volume.require_room(self._promised)
 
     def claim(self, amount: int) -> None:
-        free = shutil.disk_usage(_existing(self._directory)).free
-        if free - self._promised - amount < self._minimum_free_bytes:
-            raise DmwError(
-                ErrorCode.DEPENDENCY_UNAVAILABLE,
-                "The server's disk is too full for this upload. Try again later, or ask the "
-                "person who runs DMW to free space.",
-                details={
-                    "setting": "content.hosting.minimum_free_disk_bytes",
-                    "limit": self._minimum_free_bytes,
-                    "rule": "free_disk_floor",
-                },
-            )
+        self._volume.require_room(self._promised + amount)
         self._promised += amount
 
     def release(self, amount: int) -> None:
         self._promised = max(0, self._promised - amount)
-
-
-def _existing(directory: Path) -> Path:
-    while not directory.exists() and directory.parent != directory:
-        directory = directory.parent
-    return directory
 
 
 def publication_bytes(manifest: UploadManifest) -> int:

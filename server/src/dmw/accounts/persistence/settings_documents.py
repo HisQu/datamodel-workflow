@@ -12,6 +12,7 @@ from pydantic import Field
 
 from dmw.accounts.domain.identifiers import GroupId
 from dmw.accounts.domain.installation_settings import (
+    DEFAULT_ACCOUNT_LIMIT,
     DEFAULT_DELETED_PROJECT_RESTORE_DAYS,
     InstallationSettingName,
     InstallationSettings,
@@ -145,6 +146,11 @@ class InstallationSettingsDocument(StoredDocument):
     """Absent until an administrator changes the levels, and from records made before the
     setting existed: `None`, read as the configuration file's levels (`InstalledSettings`).
     Left out when absent, so such a record stays readable by an older server (rollback)."""
+    account_limit: int | None = Field(
+        default=DEFAULT_ACCOUNT_LIMIT, exclude_if=lambda limit: limit == DEFAULT_ACCOUNT_LIMIT
+    )
+    """Absent from records made before the setting existed, and left out while it holds the
+    default, so such a record stays readable by an older server (rollback)."""
     # Retired (ADR-0037 D2): the libraries new projects pinned before the DMW library was
     # built in. Records from then hold them; they are read and ignored, never written.
     new_project_libraries: list[uuid.UUID] = Field(default_factory=list)
@@ -161,6 +167,7 @@ class InstallationSettingsDocument(StoredDocument):
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(group.value for group in settings.new_account_groups),
             access_requests=settings.access_requests,
+            account_limit=settings.account_limit,
             reasoning_levels=None
             if settings.reasoning_levels is None
             else [ReasoningLevelDocument.of(level) for level in settings.reasoning_levels],
@@ -176,6 +183,7 @@ class InstallationSettingsDocument(StoredDocument):
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId(group) for group in self.new_account_groups),
             access_requests=self.access_requests,
+            account_limit=self.account_limit,
             reasoning_levels=None
             if self.reasoning_levels is None
             else tuple(level.domain() for level in self.reasoning_levels),

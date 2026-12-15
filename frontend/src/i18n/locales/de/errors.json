@@ -37,6 +37,10 @@
       "message": "Die Administration hat dieses Konto gesperrt. Fragen Sie dort nach, wenn Sie wieder Zugang brauchen.",
       "title": "Dieses Konto ist gesperrt"
     },
+    "account_limit_reached": {
+      "message": "Diese Installation hat so viele Konten, wie sie erlaubt. Fragen Sie eine Administratorin oder einen Administrator.",
+      "title": "Kontengrenze erreicht"
+    },
     "account_pending": {
       "message": "Bestätigen Sie Ihre E-Mail-Adresse mit dem Link, den wir gesendet haben, oder warten Sie, bis eine Administratorin oder ein Administrator Ihr Konto freigibt.",
       "title": "Konto noch nicht aktiv"
@@ -432,6 +436,10 @@
     "skill_server_unavailable": {
       "message": "Führen Sie den Schritt gleich noch einmal aus. Wenn es weiter fehlschlägt, sagen Sie der Administration dieser Installation Bescheid.",
       "title": "Die Skills für diesen Schritt waren nicht erreichbar"
+    },
+    "storage_low": {
+      "message": "Auf dem Server ist kaum noch Speicherplatz frei, deshalb nimmt er vorerst keine neuen Konten, Projekte oder Uploads an. Lesen und Prüfen gehen weiter wie bisher.",
+      "title": "Kaum Speicherplatz auf dem Server"
     },
     "stored_content_invalid": {
       "message": "Der Server hat gespeicherten Inhalt gefunden, den er nicht lesen kann. Bitte melden Sie das mit der Referenz unten.",

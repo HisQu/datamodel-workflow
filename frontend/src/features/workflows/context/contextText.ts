@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { ResourceAccess, ResourceSize } from "./resourceAccess";
 import type { StepContext } from "./stepContext";
+import { formatBytes } from "../../../shared/formatting/numbers";
 
 /**
  * The words of the context map, shared by the panel and the step cards, so both say the
@@ -26,14 +27,9 @@ export function sizeText(size: ResourceSize | null, t: TFunction, language: stri
   const parts = [
     size.items === null ? null : t("workflows.context.size.items", { count: size.items }),
     size.terms === null ? null : t("workflows.context.size.terms", { count: size.terms }),
-    size.bytes === null ? null : bytesText(size.bytes, language),
+    size.bytes === null ? null : formatBytes(size.bytes, language),
   ].filter((part) => part !== null);
   return parts.length === 0 ? t("workflows.context.size.unknown") : parts.join(" · ");
-}
-
-export function bytesText(bytes: number, language: string | undefined): string {
-  const [value, unit] = bytes >= 1_000_000 ? [bytes / 1_000_000, "megabyte"] : bytes >= 1000 ? [bytes / 1000, "kilobyte"] : [bytes, "byte"];
-  return new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "narrow", maximumFractionDigits: 1 }).format(value);
 }
 
 /** What a read is, by its name: a selector's subject has a text of its own. */

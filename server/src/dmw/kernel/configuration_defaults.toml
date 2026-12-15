@@ -326,11 +326,17 @@ maximum_upload_bytes = 1073741824
 # maximum_active_uploads at once; one body may take upload_receive_deadline_seconds to arrive
 # (1 GiB in an hour is 300 kB/s). Staged bodies live in <repositories root>/upload-staging.
 # Before staging, and again before any repository write, an upload is refused if the disk
-# would keep less than minimum_free_disk_bytes (2 GiB): the server is shared with other apps.
+# would keep less than minimum_free_disk_bytes: the server is shared with other apps.
 upload_staging_bytes = 2147483648
 maximum_active_uploads = 2
 upload_receive_deadline_seconds = 3600
-minimum_free_disk_bytes = 2147483648
+# The floor the data volume keeps free (kernel/data_volume.py). Below it the installation
+# takes on nothing that grows its storage: no sign-ups, no members' projects or invitations,
+# no uploads or imports; reading, reviewing, running Runs and administrators' work go on.
+# 4294967296 = 4 GiB: a redeploy pulls or builds new images (about 3 GB, docs/deploy.md
+# "Disk") while the old ones stay, and MongoDB's journal and checkpoints on the same Docker
+# disk need room of their own (about 1 GiB). Built provisionally.
+minimum_free_disk_bytes = 4294967296
 # One upload's shape, checked before any blob is written: its folders, and all path components
 # of all its files together (20000 files ten levels deep), which bound its tree writes.
 maximum_upload_folders = 20000
