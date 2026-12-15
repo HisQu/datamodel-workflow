@@ -91,6 +91,11 @@ COMMIT: Final = GitObjectId("3b18e512dba79e4c8300dd08aeb37f8e728b8dad")
 OTHER_COMMIT: Final = GitObjectId("4c29f623ecb80f5d9411ee19bfc48f9f839c9ebe")
 MAIN: Final = branch_reference("main")
 MESSAGE: Final = CommitDescription(message="Fictional fixture", author=None)
+LIBRARY_STEP: Final = ItemId.generate()
+"""A library step alpha's Workflow pins (twice)."""
+OTHER_LIBRARY_STEP: Final = ItemId.generate()
+BOUND_WORKFLOW: Final = ItemId.generate()
+"""A library Workflow alpha's bindings run."""
 SECOND_TRIPLE: Final = '<urn:dmw:entity:ada> <http://example.invalid/fictional#title> "F" .'
 
 
@@ -115,7 +120,10 @@ async def fictional_installation(settings: DmwSettings, connection: DatabaseConn
     create_project_content_repository(
         provider, collection_id=beta, main_branch=MAIN, description=MESSAGE
     )
-    await _collection(records, OTHER, CollectionKind.PROJECT_CONTENT)
+    other = await _collection(records, OTHER, CollectionKind.PROJECT_CONTENT)
+    create_project_content_repository(
+        provider, collection_id=other, main_branch=MAIN, description=MESSAGE
+    )
     await _change_sets(records, content, corpus, await _installation(connection))
     await _threads(connection)
     await _results(settings, connection)
@@ -168,7 +176,9 @@ def _documents(count: int) -> list[WriteFile]:
 def _own_items() -> list[WriteFile]:
     limits = item_file_codec().definition_limits
     step = seed_step(HumanStepDefinition)
-    library_step, other_library_step = (f"{ItemId.generate()}@{'5' * 40}" for _ in range(2))
+    library_step, other_library_step = (
+        f"{item}@{'5' * 40}" for item in (LIBRARY_STEP, OTHER_LIBRARY_STEP)
+    )
     uses = [
         StepUse(
             key=key,
@@ -206,7 +216,7 @@ def _own_items() -> list[WriteFile]:
                 "module": "project",
                 "libraries": {},
                 "roles": {"annotation_guideline": str(prompt_id)},
-                "workflows": [str(ItemId.generate())],
+                "workflows": [str(BOUND_WORKFLOW)],
             },
             "description": "Binds a fictional role to the project's own prompt.",
         }

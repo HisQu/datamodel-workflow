@@ -500,6 +500,12 @@ docker run --rm --label dmw.owner=usage-counts --memory 1g --cpus 1 --pids-limit
 The output names the deployed commit (`commit`, from the image's build file). A failure prints
 `{"error": {"category": ...}}` and nothing else.
 
+Before the library retires items, `--item <item ID>` (repeatable) adds `item_users`: of the
+projects no alias names, how many use any of the items, and per item ID how many use it. A
+project uses an item not its own when its own items pin it, its bindings run or bind it, or one
+of its Runs was started from it; the library that holds the items is not counted. The output
+holds those numbers and the item IDs given, no project.
+
 ## Guide for historians
 
 **1 · Your account.** Open the address you were given (`https://…`). Choose **Create

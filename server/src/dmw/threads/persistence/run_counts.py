@@ -10,7 +10,7 @@ from dmw.threads.persistence.imports import ImportRepository
 from dmw.threads.persistence.threads import ThreadRepository
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 
@@ -33,3 +33,14 @@ async def count_project_runs(connection: DatabaseConnection, project_id: Project
         completed=await threads.count_runs(project_id, completed_only=True),
         imported=await threads.count_runs(project_id, among=imported) if imported else 0,
     )
+
+
+async def workflows_run(
+    connection: DatabaseConnection, project_id: ProjectId, among: frozenset[ItemId]
+) -> frozenset[ItemId]:
+    """Of the Workflow items `among`, those a Run of the project was started from, at any of
+    their versions (forks and free Threads start none). Read-only, IDs only."""
+    if not among:
+        return frozenset()
+    threads = ThreadRepository(connection)
+    return frozenset(await threads.recent_workflow_items(project_id, among, limit=len(among)))

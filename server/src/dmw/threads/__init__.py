@@ -137,7 +137,7 @@ from dmw.threads.memories import (
 )
 from dmw.threads.module import ThreadsModule, build_threads_module
 from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing
-from dmw.threads.persistence.run_counts import RunCounts, count_project_runs
+from dmw.threads.persistence.run_counts import RunCounts, count_project_runs, workflows_run
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.persistence.thread_records import ThreadRecord
 from dmw.threads.ports import (
@@ -493,6 +493,7 @@ __all__ = [
     "thread_not_found",
     "thread_viewer",
     "tool_value_digest",
+    "workflows_run",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",
 ]

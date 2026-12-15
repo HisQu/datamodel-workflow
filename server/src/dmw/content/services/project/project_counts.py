@@ -120,11 +120,7 @@ class ProjectContentCounter:
             version = self._main_version(corpus)
             if version is not None:
                 documents += sum(1 for _ in document_references(*version))
-        items = _ItemCounts()
-        for content in collections[CollectionKind.PROJECT_CONTENT]:
-            version = self._main_version(content)
-            if version is not None:
-                items.add(*version)
+        items = self._item_counts(collections[CollectionKind.PROJECT_CONTENT])
         change_sets = [
             record
             for kind_collections in collections.values()
@@ -136,9 +132,29 @@ class ProjectContentCounter:
             corpora=len(corpora),
             own_items=items.own,
             own_process_definitions=items.own_process_definitions,
-            library_items_used=items.used_of_others,
+            library_items_used=len(items.used_of_others),
             change_sets=await self._change_set_counts(change_sets, installation),
         )
+
+    async def items_used(
+        self, project_id: ProjectId, *, run: frozenset[str] = frozenset()
+    ) -> frozenset[str]:
+        """The IDs of the items not its own that the project uses: those `library_items_used`
+        counts (what its own items pin, `ReferencePurpose.RUN`, lineage left out; the library
+        Workflows its bindings run; the items bound to its roles), and of `run`, the IDs of
+        Workflows its Runs were started from, those not its own."""
+        contents = await self.records.collections.list_for_project(
+            project_id, CollectionKind.PROJECT_CONTENT
+        )
+        return self._item_counts(contents).used_of_others_with(run)
+
+    def _item_counts(self, contents: list[CollectionRecord]) -> _ItemCounts:
+        items = _ItemCounts()
+        for content in contents:
+            version = self._main_version(content)
+            if version is not None:
+                items.add(*version)
+        return items
 
     def _main_version(
         self, collection: CollectionRecord
@@ -221,8 +237,11 @@ class _ItemCounts:
         return len(self._own_process_definitions)
 
     @property
-    def used_of_others(self) -> int:
-        return len(self._used - self._own)
+    def used_of_others(self) -> frozenset[str]:
+        return self.used_of_others_with(frozenset())
+
+    def used_of_others_with(self, run: frozenset[str]) -> frozenset[str]:
+        return frozenset((self._used | run) - self._own)
 
 
 def build_project_content_counter(
