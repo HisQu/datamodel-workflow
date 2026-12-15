@@ -127,8 +127,7 @@ class ContentReads:
         try:
             reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
         except DmwError as error:
-            missing = error.details.get("resource_kind") in {"role", "collection_version"}
-            if error.code is not ErrorCode.RESOURCE_NOT_FOUND or not missing:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
             return None, neutral
         try:
