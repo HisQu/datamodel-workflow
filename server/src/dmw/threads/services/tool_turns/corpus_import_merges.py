@@ -1,5 +1,8 @@
 """Runs `builtin:merge_corpus_import@1` (`import_merge_catalogue.py`): the import Run's own
-merge of the corpus change set it proposed.
+merge of the corpus change set it proposed. Once merged, the Run's earlier import proposals
+into the same corpus are scrapped: the improved conversion replaced them (the image check of
+walk 12, N20). Only those the Run alone proposed and nobody discussed or reviewed elsewhere
+(module B's `change_sets_of_runs`), so nothing a person or another Run proposed is touched.
 
 The tool's frozen inputs name the proposal and the findings step's answer, and the turn
 records the entry the answer was read from: the merge runs as the person who wrote it, never
@@ -25,8 +28,9 @@ from pydantic import ValidationError
 
 from dmw.content.public.process import ValueKind
 from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.versioning import ChangeSetKeep
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, UserId
+from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.preparation.step_catalogue.import_merge_catalogue import (
@@ -48,6 +52,8 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.thread_log.log import ThreadLog
 
+REPLACED_IN_THE_RUN: Final = "Replaced by the import merged later in the same Run."
+_OPEN_STATES: Final = frozenset({"open", "sent_back"})
 CHOSEN_IN_THE_RUN: Final = "Chosen in the Run by the person who checked the findings."
 """The merge reason when that person wrote no comment: a review merge needs one, and choosing
 "merge" in the Run is the reason."""
@@ -132,7 +138,33 @@ class CorpusImportMerges:
                 if rules is None
                 else ImportMergeOutcome.RULES_MERGED_IMPORT_WAITING
             )
+        await self._withdraw_earlier_imports(turn, change_set_id, corpus.collection_id, actor)
         return _outcome(ImportMergeOutcome.MERGED)
+
+    async def _withdraw_earlier_imports(
+        self, turn: TurnRecord, merged: ChangeSetId, corpus: CollectionId, actor: UserId
+    ) -> None:
+        """Scrap the Run's other open imports into `corpus` that only the Run proposed."""
+        content = self._content
+        for found in await content.run_proposal_erasure.change_sets_of_runs([turn.thread_id]):
+            earlier = ChangeSetId.parse(found.change_set_id)
+            if (
+                earlier == merged
+                or found.via != "proposed"
+                or found.state not in _OPEN_STATES
+                or set(found.keeps) != {ChangeSetKeep.STATE}
+            ):
+                continue
+            try:
+                _, into = await content.corpus_change_sets.corpus_change_set(earlier)
+            except DmwError as error:
+                if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                    raise
+                continue  # the Run's rules, a change set of project content
+            if into.collection_id == corpus:
+                await content.corpus_change_sets.scrap(
+                    earlier, actor=actor, reason=REPLACED_IN_THE_RUN
+                )
 
     async def _merged_rules(
         self,

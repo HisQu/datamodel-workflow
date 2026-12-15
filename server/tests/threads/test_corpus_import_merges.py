@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from dmw.content.public.versioning import ChangeSetKeep, RunChangeSet
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, ThreadId, UserId
 from dmw.threads.services.tool_turns import corpus_import_merges
 from dmw.threads.services.tool_turns.corpus_import_merges import CorpusImportMerges
 from tests.threads.curation_support import FakeCuration
@@ -32,6 +33,12 @@ PROJECT = ProjectId.generate()
 PERSON = UserId.generate()
 IMPORT = ChangeSetId.generate()
 RULES = ChangeSetId.generate()
+EARLIER = ChangeSetId.generate()
+"""The Run's first conversion of the same upload, into the same corpus."""
+DISCUSSED = ChangeSetId.generate()
+OTHER_CORPUS = ChangeSetId.generate()
+CORPUS = CollectionId.generate()
+THREAD = ThreadId.generate()
 HEAD = "a" * 40
 
 
@@ -41,10 +48,23 @@ class _Content:
 
     import_refusal: ErrorCode | None = None
     merged: list[str] = field(default_factory=list)
+    run_proposals: tuple[RunChangeSet, ...] = ()
+    scrapped: list[ChangeSetId] = field(default_factory=list)
 
     async def corpus_change_set(self, change_set_id: ChangeSetId) -> tuple[None, object]:
-        del change_set_id
-        return None, SimpleNamespace(project_id=PROJECT)
+        if change_set_id == RULES:
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "Not a corpus change set.")
+        other = change_set_id == OTHER_CORPUS
+        return None, SimpleNamespace(
+            project_id=PROJECT, collection_id=CollectionId.generate() if other else CORPUS
+        )
+
+    async def change_sets_of_runs(self, thread_ids: list[ThreadId]) -> tuple[RunChangeSet, ...]:
+        assert thread_ids == [THREAD]
+        return self.run_proposals
+
+    async def scrap(self, change_set_id: ChangeSetId, **_: object) -> None:
+        self.scrapped.append(change_set_id)
 
     async def merge(self, change_set_id: ChangeSetId, **_: object) -> None:
         assert change_set_id == IMPORT
@@ -66,8 +86,9 @@ class _Content:
 def _merges(content: _Content, curation: FakeCuration) -> CorpusImportMerges:
     module = SimpleNamespace(
         corpus_change_sets=SimpleNamespace(
-            corpus_change_set=content.corpus_change_set, merge=content.merge
+            corpus_change_set=content.corpus_change_set, merge=content.merge, scrap=content.scrap
         ),
+        run_proposal_erasure=SimpleNamespace(change_sets_of_runs=content.change_sets_of_runs),
         project_change_sets=SimpleNamespace(touched_items=content.touched_items),
         reviews=SimpleNamespace(merge=content.merge_rules),
     )
@@ -108,7 +129,7 @@ async def _run(
             }
         )
     )
-    turn = SimpleNamespace(project_id=PROJECT)
+    turn = SimpleNamespace(project_id=PROJECT, thread_id=THREAD)
     return await _merges(content, curation).run(
         cast("TurnRecord", turn), cast("ToolTurnRequestedPayload", request)
     )
@@ -140,6 +161,31 @@ async def test_an_answer_without_a_comment_still_merges_the_rules_and_the_import
 
     assert content.merged == ["rules", "import"]
     assert _said(outputs) == "merged"
+
+
+def _proposed(change_set_id: ChangeSetId, *keeps: ChangeSetKeep) -> RunChangeSet:
+    return RunChangeSet(str(change_set_id), "open", "proposed", (ChangeSetKeep.STATE, *keeps))
+
+
+async def test_the_merge_withdraws_only_this_runs_earlier_import_into_the_same_corpus(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The first conversion's proposal stays open after the improved import merged (the image
+    check of walk 12, N20); people's words, other corpora and the rules are left alone."""
+    content = _Content(
+        run_proposals=(
+            _proposed(IMPORT),
+            _proposed(EARLIER),
+            _proposed(DISCUSSED, ChangeSetKeep.DISCUSSED),
+            _proposed(OTHER_CORPUS),
+            _proposed(RULES),
+        )
+    )
+
+    await _run(monkeypatch, content, FakeCuration(curators={PERSON}))
+
+    assert content.merged == ["rules", "import"]
+    assert content.scrapped == [EARLIER]
 
 
 async def test_a_person_who_may_not_merge_alone_merges_neither_and_the_run_waits(
