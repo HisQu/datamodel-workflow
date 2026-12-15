@@ -137,7 +137,9 @@ export default function DecisionBar({
             <AppButton
               key={action}
               size="sm"
-              variant={action === primary ? "primary" : "secondary"}
+              // While a form is open its own submit is the one primary action, and the action it is for reads as open (R3).
+              variant={pending === null && action === primary ? "primary" : "secondary"}
+              className={pending === action ? "app-text-accent font-semibold" : undefined}
               aria-expanded={pending === action}
               disabled={busy || !actionAvailable(action, review, state)}
               // A merge that waits says why on hover and on focus, as every unavailable action does (P-B).

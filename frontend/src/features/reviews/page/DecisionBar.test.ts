@@ -158,3 +158,25 @@ it("merges in one click, and opens the form only behind More, Merge with a note"
   expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe("Why merge this version? (optional)");
   expect(merged).toHaveBeenCalledTimes(1);
 });
+
+// Spec: the image re-check of 15 Dec (R3): with the send-back form open, "Merge this version" kept its primary fill above
+// "What should change?" and the bar's "Send back" looked untouched. While a form is open, its own submit is the one
+// primary action, and the bar's button for it reads as the open one.
+it("leaves the open form's submit the only primary action, and marks the bar's button for it as open", async () => {
+  const base = fictionalReview();
+  const review = fictionalReview({ actions: servedActions({ merge: null }), openFindings: { ...base.openFindings, needsAcknowledgement: false }, openDecisions: { nextStep: "merge", approvalItems: [] } });
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
+      review, state: { ...INITIAL_REVIEW_PAGE_STATE, head: review.head }, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
+    }))));
+    await Promise.resolve();
+  });
+  const primaries = () => [...container.querySelectorAll("button.app-button-primary")].map((button) => button.textContent.trim());
+  expect(primaries()).toEqual(["Merge this version"]);
+  const sendBack = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Send back");
+  await act(async () => { sendBack?.click(); await Promise.resolve(); });
+  expect(primaries()).toEqual(["Send back"]);
+  expect(sendBack?.getAttribute("aria-expanded")).toBe("true");
+  expect(sendBack?.classList.contains("app-button-primary")).toBe(false);
+  expect(container.querySelector("textarea")).not.toBeNull();
+});
