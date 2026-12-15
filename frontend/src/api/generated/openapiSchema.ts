@@ -12954,6 +12954,13 @@ export interface components {
              * @description Version reference before the change set.
              */
             old: string | null;
+            /**
+             * Translated Names
+             * @description A process definition's name in its other languages, by language tag; a reader's language picks one, else `name`.
+             */
+            translated_names: {
+                [key: string]: string;
+            };
             /** @description Set for ontology modules and shapes. */
             triples: components["schemas"]["TripleDiffBody"] | null;
         };

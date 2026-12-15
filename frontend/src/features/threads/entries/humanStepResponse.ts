@@ -1,4 +1,5 @@
 import type { HumanStepRequestedPayload } from "../../../api/threads/liveMessages";
+import { inLanguage } from "../../../shared/formatting/inLanguage";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import { decodeVitaAssembly, type VitaAssembly } from "../../../api/threads/batchesApi";
 import { RELEASE_PARTS, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
@@ -18,9 +19,7 @@ export type RequestTranslation = NonNullable<HumanStepRequestedPayload["translat
  * language's (`de` for `de-AT`); `null` for the definition's own text.
  */
 export function requestTranslation(payload: HumanStepRequestedPayload, language: string | undefined): RequestTranslation | null {
-  const translations = payload.translations ?? null;
-  if (translations === null || language === undefined) return null;
-  return translations[language] ?? translations[language.split("-")[0] ?? language] ?? null;
+  return inLanguage(payload.translations, language) ?? null;
 }
 
 /**

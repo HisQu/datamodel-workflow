@@ -33,7 +33,7 @@ afterEach(() => {
 // summaries take English labels; a German reader sees the term in the bulk list as the outline names it.
 it("names a candidate's term and target by the review's names, not the summaries' English labels", () => {
   act(() => {
-    root.render(createElement(BulkDecisions, { review: fictionalReview(), rows: [], candidates: LISTING, canMark: false, canEdit: true, onChanged: () => undefined }));
+    root.render(createElement(BulkDecisions, { review: fictionalReview(), candidates: LISTING, canEdit: true, onChanged: () => undefined }));
   });
   act(() => {
     host.querySelector("button")?.click();

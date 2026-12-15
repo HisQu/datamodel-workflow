@@ -23,7 +23,7 @@ describe("decision rules", () => {
   it("leads with the action that settles module B's next step", () => {
     const at = (nextStep: Review["openDecisions"]["nextStep"]) => {
       const review = fictionalReview();
-      return fictionalReview({ openDecisions: { ...review.openDecisions, nextStep } });
+      return fictionalReview({ openDecisions: { ...review.openDecisions, nextStep }, ...(nextStep === "approvals" ? { actions: servedActions({ merge: "approvals_missing" }) } : {}) });
     };
     expect(primaryAction(offeredActions(at("blocked")), at("blocked"), loaded)).toBe("request_changes");
     expect(primaryAction(offeredActions(at("approvals")), at("approvals"), loaded)).toBe("approve");
@@ -42,6 +42,18 @@ describe("decision rules", () => {
       expect(primaryAction(offeredActions(waiting), waiting, loaded)).toBe("approve");
       expect(primaryAction(offeredActions(sentBack(true)), sentBack(true), loaded)).toBe("resubmit");
     }
+  });
+  // Spec: 14 Dec (the owner's words: Approve appears only where the project's rule needs another person; an image
+  // check of the trust package's walk: "Änderungssatz freigeben" and "Zurücksenden" beside Merge on Ada's own change).
+  it("offers Approve only where the merge waits for an approval the caller's counts for, and no send-back to oneself", () => {
+    const alone = fictionalReview();
+    expect(offeredActions(alone, "u")).toEqual(["merge", "scrap"]);
+    const waiting = fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) });
+    expect(offeredActions(waiting, "konrad")).toEqual(["request_changes", "approve", "merge", "scrap"]);
+    const ownKept = { ...waiting, summary: { ...waiting.summary, callerCovered: [] } };
+    expect(offeredActions(ownKept, "u")).not.toContain("approve");
+    const fromRun = { ...alone, changeSet: { ...alone.changeSet, originThreadEntries: ["run#12"] } };
+    expect(offeredActions(fromRun, "u")).toContain("request_changes");
   });
   // Spec: Johannes, 4 Nov 19:22 ("he didn't get guided clearly") and 3 Dec 11:10 ("do i need to go through 62 manually"):
   // the action that settles the next admission decision leads; unmarked units decide nothing, so the one confirmation
@@ -71,18 +83,18 @@ describe("decision rules", () => {
     const nonCurator = fictionalBlockedReview();
     expect(primaryAction([], nonCurator, loaded)).toBeNull();
   });
-  it("offers a covering curator every decision and the merge on an open change set", () => {
-    expect(offeredActions(fictionalReview())).toEqual(["request_changes", "approve", "merge", "scrap"]);
+  it("offers a covering curator who may merge alone the merge, a send-back and a scrap, and no approval", () => {
+    expect(offeredActions(fictionalReview())).toEqual(["request_changes", "merge", "scrap"]);
   });
 
   // Spec: SOT-02 slice 1, the orchestrator's rule of 1 Nov: four eyes limits what an approval counts for, not who decides.
-  it("offers an author-curator every decision on their own tool, the merge waiting for another curator", () => {
+  it("offers an author-curator the decisions on their own tool, the merge waiting for another curator, and no approval that counts for nothing", () => {
     const tool = { kind: "tool", itemId: "tool" } as const;
     const review = fictionalReview({
       summary: { coverage: [], uncovered: [tool], callerCurates: [tool], callerCovered: [], callerOwnWork: [] },
       actions: servedActions({ merge: "approvals_missing" }),
     });
-    expect(offeredActions(review)).toEqual(["request_changes", "approve", "merge", "scrap"]);
+    expect(offeredActions(review)).toEqual(["request_changes", "merge", "scrap"]);
     expect(actionAvailable("merge", review, loaded)).toBe(false);
     expect(curatesNone(review)).toBe(false);
   });
@@ -107,13 +119,14 @@ describe("decision rules", () => {
     expect(actionReady("scrap", sentBack(true), loaded, typed("Out of scope"))).toBe(true);
   });
 
-  it("needs a reason to request changes, to scrap or to merge, not to approve (FR-VERSION-3)", () => {
+  it("needs a reason to request changes or to scrap; a merge's reason is optional (FR-VERSION-3, 14 Dec)", () => {
     const review = fictionalReview();
     expect(actionReady("request_changes", review, loaded, typed("  "))).toBe(false);
     expect(actionReady("request_changes", review, loaded, typed("Name the source"))).toBe(true);
     expect(actionReady("scrap", review, loaded, typed(""))).toBe(false);
     expect(actionReady("approve", review, loaded, typed(""))).toBe(true);
-    expect(actionReady("merge", review, acknowledged, typed("  ", "Checked by hand"))).toBe(false);
+    // Left empty, the merge records that it merged as proposed (`DecisionForm`).
+    expect(actionReady("merge", review, acknowledged, typed("  ", "Checked by hand"))).toBe(true);
     expect(actionReady("merge", review, acknowledged, typed("Renamed on purpose", "Checked by hand"))).toBe(true);
   });
 

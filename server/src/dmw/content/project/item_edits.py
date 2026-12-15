@@ -72,6 +72,8 @@ class PlannedItemEdits:
     created_item_ids: tuple[ItemId, ...]
     message: str
     """The commit message: what the edits do, by count."""
+    revision: bool = True
+    """Whether a person's commit of them revises a sent-back change set; an upgrade's is none."""
 
 
 def no_ontology_modules() -> Mapping[ItemId, bytes]:

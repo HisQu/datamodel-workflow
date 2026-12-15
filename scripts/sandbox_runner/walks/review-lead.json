@@ -1,0 +1,100 @@
+{
+  "seed": "staged:tests.e2e.review_lead_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@notes",
+          "shot": "en-01-notes-first-screen",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@mixed",
+          "shot": "en-03-one-meaning-change",
+          "wait": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@notes",
+          "shot": "de-01-notes-first-screen",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@mixed",
+          "shot": "de-03-one-meaning-change",
+          "wait": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@notes", "shot": "en-m380-notes", "wait": 8000},
+        {
+          "click": "Show more",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-m380-notes-description",
+          "wait": 500
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 380
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@notes", "wait": 8000},
+        {
+          "click": "Merge this version",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-05-merged-in-one-click",
+          "wait": 8000
+        },
+        {"dump": true, "full": true, "shot": "en-06-merged-review", "wait": 500},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@notes-run",
+          "shot": "en-07-run-merge-line",
+          "wait": 8000
+        },
+        {"full": true, "goto": "@mixed", "wait": 8000},
+        {"click": "Send back", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "fill": "Fictional: keep Provision apart from Confirmation.",
+          "label": "What should change?"
+        },
+        {"click": "Send back", "exact": true, "nth": 1, "role": "button", "wait": 8000},
+        {"dump": true, "shot": "en-08-review-sent-back", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@notes-run", "shot": "de-07-run-merge-line", "wait": 8000},
+        {"goto": "@mixed", "shot": "de-08-review-sent-back", "wait": 8000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}

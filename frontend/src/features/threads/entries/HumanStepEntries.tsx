@@ -108,7 +108,8 @@ function inputName(input: HumanStepInput, translation: RequestTranslation | null
  */
 export function HumanStepInputs({ payload, edited, opened, inLog = false }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean; inLog?: boolean }) {
   const { t, i18n } = useTranslation();
-  const { inputs } = payload;
+  // A slot the Workflow left unwired, with nothing from this Run, has nothing to show: no empty fold (14 Dec walk).
+  const inputs = payload.inputs.filter((input) => input.value !== null || input.from_entry !== null || input.text.trim() !== "" || input.slot === edited?.slot);
   const reviewed = reviewedInputOf(payload)?.slot;
   const translation = requestTranslation(payload, i18n.resolvedLanguage);
   const { stepOutputEntries } = useThreadContext();
@@ -130,7 +131,8 @@ export function HumanStepInputs({ payload, edited, opened, inLog = false }: { pa
     // says which entry of this Run the input comes from: never inside the summary, the fold's toggle (S2).
     return (
       <div key={input.slot} className="relative">
-        <details open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
+        {/* The request's only input opens; one left alone by dropping empty ones stays folded, as it was (a past review's change set). */}
+        <details open={payload.inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
           <summary className={classNames("app-text-muted cursor-pointer text-xs", from === null ? null : "mr-32")}>
             {name}
             {report === null ? null : <> <CheckReportChip report={report} /></>}
@@ -389,8 +391,11 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
   // A release step's answer is its part of the release, not a reviewed result; the part is worded as the graph words it.
   const releasePart = choices?.kind === "release_part" ? t(`workflows.node.releaseParts.${choices.part}`) : null;
   const reviews = reviewed !== undefined || (choices !== null && reviewPartOf(choices) !== null);
+  // A curator's answer in a review step says what they decided, a send-back above all (14 Dec).
+  const decided = payload.review?.decision;
   const resultNote =
-    releasePart !== null ? t("threads.humanStep.sentReleasePart", { part: releasePart })
+    decided !== undefined ? t(`threads.humanStep.decided.${decided}`)
+    : releasePart !== null ? t("threads.humanStep.sentReleasePart", { part: releasePart })
     : edited !== null ? t(edited ? "threads.humanStep.editedResult" : "threads.humanStep.confirmedResult")
     : t(reviews ? "threads.humanStep.sentResult" : "threads.humanStep.sentAResult");
   return (
@@ -398,7 +403,7 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
       <p className="app-text-muted text-xs">
         <EntryLink entry={payload.answers_entry}>{t("threads.humanStep.answered", { entry: payload.answers_entry })}</EntryLink>
         {choice === null ? null : ` · ${t("threads.humanStep.chose", { choice })}`}
-        {result === null ? null : ` · ${resultNote}`}
+        {result === null && decided === undefined ? null : ` · ${resultNote}`}
       </p>
       {payload.comment === null ? null : <RunMarkdown content={payload.comment} className="app-markdown text-sm" />}
       {result?.output_kind === "annotations" ? (

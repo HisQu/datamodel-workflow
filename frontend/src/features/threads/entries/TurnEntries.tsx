@@ -239,7 +239,7 @@ function StepOutputContent({ payload, entry, entryThread }: { payload: StepOutpu
   const { t } = useTranslation();
   const { changeSetReviewAt, changeSetOutputAt, requestInStep, outputsInStep } = useThreadContext();
   const output = payload.output;
-  const reviewAt = output.output_kind === "change_set" ? changeSetReviewAt(output.change_set_id) : null;
+  const reviewAt = output.output_kind === "change_set" ? changeSetReviewAt(output.change_set_id, entry) : null;
   const newest = output.output_kind === "change_set" ? changeSetOutputAt(output.change_set_id) : null;
   if (output.output_kind === "value") {
     return <ToolValueBody part={payload.part} output={output} entry={entry} entryThread={entryThread} />;
@@ -250,7 +250,7 @@ function StepOutputContent({ payload, entry, entryThread }: { payload: StepOutpu
       return (
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
           <span>{t("threads.output.changeSetProposed")}</span>
-          {requestInStep === reviewAt ? <CurrentStepLink purpose="look" /> : <EntryLink entry={reviewAt}>{t("threads.output.reviewedIn", { entry: reviewAt })}</EntryLink>}
+          {requestInStep === reviewAt ? <CurrentStepLink purpose="look" /> : <EntryLink entry={reviewAt} below={true}>{t("threads.output.reviewedIn", { entry: reviewAt })}</EntryLink>}
         </p>
       );
     }

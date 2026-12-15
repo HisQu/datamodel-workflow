@@ -35,7 +35,8 @@ import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import type { FailedAttempt } from "../../entries/turnEnding";
 import WaitingStepView from "./WaitingStepView";
-import { actionOffer } from "../viewerActions";
+import { actionDecision, actionOffer } from "../viewerActions";
+import { holdStepTop } from "./holdStepTop";
 import StepReads from "../steps/StepReads";
 import { STEP_STATE_TONE } from "../../status/stepStateTone";
 import { stepStateText } from "../../status/stepStateWords";
@@ -76,10 +77,16 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const { current: focused } = focus;
   const [query] = usePaneQuery();
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
-  // An address naming this step (a review's owning step, ADR-0031 D4) brings it into view once.
+  // An address naming this step (a review's owning step, ADR-0031 D4) brings it into view, held there while it loads (F7).
   const addressedHere = addressedStep !== null && addressedStep === focused?.stepKey;
+  // The address's hold and a waiting request's are each their own, so neither ends the other.
+  const addressHeld = useRef<() => void>(() => undefined);
+  const held = useRef<() => void>(() => undefined);
+  useEffect(() => () => { addressHeld.current(); held.current(); }, []);
   useEffect(() => {
-    if (addressedHere) section.current?.scrollIntoView({ block: "start" });
+    if (!addressedHere || section.current === null) return;
+    addressHeld.current();
+    addressHeld.current = holdStepTop(section.current);
   }, [addressedHere, section]);
   // A step that waits for you opens at its top, once for each request, not at the log's end above it (usability round
   // 1, 4 Nov: the first screen showed the log's tail and one line of what the step asks to check). An address that names
@@ -87,13 +94,31 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // asked, so the answer is found also when the Run opens again (Bärbel's session, 26 Nov).
   const addressed = highlightedEntry !== null || addressedStep !== null || logFollow === "newestEntry";
   const waitingRequest = focused?.state === "waitingForYou" && !addressed ? (focus.waitingRequest?.number ?? null) : null;
+  // One the viewer may answer waits for them: it keeps its top in view while its content, such as a review, loads (F7).
+  const holds = waitingRequest !== null && actionDecision(overview.viewer, "answer_request", String(waitingRequest)).allowed;
   const shownRequest = useRef<number | null>(null);
   useEffect(() => {
+    if (waitingRequest === null) held.current();
     if (waitingRequest === null || shownRequest.current === waitingRequest) return;
     shownRequest.current = waitingRequest;
     // After the log has followed its end on this render, so the step wins.
+    requestAnimationFrame(() => {
+      const step = section.current;
+      if (step === null) return;
+      held.current();
+      if (holds) held.current = holdStepTop(step);
+      else step.scrollIntoView({ block: "start" });
+    });
+  }, [waitingRequest, holds, section]);
+  // A send-back moves the Run on to the step it waits on, which comes into view once for each send-back (14 Dec: "why is
+  // nothign being done after i did the send back?").
+  const sentBackEntry = addressed ? null : (focus.sentBack?.entry ?? null);
+  const shownSendBack = useRef<number | null>(null);
+  useEffect(() => {
+    if (sentBackEntry === null || shownSendBack.current === sentBackEntry) return;
+    shownSendBack.current = sentBackEntry;
     requestAnimationFrame(() => { section.current?.scrollIntoView({ block: "start" }); });
-  }, [waitingRequest, section]);
+  }, [sentBackEntry, section]);
   const { current, values: runValues, plan: draftPlan, pending: draftPending } = draft;
   // What an agent step's prompt fills itself, before it runs (F148): as its run would fill it with the typed values.
   const agentStep = current !== null && focus.plans.get(current.stepKey)?.stepKind === "agent" && current.state !== "running";
@@ -165,6 +190,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const asks = request === null ? null : (requestTranslation(request, i18n.resolvedLanguage)?.instructions ?? request.instructions);
   const instructions = asks !== null && asks !== "" ? <RunMarkdown content={asks} className="app-markdown text-sm" />
     : summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>;
+  const reviewStep = request !== null && responseDefinition(request.response).kind === "review_change_set";
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
   // Stopped before this agent step (O4), or waiting for what it needs, its prompt comes first, with what is asked; the
   // context it was given stays folded, on demand (#231; review P2-03).
@@ -187,15 +213,30 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
             {labelled === null ? null : <Chip tone={STEP_STATE_TONE[labelled]} size="compact">{stepStateText(labelled, t)}</Chip>}
           </div>
-          {instructions !== null && request !== null && responseDefinition(request.response).kind === "review_change_set" ? (
+          {reviewStep ? null : instructions}
+          {/* Nothing runs after a send-back until someone runs this step (ADR-0026: a click is required): it says so, with
+              the comment its run takes (14 Dec). */}
+          {focus.sentBack === null ? null : (
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold">{t("threads.current.sentBack")}</p>
+              {focus.sentBack.comment === null || focus.sentBack.comment === "" ? null : (
+                <>
+                  <p>{t("threads.current.sentBackComment")}</p>
+                  <blockquote className="app-text-muted whitespace-pre-wrap border-l-2 pl-2">{focus.sentBack.comment}</blockquote>
+                </>
+              )}
+            </div>
+          )}
+          {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} />}
+          {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
+            <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
+          ) : null}
+          {/* A review's step header leads into its summary and decision bar; its standing instructions fold below (F7). */}
+          {reviewStep && instructions !== null ? (
             <details>
               <summary className="app-text-muted cursor-pointer text-xs">{t("reviews.page.instructions")}</summary>
               {instructions}
             </details>
-          ) : instructions}
-          {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} />}
-          {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
-            <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
           {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3).
               An attempt that recorded no problem, stopped or without the step's result, says so instead (F133). */}

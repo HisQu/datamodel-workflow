@@ -79,8 +79,11 @@ async def test_renaming_a_used_class_lists_the_result_at_the_examples_level(
 async def test_a_changed_term_only_a_result_uses_is_no_longer_listed_as_unused(
     content_module: ContentModule, content_records: InMemoryContentRecords
 ) -> None:
-    relabelled = CORE.replace('rdfs:label "Monastery"@en', 'rdfs:label "Abbey"@en')
-    run = await _conflicts_of(content_module, content_records, relabelled)
+    # A definition: a relabelling alone tells nothing that uses the term (reviews.md R-5).
+    defined = CORE.replace(
+        'rdfs:label "Monastery"@en', 'rdfs:label "Monastery"@en ; rdfs:comment "A house."@en'
+    )
+    run = await _conflicts_of(content_module, content_records, defined)
     unused = [f for f in run.outcome.findings if f.kind is FindingKind.UNUSED_TERM_CHANGED]
     assert [f.term for f in unused] == [f"{EX}Monastery"]
 

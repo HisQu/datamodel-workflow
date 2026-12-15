@@ -89,17 +89,22 @@ def conflict_outcome(  # noqa: PLR0913 - the inputs and bounds of one pure check
     additional_findings: Sequence[ConflictFinding] = (),
 ) -> ConflictOutcome:
     findings = list(additional_findings)
-    changes = {change.iri: change for change in term_changes}
+    # A term whose wording alone changed has no level: nothing is told of it.
+    changes = {
+        change.iri: (change, level)
+        for change in term_changes
+        if (level := rules.level_of(change.kinds)) is not None
+    }
     used: set[str] = set()
     for usage in usages:
         for term in sorted(usage.terms):
-            change = changes.get(term)
-            if change is None:
+            if term not in changes:
                 continue
+            change, level = changes[term]
             used.add(term)
             findings.append(
                 ConflictFinding(
-                    level=rules.level_of(change.kinds),
+                    level=level,
                     kind=FindingKind.TERM_USED,
                     item=usage.item,
                     term=term,
@@ -120,7 +125,7 @@ def conflict_outcome(  # noqa: PLR0913 - the inputs and bounds of one pure check
             via=None,
             check_id=None,
         )
-        for change in term_changes
+        for change, _ in changes.values()
         if change.iri not in used
     )
     findings.extend(
@@ -167,7 +172,7 @@ def dependent_findings(
     changes = {change.iri: change for change in term_changes}
     findings = [
         DependentFinding(
-            level=rules.level_of(change.kinds),
+            level=level,
             dependent=dependent,
             term=term,
             term_change_kinds=change.kinds,
@@ -176,6 +181,7 @@ def dependent_findings(
         for dependent in dependents
         for term in sorted(dependent.terms)
         if (change := changes.get(term)) is not None
+        and (level := rules.level_of(change.kinds)) is not None
     ]
     findings.sort(
         key=lambda finding: (

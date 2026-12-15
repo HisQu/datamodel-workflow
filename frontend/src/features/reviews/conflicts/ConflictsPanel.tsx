@@ -20,10 +20,13 @@ export default function ConflictsPanel({
   review,
   onFocusItem,
   onChanged,
+  inFold = false,
 }: {
   review: Review;
   onFocusItem: (itemId: string) => void;
   onChanged: () => void;
+  /** Inside a fold that carries its title. */
+  inFold?: boolean;
 }) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -32,9 +35,9 @@ export default function ConflictsPanel({
   const changedIds = new Set(review.items.map((item) => item.itemId));
   const offers = new Map((check?.maintainOffers ?? []).map((offer) => [offer.itemId, offer]));
   return (
-    <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
+    <section className={inFold ? "space-y-3" : "app-card space-y-3 p-3"} aria-labelledby={inFold ? undefined : headingId}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id={headingId} className="app-title flex-1 text-base font-semibold">{t("reviews.conflicts.title")}</h3>
+        {inFold ? <span className="flex-1" /> : <h3 id={headingId} className="app-title flex-1 text-base font-semibold">{t("reviews.conflicts.title")}</h3>}
         {/* While the block offers it, the version is checked from there: one control on screen (R-3). */}
         {review.mergeBlocks.unchecked ? null : (
           <CheckVersionButton review={review} onChanged={onChanged} quiet={true} title={check !== null ? t("reviews.conflicts.rules", { version: check.rulesVersion }) : undefined} />

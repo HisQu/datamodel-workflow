@@ -53,7 +53,7 @@
     "notRun": "This version has not been checked.",
     "nothingNew": "This change brings nothing new here.",
     "process": "Process checks",
-    "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement.",
+    "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement when you merge. Warnings ask nothing of you.",
     "questionAnswers_one": "{{count}} question: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",
     "questionAnswers_other": "{{count}} questions: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",
     "questionCoverage_one": "{{count}} question: {{checked}} checked, {{notChecked}} not checked.",
@@ -69,6 +69,8 @@
       "warning_one": "{{count}} warning",
       "warning_other": "{{count}} warnings"
     },
+    "showAllFindings": "Show all ({{count}})",
+    "showFewerFindings": "Show fewer",
     "status": {
       "cannot_run": "Could not run",
       "fail": "Fail",
@@ -116,11 +118,6 @@
       "keepOffer_one": "Keep {{count}} new term scored below {{threshold}}",
       "keepOffer_other": "Keep {{count}} new terms scored below {{threshold}}",
       "keepRow": "{{term}} may duplicate {{target}} (score {{score}})",
-      "markConfirm_one": "Mark {{count}} section as reviewed now",
-      "markConfirm_other": "Mark {{count}} sections as reviewed now",
-      "markOffer_one": "Mark {{count}} section as reviewed",
-      "markOffer_other": "Mark {{count}} sections as reviewed",
-      "nothing": "Nothing here is safe to decide in bulk. Sections with findings, possible duplicates or failing checks are decided one by one.",
       "reason": "Why these are no duplicates",
       "title": "Decide in bulk"
     },
@@ -446,7 +443,7 @@
     "byYou": "by you {{time}}",
     "commentFor": {
       "approve": "Comment (optional)",
-      "merge": "Why merge this version?",
+      "merge": "Why merge this version? (optional)",
       "request_changes": "What should change?",
       "resubmit": "What did you change? (optional)",
       "scrap": "Why scrap it?"
@@ -467,6 +464,9 @@
       "scrap": "Scrapped"
     },
     "mergeApprovals": {"by": "after approval by {{names}}"},
+    "mergeReason": "Merged as proposed.",
+    "mergeWithNote": "Merge with a note…",
+    "more": "More",
     "next": {
       "approvals_one": "{{count}} item still waits for another curator's approval.",
       "approvals_other": "{{count}} items still wait for other curators' approval.",
@@ -476,14 +476,13 @@
       "confirm": "Before merging, confirm once what is still open:",
       "curatorApprovals_one": "{{count}} item waits for another curating person's approval.",
       "curatorApprovals_other": "{{count}} items wait for another curating person's approval.",
-      "merge": "Nothing stops the merge.",
       "whoApproves": "This project's rules say who approves."
     },
-    "none": "No curator has decided yet.",
     "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
     "outdated": "on an earlier version",
     "resubmit": "Resubmit for review",
     "resubmitReason": "Changes made as requested.",
+    "sentBack": "Sent back: it is in review again once its revision arrives.",
     "title": "Decisions"
   },
   "definition": {
@@ -567,6 +566,7 @@
     "loadingText": "Loading the texts…",
     "lookedAt": "I have looked at this",
     "notApproved": "not approved yet",
+    "openMerged": "Open the merged version",
     "openNew": "Open the proposed version",
     "openOld": "Open the previous version",
     "removed_one": "{{count}} statement removed",
@@ -591,6 +591,37 @@
     "wholeRemoved": "Removed item: open the earlier version to read it."
   },
   "kinds": {"corpus": "Corpus", "knowledge_data": "Knowledge data"},
+  "lead": {
+    "alsoWording_one": "{{count}} more term: only its labels or notes changed.",
+    "alsoWording_other": "{{count}} more terms: only their labels or notes changed.",
+    "checkWarnings_one": "They list 1 warning, which does not block the merge.",
+    "checkWarnings_other": "They list {{count}} warnings, which do not block the merge.",
+    "checksFailed_one": "The one check failed.",
+    "checksFailed_other": "{{failed}} of {{count}} checks failed.",
+    "checksPassed_one": "The one check passed.",
+    "checksPassed_other": "All {{count}} checks passed.",
+    "label": "What changed",
+    "less": "Show less",
+    "lookFirst": "Look first at:",
+    "markAll_one": "Mark it as reviewed",
+    "markAll_other": "Mark all {{count}} as reviewed",
+    "markOneByOne": "Mark terms one by one",
+    "meaning_one": "{{names}} changed in meaning.",
+    "meaning_other": "{{count}} terms changed in meaning: {{names}}.",
+    "mergeAlone": "You can merge it alone.",
+    "mergeBlocked": "Something listed below stops the merge.",
+    "mergeNeedsAnother": "Merging waits for another person's approval.",
+    "mergedNow": "Merged. These are now in the project:",
+    "more": "Show more",
+    "open": "Open",
+    "openToRun": "Open to start a Run",
+    "terms": "Changed terms",
+    "usersFine": "Nothing that uses these terms needs a look.",
+    "usersToLook_one": "{{count}} item that uses them needs a look.",
+    "usersToLook_other": "{{count}} items that use them need a look.",
+    "wordingOnly_one": "{{count}} term changed: only its labels or notes, not what it means.",
+    "wordingOnly_other": "{{count}} terms changed: only their labels or notes, not what they mean."
+  },
   "levels": {
     "blocks": "Blocks the merge",
     "blocksMeaning": "Stops the merge until it is fixed; no confirmation overrides it.",
@@ -660,7 +691,8 @@
     "updateFromMain": "Update from main"
   },
   "merged": {
-    "module": "{{name}} is now {{version}}",
+    "moduleStep": "version {{before}} → {{after}}",
+    "moduleVersion": "version {{version}}",
     "newRuns": "New Runs read this version. Runs started before keep the version they started on: run them again to use it.",
     "nothingToRedo": "Nothing connected was made from what changed.",
     "open": "Open this version",
@@ -678,20 +710,24 @@
     "mergesInto": "Merges into {{project}}",
     "proposed": "Proposed by {{name}} {{time}}",
     "proposedByYou": "Proposed by you {{time}}",
-    "savedFrom": "Saved from Run",
+    "savedFrom": "Saved from",
     "termDiscussions": "Comments and issues on the terms it touches",
     "threadEntry": "Run entry {{number}}"
   },
   "predicates": {
     "allValuesFrom": "to only",
+    "altLabel": "is also called",
     "comment": "is described as",
     "disjointWith": "is never also",
     "domain": "applies to",
     "equivalentClass": "is the same as",
+    "example": "has the example",
     "inverseOf": "is the inverse of",
     "label": "is labelled",
+    "note": "has the note",
     "onProperty": "restricts",
     "range": "points to",
+    "scopeNote": "has the scope note",
     "someValuesFrom": "to some",
     "subClassOf": "is a kind of",
     "subPropertyOf": "is a narrower form of",
@@ -700,6 +736,7 @@
   "states": {
     "merged": "Merged",
     "open": "Waiting for review",
+    "readyToMerge": "Ready to merge",
     "scrapped": "Scrapped",
     "sent_back": "Sent back"
   },
@@ -713,7 +750,7 @@
     "added": "new",
     "definition_changed": "definition changed",
     "hierarchy_changed": "superclass or subclasses changed",
-    "label_changed": "label changed",
+    "label_changed": "labels or notes changed",
     "other_changed": "other details changed",
     "removed": "removed",
     "renamed": "renamed",

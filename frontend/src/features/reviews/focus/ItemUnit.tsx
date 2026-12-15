@@ -73,7 +73,8 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
       <p className="flex flex-wrap items-center gap-3 text-xs">
         {item.newReference !== null ? (
           <WorkspaceLink route={appPaths.item(item.newReference)} className="app-link underline">
-            {t("reviews.item.openNew")}
+            {/* Once merged, the proposed version is the project's version (14 Dec image check). */}
+            {review.changeSet.state === "merged" ? t("reviews.item.openMerged") : t("reviews.item.openNew")}
           </WorkspaceLink>
         ) : null}
         {item.oldReference !== null ? (

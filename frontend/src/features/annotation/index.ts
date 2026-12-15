@@ -7,5 +7,5 @@ export type { EvidenceFocus, EvidenceMark } from "./textEvidence";
 /** Placement consumed by Documents: global offsets become each segment's drawing coordinates. */
 export { placeAnnotations, placeEvidence, type IndexedAnnotation } from "./annotationPlacement";
 /** The names of a label list's labels, for a list a reader chooses from. */
-export { useLabelListNames } from "./useLabelListNames";
+export { labelMeaning, useLabelListNames, type LabelListNames } from "./useLabelListNames";
 export { sourceWords } from "./annotationLabelLayout";

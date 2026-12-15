@@ -775,7 +775,7 @@
       {
         "file": "features/reviews/page/DecisionForm.tsx",
         "imports": "features/versions",
-        "reason": "import MergeVersionFields from \"../../versions/merge/MergeVersionFields\"; import { useVersionPlan } from \"../../versions/merge/useVersionPlan\"; import { confirmedBumps, NO_CHANGED_BUMPS } from \"../../versions/merge/versionConfirmation\"; export these bindings from features/versions/index.ts."
+        "reason": "import MergeVersionFields from \"../../versions/merge/MergeVersionFields\"; import { useVersionPlan } from \"../../versions/merge/useVersionPlan\"; export these bindings from features/versions/index.ts."
       },
       {
         "file": "features/reviews/page/DecisionHistory.tsx",

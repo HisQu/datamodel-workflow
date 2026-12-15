@@ -105,3 +105,25 @@ it.each([
     expect(notes?.textContent).not.toContain(words);
   }
 });;
+
+// Spec: the orchestrator, 14 Dec (walk of "Improve the ontology"): a review step whose Workflow wires no annotations
+// showed empty folds ("Annotation check, Annotations, Question flags"); a fold that has nothing to show is not drawn.
+it("draws no fold for an input that has nothing to show", async () => {
+  const payload = request({ status: "pass", results: [checkResult("pass", 0)] });
+  const unwired = { slot: "question_flags", from_entry: null, part: null, text: "", value: null, label: "Question flags" };
+  const summaries = await headings("en", { ...payload, inputs: [...payload.inputs, unwired] });
+  expect(summaries.map((summary) => summary.textContent)).toEqual(["Check of the annotations Pass", "Notes"]);
+});
+
+// The walk after that fix: a past review request whose other inputs were empty opened its one change set in the log.
+it("keeps an input folded that dropping the empty ones left alone", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const payload = request({ status: "pass", results: [checkResult("pass", 0)] });
+  const [, notes] = payload.inputs;
+  const unwired = { slot: "question_flags", from_entry: null, part: null, text: "", value: null, label: "Question flags" };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: CONTEXT }, createElement(HumanStepInputs, { payload: { ...payload, inputs: notes === undefined ? [] : [notes, unwired] } }))))); await Promise.resolve(); });
+  expect([...container.querySelectorAll("details")].map((fold) => fold.open)).toEqual([false]);
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+});

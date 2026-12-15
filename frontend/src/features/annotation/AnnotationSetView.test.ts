@@ -27,7 +27,7 @@ vi.mock("../sources/document/useSourceDocument", () => ({
 vi.mock("../../api/content/authoring/processAuthoringApi", () => ({
   readAuthoredItem: () => Promise.resolve({
     name: "Labels",
-    content: { kind: "label_list", definition: { labels: [{ key: "person", name: "Person" }, { key: "place", name: "Ort" }] } },
+    content: { kind: "label_list", definition: { labels: [{ key: "person", name: "Person", examples: [] }, { key: "place", name: "Ort", examples: [] }] } },
   }),
 }));
 vi.mock("../sources/document/DocumentVersionName", () => ({ default: () => "the document" }));

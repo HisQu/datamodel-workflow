@@ -27,7 +27,6 @@ class ConflictRuleSettings(SettingsSection):
     term_renamed: ConflictLevelName
     term_signature_changed: ConflictLevelName
     term_hierarchy_changed: ConflictLevelName
-    term_label_changed: ConflictLevelName
     term_definition_changed: ConflictLevelName
     term_other_changed: ConflictLevelName
     term_added: ConflictLevelName

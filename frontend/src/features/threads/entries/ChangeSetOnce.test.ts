@@ -96,7 +96,7 @@ it("finds the review that shows a change set among a Run's entries", () => {
   } as unknown as HumanStepRequestedPayload);
   const other: ThreadEntry = entry(91, { kind: "message", text: "Fictional.", mentions: [] });
 
-  expect(changeSetReviews([review, other]).get("change-1")).toBe(90);
+  expect(changeSetReviews([review, other]).get("change-1")).toEqual([90]);
   expect(changeSetReviews([other]).get("change-1")).toBeUndefined();
   // Spec: Sol r1 S1: the standard library's "Review the change" answers with `review_change_set`; its curator's review
   // draws the change set, so it counts as the review too.
@@ -110,6 +110,6 @@ it("finds the review that shows a change set among a Run's entries", () => {
       inputs: [{ slot: "change", from_entry: 85, text: "", value: { output_kind: "change_set", change_set_id: "change-1", head: "head-3", collection: "project_content" } }],
     } as unknown as HumanStepRequestedPayload);
 
-    expect(changeSetReviews([review]).get("change-1")).toBe(90);
+    expect(changeSetReviews([review]).get("change-1")).toEqual([90]);
   }
 });

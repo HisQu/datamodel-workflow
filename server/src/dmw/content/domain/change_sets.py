@@ -56,6 +56,11 @@ CHANGE_SET_STATE_MACHINE: Final = StateMachine(
 )
 
 STATES_THAT_TAKE_COMMITS: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
+REVISION_REASON: Final = "Revised after it was sent back."
+"""The resubmit a person's commit to a sent-back change set records: that commit is the revision
+its review asked for, so it is in review again at once and nobody hands it in (14 Dec). A
+commit the server makes itself (a rebuilt part), or an upgrade moving the draft to a new
+process ontology, resubmits nothing."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +192,13 @@ class ChangeSetRecord:
     def open_for_commits(self) -> bool:
         """Open or sent back; a proposal's own first write needs only this (D-11)."""
         return self.state in STATES_THAT_TAKE_COMMITS
+
+    @property
+    def revised_into_review(self) -> bool:
+        """In review again by a person's revision, its last transition: the resubmit that follows
+        it is already done. Any other open change set refuses a resubmit (illegal transition)."""
+        last = self.history[-1].reason if self.history else None
+        return self.state is ChangeSetState.OPEN and last == REVISION_REASON
 
     @property
     def proposal_pending(self) -> bool:

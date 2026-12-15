@@ -124,6 +124,8 @@
     "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
     "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
     "seeWhy": "See why in the log",
+    "sentBack": "Sent back to be revised. Nothing runs until you run this step.",
+    "sentBackComment": "Its run takes this comment:",
     "skip": "Skip",
     "stepReadFailed": "This step couldn't be read",
     "stopped": "This attempt was cancelled before it finished. Nothing is tried again on its own.",
@@ -414,6 +416,12 @@
     "commentRequired": "Comment (required)",
     "confirm": "Confirm",
     "confirmedResult": "confirmed the reviewed result",
+    "decided": {
+      "approve": "approved it",
+      "merge": "asked to merge it",
+      "request_changes": "sent it back to be revised",
+      "scrap": "scrapped it"
+    },
     "editedResult": "edited the reviewed result",
     "inputFrom": "from entry {{entry}}",
     "requested": "Asks a participant:",
@@ -1221,7 +1229,7 @@
   },
   "waits": {
     "blocked": "Blocked",
-    "changeSetCurators": "Waits for a curator of the change.",
+    "changeSetCurators": "Waits for someone who may merge the change.",
     "completedInFork": "A fork of this Run completed its process schema:",
     "completedInForkBadge": "Completed in a fork",
     "forkYourself": "Fork it to go on yourself.",

@@ -199,7 +199,10 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   );
   // The review that draws each change set: earlier steps' results link there instead of drawing it again (round 6).
   const changeSetReviewByIds = useMemo(() => changeSetReviews(entries), [entries]);
-  const changeSetReviewAt = useCallback((changeSetId: string) => changeSetReviewByIds.get(changeSetId) ?? null, [changeSetReviewByIds]);
+  const changeSetReviewAt = useCallback((changeSetId: string, after?: number) => {
+    const reviews = changeSetReviewByIds.get(changeSetId) ?? [];
+    return (after === undefined ? reviews.at(-1) : reviews.find((review) => review > after)) ?? null;
+  }, [changeSetReviewByIds]);
   // Without a later review, the newest step output of a change set draws it: earlier ones link there (19 Nov 09:44).
   const changeSetOutputByIds = useMemo(() => changeSetOutputs(entries), [entries]);
   const changeSetOutputAt = useCallback((changeSetId: string) => changeSetOutputByIds.get(changeSetId) ?? null, [changeSetOutputByIds]);

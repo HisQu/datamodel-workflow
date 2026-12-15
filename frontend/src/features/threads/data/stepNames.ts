@@ -1,4 +1,5 @@
 import { placementName, placementsAt, type BoundDefinitions, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { inLanguage } from "../../../shared/formatting/inLanguage";
 import { FLATTENED_KEY_SEPARATOR } from "../../workflows/model/workflowGraph";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
 
@@ -29,9 +30,7 @@ export function stepNamesOf(process: LoadedProcess, language?: string): StepName
 }
 
 function translatedStepName(step: StepSummary, language: string | undefined): string {
-  const translations = step.definition.translations;
-  if (translations == null || language === undefined) return step.name;
-  const name = (translations[language] ?? translations[language.split("-")[0] ?? language])?.name;
+  const name = inLanguage(step.definition.translations, language)?.name;
   return name === undefined || name === "" ? step.name : name;
 }
 

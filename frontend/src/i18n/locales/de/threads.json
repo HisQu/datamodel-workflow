@@ -124,6 +124,8 @@
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
     "runTakeOver": "Nur {{host}} kann diese Schritte ausführen. Übernehmen Sie diesen Durchlauf, um sie selbst auszuführen.",
     "seeWhy": "Warum, steht im Verlauf",
+    "sentBack": "Zur Überarbeitung zurückgeschickt. Nichts läuft, bis Sie diesen Schritt ausführen.",
+    "sentBackComment": "Der Schritt erhält diesen Kommentar:",
     "skip": "Überspringen",
     "stepReadFailed": "Dieser Schritt ließ sich nicht lesen",
     "stopped": "Dieser Versuch wurde abgebrochen, bevor er fertig war. Nichts wird von selbst wiederholt.",
@@ -414,6 +416,12 @@
     "commentRequired": "Kommentar (erforderlich)",
     "confirm": "Bestätigen",
     "confirmedResult": "hat das gesichtete Ergebnis bestätigt",
+    "decided": {
+      "approve": "hat zugestimmt",
+      "merge": "hat um die Übernahme gebeten",
+      "request_changes": "hat es zur Überarbeitung zurückgeschickt",
+      "scrap": "hat es verworfen"
+    },
     "editedResult": "hat das gesichtete Ergebnis bearbeitet",
     "inputFrom": "aus Eintrag {{entry}}",
     "requested": "Fragt eine beteiligte Person:",
@@ -1228,7 +1236,7 @@
   },
   "waits": {
     "blocked": "Blockiert",
-    "changeSetCurators": "Wartet auf die Kuration der Änderung.",
+    "changeSetCurators": "Wartet auf jemanden, der die Änderung übernehmen darf.",
     "completedInFork": "Ein Fork dieses Durchlaufs hat sein Prozessschema abgeschlossen:",
     "completedInForkBadge": "In einem Fork abgeschlossen",
     "forkYourself": "Forken Sie ihn, um selbst weiterzumachen.",

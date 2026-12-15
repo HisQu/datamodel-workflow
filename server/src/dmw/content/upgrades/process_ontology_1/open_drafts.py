@@ -167,6 +167,8 @@ class OpenDrafts:
                         client_key=f"{self._client_key}:{head}",
                         admit_pins=admission,
                         message=self._title,
+                        # Moving a draft is no revision: a sent-back one stays sent back.
+                        revision=False,
                     )
                     moved_count += 1
             except DmwError as error:

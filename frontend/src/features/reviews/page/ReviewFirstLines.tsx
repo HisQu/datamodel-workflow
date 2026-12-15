@@ -7,13 +7,15 @@ import ChangeDependents from "./ChangeDependents";
 /**
  * The review's first lines for an upstream import (3 Dec, IM-DATA-MODEL): where it comes from, each module's release
  * before and after, as its file names it, a licence its files now declare otherwise, and what depends on the modules.
- * For any change, the items it changes away from their upstream file, and whether DMW may still publish them. What to
+ * For any change, the items it changes away from their upstream file that DMW may then not publish; one it may publish
+ * is said on the merged card (`MergedNow`, F7: no line that asks nothing of the reviewer). What to
  * do now is the decision bar's sentence (Johannes, 11:08: "first: What to do here now"). A decided review, or a change
  * of neither kind, says nothing here.
  */
 export default function ReviewFirstLines({ review }: { review: Review }) {
   const { t } = useTranslation();
-  if (review.changeSet.state !== "open" || (review.moduleUpdates.length === 0 && review.upstreamChanges.length === 0)) return null;
+  const unpublishable = review.upstreamChanges.filter((change) => !change.shareable);
+  if (review.changeSet.state !== "open" || (review.moduleUpdates.length === 0 && unpublishable.length === 0)) return null;
   const sources = [...new Map(review.moduleUpdates.map((update) => [transition(update), update])).values()];
   return (
     <section className="space-y-1 text-sm" aria-label={t("reviews.firstLines.label")}>
@@ -35,9 +37,9 @@ export default function ReviewFirstLines({ review }: { review: Review }) {
           ))}
         </ul>
       )}
-      {review.upstreamChanges.length === 0 ? null : (
+      {unpublishable.length === 0 ? null : (
         <ul className="space-y-0.5">
-          {review.upstreamChanges.map((change) => (
+          {unpublishable.map((change) => (
             <li key={change.module} className="[overflow-wrap:anywhere]">
               <UpstreamChangeLine change={change} />
             </li>
@@ -50,7 +52,7 @@ export default function ReviewFirstLines({ review }: { review: Review }) {
 }
 
 /** An item the change makes differ from its upstream file, and what that means for publishing it. */
-function UpstreamChangeLine({ change }: { change: UpstreamChange }) {
+export function UpstreamChangeLine({ change }: { change: UpstreamChange }) {
   const { t } = useTranslation();
   const name = <span className="font-medium">{change.name}</span>;
   const differs = change.licence === null ? t("reviews.firstLines.upstreamChanged") : t("reviews.firstLines.upstreamChangedUnder", { licence: change.licence });

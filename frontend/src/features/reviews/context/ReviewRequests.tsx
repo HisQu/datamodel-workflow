@@ -58,9 +58,11 @@ export default function ReviewRequests({
   const shown = orderedRequests(requestsForUnit(requests, unit));
   if (shown.length === 0 && !canAsk) return null;
   const ask = canAsk && !asking ? (
+    // Left-aligned like the context column's other controls, so a label that wraps (German) reads as text (14 Dec, N55).
     <AppButton
       size="xs"
       variant="ghost"
+      className="text-left"
       onClick={() => {
         setAsking(true);
       }}

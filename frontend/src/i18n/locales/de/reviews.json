@@ -57,7 +57,7 @@
     "notRun": "Diese Version wurde nicht geprüft.",
     "nothingNew": "Diese Änderung bringt hier nichts Neues.",
     "process": "Prozessprüfungen",
-    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Befunde müssen Sie bestätigen.",
+    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Verletzungen bestätigen Sie beim Übernehmen. Warnungen verlangen nichts von Ihnen.",
     "questionAnswers_one": "{{count}} Frage: {{answered}} von diesen Daten beantwortet, {{unanswered}} unbeantwortet, {{notRunnable}} nicht ausführbar.",
     "questionAnswers_other": "{{count}} Fragen: {{answered}} von diesen Daten beantwortet, {{unanswered}} unbeantwortet, {{notRunnable}} nicht ausführbar.",
     "questionCoverage_one": "{{count}} Frage: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
@@ -73,6 +73,8 @@
       "warning_one": "{{count}} Warnung",
       "warning_other": "{{count}} Warnungen"
     },
+    "showAllFindings": "Alle anzeigen ({{count}})",
+    "showFewerFindings": "Weniger anzeigen",
     "status": {
       "cannot_run": "Nicht ausführbar",
       "fail": "Fehlgeschlagen",
@@ -120,11 +122,6 @@
       "keepOffer_one": "{{count}} neuen Begriff mit Wert unter {{threshold}} behalten",
       "keepOffer_other": "{{count}} neue Begriffe mit Wert unter {{threshold}} behalten",
       "keepRow": "{{term}} könnte {{target}} doppeln (Wert {{score}})",
-      "markConfirm_one": "{{count}} Abschnitt jetzt als gesichtet markieren",
-      "markConfirm_other": "{{count}} Abschnitte jetzt als gesichtet markieren",
-      "markOffer_one": "{{count}} Abschnitt als gesichtet markieren",
-      "markOffer_other": "{{count}} Abschnitte als gesichtet markieren",
-      "nothing": "Hier ist nichts sicher gesammelt zu entscheiden. Abschnitte mit Befunden, möglichen Dubletten oder fehlschlagenden Prüfungen werden einzeln entschieden.",
       "reason": "Warum das keine Dubletten sind",
       "title": "Gesammelt entscheiden"
     },
@@ -459,7 +456,7 @@
     "byYou": "von Ihnen {{time}}",
     "commentFor": {
       "approve": "Kommentar (optional)",
-      "merge": "Warum diesen Änderungssatz übernehmen?",
+      "merge": "Warum diesen Änderungssatz übernehmen? (optional)",
       "request_changes": "Was soll sich ändern?",
       "resubmit": "Was haben Sie geändert? (optional)",
       "scrap": "Warum verwerfen?"
@@ -480,6 +477,9 @@
       "scrap": "Verworfen"
     },
     "mergeApprovals": {"by": "nach Freigabe durch {{names}}"},
+    "mergeReason": "Wie vorgeschlagen übernommen.",
+    "mergeWithNote": "Mit Notiz übernehmen…",
+    "more": "Mehr",
     "next": {
       "approvals_one": "{{count}} Element wartet noch auf die Freigabe einer anderen Kuratorin oder eines anderen Kurators.",
       "approvals_other": "{{count}} Elemente warten noch auf die Freigabe anderer Kuratorinnen oder Kuratoren.",
@@ -489,14 +489,13 @@
       "confirm": "Bestätigen Sie vor dem Übernehmen einmal, was noch offen ist:",
       "curatorApprovals_one": "{{count}} Element wartet auf die Freigabe einer weiteren kuratierenden Person.",
       "curatorApprovals_other": "{{count}} Elemente warten auf die Freigabe einer weiteren kuratierenden Person.",
-      "merge": "Nichts hält das Übernehmen auf.",
       "whoApproves": "Die Regeln dieses Projekts legen fest, wer freigibt."
     },
-    "none": "Noch hat niemand entschieden.",
     "notCurator": "Sie kuratieren keines der geänderten Elemente: Sie können mitdiskutieren, aber nicht entscheiden.",
     "outdated": "zu einer früheren Version",
     "resubmit": "Erneut zum Review einreichen",
     "resubmitReason": "Änderungen wie erbeten vorgenommen.",
+    "sentBack": "Zurückgeschickt: Die Änderung ist wieder in Prüfung, sobald ihre Überarbeitung eintrifft.",
     "title": "Entscheidungen"
   },
   "definition": {
@@ -580,6 +579,7 @@
     "loadingText": "Die Texte werden geladen …",
     "lookedAt": "Habe ich angesehen",
     "notApproved": "noch nicht freigegeben",
+    "openMerged": "Übernommene Version öffnen",
     "openNew": "Vorgeschlagene Version öffnen",
     "openOld": "Vorherige Version öffnen",
     "removed_one": "{{count}} Aussage entfernt",
@@ -604,6 +604,37 @@
     "wholeRemoved": "Entferntes Element: Öffnen Sie die frühere Version, um es zu lesen."
   },
   "kinds": {"corpus": "Korpus", "knowledge_data": "Wissensdaten"},
+  "lead": {
+    "alsoWording_one": "{{count}} weiterer Begriff: nur Bezeichnungen oder Anmerkungen geändert.",
+    "alsoWording_other": "{{count}} weitere Begriffe: nur Bezeichnungen oder Anmerkungen geändert.",
+    "checkWarnings_one": "Sie nennen 1 Warnung, die die Übernahme nicht blockiert.",
+    "checkWarnings_other": "Sie nennen {{count}} Warnungen, die die Übernahme nicht blockieren.",
+    "checksFailed_one": "Die eine Prüfung ist fehlgeschlagen.",
+    "checksFailed_other": "{{failed}} von {{count}} Prüfungen fehlgeschlagen.",
+    "checksPassed_one": "Die eine Prüfung ist bestanden.",
+    "checksPassed_other": "Alle {{count}} Prüfungen bestanden.",
+    "label": "Was sich ändert",
+    "less": "Weniger anzeigen",
+    "lookFirst": "Zuerst ansehen:",
+    "markAll_one": "Als gesichtet markieren",
+    "markAll_other": "Alle {{count}} als gesichtet markieren",
+    "markOneByOne": "Begriffe einzeln markieren",
+    "meaning_one": "Die Bedeutung von {{names}} hat sich geändert.",
+    "meaning_other": "{{count}} Begriffe haben ihre Bedeutung geändert: {{names}}.",
+    "mergeAlone": "Sie können allein übernehmen.",
+    "mergeBlocked": "Etwas weiter unten verhindert das Übernehmen.",
+    "mergeNeedsAnother": "Das Übernehmen wartet auf die Freigabe einer weiteren Person.",
+    "mergedNow": "Übernommen. Diese Elemente sind jetzt im Projekt:",
+    "more": "Mehr anzeigen",
+    "open": "Öffnen",
+    "openToRun": "Öffnen, um einen Durchlauf zu starten",
+    "terms": "Geänderte Begriffe",
+    "usersFine": "Nichts, was diese Begriffe verwendet, muss angesehen werden.",
+    "usersToLook_one": "{{count}} Element, das sie verwendet, sollte angesehen werden.",
+    "usersToLook_other": "{{count}} Elemente, die sie verwenden, sollten angesehen werden.",
+    "wordingOnly_one": "{{count}} Begriff geändert: nur Bezeichnungen oder Anmerkungen, nicht seine Bedeutung.",
+    "wordingOnly_other": "{{count}} Begriffe geändert: nur Bezeichnungen oder Anmerkungen, nicht ihre Bedeutung."
+  },
   "levels": {
     "blocks": "Verhindert das Übernehmen",
     "blocksMeaning": "Hält das Übernehmen auf, bis es behoben ist; keine Bestätigung hebt es auf.",
@@ -673,7 +704,8 @@
     "updateFromMain": "Aus der Hauptversion aktualisieren"
   },
   "merged": {
-    "module": "{{name}} hat jetzt die Version {{version}}",
+    "moduleStep": "Version {{before}} → {{after}}",
+    "moduleVersion": "Version {{version}}",
     "newRuns": "Neue Durchläufe lesen diese Version. Durchläufe, die vorher gestartet wurden, behalten ihre Version: Führen Sie sie erneut aus, um diese zu nutzen.",
     "nothingToRedo": "Nichts Verbundenes wurde aus dem Geänderten erstellt.",
     "open": "Diese Version öffnen",
@@ -691,20 +723,24 @@
     "mergesInto": "Wird übernommen in {{project}}",
     "proposed": "Vorgeschlagen von {{name}} {{time}}",
     "proposedByYou": "Von Ihnen vorgeschlagen {{time}}",
-    "savedFrom": "Gespeichert aus Durchlauf",
+    "savedFrom": "Gespeichert aus",
     "termDiscussions": "Kommentare und Issues zu den berührten Begriffen",
     "threadEntry": "Durchlauf-Eintrag {{number}}"
   },
   "predicates": {
     "allValuesFrom": "auf nur",
+    "altLabel": "heißt auch",
     "comment": "wird beschrieben als",
     "disjointWith": "ist nie zugleich",
     "domain": "gilt für",
     "equivalentClass": "ist dasselbe wie",
+    "example": "hat das Beispiel",
     "inverseOf": "ist die Umkehrung von",
     "label": "heißt",
+    "note": "hat die Anmerkung",
     "onProperty": "schränkt ein",
     "range": "verweist auf",
+    "scopeNote": "hat den Anwendungshinweis",
     "someValuesFrom": "auf mindestens ein",
     "subClassOf": "ist eine Art von",
     "subPropertyOf": "ist eine engere Form von",
@@ -713,6 +749,7 @@
   "states": {
     "merged": "Übernommen",
     "open": "Wartet auf Review",
+    "readyToMerge": "Bereit zum Übernehmen",
     "scrapped": "Verworfen",
     "sent_back": "Zurückgeschickt"
   },
@@ -726,7 +763,7 @@
     "added": "neu",
     "definition_changed": "Definition geändert",
     "hierarchy_changed": "Ober- oder Unterklassen geändert",
-    "label_changed": "Bezeichnung geändert",
+    "label_changed": "Bezeichnungen oder Anmerkungen geändert",
     "other_changed": "geändert",
     "removed": "entfernt",
     "renamed": "umbenannt",

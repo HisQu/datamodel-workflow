@@ -17,12 +17,15 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.ontology.model_graph import (
+    ALTERNATIVE_LABEL_PREDICATES,
     DEFINITION_PREDICATES,
     LABEL_PREDICATES,
+    NOTE_PREDICATES,
     REPLACED_BY_PREDICATES,
+    SKOS_EXAMPLE,
     retired,
 )
-from dmw.content.ontology.term_lookup import ALTERNATIVE_LABEL_PREDICATES, local_name
+from dmw.content.ontology.term_lookup import local_name
 from dmw.content.rdf.terms import (
     OWL_NAMESPACE,
     RDF_NAMESPACE,
@@ -77,10 +80,6 @@ _RELATED: Final = _skos("related")
 MAPPING_PREDICATES: Final = tuple(
     _skos(name)
     for name in ("exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch")
-)
-_EXAMPLE: Final = _skos("example")
-_NOTE_PREDICATES: Final = tuple(
-    _skos(name) for name in ("scopeNote", "editorialNote", "note", "historyNote", "changeNote")
 )
 _DOMAIN: Final = Iri(f"{RDFS_NAMESPACE}domain")
 _RANGE: Final = Iri(f"{RDFS_NAMESPACE}range")
@@ -239,10 +238,10 @@ def _term(
             for predicate in MAPPING_PREDICATES
             for target in _iris(objects, (predicate,))
         ),
-        examples=_texts(objects, (_EXAMPLE,)),
+        examples=_texts(objects, (SKOS_EXAMPLE,)),
         notes=tuple(
             ReferenceNote(property=local_name(predicate.value), text=text)
-            for predicate in _NOTE_PREDICATES
+            for predicate in NOTE_PREDICATES
             for text in _texts(objects, (predicate,))
         ),
         domain=_iris(objects, (_DOMAIN,)),

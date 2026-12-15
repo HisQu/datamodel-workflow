@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { checkAgain } from "../../../api/content/reviewsApi";
+import { checkAgain, mergeReview, resubmitChangeSet } from "../../../api/content/reviewsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
@@ -18,8 +18,10 @@ import DecisionBar from "./DecisionBar";
  * who may not check sees the sentence alone; "Check this version" is offered where that start failed. Fictional data.
  */
 
-vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn() }));
+vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn(), mergeReview: vi.fn(), resubmitChangeSet: vi.fn() }));
+const merged = vi.mocked(mergeReview);
 const started = vi.mocked(checkAgain);
+const resubmitted = vi.mocked(resubmitChangeSet);
 
 const unchecked = (mayCheck: boolean): Review =>
   fictionalReview({
@@ -111,4 +113,70 @@ it("names the sections the one confirmation covers, without a number, and leads 
   expect(container.textContent).not.toMatch(/\d+ (open decision|finding)/);
   expect(buttonNamed("Next unresolved section")).toBe(false);
   expect(started).not.toHaveBeenCalled();
+});
+
+// Spec: 14 Dec (Johannes, "is this not redundant?"): a sent-back change set waits for its revision, which puts it in
+// review again by itself; where its proposer hands it in by hand, Resubmit is one click, with no form.
+it("says a sent-back change set waits for its revision, and resubmits in one click", async () => {
+  resubmitted.mockResolvedValue(undefined);
+  const base = fictionalReview();
+  const review = fictionalReview({ changeSet: { ...base.changeSet, state: "sent_back" }, actions: servedActions({ merge: "change_set_state", approve: "change_set_state", request_changes: "change_set_state", resubmit: null }) });
+  await show(review);
+  expect(container.textContent).toContain("Sent back: it is in review again once its revision arrives.");
+  const resubmit = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Resubmit for review");
+  await act(async () => { resubmit?.click(); await Promise.resolve(); });
+  expect(resubmitted).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.any(String));
+  expect(container.querySelector("textarea")).toBeNull();
+});
+
+// Spec: the owner, 14 Dec, of the merge form ("is this not redundant?"), and the standing rule of no extra confirmation
+// by default: "Merge this version" merges at once, with DMW's proposed versions and no reason of the person's; a note or
+// other versions open behind "Merge with a note…". It and Scrap share one "More", so the bar keeps one line (F7, 15 Dec).
+it("merges in one click, and opens the form only behind More, Merge with a note", async () => {
+  merged.mockResolvedValue(fictionalReview());
+  const base = fictionalReview();
+  const review = fictionalReview({ actions: servedActions({ merge: null }), openFindings: { ...base.openFindings, needsAcknowledgement: false }, openDecisions: { nextStep: "merge", approvalItems: [] } });
+  const opened = { ...INITIAL_REVIEW_PAGE_STATE, head: review.head };
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
+      review, state: opened, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
+    }))));
+    await Promise.resolve();
+  });
+  const merge = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Merge this version");
+  await act(async () => { merge?.click(); await Promise.resolve(); });
+  expect(merged).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.objectContaining({ reviewedHead: review.head, reason: "Merged as proposed.", versionBump: null }));
+  expect(container.querySelector("textarea")).toBeNull();
+
+  const button = (text: string) => [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent.trim() === text);
+  expect(button("Merge with a note…")).toBeUndefined();
+  expect(button("Scrap")).toBeUndefined();
+  await act(async () => { button("More")?.click(); await Promise.resolve(); });
+  const withNote = button("Merge with a note…");
+  expect(button("Scrap")).toBeDefined();
+  await act(async () => { withNote?.click(); await Promise.resolve(); });
+  expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe("Why merge this version? (optional)");
+  expect(merged).toHaveBeenCalledTimes(1);
+});
+
+// Spec: the image re-check of 15 Dec (R3): with the send-back form open, "Merge this version" kept its primary fill above
+// "What should change?" and the bar's "Send back" looked untouched. While a form is open, its own submit is the one
+// primary action, and the bar's button for it reads as the open one.
+it("leaves the open form's submit the only primary action, and marks the bar's button for it as open", async () => {
+  const base = fictionalReview();
+  const review = fictionalReview({ actions: servedActions({ merge: null }), openFindings: { ...base.openFindings, needsAcknowledgement: false }, openDecisions: { nextStep: "merge", approvalItems: [] } });
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
+      review, state: { ...INITIAL_REVIEW_PAGE_STATE, head: review.head }, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
+    }))));
+    await Promise.resolve();
+  });
+  const primaries = () => [...container.querySelectorAll("button.app-button-primary")].map((button) => button.textContent.trim());
+  expect(primaries()).toEqual(["Merge this version"]);
+  const sendBack = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Send back");
+  await act(async () => { sendBack?.click(); await Promise.resolve(); });
+  expect(primaries()).toEqual(["Send back"]);
+  expect(sendBack?.getAttribute("aria-expanded")).toBe("true");
+  expect(sendBack?.classList.contains("app-button-primary")).toBe(false);
+  expect(container.querySelector("textarea")).not.toBeNull();
 });

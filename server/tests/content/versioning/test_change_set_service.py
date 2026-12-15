@@ -56,7 +56,7 @@ async def _change_set_with_one_commit(
 
 
 @pytest.mark.asyncio
-async def test_send_back_resubmit_and_merge_are_recorded_with_actor_and_reason(
+async def test_a_revision_after_a_send_back_is_in_review_again_by_its_author(
     content_module: ContentModule,
 ) -> None:
     record, head = await _change_set_with_one_commit(content_module)
@@ -72,7 +72,8 @@ async def test_send_back_resubmit_and_merge_are_recorded_with_actor_and_reason(
         changes=[WriteFile(LABELS, b'["better-fictional-label"]\n')],
         description=CommitDescription(message="Rename the label", author=PROPOSER),
     )
-    await change_sets.resubmit_change_set(change_set_id, actor=PROPOSER, reason="Renamed")
+    # No hand-in by a person: the revision resubmitted it, so an explicit resubmit changes nothing.
+    await change_sets.resubmit_change_set(change_set_id, actor=CURATOR, reason="Again")
     merged = await change_sets.merge_change_set(
         change_set_id, reviewed_head=reworked_head, actor=CURATOR, reason="Looks right"
     )
@@ -82,7 +83,7 @@ async def test_send_back_resubmit_and_merge_are_recorded_with_actor_and_reason(
     assert merged.merge.change_set_head == reworked_head
     assert [(entry.event, entry.actor, entry.reason) for entry in merged.history] == [
         (ChangeSetEvent.SEND_BACK, CURATOR, "Name it better"),
-        (ChangeSetEvent.RESUBMIT, PROPOSER, "Renamed"),
+        (ChangeSetEvent.RESUBMIT, PROPOSER, "Revised after it was sent back."),
         (ChangeSetEvent.MERGE, CURATOR, "Looks right"),
     ]
     assert await change_sets.change_set_head(change_set_id) is None

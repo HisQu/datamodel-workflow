@@ -276,9 +276,17 @@ request. It is a pure function of five inputs, gathered by the service:
      `owl:disjointWith`, a blank-node axiom about it: cardinality, value and datatype
      restrictions, or a domain or range that admits less), `hierarchy_changed` (its own
      `rdfs:subClassOf`, `rdfs:subPropertyOf` or `owl:equivalentClass` to a named term
-     changed; a merge shows as the merged term removed), `label_changed` (`rdfs:label`,
-     `skos:prefLabel`, `skos:altLabel`), `definition_changed` (`skos:definition`, IAO
-     definition, `rdfs:comment`), `other_changed` (also `owl:deprecated`).
+     changed; a merge shows as the merged term removed), `label_changed` (its wording:
+     labels `rdfs:label`, `skos:prefLabel`, `skos:altLabel`, `skos:hiddenLabel`, OBO's
+     alternative term; notes `skos:note`, `scopeNote`, `editorialNote`, `historyNote`,
+     `changeNote`; `skos:example`; `dcterms:description`), `definition_changed`
+     (`skos:definition`, IAO definition, `rdfs:comment`, which many ontologies use as their
+     definition), `other_changed` (also `owl:deprecated`). The stored name `label_changed`
+     predates notes counting as wording.
+   - A wording change tells nothing that uses the term: it has no level, raises no finding,
+     and the term keeps its own review section from the diff. A definition, type, axiom,
+     domain, range or hierarchy change keeps its level below. One list of these properties,
+     in `ontology/model_graph.py`, also decides ADR-0028-D2's editorial class.
    - A domain or range is compared by what it admits: each `rdfs:domain` (or `rdfs:range`)
      statement admits a named class or the named classes of an `owl:unionOf`, several
      statements all hold, and any other class expression equals only itself. A head that
@@ -334,12 +342,12 @@ level), so a run says what produced it (NFR-4):
 
 | Setting | Default | §6.10 example |
 |---|---|---|
-| `rules_version` | `default@1` | a name teams change when they tune the levels |
+| `rules_version` | `default@2` | a name teams change when they tune the levels |
 | `term_removed`, `term_renamed` | `conflict` | a used class removed or renamed |
 | `term_signature_changed` | `conflict` | a domain, range, cardinality or datatype changed |
 | `check_regressed` | `conflict` | an item that passed SHACL or a question before now fails |
 | `term_hierarchy_changed` | `check` | the superclass of a used class changed; split or merged |
-| `term_label_changed`, `term_definition_changed` | `check` | a label or definition of a used term changed |
+| `term_definition_changed` | `check` | a definition of a used term changed |
 | `term_other_changed` | `check` | any other change to a used term |
 | `term_added` | `info` | a new term an item already uses |
 | `unused_term_changed` | `info` | new terms nobody uses; comment changes on unused terms |

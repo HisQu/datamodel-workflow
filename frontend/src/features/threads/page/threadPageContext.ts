@@ -73,7 +73,7 @@ export interface ThreadContextValue {
   /** A step's own input by its destination `<step>.<input>`, as the step declares it, in the Workflow version shown; `null` while unknown or another version. */
   readonly stepInputIn: (workflow: string, destination: string) => DeclaredStepInput | null;
   /** The entry of the person step that reviews a change set, among the entries held; `null` while none does. */
-  readonly changeSetReviewAt: (changeSetId: string) => number | null;
+  readonly changeSetReviewAt: (changeSetId: string, after?: number) => number | null;
   /** The newest step output that made a change set, among the entries held; `null` while none did. */
   readonly changeSetOutputAt: (changeSetId: string) => ChangeSetOutput | null;
   /** A step's name by its key in one of the Workflows the Thread follows or followed (F126); `null` while unknown. */

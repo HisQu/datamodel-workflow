@@ -59,8 +59,8 @@
           "wait": 1500
         },
         {
-          "select": "X0 other",
-          "selector": ":nth-match(li.app-statement-card:visible, 4) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 4) label:has-text(\"X0 other\")",
           "wait": 300
         },
         {
@@ -80,8 +80,8 @@
           "wait": 1500
         },
         {
-          "select": "C5 value",
-          "selector": ":nth-match(li.app-statement-card:visible, 5) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 5) label:has-text(\"C5 value\")",
           "wait": 300
         },
         {
@@ -91,7 +91,7 @@
         },
         {"mark": "diocese of Nirgendwo", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {"select": "O1 entity", "selector": "select:visible >> nth=-1", "wait": 300},
+        {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},
         {"click": "Add", "exact": true, "role": "button", "wait": 1500},
         {"full": true, "shot": "en-08-missing-box", "wait": 500},
         {"click": "Next document", "exact": true, "role": "link", "wait": 6000},
@@ -114,8 +114,8 @@
           "wait": 1500
         },
         {
-          "select": "C1 type",
-          "selector": ":nth-match(li.app-statement-card:visible, 2) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 2) label:has-text(\"C1 type\")",
           "wait": 300
         },
         {
@@ -130,7 +130,11 @@
         },
         {"mark": "nun of Irgendwo", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {"select": "O3 participant or object", "selector": "select:visible >> nth=-1", "wait": 300},
+        {
+          "click": true,
+          "selector": "label:visible:has-text(\"O3 participant or object\")",
+          "wait": 300
+        },
         {"click": "Add", "exact": true, "role": "button", "wait": 1500},
         {
           "dump": true,
@@ -199,8 +203,8 @@
           "wait": 1500
         },
         {
-          "select": "C4 object",
-          "selector": ":nth-match(li.app-statement-card:visible, 3) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) label:has-text(\"C4 object\")",
           "wait": 300
         },
         {
@@ -214,8 +218,8 @@
           "wait": 1500
         },
         {
-          "select": "X0 other",
-          "selector": ":nth-match(li.app-statement-card:visible, 4) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 4) label:has-text(\"X0 other\")",
           "wait": 300
         },
         {"full": true, "shot": "de-05-other-needs-comment", "wait": 500},
@@ -236,8 +240,8 @@
           "wait": 1500
         },
         {
-          "select": "C5 value",
-          "selector": ":nth-match(li.app-statement-card:visible, 5) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 5) label:has-text(\"C5 value\")",
           "wait": 300
         },
         {
@@ -248,9 +252,16 @@
         {"full": true, "shot": "de-06a-entity-claim-mixed", "wait": 500},
         {"mark": "vacant by the death", "wait": 300},
         {"click": "Markierte Wörter übernehmen", "exact": true, "role": "button", "wait": 300},
-        {"select": "O4 value", "selector": "select:visible >> nth=-1", "wait": 300},
+        {"full": true, "shot": "de-07-missing-marked", "wait": 500},
+        {"click": true, "selector": "label:visible:has-text(\"O4 value\")", "wait": 300},
         {"click": "Hinzufügen", "exact": true, "role": "button", "wait": 1500},
         {"full": true, "shot": "de-07-missing-box", "wait": 500},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Fehlerart ändern\")",
+          "wait": 500
+        },
+        {"full": true, "shot": "de-06b-error-type-reopened", "wait": 500},
         {"click": "Nächstes Dokument", "exact": true, "role": "link", "wait": 6000},
         {"drop": "/verdicts", "method": "PUT"},
         {
@@ -267,8 +278,8 @@
           "wait": 1500
         },
         {
-          "select": "C1 type",
-          "selector": ":nth-match(li.app-statement-card:visible, 2) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 2) label:has-text(\"C1 type\")",
           "wait": 300
         },
         {
@@ -294,7 +305,7 @@
         {"full": true, "shot": "de-08-cannot-judge-saved", "wait": 500},
         {"mark": "monastery of Irgendwo", "wait": 300},
         {"click": "Markierte Wörter übernehmen", "exact": true, "role": "button", "wait": 300},
-        {"select": "O1 entity", "selector": "select:visible >> nth=-1", "wait": 300},
+        {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},
         {"click": "Hinzufügen", "exact": true, "role": "button", "wait": 1500},
         {"click": "Nächstes Dokument", "exact": true, "role": "link", "wait": 6000},
         {
@@ -327,6 +338,21 @@
     },
     {
       "actions": [
+        {"dump": true, "full": true, "goto": "@document-1", "wait": 6000},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(2)",
+          "shot": "en-16b-open-choice-1280x800",
+          "wait": 1500
+        }
+      ],
+      "as": "theo",
+      "height": 800,
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
         {
           "dump": true,
           "full": true,
@@ -345,8 +371,8 @@
           "wait": 1500
         },
         {
-          "select": "M1 span",
-          "selector": ":nth-match(li.app-statement-card:visible, 2) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 2) label:has-text(\"M1 span\")",
           "wait": 300
         },
         {
@@ -360,8 +386,8 @@
           "wait": 1500
         },
         {
-          "select": "E1 kind",
-          "selector": ":nth-match(li.app-statement-card:visible, 3) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) label:has-text(\"E1 kind\")",
           "wait": 300
         },
         {
@@ -375,8 +401,8 @@
           "wait": 1500
         },
         {
-          "select": "E4 attribute",
-          "selector": ":nth-match(li.app-statement-card:visible, 4) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 4) label:has-text(\"E4 attribute\")",
           "wait": 300
         },
         {
@@ -390,8 +416,8 @@
           "wait": 1500
         },
         {
-          "select": "C5 value",
-          "selector": ":nth-match(li.app-statement-card:visible, 5) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 5) label:has-text(\"C5 value\")",
           "wait": 300
         },
         {
@@ -402,7 +428,7 @@
         {"full": true, "shot": "en-16a-entity-claim-mixed", "wait": 500},
         {"mark": "diocese of Nirgendwo", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {"select": "O1 entity", "selector": "select:visible >> nth=-1", "wait": 300},
+        {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},
         {"click": "Add", "exact": true, "role": "button", "wait": 1500},
         {"dump": true, "full": true, "goto": "@document-2", "wait": 6000},
         {
@@ -422,7 +448,11 @@
         },
         {"mark": "nun of Irgendwo", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {"select": "O3 participant or object", "selector": "select:visible >> nth=-1", "wait": 300},
+        {
+          "click": true,
+          "selector": "label:visible:has-text(\"O3 participant or object\")",
+          "wait": 300
+        },
         {"click": "Add", "exact": true, "role": "button", "wait": 1500},
         {"full": true, "shot": "en-17-third-reader-document-2", "wait": 500}
       ],
@@ -506,8 +536,8 @@
           "wait": 1500
         },
         {
-          "select": "X0 other",
-          "selector": ":nth-match(li.app-statement-card:visible, 1) select",
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) label:has-text(\"X0 other\")",
           "wait": 300
         },
         {

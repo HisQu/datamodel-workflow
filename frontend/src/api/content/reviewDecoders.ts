@@ -7,6 +7,7 @@ import {
   readObject,
   readOneOf,
   readString,
+  readStringRecord,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 import { readReviewAction, type ReviewAction } from "./reviewActions";
@@ -133,6 +134,8 @@ export interface ItemChange {
   readonly changedFields: readonly string[] | null;
   /** For an added Workflow or step that is the project's own version of a library item (ADR-0037 D7): that library version, which `changedFields` compares with. */
   readonly librarySource: string | null;
+  /** A process definition's name in its other languages, by language tag (P-21); empty for other items. */
+  readonly translatedNames?: Readonly<Record<string, string>>;
 }
 
 
@@ -335,6 +338,7 @@ function readItemChange(value: unknown): ItemChange {
           },
     changedFields: item["changed_fields"] === null ? null : readStringList(item, "changed_fields"),
     librarySource: readNullableString(item, "library_source"),
+    translatedNames: item["translated_names"] === undefined ? {} : readStringRecord(item, "translated_names"),
   };
 }
 

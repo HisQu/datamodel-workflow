@@ -130,12 +130,30 @@ def test_a_used_terms_own_statements_still_change_it() -> None:
 
     assert _changes(BASE, renamed)["Grant"] == (TermChangeKind.REMOVED, TermChangeKind.RENAMED)
     assert _changes(BASE, removed)["Person"] == (TermChangeKind.REMOVED,)
-    assert _changes(BASE, relabelled) == {"Grant": (TermChangeKind.LABEL_CHANGED,)}
+    assert _changes(BASE, relabelled) == {"Grant": (TermChangeKind.WORDING_CHANGED,)}
     assert _changes(BASE, moved) == {"Grant": (TermChangeKind.HIERARCHY_CHANGED,)}
     assert _changes(BASE, disjoint) == {
         "ValueState": (TermChangeKind.SIGNATURE_CHANGED,),
         "Grant": (TermChangeKind.SIGNATURE_CHANGED,),
     }, "a symmetric statement changes both ends"
+
+
+def test_notes_and_labels_change_a_terms_wording_and_a_definition_its_meaning() -> None:
+    skos = "http://www.w3.org/2004/02/skos/core#"
+    noted = BASE.replace(
+        'ex:Grant a owl:Class ; rdfs:label "grant"@en ;',
+        f'ex:Grant a owl:Class ; rdfs:label "grant"@en ; <{skos}scopeNote> "Not a loan."@en ,'
+        f' "Kein Darlehen."@de ; <{skos}altLabel> "award"@en ; <{skos}example> "A gift."@en ;',
+    )
+    defined = BASE.replace(
+        'ex:Person a owl:Class ; rdfs:label "person"@en .',
+        f'ex:Person a owl:Class ; rdfs:label "person"@en ; <{skos}definition> "A human."@en .',
+    )
+
+    assert _changes(BASE, noted) == {"Grant": (TermChangeKind.WORDING_CHANGED,)}
+    assert _changes(BASE, defined) == {"Person": (TermChangeKind.DEFINITION_CHANGED,)}
+    assert not TermChangeKind.WORDING_CHANGED.changes_meaning
+    assert TermChangeKind.DEFINITION_CHANGED.changes_meaning
 
 
 def test_symmetric_and_n_ary_axioms_change_every_term_they_name() -> None:

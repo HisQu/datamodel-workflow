@@ -41,11 +41,40 @@ RDFS_SUBPROPERTY_OF: Final = Iri(f"{RDFS_NAMESPACE}subPropertyOf")
 RDFS_DOMAIN: Final = Iri(f"{RDFS_NAMESPACE}domain")
 RDFS_RANGE: Final = Iri(f"{RDFS_NAMESPACE}range")
 LABEL_PREDICATES: Final = (RDFS_LABEL, Iri(f"{SKOS_NAMESPACE}prefLabel"))
+ALTERNATIVE_LABEL_PREDICATES: Final = (
+    Iri(f"{SKOS_NAMESPACE}altLabel"),
+    Iri(f"{SKOS_NAMESPACE}hiddenLabel"),
+    Iri("http://purl.obolibrary.org/obo/IAO_0000118"),
+)
+"""`skos:altLabel`, `skos:hiddenLabel` and OBO's alternative term."""
 DEFINITION_PREDICATES: Final = (
     Iri(f"{SKOS_NAMESPACE}definition"),
     Iri("http://purl.obolibrary.org/obo/IAO_0000115"),
     RDFS_COMMENT,
 )
+"""What a term means, in words: people and agents read it as the term's meaning. Many
+ontologies use `rdfs:comment` as their only definition."""
+NOTE_PREDICATES: Final = tuple(
+    Iri(f"{SKOS_NAMESPACE}{name}")
+    for name in ("scopeNote", "editorialNote", "note", "historyNote", "changeNote")
+)
+"""SKOS's notes; `skos:definition` and `skos:example` are notes in SKOS too, but each has its
+own place here."""
+SKOS_EXAMPLE: Final = Iri(f"{SKOS_NAMESPACE}example")
+WORDING_PREDICATES: Final = frozenset(
+    {
+        *LABEL_PREDICATES,
+        *ALTERNATIVE_LABEL_PREDICATES,
+        *NOTE_PREDICATES,
+        SKOS_EXAMPLE,
+        Iri("http://purl.org/dc/terms/description"),
+    }
+)
+"""Annotations that name or explain a term without saying what it means: labels, notes,
+examples and descriptions. A change to them changes no use of the term."""
+ANNOTATION_PREDICATES: Final = WORDING_PREDICATES | frozenset(DEFINITION_PREDICATES)
+"""Every annotation of a term: its wording and its definitions (ADR-0028-D2's editorial
+statements)."""
 PARENT_PREDICATES: Final = frozenset({RDFS_SUBCLASS_OF, RDFS_SUBPROPERTY_OF})
 OWL_DEPRECATED: Final = Iri(f"{OWL_NAMESPACE}deprecated")
 REPLACED_BY_PREDICATES: Final = (

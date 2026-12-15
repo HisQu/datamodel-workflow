@@ -9,6 +9,8 @@ export interface LabelListNames {
   readonly labels: ReadonlyMap<string, string>;
   /** What each label key means, as the list describes it. */
   readonly descriptions: ReadonlyMap<string, string>;
+  /** The list's first example of each label key, for the labels that have one. */
+  readonly examples: ReadonlyMap<string, string>;
   /** The labels a span may take, in the list's order. */
   readonly options: AnnotationLabelOption[];
 }
@@ -32,9 +34,15 @@ export function useLabelListNames(labelList: string | null): LabelListNames | nu
       listName: item.name,
       labels: new Map(labels.map((label) => [label.key, label.name])),
       descriptions: new Map(labels.map((label) => [label.key, label.description])),
+      examples: new Map(labels.flatMap((label) => label.examples.slice(0, 1).map((example) => [label.key, example] as const))),
       options: createAnnotationLabelOptions(labels.map((label) => label.key)),
     };
   }, [labelList]);
   const { state } = useLoad(load);
   return state.status === "loaded" ? state.value : null;
+}
+
+/** What a label means, for a reader: its description, else its name, else its key. */
+export function labelMeaning(labels: LabelListNames | null, key: string): string {
+  return labels?.descriptions.get(key) || labels?.labels.get(key) || key;
 }

@@ -19,6 +19,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import (
+    REVISION_REASON,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -41,10 +42,7 @@ from dmw.content.versioning.branch_operations import (
     start_change_set_branch,
 )
 from dmw.content.versioning.ports import CommitDescription
-from dmw.content.versioning.repository_layout import (
-    branch_reference,
-    change_set_branch_reference,
-)
+from dmw.content.versioning.repository_layout import branch_reference, change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ChangeSetId
@@ -140,7 +138,7 @@ class ChangeSetService:
             )
         )
 
-    async def commit_to_change_set(
+    async def commit_to_change_set(  # noqa: PLR0913 - one commit, by keyword
         self,
         change_set_id: ChangeSetId,
         *,
@@ -148,15 +146,17 @@ class ChangeSetService:
         changes: Sequence[TreeChange],
         description: CommitDescription,
         created_items: Sequence[ItemId] = (),
+        revision: bool = True,
     ) -> GitObjectId:
         """Add a commit on `expected_head`; a moved, merged or scrapped branch conflicts, as
         does a proposal not ready yet (its first write is `proposal_retries.commit_initial`).
         The locations of `created_items` are written once the change set admits the commit,
-        before Git, so every committed item can be found by its bare reference (D-3)."""
+        before Git, so every committed item can be found by its bare reference (D-3). `revision`:
+        whether a person's commit revises a sent-back change set (`REVISION_REASON`)."""
         record = await self.change_set(change_set_id)
         record.require_takes_commits()
         await self._context.records.item_locations.register(record.collection_id, created_items)
-        return await in_worker_thread(
+        head = await in_worker_thread(
             lambda: commit_on_branch(
                 self._context.open_store(record.collection_id),
                 branch=change_set_branch_reference(change_set_id),
@@ -165,13 +165,16 @@ class ChangeSetService:
                 description=description,
             )
         )
+        author = description.author
+        if revision and record.state is ChangeSetState.SENT_BACK and author is not None:
+            await self.resubmit_change_set(change_set_id, actor=author, reason=REVISION_REASON)
+        return head
 
     async def raise_effect_fence(self, change_set_id: ChangeSetId, fence: FencingToken) -> None:
-        """Admit an effect started under `fence`, so that from now on an effect under an
-        older token is refused; refuse this one if a newer token was admitted already
-        (ADR-0026-D5). The turn that claimed the effect admits its token when the effect
-        starts, before its authority is checked. One conditional write on the record's
-        revision."""
+        """Admit an effect started under `fence`, so that from now on an effect under an older
+        token is refused; refuse this one if a newer token was admitted already (ADR-0026-D5).
+        The turn that claimed the effect admits its token when the effect starts, before its
+        authority is checked. One conditional write on the record's revision."""
         for _attempt in range(_FENCE_ATTEMPTS):
             record = await self.change_set(change_set_id)
             _require_fence(record, fence)
@@ -368,6 +371,8 @@ class ChangeSetService:
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
     ) -> ChangeSetRecord:
         record = await self.change_set(change_set_id)
+        if record.revised_into_review:
+            return record  # A person's revision resubmitted it already (`REVISION_REASON`).
         return await self._record(record, ChangeSetEvent.RESUBMIT, actor, reason)
 
     async def scrap_change_set(

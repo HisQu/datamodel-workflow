@@ -42,6 +42,7 @@ from pydantic import SecretStr
 from dmw.accounts import AccountState
 from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.api.application import create_app
+from dmw.entry_point import build_application
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, load_settings
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, UrllibTransport
@@ -195,12 +196,15 @@ def text_at(value: object, *path: str | int) -> str:
     return found
 
 
-def staged_in_process(stage: Callable[[TestClient], Seed], *, local_upstreams: bool = False) -> int:
+def staged_in_process(
+    stage: Callable[[TestClient], Seed], *, local_upstreams: bool = False, dmw_library: bool = False
+) -> int:
     """`--sandbox-stage` for a `staged:` world: its stage on a test client of the sandbox's
     database, before the sandbox's server starts. The stage's administrator signs up with the
     test token and its fake connector signs in for the test origin; only staging uses them,
     never the sandbox's own server. `local_upstreams` lets the stage read a fictional upstream
-    repository it made on disk, as tests do."""
+    repository it made on disk, as tests do. `dmw_library` builds the app as the launchers do, so
+    it installs the DMW library this release ships, for a seed that pins it."""
     if sys.argv[1:] != [STAGE_FLAG]:
         return _usage()
     configuration = Path(os.environ[LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE])
@@ -216,7 +220,8 @@ def staged_in_process(stage: Callable[[TestClient], Seed], *, local_upstreams: b
     staging = settings.model_copy(
         update={"accounts": accounts, "threads": threads, "content": content}
     )
-    with TestClient(create_app(staging)) as client:
+    application = build_application(staging) if dmw_library else create_app(staging)
+    with TestClient(application) as client:
         seed = stage(client)
     _write(seed)
     return 0

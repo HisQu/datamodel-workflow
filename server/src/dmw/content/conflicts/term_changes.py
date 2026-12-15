@@ -24,7 +24,9 @@ dropped) leaves the property unchanged; any other change changes its signature.
 A term declared only at the base is `removed` (or `renamed`, if a term declared only at the
 head shares a label with it); one declared only at the head, or not named by any triple of
 the base (an ontology's own IRI in a first model), is `added`. Any other term gets one kind
-per aspect its changed triples touch.
+per aspect its changed triples touch. Its labels, notes, examples and descriptions are its
+wording (`WORDING_PREDICATES`), which no use of the term reads; its definitions say what it
+means.
 """
 
 from __future__ import annotations
@@ -36,12 +38,12 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.conflicts.model import TermChange, TermChangeKind
 from dmw.content.ontology.class_expressions import list_items
 from dmw.content.ontology.model_graph import (
+    DEFINITION_PREDICATES,
     PARENT_PREDICATES,
-    RDFS_COMMENT,
     RDFS_DOMAIN,
-    RDFS_LABEL,
     RDFS_RANGE,
     RDFS_SUBCLASS_OF,
+    WORDING_PREDICATES,
     ModuleGraph,
     model_graph,
     ontology_headers,
@@ -50,7 +52,6 @@ from dmw.content.rdf.terms import (
     OWL_NAMESPACE,
     RDF_TYPE,
     RDFS_NAMESPACE,
-    SKOS_NAMESPACE,
     BlankNode,
     Iri,
     Literal,
@@ -78,16 +79,7 @@ _SIGNATURE_PREDICATES: Final = frozenset(
     }
 )
 _HIERARCHY_PREDICATES: Final = PARENT_PREDICATES | {Iri(f"{OWL_NAMESPACE}equivalentClass")}
-_LABEL_PREDICATES: Final = frozenset(
-    {RDFS_LABEL, Iri(f"{SKOS_NAMESPACE}prefLabel"), Iri(f"{SKOS_NAMESPACE}altLabel")}
-)
-_DEFINITION_PREDICATES: Final = frozenset(
-    {
-        Iri(f"{SKOS_NAMESPACE}definition"),
-        Iri("http://purl.obolibrary.org/obo/IAO_0000115"),
-        RDFS_COMMENT,
-    }
-)
+_DEFINITIONS: Final = frozenset(DEFINITION_PREDICATES)
 _SYMMETRIC_PREDICATES: Final = frozenset(
     {
         Iri(f"{OWL_NAMESPACE}{name}")
@@ -417,9 +409,9 @@ def _subject_aspect(predicate: Iri) -> TermChangeKind:
         return TermChangeKind.SIGNATURE_CHANGED
     if predicate in _HIERARCHY_PREDICATES:
         return TermChangeKind.HIERARCHY_CHANGED
-    if predicate in _LABEL_PREDICATES:
-        return TermChangeKind.LABEL_CHANGED
-    if predicate in _DEFINITION_PREDICATES:
+    if predicate in WORDING_PREDICATES:
+        return TermChangeKind.WORDING_CHANGED
+    if predicate in _DEFINITIONS:
         return TermChangeKind.DEFINITION_CHANGED
     return TermChangeKind.OTHER_CHANGED
 

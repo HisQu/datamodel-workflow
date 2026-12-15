@@ -5,7 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
-import { fictionalReview } from "../state/reviewFixtures";
+import type { Review } from "../../../api/content/reviewDecoders";
+import { fictionalReview, servedActions } from "../state/reviewFixtures";
 import ContextPane from "./ContextPane";
 
 const MARK: ReviewMark = { reviewer: "curator-1", unitKey: "item:core", verdict: "ok", commentId: null, head: "h", current: true, at: "2026-10-29T01:00:00Z" };
@@ -32,12 +33,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(marks: readonly ReviewMark[], unit: ReviewUnit = UNIT, name = "Fictional unit") {
+function show(marks: readonly ReviewMark[], unit: ReviewUnit = UNIT, name = "Fictional unit", review: Review = fictionalReview()) {
   act(() => {
     root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ContextPane, {
       unit,
       name,
-      review: fictionalReview(),
+      review,
       marks,
       discussion: null,
       canEdit: false,
@@ -79,4 +80,19 @@ it("names who decides the whole change set by its changed items' curators, never
   expect(host.textContent).toContain("Fictional core");
   expect(host.textContent).toContain("reviews.curation.context.youCurate");
   expect(host.textContent).not.toContain("reviews.curation.context.anyone");
+});
+
+// Spec: the 14 Dec image check (F3): "you curate it · not approved yet" stood beside "You can merge it alone". An item of
+// a change set one may merge alone, or of a merged one, waits for no approval and says none; once merged, its link opens
+// the merged version.
+it("says 'not approved yet' only while the merge waits for an approval, and opens the merged version once merged", () => {
+  const base = fictionalReview();
+  show([], UNIT, "Fictional unit", fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) }));
+  expect(host.textContent).toContain("reviews.item.notApproved");
+  show([], UNIT, "Fictional unit", fictionalReview({ actions: servedActions({ merge: null }) }));
+  expect(host.textContent).not.toContain("reviews.item.notApproved");
+  expect(host.textContent).toContain("reviews.item.openNew");
+  show([], UNIT, "Fictional unit", { ...base, actions: servedActions({ merge: "change_set_state" }), changeSet: { ...base.changeSet, state: "merged" } });
+  expect(host.textContent).not.toContain("reviews.item.notApproved");
+  expect(host.textContent).toContain("reviews.item.openMerged");
 });
