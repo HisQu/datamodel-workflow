@@ -7546,6 +7546,19 @@
             ],
             "title": "Label List"
           },
+          "made_by": {
+            "description": "Who made it: the person who asked for the agent step (else the PC's person), the reviewer, or the curator who carried it forward.",
+            "title": "Made By",
+            "type": "string"
+          },
+          "process_schema": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Workflow version whose step made it; null where the record names none.",
+            "title": "Process Schema"
+          },
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
           "review": {
             "anyOf": [
@@ -7554,13 +7567,29 @@
             ],
             "description": "Its acceptance step, once one was asked for it."
           },
+          "run_title": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its Run's title; null where the caller doesn't read the Run.",
+            "title": "Run Title"
+          },
           "source": {
             "description": "The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.",
             "title": "Source",
             "type": "string"
           },
           "state": {"$ref": "#/components/schemas/CurationState"},
-          "statements": {"title": "Statements", "type": "integer"}
+          "statements": {"title": "Statements", "type": "integer"},
+          "subject": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the agent step was about: a document version, or one segment of it (`<document>#<path>`), as a vita's part; null where no agent step made it.",
+            "title": "Subject"
+          }
         },
         "required": [
           "source",
@@ -7572,6 +7601,7 @@
           "statements",
           "generation",
           "recorded_at",
+          "made_by",
           "documents",
           "annotations"
         ],
@@ -8289,6 +8319,19 @@
             ],
             "title": "Label List"
           },
+          "made_by": {
+            "description": "Who made it: the person who asked for the agent step (else the PC's person), the reviewer, or the curator who carried it forward.",
+            "title": "Made By",
+            "type": "string"
+          },
+          "process_schema": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Workflow version whose step made it; null where the record names none.",
+            "title": "Process Schema"
+          },
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
           "review": {
             "anyOf": [
@@ -8303,7 +8346,15 @@
             "type": "string"
           },
           "state": {"$ref": "#/components/schemas/CurationState"},
-          "statements": {"title": "Statements", "type": "integer"}
+          "statements": {"title": "Statements", "type": "integer"},
+          "subject": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the agent step was about: a document version, or one segment of it (`<document>#<path>`), as a vita's part; null where no agent step made it.",
+            "title": "Subject"
+          }
         },
         "required": [
           "source",
@@ -8314,7 +8365,8 @@
           "label_list",
           "statements",
           "generation",
-          "recorded_at"
+          "recorded_at",
+          "made_by"
         ],
         "title": "ExtractionSummaryBody",
         "type": "object"
@@ -19973,9 +20025,14 @@
             "items": {"$ref": "#/components/schemas/RoundBody"},
             "title": "Items",
             "type": "array"
+          },
+          "may_open": {
+            "description": "Whether the caller may open a round here: they curate the project's knowledge data, as opening one asks.",
+            "title": "May Open",
+            "type": "boolean"
           }
         },
-        "required": ["items"],
+        "required": ["items", "may_open"],
         "title": "RoundListBody",
         "type": "object"
       },
@@ -23702,6 +23759,19 @@
             ],
             "title": "Label List"
           },
+          "made_by": {
+            "description": "Who made it: the person who asked for the agent step (else the PC's person), the reviewer, or the curator who carried it forward.",
+            "title": "Made By",
+            "type": "string"
+          },
+          "process_schema": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Workflow version whose step made it; null where the record names none.",
+            "title": "Process Schema"
+          },
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
           "review": {
             "anyOf": [
@@ -23717,6 +23787,14 @@
           },
           "state": {"$ref": "#/components/schemas/CurationState"},
           "statements": {"title": "Statements", "type": "integer"},
+          "subject": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the agent step was about: a document version, or one segment of it (`<document>#<path>`), as a vita's part; null where no agent step made it.",
+            "title": "Subject"
+          },
           "term_statements": {
             "description": "Its triples whose predicate is the term.",
             "title": "Term Statements",
@@ -23733,6 +23811,7 @@
           "statements",
           "generation",
           "recorded_at",
+          "made_by",
           "individuals",
           "term_statements"
         ],

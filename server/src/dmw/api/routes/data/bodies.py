@@ -12,6 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.data import (
     AcceptanceSubject,
+    AgentGeneration,
+    CarriedForwardGeneration,
     CurationDecision,
     CurationState,
     DatasetId,
@@ -99,11 +101,41 @@ class ExtractionSummaryBody(DataBody):
     review: AcceptanceStepBody | None = Field(
         default=None, description="Its acceptance step, once one was asked for it."
     )
+    subject: str | None = Field(
+        default=None,
+        description="What the agent step was about: a document version, or one segment of it "
+        "(`<document>#<path>`), as a vita's part; null where no agent step made it.",
+    )
+    process_schema: str | None = Field(
+        default=None,
+        description="The Workflow version whose step made it; null where the record names none.",
+    )
+    made_by: str = Field(
+        description="Who made it: the person who asked for the agent step (else the PC's "
+        "person), the reviewer, or the curator who carried it forward."
+    )
 
     @classmethod
     def of(cls, record: ExtractionRecord, iris: KnowledgeIris) -> Self:
         facts = record.facts
+        generation = facts.generation
+        placement = (
+            None if isinstance(generation, CarriedForwardGeneration) else generation.placement
+        )
+        if isinstance(generation, AgentGeneration):
+            made_by = generation.requested_by or generation.host
+            process_schema = generation.workflow or (placement.workflow if placement else None)
+        else:
+            made_by = (
+                generation.reviewer
+                if isinstance(generation, HumanGeneration)
+                else generation.curator
+            )
+            process_schema = placement.workflow if placement else None
         return cls(
+            subject=generation.subject if isinstance(generation, AgentGeneration) else None,
+            process_schema=process_schema,
+            made_by=made_by,
             source=str(facts.key),
             iri=iris.extraction(facts.key).value,
             state=record.state,
@@ -131,14 +163,20 @@ class DocumentResultBody(ExtractionSummaryBody):
 
     documents: list[str] = Field(description="A batch's document versions; empty otherwise.")
     annotations: list[RecordedAnnotation]
+    run_title: str | None = Field(
+        default=None, description="Its Run's title; null where the caller doesn't read the Run."
+    )
 
     @classmethod
-    def of_document(cls, record: ExtractionRecord, iris: KnowledgeIris) -> Self:
+    def of_document(
+        cls, record: ExtractionRecord, iris: KnowledgeIris, run_title: str | None = None
+    ) -> Self:
         summary = ExtractionSummaryBody.of(record, iris)
         return cls(
             **summary.model_dump(),
             documents=list(record.facts.documents),
             annotations=list(record.facts.annotations),
+            run_title=run_title,
         )
 
 

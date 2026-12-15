@@ -18,7 +18,7 @@ from typing import Literal, Self
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.accounts import Action, ProjectResource
+from dmw.accounts import Action, ItemResource, ProjectResource
 from dmw.api.content_reads import ContentReads
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
@@ -126,6 +126,10 @@ class RoundBody(_Body):
 
 class RoundListBody(_Body):
     items: list[RoundBody]
+    may_open: bool = Field(
+        description="Whether the caller may open a round here: they curate the project's "
+        "knowledge data, as opening one asks."
+    )
 
 
 class PutVerdictBody(_Body):
@@ -181,6 +185,11 @@ class RoundDocumentReadingBody(_Body):
         )
 
 
+def _opening(project: ProjectId) -> tuple[Action, ItemResource]:
+    """What opening a round asks of its lead: curating the project's knowledge data."""
+    return Action.REVIEW_CHANGE, knowledge_data_curation(project)
+
+
 @reading_rounds_router.post(
     "/projects/{project_id}/knowledge-data/reading-rounds",
     summary="Open a reading round over exact results, for named annotators",
@@ -192,9 +201,7 @@ async def open_round(
 ) -> RoundBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    await caller.accounts.access.require(
-        caller.principal, Action.REVIEW_CHANGE, knowledge_data_curation(project)
-    )
+    await caller.accounts.access.require(caller.principal, *_opening(project))
     judges = await caller.accounts.access_lists.people_who_may(
         caller.principal, project, Action.COMMENT, ProjectResource(project)
     )
@@ -226,13 +233,15 @@ async def open_round(
     responses=DATA_READ_RESPONSES,
 )
 async def list_rounds(project_id: str, caller: Caller) -> RoundListBody:
-    await caller.require(Action.READ_PROJECT, ProjectId.parse(project_id))
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
     person = str(caller.principal.user_id)
     rounds = caller.knowledge.reading_rounds
     views = [
         await rounds.view(r.round_id, person) for r in await rounds.of_person(project_id, person)
     ]
-    return RoundListBody(items=[RoundBody.of(view) for view in views])
+    may_open = await caller.accounts.access.can(caller.principal, *_opening(project))
+    return RoundListBody(items=[RoundBody.of(view) for view in views], may_open=may_open)
 
 
 @reading_rounds_router.get(

@@ -35,7 +35,7 @@ from tests.content.mongo_support import (
     release_test_database,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
-from tests.support import at, each
+from tests.support import at, each, facts_of
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -106,6 +106,27 @@ def _statement(turtle: str, path: str, quote: str) -> dict[str, JsonValue]:
 def _problems(result: dict[str, JsonValue]) -> str:
     assert result["isError"] is True, result
     return str(at(result, "structuredContent", "problem", "details", "problems"))
+
+
+def _named_on_its_document(world: ApiWorld, summary: object) -> tuple[str, str]:
+    """A lead choosing results for a reading round recognises each by its Run, who asked for
+    the step and what it was about (the owner, 15 Dec: "how do we select the runs"). Returns
+    the result's Run and entry."""
+    client = world.client
+    document = str(at(summary, "document")).split("@", 1)[0]
+    on_document = _ok(
+        client.get(
+            f"/api/projects/{world.project_id}/knowledge-data/documents/{document}/extractions",
+            headers=world.headers,
+        )
+    )
+    (result,) = each(on_document, "items")
+    me = at(_ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
+    assert at(result, "run_title") == facts_of(world.thread_body)["title"]
+    assert at(result, "made_by") == me
+    assert str(at(result, "subject")).startswith(document)
+    thread_id, entry = str(at(summary, "source")).split("#")
+    return thread_id, entry
 
 
 def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
@@ -182,7 +203,7 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
         2,
         "proposed",
     )
-    thread_id, entry = str(at(summary, "source")).split("#")
+    thread_id, entry = _named_on_its_document(world, summary)
     # The answer counts what was recorded and names its entry, never the data itself: in a
     # demo Run (4 Nov) a 139-statement answer went over the result limit, and the agent
     # replaced the recorded extraction with a cut-down one. Two statements, four triples.

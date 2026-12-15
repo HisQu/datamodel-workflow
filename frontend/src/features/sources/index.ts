@@ -14,3 +14,7 @@ export { useSegmentNamer } from "./document/useSegmentNamer";
 export { upstreamLink } from "./connections/upstreamLink";
 /** The document reader without a cache, for a host that gives none (a test's). */
 export { READ_THROUGH } from "./document/sourceDocumentCache";
+/** A corpus's documents as the sidebar lists them, the server filtering; with `pick`, ticked where documents are chosen. */
+export { default as DocumentList, type DocumentPick } from "./sidebar/DocumentList";
+export { useDocumentList } from "./sidebar/useDocumentList";
+export { useCorpusSelection } from "./corpus/corpusSelectionContext";

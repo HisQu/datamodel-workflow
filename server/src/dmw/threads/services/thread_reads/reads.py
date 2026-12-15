@@ -1,6 +1,6 @@
-"""Reading Threads: one Thread's state, its path in pages, a project's Threads, search,
-the HTML pages tool turns rendered, and the facts provenance is built from (threads.md
-T-13, T-14, T-15)."""
+"""Reading Threads: one Thread's state, its path in pages, a project's Threads, search
+(`search.py`), the HTML pages tool turns rendered, and the facts provenance is built from
+(threads.md T-13, T-14, T-15)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
-from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.capabilities.route_status import turn_route_unavailability
 from dmw.threads.domain.answering import waiting_for_sender
 from dmw.threads.domain.entries import UserAuthor
@@ -26,16 +26,15 @@ from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.services.thread_reads.listings import listings_of
 from dmw.threads.services.thread_reads.read_values import (
-    SNIPPET_CHARACTERS,
     ConnectorStatus,
     SearchHit,
     ThreadSearchPage,
-    search_snippet,
 )
 from dmw.threads.services.thread_reads.request_translations import RequestTranslationFill
+from dmw.threads.services.thread_reads.search import search_page
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
 
     from pydantic import JsonValue
 
@@ -58,7 +57,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
-SEARCH_LIMIT_MAXIMUM: Final = 100
 RECENT_WORKFLOWS_LIMIT: Final = 10
 """The most recently started Workflows one request may ask for: each is one indexed read."""
 
@@ -322,6 +320,19 @@ class ThreadReads:
         (listed,) = await listings_of(self._context.storage, [record])
         return listed
 
+    async def titles(
+        self, thread_ids: Collection[ThreadId], *, reader: UserId
+    ) -> dict[ThreadId, str]:
+        """The titles of the Runs among `thread_ids` the reader reads, in one read: what names
+        the Run a result came from where results are chosen."""
+        found = await self._context.storage.threads.find_many(sorted(set(thread_ids), key=str))
+        runs = await self.visibility.scope(reader, {record.project_id for record in found})
+        return {
+            record.thread_id: record.title
+            for record in found
+            if runs.covers(record.project_id, record.thread_id)
+        }
+
     async def html_pages(
         self, project_id: ProjectId, filters: HtmlPageFilter, *, reader: UserId, limit: int
     ) -> list[HtmlPageListing]:
@@ -361,86 +372,9 @@ class ThreadReads:
         offset: int = 0,
         exclude_thread: ThreadId | None = None,
     ) -> ThreadSearchPage:
-        """Titles, then owning entries, each once, with one bounded lookahead, of the Runs
-        `runs` covers (`RunVisibility.scope`).
-
-        Text-score ties use the stored ID. New writes may change subsequent search pages;
-        exact entry reads always name immutable references.
-        """
-        if not query.strip() or len(query) > SNIPPET_CHARACTERS * 3:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "A search query has 1 to 480 characters.",
-                details={"field": "query"},
-            )
-        if offset < 0:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "A search page starts at offset 0 or later.",
-                details={"field": "offset"},
-            )
-        if not runs.whole_projects and not runs.own_runs:
-            return ThreadSearchPage((), None)
-        bounded = min(max(limit, 1), SEARCH_LIMIT_MAXIMUM)
-        storage = self._context.storage
-        title_count = await storage.threads.count_title_matches(
-            runs, query, exclude_thread=exclude_thread
-        )
-        titles = (
-            (
-                await storage.threads.search_titles(
-                    runs,
-                    query,
-                    limit=bounded + 1,
-                    offset=offset,
-                    exclude_thread=exclude_thread,
-                )
-            )
-            if offset < title_count
-            else []
-        )
-        hits = [
-            SearchHit(
-                entry=None,
-                thread_id=thread.thread_id,
-                thread_title=thread.title,
-                author_user_id=None,
-                at=thread.created_at.isoformat(),
-                snippet=thread.title,
-            )
-            for thread in titles
-        ]
-        titles_by_id = {thread.thread_id: thread.title for thread in titles}
-        remaining = bounded + 1 - len(hits)
-        matches = (
-            await storage.entries.search(
-                runs,
-                query,
-                limit=remaining,
-                offset=max(offset - title_count, 0),
-                exclude_thread=exclude_thread,
-            )
-            if remaining > 0
-            else []
-        )
-        for stored in matches:
-            thread_id = ThreadId(stored.thread_id)
-            if thread_id not in titles_by_id:
-                record = await storage.threads.find(thread_id)
-                titles_by_id[thread_id] = record.title if record is not None else ""
-            author = stored.author.get("user_id")
-            hits.append(
-                SearchHit(
-                    entry=ThreadEntryRef(thread_id=thread_id, entry_number=stored.number),
-                    thread_id=thread_id,
-                    thread_title=titles_by_id[thread_id],
-                    author_user_id=author if isinstance(author, str) else None,
-                    at=stored.at.isoformat(),
-                    snippet=search_snippet(stored.search_text or "", query),
-                )
-            )
-        return ThreadSearchPage(
-            tuple(hits[:bounded]), offset + bounded if len(hits) > bounded else None
+        """Titles, then owning entries, each once (`search.search_page`)."""
+        return await search_page(
+            self._context.storage, runs, query, limit=limit, offset=offset, exclude=exclude_thread
         )
 
     async def turn_provenance(self, turn_id: TurnId) -> TurnProvenance:

@@ -88,8 +88,13 @@ async def list_document_extractions(
     await caller.require(Action.READ_PROJECT, project)
     records = await caller.knowledge.extractions.of_document(project, ItemId.parse(document_id))
     iris = caller.knowledge.iris
+    runs = {record.facts.key.thread_id for record in records}
+    titles = await caller.threads.reads.titles(runs, reader=caller.principal.user_id)
     return DocumentResultListBody(
-        items=[DocumentResultBody.of_document(record, iris) for record in records]
+        items=[
+            DocumentResultBody.of_document(record, iris, titles.get(record.facts.key.thread_id))
+            for record in records
+        ]
     )
 
 

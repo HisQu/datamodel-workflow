@@ -84,9 +84,12 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
         "slot_types": slots,
     }
     rounds = f"/api/projects/{project}/knowledge-data/reading-rounds"
-    # A Reader may judge in a round, not open one.
+    # A Reader may judge in a round, not open one; the listing says so, so the web app offers
+    # "Open a reading round" only to who may.
     assert client.post(rounds, headers=ada, json=opening).status_code == 403
+    assert at(ok(client.get(rounds, headers=ada)), "may_open") is False
     curate_kind(client, lead, project, lead_id, KNOWLEDGE_DATA_CURATION_KIND)
+    assert at(ok(client.get(rounds, headers=lead)), "may_open") is True
     # The lead reads every verdict, so the lead is no blind annotator: refused with why.
     leading = {**opening, "annotators": [ada_id, lead_id]}
     assert client.post(rounds, headers=lead, json=leading).status_code == 422

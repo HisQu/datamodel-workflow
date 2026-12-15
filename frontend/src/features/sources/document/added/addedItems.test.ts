@@ -11,7 +11,7 @@ const contentSet = (reference: string, state: "merged" | "proposed"): DocumentAn
 });
 const result = (source: string, kind: "annotations" | "instance_data", state: DocumentResult["state"]): DocumentResult => ({
   source, iri: `https://example.invalid/${source}`, state, kind, document: DOCUMENT, labelList: kind === "annotations" ? set.label_list : null,
-  statements: 2, generation: "human_review", recordedAt: "2026-10-28T09:00:00Z", review: null, annotationSet: kind === "annotations" ? set : null,
+  statements: 2, generation: "human_review", recordedAt: "2026-10-28T09:00:00Z", review: null, subject: null, processSchema: null, madeBy: "fictional-person", runTitle: null, annotationSet: kind === "annotations" ? set : null,
 });
 
 it("puts annotations of both owners before statements, accepted first, each opening where it is decided", () => {
