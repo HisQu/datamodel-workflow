@@ -15,8 +15,9 @@ import Field from "../../../ui/forms/Field";
 import Section from "../../../ui/forms/Section";
 import TextArea from "../../../ui/forms/TextArea";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { sourceWords, useLabelListNames } from "../../annotation";
+import { labelMeaning, sourceWords, useLabelListNames, type LabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
+import LabelChoice from "./LabelChoice";
 import VerdictControl from "./VerdictControl";
 import { useShownSeconds } from "./visibleSeconds";
 
@@ -59,18 +60,15 @@ function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocum
   const judges = round.open && round.annotators.includes(me);
   const [own, setOwn] = useState(() => new Map(verdicts.filter((verdict) => verdict.annotator === me).map((verdict) => [verdict.number, verdict])));
   const annotatorName = (annotator: string) => t("data.readingRounds.annotator", { number: round.annotators.indexOf(annotator) + 1 });
-  const errorNames = errors?.labels ?? new Map<string, string>();
   const view = useRef<HTMLDivElement>(null);
   if (document === undefined) return <p>{t("data.readingRounds.noDocument")}</p>;
   const others = (number: number) => verdicts.filter((verdict) => verdict.number === number && !(judges && verdict.annotator === me));
-  // Only the error types attached to the statement's kind of unit, and those attached to none.
-  const offered = (number: number) => new Map([...errorNames].filter(([key]) => applying.get(number)?.includes(key) === true));
   const parts = (number: number) => (
     <div className="space-y-1">
-      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errorNames={offered(number)} errorDescriptions={errors?.descriptions ?? new Map<string, string>()} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
+      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errors={errors} offered={applying.get(number) ?? []} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
       <ul className="app-text-muted text-xs">
         {others(number).map((verdict) => (
-          <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {t(`data.readingRounds.verdicts.${verdict.verdict}`)}{verdict.errorType === null ? "" : ` (${errorNames.get(verdict.errorType) ?? verdict.errorType})`}{verdict.comment === "" ? "" : `: ${verdict.comment}`}</li>
+          <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {t(`data.readingRounds.verdicts.${verdict.verdict}`)}{verdict.errorType === null ? "" : ` – ${labelMeaning(errors, verdict.errorType)}`}{verdict.comment === "" ? null : <> <q>{verdict.comment}</q></>}</li>
         ))}
       </ul>
     </div>
@@ -87,7 +85,7 @@ function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocum
         {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
       </nav>
       <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} />
-      <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots?.labels ?? new Map<string, string>()} slotDescriptions={slots?.descriptions ?? new Map<string, string>()} annotatorName={annotatorName}
+      <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots} annotatorName={annotatorName}
         own={judges ? (readings.find((reading) => reading.annotator === me)?.missing ?? []) : null}
         others={readings.filter((reading) => !(judges && reading.annotator === me))} />
     </div>
@@ -97,9 +95,8 @@ function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocum
 interface MissingItemsProps {
   readonly round: ReadingRound;
   readonly item: number;
-  readonly slots: ReadonlyMap<string, string>;
-  /** What each slot type means, as the label list describes it: shown under the chosen one. */
-  readonly slotDescriptions: ReadonlyMap<string, string>;
+  /** The round's kinds of what is missing; `null` while the list loads or can't be read. */
+  readonly slots: LabelListNames | null;
   /** The person's own list; `null` when they don't judge here (the lead, or a closed round). */
   readonly own: readonly MissingItem[] | null;
   /** Everyone else's the person may see. */
@@ -110,7 +107,7 @@ interface MissingItemsProps {
 }
 
 /** What the text says that no statement covers: each the words and a slot type, saved as the list changes. */
-function MissingItems({ round, item, slots, slotDescriptions, own, others, annotatorName, selectedWords }: MissingItemsProps) {
+function MissingItems({ round, item, slots, own, others, annotatorName, selectedWords }: MissingItemsProps) {
   const { t } = useTranslation();
   const [items, setItems] = useState<readonly MissingItem[]>(own ?? []);
   const [quote, setQuote] = useState("");
@@ -131,12 +128,12 @@ function MissingItems({ round, item, slots, slotDescriptions, own, others, annot
       <ul className="space-y-1 text-sm">
         {(own === null ? [] : items).map((missing, index) => (
           <li key={`${missing.quote}-${String(index)}`} className="flex flex-wrap items-center gap-2">
-            <q>{missing.quote}</q><span className="app-text-muted">{slots.get(missing.slotType) ?? missing.slotType}</span>
+            <q>{missing.quote}</q><span className="app-text-muted">{labelMeaning(slots, missing.slotType)}</span>
             {writes ? <AppButton size="xs" variant="secondary" onClick={() => { save(items.filter((_, other) => other !== index)); }}>{t("data.readingRounds.remove")}</AppButton> : null}
           </li>
         ))}
         {others.flatMap((reading) => reading.missing.map((missing, index) => (
-          <li key={`${reading.annotator}-${String(index)}`} className="app-text-muted">{annotatorName(reading.annotator)}: <q>{missing.quote}</q> ({slots.get(missing.slotType) ?? missing.slotType})</li>
+          <li key={`${reading.annotator}-${String(index)}`} className="app-text-muted">{annotatorName(reading.annotator)}: <q>{missing.quote}</q> – {labelMeaning(slots, missing.slotType)}</li>
         )))}
       </ul>
       {writes ? (
@@ -144,14 +141,7 @@ function MissingItems({ round, item, slots, slotDescriptions, own, others, annot
           <Field label={t("data.readingRounds.missingQuote")} actions={<AppButton size="xs" variant="secondary" onClick={() => { const words = selectedWords(); if (words) setQuote(words); }}>{t("data.readingRounds.useSelection")}</AppButton>}>
             {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={1} value={quote} onChange={(event) => { setQuote(event.target.value); }} />}
           </Field>
-          <Field label={t("data.readingRounds.slotType")} hint={slotDescriptions.get(slotType)}>
-            {(control) => (
-              <select {...control} className={FORM_CONTROL_CLASS} value={slotType} onChange={(event) => { setSlotType(event.target.value); }}>
-                <option value="" disabled>{t("data.readingRounds.chooseSlotType")}</option>
-                {[...slots].map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-              </select>
-            )}
-          </Field>
+          <LabelChoice legend={t("data.readingRounds.slotType")} labels={slots} keys={[...(slots?.labels.keys() ?? [])]} chosen={slotType} onChoose={setSlotType} />
           <AppButton size="xs" variant="primary" disabled={quote.trim() === "" || slotType === ""} onClick={() => { save([...items, { quote: quote.trim(), slotType }]); setQuote(""); }}>{t("data.readingRounds.addMissing")}</AppButton>
         </div>
       ) : null}

@@ -41,6 +41,7 @@ from tests.api.project_groups import curate_kind
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.threads_setup import EMAIL, PASSWORD, _ok, build_api_world
 from tests.data.knowledge.fictional_facts import agent_facts
+from tests.e2e.reading_round_labels import ERROR_TYPES, SLOT_TYPES
 from tests.e2e.sandbox_seed import (
     CLARA,
     RITA,
@@ -104,52 +105,6 @@ ex:amount a owl:DatatypeProperty ; rdfs:label "amount"@en , "Betrag"@de ;
     rdfs:domain ex:Payment .
 """,
 )
-
-ERROR_TYPES: Final = (
-    ("m1", "M1 span", "The run marked too many or too few words."),
-    (
-        "m2",
-        "M2 mention mode",
-        "The run took a name for a back-reference or the reverse,"
-        " or a kind for a particular entity.",
-    ),
-    ("m3", "M3 antecedent", "The run resolved a back-reference to the wrong earlier mention."),
-    ("m4", "M4 no entity", "The run marked words that name no entity."),
-    ("e1", "E1 kind", "The run gave the entity the wrong kind."),
-    ("e2", "E2 merged", "The run made one entity of two."),
-    ("e3", "E3 split", "The run made two entities of one."),
-    (
-        "e4",
-        "E4 attribute",
-        "The run attached place, diocese, patron saint or office to the wrong entity.",
-    ),
-    ("c1", "C1 type", "The run chose the wrong act or state."),
-    ("c2", "C2 participant", "The run put the wrong person or institution into the claim."),
-    ("c3", "C3 role", "Right person, wrong role."),
-    ("c4", "C4 object", "The wrong benefice or thing."),
-    ("c5", "C5 value", "Wrong amount, currency, vacancy reason, date or other value."),
-    ("c6", "C6 structure", "Acts flattened, or a clause attached to the wrong act."),
-    ("c7", "C7 not in the text", "The run states what the text does not say, however plausible."),
-    ("c8", "C8 duplicate", "The same act or state stated twice."),
-    ("x0", "X0 other", "None of the classes fits (comment required)."),
-)
-"""The workshop's error types, as the RG historian listed them (14 Dec), in a fictional project's
-label list. A description reads "The run ..." where the historian's text starts with a verb, and
-is the historian's text as written otherwise."""
-SLOT_TYPES: Final = (
-    ("o1", "O1 entity", "Missing is a person, benefice, institution or place the text names."),
-    ("o2", "O2 claim", "Missing is an act or state the text states."),
-    ("o3", "O3 participant or object", "Missing is a person or benefice in a claim that exists."),
-    (
-        "o4",
-        "O4 value",
-        "Missing is amount, date, vacancy reason, or the editors' question mark.",
-    ),
-    ("o5", "O5 link", "Missing is the relation between two acts or states that exist."),
-)
-"""The workshop's completeness classes, as the RG historian listed them (14 Dec), with the rule
-"The validator reads the text and records each omission once, anchored to the words that state
-it." """
 
 EX: Final = Namespace(FICTIONAL_NAMESPACE)
 ENTITY: Final = Namespace(LOCAL_ENTITY_NAMESPACE)
@@ -335,7 +290,7 @@ def _record(
 
 def _label_list(
     name: str,
-    labels: tuple[tuple[str, str, str], ...],
+    labels: tuple[tuple[str, str, str, str], ...],
     terms: Callable[[str], list[JsonValue]] = lambda _: [],
 ) -> dict[str, JsonValue]:
     return {
@@ -350,10 +305,10 @@ def _label_list(
                     "name": label,
                     "description": description,
                     "guidelines": "",
-                    "examples": [],
+                    "examples": [example],
                     "ontology_terms": terms(key),
                 }
-                for key, label, description in labels
+                for key, label, description, example in labels
             ],
         },
     }

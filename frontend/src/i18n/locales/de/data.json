@@ -162,8 +162,7 @@
   "readingRounds": {
     "addMissing": "Hinzufügen",
     "annotator": "Lesende Person {{number}}",
-    "chooseErrorType": "Fehlerart wählen",
-    "chooseSlotType": "Wählen, was fehlt",
+    "changeErrorType": "Fehlerart ändern",
     "close": "Runde abschließen",
     "closeConfirm": "Eine abgeschlossene Runde lässt sich nicht wieder öffnen, und ihre Lesenden sehen dann die Urteile der anderen.",
     "closeTitle": "Runde abschließen?",
@@ -174,6 +173,7 @@
     "documents": "Dokumente",
     "done": "fertig",
     "errorType": "Fehlerart",
+    "example": "Beispiel: {{example}}",
     "exportMissing": "Fehlende Angaben herunterladen (CSV)",
     "exportStatements": "Urteile herunterladen (CSV)",
     "judgedOf_one": "{{judged}} von {{count}} Aussage beurteilt",
