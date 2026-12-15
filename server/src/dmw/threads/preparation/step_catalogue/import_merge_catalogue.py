@@ -2,7 +2,9 @@
 Johannes's "it did not lead to ready to use documents and segmentation in the process schema
 run ... pls fix it"): an import Run merges its own corpus change set when the person who
 checked its findings answered `merge` and may merge it alone; otherwise it waits for a curator
-on the Reviews page."""
+on the Reviews page. "Improve the segmentation" also gives it the rules its Run proposed: they
+are merged first, by the same answer, so the corpus never holds documents cut by rules the
+project does not have (the orchestrator, 14 Dec)."""
 
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ from dmw.content.public.process import BuiltinToolRef, ModelUse, ToolInput, Tool
 MERGE_CORPUS_IMPORT: Final = BuiltinToolRef(name="merge_corpus_import", version=1)
 PROPOSED_IMPORT_INPUT: Final = "import"
 FINDINGS_ANSWER_INPUT: Final = "answer"
+PROPOSED_RULES_INPUT: Final = "rules"
 IMPORT_MERGE_OUTPUT: Final = "merged"
 MERGE_CHOICE: Final = "merge"
 """The findings step's option that merges; any other leaves the import as proposed."""
@@ -28,6 +31,9 @@ class ImportMergeOutcome(StrEnum):
     WAITING_FOR_CURATOR = "waiting_for_curator"
     """The person may not merge it alone, or its impact needs an acknowledgement: a curator
     merges it on the Reviews page, and the Run's goal reads that merge."""
+    RULES_MERGED_IMPORT_WAITING = "rules_merged_import_waiting"
+    """The rules are merged; the import's impact needs an acknowledgement, so a curator merges
+    it on the Reviews page."""
     NOT_MERGED = "not_merged"
     """The person chose another option, such as converting again first."""
 
@@ -41,6 +47,12 @@ IMPORT_MERGE_TOOLS: Final = MappingProxyType(
                         accepts=(ValueKind.CHANGE_SET,),
                         required=True,
                         description="The corpus change set the import proposed.",
+                    ),
+                    PROPOSED_RULES_INPUT: ToolInput(
+                        accepts=(ValueKind.CHANGE_SET,),
+                        required=False,
+                        description="The project content change set of the rules the import was "
+                        "cut by, if the Run proposed them: merged first, both or neither.",
                     ),
                     FINDINGS_ANSWER_INPUT: ToolInput(
                         accepts=(ValueKind.CHOICE,),

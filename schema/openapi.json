@@ -28426,7 +28426,7 @@
             "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results`, `present_documents` or `import_upstream` (ADR-0031 D3, built provisionally); none for every other Workflow."
           },
           "reads_source_version": {
-            "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
+            "description": "An upload can start it: a step reads the Thread's bound source version, and it declares no required input.",
             "title": "Reads Source Version",
             "type": "boolean"
           },

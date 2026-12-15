@@ -1,0 +1,47 @@
+{
+  "description": "Merges the proposed segmentation rules and then the import they cut, as the person who answered the findings step, if they may merge both alone; otherwise both wait for a curator.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "answer": {
+      "accepts": ["choice"],
+      "required": true
+    },
+    "import": {
+      "accepts": ["change_set"],
+      "required": true
+    },
+    "rules": {
+      "accepts": ["change_set"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "answer": {"input": "answer", "source": "input"},
+    "import": {"input": "import", "source": "input"},
+    "rules": {"input": "rules", "source": "input"}
+  },
+  "item_id": "01a275dd-3222-7147-9db1-c22c4de80e5f",
+  "kind": "tool",
+  "limits": null,
+  "name": "Merge the import and its rules",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:merge_corpus_import@1",
+  "translations": {
+    "de": {
+      "description": "Übernimmt die vorgeschlagenen Regeln und dann den damit geschnittenen Import als die Person, die die Befunde beantwortet hat, wenn sie beides allein darf; sonst warten beide auf die Kuration.",
+      "input_labels": {
+        "answer": "Antwort",
+        "import": "Vorgeschlagener Import",
+        "rules": "Vorgeschlagene Regeln"
+      },
+      "name": "Den Import und seine Regeln übernehmen"
+    },
+    "en": {
+      "description": "Merges the proposed segmentation rules and then the import they cut, as the person who answered the findings step, if they may merge both alone; otherwise both wait for a curator.",
+      "input_labels": {"answer": "Answer", "import": "Proposed import", "rules": "Proposed rules"},
+      "name": "Merge the import and its rules"
+    }
+  }
+}

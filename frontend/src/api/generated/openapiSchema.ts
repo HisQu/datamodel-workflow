@@ -23230,7 +23230,7 @@ export interface components {
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
-             * @description A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.
+             * @description An upload can start it: a step reads the Thread's bound source version, and it declares no required input.
              */
             reads_source_version: boolean;
             /** Reference */

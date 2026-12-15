@@ -1,0 +1,39 @@
+{
+  "description": "A person checks the segments the proposed rules cut and merges the import and the rules together, or leaves both for now.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "findings": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "import": {
+      "accepts": ["change_set"],
+      "required": false
+    }
+  },
+  "instructions": "Look at the counts and segment sizes, and open the proposed import to see each document's new segments. **Merge into the corpus** takes over both: the import into the corpus, and the agent's rules as the project's segmentation rules, which later imports use. If the segments are still not right, choose **Not yet** and say what is wrong. For another round, choose **Run again from…** “Propose segmentation rules”; to give the agent your comment, choose **Switch process schema…** and **Improve the segmentation** again and write it under **Comment**.",
+  "item_id": "01a27724-b92d-7767-b625-ff405f90ef77",
+  "kind": "human",
+  "name": "Check the improved segments",
+  "response": {
+    "kind": "choice",
+    "options": [
+      {"key": "merge", "label": "Merge into the corpus"},
+      {"key": "not_yet", "label": "Not yet"}
+    ]
+  },
+  "translations": {
+    "de": {
+      "choice_labels": {"merge": "Ins Korpus übernehmen", "not_yet": "Noch nicht"},
+      "description": "Eine Person prüft die Segmente der vorgeschlagenen Regeln und übernimmt Import und Regeln zusammen oder lässt beides vorerst liegen.",
+      "input_labels": {"findings": "Importbefunde", "import": "Importvorschlag"},
+      "instructions": "Sehen Sie sich Anzahlen und Segmentgrößen an und öffnen Sie den vorgeschlagenen Import, um die neuen Segmente jedes Dokuments zu sehen. **Ins Korpus übernehmen** übernimmt beides: den Import ins Korpus und die Regeln des Agenten als Segmentierungsregeln des Projekts, die spätere Importe verwenden. Stimmen die Segmente noch nicht, wählen Sie **Noch nicht** und sagen Sie, was nicht passt. Für eine weitere Runde wählen Sie **Erneut ausführen ab …** „Segmentierungsregeln vorschlagen“; soll der Agent Ihren Kommentar lesen, wählen Sie erneut **Prozessschema wechseln…** und **Segmentierung verbessern** und schreiben ihn unter **Kommentar**.",
+      "name": "Die neuen Segmente prüfen"
+    },
+    "en": {
+      "description": "A person checks the segments the proposed rules cut and merges the import and the rules together, or leaves both for now.",
+      "input_labels": {"findings": "Import findings", "import": "Proposed import"},
+      "name": "Check the improved segments"
+    }
+  }
+}

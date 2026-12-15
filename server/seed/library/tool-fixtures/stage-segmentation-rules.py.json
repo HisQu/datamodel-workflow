@@ -1,0 +1,58 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "inputs": {
+    "proposal": {
+      "kind": "text",
+      "value": "Each article of the fictional guild's order opens with a line starting with §, so articles are now a level above the paragraphs.\n\n```json\n{\n  \"body\": {\n    \"ends_before\": null,\n    \"starts_after\": null\n  },\n  \"document_segment_type\": \"document\",\n  \"documents\": {\n    \"split\": \"file\"\n  },\n  \"file_suffixes\": [\n    \".docx\",\n    \".htm\",\n    \".html\",\n    \".markdown\",\n    \".md\",\n    \".pdf\",\n    \".txt\"\n  ],\n  \"format\": \"dmw-text-segmentation/1\",\n  \"levels\": [\n    {\n      \"segment_type\": \"article\",\n      \"split\": \"pattern\",\n      \"pattern\": \"^§ \\\\d+\"\n    },\n    {\n      \"segment_type\": \"paragraph\",\n      \"split\": \"paragraphs\"\n    }\n  ],\n  \"sizes\": {\n    \"large_segment_characters\": 20000,\n    \"small_segment_characters\": 10\n  }\n}\n```"
+    },
+    "rules": {
+      "kind": "item",
+      "value": {
+        "content": {
+          "content": {
+            "body": {"ends_before": null, "starts_after": null},
+            "document_segment_type": "document",
+            "documents": {"split": "file"},
+            "file_suffixes": [".docx", ".htm", ".html", ".markdown", ".md", ".pdf", ".txt"],
+            "format": "dmw-text-segmentation/1",
+            "levels": [
+              {
+                "heading_level": 1,
+                "heading_segment_type": "heading",
+                "leading_segment_type": null,
+                "segment_type": "section",
+                "split": "headings"
+              },
+              {
+                "heading_level": 2,
+                "heading_segment_type": "heading",
+                "leading_segment_type": null,
+                "segment_type": "subsection",
+                "split": "headings"
+              },
+              {
+                "heading_level": 3,
+                "heading_segment_type": "heading",
+                "leading_segment_type": null,
+                "segment_type": "subsubsection",
+                "split": "headings"
+              },
+              {"segment_type": "paragraph", "split": "paragraphs"}
+            ],
+            "sizes": {"large_segment_characters": 20000, "small_segment_characters": 10}
+          },
+          "derived_from": [],
+          "description": "The fictional project's segmentation rules.",
+          "kind": "artifact",
+          "media_type": "application/json",
+          "name": "Segmentation rules",
+          "schema": "dmw-text-segmentation/1"
+        },
+        "kind": "artifact",
+        "ref": "0192f0e2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111"
+      }
+    }
+  },
+  "parameters": {},
+  "tool": "items/tools/stage-segmentation-rules.py"
+}

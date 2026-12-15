@@ -471,11 +471,17 @@ def carry_candidates(
     (F126). Such an input is a slot nothing else fills, planned before anything is carried:
     no run value, no wire to the Workflow's own steps, no default. The Workflow begins with
     what was made, as a start begins with its documents; a later step's input is asked when
-    it is due (W-7 B), since a type alone, such as text, doesn't say which output it means."""
+    it is due (W-7 B), since a type alone, such as text, doesn't say which output it means.
+    For the same reason an optional slot is not carried: it may stay empty, so an output that
+    merely has its type, such as earlier findings in a comment, would be a guess."""
     candidates: dict[str, tuple[int, ...]] = {}
     for plan in plans[:1]:
         for item in plan.inputs:
-            if not item.takes_output or item.source is not ValueSource.MISSING:
+            if (
+                not item.takes_output
+                or not item.declaration.required
+                or item.source is not ValueSource.MISSING
+            ):
                 continue
             found = tuple(
                 index

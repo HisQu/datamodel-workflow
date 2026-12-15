@@ -14,6 +14,7 @@ from tests.e2e import (
     test_library_redesign_knowledge_runs,
     test_library_redesign_modelling_runs,
     test_library_redesign_question_runs,
+    test_library_segmentation_runs,
     test_library_upstream_proposal_runs,
 )
 from tests.e2e.library_project import library_workflows
@@ -27,6 +28,7 @@ RUN_MODULES = (
     test_library_redesign_knowledge_runs,
     test_library_redesign_modelling_runs,
     test_library_upstream_proposal_runs,
+    test_library_segmentation_runs,
 )
 
 

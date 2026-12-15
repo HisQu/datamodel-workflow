@@ -127,8 +127,8 @@ class WorkflowListingEntryBody(Body):
         "(F97).",
     )
     reads_source_version: bool = Field(
-        description="A step reads the Thread's bound source version: the Workflow can "
-        "update a corpus from a hosted source."
+        description="An upload can start it: a step reads the Thread's bound source "
+        "version, and it declares no required input."
     )
     runs_in_project: bool = Field(
         description="The project runs it: one of its own, or a library Workflow its bindings "
