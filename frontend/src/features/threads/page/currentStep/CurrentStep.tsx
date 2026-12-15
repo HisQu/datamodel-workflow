@@ -77,10 +77,16 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const { current: focused } = focus;
   const [query] = usePaneQuery();
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
-  // An address naming this step (a review's owning step, ADR-0031 D4) brings it into view once.
+  // An address naming this step (a review's owning step, ADR-0031 D4) brings it into view, held there while it loads (F7).
   const addressedHere = addressedStep !== null && addressedStep === focused?.stepKey;
+  // The address's hold and a waiting request's are each their own, so neither ends the other.
+  const addressHeld = useRef<() => void>(() => undefined);
+  const held = useRef<() => void>(() => undefined);
+  useEffect(() => () => { addressHeld.current(); held.current(); }, []);
   useEffect(() => {
-    if (addressedHere) section.current?.scrollIntoView({ block: "start" });
+    if (!addressedHere || section.current === null) return;
+    addressHeld.current();
+    addressHeld.current = holdStepTop(section.current);
   }, [addressedHere, section]);
   // A step that waits for you opens at its top, once for each request, not at the log's end above it (usability round
   // 1, 4 Nov: the first screen showed the log's tail and one line of what the step asks to check). An address that names
@@ -91,8 +97,6 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // One the viewer may answer waits for them: it keeps its top in view while its content, such as a review, loads (F7).
   const holds = waitingRequest !== null && actionDecision(overview.viewer, "answer_request", String(waitingRequest)).allowed;
   const shownRequest = useRef<number | null>(null);
-  const held = useRef<() => void>(() => undefined);
-  useEffect(() => () => { held.current(); }, []);
   useEffect(() => {
     if (waitingRequest === null) held.current();
     if (waitingRequest === null || shownRequest.current === waitingRequest) return;

@@ -1,8 +1,9 @@
 /** What a viewer does that ends the hold: their own scroll, click or key. Scroll events alone can't tell, as the hold scrolls too. */
 const VIEWER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-/** How long a step's top is held at most while its content loads (the orchestrator, 15 Dec 00:45: "about 10 s"). */
-export const HOLD_STEP_TOP_MS = 10_000;
+/** How long a step's top is held at most while its content loads: only a guard against holding forever, as the viewer's
+ * own move ends it at once (the orchestrator, 15 Dec 01:41: 30 s; a review on a loaded host took 12 s). */
+export const HOLD_STEP_TOP_MS = 30_000;
 
 /**
  * Brings a step that waits for the viewer into view at its top and keeps it there while its content grows, such as a

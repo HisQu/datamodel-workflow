@@ -16,7 +16,9 @@ import { useRunDraft } from "./useRunDraft";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("./WaitingStepView", () => ({ default: () => "the-waiting-view" }));
-vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
+// The pane's address: none, unless a test opens the Run at an address that names the step.
+const paneQuery = vi.hoisted(() => ({ current: "" }));
+vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(paneQuery.current), vi.fn()] }));
 vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }), useNewThread: () => ({ status: "may", decision: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } }), useHerePath: () => "/threads/thread-1", editIntent: vi.fn() }));
 vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: () => ({ plan: null, failed: null, retry: vi.fn() }) }));
 vi.mock("../../stepPlans/usePromptParts", () => ({ usePromptParts: () => null }));
@@ -63,6 +65,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("ResizeObserver", GrowingObserver);
   observers.length = 0;
+  paneQuery.current = "";
   scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
   root = createRoot(document.createElement("div"));
 });
@@ -103,11 +106,21 @@ it("brings the step into view once for a viewer it does not wait for, and holds 
   expect(observers).toHaveLength(0);
 });
 
-it("ends the hold at the step's first growth after about 10 s", async () => {
+it("ends the hold at the step's first growth after its limit", async () => {
   let time = 0;
   holdStepTop(document.createElement("section"), () => time);
   time = HOLD_STEP_TOP_MS + 1;
   await grow();
   await grow();
   expect(scrolled).toHaveBeenCalledTimes(1);
+});
+
+// Spec: the orchestrator, 15 Dec 01:41: a review that hands over to its Run opens the Run at an address naming the step,
+// which gets the same hold, for any viewer, as the address is where they asked to go.
+it("holds the top of the step an address names while its content loads", async () => {
+  paneQuery.current = "step=review";
+  await show(waiting, context(answering("missing_permission")));
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  await grow();
+  expect(scrolled).toHaveBeenCalledTimes(2);
 });
