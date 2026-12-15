@@ -118,18 +118,17 @@ class ContentReads:
     async def bound_view(
         self, version: CollectionVersionRef, assertion_class: str
     ) -> tuple[str | None, AboxView]:
-        """The document view a data-model version binds, by its item version. None bound, or
-        one that cannot be read, gives the neutral view (DV-5): the text and statements still
-        show, and the web view reports the binding it could not read."""
+        """The document view a data-model version binds, by its item version. None bound, one
+        that cannot be read, or a version the project's items do not hold gives the neutral view
+        (DV-5): the text and statements still show, and the web view reports the binding it
+        could not read."""
         items = self.content.process_items
         neutral = AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
         try:
             reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
         except DmwError as error:
-            if (
-                error.code is not ErrorCode.RESOURCE_NOT_FOUND
-                or error.details.get("resource_kind") != "role"
-            ):
+            missing = error.details.get("resource_kind") in {"role", "collection_version"}
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND or not missing:
                 raise
             return None, neutral
         try:

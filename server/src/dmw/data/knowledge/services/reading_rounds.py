@@ -101,8 +101,7 @@ class RoundView:
     reading_round: ReadingRound
     visibility: Visibility
     judged: dict[int, dict[str, dict[ReadingUnit, int]]]
-    """By item and annotator: the units judged of each kind, the reader's own or everyone's they
-    see; none where the view was read without the project's classes."""
+    """By item and annotator: units judged by kind, as far as they see; none without classes."""
     units: dict[int, dict[ReadingUnit, int]]
     """By item: its units of each kind now; none for an item whose result was erased."""
     parts: dict[int, str]
@@ -113,8 +112,7 @@ class RoundView:
 
 @dataclass(frozen=True, slots=True)
 class ItemView:
-    """One item of a round as one person reads it: the verdicts on its statements as they
-    are now, and the readings, both as far as the person sees them."""
+    """One item as one person reads it: the verdicts as they are now, and the readings they see."""
 
     reading_round: ReadingRound
     item: int
@@ -421,14 +419,13 @@ class ReadingRounds:
         sources: Mapping[ResultKey, ExtractionFacts],
         units: Mapping[int, ReadingUnit],
     ) -> dict[int, RoundStatement]:
-        """By statement number, its digest, the individuals it names and types, its marked
-        passages on the document, and its unit."""
+        """By statement number, its digest as recorded (a verdict's key, `_digests`), the IRIs it
+        names and types as the view shows them (a part's key), its passages and its unit."""
         _, numbered = self._numbered(project_id, item, sources)
+        digests = self._digests(project_id, item, sources)
         document = VersionRef.parse(item.document)
         return {
-            number: _round_statement(
-                statement, len(statement.evidence_on(document)), units.get(number, "")
-            )
+            number: _round_statement(statement, digests[number], document, units.get(number, ""))
             for number, statement in numbered.items()
         }
 
@@ -440,10 +437,11 @@ class ReadingRounds:
         classes: UnitClasses,
     ) -> Offers:
         instance, numbered = self._numbered(reading_round.project_id, item, sources)
-        parents = await classes.class_parents(instance.model)
+        terms = await classes.label_terms(reading_round.error_types.label_list)
+        parents = await classes.class_parents(instance.model) if any(terms.values()) else {}
         return offers(
             {number: _triples(statement) for number, statement in numbered.items()},
-            await classes.label_terms(reading_round.error_types.label_list),
+            terms,
             lambda kind: ancestors(kind, parents),
             await classes.unit_shapes(instance.model),
             self._context.mapping_for(reading_round.project_id).terms.assertion_class,
@@ -480,7 +478,9 @@ def _erased(
     )
 
 
-def _round_statement(statement: RecordedStatement, passages: int, unit: str) -> RoundStatement:
+def _round_statement(
+    statement: RecordedStatement, digest: str, document: VersionRef, unit: str
+) -> RoundStatement:
     names: set[str] = set()
     kinds: dict[str, set[str]] = {}
     for line in statement.triples:
@@ -491,10 +491,10 @@ def _round_statement(statement: RecordedStatement, passages: int, unit: str) -> 
         elif isinstance(value, Iri):
             names.add(value.value)
     return RoundStatement(
-        statement_digest(statement),
+        digest,
         frozenset(names),
         frozenset(kinds),
-        passages,
+        len(statement.evidence_on(document)),
         {individual: frozenset(classes) for individual, classes in kinds.items()},
         unit,
     )
