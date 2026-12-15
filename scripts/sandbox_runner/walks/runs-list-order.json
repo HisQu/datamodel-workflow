@@ -1,0 +1,23 @@
+{
+  "seed": "staged:tests.e2e.runs_list_ages_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@runs", "wait": 3000, "shot": "sidebar-en-started", "clip": "aside.app-sidebar", "dump": true},
+        {"click": "Last activity", "wait": 2000, "shot": "sidebar-en-last-activity", "clip": "aside.app-sidebar"},
+        {"goto": "/profile/preferences", "wait": 2000, "full": true, "shot": "preferences-en"}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@runs", "wait": 3000, "shot": "sidebar-de-letzte-aktivitaet", "clip": "aside.app-sidebar"},
+        {"click": "Gestartet", "wait": 2000, "shot": "sidebar-de-gestartet", "clip": "aside.app-sidebar"},
+        {"goto": "/profile/preferences", "wait": 2000, "full": true, "shot": "preferences-de"}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}
