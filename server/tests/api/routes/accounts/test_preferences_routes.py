@@ -35,6 +35,7 @@ DEFAULTS = {
     "open_help_in_new_tab": True,
     "open_content_in_new_tab": True,
     "auto_settle_after": "off",
+    "settle_waiting": "end",
     "runs_order": "started",
     "favourite_workflows": [],
     "starred_llms": [],

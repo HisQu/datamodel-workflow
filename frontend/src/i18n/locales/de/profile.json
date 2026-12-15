@@ -89,6 +89,8 @@
     "condensed": "Kompakt",
     "detailed": "Ausführlich",
     "hidden": "Ausgeblendet",
+    "settleWaiting": "Archivieren eines Durchlaufs, der auf Sie wartet",
+    "settleWaitingChoices": {"end": "Beendet ihn", "keep_waiting": "Lässt ihn warten"},
     "toolCalls": "Werkzeugaufrufe in Durchläufen"
   },
   "title": "Profil",

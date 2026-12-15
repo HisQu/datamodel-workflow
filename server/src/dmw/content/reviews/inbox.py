@@ -9,7 +9,7 @@ proposed stays in my own sections, so nothing shows twice.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.change_sets import ChangeSetEvent, ChangeSetState
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetHistoryEntry
     from dmw.content.reviews.model import ReviewListEntry
     from dmw.content.reviews.requests import ReviewRequest
-    from dmw.kernel.ids import ChangeSetId, UserId
+    from dmw.kernel.ids import ChangeSetId, ThreadId, UserId
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +98,22 @@ def review_inbox(inputs: InboxInputs) -> ReviewInbox:
         sent_back_to_me=tuple(sent_back),
         my_open_proposals=tuple(proposals),
         recently_merged=tuple(InboxEntry(review=review) for review in inputs.merged),
+    )
+
+
+def asked_by_open_runs(inbox: ReviewInbox, closed: frozenset[ThreadId]) -> ReviewInbox:
+    """`inbox` without what waits on a closed Run: a closed Run asks no one for anything, and
+    Reopen brings it back (the orchestrator, 15 Dec, on Johannes's 1 Dec 13:07 and 15 Dec
+    words). The change set itself stays open and undecided; `closed` is module C's answer."""
+
+    def asks(entry: InboxEntry) -> bool:
+        subject = entry.review.subject
+        return subject is None or subject.thread_id not in closed
+
+    return replace(
+        inbox,
+        waiting_for_me=tuple(filter(asks, inbox.waiting_for_me)),
+        sent_back_to_me=tuple(filter(asks, inbox.sent_back_to_me)),
     )
 
 

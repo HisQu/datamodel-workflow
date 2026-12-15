@@ -30,6 +30,8 @@ interface ThreadListRowProps {
   pinned: boolean;
   /** The viewer may settle it: their own Run that isn't working (`PlacedThread.canSettle`). */
   canSettle: boolean;
+  /** Settle also ends it: it waits for its host's input and their preference says so (`settleRun`). */
+  endsOnSettle?: boolean;
   /** The time it shows, which its section orders it by. */
   shown: RowTime;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
@@ -60,7 +62,7 @@ export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
  * (F44, F68, as in T3 Code), so they never cover the title; a woken Thread carries "Woke"
  * until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, canSettle, shown, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, canSettle, endsOnSettle = false, shown, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
@@ -143,6 +145,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           canSettle={canSettle}
           canSnooze={summary.canSnooze}
           waitsForInput={status === "input"}
+          endsOnSettle={endsOnSettle}
           onPlace={onPlace}
           rename={hostName === null && summary.state !== "closed" ? { threadId: summary.threadId, lastEntryNumber: summary.lastEntryNumber } : null}
         />

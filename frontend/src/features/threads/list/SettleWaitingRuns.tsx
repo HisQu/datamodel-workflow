@@ -9,6 +9,8 @@ import { confirmedNow, type PlacedThread } from "./threadSections";
 interface SettleWaitingRunsProps {
   /** The Active Runs waiting for input that may be settled (`waitingForInput`). */
   readonly runs: readonly PlacedThread[];
+  /** Settling ends them, as the person's preference says (`settleRun`). */
+  readonly ends: boolean;
   readonly settleAll: (threadIds: readonly string[]) => Promise<readonly SettleFailure[]>;
 }
 
@@ -18,10 +20,10 @@ const SEVERAL = 2;
 /**
  * Settle all of the Runs waiting for input at once, after one confirmation (Johannes, 1 Dec 13:07, with seven waiting
  * Runs in his sidebar; 13:15: "not being able to settle them clutters the left sidebar"). It decides nothing: each
- * leaves the person's list and waits on. One that can't be settled is named in a line of its own; the rest still are. One
+ * leaves the person's list and waits on, or ends if the person chose so (15 Dec). One that can't be settled is named in a line of its own; the rest still are. One
  * that stopped waiting while the dialog was open, answered meanwhile, is left in the list and named too (Sol, 1 Dec).
  */
-export default function SettleWaitingRuns({ runs, settleAll }: SettleWaitingRunsProps) {
+export default function SettleWaitingRuns({ runs, ends, settleAll }: SettleWaitingRunsProps) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState<readonly PlacedThread[] | null>(null);
   const [failures, setFailures] = useState<readonly { readonly title: string; readonly failure: SettleFailure }[]>([]);
@@ -52,7 +54,7 @@ export default function SettleWaitingRuns({ runs, settleAll }: SettleWaitingRuns
             setFailures(failed.map((failure) => ({ title: titles.get(failure.threadId) ?? "", failure })));
           }}
         >
-          <p>{t("threads.list.placement.settleAllWaitingText")}</p>
+          <p>{t(ends ? "threads.list.placement.settleAllEndingText" : "threads.list.placement.settleAllWaitingText")}</p>
         </ConfirmAction>
       )}
     </>

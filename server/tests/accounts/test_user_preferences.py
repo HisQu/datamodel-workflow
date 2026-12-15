@@ -16,6 +16,7 @@ from dmw.accounts import (
     PreferredReasoningLevel,
     ReasoningLevelChange,
     RunsOrder,
+    SettleWaiting,
     StarredLlm,
     StarredLlmChange,
     StarredRouteKind,
@@ -206,6 +207,36 @@ async def test_the_runs_order_is_by_start_until_chosen_and_stored_only_once_chos
     ).runs_order is RunsOrder.LAST_ACTIVITY
     assert await stored() == "last_activity"
     assert (await accounts.preferences.read(principal)).runs_order is RunsOrder.LAST_ACTIVITY
+
+
+async def test_settle_ends_a_waiting_run_until_chosen_otherwise_stored_only_once_chosen(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """Spec: Johannes, 15 Dec: "can't i have some setting to autodecline them?"; the
+    orchestrator, 15 Dec: ending is the default, as Reopen undoes it. Every account reads "end"
+    with no migration, and only a person who keeps waiting Runs waiting has it stored, so a
+    rollback still reads the others."""
+    administrator = await set_up_administrator(accounts)
+    principal = principal_of(administrator)
+    assert (await accounts.preferences.read(principal)).settle_waiting is SettleWaiting.END
+
+    async def stored() -> object:
+        async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+            user = await connection.document_collection(USERS_COLLECTION_NAME).find_one(
+                {"_id": administrator.id.value}
+            )
+        assert user is not None
+        preferences = user["preferences"]
+        assert isinstance(preferences, dict)
+        return preferences.get("settle_waiting")
+
+    assert await stored() is None
+    chosen = UserPreferencesChange(settle_waiting=SettleWaiting.KEEP_WAITING)
+    assert (
+        await accounts.preferences.change(principal, chosen)
+    ).settle_waiting is SettleWaiting.KEEP_WAITING
+    assert await stored() == "keep_waiting"
+    assert (await accounts.preferences.read(principal)).settle_waiting is SettleWaiting.KEEP_WAITING
 
 
 async def test_each_setting_changes_on_its_own(accounts: AccountsModule) -> None:

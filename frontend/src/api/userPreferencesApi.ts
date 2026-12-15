@@ -32,6 +32,11 @@ export type AutoSettleAfter = ApiSchema<"AutoSettleAfter">;
 /** As the choice shows them: off, then shortest first. */
 export const AUTO_SETTLE_CHOICES = enumMembers<AutoSettleAfter>({ off: true, one_day: true, three_days: true, one_week: true, one_month: true });
 
+export type SettleWaiting = ApiSchema<"SettleWaiting">;
+
+/** As the choice shows them: the default first. */
+export const SETTLE_WAITING_CHOICES = enumMembers<SettleWaiting>({ end: true, keep_waiting: true });
+
 /**
  * An LLM starred in the LLM picker (F106): by its route, an agent's ID or an API provider's
  * host, and its model; never by PC, so the star follows the person to every PC with it.
@@ -54,6 +59,8 @@ export interface UserPreferences {
   readonly runsOrder: RunsOrder;
   /** After how long without activity a Thread settles itself in the person's list (F69). */
   readonly autoSettleAfter: AutoSettleAfter;
+  /** What Settle does to a Run the person hosts that waits for their input: ends it (Close), or keeps it waiting. */
+  readonly settleWaiting: SettleWaiting;
   /** The Workflows the person starred, by item ID: every version of each (F97). */
   readonly favouriteWorkflows: ReadonlySet<string>;
   /** In the order starred. */
@@ -91,7 +98,7 @@ export function sameStarredLlm(left: StarredLlm, right: StarredLlm): boolean {
 export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows" | "starredLlms" | "reasoningLevels" | "installationReasoningLevels">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange; readonly starredLlm?: StarredLlmChange; readonly reasoningLevel?: ReasoningLevelChange };
 
 /** What an account without stored settings reads as; the server's defaults. The installation's levels are the server's to say. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, openContentInNewTab: true, runsOrder: "started", autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [], reasoningLevels: {}, installationReasoningLevels: {} };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, openContentInNewTab: true, runsOrder: "started", autoSettleAfter: "off", settleWaiting: "end", favouriteWorkflows: new Set(), starredLlms: [], reasoningLevels: {}, installationReasoningLevels: {} };
 
 function decodeLevels(preferences: JsonObject, member: string): Readonly<Record<string, string>> {
   const levels = readArray(preferences[member] ?? [], "reasoning levels", (item) => {
@@ -113,6 +120,7 @@ function decodePreferences(body: unknown): UserPreferences {
     openContentInNewTab: readBoolean(preferences, "open_content_in_new_tab"),
     runsOrder: readOneOf(preferences, "runs_order", RUNS_ORDERS),
     autoSettleAfter: readOneOf(preferences, "auto_settle_after", AUTO_SETTLE_CHOICES),
+    settleWaiting: readOneOf(preferences, "settle_waiting", SETTLE_WAITING_CHOICES),
     favouriteWorkflows: new Set(readStringList(preferences, "favourite_workflows")),
     starredLlms: readArray(preferences["starred_llms"] ?? [], "starred LLMs", (item) => {
       const star = readObject(item, "starred LLM");
@@ -136,6 +144,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.openContentInNewTab === undefined ? {} : { open_content_in_new_tab: change.openContentInNewTab }),
     ...(change.runsOrder === undefined ? {} : { runs_order: change.runsOrder }),
     ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
+    ...(change.settleWaiting === undefined ? {} : { settle_waiting: change.settleWaiting }),
     ...(change.favouriteWorkflow === undefined ? {} : { favourite_workflow: change.favouriteWorkflow }),
     ...(change.starredLlm === undefined ? {} : { starred_llm: { llm: { route_kind: change.starredLlm.llm.routeKind, route: change.starredLlm.llm.route, model_id: change.starredLlm.llm.modelId }, starred: change.starredLlm.starred } }),
     ...(change.reasoningLevel === undefined ? {} : { reasoning_level: { agent_id: change.reasoningLevel.agentId, effort_id: change.reasoningLevel.effortId } }),

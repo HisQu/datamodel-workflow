@@ -406,6 +406,8 @@ class UserRepository:
             fields["preferences.open_content_in_new_tab"] = change.open_content_in_new_tab
         if change.auto_settle_after is not None:
             fields["preferences.auto_settle_after"] = change.auto_settle_after.value
+        if change.settle_waiting is not None:
+            fields["preferences.settle_waiting"] = change.settle_waiting.value
         added: dict[str, object] = {}
         pulled: dict[str, object] = {}
         if change.favourite_workflow is not None:

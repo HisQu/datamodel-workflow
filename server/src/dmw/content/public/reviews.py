@@ -63,7 +63,7 @@ from dmw.content.reviews.history import (
     HistoricalTransition,
     ReviewHistory,
 )
-from dmw.content.reviews.inbox import InboxEntry, ReviewInbox
+from dmw.content.reviews.inbox import InboxEntry, ReviewInbox, asked_by_open_runs
 from dmw.content.reviews.marks import MarkVerdict, MarkView, ReviewMark
 from dmw.content.reviews.model import (
     REVIEW_OUTCOMES,
@@ -232,6 +232,7 @@ __all__ = [
     "UpstreamModule",
     "UpstreamModules",
     "VersionBump",
+    "asked_by_open_runs",
     "findings_beside",
     "is_commit",
     "may_share_changed",
