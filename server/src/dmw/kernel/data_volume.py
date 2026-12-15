@@ -61,15 +61,15 @@ class DataVolume:
     def require_room(self, amount: int = 0) -> None:
         """Raise `storage_low` unless `amount` more bytes leave the floor free."""
         if self.read().free_bytes - amount < self._minimum_free_bytes:
-            raise storage_low(self._minimum_free_bytes)
+            raise storage_low()
 
 
-def storage_low(minimum_free_bytes: int) -> DmwError:
+def storage_low() -> DmwError:
+    """No number in it: only administrators read the floor and the free space."""
     return DmwError(
         ErrorCode.STORAGE_LOW,
-        "The server is low on disk space, so it takes on no new accounts, projects or "
-        "uploads for now. Reading and reviewing work as before.",
-        details={"setting": FREE_DISK_FLOOR_SETTING, "limit": minimum_free_bytes},
+        "The server is low on disk space and takes nothing new for now. Ask an administrator.",
+        details={"setting": FREE_DISK_FLOOR_SETTING},
     )
 
 

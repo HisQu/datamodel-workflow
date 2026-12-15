@@ -1,14 +1,18 @@
 """`AccountCapacity`: the two fail-safes before a new account (Johannes, 15 Dec 2026: "if we
 hit 200 users or the file system is low we can have fail safes to not overflow the server").
 
-- The account limit (`InstallationSettings.account_limit`): people's accounts that are or may
-  become someone's (waiting for their email, waiting for approval, active) count. Disabled
-  and rejected ones don't, so an administrator makes room by disabling or rejecting.
+- The account limit (`InstallationSettings.account_limit`): people's accounts with a proven
+  email count, waiting for approval or active. Unconfirmed sign-ups don't, so nobody can fill
+  the limit with addresses they don't hold; the request throttle and the floor bound those.
+  Confirming one is where it starts to count, so the limit is checked there too. Disabled and
+  rejected accounts don't count: an administrator makes room by disabling or rejecting.
 - The data volume's floor (`DataVolume`): below it, a sign-up or a non-administrator's
-  invitation makes no account. An administrator's work continues.
+  invitation makes no account. An administrator's invitation still does.
 
-Both are checked, then written, as `member_project_limit` is: two sign-ups at once can pass
-the limit by one. Existing accounts are never affected. Built provisionally.
+Both are checked, then written, without a lock: requests that count at the same moment can
+each pass, so a burst can go past the limit by its own size. Existing accounts, re-enabled
+ones and a seed's placeholders (an administrator's act) are never refused. Built
+provisionally.
 """
 
 from __future__ import annotations
@@ -27,9 +31,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.kernel.data_volume import DataVolume, DataVolumeReading
 
-COUNTED_ACCOUNT_STATES: Final = frozenset(
-    {AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL, AccountState.ACTIVE}
-)
+COUNTED_ACCOUNT_STATES: Final = frozenset({AccountState.PENDING_APPROVAL, AccountState.ACTIVE})
 
 
 class RegistrationClosure(StrEnum):
@@ -91,17 +93,19 @@ class AccountCapacity:
 
     async def require_account_slot(self) -> None:
         """Raise `account_limit_reached` if the installation holds as many accounts as it
-        allows. An invitation being accepted was admitted when it was made; only this holds."""
+        allows: for an invitation being accepted (admitted below the floor when it was made)
+        and for an email being proven, where an account starts to count."""
         limit = (await self._installed.current()).account_limit
         if limit is None:
             return
         if await self._users.count_persons_in_states(COUNTED_ACCOUNT_STATES) >= limit:
-            raise account_limit_reached(limit)
+            raise account_limit_reached()
 
 
-def account_limit_reached(limit: int) -> DmwError:
+def account_limit_reached() -> DmwError:
+    """No number in it: only administrators read the limit (`InstallationCapacity`)."""
     return DmwError(
         ErrorCode.ACCOUNT_LIMIT_REACHED,
-        "This installation holds as many accounts as it allows. Ask an administrator.",
-        details={"setting": InstallationSettingName.ACCOUNT_LIMIT.value, "limit": limit},
+        "This installation has reached its account limit. Ask an administrator.",
+        details={"setting": InstallationSettingName.ACCOUNT_LIMIT.value},
     )

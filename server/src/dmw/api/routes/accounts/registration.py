@@ -20,7 +20,7 @@ from dmw.accounts import (
     Registration,
     RegistrationClosure,
 )
-from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.problem_responses import problem_response_documentation, storage_low_documentation
 from dmw.api.routes.accounts.dependencies import Accounts, client_address
 from dmw.api.routes.accounts.requests import RequestBody, display_name_of, password_of, token_of
 from dmw.api.routes.accounts.responses import ResponseBody
@@ -39,7 +39,8 @@ _CONFIRMATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     ),
     409: problem_response_documentation(
         "`email_link_conflict`: the account changed while the link was used; the link is "
-        "unused, so try it again."
+        "unused, so try it again. `account_limit_reached`: the proven account would pass "
+        "the installation's limit; the link is unused."
     ),
     422: problem_response_documentation("`request_validation_failed` or `invalid_value`."),
 }
@@ -115,9 +116,7 @@ async def report_registration(accounts: Accounts) -> RegistrationStatusBody:
         409: problem_response_documentation(
             "`account_limit_reached`: the installation holds as many accounts as it allows."
         ),
-        507: problem_response_documentation(
-            "`storage_low`: the server's disk is below the floor it keeps free."
-        ),
+        507: storage_low_documentation(),
     },
 )
 async def register(

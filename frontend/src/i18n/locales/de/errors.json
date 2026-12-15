@@ -38,7 +38,7 @@
       "title": "Dieses Konto ist gesperrt"
     },
     "account_limit_reached": {
-      "message": "Diese Installation hat so viele Konten, wie sie erlaubt. Fragen Sie eine Administratorin oder einen Administrator.",
+      "message": "Diese Installation hat ihre Kontengrenze erreicht. Fragen Sie eine Administratorin oder einen Administrator.",
       "title": "Kontengrenze erreicht"
     },
     "account_pending": {
@@ -438,7 +438,7 @@
       "title": "Die Skills für diesen Schritt waren nicht erreichbar"
     },
     "storage_low": {
-      "message": "Auf dem Server ist kaum noch Speicherplatz frei, deshalb nimmt er vorerst keine neuen Konten, Projekte oder Uploads an. Lesen und Prüfen gehen weiter wie bisher.",
+      "message": "Der Server hat kaum noch Speicherplatz und nimmt vorerst nichts Neues an. Fragen Sie eine Administratorin oder einen Administrator.",
       "title": "Kaum Speicherplatz auf dem Server"
     },
     "stored_content_invalid": {

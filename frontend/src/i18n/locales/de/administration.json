@@ -51,15 +51,15 @@
     "accessRequests": "Personen können fehlende Berechtigungen anfragen",
     "accessRequestsHint": "Wo eine Berechtigung fehlt, fragen Personen sie an, und wer sie hinzufügen könnte, entscheidet. Aus: Sie erfahren trotzdem, wer entscheidet.",
     "accountLimit": "Konten dieser Installation",
-    "accountLimitHint": "Leer: keine Grenze. Ist sie erreicht, kann sich niemand neu anmelden oder für ein neues Konto eingeladen werden; bestehende Konten arbeiten weiter wie bisher. Gesperrte und abgelehnte Konten zählen nicht.",
+    "accountLimitHint": "Leer: keine Grenze. Gesperrte und abgelehnte Konten zählen nicht.",
     "capacity": {
       "accounts": "Konten: {{accounts}} von {{limit}}",
       "accountsUnlimited": "Konten: {{accounts}}, keine Grenze",
       "closed": {
-        "account_limit": "Die Kontengrenze ist erreicht: Niemand kann sich neu anmelden oder für ein neues Konto eingeladen werden. Heben Sie die Grenze an, oder sperren oder lehnen Sie Konten ab.",
-        "storage_low": "Auf dem Server ist kaum noch Speicherplatz frei: keine Anmeldungen, keine neuen Projekte oder Einladungen von Mitgliedern, keine Uploads oder Importe. Die Arbeit der Administration, Lesen und Prüfen gehen weiter. Schaffen Sie Platz auf dem Server."
+        "account_limit": "Grenze erreicht: keine neuen Konten. Heben Sie sie an oder sperren Sie Konten.",
+        "storage_low": "Speicher fast voll: keine Anmeldungen, Uploads, Importe oder Git-Pushes; Mitglieder können keine Projekte anlegen oder einladen. Schaffen Sie Platz auf dem Server."
       },
-      "disk": "Freier Speicherplatz: {{free}}. Der Server hält mindestens {{floor}} frei; das legt seine Konfigurationsdatei fest."
+      "disk": "Freier Speicherplatz: {{free}} (hält {{floor}} frei)"
     },
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",

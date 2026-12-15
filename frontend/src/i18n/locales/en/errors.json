@@ -38,7 +38,7 @@
       "title": "This account is disabled"
     },
     "account_limit_reached": {
-      "message": "This installation holds as many accounts as it allows. Ask an administrator.",
+      "message": "This installation has reached its account limit. Ask an administrator.",
       "title": "Account limit reached"
     },
     "account_pending": {
@@ -438,7 +438,7 @@
       "title": "The skills this step needs couldn't be reached"
     },
     "storage_low": {
-      "message": "The server is low on disk space, so it takes on no new accounts, projects or uploads for now. Reading and reviewing work as before.",
+      "message": "The server is low on disk space and takes nothing new for now. Ask an administrator.",
       "title": "Server low on disk space"
     },
     "stored_content_invalid": {

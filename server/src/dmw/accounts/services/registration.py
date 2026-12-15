@@ -26,6 +26,7 @@ from dmw.accounts.domain.users import (
 )
 from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
 from dmw.accounts.persistence.ports.identity import AccountInsert
+from dmw.accounts.services.account_capacity import COUNTED_ACCOUNT_STATES
 from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE, email_link_invalid
 from dmw.accounts.services.shared_lookups import existing_user
 from dmw.kernel.config import SelfRegistration, SignUpApproval
@@ -120,7 +121,7 @@ class RegistrationService:
         self._settings = settings
         self._history = history
 
-    def mode(self) -> SelfRegistration:
+    def _shown_mode(self) -> SelfRegistration:
         """The configured mode, read as the sign-in page reads it."""
         return (
             self._mode
@@ -135,7 +136,7 @@ class RegistrationService:
         return self._outbox.delivers
 
     async def status(self) -> RegistrationStatus:
-        mode = self.mode()
+        mode = self._shown_mode()
         return RegistrationStatus(
             self_registration=mode,
             email_delivery=self.email_delivery,
@@ -152,10 +153,11 @@ class RegistrationService:
                 ErrorCode.SELF_REGISTRATION_CLOSED,
                 "This installation creates accounts by invitation only.",
             )
-        await self._capacity.require_new_account(None)
         self._throttle.admit(registration.email, address)
         self._policy.check(registration.password)
         password_hash = await self._hasher.hash(registration.password)
+        # Before the lookup, so a known and an unknown email get the same answer.
+        await self._capacity.require_new_account(None)
         user = User(
             id=UserId.generate(),
             email=registration.email,
@@ -237,6 +239,9 @@ class RegistrationService:
                 else AccountEvent.VERIFY_EMAIL_OPEN
             )
             target = user.state if event is None else ACCOUNT_STATE_MACHINE.apply(user.state, event)
+            if event is not None and target in COUNTED_ACCOUNT_STATES:
+                # Proven, the account starts to count; the link stays usable to try later.
+                await self._capacity.require_account_slot()
             if event is not None and target is AccountState.ACTIVE:
                 await self._onboarding.join_groups(user, actor=user.id)
             proven = await self._users.mark_email_verified(

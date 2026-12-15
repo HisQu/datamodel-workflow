@@ -38,9 +38,11 @@ flowchart LR
   Building the images on the server takes about 2 GB more for a few minutes. The dry run's
   measured use is in D-11.
 - **Disk:** 20 GB to start: images about 3 GB, the full RG corpus with its search index a few
-  GB, and backups. The server keeps 4 GiB free (`content.hosting.minimum_free_disk_bytes`):
-  below it, it takes on no sign-ups, members' projects, uploads or imports, so a redeploy
-  still has room for its new images (accounts.md SU-1).
+  GB, and backups. The server keeps `content.hosting.minimum_free_disk_bytes` free (2 GiB by
+  default): below it, it takes on no sign-ups, members' projects or invitations, uploads,
+  pushes or imports (accounts.md SU-1). On a host that redeploys on itself, set 4 GiB
+  (4294967296): a redeploy pulls or builds new images (about 3 GB) while the old ones stay,
+  and MongoDB's journal and checkpoints on the same Docker disk need about 1 GiB more.
 
 ## D-2 · DNS, TLS and the front
 

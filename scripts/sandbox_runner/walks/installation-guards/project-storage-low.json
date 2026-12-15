@@ -1,0 +1,10 @@
+{
+  "code": "storage_low",
+  "detail": "The server is low on disk space and takes nothing new for now. Ask an administrator.",
+  "details": {"setting": "content.hosting.minimum_free_disk_bytes"},
+  "instance": "/api/projects",
+  "request_id": "fictional-walk",
+  "status": 507,
+  "title": "Storage low",
+  "type": "urn:dmw:error:storage_low"
+}

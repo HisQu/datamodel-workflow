@@ -12,6 +12,7 @@ import pytest
 from dmw.accounts import (
     AccountRole,
     AccountState,
+    DisplayName,
     EmailTemplate,
     InvitationTerms,
     ProjectName,
@@ -21,10 +22,11 @@ from dmw.accounts import (
 )
 from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.persistence.settings_documents import InstallationSettingsDocument
-from dmw.kernel.data_volume import DataVolume
+from dmw.kernel.data_volume import FREE_DISK_FLOOR_SETTING, DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.signup_support import last_email, register, signup_accounts, token_in
 from tests.accounts.support import (
+    PASSWORD,
     create_project,
     email,
     invite_and_accept,
@@ -68,28 +70,49 @@ def _invitation(local_part: str, groups: frozenset[GroupId] = frozenset()) -> In
 async def test_at_the_account_limit_no_new_account_is_made_and_existing_ones_go_on(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
-    # Spec: the package contract (point 2): at the limit, self-registration answers as
-    # closed with a reason and an invitation that would make an account says the same;
-    # existing accounts are not affected. Waiting and active accounts count; a rejected one
-    # does not, so rejecting makes room.
+    # Spec: accounts.md SU-1: accounts with a proven email count (waiting or active);
+    # unconfirmed sign-ups and disabled accounts do not. At the limit a sign-up, a
+    # confirmation, an invitation and accepting one sent before are refused with
+    # `account_limit_reached` and no number; the link and the invitation stay usable, and
+    # existing accounts go on. Disabling one or raising the limit makes room.
     async with signup_accounts(tmp_path, clock) as accounts:
         administrator = await set_up_administrator(accounts)
         admin = principal_of(administrator)
-        await _set_account_limit(accounts, admin, 2)
+        await _set_account_limit(accounts, admin, 3)
+        member = await invite_and_accept(accounts, administrator, "mo.member")
+        sent_before = await accounts.invitations.invite(admin, _invitation("ivo.invited"))
         await register(accounts, email("bo.first"))
-        status = await accounts.registration.status()
-        signed_up = await _refusal(register(accounts, email("cy.second")))
-        invited = await _refusal(accounts.invitations.invite(admin, _invitation("di.invited")))
-        verified = await accounts.registration.confirm_verification(
-            token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
-        )
-        await accounts.users.reject(admin, verified.id)
+        bo_link = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
         await register(accounts, email("cy.second"))
+        cy_link = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+        bo = await accounts.registration.confirm_verification(bo_link)
+        status = await accounts.registration.status()
+        refusals = [
+            await _refusal(register(accounts, email("dan.third"))),
+            await _refusal(accounts.registration.confirm_verification(cy_link)),
+            await _refusal(
+                accounts.invitations.accept(
+                    sent_before.acceptance_token,
+                    password=PASSWORD,
+                    display_name=DisplayName("Ivo Invited"),
+                )
+            ),
+            await _refusal(accounts.invitations.invite(admin, _invitation("eva.invited"))),
+        ]
+        await accounts.users.disable(admin, member.id)
+        cy = await accounts.registration.confirm_verification(cy_link)
+        await _set_account_limit(accounts, admin, 4)
+        ivo = await accounts.invitations.accept(
+            sent_before.acceptance_token, password=PASSWORD, display_name=DisplayName("Ivo Invited")
+        )
 
     assert status.closed_because is RegistrationClosure.ACCOUNT_LIMIT
-    assert (signed_up.code, signed_up.details["limit"]) == (ErrorCode.ACCOUNT_LIMIT_REACHED, 2)
-    assert invited.code is ErrorCode.ACCOUNT_LIMIT_REACHED
-    assert verified.state is AccountState.PENDING_APPROVAL, "a waiting account goes on"
+    assert [(refusal.code, refusal.details) for refusal in refusals] == [
+        (ErrorCode.ACCOUNT_LIMIT_REACHED, {"setting": "account_limit"})
+    ] * 4
+    assert bo.state is AccountState.PENDING_APPROVAL, "a waiting account goes on"
+    assert cy.state is AccountState.PENDING_APPROVAL, "the same link works once there is room"
+    assert ivo.user.email == email("ivo.invited"), "the invitation too, once the limit is raised"
 
 
 @pytest.mark.mongo_integration
@@ -97,8 +120,8 @@ async def test_at_the_account_limit_no_new_account_is_made_and_existing_ones_go_
 async def test_below_the_floor_nothing_new_grows_while_administrators_and_reading_go_on(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
-    # Spec: the package contract (point 2): below the data volume's floor, sign-ups, a
-    # member's project and a non-administrator's invitation are refused with `storage_low`;
+    # Spec: accounts.md SU-1: below the data volume's floor, sign-ups, a member's project
+    # and a non-administrator's invitation are refused with `storage_low` and no number;
     # an administrator's project and invitation, and reading, go on. The administrator sees
     # both fail-safes; nobody else does.
     full = DataVolume(tmp_path, 1 << 62)
@@ -131,7 +154,9 @@ async def test_below_the_floor_nothing_new_grows_while_administrators_and_readin
         hidden = await _refusal(accounts.installation_settings.capacity(principal_of(lead)))
 
     assert status.closed_because is RegistrationClosure.STORAGE_LOW
-    assert [refusal.code for refusal in refusals] == [ErrorCode.STORAGE_LOW] * 3
+    assert [(refusal.code, refusal.details) for refusal in refusals] == [
+        (ErrorCode.STORAGE_LOW, {"setting": FREE_DISK_FLOOR_SETTING})
+    ] * 3
     assert read.project.id == project.id
     assert (capacity.accounts, capacity.account_limit, capacity.volume.low) == (2, 200, True)
     assert hidden.code is ErrorCode.PERMISSION_DENIED

@@ -35,8 +35,8 @@ from dmw.accounts import Action, ExternalConnectionId
 from dmw.api.request_body import bounded_streamed_body
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
+    CONTENT_IMPORT_RESPONSES,
     CONTENT_READ_RESPONSES,
-    CONTENT_WRITE_RESPONSES,
     Caller,
     ContentCaller,
 )
@@ -133,7 +133,7 @@ class SourceUploadBody(ImportedSourceBody):
     "/projects/{project_id}/source-imports",
     summary="Import from a cloud repository: its hosted copy, mirror and connection, together",
     status_code=HTTPStatus.CREATED,
-    responses=CONTENT_WRITE_RESPONSES,
+    responses=CONTENT_IMPORT_RESPONSES,
 )
 async def import_from_cloud(
     project_id: str, body: CloudImportBody, caller: Caller
@@ -193,7 +193,7 @@ async def read_upload_source(corpus_id: str, caller: Caller) -> UploadSourceBody
 @source_imports_router.post(
     "/corpora/{corpus_id}/source-imports",
     summary="Upload local documents as the next commit of the corpus's upload source",
-    responses=CONTENT_WRITE_RESPONSES,
+    responses=CONTENT_IMPORT_RESPONSES,
     openapi_extra={
         "requestBody": {
             "required": True,

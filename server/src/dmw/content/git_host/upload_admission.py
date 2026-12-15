@@ -70,9 +70,10 @@ class DiskHeadroom:
     def directory(self) -> Path:
         return self._volume.directory
 
-    def require_room(self) -> None:
-        """Raise `storage_low` if the disk, less what is promised, is below its floor."""
-        self._volume.require_room(self._promised)
+    def require_room(self, amount: int = 0) -> None:
+        """Raise `storage_low` unless `amount` more bytes, besides what is promised, leave the
+        floor free; nothing is promised."""
+        self._volume.require_room(self._promised + amount)
 
     def claim(self, amount: int) -> None:
         self._volume.require_room(self._promised + amount)

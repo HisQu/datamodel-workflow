@@ -40,6 +40,9 @@ which takes minutes: these tests run first, side by side on separate xdist worke
 
 ROOMY_DATA_VOLUME: Final = DataVolume(Path(), 0)
 """A data volume whose floor is nothing: the free-space guard never refuses."""
+FREE_DISK_FLOOR_VARIABLE: Final = "DMW_CONTENT__HOSTING__MINIMUM_FREE_DISK_BYTES"
+"""`content.hosting.minimum_free_disk_bytes` from the environment, which every test's
+settings read first (`isolated_environment` sets it to 0; a guard's own test raises it)."""
 
 
 def settings_with_local_configuration(tmp_path: Path, local_configuration: str) -> DmwSettings:

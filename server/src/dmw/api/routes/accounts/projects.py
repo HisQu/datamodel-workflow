@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 
 from dmw.accounts import CuratorAssignmentId
 from dmw.api.dmw_library import project_basis, start_new_project, start_with_own_content
-from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.problem_responses import problem_response_documentation, storage_low_documentation
 from dmw.api.resources import resources_of, workspace_notifier_of
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -61,6 +61,7 @@ _CHANGING_RESPONSES: dict[int | str, dict[str, object]] = {
             "`project_limit_reached`: the member has created as many projects as the "
             "installation allows; `resource_already_exists`: an active project has this name."
         ),
+        507: storage_low_documentation(),
     },
 )
 async def create_project(

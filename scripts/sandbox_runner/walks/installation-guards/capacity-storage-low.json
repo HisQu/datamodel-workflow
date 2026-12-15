@@ -1,0 +1,7 @@
+{
+  "account_limit": 200,
+  "accounts": 2,
+  "free_disk_bytes": 1600000000,
+  "minimum_free_disk_bytes": 2147483648,
+  "registration_closed_because": "storage_low"
+}

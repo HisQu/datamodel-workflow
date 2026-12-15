@@ -67,7 +67,9 @@ def git_router(settings: HostingSettings) -> APIRouter:
             user=str(grant.principal.user_id),
             may_push=may_push,
         )
-        answer = await GitSmartHttp(resources.content.hosting, settings).handle(
+        # The push shares the disk's count with uploads being received (`DiskHeadroom`).
+        disk = resources.content.source_imports.disk
+        answer = await GitSmartHttp(resources.content.hosting, settings, disk).handle(
             record, pusher, git_request, request.stream()
         )
         return StreamingResponse(

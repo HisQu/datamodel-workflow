@@ -30014,7 +30014,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again."
+            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. `account_limit_reached`: the proven account would pass the installation's limit; the link is unused."
           },
           "422": {
             "content": {
@@ -31129,7 +31129,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_already_exists`: the email has an account or a pending invitation."
+            "description": "`resource_already_exists`: the email has an account or a pending invitation; `account_limit_reached`: the installation holds as many accounts as it allows."
           },
           "422": {
             "content": {
@@ -31147,6 +31147,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "Invite someone by email; the acceptance token comes back once",
@@ -31189,7 +31198,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`: accepted, revoked or expired already."
+            "description": "`illegal_state_transition`: accepted, revoked or expired already; `account_limit_reached`: the installation holds as many accounts as it allows."
           },
           "422": {
             "content": {
@@ -31887,7 +31896,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again."
+            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. `account_limit_reached`: the proven account would pass the installation's limit; the link is unused."
           },
           "422": {
             "content": {
@@ -40781,6 +40790,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "Import documents as one new corpus version (none if nothing changed)",
@@ -40958,6 +40976,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators (once per `client_key`)",
@@ -41210,6 +41237,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "Upload local documents as the next commit of the corpus's upload source",
@@ -44778,6 +44814,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "Create a project with its workspace; its creator becomes its project administrator",
@@ -53598,6 +53643,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "Import from a cloud repository: its hosted copy, mirror and connection, together",

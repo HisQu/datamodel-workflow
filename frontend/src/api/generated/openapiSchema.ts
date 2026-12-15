@@ -24696,7 +24696,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. */
+            /** @description `email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. `account_limit_reached`: the proven account would pass the installation's limit; the link is unused. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25856,7 +25856,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_already_exists`: the email has an account or a pending invitation. */
+            /** @description `resource_already_exists`: the email has an account or a pending invitation; `account_limit_reached`: the installation holds as many accounts as it allows. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25877,6 +25877,16 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25919,7 +25929,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`: accepted, revoked or expired already. */
+            /** @description `illegal_state_transition`: accepted, revoked or expired already; `account_limit_reached`: the installation holds as many accounts as it allows. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -26631,7 +26641,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. */
+            /** @description `email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. `account_limit_reached`: the proven account would pass the installation's limit; the link is unused. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -35508,6 +35518,16 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
         };
     };
     import_json_lines_api_corpora__corpus_id__imports_json_lines_post: {
@@ -35616,6 +35636,16 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -35851,6 +35881,16 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -39347,6 +39387,16 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -47302,6 +47352,16 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
                 headers: {
                     [name: string]: unknown;
                 };

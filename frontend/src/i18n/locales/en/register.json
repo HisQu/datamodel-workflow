@@ -3,8 +3,8 @@
   "checkEmailTitle": "Check your email",
   "closed": "This installation creates accounts by invitation only. Ask an administrator for one.",
   "closedBecause": {
-    "account_limit": "This installation holds as many accounts as it allows, so it takes no new sign-ups for now. Ask an administrator.",
-    "storage_low": "The server is low on disk space, so it takes no new sign-ups for now. Try again later."
+    "account_limit": "This installation has reached its account limit. Ask an administrator.",
+    "storage_low": "The server is low on disk space and takes no new accounts. Try again later."
   },
   "intro": "We send a link to your email address. Open it to confirm the address.",
   "noEmailDelivery": "This installation does not send email. Contact the operator to configure email delivery before verifying your account.",

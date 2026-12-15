@@ -538,22 +538,30 @@ low we can have fail safes to not overflow the server". `AccountCapacity`
 (`services/account_capacity.py`) holds both; neither touches an existing account.
 
 - **The account limit**, the installation setting `account_limit` (ST-1; 200 by default and
-  in records made before it existed; none: no limit). People's accounts count while they are
-  `pending_verification`, `pending_approval` or `active`; disabled and rejected ones do not,
-  so an administrator makes room by disabling or rejecting. At the limit, a sign-up, an
-  invitation for a new email and accepting one that makes a new account are refused with
-  `account_limit_reached` (409). A seed's placeholder claimed by an invitation adds no
-  account. Checked, then written, as `member_project_limit` is.
-- **The data volume's floor**, `content.hosting.minimum_free_disk_bytes` (4 GiB), read by
-  `kernel/data_volume.py` (`DataVolume`), the one reading of free space, when a request
-  would grow storage; no loop, no cache. Below it a sign-up, a non-administrator's invitation
-  or project, and module B's uploads, Cloud imports and people's corpus imports are refused
-  with `storage_low` (507). An administrator's invitation and project, accepting an
-  invitation, reading, reviewing, merging and a running Run's results go on.
+  in records made before it existed; none: no limit). People's accounts with a proven email
+  count, `pending_approval` or `active`. Unconfirmed sign-ups do not, so nobody fills the
+  limit with addresses they don't hold; the request throttle (20 requests per client address
+  in 15 minutes) and the floor bound those. Disabled and rejected accounts do not count, so
+  an administrator makes room by disabling, rejecting or raising the limit. At the limit, a
+  sign-up, an invitation for a new email, accepting an invitation and confirming an email
+  are refused with `account_limit_reached` (409); the link and the invitation stay usable.
+  Existing accounts, re-enabled ones and a seed's placeholders (an administrator's act)
+  are never refused. Checked, then written, without a lock, as `member_project_limit` is:
+  confirmations at the same moment can each pass, so a burst can go past the limit by its
+  size.
+- **The data volume's floor**, `content.hosting.minimum_free_disk_bytes` (2 GiB; deploy.md
+  recommends 4 GiB on a host that redeploys on itself), read by `kernel/data_volume.py`
+  (`DataVolume`), the one reading of free space, when a request would grow storage; no
+  loop, no cache. Below it a sign-up and a non-administrator's invitation or project are
+  refused with `storage_low` (507), and so are module B's uploads, Cloud imports, Git
+  pushes and people's corpus imports, an administrator's too. An administrator's invitation
+  and project, reading, reviewing, merging and a running Run's own results go on.
+- Refusals carry no number: only the setting's name. Administrators read both fail-safes,
+  with their numbers, at `GET /api/accounts/installation-capacity`, shown on the
+  installation settings page; nobody else may read it.
 - `GET /api/accounts/registration` says `closed_because` while a mode other than `off`
   takes no one; the sign-in, sign-up and join-link pages then offer no new account and say
-  why. Administrators read both fail-safes at `GET /api/accounts/installation-capacity`,
-  shown on the installation settings page.
+  why.
 
 ## As built: each user's view settings (D14, 2026-10-26)
 
