@@ -36,11 +36,13 @@ from dmw.data import (
     LabelChoice,
     MissingItem,
     MissingItemRow,
+    ReadingUnit,
     RoundOpening,
     RoundState,
     RoundView,
     StatementRow,
     StatementVerdict,
+    UnitShapes,
     Verdict,
     Visibility,
     round_not_found,
@@ -177,8 +179,11 @@ class RoundDocumentReadingBody(_Body):
     """By statement number: the error types that apply to it, the only ones a refusal of it
     may name, in the list's order."""
     parts: dict[int, dict[str, list[str]]]
-    """By statement number: its parts an error may be reported on (a mention, an attestation),
-    by IRI, each with the error types that apply to it."""
+    """By statement number: the mentions an entity's own statement holds, each judged on its
+    own, by IRI, with the error types that apply to it."""
+    units: dict[int, ReadingUnit]
+    """By statement number: what a reader judges it as, by the project's view; a statement
+    without one is not judged on its own."""
 
     @classmethod
     def of(cls, view: ItemView) -> Self:
@@ -190,6 +195,7 @@ class RoundDocumentReadingBody(_Body):
                 number: {part: list(keys) for part, keys in offered.items()}
                 for number, offered in view.parts.items()
             },
+            units=view.units,
         )
 
 
@@ -330,16 +336,19 @@ async def close_round(round_id: str, caller: Caller) -> RoundBody:
 @reading_rounds_router.get(
     "/knowledge-data/reading-rounds/{round_id}/export",
     summary="One table of the round for the agreement statistics, as CSV (its lead): a row per "
-    "statement and annotator (unjudged: an empty verdict), or a row per missing item",
+    "unit judged and annotator (unjudged: an empty verdict), or a row per missing item",
     responses=DATA_READ_RESPONSES,
 )
 async def export_round(
     round_id: str,
     caller: Caller,
+    content: ContentReader,
     table: Literal["statements", "missing_items"] = "statements",
 ) -> Response:
-    await _view(round_id, caller, Action.READ_PROJECT)
-    rows = await caller.knowledge.reading_rounds.export(round_id, str(caller.principal.user_id))
+    view = await _view(round_id, caller, Action.READ_PROJECT)
+    rows = await caller.knowledge.reading_rounds.export(
+        round_id, str(caller.principal.user_id), _ContentClasses(view, caller, content)
+    )
     kind = StatementRow if table == "statements" else MissingItemRow
     text = io.StringIO()
     writer = csv.DictWriter(text, fieldnames=[field.name for field in fields(kind)])
@@ -389,9 +398,12 @@ class _ContentClasses:
         project = ProjectId.parse(self.view.reading_round.project_id)
         return class_parents((await self.content.result_model(project, model)).triples)
 
-    async def evidence_classes(self, model: str) -> frozenset[str]:
+    async def unit_shapes(self, model: str) -> UnitShapes:
         statement_class = self.caller.knowledge.extractions.statement_class(
             self.view.reading_round.project_id
         )
         _, view = await self.content.bound_view(CollectionVersionRef.parse(model), statement_class)
-        return frozenset(view.evidence.classes)
+        mentions = view.mentions or view.evidence.classes
+        claims = () if view.statements is None else view.statements.content
+        entities = (iri for group in view.entities for iri in group.classes)
+        return UnitShapes(frozenset(claims), frozenset(entities), frozenset(mentions))

@@ -23,23 +23,25 @@ interface VerdictControlProps {
   /** The error types offered on this statement, in the list's order. */
   readonly offered: readonly string[];
   readonly onSaved: (verdict: StatementVerdict) => void;
-  /** A part of the statement (a mention, an attestation), by IRI, and the words it marks: an error is only reported on
-   * it, or withdrawn. */
-  readonly part?: { readonly iri: string; readonly words: string };
+  /** A mention the statement holds, by IRI, judged on its own; without, the statement. */
+  readonly part?: string;
+  /** The verdicts offered: all three, or right and wrong (a mention). */
+  readonly verdicts?: readonly Verdict[];
+  /** What it judges, named before the choice ("Entität", "Erwähnung „…“"); without, "Verdict". */
+  readonly label?: string;
+  /** The statement keys whose marks the pinned text keeps in view while it is judged; without, the card's. */
+  readonly marks?: readonly string[];
 }
 
 /**
- * One annotator's verdict on one statement, under its card: accept saves at once; a refusal
- * chooses one of the round's error types by what it means; "cannot judge", and an error type the round marks,
- * need a comment. Shown to an annotator while the round is open. A save that failed keeps the choice and says it was
- * not saved, with "Try again" where trying again can help (not once the round is closed). A saved
- * refusal or "cannot judge" folds to one line, with Change. Opening the choice and saving keep
- * the card in view below the sticky text (the owner, 15 Dec: the reader stays at the card they judged). On a part of the statement, where the marked
- * words lie (the owner, 15 Dec: "why are M thigns at entities not at their attestation"), one button reports an error
- * instead of the three verdicts, under a heading quoting the words, with Cancel; a saved report folds to one line, so it
- * reads as no verdict on the card, and can be changed or withdrawn.
+ * One annotator's verdict on one unit, an entity, a mention or a claim, on its card: accept saves at once; a refusal
+ * chooses one of the error types offered by what it means; "cannot judge", and an error type the round marks, need a
+ * comment. Shown to an annotator while the round is open. A save that failed keeps the choice and says it was not
+ * saved, with "Try again" where trying again can help (not once the round is closed). A saved refusal or "cannot
+ * judge" folds to one line, with Change. Opening the choice and saving keep it in view below the sticky text (the
+ * owner, 15 Dec: the reader stays at the card they judged).
  */
-export default function VerdictControl({ round, item, number, own, errors, offered, onSaved, part }: VerdictControlProps) {
+export default function VerdictControl({ round, item, number, own, errors, offered, onSaved, part, verdicts = VERDICTS, label, marks }: VerdictControlProps) {
   const { t } = useTranslation();
   const [verdict, setVerdict] = useState<Verdict | null>(own?.verdict ?? null);
   const [errorType, setErrorType] = useState(own?.errorType ?? "");
@@ -53,7 +55,7 @@ export default function VerdictControl({ round, item, number, own, errors, offer
     follow.current = "save";
     setChanging(false);
     submission.submit(async () => {
-      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment, part: part?.iri ?? null }));
+      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment, part: part ?? null }));
     });
   };
   const choose = (chosen: Verdict) => {
@@ -70,34 +72,26 @@ export default function VerdictControl({ round, item, number, own, errors, offer
   // A saved refusal or "cannot judge" folds to one line, so a tall card's verdict and its saving stay in view.
   const folded = saved && verdict !== "accept" && !changing;
   const what = verdict === "refuse" ? labelMeaning(errors, errorType) : comment;
-  const cancel = () => { setChanging(false); setVerdict(own?.verdict ?? null); setErrorType(own?.errorType ?? ""); setComment(own?.comment ?? ""); };
-  const reports = part !== undefined;
+  const shown = marks?.join(" ");
   useLayoutEffect(() => {
     const element = control.current;
     if (element === null || follow.current === null || (follow.current === "save" && !saved)) return;
-    showCard(element, follow.current === "save" ? "save" : reports ? "report" : "open");
+    showCard(element, follow.current, shown?.split(" "));
     follow.current = null;
-  }, [verdict, saved, changing, reports]);
+  }, [verdict, saved, changing, shown]);
   return (
     <div ref={control} className="space-y-2 text-sm" onClick={(event) => { event.stopPropagation(); }}>
-      {part === undefined ? (
-        <SegmentedControl label={t("data.readingRounds.verdict")} selected={verdict} onSelect={choose}
-          options={VERDICTS.map((key) => ({ key, label: t(`data.readingRounds.verdicts.${key}`) }))} />
-      ) : verdict !== "refuse" ? <AppButton size="xs" variant="secondary" onClick={() => { follow.current = "open"; setVerdict("refuse"); }}>{t("data.readingRounds.reportError")}</AppButton>
-        : folded ? null : (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium">{t("data.readingRounds.reportOn", { words: part.words })}</p>
-            <AppButton size="xs" variant="ghost" className="ml-auto" onClick={cancel}>{t("common.cancel")}</AppButton>
-          </div>
-        )}
       {folded ? (
         <p className="flex flex-wrap items-center gap-2 text-xs" role="status">
-          <span>{part === undefined ? what : t("data.readingRounds.reported", { error: what })}</span>
-          {part === undefined ? <span className="app-text-muted">{t("data.readingRounds.saved")}</span> : null}
-          <AppButton size="xs" variant="ghost" onClick={() => { follow.current = "open"; setChanging(true); }}>{t("data.readingRounds.changeReport")}</AppButton>
-          {part === undefined ? null : <AppButton size="xs" variant="ghost" onClick={() => { choose("accept"); }}>{t("data.readingRounds.withdrawReport")}</AppButton>}
+          {label === undefined ? null : <span className="app-text-muted">{label}</span>}
+          <span>{t(`data.readingRounds.verdicts.${verdict}`)}: {what}</span>
+          <span className="app-text-muted">{t("data.readingRounds.saved")}</span>
+          <AppButton size="xs" variant="ghost" onClick={() => { follow.current = "open"; setChanging(true); }}>{t("data.readingRounds.change")}</AppButton>
         </p>
-      ) : null}
+      ) : (
+        <SegmentedControl label={label ?? t("data.readingRounds.verdict")} selected={verdict} onSelect={choose}
+          options={verdicts.map((key) => ({ key, label: t(`data.readingRounds.verdicts.${key}`) }))} />
+      )}
       {verdict === null || verdict === "accept" || folded ? null : (
         <>
           {verdict === "refuse" ? (

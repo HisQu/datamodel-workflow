@@ -23,6 +23,7 @@ from dmw.data import (
     RecordedEvidence,
     RecordedStatement,
     RoundOpening,
+    UnitShapes,
     Verdict,
     open_data_module,
 )
@@ -60,7 +61,7 @@ class _Classes:
 
     terms: Mapping[str, frozenset[str]]
     parents: Mapping[str, tuple[str, ...]]
-    evidence: frozenset[str] = frozenset()
+    shapes: UnitShapes = UnitShapes(frozenset(), frozenset(), frozenset())  # noqa: RUF009 - frozen
 
     async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]:  # noqa: ARG002
         return self.terms
@@ -68,12 +69,17 @@ class _Classes:
     async def class_parents(self, model: str) -> Mapping[str, tuple[str, ...]]:  # noqa: ARG002
         return self.parents
 
-    async def evidence_classes(self, model: str) -> frozenset[str]:  # noqa: ARG002
-        return self.evidence
+    async def unit_shapes(self, model: str) -> UnitShapes:  # noqa: ARG002
+        return self.shapes
 
 
-NO_TERMS: Final = _Classes({key: frozenset() for key in ERROR_TYPES.keys}, {})
-"""A list whose labels name no ontology terms: every error type applies everywhere."""
+NO_TERMS: Final = _Classes(
+    {key: frozenset() for key in ERROR_TYPES.keys},
+    {},
+    UnitShapes(frozenset({"http://example.invalid/fictional#name"}), frozenset(), frozenset()),
+)
+"""A list whose labels name no ontology terms: every error type applies everywhere; a view that
+lays out each statement naming someone as a claim, as every fictional statement here does."""
 
 
 @pytest_asyncio.fixture
@@ -177,7 +183,7 @@ async def test_a_round_counts_a_statement_shared_by_two_vita_parts_once(
     overview = await rounds.view(opened.round_id, LEAD)
     assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
     assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
         (1, ""),
         (2, "accept"),
@@ -258,7 +264,7 @@ async def test_a_round_judges_and_exports_only_statements_visible_on_its_documen
     assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
     assert (await rounds.view(opened.round_id, BO_READER)).judged == {}
     assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.annotator, row.verdict) for row in rows] == [
         (2, ADA_READER, ""),
         (2, BO_READER, ""),
@@ -294,7 +300,7 @@ async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a
     assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: {ADA_READER: 1}}
     seen = await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)
     assert [verdict.number for verdict in seen.verdicts] == [1]
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
         (1, "accept"),
         (2, ""),
@@ -404,7 +410,7 @@ async def test_the_export_has_a_row_per_statement_and_annotator_and_per_missing_
     await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=30)
     await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=15)
 
-    export = await rounds.export(opened.round_id, LEAD)
+    export = await rounds.export(opened.round_id, LEAD, NO_TERMS)
 
     assert [(row.statement, row.annotator, row.verdict) for row in export.statements] == [
         (1, ADA_READER, ""),
@@ -419,7 +425,7 @@ async def test_the_export_has_a_row_per_statement_and_annotator_and_per_missing_
         ("Bea", "person", 45),
     ]
     with pytest.raises(DmwError) as refused:
-        await rounds.export(opened.round_id, ADA_READER)
+        await rounds.export(opened.round_id, ADA_READER, NO_TERMS)
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
 
 
@@ -447,7 +453,7 @@ async def test_a_round_keeps_its_verdicts_when_a_result_it_reads_is_erased(
     overview = await rounds.view(opened.round_id, LEAD)
     assert overview.erased == frozenset({1})
     assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {})
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.annotator, row.verdict, row.document_state) for row in rows] == [
         (2, ADA_READER, "accept", RESULT_ERASED)
     ]

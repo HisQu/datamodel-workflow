@@ -11,6 +11,9 @@ import { readArray, readBoolean, readInteger, readNullableString, readObject, re
 
 export type Verdict = ApiSchema<"Verdict">;
 export const VERDICTS = enumMembers<Verdict>({ accept: true, refuse: true, cannot_judge: true });
+/** What a reader judges a statement as, by the project's view: an entity, a mention or a claim. */
+export type ReadingUnit = ApiSchema<"ReadingUnit">;
+const READING_UNITS = enumMembers<ReadingUnit>({ entity: true, mention: true, claim: true });
 
 export interface RoundDocument {
   readonly document: string;
@@ -64,8 +67,10 @@ export interface RoundDocumentReading {
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
   /** By statement number: the error types that apply to it, the only ones a refusal of it may name. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
-  /** By statement number: its parts an error may be reported on, by IRI, each with the error types that apply to it. */
+  /** By statement number: the mentions an entity's own statement holds, by IRI, each with the error types that apply to it. */
   readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
+  /** By statement number: what a reader judges it as; a statement without one is not judged on its own. */
+  readonly units: ReadonlyMap<number, ReadingUnit>;
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
@@ -120,6 +125,7 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
     }),
     applying: new Map(Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [Number(number), strings(keys, "applying")])),
     parts: new Map(Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [Number(number), new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")]))])),
+    units: new Map(Object.entries(readObject(body["units"], "units")).map(([number]) => [Number(number), readOneOf(readObject(body["units"], "units"), number, READING_UNITS)])),
   };
 }
 

@@ -23,19 +23,18 @@ from dmw.data.knowledge.domain.reading_rounds import (
     StatementVerdict,
     Verdict,
     Visibility,
-    applying_error_types,
     check_missing,
     check_verdict,
     check_writable,
     closed,
     current_verdicts,
     judged_by,
-    part_error_types,
     round_export,
     round_not_found,
     statement_digest,
     visibility,
 )
+from dmw.data.knowledge.domain.reading_units import Offers, ReadingUnit, offers
 from dmw.data.knowledge.graphs.ntriples import read_ntriples
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri
@@ -52,6 +51,7 @@ if TYPE_CHECKING:
         RecordedStatement,
     )
     from dmw.data.knowledge.domain.reading_rounds import LabelChoice, MissingItem
+    from dmw.data.knowledge.domain.reading_units import Triple, UnitShapes
     from dmw.data.knowledge.services.accepted_data import AcceptedData
     from dmw.data.knowledge.services.context import KnowledgeContext
 
@@ -59,13 +59,13 @@ if TYPE_CHECKING:
 class UnitClasses(Protocol):
     """What the round's error types attach to, read from the project's content (module B) by
     the caller: each label's ontology terms in a label list version, and a data-model version's
-    class parents and the classes the view it binds lays out as evidence."""
+    class parents and what the view it binds lays out (`UnitShapes`)."""
 
     async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]: ...
 
     async def class_parents(self, model: str) -> ClassParents: ...
 
-    async def evidence_classes(self, model: str) -> frozenset[str]: ...
+    async def unit_shapes(self, model: str) -> UnitShapes: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,8 +117,10 @@ class ItemView:
     applying: dict[int, tuple[str, ...]]
     """By statement number: the error types that apply to it, in the list's order."""
     parts: dict[int, dict[str, tuple[str, ...]]]
-    """By statement number: its parts an error may be reported on, by IRI, each with the error
-    types that apply to it."""
+    """By statement number: the mentions an entity's own statement holds, each judged on its own,
+    by IRI, with the error types that apply to it."""
+    units: dict[int, ReadingUnit]
+    """By statement number: what a reader judges it as; a statement without one is not judged."""
 
 
 @final
@@ -190,14 +192,15 @@ class ReadingRounds:
             v for v in await records.reading_verdicts.list_for(round_id, only) if v.item == item
         ]
         readings = [r for r in await records.readings.list_for(round_id, only) if r.item == item]
-        applying, parts = await self._offers(reading_round, selected, sources, classes)
+        offered = await self._offers(reading_round, selected, sources, classes)
         return ItemView(
             reading_round=reading_round,
             item=item,
             verdicts=tuple(current_verdicts(verdicts, {item: digests})),
             readings=tuple(readings),
-            applying=applying,
-            parts=parts,
+            applying=offered.whole,
+            parts=offered.parts,
+            units=offered.units,
         )
 
     async def judge(  # noqa: PLR0913 - the annotator, the statement and the verdict's parts
@@ -221,10 +224,10 @@ class ReadingRounds:
             raise DmwError(ErrorCode.INVALID_VALUE, "The document has no such statement.")
         applying: tuple[str, ...] = ()
         if verdict is Verdict.REFUSE or part is not None:
-            whole, parts = await self._offers(reading_round, selected, sources, classes)
-            if part is not None and part not in parts[number]:
+            offered = await self._offers(reading_round, selected, sources, classes)
+            if part is not None and part not in offered.parts[number]:
                 raise DmwError(ErrorCode.INVALID_VALUE, "No error is reported on this part.")
-            applying = whole[number] if part is None else parts[number][part]
+            applying = offered.whole[number] if part is None else offered.parts[number][part]
         judged = StatementVerdict(
             round_id=round_id,
             annotator=annotator,
@@ -275,14 +278,19 @@ class ReadingRounds:
             closed(await self._round(round_id), person, done.opened_at)
         return done
 
-    async def export(self, round_id: str, person: str) -> RoundExport:
+    async def export(self, round_id: str, person: str, classes: UnitClasses) -> RoundExport:
         reading_round, _ = await self._seen(round_id, person)
         if person != reading_round.lead:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Only the round's lead exports it.")
         sources = await self._sources(reading_round.items)
         erased = _erased(reading_round, sources)
         statements = {
-            index: self._statements(reading_round.project_id, item, sources)
+            index: self._statements(
+                reading_round.project_id,
+                item,
+                sources,
+                (await self._offers(reading_round, item, sources, classes)).units,
+            )
             for index, item in enumerate(reading_round.items, start=1)
             if index not in erased
         }
@@ -393,14 +401,20 @@ class ReadingRounds:
         }
 
     def _statements(
-        self, project_id: str, item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]
+        self,
+        project_id: str,
+        item: RoundItem,
+        sources: Mapping[ResultKey, ExtractionFacts],
+        units: Mapping[int, ReadingUnit],
     ) -> dict[int, RoundStatement]:
-        """By statement number, its digest, the individuals it names and types, and its marked
-        passages on the document."""
+        """By statement number, its digest, the individuals it names and types, its marked
+        passages on the document, and its unit."""
         _, numbered = self._numbered(project_id, item, sources)
         document = VersionRef.parse(item.document)
         return {
-            number: _round_statement(statement, len(statement.evidence_on(document)))
+            number: _round_statement(
+                statement, len(statement.evidence_on(document)), units.get(number, "")
+            )
             for number, statement in numbered.items()
         }
 
@@ -410,36 +424,16 @@ class ReadingRounds:
         item: RoundItem,
         sources: Mapping[ResultKey, ExtractionFacts],
         classes: UnitClasses,
-    ) -> tuple[dict[int, tuple[str, ...]], dict[int, dict[str, tuple[str, ...]]]]:
-        """By statement number, the error types that apply to it as a whole, and to each of its
-        parts. Its parts are the subjects it types with a class the project's view lays out as
-        evidence (a mention, an attestation), unless that is all it says: then it is the part.
-        The statement's units are its other subjects' types, their superclasses in the data
-        model, and the project's statement class; a part's are its own types and theirs."""
+    ) -> Offers:
         instance, numbered = self._numbered(reading_round.project_id, item, sources)
-        terms = await classes.label_terms(reading_round.error_types.label_list)
-        if not any(terms.values()):
-            return {number: tuple(terms) for number in numbered}, {n: {} for n in numbered}
         parents = await classes.class_parents(instance.model)
-        evidence = await classes.evidence_classes(instance.model)
-        statement_class = self._context.mapping_for(reading_round.project_id).terms.assertion_class
-        typed = _types(instance.statements)
-        whole: dict[int, tuple[str, ...]] = {}
-        parts: dict[int, dict[str, tuple[str, ...]]] = {}
-        for number, statement in numbered.items():
-            kinds = {
-                subject: _with_parents(typed.get(subject, set()), parents)
-                for subject in {read_ntriples(line)[0].value for line in statement.triples}
-            }
-            evidenced = {subject for subject, kind in kinds.items() if kind & evidence}
-            own = set() if evidenced == kinds.keys() else evidenced
-            rest = frozenset().union(
-                *(kind for subject, kind in kinds.items() if subject not in own)
-            )
-            whole[number] = applying_error_types(terms, rest | {statement_class})
-            offered = {subject: part_error_types(terms, kinds[subject]) for subject in sorted(own)}
-            parts[number] = {subject: keys for subject, keys in offered.items() if keys}
-        return whole, parts
+        return offers(
+            {number: _triples(statement) for number, statement in numbered.items()},
+            await classes.label_terms(reading_round.error_types.label_list),
+            lambda kind: ancestors(kind, parents),
+            await classes.unit_shapes(instance.model),
+            self._context.mapping_for(reading_round.project_id).terms.assertion_class,
+        )
 
 
 def _part(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> str:
@@ -454,19 +448,11 @@ def _part(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> str:
     return item.document
 
 
-def _types(statements: Sequence[RecordedStatement]) -> dict[str, set[str]]:
-    """Each individual's classes, as the document's statements type it."""
-    found: dict[str, set[str]] = {}
-    for statement in statements:
-        for line in statement.triples:
-            subject, predicate, value = read_ntriples(line)
-            if predicate == RDF_TYPE and isinstance(value, Iri):
-                found.setdefault(subject.value, set()).add(value.value)
-    return found
-
-
-def _with_parents(kinds: set[str], parents: ClassParents) -> frozenset[str]:
-    return frozenset(kinds.union(*(ancestors(kind, parents) for kind in kinds)))
+def _triples(statement: RecordedStatement) -> list[Triple]:
+    return [
+        (subject.value, predicate.value, value.value if isinstance(value, Iri) else None)
+        for subject, predicate, value in map(read_ntriples, statement.triples)
+    ]
 
 
 def _erased(
@@ -480,7 +466,7 @@ def _erased(
     )
 
 
-def _round_statement(statement: RecordedStatement, passages: int) -> RoundStatement:
+def _round_statement(statement: RecordedStatement, passages: int, unit: str) -> RoundStatement:
     names: set[str] = set()
     kinds: dict[str, set[str]] = {}
     for line in statement.triples:
@@ -496,4 +482,5 @@ def _round_statement(statement: RecordedStatement, passages: int) -> RoundStatem
         frozenset(kinds),
         passages,
         {individual: frozenset(classes) for individual, classes in kinds.items()},
+        unit,
     )

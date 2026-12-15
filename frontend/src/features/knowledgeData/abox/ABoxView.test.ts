@@ -68,17 +68,12 @@ const render = async (subject: ABoxSubject, statementParts?: (number: number) =>
 const lines = () => [...container.querySelectorAll("li[data-statements]")];
 
 describe("instance data in its one view", () => {
-  it("keeps every reading-round control with its recorded number, even a name normally grouped into another statement", async () => {
-    // Reading rounds (9 Dec) judge each statement exported for this document, including names.
-    // Bert occurs later in the passage but has the earlier statement number. Statement 1 belongs elsewhere.
+  it("draws a reading round's result as the viewer does, each card's control by the statement's recorded number", async () => {
+    // Spec: the owner, 15 Dec: "in the actual viewer we have the claims first / AND ONLY the claims not the entities
+    // again as claims". A statement that only names someone is no card of its own; the card that shows it keeps it.
     vi.mocked(getRegest).mockResolvedValue(served(statements.slice(0, 2).map((statement, index) => ({ ...statement, number: index + 2 }))));
     await render(proposal(), (number) => createElement("button", { "data-judge": number }, "Judge"));
-    const cards = lines();
-    expect(cards).toHaveLength(2);
-    expect(cards.map((card) => [
-      card.querySelector("button[aria-pressed]")?.textContent,
-      card.querySelector("[data-judge]")?.getAttribute("data-judge"),
-    ])).toEqual([["#3", "3"], ["#2", "2"]]);
+    expect(lines().map((card) => card.querySelector("[data-judge]")?.getAttribute("data-judge"))).toEqual(["3"]);
   });
 
   it("draws the statements D serves beside the part of the text that says them, counted as claims, with the Turtle one click away", async () => {

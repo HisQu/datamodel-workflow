@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
-import { putReading, readReadingRound, readRoundDocument, type MissingItem, type ReadingRound, type StatementVerdict } from "../../../api/knowledgeData/readingRoundsApi";
+import { putReading, readReadingRound, readRoundDocument, type MissingItem, type ReadingRound, type ReadingUnit, type StatementVerdict, type Verdict } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -18,14 +18,14 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { labelMeaning, sourceWords, useLabelListNames, type LabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import LabelChoice from "./LabelChoice";
-import { showCard } from "./cardInView";
 import VerdictControl from "./VerdictControl";
 import { useShownSeconds } from "./visibleSeconds";
 
 /**
- * One document of a reading round, read as the regest view shows it: under each statement the
- * person's verdict (and, where they may see them, the others'), and below, what the text says
- * that no statement covers. The time the page is shown is added to the person's reading.
+ * One document of a reading round, read as the regest view shows it on a Run (the owner, 15 Dec): the entity cards
+ * first, each with the person's verdict on the entity and on each of its mentions, then the claim cards with theirs
+ * (and, where they may see them, the others'); below, what the text says that no statement covers. The time the page is
+ * shown is added to the person's reading.
  */
 export default function ReadingRoundDocumentPage() {
   const { roundId = "", item: itemText = "" } = useParams();
@@ -38,7 +38,7 @@ export default function ReadingRoundDocumentPage() {
   const { state, reload } = useLoad(load);
   useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.round.title } : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  return <RoundDocument key={`${roundId}/${itemText}`} round={state.value.round} item={item} verdicts={state.value.reading.verdicts} readings={state.value.reading.readings} applying={state.value.reading.applying} parts={state.value.reading.parts} />;
+  return <RoundDocument key={`${roundId}/${itemText}`} round={state.value.round} item={item} verdicts={state.value.reading.verdicts} readings={state.value.reading.readings} applying={state.value.reading.applying} parts={state.value.reading.parts} units={state.value.reading.units} />;
 }
 
 interface RoundDocumentProps {
@@ -48,14 +48,18 @@ interface RoundDocumentProps {
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
   /** By statement number: the error types that apply to it, as the server decides. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
-  /** By statement number: its parts an error may be reported on, by IRI, with the error types that apply to each. */
+  /** By statement number: the mentions an entity's own statement holds, by IRI, with the error types that apply to each. */
   readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
+  /** By statement number: what a reader judges it as. */
+  readonly units: ReadonlyMap<number, ReadingUnit>;
 }
 
-/** A verdict's place: its statement's number, and the part of it an error was reported on. */
+const RIGHT_OR_WRONG: readonly Verdict[] = ["accept", "refuse"];
+
+/** A verdict's place: its statement's number, and the mention it holds that was judged. */
 const placeOf = (number: number, part: string | null) => (part === null ? String(number) : `${String(number)} ${part}`);
 
-function RoundDocument({ round, item, verdicts, readings, applying, parts: offeredParts }: RoundDocumentProps) {
+function RoundDocument({ round, item, verdicts, readings, applying, parts: held, units }: RoundDocumentProps) {
   const { t } = useTranslation();
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
@@ -68,50 +72,37 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
   const saved = (verdict: StatementVerdict) => { setOwn((current) => new Map(current).set(placeOf(verdict.number, verdict.part), verdict)); };
   const annotatorName = (annotator: string) => t("data.readingRounds.annotator", { number: round.annotators.indexOf(annotator) + 1 });
   const view = useRef<HTMLDivElement>(null);
-  // The cards whose evidence the reader opened to report on its marked words.
-  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   if (document === undefined) return <p>{t("data.readingRounds.noDocument")}</p>;
   const others = (number: number, part: string | null = null) => verdicts.filter((verdict) => verdict.number === number && verdict.part === part && !(judges && verdict.annotator === me));
-  // The owner's image check, 15 Dec: a reader must find where to say "these marked words are wrong" in the default view.
-  const openMarks = (number: number, button: HTMLElement) => {
-    setOpened((current) => new Set(current).add(number));
-    requestAnimationFrame(() => {
-      const fold = button.closest(".app-statement-card")?.querySelector<HTMLElement>("details");
-      if (fold) showCard(fold, "open");
-    });
-  };
-  // Apart from the evidence above it, under a rule that says what it judges.
-  const parts = (number: number) => (
-    <div className="mt-2 space-y-1 border-t border-[var(--app-border)] pt-2">
-      {judges ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="app-text-muted text-xs">{t("data.readingRounds.wholeStatement")}</span>
-          {(offeredParts.get(number)?.size ?? 0) === 0 ? null : <AppButton size="xs" variant="secondary" className="ml-auto" onClick={(event) => { openMarks(number, event.currentTarget); }}>{t("data.readingRounds.reportMarks")}</AppButton>}
-        </div>
-      ) : null}
-      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(placeOf(number, null)) ?? null} errors={errors} offered={applying.get(number) ?? []} onSaved={saved} /> : null}
+  // One unit's verdict: the person's own control, and the others' they may see.
+  const judged = (number: number, extra: { part?: string; verdicts?: readonly Verdict[]; label?: string; marks?: readonly string[] }, offered = applying.get(number) ?? []) => (
+    <div className="space-y-1">
+      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(placeOf(number, extra.part ?? null)) ?? null} errors={errors} offered={offered} onSaved={saved} {...extra} /> : null}
       <ul className="app-text-muted text-xs">
-        {others(number).map((verdict) => (
+        {others(number, extra.part ?? null).map((verdict) => (
           <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {t(`data.readingRounds.verdicts.${verdict.verdict}`)}{verdict.errorType === null ? "" : ` – ${labelMeaning(errors, verdict.errorType)}`}{verdict.comment === "" ? null : <> <q>{verdict.comment}</q></>}</li>
         ))}
       </ul>
     </div>
   );
-  // Under a mention or an attestation, the person's report of an error on it, and the others' they may see.
-  const partReports = (number: number, part: string, words: string) => {
-    const offered = offeredParts.get(number)?.get(part);
-    if (offered === undefined) return null;
-    return (
-      <div className="space-y-1">
-        {judges ? <VerdictControl round={round} item={item} number={number} part={{ iri: part, words }} own={own.get(placeOf(number, part)) ?? null} errors={errors} offered={offered} onSaved={saved} /> : null}
-        <ul className="app-text-muted text-xs">
-          {others(number, part).filter((verdict) => verdict.verdict === "refuse").map((verdict) => (
-            <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {labelMeaning(errors, verdict.errorType ?? "")}{verdict.comment === "" ? null : <> <q>{verdict.comment}</q></>}</li>
-          ))}
-        </ul>
-      </div>
-    );
+  const rule = "mt-2 border-t border-[var(--app-border)] pt-2";
+  const claim = (number: number) => (units.get(number) === "claim" ? <div className={rule}>{judged(number, {})}</div> : null);
+  const entity = {
+    // The entity's own statement, the first of the result's that introduces it.
+    card: (_: string, numbers: readonly number[], marks: readonly string[]) => {
+      const number = numbers.find((each) => units.get(each) === "entity");
+      return number === undefined ? null : <div className={rule}>{judged(number, { label: t("data.readingRounds.entity"), marks })}</div>;
+    },
+    // Each mention on its own, right or wrong: a statement of its own, or one the entity's statement holds.
+    mention: (number: number, words: string, mark: string) => {
+      const label = t("data.readingRounds.mentionOf", { words });
+      const inner = units.get(number) === "mention" ? [judged(number, { verdicts: RIGHT_OR_WRONG, label, marks: [mark] })]
+        : [...(held.get(number) ?? new Map<string, readonly string[]>())].map(([part, offered]) => <div key={part}>{judged(number, { part, verdicts: RIGHT_OR_WRONG, label, marks: [mark] }, offered)}</div>);
+      return inner.length === 0 ? null : <div className="basis-full space-y-1 pb-1">{inner}</div>;
+    },
   };
+  const count = (unit: ReadingUnit) => [...units.values()].filter((each) => each === unit).length + (unit === "mention" ? [...held.values()].reduce((sum, parts) => sum + parts.size, 0) : 0);
+  const done = (unit: ReadingUnit) => [...own.values()].filter((verdict) => (verdict.part === null ? units.get(verdict.number) === unit : unit === "mention")).length;
   const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
   const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
   return (
@@ -122,8 +113,9 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
         {/* One document after another in the same tab, as a reader works through the round. */}
         {previous === null ? null : <WorkspaceLink route={previous} placement="active" className="app-link">{t("data.readingRounds.previous")}</WorkspaceLink>}
         {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
+        {judges ? <span className="app-text-muted">{t("data.readingRounds.judgedUnits", { entities: done("entity"), entityCount: count("entity"), mentions: done("mention"), mentionCount: count("mention"), claims: done("claim"), claimCount: count("claim") })}</span> : null}
       </nav>
-      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} evidenceParts={{ show: partReports, open: opened }} />
+      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={claim} entityParts={entity} />
       <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots} annotatorName={annotatorName}
         own={judges ? (readings.find((reading) => reading.annotator === me)?.missing ?? []) : null}
         others={readings.filter((reading) => !(judges && reading.annotator === me))} />

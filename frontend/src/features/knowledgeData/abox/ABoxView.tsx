@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
@@ -26,11 +26,10 @@ type ABoxTab = (typeof TABS)[number];
  * view), a proposal's statements drawn apart from accepted ones; the Turtle one click away; and,
  * for a recorded result, its provenance. The result's page, its review steps and an assembled
  * vita show it alike, before and after acceptance. Where it is decided is its review step's job.
- * `statementParts` shows under a statement's card, by its number; `evidenceParts.show` under one node of
- * its evidence (a mention, an attestation), by its IRI and the words it marks; `evidenceParts.open` names the
- * statements whose evidence stands open.
+ * `statementParts` shows under a claim's card, by its statement's number; `entityParts` on an entity's card, with
+ * the entities placed before the texts (a reading round's order).
  */
-export default function ABoxView({ subject, recorded = null, statementParts, evidenceParts }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; evidenceParts?: EvidenceParts }) {
+export default function ABoxView({ subject, recorded = null, statementParts, entityParts }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; entityParts?: EntityParts }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
   const { project, document, assembled = false } = subject;
@@ -44,7 +43,7 @@ export default function ABoxView({ subject, recorded = null, statementParts, evi
   const body = state.value;
   const statements = body.results.flatMap((result) => result.statements);
   // Each tab has its own Technical details: the Turtle here, the recorded IDs with the provenance.
-  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} evidenceParts={evidenceParts} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
+  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} entityParts={entityParts} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
       <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: statements.length }), individuals: t("data.counts.individuals", { count: new Set(body.individuals.map((individual) => individual.key)).size }) })}</h3>
@@ -57,19 +56,22 @@ export default function ABoxView({ subject, recorded = null, statementParts, evi
   );
 }
 
-interface EvidenceParts {
-  readonly show: (number: number, node: string, words: string) => ReactNode;
-  readonly open: ReadonlySet<number>;
+/** What an entity's card shows: at its foot, by the numbers of the statements about it, in order, and its mentions'
+ * keys; under each of its mentions, by the number of the statement whose words it is, those words and its key. */
+export interface EntityParts {
+  readonly card: (iri: string, numbers: readonly number[], marks: readonly string[]) => ReactNode;
+  readonly mention: (number: number, words: string, mark: string) => ReactNode;
 }
 
-/** The words a node of a statement's evidence marks in the text: its own mentions', else the statement's. */
-function markedWords(body: ServedRegestView, node: string, placed: PlacedStatement): string {
-  const own = body.individuals.find((individual) => individual.key === node)?.mentions ?? [];
-  return [...new Set((own.length > 0 ? own : placed.statement.evidence).flatMap((span) => (span.quote ? [span.quote] : [])))].join(" … ");
-}
+type EntityExtra = NonNullable<ComponentProps<typeof TextWithStatements>["entityExtra"]>;
+type EntityCard = Parameters<EntityExtra["card"]>[0];
+type EntityMention = Parameters<EntityExtra["mention"]>[1];
+
+/** The number a statement key (`<result>#<n>`) ends with. */
+const numberOf = (key: string): number => Number(key.slice(key.lastIndexOf("#") + 1));
 
 /** The served statements drawn on their document's text, as the Documents page draws it. */
-function ABoxRegest({ subject, body, statementParts, evidenceParts }: { subject: ABoxSubject; body: ServedRegestView; statementParts: ((number: number) => ReactNode) | undefined; evidenceParts: EvidenceParts | undefined }) {
+function ABoxRegest({ subject, body, statementParts, entityParts }: { subject: ABoxSubject; body: ServedRegestView; statementParts: ((number: number) => ReactNode) | undefined; entityParts: EntityParts | undefined }) {
   const { t } = useTranslation();
   // The document's own facts (its page map, its corpus); its text is the served one.
   const { state, reload } = useSourceDocument(parseDocumentVersionRef(subject.document));
@@ -85,11 +87,13 @@ function ABoxRegest({ subject, body, statementParts, evidenceParts }: { subject:
       {result === null ? null : <AddIssueLink occurrence={statementOccurrence(result, placed.statement.number, [...placed.statement.evidence].sort((a, b) => (a.start ?? 0) - (b.start ?? 0)).flatMap((span) => (span.quote ? [span.quote] : [])))} />}
     </>
   )), [statementParts, result]);
-  const evidence = useMemo(() => (evidenceParts === undefined ? undefined : (placed: PlacedStatement, node: string) => evidenceParts.show(placed.statement.number, node, markedWords(body, node, placed))), [evidenceParts, body]);
-  const open = useMemo(() => (evidenceParts === undefined ? undefined : (placed: PlacedStatement) => evidenceParts.open.has(placed.statement.number)), [evidenceParts]);
+  const entity = useMemo(() => (entityParts === undefined ? undefined : {
+    card: (card: EntityCard) => entityParts.card(card.individual.iri, body.results.flatMap((each) => each.statements).filter((statement) => statement.subjects.includes(card.individual.iri)).map((statement) => statement.number), card.mentions.map((mention) => mention.key)),
+    mention: (_: EntityCard, mention: EntityMention) => entityParts.mention(numberOf(mention.key), mention.words, mention.key),
+  }), [entityParts, body]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (projected === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
-  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} evidenceExtra={evidence} evidenceOpen={open} reviewEachStatement={statementParts !== undefined} />;
+  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} {...(entity === undefined ? {} : { entityExtra: entity, entitiesFirst: true })} />;
 }
 
 /** Opens the issue form with a data model issue seen in this statement; saving it is the form's ordinary change set. */

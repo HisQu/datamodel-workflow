@@ -80,6 +80,7 @@ from dmw.data.knowledge.domain.reading_rounds import (
     Visibility,
     round_not_found,
 )
+from dmw.data.knowledge.domain.reading_units import ReadingUnit, UnitShapes
 from dmw.data.knowledge.domain.release_checks import (
     MemberCheck,
     MemberCheckStatus,
@@ -289,6 +290,7 @@ __all__ = [
     "PublicationState",
     "PublishingView",
     "ReadingRound",
+    "ReadingUnit",
     "RecordedAgent",
     "RecordedAnnotation",
     "RecordedApproval",
@@ -336,6 +338,7 @@ __all__ = [
     "TermsIri",
     "TermsOutcome",
     "ThreadIri",
+    "UnitShapes",
     "UsedValue",
     "Verdict",
     "VersionRequest",

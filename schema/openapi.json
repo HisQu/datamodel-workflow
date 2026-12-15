@@ -17582,6 +17582,11 @@
         "title": "ReadingBody",
         "type": "object"
       },
+      "ReadingUnit": {
+        "enum": ["entity", "mention", "claim"],
+        "title": "ReadingUnit",
+        "type": "string"
+      },
       "ReasoningLevelBody": {
         "additionalProperties": false,
         "properties": {
@@ -19975,13 +19980,18 @@
             "title": "Readings",
             "type": "array"
           },
+          "units": {
+            "additionalProperties": {"$ref": "#/components/schemas/ReadingUnit"},
+            "title": "Units",
+            "type": "object"
+          },
           "verdicts": {
             "items": {"$ref": "#/components/schemas/VerdictBody"},
             "title": "Verdicts",
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings", "applying", "parts"],
+        "required": ["verdicts", "readings", "applying", "parts", "units"],
         "title": "RoundDocumentReadingBody",
         "type": "object"
       },
@@ -43627,7 +43637,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "One table of the round for the agreement statistics, as CSV (its lead): a row per statement and annotator (unjudged: an empty verdict), or a row per missing item",
+        "summary": "One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item",
         "tags": ["knowledge data"]
       }
     },

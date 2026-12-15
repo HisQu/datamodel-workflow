@@ -162,7 +162,7 @@
   "readingRounds": {
     "addMissing": "Hinzufügen",
     "annotator": "Lesende Person {{number}}",
-    "changeReport": "Ändern",
+    "change": "Ändern",
     "close": "Runde abschließen",
     "closeConfirm": "Eine abgeschlossene Runde lässt sich nicht wieder öffnen, und ihre Lesenden sehen dann die Urteile der anderen.",
     "closeTitle": "Runde abschließen?",
@@ -172,12 +172,15 @@
     "continue": "Weiter mit Dokument {{position}}",
     "documents": "Dokumente",
     "done": "fertig",
+    "entity": "Entität",
     "errorType": "Fehlerart",
     "exportMissing": "Fehlende Angaben herunterladen (CSV)",
     "exportStatements": "Urteile herunterladen (CSV)",
     "judgedOf_one": "{{judged}} von {{count}} Aussage beurteilt",
     "judgedOf_other": "{{judged}} von {{count}} Aussagen beurteilt",
+    "judgedUnits": "Beurteilt: {{entities}} von {{entityCount}} Entitäten, {{mentions}} von {{mentionCount}} Erwähnungen, {{claims}} von {{claimCount}} Aussagen",
     "leadSeesAll": "Sie sehen die Urteile aller; jede lesende Person sieht bis zum Abschluss der Runde nur ihre eigenen.",
+    "mentionOf": "Erwähnung „{{words}}“",
     "missingHint": "Die Wörter im Text markieren oder eintippen, dann wählen, was für eine Angabe es ist.",
     "missingQuote": "Wörter im Text",
     "missingTitle": "Was keine Aussage abdeckt",
@@ -188,10 +191,6 @@
     "position": "Dokument {{item}} von {{count}}",
     "previous": "Vorheriges Dokument",
     "remove": "Entfernen",
-    "reportError": "Fehler in dieser Markierung melden",
-    "reportMarks": "Fehler in der Markierung melden",
-    "reportOn": "Fehler in der Markierung „{{words}}“",
-    "reported": "Gemeldet: {{error}}",
     "resultErased": "Ergebnis gelöscht",
     "saved": "Gespeichert",
     "seesAll": "Die Urteile aller werden gezeigt.",
@@ -201,9 +200,7 @@
     "useSelection": "Markierte Wörter übernehmen",
     "verdict": "Urteil",
     "verdicts": {"accept": "Richtig", "cannot_judge": "Nicht beurteilbar", "refuse": "Falsch"},
-    "vita": "Vita",
-    "wholeStatement": "Ihr Urteil über die Aussage als Ganzes",
-    "withdrawReport": "Zurücknehmen"
+    "vita": "Vita"
   },
   "release": {
     "blocked": {

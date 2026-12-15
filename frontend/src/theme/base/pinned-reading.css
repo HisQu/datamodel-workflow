@@ -17,6 +17,19 @@
   overflow-y: auto;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-border);
+  /* A scroll area: nothing of it reaches over the cards below, and its cut edge fades rather than slicing labels. */
+  contain: paint;
+}
+
+.app-pinned-text::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 1rem;
+  margin-top: -1rem;
+  background: linear-gradient(transparent, var(--app-surface));
+  pointer-events: none;
 }
 
 /* A card revealed while its part's text is pinned comes into view below the row and that text, at its tallest. */

@@ -3038,7 +3038,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One table of the round for the agreement statistics, as CSV (its lead): a row per statement and annotator (unjudged: an empty verdict), or a row per missing item */
+        /** One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item */
         get: operations["export_round_api_knowledge_data_reading_rounds__round_id__export_get"];
         put?: never;
         post?: never;
@@ -16806,6 +16806,11 @@ export interface components {
             /** Seconds */
             seconds: number;
         };
+        /**
+         * ReadingUnit
+         * @enum {string}
+         */
+        ReadingUnit: "entity" | "mention" | "claim";
         /** ReasoningLevelBody */
         ReasoningLevelBody: {
             /**
@@ -18294,6 +18299,10 @@ export interface components {
             };
             /** Readings */
             readings: components["schemas"]["ReadingBody"][];
+            /** Units */
+            units: {
+                [key: string]: components["schemas"]["ReadingUnit"];
+            };
             /** Verdicts */
             verdicts: components["schemas"]["VerdictBody"][];
         };
