@@ -7,9 +7,10 @@ const GAP = 8;
 /**
  * Brings the statement card that holds `element` into the part of its pane the sticky bands leave free, by their height
  * as it is now: its head first, then as much of it as fits (the owner's image check, 15 Dec: a judged card under the
- * band, a choice opened below the fold). Scrolls only as far as needed.
+ * band, a choice opened below the fold). Scrolls only as far as needed. An `opened` choice on a card taller than the
+ * free part shows its start before the card's head: the reader acts on it.
  */
-export function showCard(element: HTMLElement): void {
+export function showCard(element: HTMLElement, opened = false): void {
   const card = element.closest<HTMLElement>(".app-statement-card") ?? element;
   const pane = scrollPaneOf(card);
   const view = pane?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
@@ -17,6 +18,9 @@ export function showCard(element: HTMLElement): void {
   const middle = (view.top + view.bottom) / 2;
   const top = Math.max(view.top, ...[...card.ownerDocument.querySelectorAll(BANDS)].map((band) => band.getBoundingClientRect()).filter((band) => band.top < middle).map((band) => band.bottom));
   const { top: head, bottom: end } = card.getBoundingClientRect();
-  const by = head < top + GAP ? head - top - GAP : end > view.bottom ? Math.min(end - view.bottom + GAP, head - top - GAP) : 0;
+  const under = head - top - GAP;
+  const fits = under < 0 ? under : Math.max(0, Math.min(end - view.bottom + GAP, under));
+  const choice = element.getBoundingClientRect();
+  const by = opened ? Math.max(fits, choice.top + Math.min(choice.height, (view.bottom - top) / 2) - view.bottom) : fits;
   if (by !== 0) (pane ?? window).scrollBy({ top: by });
 }

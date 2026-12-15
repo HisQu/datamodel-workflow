@@ -68,8 +68,8 @@ export default function VerdictControl({ round, item, number, own, errors, offer
   useLayoutEffect(() => {
     const element = control.current;
     if (element === null || follow.current === null || (follow.current === "save" && !saved)) return;
+    showCard(element, follow.current === "open");
     follow.current = null;
-    showCard(element);
   }, [verdict, saved, changing]);
   return (
     <div ref={control} className="space-y-2 text-sm" onClick={(event) => { event.stopPropagation(); }}>
