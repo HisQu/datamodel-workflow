@@ -157,3 +157,81 @@ async def test_the_export_says_which_cards_a_statement_builds_on_and_its_marked_
 
     shapes = {(row.statement, row.builds_on, row.passages) for row in rows}
     assert shapes == {(1, "", 1), (2, "1", 1), (3, "2", 2)}
+
+
+async def test_a_mark_error_is_reported_at_the_mention_or_attestation_not_at_the_entity(
+    knowledge: KnowledgeData,
+) -> None:
+    """The owner, 15 Dec: "why are M thigns at entities not at their attestation". A node the
+    project's view lays out as evidence (an attestation, a mention) is a part of its statement an
+    error is reported on, with the error types attached to its own kind; the entity's card no
+    longer offers them. A statement that is only a mention is that part, judged as a statement.
+    A part is never judged right or "cannot judge", and only a reported error is an export row:
+    an unreported part counts as no error found there by that reader."""
+    mention, attestation, entity = f"{TERMS}Mention", f"{TERMS}Attestation", f"{TERMS}Entity"
+    classes = _Classes(
+        {
+            "span": frozenset({mention, attestation}),
+            "kind": frozenset({entity}),
+            "other": frozenset(),
+        },
+        {f"{TERMS}Person": (entity,), f"{TERMS}ExplicitMention": (mention,)},
+        frozenset({mention, attestation}),
+    )
+    person = _typed(
+        ("ada", RDF_TYPE_IRI, f"<{TERMS}Person>"),
+        ("att", RDF_TYPE_IRI, f"<{TERMS}Attestation>"),
+        ("att", f"<{TERMS}attests>", "<urn:dmw:entity:ada>"),
+    )
+    named = _typed(
+        ("m1", RDF_TYPE_IRI, f"<{TERMS}ExplicitMention>"),
+        ("m1", f"<{TERMS}refersTo>", "<urn:dmw:entity:att>"),
+    )
+    facts = _first().model_copy(
+        update={
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION, statements=(person, named)
+            )
+        }
+    )
+    error_types = ERROR_TYPES.model_copy(update={"keys": ("span", "kind", "other")})
+    opened = await _opened(knowledge, facts, error_types=error_types)
+    rounds = knowledge.reading_rounds
+    part = "urn:dmw:entity:att"
+
+    seen = await rounds.item(opened.round_id, ADA_READER, 1, classes)
+
+    assert seen.applying == {1: ("kind", "other"), 2: ("span", "other")}
+    assert seen.parts == {1: {part: ("span",)}, 2: {}}
+
+    async def report(verdict: Verdict, error_type: str | None, at: str | None = part) -> None:
+        await rounds.judge(
+            opened.round_id,
+            ADA_READER,
+            1,
+            1,
+            verdict,
+            error_type=error_type,
+            comment="unsure",
+            classes=classes,
+            part=at,
+        )
+
+    for verdict, error_type, at in (
+        (Verdict.CANNOT_JUDGE, None, part),
+        (Verdict.REFUSE, "kind", part),
+        (Verdict.REFUSE, "span", "urn:dmw:entity:ada"),
+    ):
+        with pytest.raises(DmwError) as refused:
+            await report(verdict, error_type, at)
+        assert refused.value.code is ErrorCode.INVALID_VALUE
+    await report(Verdict.REFUSE, "span")
+
+    async def reported() -> set[tuple[int, str, str, str, str]]:
+        rows = (await rounds.export(opened.round_id, LEAD)).statements
+        return {(r.statement, r.part, r.part_kind, r.verdict, r.error_type) for r in rows if r.part}
+
+    assert await reported() == {(1, part, f"{TERMS}Attestation", "refuse", "span")}
+    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {}
+    await report(Verdict.ACCEPT, None)
+    assert await reported() == set()

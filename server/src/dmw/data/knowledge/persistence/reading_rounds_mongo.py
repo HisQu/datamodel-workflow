@@ -105,6 +105,8 @@ class MongoReadingVerdictRecords:
 
     async def store(self, verdict: StatementVerdict) -> None:
         key = f"{verdict.round_id}|{verdict.annotator}|{verdict.item}|{verdict.number}"
+        if verdict.part is not None:
+            key = f"{key}|{verdict.part}"
         await _replace(
             self._collection, _personal(key, verdict.round_id, verdict.annotator, verdict)
         )

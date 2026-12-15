@@ -47,7 +47,7 @@ from dmw.data import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 reading_rounds_router = APIRouter(tags=["knowledge data"])
 
@@ -133,6 +133,11 @@ class PutVerdictBody(_Body):
     verdict: Verdict
     error_type: str | None = None
     comment: str = Field(default="", max_length=4000)
+    part: str | None = Field(
+        default=None,
+        description="The part of the statement an error is reported on (its IRI), one of "
+        "`parts`; a refusal reports it, an acceptance withdraws it. None: the statement.",
+    )
 
 
 class VerdictBody(PutVerdictBody):
@@ -171,6 +176,9 @@ class RoundDocumentReadingBody(_Body):
     applying: dict[int, list[str]]
     """By statement number: the error types that apply to it, the only ones a refusal of it
     may name, in the list's order."""
+    parts: dict[int, dict[str, list[str]]]
+    """By statement number: its parts an error may be reported on (a mention, an attestation),
+    by IRI, each with the error types that apply to it."""
 
     @classmethod
     def of(cls, view: ItemView) -> Self:
@@ -178,6 +186,10 @@ class RoundDocumentReadingBody(_Body):
             verdicts=[VerdictBody.of(verdict) for verdict in view.verdicts],
             readings=[ReadingBody.of(reading) for reading in view.readings],
             applying={number: list(keys) for number, keys in view.applying.items()},
+            parts={
+                number: {part: list(keys) for part, keys in offered.items()}
+                for number, offered in view.parts.items()
+            },
         )
 
 
@@ -278,6 +290,7 @@ async def put_verdict(
         error_type=body.error_type,
         comment=body.comment,
         classes=_ContentClasses(view, caller, content),
+        part=body.part,
     )
     return VerdictBody.of(verdict)
 
@@ -375,3 +388,10 @@ class _ContentClasses:
     async def class_parents(self, model: str) -> ClassParents:
         project = ProjectId.parse(self.view.reading_round.project_id)
         return class_parents((await self.content.result_model(project, model)).triples)
+
+    async def evidence_classes(self, model: str) -> frozenset[str]:
+        statement_class = self.caller.knowledge.extractions.statement_class(
+            self.view.reading_round.project_id
+        )
+        _, view = await self.content.bound_view(CollectionVersionRef.parse(model), statement_class)
+        return frozenset(view.evidence.classes)

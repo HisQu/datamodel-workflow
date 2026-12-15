@@ -149,6 +149,11 @@ class StatementVerdict(KnowledgeModel):
     error_type: LabelKey | None
     comment: Comment
     at: datetime
+    part: str | None = None
+    """The node inside the statement the verdict is about, by IRI: one its project's view lays
+    out as evidence, such as a mention or an attestation; `None` for the statement as a whole.
+    A part is never judged right or "cannot judge": a refusal reports an error on it, which an
+    acceptance withdraws (the owner, 14 Dec: errors "spezifisch ausgezeichnet")."""
 
 
 class MissingItem(KnowledgeModel):
@@ -237,6 +242,14 @@ def applying_error_types(
     return tuple(key for key, named in terms.items() if not named or named & classes)
 
 
+def part_error_types(
+    terms: Mapping[str, frozenset[str]], classes: frozenset[str]
+) -> tuple[str, ...]:
+    """The error types a reader may report on a part of a statement of `classes`: only those
+    attached to one of them; one attached to nothing stays with the statement."""
+    return tuple(key for key, named in terms.items() if named & classes)
+
+
 def check_verdict(
     reading_round: ReadingRound, verdict: StatementVerdict, applying: Collection[str]
 ) -> None:
@@ -244,6 +257,8 @@ def check_verdict(
     none; a comment is needed to say why one cannot judge, and for an error type that asks for
     one."""
     refused = verdict.verdict is Verdict.REFUSE
+    if verdict.part is not None and verdict.verdict is Verdict.CANNOT_JUDGE:
+        raise DmwError(ErrorCode.INVALID_VALUE, "An error is reported on a part, or withdrawn.")
     if refused and verdict.error_type not in reading_round.error_types.keys:
         raise DmwError(ErrorCode.INVALID_VALUE, "A refusal names one of the round's error types.")
     if refused and verdict.error_type not in applying:
@@ -291,6 +306,8 @@ def judged_by(verdicts: Sequence[StatementVerdict]) -> dict[int, dict[str, int]]
     """By item, the statements each annotator judged; "cannot judge" counts, as their verdict."""
     judged: dict[int, dict[str, int]] = {}
     for verdict in verdicts:
+        if verdict.part is not None:
+            continue
         counts = judged.setdefault(verdict.item, {})
         counts[verdict.annotator] = counts.get(verdict.annotator, 0) + 1
     return judged
@@ -312,6 +329,10 @@ class StatementRow:
     """Empty, or `RESULT_ERASED`: then only the verdicts given are rows, as given."""
     statement: int
     statement_digest: str
+    part: str
+    """Empty for the statement; else the IRI of the part an error was reported on."""
+    part_kind: str
+    """The part's classes as the statement types it, space-separated; empty for the statement."""
     annotator: str
     verdict: str
     error_type: str
@@ -334,6 +355,8 @@ class RoundStatement:
     names: frozenset[str]
     types: frozenset[str]
     passages: int
+    kinds: Mapping[str, frozenset[str]]
+    """By individual it types, its classes there."""
 
 
 def builds_on(units: Mapping[int, RoundStatement]) -> dict[int, tuple[int, ...]]:
@@ -386,14 +409,16 @@ def round_export(
     readings: Sequence[DocumentReading],
 ) -> RoundExport:
     """The rows the agreement statistics read, outside DMW: every annotator against every
-    statement of every item, and every missing item. An item whose result was erased has no
-    statements left to count: its verdicts are rows as given, marked. Annotators by account ID
-    only."""
+    statement of every item, each error reported on a part of one, and every missing item. A
+    part no one reported an error on has no row: an unreported part counts as no error found
+    there by that reader. An item whose result was erased has no statements left to count: its
+    verdicts are rows as given, marked. Annotators by account ID only."""
     digests = {
         index: {number: statement.digest for number, statement in numbered.items()}
         for index, numbered in statements.items()
     }
-    judged = {(v.item, v.number, v.annotator): v for v in current_verdicts(verdicts, digests)}
+    kept = current_verdicts(verdicts, digests)
+    judged = {(v.item, v.number, v.annotator): v for v in kept if v.part is None}
     built = {index: builds_on(numbered) for index, numbered in statements.items()}
     seconds = {(reading.item, reading.annotator): reading.seconds for reading in readings}
     state = {
@@ -408,7 +433,7 @@ def round_export(
     ] + [
         (v.item, v.number, v.statement_digest, v.annotator, v)
         for v in sorted(verdicts, key=lambda v: (v.item, v.number, v.annotator))
-        if v.item in erased
+        if v.item in erased or (v.part is not None and v in kept and v.verdict is Verdict.REFUSE)
     ]
     rows = tuple(
         StatementRow(
@@ -419,6 +444,8 @@ def round_export(
             document_state=state[index],
             statement=number,
             statement_digest=digest,
+            part="" if verdict is None else verdict.part or "",
+            part_kind=_part_kind(statements, index, number, verdict),
             annotator=annotator,
             verdict="" if verdict is None else verdict.verdict.value,
             error_type="" if verdict is None else verdict.error_type or "",
@@ -445,6 +472,18 @@ def round_export(
         for entry in reading.missing
     )
     return RoundExport(statements=rows, missing_items=missing)
+
+
+def _part_kind(
+    statements: Mapping[int, Mapping[int, RoundStatement]],
+    item: int,
+    number: int,
+    verdict: StatementVerdict | None,
+) -> str:
+    statement = statements.get(item, {}).get(number)
+    if verdict is None or verdict.part is None or statement is None:
+        return ""
+    return " ".join(sorted(statement.kinds.get(verdict.part, ())))
 
 
 def _passages(

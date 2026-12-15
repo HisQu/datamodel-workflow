@@ -60,12 +60,16 @@ class _Classes:
 
     terms: Mapping[str, frozenset[str]]
     parents: Mapping[str, tuple[str, ...]]
+    evidence: frozenset[str] = frozenset()
 
     async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]:  # noqa: ARG002
         return self.terms
 
     async def class_parents(self, model: str) -> Mapping[str, tuple[str, ...]]:  # noqa: ARG002
         return self.parents
+
+    async def evidence_classes(self, model: str) -> frozenset[str]:  # noqa: ARG002
+        return self.evidence
 
 
 NO_TERMS: Final = _Classes({key: frozenset() for key in ERROR_TYPES.keys}, {})
