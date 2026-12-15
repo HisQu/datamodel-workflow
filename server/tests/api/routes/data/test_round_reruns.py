@@ -145,6 +145,8 @@ def test_a_readers_sent_items_are_rerun_by_the_lead_and_come_back_to_that_reader
         talk = _agent_answers(fork, leads)
         (returned,) = _results_of(world, run)
 
+        for reads_it in (rita, lead):
+            ok(client.get(path, headers=reads_it))  # a round with a rerun still reads
         (back,) = each(_document(world, path, rita), "reruns")
         assert (at(back, "run"), at(back, "result"), at(back, "working")) == (run, returned, False)
         assert each(_document(world, path, theo), "reruns") == [], "blind stays blind"

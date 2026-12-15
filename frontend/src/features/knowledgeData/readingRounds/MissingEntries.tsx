@@ -70,7 +70,7 @@ export default function MissingEntries({ round, item, slots, own, sent, reruns, 
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {entry.quote === "" ? null : <q>{entry.quote}</q>}
               <AppButton size="xs" variant="secondary" onClick={() => { const words = selectedWords(); if (words) save(change(index, { quote: words })); }}>{t("data.readingRounds.useSelection")}</AppButton>
-              <select aria-label={t("data.readingRounds.slotType")} className={`${FORM_SELECT_CLASS} max-w-xs`} value={entry.slotType} onChange={(event) => { save(change(index, { slotType: event.target.value })); }}>
+              <select aria-label={t("data.readingRounds.slotType")} className={`${FORM_SELECT_CLASS} min-w-[16rem] flex-1`} value={entry.slotType} onChange={(event) => { save(change(index, { slotType: event.target.value })); }}>
                 <option value="">{t("data.readingRounds.chooseKind")}</option>
                 {keys.map((key) => <option key={key} value={key}>{labelMeaning(slots, key)}</option>)}
               </select>

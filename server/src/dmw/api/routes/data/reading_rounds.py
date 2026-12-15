@@ -115,7 +115,7 @@ class RoundBody(_Body):
     def of(cls, view: RoundView) -> Self:
         reading_round, numbers = view.reading_round, range(1, len(view.reading_round.items) + 1)
         return cls(
-            **reading_round.model_dump(exclude={"items"}),
+            **reading_round.model_dump(exclude={"items", "reruns"}),
             documents=[RoundDocumentBody(**item.model_dump()) for item in reading_round.items],
             sees=view.visibility,
             judged=[view.judged.get(index, {}) for index in numbers],
