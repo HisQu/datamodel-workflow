@@ -198,7 +198,8 @@
     "useSelection": "Markierte Wörter übernehmen",
     "verdict": "Urteil",
     "verdicts": {"accept": "Richtig", "cannot_judge": "Nicht beurteilbar", "refuse": "Falsch"},
-    "vita": "Vita"
+    "vita": "Vita",
+    "wholeEntity": "Ihr Urteil über die Entität als Ganzes"
   },
   "release": {
     "blocked": {

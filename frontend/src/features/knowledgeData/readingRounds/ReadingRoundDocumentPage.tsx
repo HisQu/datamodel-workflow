@@ -92,7 +92,12 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
     // The entity's own statement, the first of the result's that introduces it.
     card: (_: string, numbers: readonly number[], marks: readonly string[]) => {
       const number = numbers.find((each) => units.get(each) === "entity");
-      return number === undefined ? null : <div className={rule}>{judged(number, { label: t("data.readingRounds.entity"), marks })}</div>;
+      return number === undefined ? null : (
+        <div className={`${rule} space-y-1`}>
+          <p className="app-text-muted text-xs">{t("data.readingRounds.wholeEntity")}</p>
+          {judged(number, { label: t("data.readingRounds.entity"), marks })}
+        </div>
+      );
     },
     // Each mention on its own, right or wrong: a statement of its own, or one the entity's statement holds.
     mention: (number: number, words: string, mark: string) => {

@@ -46,7 +46,8 @@ export default function ABoxView({ subject, recorded = null, statementParts, ent
   const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} entityParts={entityParts} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
-      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: statements.length }), individuals: t("data.counts.individuals", { count: new Set(body.individuals.map((individual) => individual.key)).size }) })}</h3>
+      {/* A reading round counts its units in its own progress, one number per kind (the orchestrator, 15 Dec). */}
+      {statementParts !== undefined ? null : <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: statements.length }), individuals: t("data.counts.individuals", { count: new Set(body.individuals.map((individual) => individual.key)).size }) })}</h3>}
       {recorded === null ? regest : (
         <Tabs label={t("data.abox.title")} options={TABS.map((name) => ({ key: name, label: t(`data.abox.${name}`) }))} selected={tab} onSelect={setTab}>
           {tab === "overview" ? regest : <ProvenancePanel extraction={recorded} />}

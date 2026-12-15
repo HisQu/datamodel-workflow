@@ -205,6 +205,11 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
         ("grant", f"<{TERMS}petitioner>", "<urn:dmw:entity:ada>"),
     )
     relation = _typed(("ada", f"<{TERMS}livesIn>", "<urn:dmw:entity:jena>"))
+    # An event that ends what a claim asserts, said first: the viewer reads the event, not a claim.
+    ending = _typed(
+        ("end", f"<{TERMS}terminates>", "<urn:dmw:entity:state>"),
+        ("f2", f"<{TERMS}asserts>", "<urn:dmw:entity:state>"),
+    )
     # An entity of no group the view names, introduced with its mention: the viewer's "Weitere".
     other = _typed(
         ("saint", RDF_TYPE_IRI, f"<{TERMS}Patron>"),
@@ -214,7 +219,8 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
     facts = _first().model_copy(
         update={
             "instance_data": InstanceDataFacts(
-                model=fictional.CONTENT_VERSION, statements=(person, named, claim, relation, other)
+                model=fictional.CONTENT_VERSION,
+                statements=(person, named, claim, relation, other, ending),
             )
         }
     )

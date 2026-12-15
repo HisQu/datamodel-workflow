@@ -198,7 +198,8 @@
     "useSelection": "Use the selected words",
     "verdict": "Verdict",
     "verdicts": {"accept": "Correct", "cannot_judge": "Cannot judge", "refuse": "Wrong"},
-    "vita": "vita"
+    "vita": "vita",
+    "wholeEntity": "Your verdict on the entity as a whole"
   },
   "release": {
     "blocked": {

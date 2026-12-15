@@ -18,7 +18,7 @@ from dmw.data.knowledge.domain.reading_rounds import (
 from dmw.kernel.rdf_vocabularies import RDF_TYPE
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
 Triple = tuple[str, str, str | None]
 """A statement's triple: its subject, its predicate and the IRI it gives, `None` for a literal."""
@@ -43,14 +43,21 @@ class UnitShapes:
 
 
 def unit_kind(
-    predicates: Collection[str], typed: Mapping[str, frozenset[str]], shapes: UnitShapes
+    triples: Sequence[Triple], typed: Mapping[str, frozenset[str]], shapes: UnitShapes
 ) -> ReadingUnit | None:
-    """A statement's unit, by its predicates and the classes (with their superclasses) of what it
-    types: a claim asserts content; an entity's own statement types an entity of a group, or,
+    """A statement's unit, by its triples and the classes (with their superclasses) of what it
+    types: a claim asserts content where the viewer reads it, at the first of its subjects that is
+    no evidence and that none of its other triples names (the regest view's `nestSaid`); a
+    statement whose first such subject says something else, such as an event that ends a
+    holding, is no claim card there and none here. An entity's own statement types an entity of
+    a group, or,
     holding a mention, one that is no evidence (the viewer's "Weitere"); a statement that types
     only mentions is a mention. Any other (a relation, a date, a text's record) is shown on its
     entity's card or its text, and is not judged on its own."""
-    if shapes.claims.intersection(predicates):
+    said = [s for s, _, _ in triples if not typed.get(s, frozenset()) & shapes.evidence]
+    named = {value for s, _, value in triples if s in said and value is not None and value != s}
+    root = next((s for s in said if s not in named), None)
+    if any(s == root and p in shapes.claims for s, p, _ in triples):
         return ReadingUnit.CLAIM
     mentioned = any(classes & shapes.mentions for classes in typed.values())
     other = any(not classes & (shapes.mentions | shapes.evidence) for classes in typed.values())
@@ -89,7 +96,7 @@ def offers(
     found = Offers({}, {}, {})
     for number, triples in numbered.items():
         own = {subject: with_above[subject] for subject in _types(triples)}
-        unit = unit_kind({predicate for _, predicate, _ in triples}, own, shapes)
+        unit = unit_kind(triples, own, shapes)
         if unit is not None:
             found.units[number] = unit
         kinds = {subject: with_above.get(subject, frozenset()) for subject, _, _ in triples}
