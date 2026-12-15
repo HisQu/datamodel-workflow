@@ -131,6 +131,10 @@ scp .local/dmw-<commit>.tar.gz you@server:
 ssh you@server 'tar xzf dmw-<commit>.tar.gz'   # unpacks into dmw/
 ```
 
+The live server's layout, written today by the orchestrator's `update-v2.sh` outside this
+repository (package B moves it here): each commit in `<base>/code-<commit>`; `<base>/code`, a link
+to the running one, repointed by each update; `<base>/code.previous`, a link to the one it replaced.
+
 ## D-4 · Configure
 
 On the server, in the checkout:
@@ -333,12 +337,14 @@ just deploy-retain --verify                       # also reads each kept backup 
 ```
 
 The dry run prints, per kind, how many stay and why (newest, first of its month, named, running,
-previous, this command's own code, incomplete, kept but not restorable), each one that stays, then
+previous, this command's own code, incomplete, kept but not restorable), each one that stays (a
+backup with the sizes of both archives, so a hollow one shows), then
 each one that goes with its size, the total and the list's digest. It saves that list in
 `retention-dry-run.txt`. `--yes --approved <digest>` removes only when the list computed now has
 that digest; otherwise it names what changed and removes nothing. `--yes` without a digest is
-refused unless `retention.toml` says `unattended = true`: only then may an update call it after a
-deploy without a person reading the list.
+refused in one line, before anything is listed, unless `retention.toml` says
+`unattended = true`: only then may an update call it after a deploy without a person reading the
+list.
 
 ```toml
 # <installation>/retention.toml
@@ -348,6 +354,7 @@ unattended = false                 # true: `--yes` without --approved (after eac
 keep_newest = 10
 keep_first_of_month = true
 keep_named = ["20261029T060016Z"]  # made by hand; never removed, not counted
+minimum_archive_bytes = 100000     # 0 by default: no size floor
 
 [code]
 folder = "/home/hisqu/dmw-v2"      # the folder that holds the `code` link
@@ -369,8 +376,14 @@ What stays, for each kind:
 - each name in `keep_named`, which must exist: a name not found refuses the run;
 - a backup that lacks `mongo.archive.gz` or `server-data.tar.gz`, or has one empty: it is
   incomplete, may still be being written, never goes and does not count;
-- with `--verify`, a backup the rule would keep whose archives do not read whole as gzip stays,
-  shown as "kept, not restorable"; it does not count, and the next one is kept in its place;
+- a backup the rule would keep with an archive smaller than `minimum_archive_bytes`, or, with
+  `--verify`, one whose archives do not read whole as gzip, stays as "kept, not restorable"; it
+  does not count, and the next one is kept in its place. A gzip test alone passes a hollow
+  backup (an empty tar compresses to a valid gzip of a few hundred bytes); the size floor
+  catches it. Choose it well below the smallest real archive the installation has: read the
+  sizes on the dry run's "stays" lines. On the live server the smallest real archive is the
+  first database dump, about 1 MB (29 Oct 2026; the server's files were 108 MB then), so 100 KB
+  (100000) is far below it and far above a hollow archive;
 - the code folder `code` names (running), the one `code.previous` names (the rollback's) and the
   one the command runs from. Without a `code.previous` link to a code folder beside it, no code
   folder goes, and the run says so. Retention refuses when `code` is not a link to an existing

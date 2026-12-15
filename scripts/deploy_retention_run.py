@@ -106,6 +106,12 @@ def retain(
     try:
         check_installation(installation)
         settings = read_settings(installation)
+        if not settings.kinds:
+            say("No kind in retention.toml (or no retention.toml): everything stays.")
+            return 0
+        if remove and approved is None and not settings.unattended:
+            message = "--yes needs --approved <digest> from a dry run (or unattended = true)"
+            raise RetentionRefused(message)
         with installation_lock(installation):
             surveys = [
                 survey(kind, kind_settings, own_tree.resolve(), verify=verify)
@@ -202,7 +208,11 @@ def survey(kind: Kind, settings: KindSettings, own_tree: Path, *, verify: bool) 
         message = f"keep_named names {missing}, which are not {kind} entries in {folder}"
         raise RetentionRefused(message)
     protected, has_previous = protected_code(folder, own_tree) if kind is Kind.CODE else ({}, True)
-    restorable = _restorable_in(folder) if verify and kind is Kind.BACKUPS else always_restorable
+    restorable = (
+        _restorable_in(folder, settings.minimum_archive_bytes, verify=verify)
+        if kind is Kind.BACKUPS and (verify or settings.minimum_archive_bytes)
+        else always_restorable
+    )
     verdicts = decide(entries, settings.policy, protected, restorable)
     note = None
     if not has_previous and settings.policy.keep_newest is not None:
@@ -225,14 +235,17 @@ def _entry(kind: Kind, path: Path) -> Entry | None:
     return Entry(path.name, made, complete)
 
 
-def _restorable_in(folder: Path) -> Callable[[str], bool]:
-    """Whether a backup's archives read whole as gzip, as `gzip -t` checks them."""
+def _restorable_in(folder: Path, minimum_bytes: int, *, verify: bool) -> Callable[[str], bool]:
+    """Whether each of a backup's archives has at least `minimum_bytes` and, with `verify`,
+    reads whole as gzip, as `gzip -t` checks it."""
 
     def restorable(name: str) -> bool:
         try:
             for archive in BACKUP_FILES:
+                if (folder / name / archive).stat().st_size < minimum_bytes:
+                    return False
                 with gzip.open(folder / name / archive, "rb") as stream:
-                    while stream.read(VERIFY_CHUNK):
+                    while verify and stream.read(VERIFY_CHUNK):
                         pass
         except (OSError, EOFError, zlib.error):
             return False
@@ -390,8 +403,19 @@ def _say_survey(each: Survey, say: Callable[[str], None]) -> None:
     for name in each.not_a_time:
         say(f"  left alone, not a real time: {each.folder / name}")
     for path, why in sorted(staying.items()):
-        say(f"  stays {path}  {why}")
+        say(f"  stays {path}  {why}{_archive_sizes(path) if each.kind is Kind.BACKUPS else ''}")
+
+
+def _archive_sizes(backup: Path) -> str:
+    """A backup's archives with their sizes, so a reader sees a hollow one."""
+    sizes = []
+    for name in BACKUP_FILES:
+        archive = backup / name
+        sizes.append(f"{name} {_bytes(archive.stat().st_size) if archive.is_file() else 'missing'}")
+    return f"  ({', '.join(sizes)})"
 
 
 def _bytes(count: int) -> str:
-    return f"{count / 1e9:.2f} GB" if count >= 1e8 else f"{count / 1e6:.1f} MB"
+    if count >= 1e8:
+        return f"{count / 1e9:.2f} GB"
+    return f"{count / 1e6:.1f} MB" if count >= 1e5 else f"{count:,} bytes"

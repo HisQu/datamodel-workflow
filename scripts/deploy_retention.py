@@ -144,6 +144,8 @@ class RetentionRefused(Exception):  # noqa: N818 - a refusal, the module's one o
 class KindSettings:
     folder: Path
     policy: Policy
+    minimum_archive_bytes: int = 0
+    """Backups only: a kept backup with an archive smaller than this is not restorable."""
 
 
 @dataclass(frozen=True)
@@ -187,16 +189,18 @@ def _kind_settings(
         message = f"{where} is not a table"
         raise RetentionRefused(message)
     known = {"keep_newest", "keep_first_of_month", "keep_named"}
-    if kind is not Kind.BACKUPS:
-        known.add("folder")
+    known.add("minimum_archive_bytes" if kind is Kind.BACKUPS else "folder")
     if unknown := sorted(set(table) - known):
         message = f"{where}: unknown keys {unknown}; known: {sorted(known)}"
         raise RetentionRefused(message)
     keep_newest = table.get("keep_newest")
     first_of_month = table.get("keep_first_of_month", False)
     named = table.get("keep_named", [])
+    minimum = table.get("minimum_archive_bytes", 0)
     problem = (
-        "keep_newest must be a whole number of at least 1"
+        "minimum_archive_bytes must be a whole number of at least 0"
+        if type(minimum) is not int or minimum < 0
+        else "keep_newest must be a whole number of at least 1"
         if keep_newest is not None and (type(keep_newest) is not int or keep_newest < 1)
         else "keep_first_of_month must be true or false"
         if not isinstance(first_of_month, bool)
@@ -215,4 +219,4 @@ def _kind_settings(
             message = f"{where} needs `folder`, an absolute path"
             raise RetentionRefused(message)
         folder = Path(named_folder)
-    return KindSettings(folder, Policy(keep_newest, first_of_month, frozenset(named)))
+    return KindSettings(folder, Policy(keep_newest, first_of_month, frozenset(named)), minimum)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import gzip
 import importlib
 import os
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -90,7 +91,7 @@ def test_without_settings_everything_stays_even_with_yes(
     assert _retain(directory, "--yes") == 0
 
     assert _names(directory / "backups") == names
-    assert "Nothing goes." in capsys.readouterr().out
+    assert "everything stays" in capsys.readouterr().out
 
 
 BACKUP_SETTINGS: Final = """\
@@ -163,7 +164,9 @@ def test_a_dry_run_lists_exactly_what_goes_and_removes_nothing(
     going = {line.split()[1] for line in output.splitlines() if line.startswith("  goes ")}
     backups = (directory / "backups").resolve()
     assert going == {str(backups / name) for name in before - BACKUPS_THAT_STAY}
-    assert f"In all 3 go: 0.0 MB ({3 * 2 * len(ARCHIVE_BYTES):,} bytes)" in output
+    assert "In all 3 go:" in output
+    assert f"({3 * 2 * len(ARCHIVE_BYTES):,} bytes)" in output
+    assert f"(mongo.archive.gz {len(ARCHIVE_BYTES)} bytes, server-data.tar.gz missing)" in output
     assert "Dry run: nothing removed" in output
 
 
@@ -360,6 +363,11 @@ def test_only_the_approved_list_is_removed(
     assert "now goes, not approved" in capsys.readouterr().out
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="the server's lock is flock, which a second hold through the same file passes; "
+    "Windows' byte lock refuses it, and no update runs there",
+)
 def test_retention_refuses_while_another_holds_the_installation_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -389,6 +397,7 @@ def test_retention_refuses_while_another_holds_the_installation_lock(
         ("[backups]\nkeep_newset = 1\n", False),
         ('[backups]\nkeep_newest = 1\nkeep_named = ["20261029T060016"]\n', False),
         ("[code]\nkeep_newest = 1\n", False),
+        ("[backups]\nkeep_newest = 1\nminimum_archive_bytes = -1\n", False),
     ],
     ids=[
         "another installation",
@@ -399,6 +408,7 @@ def test_retention_refuses_while_another_holds_the_installation_lock(
         "misspelt key",
         "named not found",
         "code without folder",
+        "negative minimum",
     ],
 )
 def test_a_refusal_removes_nothing(
@@ -415,3 +425,34 @@ def test_a_refusal_removes_nothing(
     assert _retain(directory, "--yes") == 2
 
     assert _names(directory / "backups") == {"20261201T000000Z", "20261202T000000Z"}
+
+
+def test_a_hollow_backup_the_rule_would_keep_stays_as_not_restorable_and_does_not_count(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = _installation(tmp_path, "[backups]\nkeep_newest = 1\nminimum_archive_bytes = 200\n")
+    real = gzip.compress(os.urandom(400))
+    hollow = gzip.compress(b"")  # a valid gzip of nothing: passes a gzip test
+    _backup(directory, "20261201T000000Z", dict.fromkeys(BACKUP_FILES, real))
+    _backup(directory, "20261202T000000Z", dict.fromkeys(BACKUP_FILES, real))
+    _backup(directory, "20261203T000000Z", {"mongo.archive.gz": real, "server-data.tar.gz": hollow})
+
+    assert _retain_approved(directory) == 0
+
+    assert _names(directory / "backups") == {"20261202T000000Z", "20261203T000000Z"}
+    output = capsys.readouterr().out
+    assert f"kept, not restorable  (mongo.archive.gz {len(real)} bytes, " in output
+    assert f"server-data.tar.gz {len(hollow)} bytes)" in output
+
+
+def test_yes_without_approval_refuses_in_one_line_before_listing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = _installation(tmp_path, "[backups]\nkeep_newest = 1\n")
+    _backup(directory, "20261201T000000Z")
+    _backup(directory, "20261202T000000Z")
+
+    assert _retain(directory, "--yes") == 2
+
+    assert capsys.readouterr().out.strip().count("\n") == 0
+    assert len(_names(directory / "backups")) == 2
