@@ -419,9 +419,7 @@ class ReadingRounds:
         instance, numbered = self._numbered(reading_round.project_id, item, sources)
         terms = await classes.label_terms(reading_round.error_types.label_list)
         if not any(terms.values()):
-            return {number: tuple(terms) for number in numbered}, {
-                number: {} for number in numbered
-            }
+            return {number: tuple(terms) for number in numbered}, {n: {} for n in numbered}
         parents = await classes.class_parents(instance.model)
         evidence = await classes.evidence_classes(instance.model)
         statement_class = self._context.mapping_for(reading_round.project_id).terms.assertion_class

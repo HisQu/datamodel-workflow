@@ -26,8 +26,9 @@ type ABoxTab = (typeof TABS)[number];
  * view), a proposal's statements drawn apart from accepted ones; the Turtle one click away; and,
  * for a recorded result, its provenance. The result's page, its review steps and an assembled
  * vita show it alike, before and after acceptance. Where it is decided is its review step's job.
+ * `statementParts` shows under a statement's card, by its number; `evidenceParts` under one node of
+ * its evidence (a mention, an attestation), by its IRI.
  */
-/** `statementParts` shows under a statement's card, by its number; `evidenceParts` under one node of its evidence (a mention, an attestation), by its IRI. */
 export default function ABoxView({ subject, recorded = null, statementParts, evidenceParts }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; evidenceParts?: EvidenceParts }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
