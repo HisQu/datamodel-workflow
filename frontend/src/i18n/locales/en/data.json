@@ -173,7 +173,6 @@
     "documents": "Documents",
     "done": "done",
     "errorType": "Error type",
-    "example": "Example: {{example}}",
     "exportMissing": "Download missing items (CSV)",
     "exportStatements": "Download verdicts (CSV)",
     "judgedOf_one": "{{judged}} of {{count}} statement judged",

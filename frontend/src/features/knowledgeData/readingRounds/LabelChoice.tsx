@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { useTranslation } from "react-i18next";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { labelMeaning, type LabelListNames } from "../../annotation";
@@ -17,11 +16,11 @@ interface LabelChoiceProps {
 /**
  * One label of a round's list, chosen by what it means (the owner, 15 Dec: "the error types names
  * are non important, they just need to know the error and its example"): each option reads as the
- * label's description with its first example beneath; the name stays small beside it. One option a row, so each
+ * label's description with its first example beneath, in italics and without a word in the reader's language, since
+ * a list's examples are in its own; the name stays small beside it. One option a row, so each
  * description reads in full lines (the owner, 15 Dec: "again two columns for error types?").
  */
 export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: LabelChoiceProps) {
-  const { t } = useTranslation();
   const name = useId();
   return (
     <FieldGroup legend={legend}>
@@ -31,7 +30,7 @@ export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: 
           return (
             <ChoiceCard key={key} name={name} checked={chosen === key} onChoose={() => { onChoose(key); }}
               title={labelMeaning(labels, key)}
-              description={example === undefined ? undefined : t("data.readingRounds.example", { example })}
+              description={example === undefined ? undefined : <i>{example}</i>}
               aside={<span className="app-text-muted text-xs">{labels?.labels.get(key) ?? key}</span>} />
           );
         })}

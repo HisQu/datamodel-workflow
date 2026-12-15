@@ -173,7 +173,6 @@
     "documents": "Dokumente",
     "done": "fertig",
     "errorType": "Fehlerart",
-    "example": "Beispiel: {{example}}",
     "exportMissing": "Fehlende Angaben herunterladen (CSV)",
     "exportStatements": "Urteile herunterladen (CSV)",
     "judgedOf_one": "{{judged}} von {{count}} Aussage beurteilt",
