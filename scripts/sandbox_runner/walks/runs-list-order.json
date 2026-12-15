@@ -3,18 +3,39 @@
   "segments": [
     {
       "actions": [
-        {"goto": "@runs", "wait": 3000, "shot": "sidebar-en-started", "clip": "aside.app-sidebar", "dump": true},
-        {"click": "Last activity", "wait": 2000, "shot": "sidebar-en-last-activity", "clip": "aside.app-sidebar"},
-        {"goto": "/profile/preferences", "wait": 2000, "full": true, "shot": "preferences-en"}
+        {
+          "clip": "aside.app-sidebar",
+          "dump": true,
+          "goto": "@runs",
+          "shot": "sidebar-en-started",
+          "wait": 3000
+        },
+        {
+          "click": "Last activity",
+          "clip": "aside.app-sidebar",
+          "shot": "sidebar-en-last-activity",
+          "wait": 2000
+        },
+        {"full": true, "goto": "/profile/preferences", "shot": "preferences-en", "wait": 2000}
       ],
       "as": "administrator",
       "locale": "en-GB"
     },
     {
       "actions": [
-        {"goto": "@runs", "wait": 3000, "shot": "sidebar-de-letzte-aktivitaet", "clip": "aside.app-sidebar"},
-        {"click": "Gestartet", "wait": 2000, "shot": "sidebar-de-gestartet", "clip": "aside.app-sidebar"},
-        {"goto": "/profile/preferences", "wait": 2000, "full": true, "shot": "preferences-de"}
+        {
+          "clip": "aside.app-sidebar",
+          "goto": "@runs",
+          "shot": "sidebar-de-letzte-aktivitaet",
+          "wait": 3000
+        },
+        {
+          "click": "Gestartet",
+          "clip": "aside.app-sidebar",
+          "shot": "sidebar-de-gestartet",
+          "wait": 2000
+        },
+        {"full": true, "goto": "/profile/preferences", "shot": "preferences-de", "wait": 2000}
       ],
       "as": "administrator",
       "locale": "de-DE"
