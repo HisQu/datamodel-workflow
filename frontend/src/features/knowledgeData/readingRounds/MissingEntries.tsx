@@ -31,7 +31,7 @@ interface MissingEntriesProps {
   readonly onSent: () => void;
 }
 
-const EMPTY: MissingItem = { description: "", quote: "", slotType: "" };
+const EMPTY: MissingItem = { description: "", quote: "", place: null, slotType: "" };
 
 /**
  * A reader's list of what is wrong or missing (the owner, 15 Dec: "the reader can mark many at once by

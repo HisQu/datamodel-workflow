@@ -156,14 +156,32 @@ class StatementVerdict(KnowledgeModel):
     at: datetime
 
 
+class TextPlace(KnowledgeModel):
+    """Where marked words lie in the round item's document version: code points of its whole
+    text, as annotations are anchored."""
+
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=1)]
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.end <= self.start:
+            message = "a text place ends after it starts"
+            raise ValueError(message)
+        return self
+
+
 class MissingItem(KnowledgeModel):
-    """Something wrong or missing in the result, as one reader found it: what they say of it, the
-    words of the text it is about (taken over from what they marked), and its kind among the
-    round's slot types; either the words or the description, or both (the owner, 15 Dec: "the
-    reader can mark many at once by describing them in a text field and select a type of error
-    they identified for each")."""
+    """Something wrong or missing in the result, as one reader found it: a comment on the text
+    (the owner, 15 Dec: "Every comment that one makes on the text, wherethey mark
+    unvollständigkeits or vollständigkeits errors these need to be possible to be marked where
+    they belong"): what they say of it, the words it is about and where they lie, and its kind
+    among the round's slot types; the words or the description, or both. A general comment
+    marks no words."""
 
     quote: Annotated[str, StringConstraints(max_length=2000)] = ""
+    place: TextPlace | None = Field(default=None, exclude_if=lambda value: value is None)
+    """`None` for words taken over without their place, or for a general comment."""
     description: Annotated[str, StringConstraints(max_length=2000)] = Field(
         default="", exclude_if=lambda value: not value
     )
@@ -173,6 +191,9 @@ class MissingItem(KnowledgeModel):
     def _said(self) -> Self:
         if not (self.quote.strip() or self.description.strip()):
             message = "a missing item quotes the text or describes what is missing"
+            raise ValueError(message)
+        if self.place is not None and not self.quote:
+            message = "a missing item that marks a place quotes its words"
             raise ValueError(message)
         return self
 

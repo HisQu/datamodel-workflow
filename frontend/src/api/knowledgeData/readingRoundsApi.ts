@@ -52,10 +52,20 @@ export interface StatementVerdict {
   readonly comment: string;
 }
 
-/** Something wrong or missing in a result, as one reader found it: what they say of it, the words it is about, or both. */
+/** Where marked words lie in the round item's document: code points of its whole text, as annotations are anchored. */
+export interface TextPlace {
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * Something wrong or missing in a result, as one reader found it: a comment on the text, what they say of it, the
+ * words it is about and where they lie, or both; a general comment marks no words.
+ */
 export interface MissingItem {
   readonly description: string;
   readonly quote: string;
+  readonly place: TextPlace | null;
   readonly slotType: string;
 }
 
@@ -121,7 +131,13 @@ function readRoundBody(value: unknown): ReadingRound {
 
 const readMissing = (item: unknown): MissingItem => {
   const missing = readObject(item, "missing item");
-  return { description: readString(missing, "description"), quote: readString(missing, "quote"), slotType: readString(missing, "slot_type") };
+  const place = missing["place"] == null ? null : readObject(missing["place"], "place");
+  return {
+    description: readString(missing, "description"),
+    quote: readString(missing, "quote"),
+    place: place === null ? null : { start: readInteger(place, "start"), end: readInteger(place, "end") },
+    slotType: readString(missing, "slot_type"),
+  };
 };
 
 function readSent(item: unknown): SentItems {
@@ -176,7 +192,7 @@ export function putVerdict(roundId: string, item: number, verdict: Omit<Statemen
  * saved as the page is left, by reload or closing it too, so that save outlives the page.
  */
 export function putReading(roundId: string, item: number, missing: readonly MissingItem[], secondsAdded: number): Promise<void> {
-  const body = { missing: missing.map(({ description, quote, slotType }) => ({ description, quote, slot_type: slotType })), seconds_added: secondsAdded };
+  const body = { missing: missing.map(({ description, quote, place, slotType }) => ({ description, quote, place, slot_type: slotType })), seconds_added: secondsAdded };
   return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), keepalive: secondsAdded > 0, decodeResponse: () => undefined });
 }
 

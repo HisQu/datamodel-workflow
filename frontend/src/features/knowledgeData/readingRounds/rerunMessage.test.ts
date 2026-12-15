@@ -16,9 +16,9 @@ const kinds = {
 
 it("sends each finished item on its own line, under its kind's name and meaning", () => {
   const items: MissingItem[] = [
-    { description: "His office is missing.", quote: "cleric of Nirgendwo", slotType: "o2" },
-    { description: "", quote: "in Fabelstadt", slotType: "o4" },
-    { description: "Half written", quote: "", slotType: "" },
+    { description: "His office is missing.", quote: "cleric of Nirgendwo", place: null, slotType: "o2" },
+    { description: "", quote: "in Fabelstadt", place: null, slotType: "o4" },
+    { description: "Half written", quote: "", place: null, slotType: "" },
   ];
   expect(rerunMessage("A reader found:", items, kinds).split("\n")).toEqual([
     "A reader found:",

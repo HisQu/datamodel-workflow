@@ -13536,6 +13536,13 @@
             "title": "Description",
             "type": "string"
           },
+          "place": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/TextPlaceBody"},
+              {"type": "null"}
+            ],
+            "description": "Where the words lie; none for a general comment."
+          },
           "quote": {
             "default": "",
             "description": "The words it is about.",
@@ -23917,6 +23924,21 @@
         },
         "required": ["kind"],
         "title": "TextOutput",
+        "type": "object"
+      },
+      "TextPlaceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {"minimum": 1, "title": "End", "type": "integer"},
+          "start": {
+            "description": "Code points of the document's whole text.",
+            "minimum": 0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": ["start", "end"],
+        "title": "TextPlaceBody",
         "type": "object"
       },
       "TextReplacementBody": {

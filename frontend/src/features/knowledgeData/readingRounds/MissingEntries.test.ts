@@ -67,8 +67,8 @@ it("sends several entries, each with its own kind", async () => {
   });
 
   expect(api.putReading).toHaveBeenLastCalledWith("round", 1, [
-    { description: "His office is missing.", quote: "", slotType: "o2" },
-    { description: "The place is wrong.", quote: "", slotType: "o4" },
+    { description: "His office is missing.", quote: "", place: null, slotType: "o2" },
+    { description: "The place is wrong.", quote: "", place: null, slotType: "o4" },
   ], 0);
   expect(api.sendMissingItems).toHaveBeenCalledWith("round", 1);
   expect(onSent).toHaveBeenCalled();

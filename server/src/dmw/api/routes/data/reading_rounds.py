@@ -145,9 +145,17 @@ class VerdictBody(PutVerdictBody):
         return cls(**verdict.model_dump(exclude={"round_id", "item", "statement_digest"}))
 
 
+class TextPlaceBody(_Body):
+    start: int = Field(ge=0, description="Code points of the document's whole text.")
+    end: int = Field(ge=1)
+
+
 class MissingItemBody(_Body):
     description: str = Field(default="", max_length=2000, description="What the reader says.")
     quote: str = Field(default="", max_length=2000, description="The words it is about.")
+    place: TextPlaceBody | None = Field(
+        default=None, description="Where the words lie; none for a general comment."
+    )
     slot_type: str
 
     @model_validator(mode="after")

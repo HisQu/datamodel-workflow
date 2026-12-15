@@ -121,11 +121,17 @@ def test_a_readers_sent_items_are_rerun_by_the_lead_and_come_back_to_that_reader
     sent = f"{path}/documents/1/sent"
 
     assert client.put(sent, headers=rita).status_code == 422, "nothing written, nothing to send"
-    reading = {
-        "missing": [{"description": "The cleric's office is missing.", "slot_type": "office"}],
-        "seconds_added": 5,
+    # A comment on marked words keeps where they lie, so her page draws it there again.
+    comment = {
+        "description": "The cleric's office is missing.",
+        "quote": "cleric",
+        "place": {"start": 8, "end": 14},
+        "slot_type": "office",
     }
+    reading = {"missing": [comment], "seconds_added": 5}
     ok(client.put(f"{path}/documents/1/reading", headers=rita, json=reading))
+    (own,) = each(_document(world, path, rita), "readings")
+    assert each(own, "missing") == [comment]
     ok(client.put(sent, headers=rita))
     assert [at(s, "annotator") for s in each(_document(world, path, lead), "sent")] == [rita_id]
     assert each(_document(world, path, theo), "sent") == [], "another reader's items stay theirs"

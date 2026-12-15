@@ -14287,6 +14287,8 @@ export interface components {
              * @default
              */
             description: string;
+            /** @description Where the words lie; none for a general comment. */
+            place?: components["schemas"]["TextPlaceBody"] | null;
             /**
              * Quote
              * @description The words it is about.
@@ -20713,6 +20715,16 @@ export interface components {
              * @enum {string}
              */
             kind: "text";
+        };
+        /** TextPlaceBody */
+        TextPlaceBody: {
+            /** End */
+            end: number;
+            /**
+             * Start
+             * @description Code points of the document's whole text.
+             */
+            start: number;
         };
         /** TextReplacementBody */
         TextReplacementBody: {
