@@ -352,8 +352,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
             ) : null}
           </div>
           <PresenceBar
-            present={presence.present}
-            people={people}
+            present={presence.present} people={people}
             unitName={(key) => (key === null ? "" : key === "conversation" ? t("reviews.curation.outline.conversation") : (rows.find((entry) => entry.key === key)?.name ?? key))}
           />
           <DownloadMenu review={value} units={unitsValue?.units ?? []} candidates={listing} />
