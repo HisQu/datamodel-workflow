@@ -50247,6 +50247,23 @@
               "title": "Decidable",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Only the results these Runs recorded, oldest first: the Runs a reading round is opened from. At most 100.",
+            "in": "query",
+            "name": "runs",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {"type": "string"},
+                  "type": "array"
+                },
+                {"type": "null"}
+              ],
+              "description": "Only the results these Runs recorded, oldest first: the Runs a reading round is opened from. At most 100.",
+              "title": "Runs"
+            }
           }
         ],
         "responses": {

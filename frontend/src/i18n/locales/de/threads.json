@@ -490,6 +490,12 @@
       "wokeTitle": "Die Zurückstellung ist vorbei. Öffnen blendet das aus.",
       "working": "Arbeitet ({{count}})"
     },
+    "readingRound": {
+      "continue_one": "Weiter mit {{count}} Durchlauf",
+      "continue_other": "Weiter mit {{count}} Durchläufen",
+      "fromRuns": "Leserunde aus Durchläufen eröffnen",
+      "fromRunsHint": "Haken Sie die Durchläufe an, deren Extraktionsergebnisse die Runde liest."
+    },
     "title": "Durchläufe",
     "unread": "Neue Einträge"
   },

@@ -339,6 +339,12 @@ class Extractions:
             instance_data_only=instance_data_only,
         )
 
+    async def of_runs(
+        self, project_id: ProjectId, thread_ids: Sequence[ThreadId]
+    ) -> list[ExtractionRecord]:
+        """The project's results these Runs recorded, oldest first."""
+        return await self._context.records.extractions.list_of_threads(project_id, thread_ids)
+
     async def decidable_of_project(
         self,
         project_id: ProjectId,

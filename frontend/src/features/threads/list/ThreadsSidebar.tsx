@@ -24,6 +24,8 @@ import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import SettleWaitingRuns from "./SettleWaitingRuns";
+import RoundFromRuns from "./RoundFromRuns";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 import { threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
 
@@ -125,6 +127,8 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   const inbox = useReviewInbox(projectId);
   useEffect(() => { revalidateReviewInbox(projectId); }, [projectId]);
   const [dragged, setDragged] = useState<string | null>(null);
+  // While Runs are ticked for a reading round, each row is a tick (RoundFromRuns).
+  const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const read = inbox?.status === "loaded" ? inbox.value : null;
@@ -156,7 +160,22 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
     onDragOver: (event: DragEvent) => { if (dragged !== null) event.preventDefault(); },
     onDrop: (event: DragEvent) => { event.preventDefault(); dropOn({ section, beforeThreadId: null }); },
   });
-  const rows = (threads: readonly PlacedThread[], section: ThreadSection) => (
+  const rows = (threads: readonly PlacedThread[], section: ThreadSection) => ticked !== null ? (
+    <ul className="space-y-0.5">
+      {threads.map(({ summary }) => (
+        <li key={summary.threadId}>
+          <OptionLabel className="px-2 py-1 text-sm">
+            <input type="checkbox" checked={ticked.has(summary.threadId)} onChange={(event) => {
+              const next = new Set(ticked);
+              if (event.target.checked) next.add(summary.threadId); else next.delete(summary.threadId);
+              setTicked(next);
+            }} />
+            <span className="min-w-0 truncate">{summary.title}</span>
+          </OptionLabel>
+        </li>
+      ))}
+    </ul>
+  ) : (
     <ul className="space-y-0.5">
       {threads.map(({ summary, place, placement, canSettle }) => (
         <ThreadListRow
@@ -207,6 +226,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
       )}
       <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
         <SettleWaitingRuns runs={waitingForInput(sections.active, waitingRuns ?? new Set())} settleAll={placements.settleAll} />
+        <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />
         {waiting}
         {rows(sections.active, "active")}
       </div>

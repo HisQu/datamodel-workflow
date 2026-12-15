@@ -81,12 +81,14 @@ function CorpusDocuments({ corpus, filters, ticked, onTick }: { corpus: CorpusSu
 /** A ticked document's parts, each with the result it is read by: one says so, several are chosen from; a vita's part can be left out. */
 function TickedResults({ document, onChange }: { document: TickedDocument; onChange: (document: TickedDocument) => void }) {
   const { t } = useTranslation();
-  if (document.results === null) return <p className="app-text-muted text-sm">{document.name}: {t("data.readingRounds.opening.readingResults")}</p>;
+  if (document.results === null) return <p className="app-text-muted text-sm">{document.name === "" ? null : `${document.name}: `}{t("data.readingRounds.opening.readingResults")}</p>;
+  // A document the Runs door ticked is named by its results' version.
+  const name = document.name !== "" || document.results[0] === undefined ? document.name : <PartName part={document.results[0].document} />;
   const parts = [...resultsByPart(document.results)];
   if (parts.length === 0) return <EmptyState size="small">{t("data.readingRounds.opening.noResult", { document: document.name })}</EmptyState>;
   return (
     <div className="space-y-1 text-sm">
-      <p className="font-semibold">{document.name}{parts.length > 1 ? <span className="app-text-muted font-normal"> · {t("data.readingRounds.opening.vita")}</span> : null}</p>
+      <p className="font-semibold">{name}{parts.length > 1 ? <span className="app-text-muted font-normal"> · {t("data.readingRounds.opening.vita")}</span> : null}</p>
       <ul className="space-y-1 pl-4">
         {parts.map(([part, results]) => {
           const chosen = document.chosen.get(part) ?? results[0]?.source ?? "";

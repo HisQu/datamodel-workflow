@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentResult } from "../../../../api/knowledgeData/lensDecoders";
 import type { ReadingRound } from "../../../../api/knowledgeData/readingRoundsApi";
-import { isVita, lastRoundChoices, openingBlocks, readResults, roundOpening, type OpeningChoices, type TickedDocument } from "./roundOpening";
+import { fromRuns, isVita, lastRoundChoices, openingBlocks, readResults, roundOpening, type OpeningChoices, type TickedDocument } from "./roundOpening";
 
 const result = (source: string, subject: string | null, more: Partial<DocumentResult> = {}): DocumentResult => ({
   source, iri: "", state: "proposed", kind: "instance_data", document: "ortwin@v1", labelList: null, statements: 3, generation: "agent_turn",
@@ -63,5 +63,19 @@ describe("what a new round starts with", () => {
   it("takes the lists and the comment rule of the newest round the person led", () => {
     expect(lastRoundChoices([round("clara", "other@v1"), round("ada", "errors@v1"), round("ada", "older@v1")], "ada")).toEqual({ errorItem: "errors", slotItem: "slots", commentRequiredFor: new Set(["c7"]) });
     expect(lastRoundChoices([round("clara", "other@v1")], "ada")).toBeNull();
+  });
+});
+
+describe("a round opened from Runs", () => {
+  it("ticks each document the Runs' results read, each part by those Runs' newest result, and names the Runs that brought none", () => {
+    // Oldest first, as the server lists the Runs' results; run-z was not ticked, run-c's result was rejected.
+    const listed = [
+      result("run-a#2", "ortwin@v1#subentry.1"), result("run-a#3", "ortwin@v1#subentry.2"), result("run-b#4", "ortwin@v1#subentry.1"),
+      result("run-z#5", "berta@v1#subentry.1", { document: "berta@v1" }), result("run-c#6", "berta@v1#subentry.1", { document: "berta@v1", state: "rejected" }),
+    ];
+    const brought = fromRuns(["run-a", "run-b", "run-c", "run-d"], listed);
+    expect([...brought.documents.keys()]).toEqual(["ortwin"]);
+    expect(brought.documents.get("ortwin")?.chosen).toEqual(new Map([["ortwin@v1#subentry.1", "run-b#4"], ["ortwin@v1#subentry.2", "run-a#3"]]));
+    expect(brought.without).toEqual(["run-c", "run-d"]);
   });
 });

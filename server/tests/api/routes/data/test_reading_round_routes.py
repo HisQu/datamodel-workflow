@@ -132,3 +132,20 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     csv = client.get(f"{path}/export", headers=lead, params={"table": "statements"})
     assert csv.status_code == 200, csv.text
     assert len(csv.text.strip().splitlines()) == 1 + 2 * 2, "a header, then statement by annotator"
+
+
+def test_the_runs_a_round_is_opened_from_list_only_their_results(api_world: ApiWorld) -> None:
+    """The Runs door: the results the ticked Runs recorded, and none of another Run's."""
+    client, project = api_world.client, api_world.project_id
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    facts = _two_statements().model_copy(update={"project_id": project})
+    assert client.portal is not None
+    client.portal.call(partial(resources.knowledge.extractions.record, facts))
+    listing = f"/api/projects/{project}/knowledge-data/extractions"
+    ran = ok(client.get(listing, params={"runs": [facts.thread_id]}, headers=api_world.headers))
+    assert [at(item, "source") for item in each(ran, "items")] == [str(facts.key)]
+    other = {"runs": [api_world.thread_id]}
+    assert each(ok(client.get(listing, params=other, headers=api_world.headers)), "items") == []
+    too_many = {"runs": [api_world.thread_id] * 101}
+    assert client.get(listing, params=too_many, headers=api_world.headers).status_code == 422

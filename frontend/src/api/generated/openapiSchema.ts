@@ -44262,6 +44262,8 @@ export interface operations {
                 state?: components["schemas"]["CurationState"] | null;
                 /** @description Only the results the caller may start a run deciding now, as "Accept the knowledge data" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller. */
                 decidable?: boolean;
+                /** @description Only the results these Runs recorded, oldest first: the Runs a reading round is opened from. At most 100. */
+                runs?: string[] | null;
             };
             header?: never;
             path: {

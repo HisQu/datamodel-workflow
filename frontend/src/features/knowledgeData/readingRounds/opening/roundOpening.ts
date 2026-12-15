@@ -1,5 +1,7 @@
+import type { ExtractionSummary } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import type { DocumentResult } from "../../../../api/knowledgeData/lensDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
+import { parseResultKey } from "../../../../shared/references/threadReferences";
 import type { ReadingRound, RoundOpening } from "../../../../api/knowledgeData/readingRoundsApi";
 
 /**
@@ -19,15 +21,18 @@ export interface TickedDocument {
 export const NEWLY_TICKED: Omit<TickedDocument, "name"> = { results: null, chosen: new Map(), leftOut: new Set() };
 
 /** The part a result reads: the segment its agent step was about (`<document>#<path>`), or "" for the whole document. */
-export function partOf(result: DocumentResult): string {
+export function partOf(result: Pick<ExtractionSummary, "subject">): string {
   return result.subject?.includes("#") === true ? result.subject : "";
 }
 
-/** The results a round can read on a document, by part in the text's order, each part's newest first: instance data, proposed or accepted. */
+/** Whether a round can read the result: instance data, proposed or accepted. */
+const readable = (result: ExtractionSummary) => result.kind === "instance_data" && (result.state === "proposed" || result.state === "accepted");
+
+/** The results a round can read on a document, by part in the text's order, each part's newest first. */
 export function resultsByPart(results: readonly DocumentResult[]): ReadonlyMap<string, readonly DocumentResult[]> {
   const parts = new Map<string, DocumentResult[]>();
   for (const result of results) {
-    if (result.kind !== "instance_data" || (result.state !== "proposed" && result.state !== "accepted")) continue;
+    if (!readable(result)) continue;
     parts.set(partOf(result), [...(parts.get(partOf(result)) ?? []), result]);
   }
   return new Map([...parts].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })));
@@ -96,4 +101,23 @@ export function lastRoundChoices(rounds: readonly ReadingRound[], me: string): {
   const last = rounds.find((round) => round.lead === me);
   if (last === undefined) return null;
   return { errorItem: itemIdOf(last.errorTypes), slotItem: itemIdOf(last.slotTypes), commentRequiredFor: new Set(last.commentRequiredFor) };
+}
+
+/**
+ * What the Runs door brings (the owner, 15 Dec: "select stuff via boxes … attached to their runs"): each document the Runs'
+ * results read, ticked, each part read by those Runs' newest result there; and the Runs that brought none, by ID.
+ */
+export function fromRuns(runs: readonly string[], results: readonly ExtractionSummary[]): { documents: ReadonlyMap<string, TickedDocument>; without: readonly string[] } {
+  const documents = new Map<string, TickedDocument & { readonly chosen: Map<string, string> }>();
+  const brought = new Set<string>();
+  for (const result of results.filter(readable)) {
+    const run = parseResultKey(result.source)?.entry.threadId ?? "";
+    if (!runs.includes(run)) continue;
+    brought.add(run);
+    const documentId = itemIdOf(result.document);
+    const ticked = documents.get(documentId) ?? { ...NEWLY_TICKED, name: "", chosen: new Map<string, string>() };
+    ticked.chosen.set(partOf(result), result.source);  // oldest first, so the newest stays
+    documents.set(documentId, ticked);
+  }
+  return { documents, without: runs.filter((run) => !brought.has(run)) };
 }

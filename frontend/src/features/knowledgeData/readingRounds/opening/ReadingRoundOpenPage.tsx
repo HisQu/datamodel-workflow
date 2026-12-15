@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { listProjectPeople } from "../../../../api/access/accessApi";
 import type { AccessPerson } from "../../../../api/access/accessModel";
 import { listProjectItems, type ListedProjectItem } from "../../../../api/content/authoring/processAuthoringApi";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
-import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { listDocumentResults, listRunResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import { listReadingRounds, openReadingRound, type ReadingRound } from "../../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { reportUiError, toUiError } from "../../../../errors/uiError";
@@ -24,8 +24,9 @@ import OptionLabel from "../../../../ui/forms/OptionLabel";
 import Section from "../../../../ui/forms/Section";
 import { FORM_CONTROL_CLASS } from "../../../../ui/styles/formStyles";
 import { useLabelListNames } from "../../../annotation";
+import { useProjectThreads } from "../../../threads";
 import DocumentsChoice from "./DocumentsChoice";
-import { lastRoundChoices, openingBlocks, roundOpening, type OpeningBlock, type TickedDocument } from "./roundOpening";
+import { fromRuns, lastRoundChoices, openingBlocks, roundOpening, type OpeningBlock, type TickedDocument } from "./roundOpening";
 
 /**
  * "Open a reading round" (the owner, 15 Dec: "i asked for a functional user interface"): a title, the
@@ -53,10 +54,14 @@ function OpeningFrame({ projectId }: { projectId: string | null }) {
 
 function LoadedForm({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
+  // Opened from the Runs list (`appPaths.newReadingRound(runs)`): the ticked Runs' documents come ticked.
+  const [searchParams] = useSearchParams();
+  const [runs] = useState(() => (searchParams.get("runs") ?? "").split(",").filter((run) => run !== ""));
   const load = useCallback(async (signal: AbortSignal) => {
-    const [listing, people, items] = await Promise.all([listReadingRounds(projectId, signal), listProjectPeople(projectId, signal), listProjectItems(projectId, null, signal)]);
-    return { rounds: listing.rounds, people, labelLists: items.items.filter((item) => item.kind === "label_list") };
-  }, [projectId]);
+    const [listing, people, items, ran] = await Promise.all([listReadingRounds(projectId, signal), listProjectPeople(projectId, signal), listProjectItems(projectId, null, signal),
+      runs.length === 0 ? null : listRunResults(projectId, runs, signal)]);
+    return { rounds: listing.rounds, people, labelLists: items.items.filter((item) => item.kind === "label_list"), runs, brought: ran === null ? null : fromRuns(runs, ran) };
+  }, [projectId, runs]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   return <OpeningForm projectId={projectId} {...state.value} />;
@@ -67,9 +72,12 @@ interface OpeningFormProps {
   readonly rounds: readonly ReadingRound[];
   readonly people: readonly AccessPerson[];
   readonly labelLists: readonly ListedProjectItem[];
+  readonly runs: readonly string[];
+  /** What the Runs the form was opened from brought; `null` when it was opened from the Documents page. */
+  readonly brought: ReturnType<typeof fromRuns> | null;
 }
 
-function OpeningForm({ projectId, rounds, people, labelLists }: OpeningFormProps) {
+function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: OpeningFormProps) {
   const { t } = useTranslation();
   const me = useSignedInUserId() ?? "";
   const navigate = useNavigate();
@@ -77,7 +85,7 @@ function OpeningForm({ projectId, rounds, people, labelLists }: OpeningFormProps
   const [last] = useState(() => lastRoundChoices(rounds, me));
   const current = (item: string | undefined) => labelLists.find((list) => list.itemId === item)?.reference ?? null;
   const [title, setTitle] = useState("");
-  const [documents, setDocuments] = useState<ReadonlyMap<string, TickedDocument>>(new Map());
+  const [documents, setDocuments] = useState<ReadonlyMap<string, TickedDocument>>(() => brought?.documents ?? new Map());
   const [readers, setReaders] = useState<ReadonlySet<string>>(new Set());
   const [errorTypes, setErrorTypes] = useState(() => current(last?.errorItem));
   const [slotTypes, setSlotTypes] = useState(() => current(last?.slotItem));
@@ -122,6 +130,7 @@ function OpeningForm({ projectId, rounds, people, labelLists }: OpeningFormProps
         {said("title")}
       </Section>
       <Section title={t("data.readingRounds.documents")} hint={t("data.readingRounds.opening.documentsHint")}>
+        {brought === null ? null : <RunsBrought projectId={projectId} runs={runs} without={brought.without} />}
         <DocumentsChoice projectId={projectId} ticked={documents} onChange={setDocuments} />
         {said("documents", "loading", "unread")}
       </Section>
@@ -163,5 +172,19 @@ function OpeningForm({ projectId, rounds, people, labelLists }: OpeningFormProps
         {t("data.readingRounds.opening.open")}
       </AppButton>
     </div>
+  );
+}
+
+/** How many of the Runs the round was opened from brought a result, and which brought none, by title. */
+function RunsBrought({ projectId, runs, without }: { projectId: string; runs: readonly string[]; without: readonly string[] }) {
+  const { t } = useTranslation();
+  const { state } = useProjectThreads(projectId);
+  const titles = new Map(state.status === "loaded" ? state.value.map((run) => [run.threadId, run.title] as const) : []);
+  const none = without.map((run) => titles.get(run) ?? t("data.readingRounds.opening.unnamedRun")).join(", ");
+  return (
+    <p className="text-sm" role="status">
+      {t("data.readingRounds.opening.fromRuns", { count: runs.length, have: runs.length - without.length })}
+      {without.length === 0 ? null : <> {t("data.readingRounds.opening.runsWithout", { count: without.length, titles: none })}</>}
+    </p>
   );
 }
