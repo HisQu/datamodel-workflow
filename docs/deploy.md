@@ -151,6 +151,7 @@ place; keep it outside the checkout if you replace checkouts on upgrade). It hol
 | `connector-releases/` | the connector installers this server offers (D-8) |
 | `project-files/` | files a project's settings name, such as RG's provenance mapping |
 | `backups/` | what `just deploy-backup` writes |
+| `retention.toml` | optional, written by hand: how many backups, code folders and archives stay (D-9); without it all stay |
 
 Nothing secret is printed. Running it again keeps every secret and `dmw.toml`; edit
 `dmw.toml` by hand afterwards. What it sets, beside the defaults
@@ -311,6 +312,68 @@ switch to 7957a4150 on 1 Nov 2026) goes through 7957a4150 again.
 
 **Roll back:** put the previous commit's code back and `just deploy-up`. If the new version
 changed stored data, also `just deploy-restore` the backup taken before the upgrade.
+
+**The backups on the server are the only copies.** "Copy the backups off the server" above is
+not done by any tool today: on datamodel.hisqu.de no backup of v2 has a copy elsewhere (15 Dec
+2026), so a backup retention removes is gone.
+
+### Retention
+
+Each upgrade there leaves three things behind and nothing removes them by itself: a backup in
+`backups/<time>` (about 1.3 GB on the live server in Dec 2026), the commit's code folder
+`code-<commit>` beside the `code` link that names the running one (about 107 MB), and the
+commit's archive `dmw-<commit>.tar.gz` in the folder the update runs from (about 16 MB).
+`just deploy-retain` lists which of them stay and why, then which go and how many bytes that
+frees; `--yes` removes exactly that list. Without `retention.toml` in the installation's folder,
+or without a kind's `keep_newest`, every one of that kind stays.
+
+```toml
+# <installation>/retention.toml
+[backups]                        # always <installation>/backups
+keep_newest = 10
+keep_first_of_month = true
+keep_named = ["20261029T060016Z"]  # made by hand; never removed, not counted
+
+[code]
+folder = "/home/hisqu/dmw-v2"     # the folder that holds the `code` link
+keep_newest = 5
+
+[archives]
+folder = "/root/dmw-switch"
+keep_newest = 5
+```
+
+What stays, for each kind:
+
+- the newest `keep_newest` that nothing else keeps; a backup counts by the time in its name,
+  a code folder and an archive by their modification time;
+- with `keep_first_of_month`, the oldest complete one of each calendar month (UTC), so the
+  history thins out and does not vanish;
+- each name in `keep_named`;
+- a backup that lacks `mongo.archive.gz` or `server-data.tar.gz`: it is incomplete, may still be
+  being written, and is never removed;
+- the code folder `code` names (running), the one `code.previous` names (the rollback's) and the
+  one the command runs from. Retention refuses when `code` is not a link to a `code-<commit>`
+  folder beside it.
+
+It acts only in the installation that deploy.env's `DEPLOY_DIRECTORY` names, only in each kind's
+one folder, and only on names the deploy gives (`yyyymmddThhmmssZ`, `code-<commit>`,
+`dmw-<commit>.tar.gz`); every other entry is left alone and links are never followed. Each
+removal is one exact path, checked again right before it goes. A refused setting removes nothing.
+
+Recommended values, and why:
+
+- **10 backups and the first of each month.** A restore after an upgrade needs the backup taken
+  just before it, the newest; ten more cover a fault that shows a day or two and several deploys
+  later. The monthly ones keep a history at about 1.3 GB a month. A backup from before 1 Nov 2026
+  goes through 7957a4150 again (the upgrade stop above); that commit's code comes back from Git
+  with `just deploy-archive`, so no code folder is kept for it.
+- **5 code folders**, besides the running and the rollback one: a rollback needs only the one
+  `code.previous` names; the rest is margin for going back further without a new archive.
+- **5 archives**: an archive is needed only to unpack its code folder, which exists already.
+
+Run it after an upgrade has passed its checks, never before or during one; a failed retention
+does not undo the upgrade.
 
 ## D-10 · Logs and everyday commands
 

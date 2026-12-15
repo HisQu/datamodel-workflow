@@ -1,7 +1,7 @@
 """A server installation's commands behind the justfile's deploy-* recipes (docs/deploy.md):
-configure, check, up, setup-token, backup and restore. The installation itself (its folder,
-its front and its compose command line) is deploy_installation.py's, so every recipe runs the
-same files. Standard library only; it never prints a secret, except `setup-token` on request.
+configure, check, up, setup-token, backup, restore and retain (deploy_retention.py). The
+installation itself (its folder, its front and its compose command line) is
+deploy_installation.py's, so every recipe runs the same files. Standard library only; it never prints a secret, except `setup-token` on request.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
+import deploy_retention
 import docker_labels
 import pinned_versions
 from compose_mongo_secrets import (
@@ -442,6 +443,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return backup(installation)
         case "restore":
             return restore(installation, Path(arguments.source))
+        case "retain":
+            return deploy_retention.retain(
+                installation, REPOSITORY_ROOT, remove=arguments.yes, say=_say
+            )
     return 2
 
 
@@ -478,6 +483,10 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("backup", help="back up the database and the server's files")
     restore_command = commands.add_parser("restore", help="restore what `backup` wrote")
     restore_command.add_argument("source", help="the backup's folder")
+    retain_command = commands.add_parser(
+        "retain", help="list the backups, code folders and archives retention.toml lets go"
+    )
+    retain_command.add_argument("--yes", action="store_true", help="remove exactly that list")
     return parser
 
 
