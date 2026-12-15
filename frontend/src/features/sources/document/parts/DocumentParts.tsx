@@ -38,6 +38,7 @@ export interface TextComments {
   readonly kinds: Omit<DrawnAnnotations, "annotations">;
   /** The comment shown in the text, by its index; `null` for none. */
   readonly chosen: number | null;
+  readonly kindLabel: string;
   readonly noteLabel: string;
   readonly addLabel: string;
   readonly onAdd: (comment: { readonly start: number; readonly end: number; readonly quote: string; readonly kind: string; readonly note: string }) => void;
@@ -209,7 +210,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
                     noteLabel: comments.noteLabel,
                     onAddAnnotation: (added) => { comments.onAdd({ ...documentOffsetsOf(part, added), quote: added.value, kind: added.type, note: added.note }); },
                   })}
-                  selectLabel={t("threads.output.annotationLabel")}
+                  selectLabel={comments?.kindLabel ?? t("threads.output.annotationLabel")}
                   addLabel={comments?.addLabel ?? t("threads.output.annotationAdd")}
                   deleteLabel={t("threads.output.annotationDelete")}
                   annotationListLabel={name === null ? t("threads.output.annotationsInText") : t("threads.output.annotationsInSegment", { segment: name })}

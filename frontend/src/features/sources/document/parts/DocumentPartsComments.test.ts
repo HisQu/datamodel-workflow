@@ -75,7 +75,7 @@ it("comments on marked words with a kind, in the document's offsets, and draws a
   const onAdd = vi.fn();
   const kinds = { labelNames: new Map([["o1", "O1 entity"], ["o4", "O4 value"]]), labelOptions: createAnnotationLabelOptions(["o1", "o4"]) };
   const made = { index: 0, annotation: { label: "o1", quote: "Nirgendwo", start: 24, end: 33, note: "The diocese is missing.", segment: "" } };
-  const layer = { comments: [made], kinds, chosen: null, noteLabel: "Comment", addLabel: "Add the comment", onAdd };
+  const layer = { comments: [made], kinds, chosen: null, kindLabel: "Kind", noteLabel: "Comment", addLabel: "Add the comment", onAdd };
   await show(layer);
 
   const drawn = host.querySelector("[data-annotation-id='comment:0']");
@@ -83,7 +83,7 @@ it("comments on marked words with a kind, in the document's offsets, and draws a
   expect(host.querySelector("select"), "no box before words are marked").toBeNull();
 
   await select("cleric");
-  const kind = host.querySelector("select");
+  const kind = host.querySelector<HTMLSelectElement>("select[aria-label='Kind']");
   expect([...(kind?.options ?? [])].map((option) => option.textContent), "the box offers the kinds alone").toEqual(["O1 entity", "O4 value"]);
   await act(async () => {
     if (kind !== null) { kind.value = "o4"; kind.dispatchEvent(new Event("change", { bubbles: true })); }
