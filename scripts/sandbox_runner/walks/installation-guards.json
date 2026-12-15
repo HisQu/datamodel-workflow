@@ -11,7 +11,7 @@
           "within": 30000
         },
         {"fill": "2", "label": "Accounts this installation holds"},
-        {"fill": "Fictional: a small server", "label": "Reason"},
+        {"fill": "Fictional: a small server", "selector": "form textarea"},
         {"click": "Save", "role": "button", "wait": 1500},
         {
           "full": true,
