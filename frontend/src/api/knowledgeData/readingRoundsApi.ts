@@ -50,6 +50,8 @@ export interface StatementVerdict {
   readonly verdict: Verdict;
   readonly errorType: string | null;
   readonly comment: string;
+  /** The part of the statement an error is reported on (a mention, an attestation), by IRI; `null`: the statement. */
+  readonly part: string | null;
 }
 
 export interface MissingItem {
@@ -62,6 +64,8 @@ export interface RoundDocumentReading {
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
   /** By statement number: the error types that apply to it, the only ones a refusal of it may name. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
+  /** By statement number: its parts an error may be reported on, by IRI, each with the error types that apply to it. */
+  readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
@@ -103,7 +107,7 @@ const readMissing = (item: unknown): MissingItem => {
 
 function readVerdict(item: unknown): StatementVerdict {
   const verdict = readObject(item, "verdict");
-  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment") };
+  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment"), part: readNullableString(verdict, "part") };
 }
 
 function readDocumentReading(value: unknown): RoundDocumentReading {
@@ -115,6 +119,7 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
       return { annotator: readString(reading, "annotator"), missing: readArray(reading["missing"], "missing", readMissing) };
     }),
     applying: new Map(Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [Number(number), strings(keys, "applying")])),
+    parts: new Map(Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [Number(number), new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")]))])),
   };
 }
 
@@ -134,7 +139,7 @@ export function readRoundDocument(roundId: string, item: number, signal?: AbortS
 }
 
 export function putVerdict(roundId: string, item: number, verdict: Omit<StatementVerdict, "annotator">): Promise<StatementVerdict> {
-  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment };
+  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment, part: verdict.part };
   return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
 }
 

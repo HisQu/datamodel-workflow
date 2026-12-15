@@ -37,6 +37,8 @@ interface StatementSummaryProps {
   readonly namedIn?: (actor: string) => readonly string[];
   /** Its own words, under its card's head (Daniel's quote). */
   readonly quote?: ReactNode;
+  /** What the host shows under one node of its evidence (a mention, an attestation), by the node's IRI. */
+  readonly evidenceExtra?: ((node: string) => ReactNode) | undefined;
 }
 
 /**
@@ -82,7 +84,7 @@ export default function StatementSummary({ readings = NO_READINGS, references = 
   );
 }
 
-function Summary({ layout: served, note, modelCommit, cards, number, shape, colour, inferred = false, namedIn, numberAction, quote }: Omit<StatementSummaryProps, "readings" | "references">) {
+function Summary({ layout: served, note, modelCommit, cards, number, shape, colour, inferred = false, namedIn, numberAction, quote, evidenceExtra }: Omit<StatementSummaryProps, "readings" | "references">) {
   const { t } = useTranslation();
   // Its status heads its card, and so is not repeated among its rows.
   const { status, layout } = statementStatus(served, shape);
@@ -111,7 +113,7 @@ function Summary({ layout: served, note, modelCommit, cards, number, shape, colo
   const rowsHidden = card !== null && essentials !== null && card.rows.some((row) => !essentials.has(row.property));
   const { level, button: moreButton } = useCardMore(layout.evidence.length > 0 || rowsHidden);
   const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
-  const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
+  const evidence = <>{layout.evidence.map((description) => <Fragment key={description.individual.iri}>{separated(description)}{evidenceExtra?.(description.individual.iri)}</Fragment>)}{noteText}</>;
   const shown = card === null || essentials === null || !rowsHidden || level !== "essentials" ? card : { ...card, rows: card.rows.filter((row) => essentials.has(row.property)) };
   return (
     <DetailLevelContext.Provider value={level}><div className="space-y-1">

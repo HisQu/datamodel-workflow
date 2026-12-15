@@ -47,7 +47,7 @@ export default function VerdictControl({ round, item, number, own, errors, offer
     endBefore.current = control.current?.getBoundingClientRect().bottom ?? null;
     setChanging(false);
     submission.submit(async () => {
-      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment }));
+      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment, part: null }));
     });
   };
   const choose = (chosen: Verdict) => {

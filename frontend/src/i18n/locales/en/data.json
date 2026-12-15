@@ -189,6 +189,8 @@
     "position": "Document {{item}} of {{count}}",
     "previous": "Previous document",
     "remove": "Remove",
+    "reportError": "Report an error here",
+    "reportedError": "Error reported: {{meaning}}",
     "resultErased": "result erased",
     "saved": "Saved",
     "seesAll": "Everyone's verdicts are shown.",
@@ -198,7 +200,8 @@
     "useSelection": "Use the selected words",
     "verdict": "Verdict",
     "verdicts": {"accept": "Correct", "cannot_judge": "Cannot judge", "refuse": "Wrong"},
-    "vita": "vita"
+    "vita": "vita",
+    "withdrawReport": "Withdraw"
   },
   "release": {
     "blocked": {

@@ -25,7 +25,7 @@ afterEach(async () => {
 
 it("folds a saved error type to its card and opens the offered ones again on request", async () => {
   const round = { roundId: "round", commentRequiredFor: [] } as Partial<ReadingRound> as ReadingRound;
-  const own = { annotator: "rita", number: 2, verdict: "refuse" as const, errorType: "c5", comment: "" };
+  const own = { annotator: "rita", number: 2, verdict: "refuse" as const, errorType: "c5", comment: "", part: null };
   await act(async () => {
     root.render(createElement(VerdictControl, { round, item: 1, number: 2, own, errors: null, offered: ["c4", "c5", "x0"], onSaved: () => undefined }));
     await Promise.resolve();

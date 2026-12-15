@@ -27,7 +27,8 @@ type ABoxTab = (typeof TABS)[number];
  * for a recorded result, its provenance. The result's page, its review steps and an assembled
  * vita show it alike, before and after acceptance. Where it is decided is its review step's job.
  */
-export default function ABoxView({ subject, recorded = null, statementParts }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode }) {
+/** `statementParts` shows under a statement's card, by its number; `evidenceParts` under one node of its evidence (a mention, an attestation), by its IRI. */
+export default function ABoxView({ subject, recorded = null, statementParts, evidenceParts }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; evidenceParts?: EvidenceParts }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
   const { project, document, assembled = false } = subject;
@@ -41,7 +42,7 @@ export default function ABoxView({ subject, recorded = null, statementParts }: {
   const body = state.value;
   const statements = body.results.flatMap((result) => result.statements);
   // Each tab has its own Technical details: the Turtle here, the recorded IDs with the provenance.
-  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
+  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} evidenceParts={evidenceParts} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
       <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: statements.length }), individuals: t("data.counts.individuals", { count: new Set(body.individuals.map((individual) => individual.key)).size }) })}</h3>
@@ -55,7 +56,9 @@ export default function ABoxView({ subject, recorded = null, statementParts }: {
 }
 
 /** The served statements drawn on their document's text, as the Documents page draws it. */
-function ABoxRegest({ subject, body, statementParts }: { subject: ABoxSubject; body: ServedRegestView; statementParts: ((number: number) => ReactNode) | undefined }) {
+type EvidenceParts = (number: number, node: string) => ReactNode;
+
+function ABoxRegest({ subject, body, statementParts, evidenceParts }: { subject: ABoxSubject; body: ServedRegestView; statementParts: ((number: number) => ReactNode) | undefined; evidenceParts: EvidenceParts | undefined }) {
   const { t } = useTranslation();
   // The document's own facts (its page map, its corpus); its text is the served one.
   const { state, reload } = useSourceDocument(parseDocumentVersionRef(subject.document));
@@ -71,9 +74,10 @@ function ABoxRegest({ subject, body, statementParts }: { subject: ABoxSubject; b
       {result === null ? null : <AddIssueLink occurrence={statementOccurrence(result, placed.statement.number, [...placed.statement.evidence].sort((a, b) => (a.start ?? 0) - (b.start ?? 0)).flatMap((span) => (span.quote ? [span.quote] : [])))} />}
     </>
   )), [statementParts, result]);
+  const evidence = useMemo(() => (evidenceParts === undefined ? undefined : (placed: PlacedStatement, node: string) => evidenceParts(placed.statement.number, node)), [evidenceParts]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (projected === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
-  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} reviewEachStatement={statementParts !== undefined} />;
+  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} evidenceExtra={evidence} reviewEachStatement={statementParts !== undefined} />;
 }
 
 /** Opens the issue form with a data model issue seen in this statement; saving it is the form's ordinary change set. */

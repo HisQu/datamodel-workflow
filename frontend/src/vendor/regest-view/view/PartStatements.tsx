@@ -22,6 +22,8 @@ interface PartStatementsProps {
   readonly onRevealWords?: (keys: readonly string[]) => void;
   /** What a statement's line also shows. */
   readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
+  /** What a statement's card also shows under one node of its evidence, by the node's IRI. */
+  readonly evidenceExtra?: ((statement: PlacedStatement, node: string) => ReactNode) | undefined;
   /** Each line's number in reading order, by its statement's key, which its words in the text also carry. */
   readonly numbers: ReadonlyMap<string, number>;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
@@ -46,7 +48,7 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, cards, focus, onRevealWords, extra, numbers, shape, readings, references, views, links, inferred = false }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, onRevealWords, extra, evidenceExtra, numbers, shape, readings, references, views, links, inferred = false }: PartStatementsProps) {
   const { t } = useTranslation();
   const viewOf = (item: (typeof items)[number]) => {
     const view = views?.(item.shown.modelCommit);
@@ -86,7 +88,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ext
         const quote = words.length === 0 ? undefined : (
           <blockquote className="app-statement-quote">{words.map((span, index) => <Fragment key={index}>{index === 0 ? null : " "}<q>{span.quote}</q></Fragment>)}</blockquote>
         );
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={number} numberAction={action} colour={colour} inferred={inferred} namedIn={(actor) => links?.namedIn?.(item.shown.key, actor) ?? []} quote={quote} {...viewOf(item)} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={number} numberAction={action} colour={colour} inferred={inferred} namedIn={(actor) => links?.namedIn?.(item.shown.key, actor) ?? []} quote={quote} evidenceExtra={evidenceExtra === undefined ? undefined : (node) => evidenceExtra(item.shown, node)} {...viewOf(item)} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {

@@ -18,6 +18,7 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { labelMeaning, sourceWords, useLabelListNames, type LabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import LabelChoice from "./LabelChoice";
+import PartReport from "./PartReport";
 import VerdictControl from "./VerdictControl";
 import { useShownSeconds } from "./visibleSeconds";
 
@@ -37,7 +38,7 @@ export default function ReadingRoundDocumentPage() {
   const { state, reload } = useLoad(load);
   useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.round.title } : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  return <RoundDocument key={`${roundId}/${itemText}`} round={state.value.round} item={item} verdicts={state.value.reading.verdicts} readings={state.value.reading.readings} applying={state.value.reading.applying} />;
+  return <RoundDocument key={`${roundId}/${itemText}`} round={state.value.round} item={item} verdicts={state.value.reading.verdicts} readings={state.value.reading.readings} applying={state.value.reading.applying} parts={state.value.reading.parts} />;
 }
 
 interface RoundDocumentProps {
@@ -47,9 +48,14 @@ interface RoundDocumentProps {
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
   /** By statement number: the error types that apply to it, as the server decides. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
+  /** By statement number: its parts an error may be reported on, by IRI, with the error types that apply to each. */
+  readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
 }
 
-function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocumentProps) {
+/** A verdict's place: its statement's number, and the part of it an error was reported on. */
+const placeOf = (number: number, part: string | null) => (part === null ? String(number) : `${String(number)} ${part}`);
+
+function RoundDocument({ round, item, verdicts, readings, applying, parts: offeredParts }: RoundDocumentProps) {
   const { t } = useTranslation();
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
@@ -58,14 +64,15 @@ function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocum
   const slots = useLabelListNames(round.slotTypes);
   // A person judges in an open round they are named in; the lead and a closed round only read.
   const judges = round.open && round.annotators.includes(me);
-  const [own, setOwn] = useState(() => new Map(verdicts.filter((verdict) => verdict.annotator === me).map((verdict) => [verdict.number, verdict])));
+  const [own, setOwn] = useState(() => new Map(verdicts.filter((verdict) => verdict.annotator === me).map((verdict) => [placeOf(verdict.number, verdict.part), verdict])));
+  const saved = (verdict: StatementVerdict) => { setOwn((current) => new Map(current).set(placeOf(verdict.number, verdict.part), verdict)); };
   const annotatorName = (annotator: string) => t("data.readingRounds.annotator", { number: round.annotators.indexOf(annotator) + 1 });
   const view = useRef<HTMLDivElement>(null);
   if (document === undefined) return <p>{t("data.readingRounds.noDocument")}</p>;
-  const others = (number: number) => verdicts.filter((verdict) => verdict.number === number && !(judges && verdict.annotator === me));
+  const others = (number: number, part: string | null = null) => verdicts.filter((verdict) => verdict.number === number && verdict.part === part && !(judges && verdict.annotator === me));
   const parts = (number: number) => (
     <div className="space-y-1">
-      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(number) ?? null} errors={errors} offered={applying.get(number) ?? []} onSaved={(saved) => { setOwn((current) => new Map(current).set(number, saved)); }} /> : null}
+      {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(placeOf(number, null)) ?? null} errors={errors} offered={applying.get(number) ?? []} onSaved={saved} /> : null}
       <ul className="app-text-muted text-xs">
         {others(number).map((verdict) => (
           <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {t(`data.readingRounds.verdicts.${verdict.verdict}`)}{verdict.errorType === null ? "" : ` – ${labelMeaning(errors, verdict.errorType)}`}{verdict.comment === "" ? null : <> <q>{verdict.comment}</q></>}</li>
@@ -73,6 +80,21 @@ function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocum
       </ul>
     </div>
   );
+  // Under a mention or an attestation, the person's report of an error on it, and the others' they may see.
+  const partReports = (number: number, part: string) => {
+    const offered = offeredParts.get(number)?.get(part);
+    if (offered === undefined) return null;
+    return (
+      <div className="space-y-1">
+        {judges ? <PartReport round={round} item={item} number={number} part={part} own={own.get(placeOf(number, part)) ?? null} errors={errors} offered={offered} onSaved={saved} /> : null}
+        <ul className="app-text-muted text-xs">
+          {others(number, part).filter((verdict) => verdict.verdict === "refuse").map((verdict) => (
+            <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {labelMeaning(errors, verdict.errorType ?? "")}{verdict.comment === "" ? null : <> <q>{verdict.comment}</q></>}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
   const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
   const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
   return (
@@ -84,7 +106,7 @@ function RoundDocument({ round, item, verdicts, readings, applying }: RoundDocum
         {previous === null ? null : <WorkspaceLink route={previous} placement="active" className="app-link">{t("data.readingRounds.previous")}</WorkspaceLink>}
         {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
       </nav>
-      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} />
+      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={parts} evidenceParts={partReports} />
       <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots} annotatorName={annotatorName}
         own={judges ? (readings.find((reading) => reading.annotator === me)?.missing ?? []) : null}
         others={readings.filter((reading) => !(judges && reading.annotator === me))} />

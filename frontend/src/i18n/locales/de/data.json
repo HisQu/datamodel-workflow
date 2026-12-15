@@ -189,6 +189,8 @@
     "position": "Dokument {{item}} von {{count}}",
     "previous": "Vorheriges Dokument",
     "remove": "Entfernen",
+    "reportError": "Hier einen Fehler melden",
+    "reportedError": "Fehler gemeldet: {{meaning}}",
     "resultErased": "Ergebnis gelöscht",
     "saved": "Gespeichert",
     "seesAll": "Die Urteile aller werden gezeigt.",
@@ -198,7 +200,8 @@
     "useSelection": "Markierte Wörter übernehmen",
     "verdict": "Urteil",
     "verdicts": {"accept": "Richtig", "cannot_judge": "Nicht beurteilbar", "refuse": "Falsch"},
-    "vita": "Vita"
+    "vita": "Vita",
+    "withdrawReport": "Zurücknehmen"
   },
   "release": {
     "blocked": {

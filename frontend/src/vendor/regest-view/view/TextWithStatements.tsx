@@ -40,6 +40,8 @@ interface TextWithStatementsProps {
   readonly text: (props: MarkedTextProps) => ReactNode;
   /** What a statement's line also shows, such as the parts of a vita it came from. */
   readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
+  /** What a statement's card also shows under one node of its evidence (a mention, an attestation), by the node's IRI. */
+  readonly evidenceExtra?: (statement: PlacedStatement, node: string) => ReactNode;
   /** Review one result or assembly. Keep each statement separate and use its recorded number. */
   readonly reviewEachStatement?: boolean;
   /** Part names for a text read from its graph, whose part keys are not addresses to show or open. */
@@ -76,7 +78,7 @@ interface TextWithStatementsProps {
  * It renders again only when what it shows changes, not with the page around it: a Run's live progress renders the
  * page many times a second (#260).
  */
-function TextWithStatements({ document, regest, accepted, views: aboxViews, actions = NO_ACTIONS, text, statementExtra, reviewEachStatement = false, partNames, partPaths, representation = "statements", after, target = null, onTarget, anchorWarnings = false, controls = null }: TextWithStatementsProps) {
+function TextWithStatements({ document, regest, accepted, views: aboxViews, actions = NO_ACTIONS, text, statementExtra, evidenceExtra, reviewEachStatement = false, partNames, partPaths, representation = "statements", after, target = null, onTarget, anchorWarnings = false, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -373,7 +375,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   };
   const refOf = (key: string) => { const number = numbers.get(key), kind = statementKinds.get(key); return number === undefined || kind === undefined ? undefined : { number, kind }; };
   const linked = { rows: (key: string) => links.get(key) ?? [], labelOf: (key: string) => statementLabels.get(key) ?? key, refOf, colourOf: (key: string) => statementColours.get(key), namedIn };
-  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} links={linked} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { chooseAbout(groupOf(commit), about); }, ...leads } })} />;
+  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} extra={extra} evidenceExtra={evidenceExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} links={linked} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { chooseAbout(groupOf(commit), about); }, ...leads } })} />;
   // A text the view names with no statement says so, as Daniel's page does ("Keine Aussagen.").
   const asides = new Map(document.segments.filter((segment) => profile?.texts != null && segment.text.trim() !== "").map((segment) => [displayKeyOf(segment), <p key="none" className="app-text-muted text-sm">{t("sources.document.regest.noStatements")}</p>] as const));
   for (const [segmentPath, items] of partLines) if (items.some(isStatement) || !asides.has(segmentPath)) asides.set(segmentPath, statementsOf(segmentPath, items));
