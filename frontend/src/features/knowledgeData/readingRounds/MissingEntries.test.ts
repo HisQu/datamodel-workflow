@@ -49,7 +49,7 @@ async function write(index: number, text: string, kind: string): Promise<void> {
 }
 
 const round = { roundId: "round", projectId: "project", documents: [] } as Partial<ReadingRound> as ReadingRound;
-const slots = { listName: "Kinds", labels: new Map([["o2", "O2"], ["o4", "O4"]]), descriptions: new Map(), examples: new Map(), terms: new Map(), options: [] };
+const slots = { listName: "Kinds", labels: new Map([["o2", "O2"], ["o4", "O4"]]), descriptions: new Map(), guidelines: new Map(), terms: new Map(), options: [] };
 let comments: ReaderComments | null = null;
 
 function Reader({ onSent, onComments }: { onSent: () => void; onComments: (shown: ReaderComments) => void }) {

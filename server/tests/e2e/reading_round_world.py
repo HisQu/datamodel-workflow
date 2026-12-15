@@ -42,7 +42,7 @@ from tests.api.project_groups import curate_kind
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.threads_setup import EMAIL, PASSWORD, _ok, build_api_world
 from tests.data.knowledge.fictional_facts import agent_facts
-from tests.e2e.reading_round_labels import ERROR_TYPES, SLOT_TYPES
+from tests.e2e.reading_round_labels import ERROR_TYPES, GERMAN, GERMAN_LIST_NAMES, SLOT_TYPES
 from tests.e2e.sandbox_cast import CLARA, RITA, THEO
 from tests.e2e.sandbox_seed import (
     Account,
@@ -303,6 +303,14 @@ def _label_list(
     labels: tuple[tuple[str, str, str, str], ...],
     terms: Callable[[str], list[JsonValue]] = lambda _: [],
 ) -> dict[str, JsonValue]:
+    german = {key: GERMAN[key] for key, *_ in labels}
+    translation: dict[str, JsonValue] = {
+        "name": GERMAN_LIST_NAMES[name],
+        "description": "",
+        "label_names": {key: texts[0] for key, texts in german.items()},
+        "label_descriptions": {key: texts[1] for key, texts in german.items()},
+        "label_guidelines": {key: texts[2] for key, texts in german.items()},
+    }
     return {
         "operation": "create",
         "content": {
@@ -314,12 +322,13 @@ def _label_list(
                     "key": key,
                     "name": label,
                     "description": description,
-                    "guidelines": "",
-                    "examples": [example],
+                    "guidelines": guidelines,
+                    "examples": [],
                     "ontology_terms": terms(key),
                 }
-                for key, label, description, example in labels
+                for key, label, description, guidelines in labels
             ],
+            "translations": {"de": translation},
         },
     }
 

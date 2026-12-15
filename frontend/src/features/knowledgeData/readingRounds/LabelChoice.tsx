@@ -16,9 +16,9 @@ interface LabelChoiceProps {
 /**
  * One label of a round's list, chosen by what it means (the owner, 15 Dec: "the error types names
  * are non important, they just need to know the error and its example"): each option reads as the
- * label's description with its first example beneath, in italics and without a word in the reader's language, since
- * a list's examples are in its own; the name stays small beside it. One compact option a row, its description on a
- * line and its example on one beneath, so a whole list, its comment and saving fit in view (the orchestrator, 15 Dec).
+ * label's description with its guidelines beneath, where the list gives its worked case (the orchestrator, 15 Dec:
+ * a reader-facing example is guidance, translated as the rest); the name stays small beside it. One compact option a
+ * row, so a whole list, its comment and saving fit in view (the orchestrator, 15 Dec).
  */
 export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: LabelChoiceProps) {
   const name = useId();
@@ -28,11 +28,11 @@ export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: 
           sizes it to the room left; the orchestrator, 15 Dec). */}
       <div className="app-choice-list grid max-h-[max(12rem,calc(67vh-21rem))] gap-0.5 overflow-y-auto">
         {keys.map((key) => {
-          const example = labels?.examples.get(key);
+          const guidelines = labels?.guidelines.get(key);
           return (
             <ChoiceCard key={key} name={name} checked={chosen === key} onChoose={() => { onChoose(key); }} compact={true}
               title={labelMeaning(labels, key)}
-              description={example === undefined ? undefined : <i>{example}</i>}
+              description={guidelines}
               aside={<span className="app-text-muted text-xs">{labels?.labels.get(key) ?? key}</span>} />
           );
         })}

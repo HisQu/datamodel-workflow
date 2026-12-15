@@ -816,6 +816,14 @@ provisionally, awaiting acceptance.
 |---|---|---|---|
 | `translations` | a Workflow or any step kind | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the item's own |
 
+A label list has the same `translations`, which may also give `label_names`,
+`label_descriptions` and `label_guidelines` keyed by label key; a key the list lacks is refused.
+The item read gives each label's texts in the person's language (`label_texts`), field by field
+falling back to the source text, and the listing names the list by its translated name. A
+label's key, examples and ontology terms have no language; a worked case for readers belongs in
+its guidelines (the orchestrator, 15 Dec, on the owner's "I18n all stuff you add to ui anyways").
+An agent's prompt keeps the source text.
+
 A tool item uses the same translations in its TOML header (`[translations."de"]`); an item
 read and the item listing both name a tool by its translated name (`display_name`). A skill
 has no translations, and its `name` is the key an agent calls it by, so both name it by its

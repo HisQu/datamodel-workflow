@@ -22,6 +22,7 @@ from dmw.content.process.definition_files import (
     parse_definition,
     serialise_definition,
 )
+from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.skills import SkillContent
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
@@ -193,9 +194,9 @@ def read_item_file(content: bytes) -> ItemFile:
 
 def display_name(kind: ProjectItemKind, content: bytes, language: str | None) -> str:  # noqa: PLR0911 - one case per format
     """An item's name for listings, read as cheaply as its format allows, as its item page names
-    it (`ItemVersionBody`): a Workflow's, step's or tool's in `language` where it has one
-    (processes.md P-21; `None` for its own words), a skill's by its title, never by the key an
-    agent calls it by."""
+    it (`ItemVersionBody`): a Workflow's, step's, tool's or label list's in `language` where it
+    has one (processes.md P-21; `None` for its own words), a skill's by its title, never by the
+    key an agent calls it by."""
     if kind is ProjectItemKind.COMPETENCY_QUESTION:
         return parse_competency_question(content).content.question
     if kind is ProjectItemKind.FEW_SHOT_EXAMPLE:
@@ -204,7 +205,7 @@ def display_name(kind: ProjectItemKind, content: bytes, language: str | None) ->
         return parse_derivation_rule(content).content.name
     if kind.is_process_definition:
         definition = parse_definition(content).content
-        if isinstance(definition, (WorkflowContent, StepContent, ToolContent)):
+        if isinstance(definition, (WorkflowContent, StepContent, ToolContent, LabelListContent)):
             return translated_name(definition.name, definition.translations, language)
         if isinstance(definition, SkillContent):
             return definition.title

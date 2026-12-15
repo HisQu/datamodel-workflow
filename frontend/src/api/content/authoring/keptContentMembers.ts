@@ -52,3 +52,21 @@ function decodeLifecycle(value: unknown): ApiSchema<"ItemLifecycle"> {
   };
 }
 
+
+type LabelListTranslation = ApiSchema<"LabelListTranslation">;
+
+/** P-21 on a label list: its name and description and its labels' texts by key, read whole so that saving keeps them (ADR-0032 D8). */
+export function decodeLabelListTranslations(value: unknown): Record<string, LabelListTranslation> {
+  return Object.fromEntries(Object.entries(readObject(value, "translations")).map(([language, translated]) => {
+    const translation = readObject(translated, "translation");
+    return [language, {
+      name: readString(translation, "name"),
+      description: readString(translation, "description"),
+      ...keptMembers(translation, {
+        label_names: (names: unknown) => readStringRecord({ names }, "names"),
+        label_descriptions: (descriptions: unknown) => readStringRecord({ descriptions }, "descriptions"),
+        label_guidelines: (guidelines: unknown) => readStringRecord({ guidelines }, "guidelines"),
+      } satisfies { readonly [K in Exclude<keyof LabelListTranslation, "name" | "description">]-?: (value: unknown) => NonNullable<LabelListTranslation[K]> }),
+    }];
+  }));
+}

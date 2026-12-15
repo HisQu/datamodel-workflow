@@ -26,7 +26,12 @@ export interface AuthoredItem {
   readonly content: ProcessItemContent | null;
   /** Artifacts only: the change set, Thread and Workflow that made this version. */
   readonly madeBy: ItemMadeBy | null;
+  /** Label lists only: each label's texts by key, in the person's language where the list has one (P-21). */
+  readonly labelTexts: ReadonlyMap<string, LabelTexts> | null;
 }
+
+/** A label's name, description and guidelines as a person reads them. */
+export type LabelTexts = ApiSchema<"LabelTextBody">;
 
 export interface ItemMadeBy {
   readonly changeSetId: string;
@@ -90,9 +95,20 @@ export function readAuthoredItem(reference: string, signal?: AbortSignal): Promi
         name: readString(item, "name"),
         content: decodeProcessItemContent(kind, item["definition"]),
         madeBy: decodeMadeBy(item["made_by"]),
+        labelTexts: decodeLabelTexts(item["label_texts"]),
       };
     },
   });
+}
+
+function decodeLabelTexts(value: unknown): ReadonlyMap<string, LabelTexts> | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  return new Map(Object.entries(readObject(value, "label texts")).map(([key, texts]) => {
+    const label = readObject(texts, "label texts");
+    return [key, { name: readString(label, "name"), description: readString(label, "description"), guidelines: readString(label, "guidelines") }];
+  }));
 }
 
 /** Who or what made an artifact version (P-13); `null` if no merge from a Thread brought it. */

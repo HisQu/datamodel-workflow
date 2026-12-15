@@ -1,8 +1,10 @@
 """The reading-round rehearsal's label lists: the workshop's error types and completeness classes.
 
 Fictional project content for the rehearsal world (`reading_round_world`): the RG historian's
-classes as listed on 14 Dec, each with one fictional example from that world's texts. Each entry
-is the key, the name, the description and the example.
+classes as listed on 14 Dec, each with one fictional worked case from that world's texts. Each
+entry is the key, the name, the description and the guidelines, which hold the worked case: a
+reader-facing example is guidance, translated as the rest (the orchestrator, 15 Dec); `examples`
+stays for text snippets the label applies to. `GERMAN` gives each label's texts in German (P-21).
 """
 
 from __future__ import annotations
@@ -117,7 +119,7 @@ ERROR_TYPES: Final = (
 """The workshop's error types, as the RG historian listed them (14 Dec), in a fictional project's
 label list. A description reads "The run ..." where the historian's text starts with a verb, and
 is the historian's text as written otherwise, except that X0 leaves out "(comment required)",
-which the round's own rule says on screen. Each has one fictional example from this world."""
+which the round's own rule says on screen. Each has one fictional worked case from this world."""
 SLOT_TYPES: Final = (
     (
         "o1",
@@ -153,3 +155,120 @@ SLOT_TYPES: Final = (
 """The workshop's completeness classes, as the RG historian listed them (14 Dec), with the rule
 "The validator reads the text and records each omission once, anchored to the words that state
 it." """
+
+GERMAN_LIST_NAMES: Final = {"Error types": "Fehlerarten", "Slot types": "Arten fehlender Angaben"}
+"""The lists' names in German."""
+GERMAN: Final = {
+    "m1": (
+        "M1 Umfang",
+        "Der Lauf hat zu viele oder zu wenige Wörter markiert.",
+        '„die Pfarrkirche von Sonstwo, vakant" als Name der Kirche markiert.',
+    ),
+    "m2": (
+        "M2 Erwähnungsart",
+        "Der Lauf hat einen Namen für einen Rückverweis gehalten oder"
+        " umgekehrt, oder eine Art für ein bestimmtes Ding.",
+        '„eine Pfarrkirche" für die Pfarrkirche von Sonstwo gehalten.',
+    ),
+    "m3": (
+        "M3 Bezug",
+        "Der Lauf hat einen Rückverweis auf die falsche frühere Erwähnung bezogen.",
+        '„sein Tod" als Ortwin Fabelmanns gelesen, nicht als Konrad Beispiels.',
+    ),
+    "m4": (
+        "M4 kein Ding",
+        "Der Lauf hat Wörter markiert, die kein Ding nennen.",
+        '„vakant" als Ding markiert.',
+    ),
+    "e1": (
+        "E1 Art",
+        "Der Lauf hat dem Ding die falsche Art gegeben.",
+        "Sonstwo als Person statt als Ort.",
+    ),
+    "e2": (
+        "E2 zusammengelegt",
+        "Der Lauf hat aus zweien eines gemacht.",
+        "Ortwin Fabelmann und Konrad Beispiel als eine Person.",
+    ),
+    "e3": (
+        "E3 getrennt",
+        "Der Lauf hat aus einem zwei gemacht.",
+        "Die Pfarrkirche von Sonstwo in Eintrag 1 und 2 als zwei Kirchen.",
+    ),
+    "e4": (
+        "E4 Merkmal",
+        "Der Lauf hat Ort, Diözese, Patrozinium oder Amt dem falschen Ding zugeordnet.",
+        "Die Diözese Nirgendwo Konrad Beispiel zugeordnet statt Ortwin.",
+    ),
+    "c1": (
+        "C1 Art",
+        "Der Lauf hat die falsche Handlung oder den falschen Zustand gewählt.",
+        "Eine Bitte angegeben, wo der Text eine Zahlung nennt.",
+    ),
+    "c2": (
+        "C2 Beteiligte",
+        "Der Lauf hat die falsche Person oder Institution in die Aussage gesetzt.",
+        "Konrad Beispiel als Bittsteller angegeben.",
+    ),
+    "c3": (
+        "C3 Rolle",
+        "Richtige Person, falsche Rolle.",
+        "Ortwin Fabelmann als Empfänger statt als Zahler angegeben.",
+    ),
+    "c4": (
+        "C4 Gegenstand",
+        "Die falsche Pfründe oder Sache.",
+        "Das Kloster Irgendwo als die Kirche angegeben, um die Ortwin bittet.",
+    ),
+    "c5": (
+        "C5 Wert",
+        "Falscher Betrag, Währung, Vakanzgrund, Datum oder anderer Wert.",
+        "20 Gulden, wo der Text 30 sagt.",
+    ),
+    "c6": (
+        "C6 Aufbau",
+        "Handlungen eingeebnet oder eine Klausel der falschen Handlung zugeordnet.",
+        '„gewährt" als zweite Bitte statt als Antwort auf die erste.',
+    ),
+    "c7": (
+        "C7 nicht im Text",
+        "Der Lauf sagt, was der Text nicht sagt, wie plausibel auch immer.",
+        "Die Bitte als vom Bischof gewährt angegeben; der Text nennt niemanden.",
+    ),
+    "c8": (
+        "C8 doppelt",
+        "Dieselbe Handlung oder derselbe Zustand zweimal angegeben.",
+        "Ortwins Bitte um Sonstwo zweimal angegeben.",
+    ),
+    "x0": (
+        "X0 Sonstiges",
+        "Keine der Klassen passt.",
+        "Die Aussage auf Deutsch, obwohl das Projekt seine Aussagen auf Englisch festhält.",
+    ),
+    "o1": (
+        "O1 Ding",
+        "Es fehlt eine Person, Pfründe, Institution oder ein Ort, den der Text nennt.",
+        "Die Diözese Nirgendwo ist genannt, aber keine Aussage hat sie.",
+    ),
+    "o2": (
+        "O2 Aussage",
+        "Es fehlt eine Handlung oder ein Zustand, den der Text nennt.",
+        "Keine Aussage sagt, dass die Bitte gewährt wurde.",
+    ),
+    "o3": (
+        "O3 Beteiligte oder Gegenstand",
+        "Es fehlt eine Person oder Pfründe in einer bestehenden Aussage.",
+        "Die Zahlung hat keinen Zahler.",
+    ),
+    "o4": (
+        "O4 Wert",
+        "Es fehlt Betrag, Datum, Vakanzgrund oder das Fragezeichen der Bearbeiter.",
+        "Die Zahlung hat keinen Betrag, obwohl der Text 30 Gulden nennt.",
+    ),
+    "o5": (
+        "O5 Verbindung",
+        "Es fehlt die Beziehung zwischen zwei bestehenden Handlungen oder Zuständen.",
+        "Die Zahlung ist nicht mit der Gewährung verbunden, deren Annaten sie zahlt.",
+    ),
+}
+"""Each label's name, description and guidelines in German, by key: fictional rehearsal texts."""

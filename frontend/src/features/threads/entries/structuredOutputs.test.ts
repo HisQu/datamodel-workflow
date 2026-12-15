@@ -73,7 +73,7 @@ beforeEach(async () => {
     ],
   });
   vi.mocked(readAuthoredItem).mockResolvedValue({
-    reference: labelListRef, itemId: "1abe1000-0000-4000-8000-000000000002", kind: "label_list", name: "Fictional labels", madeBy: null,
+    reference: labelListRef, itemId: "1abe1000-0000-4000-8000-000000000002", kind: "label_list", name: "Fictional labels", madeBy: null, labelTexts: null,
     content: { kind: "label_list", definition: { kind: "label_list", name: "Fictional labels", description: "", labels: [
       { key: "person", name: "Person", description: "", guidelines: "", examples: [], ontology_terms: [] },
       { key: "diocese", name: "Diözese", description: "", guidelines: "", examples: [], ontology_terms: [] },

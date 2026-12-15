@@ -24,6 +24,7 @@ from dmw.content.public.process import (
     ValueKind,
     WorkflowContent,
     translated,
+    translated_item,
 )
 from dmw.content.public.project import (
     CompetencyQuestionContent,
@@ -41,6 +42,7 @@ from dmw.kernel.checks import InferenceMode
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content.public.process import ProcessContent
     from dmw.content.public.project import ProjectItemListing, ProjectItemVersion
     from dmw.content.public.versioning import CollectionRecord
     from dmw.kernel.refs import CollectionVersionRef
@@ -180,6 +182,12 @@ class ToolPartTextBody(_Body):
     description: str | None
 
 
+class LabelTextBody(_Body):
+    name: str
+    description: str
+    guidelines: str
+
+
 class ToolTextsBody(_Body):
     """What a person reads about a tool's inputs, settings and outputs, by name, in their
     language where the tool has one (`translated_part`)."""
@@ -221,17 +229,43 @@ class ItemHomeBody(_Body):
     )
 
 
+def _shown_words(
+    content: ProcessContent, language: str | None
+) -> tuple[str, str | None, str | None, dict[str, str] | None]:
+    """A process item's name, description, person-step instructions and choice labels as a
+    person of `language` reads them (P-21)."""
+    if isinstance(content, (WorkflowContent, StepContent, ToolContent)):
+        name, description, instructions, choice_labels, _ = translated(
+            content.name,
+            content.description,
+            content.translations,
+            language,
+            content.definition.instructions
+            if isinstance(content, StepContent)
+            and isinstance(content.definition, HumanStepDefinition)
+            else None,
+        )
+        return name, description, instructions, choice_labels
+    if isinstance(content, LabelListContent):
+        name, description = translated_item(
+            content.name, content.description, content.translations, language
+        )
+        return name, description, None, None
+    return (content.title if isinstance(content, SkillContent) else content.name), None, None, None
+
+
 class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
     name: str = Field(
-        description="Its name, a Workflow's or step's in the person's language where it has one "
+        description="Its name, a Workflow's, step's, tool's or label list's in the person's "
+        "language where it has one "
         "(`Accept-Language`, processes.md P-21); `definition` keeps its own words."
     )
     description: str | None = Field(
         default=None,
-        description="A Workflow's or step's description, in the person's language where it has one "
-        "(P-21); null for other items.",
+        description="A Workflow's, step's, tool's or label list's description, in the person's "
+        "language where it has one (P-21); null for other items.",
     )
     instructions: str | None = Field(
         default=None, description="Person-step instructions in the viewer's language (P-21)."
@@ -266,6 +300,12 @@ class ItemVersionBody(_Body):
     )
     tool_texts: ToolTextsBody | None = Field(
         default=None, description="Tools only: the texts of what it takes and gives."
+    )
+    label_texts: dict[str, LabelTextBody] | None = Field(
+        default=None,
+        description="Label lists only: each label's name, description and guidelines by key, "
+        "in the person's language where the list has one (`Accept-Language`, P-21); "
+        "`definition` keeps its own words.",
     )
     home: ItemHomeBody | None = Field(
         default=None,
@@ -306,26 +346,7 @@ class ItemVersionBody(_Body):
             )
         if isinstance(item_version, ProcessItemVersion):
             content = item_version.content
-            name, description, instructions, choice_labels, _ = (
-                translated(
-                    content.name,
-                    content.description,
-                    content.translations,
-                    language,
-                    content.definition.instructions
-                    if isinstance(content, StepContent)
-                    and isinstance(content.definition, HumanStepDefinition)
-                    else None,
-                )
-                if isinstance(content, (WorkflowContent, StepContent, ToolContent))
-                else (
-                    content.title if isinstance(content, SkillContent) else content.name,
-                    None,
-                    None,
-                    None,
-                    None,
-                )
-            )
+            name, description, instructions, choice_labels = _shown_words(content, language)
             return cls(
                 reference=str(item_version.reference),
                 kind=item_version.kind,
@@ -343,6 +364,12 @@ class ItemVersionBody(_Body):
                 else None,
                 tool_texts=ToolTextsBody.of(content, language)
                 if isinstance(content, ToolContent)
+                else None,
+                label_texts={
+                    key: LabelTextBody(name=words[0], description=words[1], guidelines=words[2])
+                    for key, words in content.label_texts(language).items()
+                }
+                if isinstance(content, LabelListContent)
                 else None,
             )
         return cls(

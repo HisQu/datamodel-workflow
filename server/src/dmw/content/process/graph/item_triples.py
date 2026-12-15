@@ -157,7 +157,7 @@ def _version_quads(
     description = _description(content)
     if description:
         triples.add(subject, SCHEMA["description"], Literal(description))
-    if isinstance(content, (WorkflowContent, StepContent, ToolContent)):
+    if isinstance(content, (WorkflowContent, StepContent, ToolContent, LabelListContent)):
         for language, translation in (content.translations or {}).items():
             triples.add(subject, SCHEMA["name"], Literal(translation.name, language=language))
             triples.add(

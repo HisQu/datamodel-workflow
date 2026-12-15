@@ -11940,7 +11940,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.",
+            "description": "A Workflow's, step's, tool's or label list's description, in the person's language where it has one (P-21); null for other items.",
             "title": "Description"
           },
           "environment": {
@@ -11973,6 +11973,17 @@
             "title": "Instructions"
           },
           "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
+          "label_texts": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/LabelTextBody"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "Label lists only: each label's name, description and guidelines by key, in the person's language where the list has one (`Accept-Language`, P-21); `definition` keeps its own words.",
+            "title": "Label Texts"
+          },
           "made_by": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemMadeByBody"},
@@ -11981,7 +11992,7 @@
             "description": "Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread."
           },
           "name": {
-            "description": "Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
+            "description": "Its name, a Workflow's, step's, tool's or label list's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
             "title": "Name",
             "type": "string"
           },
@@ -12509,7 +12520,22 @@
               {"type": "null"}
             ]
           },
-          "name": {"$ref": "#/components/schemas/ItemName"}
+          "name": {"$ref": "#/components/schemas/ItemName"},
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {
+                    "$ref": "#/components/schemas/LabelListTranslation"
+                  }
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
+          }
         },
         "required": ["kind", "name", "description", "labels"],
         "title": "LabelListContent",
@@ -12526,6 +12552,64 @@
         },
         "required": ["kind", "version", "label_list", "include_guidelines", "include_examples"],
         "title": "LabelListSelector",
+        "type": "object"
+      },
+      "LabelListTranslation": {
+        "additionalProperties": false,
+        "description": "A label list's texts in one more language: the list's name and description, and each\nlabel's name, description and guidelines, by label key, so a reader reads the labels in\ntheir language. A label's key, examples and ontology terms have no language.",
+        "properties": {
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "label_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Label Descriptions"
+          },
+          "label_guidelines": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Label Guidelines"
+          },
+          "label_names": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Label Names"
+          },
+          "name": {"$ref": "#/components/schemas/ItemName"}
+        },
+        "required": ["name", "description"],
+        "title": "LabelListTranslation",
+        "type": "object"
+      },
+      "LabelTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {"title": "Description", "type": "string"},
+          "guidelines": {"title": "Guidelines", "type": "string"},
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["name", "description", "guidelines"],
+        "title": "LabelTextBody",
         "type": "object"
       },
       "LabelledReferenceBody": {
@@ -26382,6 +26466,7 @@
       },
       "Translation": {
         "additionalProperties": false,
+        "description": "A Workflow's or step's texts in one more language.",
         "properties": {
           "abstract_steps": {
             "anyOf": [

@@ -13219,7 +13219,7 @@ export interface components {
             derivation_rule?: components["schemas"]["DerivationRuleContent"] | null;
             /**
              * Description
-             * @description A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.
+             * @description A Workflow's, step's, tool's or label list's description, in the person's language where it has one (P-21); null for other items.
              */
             description?: string | null;
             /** @description Python tools only: the environment the code's script block pins, computed from the code. */
@@ -13234,11 +13234,18 @@ export interface components {
              */
             instructions?: string | null;
             kind: components["schemas"]["ProjectItemKind"];
+            /**
+             * Label Texts
+             * @description Label lists only: each label's name, description and guidelines by key, in the person's language where the list has one (`Accept-Language`, P-21); `definition` keeps its own words.
+             */
+            label_texts?: {
+                [key: string]: components["schemas"]["LabelTextBody"];
+            } | null;
             /** @description Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread. */
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
             /**
              * Name
-             * @description Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
+             * @description Its name, a Workflow's, step's, tool's or label list's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
              */
             name: string;
             /** @description Steps only. */
@@ -13588,6 +13595,10 @@ export interface components {
             labels: components["schemas"]["Label"][];
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["LabelListTranslation"];
+            } | null;
         };
         /** LabelListSelector */
         LabelListSelector: {
@@ -13602,6 +13613,38 @@ export interface components {
             label_list: components["schemas"]["ItemSelector"];
             /** Version */
             version: number;
+        };
+        /**
+         * LabelListTranslation
+         * @description A label list's texts in one more language: the list's name and description, and each
+         *     label's name, description and guidelines, by label key, so a reader reads the labels in
+         *     their language. A label's key, examples and ontology terms have no language.
+         */
+        LabelListTranslation: {
+            /** Description */
+            description: string;
+            /** Label Descriptions */
+            label_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Label Guidelines */
+            label_guidelines?: {
+                [key: string]: string;
+            } | null;
+            /** Label Names */
+            label_names?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            name: components["schemas"]["ItemName"];
+        };
+        /** LabelTextBody */
+        LabelTextBody: {
+            /** Description */
+            description: string;
+            /** Guidelines */
+            guidelines: string;
+            /** Name */
+            name: string;
         };
         /** LabelledReferenceBody */
         LabelledReferenceBody: {
@@ -22167,7 +22210,10 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** Translation */
+        /**
+         * Translation
+         * @description A Workflow's or step's texts in one more language.
+         */
         Translation: {
             /** Abstract Steps */
             abstract_steps?: {

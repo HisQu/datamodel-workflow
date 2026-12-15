@@ -18,7 +18,7 @@ const BASE: WorkflowContent = { kind: "workflow", name: "Fictional process", des
 beforeEach(() => { vi.mocked(readAuthoredItem).mockReset(); observed.cleanup = undefined; observed.ref = { current: null }; });
 describe("workflow item handoff", () => {
   it.each(["step", "workflow"] as const)("carries the exact %s version into the editor's existing add operation", async (kind) => {
-    vi.mocked(readAuthoredItem).mockResolvedValue({ kind, reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
+    vi.mocked(readAuthoredItem).mockResolvedValue({ kind, reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null, labelTexts: null });
     const signal = new AbortController().signal;
     const item = await carriedItem(REFERENCE, "target", signal);
     expect(readAuthoredItem).toHaveBeenCalledWith(REFERENCE, signal);
@@ -32,14 +32,14 @@ describe("workflow item handoff", () => {
     const signal = new AbortController().signal;
     expect(await carriedItem("floating-id", "target", signal)).toBeNull();
     expect(readAuthoredItem).not.toHaveBeenCalled();
-    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "workflow", reference: REFERENCE, itemId: "target", name: "Self", content: null, madeBy: null });
+    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "workflow", reference: REFERENCE, itemId: "target", name: "Self", content: null, madeBy: null, labelTexts: null });
     expect(await carriedItem(REFERENCE, "target", signal)).toBeNull();
-    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "artifact", reference: REFERENCE, itemId: "artifact", name: "Artifact", content: null, madeBy: null });
+    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "artifact", reference: REFERENCE, itemId: "artifact", name: "Artifact", content: null, madeBy: null, labelTexts: null });
     expect(await carriedItem(REFERENCE, "target", signal)).toBeNull();
   });
 
   it("adds the carried item to the draft once, also when the editor's callbacks change (Sol S4)", async () => {
-    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "step", reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
+    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "step", reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null, labelTexts: null });
     const add = vi.fn();
     const invalid = vi.fn();
     useCarriedItem(REFERENCE, "target", add, invalid);
@@ -55,7 +55,7 @@ describe("workflow item handoff", () => {
   });
 
   it("does not mutate a draft after the editor unmounts", async () => {
-    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "step", reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
+    vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "step", reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null, labelTexts: null });
     const add = vi.fn();
     useCarriedItem(REFERENCE, "target", add, vi.fn());
     observed.cleanup?.();

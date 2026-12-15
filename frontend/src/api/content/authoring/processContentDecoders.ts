@@ -12,7 +12,7 @@ import {
 import { decodeItemSelector, decodeRecord, oneOf, readStrings, VALUE_KINDS, type ValueKind } from "./selectorDecoders";
 import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
 import { WORK_AREAS, WORKFLOW_PURPOSES } from "../workflowsApi";
-import { decodeTranslations, keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
+import { decodeLabelListTranslations, decodeTranslations, keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
 import { decodeInputDeclaration } from "./declarationDecoders";
 import { decodeToolParameter } from "./toolParameterDecoders";
 export { decodeToolParameter } from "./toolParameterDecoders";
@@ -95,7 +95,7 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
           kind: "label_list",
           name: readString(content, "name"),
           description: readString(content, "description"),
-          ...keptMembers(content, PROCESS_MEMBERS),
+          ...keptMembers(content, LABEL_LIST_KEPT_READERS),
           labels: readArray(content["labels"], "labels", (label) => {
             const entry = readObject(label, "label");
             return {
@@ -122,6 +122,12 @@ export function decodeWorkflowInputDeclaration(value: unknown): WorkflowInputDec
 
 /** The members of a Workflow the editor reads and writes itself; every other member is kept as it came. */
 type ReadWorkflowMembers = "kind" | "name" | "description" | "structure" | "steps" | "exports" | "derived_from";
+
+/** A reader for every optional member of a label list, so saving keeps it (ADR-0032 D8); a new one fails the typecheck here. */
+const LABEL_LIST_KEPT_READERS = {
+  ...PROCESS_MEMBERS,
+  translations: decodeLabelListTranslations,
+} satisfies { readonly [K in Exclude<keyof LabelListContent, "kind" | "name" | "description" | "labels">]-?: (value: unknown) => NonNullable<LabelListContent[K]> };
 
 /**
  * A reader for every other member of the schema's `WorkflowContent`, optional ones included (`-?`):

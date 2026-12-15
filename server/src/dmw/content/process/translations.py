@@ -35,9 +35,16 @@ class AbstractStepText(DefinitionModel):
     description: DefinitionText
 
 
-class Translation(DefinitionModel):
+class ItemTranslation(DefinitionModel):
+    """An item's name and description in one more language: what every translation gives."""
+
     name: ItemName
     description: DefinitionText
+
+
+class Translation(ItemTranslation):
+    """A Workflow's or step's texts in one more language."""
+
     instructions: DefinitionText | None = Field(default=None, exclude_if=is_unset)
     choice_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
     input_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
@@ -97,6 +104,55 @@ ToolTranslations = Annotated[
 """A tool's `translations` field; the same rules as `Translations`."""
 
 
+class LabelListTranslation(ItemTranslation):
+    """A label list's texts in one more language: the list's name and description, and each
+    label's name, description and guidelines, by label key, so a reader reads the labels in
+    their language. A label's key, examples and ontology terms have no language."""
+
+    label_names: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
+    label_descriptions: dict[KeyName, DefinitionText] | None = Field(
+        default=None, exclude_if=is_unset
+    )
+    label_guidelines: dict[KeyName, DefinitionText] | None = Field(
+        default=None, exclude_if=is_unset
+    )
+
+    def label_keys(self) -> frozenset[str]:
+        """Every label key this translation names."""
+        return frozenset().union(
+            *(
+                texts or {}
+                for texts in (self.label_names, self.label_descriptions, self.label_guidelines)
+            )
+        )
+
+
+LabelListTranslations = Annotated[
+    dict[LanguageTag, LabelListTranslation] | None,
+    Field(max_length=MAXIMUM_TRANSLATIONS, exclude_if=is_unset),
+]
+"""A label list's `translations` field; the same rules as `Translations`."""
+
+
+def translated_label_texts(
+    key: str,
+    source: tuple[str, str, str],
+    translations: Mapping[str, LabelListTranslation] | None,
+    language: str | None,
+) -> tuple[str, str, str]:
+    """A label's name, description and guidelines in `language`, as `translated` picks the
+    language: each the translation's where it gives one, else the source text."""
+    found = _translation(translations, language)
+    if found is None:
+        return source
+    name, description, guidelines = source
+    return (
+        (found.label_names or {}).get(key, name),
+        (found.label_descriptions or {}).get(key, description),
+        (found.label_guidelines or {}).get(key, guidelines),
+    )
+
+
 def translated_part(
     part: ToolPart,
     name: str,
@@ -137,11 +193,22 @@ def translated(
 
 
 def translated_name(
-    name: str, translations: Mapping[str, Translation] | None, language: str | None
+    name: str, translations: Mapping[str, ItemTranslation] | None, language: str | None
 ) -> str:
     """The name in `language`, as `translated` picks it."""
     found = _translation(translations, language)
     return name if found is None else found.name
+
+
+def translated_item(
+    name: str,
+    description: str,
+    translations: Mapping[str, ItemTranslation] | None,
+    language: str | None,
+) -> tuple[str, str]:
+    """The name and description in `language`, as `translated` picks them."""
+    found = _translation(translations, language)
+    return (name, description) if found is None else (found.name, found.description)
 
 
 def translated_label(
@@ -184,7 +251,7 @@ def every_text(
     )
 
 
-def _translation[Found: Translation](
+def _translation[Found: ItemTranslation](
     translations: Mapping[str, Found] | None, language: str | None
 ) -> Found | None:
     """Language tags compare without regard to case (BCP 47): `de-at` finds `de-AT`."""

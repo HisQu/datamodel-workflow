@@ -115,7 +115,9 @@ const STORED_CONTENTS = [
   { kind: "artifact", name: "Fictional letters", ...STORED_MEMBERS, media_type: "text/markdown", schema: "dmw-markdown/1", derived_from: ["source@1"], content: "Original **Markdown**.\n" },
   { kind: "prompt", name: "Fictional prompt", ...STORED_MEMBERS, text: "Read {letters}.\n" },
   { kind: "skill", name: "fictional-skill", ...STORED_MEMBERS, body: "Read the fictional letters.\n", files: [{ path: "scripts/read", tool: "tool@1" }, { path: "references/letters.md", artifact: { role: "letters" } }] },
-  { kind: "label_list", name: "Fictional labels", ...STORED_MEMBERS, labels: [{ key: "person", name: "Person", description: "A person.", guidelines: "Names only.\n", examples: ["Ada"], ontology_terms: ["urn:fictional:Person"] }] },
+  // P-21: a label list's translations, partial ones included, survive an edit that does not touch them.
+  { kind: "label_list", name: "Fictional labels", ...STORED_MEMBERS, labels: [{ key: "person", name: "Person", description: "A person.", guidelines: "Names only.\n", examples: ["Ada"], ontology_terms: ["urn:fictional:Person"] }],
+    translations: { de: { name: "Fiktive Labels", description: "", label_names: { person: "Person (de)" }, label_guidelines: { person: "Nur Namen.\n" } } } },
 ] as const;
 
 describe("stored process content", () => {
