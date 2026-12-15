@@ -154,6 +154,10 @@ class StatementVerdict(KnowledgeModel):
     error_type: LabelKey | None
     comment: Comment
     at: datetime
+    part: str | None = None
+    """A mention an entity's own statement holds, by IRI (`reading_units`), judged on its own;
+    `None` for the statement as a whole. A mention is right or wrong, never "cannot judge" (the
+    owner, 15 Dec: "both can be marked individually as false correct")."""
 
 
 class TextPlace(KnowledgeModel):
@@ -315,6 +319,14 @@ def applying_error_types(
     return tuple(key for key, named in terms.items() if not named or named & classes)
 
 
+def part_error_types(
+    terms: Mapping[str, frozenset[str]], classes: frozenset[str]
+) -> tuple[str, ...]:
+    """The error types a reader may report on a part of a statement of `classes`: only those
+    attached to one of them; one attached to nothing stays with the statement."""
+    return tuple(key for key, named in terms.items() if named & classes)
+
+
 def check_verdict(
     reading_round: ReadingRound, verdict: StatementVerdict, applying: Collection[str]
 ) -> None:
@@ -322,6 +334,8 @@ def check_verdict(
     none; a comment is needed to say why one cannot judge, and for an error type that asks for
     one."""
     refused = verdict.verdict is Verdict.REFUSE
+    if verdict.part is not None and verdict.verdict is Verdict.CANNOT_JUDGE:
+        raise DmwError(ErrorCode.INVALID_VALUE, "A mention is judged right or wrong.")
     if refused and verdict.error_type not in reading_round.error_types.keys:
         raise DmwError(ErrorCode.INVALID_VALUE, "A refusal names one of the round's error types.")
     if refused and verdict.error_type not in applying:
@@ -363,12 +377,3 @@ def current_verdicts(
         if verdict.item in erased
         or digests.get(verdict.item, {}).get(verdict.number) == verdict.statement_digest
     ]
-
-
-def judged_by(verdicts: Sequence[StatementVerdict]) -> dict[int, dict[str, int]]:
-    """By item, the statements each annotator judged; "cannot judge" counts, as their verdict."""
-    judged: dict[int, dict[str, int]] = {}
-    for verdict in verdicts:
-        counts = judged.setdefault(verdict.item, {})
-        counts[verdict.annotator] = counts.get(verdict.annotator, 0) + 1
-    return judged

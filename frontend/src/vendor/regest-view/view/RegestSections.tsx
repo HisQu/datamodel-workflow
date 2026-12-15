@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import ConclusionsSection from "./conclusions/ConclusionsSection";
 import type { Conclusion } from "./conclusions/regestConclusions";
-import EntityCards from "./entities/EntityCards";
+import EntityCards, { type EntityExtra } from "./entities/EntityCards";
 import type { EntityGroup } from "./entities/regestEntities";
 import type { PlacedStatement } from "./regestParts";
 import type { StatementLinking } from "./StatementLinks";
@@ -31,6 +31,9 @@ export interface RegestSectionsProps {
   readonly partNames?: ReadonlyMap<string, string>;
   /** How a card names other statements (`StatementLinks`), as beside the text. */
   readonly links?: StatementLinking;
+  readonly entityExtra?: EntityExtra | undefined;
+  /** One of the two sections alone, as a host places them; without, both. */
+  readonly only?: "conclusions" | "entities" | undefined;
 }
 
 /**
@@ -38,7 +41,7 @@ export interface RegestSectionsProps {
  * persons, places and benefices (`render_vita`). Both follow the project's view profile (C-B7 AB-5)
  * and the regest's focus, so a card or a premise leads to the words and line it stands for.
  */
-export default function RegestSections({ lines, conclusions, labels, numbers, focus, profile, cards, groups, extra, readings, references, partNames, links }: RegestSectionsProps) {
+export default function RegestSections({ lines, conclusions, labels, numbers, focus, profile, cards, groups, extra, readings, references, partNames, links, entityExtra, only }: RegestSectionsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const shown = useMemo(() => [...lines, ...conclusions.map((conclusion) => conclusion.line)], [lines, conclusions]);
@@ -62,7 +65,7 @@ export default function RegestSections({ lines, conclusions, labels, numbers, fo
   }, [lines]);
   return (
     <>
-      {profile.conclusions === null ? null : (
+      {profile.conclusions === null || only === "entities" ? null : (
         <ConclusionsSection
           conclusions={conclusions}
           shape={profile.conclusions}
@@ -77,7 +80,7 @@ export default function RegestSections({ lines, conclusions, labels, numbers, fo
           links={links}
         />
       )}
-      <EntityCards groups={groups} labelOf={labelOf} links={links} mentionClass={profile.mentions?.[0]} classesAbove={(classes) => classesAbove(classes, (iri) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [])} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} partNames={partNames} describe={(iri) => descriptions.get(iri)} />
+      {only === "conclusions" ? null : <EntityCards extra={entityExtra} groups={groups} labelOf={labelOf} links={links} mentionClass={profile.mentions?.[0]} classesAbove={(classes) => classesAbove(classes, (iri) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [])} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} partNames={partNames} describe={(iri) => descriptions.get(iri)} />}
     </>
   );
 }

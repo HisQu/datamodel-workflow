@@ -11,6 +11,15 @@ import { readArray, readBoolean, readInteger, readNullableString, readObject, re
 
 export type Verdict = ApiSchema<"Verdict">;
 export const VERDICTS = enumMembers<Verdict>({ accept: true, refuse: true, cannot_judge: true });
+/** What a reader judges a statement as, by the project's view: an entity, a mention or a claim. */
+export type ReadingUnit = ApiSchema<"ReadingUnit">;
+export const READING_UNITS = enumMembers<ReadingUnit>({ entity: true, mention: true, claim: true });
+/** How many units of each kind; a kind with none is absent. */
+export type UnitCounts = Readonly<Partial<Record<ReadingUnit, number>>>;
+const readCounts = (value: unknown, field: string): UnitCounts => {
+  const counts = readObject(value, field);
+  return Object.fromEntries(READING_UNITS.filter((unit) => unit in counts).map((unit) => [unit, readInteger(counts, unit)]));
+};
 
 export interface RoundDocument {
   readonly document: string;
@@ -34,10 +43,10 @@ export interface ReadingRound {
   readonly blind: boolean;
   /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
   readonly seesAll: boolean;
-  /** By document: the statements each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
-  readonly judged: readonly ReadonlyMap<string, number>[];
-  /** By document: its statements now. */
-  readonly statements: readonly number[];
+  /** By document: the units of each kind each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
+  readonly judged: readonly ReadonlyMap<string, UnitCounts>[];
+  /** By document: its units of each kind now. */
+  readonly units: readonly UnitCounts[];
   /** By document: what it reads, the segment a regest's Run was about (`<document>#<path>`), else the document. */
   readonly parts: readonly string[];
   /** By document: whether a result it reads was erased; its verdicts stay in the export. */
@@ -50,6 +59,8 @@ export interface StatementVerdict {
   readonly verdict: Verdict;
   readonly errorType: string | null;
   readonly comment: string;
+  /** The part of the statement an error is reported on (a mention, an attestation), by IRI; `null`: the statement. */
+  readonly part: string | null;
 }
 
 /** Where marked words lie in the round item's document: code points of its whole text, as annotations are anchored. */
@@ -95,6 +106,10 @@ export interface RoundDocumentReading {
   readonly sent: readonly SentItems[];
   /** The lead's reruns of them, in order: a reader's own, the lead every reader's. */
   readonly reruns: readonly RoundRerun[];
+  /** By statement number: the mentions an entity's own statement holds, by IRI, each with the error types that apply to it. */
+  readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
+  /** By statement number: what a reader judges it as; a statement without one is not judged on its own. */
+  readonly units: ReadonlyMap<number, ReadingUnit>;
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
@@ -120,10 +135,10 @@ function readRoundBody(value: unknown): ReadingRound {
     blind: readBoolean(body, "blind"),
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
     judged: readArray(body["judged"], "judged", (item) => {
-      const counts = readObject(item, "judged");
-      return new Map(Object.keys(counts).map((annotator) => [annotator, readInteger(counts, annotator)]));
+      const byAnnotator = readObject(item, "judged");
+      return new Map(Object.keys(byAnnotator).map((annotator) => [annotator, readCounts(byAnnotator[annotator], annotator)]));
     }),
-    statements: readArray(body["statements"], "statements", (item) => readInteger({ item }, "item")),
+    units: readArray(body["units"], "units", (item) => readCounts(item, "units")),
     parts: strings(body["parts"], "parts"),
     erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
   };
@@ -147,7 +162,7 @@ function readSent(item: unknown): SentItems {
 
 function readVerdict(item: unknown): StatementVerdict {
   const verdict = readObject(item, "verdict");
-  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment") };
+  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment"), part: readNullableString(verdict, "part") };
 }
 
 function readDocumentReading(value: unknown): RoundDocumentReading {
@@ -164,6 +179,8 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
       const rerun = readObject(item, "rerun");
       return { reader: readString(rerun, "reader"), stagedAt: readString(rerun, "staged_at"), run: readString(rerun, "run"), result: readNullableString(rerun, "result"), working: readBoolean(rerun, "working") };
     }),
+    parts: new Map(Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [Number(number), new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")]))])),
+    units: new Map(Object.entries(readObject(body["units"], "units")).map(([number]) => [Number(number), readOneOf(readObject(body["units"], "units"), number, READING_UNITS)])),
   };
 }
 
@@ -183,7 +200,7 @@ export function readRoundDocument(roundId: string, item: number, signal?: AbortS
 }
 
 export function putVerdict(roundId: string, item: number, verdict: Omit<StatementVerdict, "annotator">): Promise<StatementVerdict> {
-  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment };
+  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment, part: verdict.part };
   return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
 }
 

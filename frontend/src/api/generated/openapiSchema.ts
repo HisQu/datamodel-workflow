@@ -3073,7 +3073,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One table of the round for the agreement statistics, as CSV (its lead): a row per statement and annotator (unjudged: an empty verdict), or a row per missing item */
+        /** One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item */
         get: operations["export_round_api_knowledge_data_reading_rounds__round_id__export_get"];
         put?: never;
         post?: never;
@@ -16698,6 +16698,11 @@ export interface components {
              * @description The statement's number in the document.
              */
             number: number;
+            /**
+             * Part
+             * @description The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.
+             */
+            part?: string | null;
             verdict: components["schemas"]["Verdict"];
         };
         /** QuestionFoldBody */
@@ -16848,6 +16853,11 @@ export interface components {
             /** Seconds */
             seconds: number;
         };
+        /**
+         * ReadingUnit
+         * @enum {string}
+         */
+        ReadingUnit: "entity" | "mention" | "claim";
         /** ReasoningLevelBody */
         ReasoningLevelBody: {
             /**
@@ -18323,7 +18333,9 @@ export interface components {
             error_types: components["schemas"]["LabelChoiceBody"];
             /** Judged */
             judged: {
-                [key: string]: number;
+                [key: string]: {
+                    [key: string]: number;
+                };
             }[];
             /** Lead */
             lead: string;
@@ -18341,10 +18353,12 @@ export interface components {
             sees: components["schemas"]["Visibility"];
             slot_types: components["schemas"]["LabelChoiceBody"];
             state: components["schemas"]["RoundState"];
-            /** Statements */
-            statements: number[];
             /** Title */
             title: string;
+            /** Units */
+            units: {
+                [key: string]: number;
+            }[];
         };
         /** RoundDocumentBody */
         RoundDocumentBody: {
@@ -18371,12 +18385,22 @@ export interface components {
             applying: {
                 [key: string]: string[];
             };
+            /** Parts */
+            parts: {
+                [key: string]: {
+                    [key: string]: string[];
+                };
+            };
             /** Readings */
             readings: components["schemas"]["ReadingBody"][];
             /** Reruns */
             reruns: components["schemas"]["ReturnedRerunBody"][];
             /** Sent */
             sent: components["schemas"]["SentBody"][];
+            /** Units */
+            units: {
+                [key: string]: components["schemas"]["ReadingUnit"];
+            };
             /** Verdicts */
             verdicts: components["schemas"]["VerdictBody"][];
         };
@@ -22839,6 +22863,11 @@ export interface components {
              * @description The statement's number in the document.
              */
             number: number;
+            /**
+             * Part
+             * @description The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.
+             */
+            part?: string | null;
             verdict: components["schemas"]["Verdict"];
         };
         /**

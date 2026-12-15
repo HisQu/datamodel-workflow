@@ -148,9 +148,7 @@ class MongoPersonalRecords[ValueT: PersonalValue]:
 
 
 def verdict_records(collection: DocumentCollection) -> MongoPersonalRecords[StatementVerdict]:
-    return MongoPersonalRecords(
-        collection, StatementVerdict, lambda v: f"{v.round_id}|{v.annotator}|{v.item}|{v.number}"
-    )
+    return MongoPersonalRecords(collection, StatementVerdict, _verdict_key)
 
 
 def item_records[ValueT: DocumentReading | StagedReading](
@@ -181,3 +179,9 @@ def _round_document(reading_round: ReadingRound) -> _RoundDocument:
 
 def _round(document: Document) -> ReadingRound:
     return stored_value(ReadingRound, _RoundDocument.from_document(document).round)
+
+
+def _verdict_key(verdict: StatementVerdict) -> str:
+    """One per statement and annotator, and one per mention of it judged on its own."""
+    key = f"{verdict.round_id}|{verdict.annotator}|{verdict.item}|{verdict.number}"
+    return key if verdict.part is None else f"{key}|{verdict.part}"

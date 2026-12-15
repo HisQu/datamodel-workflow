@@ -70,7 +70,7 @@ export default function MissingEntries({ round, item, slots, comments, sent, rer
       <ExpandableSection title={t("data.readingRounds.kindsExplained")} expanded={explained} onToggle={() => { setExplained(!explained); }}>
         <dl className="space-y-1 text-sm">
           {keys.map((key) => (
-            <div key={key}><dt className="font-medium">{slots?.labels.get(key) ?? key}: {labelMeaning(slots, key)}</dt>{slots?.examples.has(key) ? <dd className="app-text-muted">{t("data.readingRounds.example", { example: slots.examples.get(key) })}</dd> : null}</div>
+            <div key={key}><dt className="font-medium">{slots?.labels.get(key) ?? key}: {labelMeaning(slots, key)}</dt>{slots?.examples.has(key) ? <dd className="app-text-muted italic">{slots.examples.get(key)}</dd> : null}</div>
           ))}
         </dl>
       </ExpandableSection>

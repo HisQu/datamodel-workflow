@@ -52,6 +52,13 @@ const STATEMENTS = [
     typed("f6", "Factoid"), line("f6", "asserts", "prov6"), line("f6", "hasStatus", m("candidate")),
     typed("prov6", "Provision"), line("prov6", "participation", "p6"), line("p6", "actor", "ortwin"), line("p6", "inRole", "vic"),
   ], 22, "prov."),
+  // One person taking part three times, once through a mention, once with no role: one participant, each role once.
+  at(7, [
+    typed("f7", "Factoid"), line("f7", "asserts", "prov7"),
+    typed("prov7", "Provision"), line("prov7", "participation", "p7a"), line("p7a", "actor", "ortwin"), line("p7a", "inRole", "vic"),
+    line("prov7", "participation", "p7b"), line("p7b", "actor", "m1"), line("p7b", "inRole", "m2"),
+    line("prov7", "participation", "p7c"), line("p7c", "actor", "ortwin"),
+  ], 22, "prov."),
 ];
 const body = servedRegest([{ source: "t1#4", statements: STATEMENTS }], { terms: { [m("contested")]: {}, [m("candidate")]: {} } });
 const statements = body.results[0]?.statements ?? [];
@@ -67,7 +74,7 @@ describe("a claim names the mention it hangs on, and the view reads the entity t
     // Spec: the brief (9 Dec): "a claim's participant shows as the person/place, not the mention"; Daniel's viewer on
     // main (`entity_of`): mention → attestation → proxy, the path the project's view names (`mention_path`).
     const card = cardOf(5);
-    expect(card?.participants.map(({ actor, role }) => [nameOf(actor), nameOf(role)])).toEqual([["Ortwin Fabelmann", "Vikarie zu Sonstwo"]]);
+    expect(card?.participants.map(({ actor, roles }) => [nameOf(actor), ...roles.map(nameOf)])).toEqual([["Ortwin Fabelmann", "Vikarie zu Sonstwo"]]);
     // The mention stays known beside its entity, for the technical level (Daniel's: its words beside the name).
     const actor = card?.participants[0]?.actor;
     expect(actor?.kind === "individual" ? actor.mention?.iri : null).toBe(e("m1"));
@@ -76,8 +83,14 @@ describe("a claim names the mention it hangs on, and the view reads the entity t
   it("reads data of an older version, whose claims name the entity itself, as before", () => {
     // Spec: the brief: "old-pattern data still renders (stored runs keep their version, nothing is migrated)".
     const card = cardOf(6);
-    expect(card?.participants.map(({ actor, role }) => [nameOf(actor), nameOf(role)])).toEqual([["Ortwin Fabelmann", "Vikarie zu Sonstwo"]]);
+    expect(card?.participants.map(({ actor, roles }) => [nameOf(actor), ...roles.map(nameOf)])).toEqual([["Ortwin Fabelmann", "Vikarie zu Sonstwo"]]);
     expect(card?.participants[0]?.actor).not.toHaveProperty("mention");
+  });
+
+  it("lists a person who takes part several times once, with each role once", () => {
+    // Spec: the reading-round contract of 15 Dec, after a card listed one person three times (#31): the same
+    // participant is listed once per card.
+    expect(cardOf(7)?.participants.map(({ actor, roles }) => [nameOf(actor), ...roles.map(nameOf)])).toEqual([["Ortwin Fabelmann", "Vikarie zu Sonstwo"]]);
   });
 
   it("reads a mention whose path ends at two entities as the mention, never guessing one", () => {
@@ -110,8 +123,8 @@ describe("a claim names the mention it hangs on, and the view reads the entity t
     const lines = absorbNamedIndividuals(placed, (item) => layOutStatement(describeStatement(item.statement, individuals, entityOf), PROFILE, parentsOf));
     const cards = documentEntities({ lines, individuals: [...individuals.values()], placement, profile: PROFILE, parentsOf, entityOf }).flatMap((group) => group.cards);
     expect(cards.map((card) => [card.name, card.statements])).toEqual([
-      ["Ortwin Fabelmann", ["t1#4#5", "t1#4#6"]],
-      ["Vikarie zu Sonstwo", ["t1#4#5", "t1#4#6"]],
+      ["Ortwin Fabelmann", ["t1#4#5", "t1#4#6", "t1#4#7"]],
+      ["Vikarie zu Sonstwo", ["t1#4#5", "t1#4#6", "t1#4#7"]],
     ]);
   });
 });

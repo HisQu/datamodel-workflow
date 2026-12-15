@@ -3,10 +3,21 @@ import { type NestedDescription, type StatementCardShape, type StatementDescript
 type Row = NestedDescription["rows"][number];
 type Value = Row["values"][number];
 
-/** One participant: who, and in which role; either may be missing from the data. */
+/** One participant: who, and in which roles, each once; the actor may be missing from the data, and so may every role. */
 export interface Participant {
   readonly actor: Value | null;
-  readonly role: Value | null;
+  readonly roles: readonly Value[];
+}
+
+/** The individual a value names, by IRI; `null` for a text or a term. */
+function individualOf(value: Value | null): string | null {
+  return value?.kind === "individual" ? value.individual.iri : value?.kind === "nested" ? value.description.individual.iri : null;
+}
+
+function sameValue(one: Value, other: Value): boolean {
+  const iri = individualOf(one);
+  if (iri !== null) return iri === individualOf(other);
+  return one.kind === "term" ? other.kind === "term" && one.iri === other.iri : one.kind === "text" && other.kind === "text" && one.text === other.text;
 }
 
 /**
@@ -35,26 +46,36 @@ export function statementCard(main: NestedDescription | undefined, shape: Statem
   // a row as written, so the card drops nothing the statement says (Sol R6). What the data says about the actor or the
   // role themselves belongs to their entity's card, not to each statement they take part in (contract of 25 Nov:
   // participants as Daniel writes them, "nothing appears twice").
-  const asLine = (value: Value): Participant | null => {
+  const asLine = (value: Value): { actor: Value | null; role: Value | null } | null => {
     if (participation === null || value.kind !== "nested") return null;
     const { rows } = value.description;
     if (!rows.every((inner) => (inner.property === participation.actor || inner.property === participation.role) && inner.values.length === 1)) return null;
     const valueOf = (property: string) => rows.find((inner) => inner.property === property)?.values[0] ?? null;
     return { actor: valueOf(participation.actor), role: valueOf(participation.role) };
   };
-  const participants: Participant[] = [];
+  // One actor in several roles is one participant with each role beside it (the owner, 15 Dec: a person listed thrice).
+  const participants: { actor: Value | null; roles: Value[] }[] = [];
+  const add = ({ actor, role }: { actor: Value | null; role: Value | null }) => {
+    const iri = individualOf(actor);
+    const same = iri === null ? undefined : participants.find((participant) => individualOf(participant.actor) === iri);
+    if (same === undefined) participants.push({ actor, roles: role === null ? [] : [role] });
+    else if (role !== null && !same.roles.some((each) => sameValue(each, role))) same.roles.push(role);
+  };
   const contentRows = about.description.rows.flatMap((row): Row[] => {
     if (participation === null || row.property !== participation.property) return [row];
     const kept = row.values.filter((value) => {
       const line = asLine(value);
-      if (line !== null) participants.push(line);
+      if (line !== null) add(line);
       return line === null;
     });
     return kept.length === 0 ? [] : [{ property: row.property, values: kept }];
   });
   const restOfContent = contentRow.values.filter((value) => value !== about);
   const ownRows = main.rows.flatMap((row) => (row !== contentRow ? [row] : restOfContent.length === 0 ? [] : [{ property: row.property, values: restOfContent }]));
-  return { about: about.description, participants, rows: [...contentRows, ...ownRows] };
+  // A role the data model names ("as petitioner") reads on the actor's line, so it goes before the roles the data
+  // describes, which each take a line of their own ("Pfründe: …").
+  const ordered = participants.map(({ actor, roles }) => ({ actor, roles: roles.toSorted((one, other) => Number(individualOf(one) !== null) - Number(individualOf(other) !== null)) }));
+  return { about: about.description, participants: ordered, rows: [...contentRows, ...ownRows] };
 }
 
 /**

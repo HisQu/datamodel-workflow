@@ -20,9 +20,11 @@ from dmw.data import (
     ItemRequest,
     LabelChoice,
     MissingItem,
+    ReadingUnit,
     RecordedEvidence,
     RecordedStatement,
     RoundOpening,
+    UnitShapes,
     Verdict,
     open_data_module,
 )
@@ -61,6 +63,7 @@ class _Classes:
 
     terms: Mapping[str, frozenset[str]]
     parents: Mapping[str, tuple[str, ...]]
+    shapes: UnitShapes = UnitShapes(frozenset(), frozenset(), frozenset())  # noqa: RUF009 - frozen
 
     async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]:  # noqa: ARG002
         return self.terms
@@ -68,9 +71,17 @@ class _Classes:
     async def class_parents(self, model: str) -> Mapping[str, tuple[str, ...]]:  # noqa: ARG002
         return self.parents
 
+    async def unit_shapes(self, model: str) -> UnitShapes:  # noqa: ARG002
+        return self.shapes
 
-NO_TERMS: Final = _Classes({key: frozenset() for key in ERROR_TYPES.keys}, {})
-"""A list whose labels name no ontology terms: every error type applies everywhere."""
+
+NO_TERMS: Final = _Classes(
+    {key: frozenset() for key in ERROR_TYPES.keys},
+    {},
+    UnitShapes(frozenset({"http://example.invalid/fictional#name"}), frozenset(), frozenset()),
+)
+"""A list whose labels name no ontology terms: every error type applies everywhere; a view that
+lays out each statement naming someone as a claim, as every fictional statement here does."""
 
 
 @pytest_asyncio.fixture
@@ -171,10 +182,14 @@ async def test_a_round_counts_a_statement_shared_by_two_vita_parts_once(
         error_type=None,
         comment="",
     )
-    overview = await rounds.view(opened.round_id, LEAD)
-    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
+    overview = await rounds.view(opened.round_id, LEAD, NO_TERMS)
+    claims = {ReadingUnit.CLAIM: 1}
+    assert (overview.judged, overview.units) == (
+        {1: {ADA_READER: claims}},
+        {1: {ReadingUnit.CLAIM: 2}},
+    )
     assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
         (1, ""),
         (2, "accept"),
@@ -251,11 +266,15 @@ async def test_a_round_judges_and_exports_only_statements_visible_on_its_documen
     await knowledge.records.reading_verdicts.store(
         judged.model_copy(update={"number": 1, "statement_digest": statement_digest(hidden)})
     )
-    overview = await rounds.view(opened.round_id, LEAD)
-    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
+    overview = await rounds.view(opened.round_id, LEAD, NO_TERMS)
+    claims = {ReadingUnit.CLAIM: 1}
+    assert (overview.judged, overview.units) == (
+        {1: {ADA_READER: claims}},
+        {1: {ReadingUnit.CLAIM: 2}},
+    )
     assert (await rounds.view(opened.round_id, BO_READER)).judged == {}
     assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.annotator, row.verdict) for row in rows] == [
         (2, ADA_READER, ""),
         (2, BO_READER, ""),
@@ -288,10 +307,11 @@ async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a
     # A verdict given to the second statement as it read before: it is not this statement.
     earlier = judged.model_copy(update={"number": 2})
     await knowledge.records.reading_verdicts.store(earlier)
-    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: {ADA_READER: 1}}
+    judged_now = (await rounds.view(opened.round_id, ADA_READER, NO_TERMS)).judged
+    assert judged_now == {1: {ADA_READER: {ReadingUnit.CLAIM: 1}}}
     seen = await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)
     assert [verdict.number for verdict in seen.verdicts] == [1]
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
         (1, "accept"),
         (2, ""),
@@ -401,7 +421,7 @@ async def test_the_export_has_a_row_per_statement_and_annotator_and_per_missing_
     await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=30)
     await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=15)
 
-    export = await rounds.export(opened.round_id, LEAD)
+    export = await rounds.export(opened.round_id, LEAD, NO_TERMS)
 
     assert [(row.statement, row.annotator, row.verdict) for row in export.statements] == [
         (1, ADA_READER, ""),
@@ -416,7 +436,7 @@ async def test_the_export_has_a_row_per_statement_and_annotator_and_per_missing_
         ("Bea", "person", 45),
     ]
     with pytest.raises(DmwError) as refused:
-        await rounds.export(opened.round_id, ADA_READER)
+        await rounds.export(opened.round_id, ADA_READER, NO_TERMS)
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
 
 
@@ -441,10 +461,11 @@ async def test_a_round_keeps_its_verdicts_when_a_result_it_reads_is_erased(
 
     await knowledge.result_erasure.erase(ProjectId.parse(fictional.PROJECT), [str(facts.key)])
 
-    overview = await rounds.view(opened.round_id, LEAD)
+    overview = await rounds.view(opened.round_id, LEAD, NO_TERMS)
     assert overview.erased == frozenset({1})
-    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {})
-    rows = (await rounds.export(opened.round_id, LEAD)).statements
+    # Nothing is left to count on it; its verdicts are the export's rows.
+    assert (overview.judged, overview.units) == ({}, {})
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.annotator, row.verdict, row.document_state) for row in rows] == [
         (2, ADA_READER, "accept", RESULT_ERASED)
     ]

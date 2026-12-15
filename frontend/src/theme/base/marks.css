@@ -133,12 +133,45 @@
   overflow-wrap: anywhere;
 }
 
-/* In a narrow pane a card's rows stack, each key over its values, so a value has the card's whole width (the pane
-   variant `pane-md`, 640 px, is the same container). */
-@container (max-width: 639px) {
+/* A card measures its own width, not its pane's: where it is too narrow for a key and its values side by side, its rows
+   stack, each key over its values, indented, so a value has the card's whole width (the owner, 15 Dec, on a card in a
+   wide pane's two columns of cards: "why are there two columns"). */
+.app-statement-card {
+  container: statement-card / inline-size;
+}
+
+@container statement-card (max-width: 40rem) {
   .app-statement-card dl.grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .app-statement-card dl.grid dd {
+    padding-inline-start: 0.75rem;
+  }
+}
+
+/* A part described under a value, and the evidence under the card, read as an indented block of rows, key over values,
+   never as a second grid of columns inside the card's (the owner, 15 Dec). */
+.app-statement-card dd dl.grid,
+.app-statement-card details dl.grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-statement-card dd dl.grid dd,
+.app-statement-card details dl.grid dd {
+  padding-inline-start: 0.75rem;
+}
+
+/* In a reading round each statement card takes the row: a card that carries a verdict, its error choice and a comment
+   needs the width (15 Dec, after "why are there two columns"); the result view keeps its grid of cards. */
+.app-reading-round ul:has(> li[data-statements]),
+.app-reading-round ul:has(> li[data-entity]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-statement-card details > :not(summary) {
+  border-inline-start: 2px solid var(--app-border);
+  padding-inline-start: 0.5rem;
 }
 
 /* A card of a kind takes its colour on the leading edge as the theme draws a mark's line, so the edge keeps 3:1 on dark

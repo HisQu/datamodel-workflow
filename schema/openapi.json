@@ -17381,6 +17381,14 @@
             "title": "Number",
             "type": "integer"
           },
+          "part": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.",
+            "title": "Part"
+          },
           "verdict": {"$ref": "#/components/schemas/Verdict"}
         },
         "required": ["number", "verdict"],
@@ -17593,6 +17601,11 @@
         "required": ["annotator", "missing", "seconds", "at"],
         "title": "ReadingBody",
         "type": "object"
+      },
+      "ReadingUnit": {
+        "enum": ["entity", "mention", "claim"],
+        "title": "ReadingUnit",
+        "type": "string"
       },
       "ReasoningLevelBody": {
         "additionalProperties": false,
@@ -19943,7 +19956,11 @@
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "judged": {
             "items": {
-              "additionalProperties": {"type": "integer"},
+              "additionalProperties": {
+                "additionalProperties": {"type": "integer"},
+                "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+                "type": "object"
+              },
               "type": "object"
             },
             "title": "Judged",
@@ -19961,12 +19978,16 @@
           "sees": {"$ref": "#/components/schemas/Visibility"},
           "slot_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "state": {"$ref": "#/components/schemas/RoundState"},
-          "statements": {
-            "items": {"type": "integer"},
-            "title": "Statements",
+          "title": {"title": "Title", "type": "string"},
+          "units": {
+            "items": {
+              "additionalProperties": {"type": "integer"},
+              "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+              "type": "object"
+            },
+            "title": "Units",
             "type": "array"
-          },
-          "title": {"title": "Title", "type": "string"}
+          }
         },
         "required": [
           "round_id",
@@ -19984,7 +20005,7 @@
           "closed_at",
           "sees",
           "judged",
-          "statements",
+          "units",
           "parts",
           "erased"
         ],
@@ -20032,6 +20053,17 @@
             "title": "Applying",
             "type": "object"
           },
+          "parts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "title": "Parts",
+            "type": "object"
+          },
           "readings": {
             "items": {"$ref": "#/components/schemas/ReadingBody"},
             "title": "Readings",
@@ -20047,13 +20079,18 @@
             "title": "Sent",
             "type": "array"
           },
+          "units": {
+            "additionalProperties": {"$ref": "#/components/schemas/ReadingUnit"},
+            "title": "Units",
+            "type": "object"
+          },
           "verdicts": {
             "items": {"$ref": "#/components/schemas/VerdictBody"},
             "title": "Verdicts",
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings", "applying", "sent", "reruns"],
+        "required": ["verdicts", "readings", "applying", "sent", "reruns", "parts", "units"],
         "title": "RoundDocumentReadingBody",
         "type": "object"
       },
@@ -27648,6 +27685,14 @@
             "minimum": 1,
             "title": "Number",
             "type": "integer"
+          },
+          "part": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.",
+            "title": "Part"
           },
           "verdict": {"$ref": "#/components/schemas/Verdict"}
         },
@@ -44042,7 +44087,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "One table of the round for the agreement statistics, as CSV (its lead): a row per statement and annotator (unjudged: an empty verdict), or a row per missing item",
+        "summary": "One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item",
         "tags": ["knowledge data"]
       }
     },

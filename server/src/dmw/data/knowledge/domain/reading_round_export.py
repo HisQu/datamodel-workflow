@@ -35,6 +35,12 @@ class StatementRow:
     """Empty, or `RESULT_ERASED`: then only the verdicts given are rows, as given."""
     statement: int
     statement_digest: str
+    unit: str
+    """What the reader judged: an entity, a mention or a claim (`ReadingUnit`)."""
+    part: str
+    """Empty for the statement; else the IRI of the mention it holds that was judged."""
+    part_kind: str
+    """The part's classes as the statement types it, space-separated; empty for the statement."""
     annotator: str
     verdict: str
     error_type: str
@@ -57,6 +63,10 @@ class RoundStatement:
     names: frozenset[str]
     types: frozenset[str]
     passages: int
+    kinds: Mapping[str, frozenset[str]]
+    """By individual it types, its classes there."""
+    unit: str
+    """What a reader judges it as (`ReadingUnit`); empty for a statement not judged on its own."""
 
 
 def builds_on(units: Mapping[int, RoundStatement]) -> dict[int, tuple[int, ...]]:
@@ -115,15 +125,17 @@ def round_export(  # noqa: PLR0913, PLR0917 - the round and each kind of its rec
     readings: Sequence[DocumentReading],
     staged: Sequence[StagedReading],
 ) -> RoundExport:
-    """The rows the agreement statistics read, outside DMW: every annotator against every
-    statement of every item, and every missing item. An item whose result was erased has no
-    statements left to count: its verdicts are rows as given, marked. Annotators by account ID
+    """The rows the agreement statistics read, outside DMW: every annotator against every unit
+    (`reading_units`) of every item, each verdict on a mention an entity's statement holds, and
+    every missing item. A mention no one judged has no row. An item whose result was erased has
+    no statements left to count: its verdicts are rows as given, marked. Annotators by account ID
     only."""
     digests = {
         index: {number: statement.digest for number, statement in numbered.items()}
         for index, numbered in statements.items()
     }
-    judged = {(v.item, v.number, v.annotator): v for v in current_verdicts(verdicts, digests)}
+    kept = current_verdicts(verdicts, digests)
+    judged = {(v.item, v.number, v.annotator): v for v in kept if v.part is None}
     built = {index: builds_on(numbered) for index, numbered in statements.items()}
     seconds = {(reading.item, reading.annotator): reading.seconds for reading in readings}
     sent = {(s.item, s.annotator): s for s in staged}
@@ -135,11 +147,12 @@ def round_export(  # noqa: PLR0913, PLR0917 - the round and each kind of its rec
         (index, number, digest, annotator, judged.get((index, number, annotator)))
         for index in range(1, len(reading_round.items) + 1)
         for number, digest in digests.get(index, {}).items()
+        if statements[index][number].unit
         for annotator in reading_round.annotators
     ] + [
         (v.item, v.number, v.statement_digest, v.annotator, v)
         for v in sorted(verdicts, key=lambda v: (v.item, v.number, v.annotator))
-        if v.item in erased
+        if v.item in erased or (v.part is not None and v in kept)
     ]
     rows = tuple(
         StatementRow(
@@ -150,6 +163,9 @@ def round_export(  # noqa: PLR0913, PLR0917 - the round and each kind of its rec
             document_state=state[index],
             statement=number,
             statement_digest=digest,
+            unit="mention" if verdict and verdict.part else said.unit,
+            part="" if verdict is None else verdict.part or "",
+            part_kind=_part_kind(said, verdict),
             annotator=annotator,
             verdict="" if verdict is None else verdict.verdict.value,
             error_type="" if verdict is None else verdict.error_type or "",
@@ -157,9 +173,10 @@ def round_export(  # noqa: PLR0913, PLR0917 - the round and each kind of its rec
             at="" if verdict is None else verdict.at.isoformat(),
             seconds_on_document=seconds.get((index, annotator), 0),
             builds_on=" ".join(str(card) for card in built.get(index, {}).get(number, ())),
-            passages=_passages(statements, index, number),
+            passages=said.passages,
         )
         for index, number, digest, annotator, verdict in sorted(cells, key=lambda cell: cell[:2])
+        for said in (statements.get(index, {}).get(number, _GONE),)
     )
     missing = tuple(
         MissingItemRow(
@@ -181,11 +198,13 @@ def round_export(  # noqa: PLR0913, PLR0917 - the round and each kind of its rec
     return RoundExport(statements=rows, missing_items=missing)
 
 
-def _passages(
-    statements: Mapping[int, Mapping[int, RoundStatement]], item: int, number: int
-) -> int:
-    statement = statements.get(item, {}).get(number)
-    return 0 if statement is None else statement.passages
+def _part_kind(statement: RoundStatement, verdict: StatementVerdict | None) -> str:
+    part = None if verdict is None else verdict.part
+    return "" if part is None else " ".join(sorted(statement.kinds.get(part, ())))
+
+
+_GONE: Final = RoundStatement("", frozenset(), frozenset(), 0, {}, "")
+"""What an erased result's statement reads as: nothing left."""
 
 
 def _staged_at(staged: StagedReading | None) -> str:
