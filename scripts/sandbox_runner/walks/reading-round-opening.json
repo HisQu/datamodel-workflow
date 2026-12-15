@@ -5,7 +5,7 @@
       "actions": [
         {"full": true, "goto": "@documents", "shot": "en-01-documents-with-button", "wait": 6000},
         {"click": "Open a reading round", "role": "link", "wait": 5000},
-        {"dump": true, "full": true, "shot": "en-02-form-empty"},
+        {"dump": true, "full": true, "shot": "en-02-form-empty", "wait": 500},
         {"fill": "Pilot round: the second pass", "label": "Title", "wait": 300},
         {
           "click": true,
@@ -17,18 +17,18 @@
           "selector": "label:has(input[type=checkbox]):has-text(\"2/1\")",
           "wait": 3000
         },
-        {"dump": true, "full": true, "shot": "en-03-documents-ticked"},
+        {"dump": true, "full": true, "shot": "en-03-documents-ticked", "wait": 500},
         {"click": "Annotate the fictional entry", "nth": 2, "wait": 800},
-        {"full": true, "shot": "en-04-older-result-chosen"},
+        {"full": true, "shot": "en-04-older-result-chosen", "wait": 500},
         {"click": "Rita Lesefeld", "wait": 200},
         {"click": "Clara Muster", "wait": 200},
         {"click": "Theo Textkritik", "wait": 200},
         {"label": "Error types", "select": "Error types", "wait": 1500},
         {"click": "X0 other", "wait": 200},
         {"label": "Kinds of what is missing", "select": "Slot types", "wait": 500},
-        {"dump": true, "full": true, "shot": "en-05-readers-and-lists"},
+        {"dump": true, "full": true, "shot": "en-05-readers-and-lists", "wait": 500},
         {"click": "Open the reading round", "role": "button", "wait": 6000},
-        {"dump": true, "full": true, "shot": "en-06-opened-lead-page"}
+        {"dump": true, "full": true, "shot": "en-06-opened-lead-page", "wait": 500}
       ],
       "as": "administrator",
       "locale": "en-GB"
@@ -43,7 +43,7 @@
           "wait": 6000
         },
         {"click": "Pilot round: the second pass", "wait": 5000},
-        {"dump": true, "full": true, "shot": "en-08-reader-new-round"}
+        {"dump": true, "full": true, "shot": "en-08-reader-new-round", "wait": 500}
       ],
       "as": "rita",
       "locale": "en-GB"
@@ -52,7 +52,7 @@
       "actions": [
         {"full": true, "goto": "@documents", "shot": "de-01-documents-with-button", "wait": 6000},
         {"click": "Leserunde eröffnen", "role": "link", "wait": 5000},
-        {"dump": true, "full": true, "shot": "de-02-form-lists-from-last-round"},
+        {"dump": true, "full": true, "shot": "de-02-form-lists-from-last-round", "wait": 500},
         {"fill": "Zweite Runde: Berta und Ortwin", "label": "Titel", "wait": 300},
         {
           "click": true,
@@ -64,15 +64,15 @@
           "selector": "label:has(input[type=checkbox]):has-text(\"2/1\")",
           "wait": 3000
         },
-        {"dump": true, "full": true, "shot": "de-03-documents-ticked"},
+        {"dump": true, "full": true, "shot": "de-03-documents-ticked", "wait": 500},
         {"click": "Annotate the fictional entry", "nth": 2, "wait": 800},
-        {"full": true, "shot": "de-04-older-result-chosen"},
+        {"full": true, "shot": "de-04-older-result-chosen", "wait": 500},
         {"click": "Rita Lesefeld", "wait": 200},
         {"click": "Clara Muster", "wait": 200},
         {"click": "Theo Textkritik", "wait": 200},
-        {"dump": true, "full": true, "shot": "de-05-readers-and-lists"},
+        {"dump": true, "full": true, "shot": "de-05-readers-and-lists", "wait": 500},
         {"click": "Leserunde eröffnen", "role": "button", "wait": 6000},
-        {"dump": true, "full": true, "shot": "de-06-opened-lead-page"}
+        {"dump": true, "full": true, "shot": "de-06-opened-lead-page", "wait": 500}
       ],
       "as": "administrator",
       "locale": "de-DE"
@@ -91,9 +91,9 @@
           "selector": "nav label:has(input[type=checkbox]):has-text(\"Regests, second pass\")",
           "wait": 300
         },
-        {"dump": true, "full": true, "shot": "en-09-runs-ticked"},
+        {"dump": true, "full": true, "shot": "en-09-runs-ticked", "wait": 500},
         {"click": "Continue with 2 Runs", "role": "link", "wait": 6000},
-        {"dump": true, "full": true, "shot": "en-10-form-from-runs"}
+        {"dump": true, "full": true, "shot": "en-10-form-from-runs", "wait": 500}
       ],
       "as": "administrator",
       "locale": "en-GB"
