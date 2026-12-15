@@ -50,10 +50,12 @@ def unit_kind(
     no evidence and that none of its other triples names (the regest view's `nestSaid`); a
     statement whose first such subject says something else, such as an event that ends a
     holding, is no claim card there and none here. An entity's own statement types an entity of
-    a group, or,
-    holding a mention, one that is no evidence (the viewer's "Weitere"); a statement that types
-    only mentions is a mention. Any other (a relation, a date, a text's record) is shown on its
-    entity's card or its text, and is not judged on its own."""
+    a group, or, holding a mention, one that is no evidence (the viewer's "Weitere"); a statement
+    that types only mentions is a mention. Any other (a relation, a date, a text's record) is
+    shown on its entity's card or its text, and is not judged on its own. A view that lays out no
+    claim cards numbers every statement, as the viewer does without one: each is a claim."""
+    if not shapes.claims:
+        return ReadingUnit.CLAIM
     said = [s for s, _, _ in triples if not typed.get(s, frozenset()) & shapes.evidence]
     named = {value for s, _, value in triples if s in said and value is not None and value != s}
     root = next((s for s in said if s not in named), None)

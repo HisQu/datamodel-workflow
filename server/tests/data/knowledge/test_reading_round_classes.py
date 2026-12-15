@@ -87,6 +87,8 @@ async def test_an_error_type_is_offered_and_taken_only_on_the_units_it_is_attach
 
     seen = await rounds.item(opened.round_id, ADA_READER, 1, classes)
 
+    # A view that lays out no claim cards numbers every statement, so each is judged as a claim.
+    assert set(seen.units.values()) == {ReadingUnit.CLAIM}
     assert seen.applying == {
         1: ("span", "kind", "other"),
         2: ("span", "role", "other"),
