@@ -37,7 +37,10 @@ fields = [
   "process.definition_values.RoleItemSelector.role",
   "process.label_lists.LabelListContent.description", "process.label_lists.LabelListContent.kind",
   "process.label_lists.LabelListContent.kind_of", "process.label_lists.LabelListContent.lifecycle",
-  "process.label_lists.LabelListContent.name", "process.lifecycle.ItemLifecycle.reason",
+  "process.label_lists.LabelListContent.name",
+  "process.label_lists.LabelListContent.translations",
+  "process.translations.LabelListTranslation.description",
+  "process.translations.LabelListTranslation.name", "process.lifecycle.ItemLifecycle.reason",
   "process.lifecycle.ItemLifecycle.replaced_by", "process.lifecycle.ItemLifecycle.state",
   "process.prompts.PromptContent.description", "process.prompts.PromptContent.kind",
   "process.prompts.PromptContent.kind_of", "process.prompts.PromptContent.lifecycle",
@@ -353,13 +356,16 @@ fields = [
 ]
 
 [[unprojected]]
-reason = "A label list's labels (key, name, description, guidelines, examples): the vocabulary of an annotation task; the graph names the list. Label.ontology_terms links a label to ontology terms: proposal P9."
+reason = "A label list's labels (key, name, description, guidelines, examples) and their texts in other languages: the vocabulary of an annotation task; the graph names the list, in every language. Label.ontology_terms links a label to ontology terms: proposal P9."
 process_meaning = true
 fields = [
   "process.label_lists.Label.description", "process.label_lists.Label.examples",
   "process.label_lists.Label.guidelines", "process.label_lists.Label.key",
   "process.label_lists.Label.name", "process.label_lists.Label.ontology_terms",
   "process.label_lists.LabelListContent.labels",
+  "process.translations.LabelListTranslation.label_descriptions",
+  "process.translations.LabelListTranslation.label_guidelines",
+  "process.translations.LabelListTranslation.label_names",
 ]
 
 [[unprojected]]
