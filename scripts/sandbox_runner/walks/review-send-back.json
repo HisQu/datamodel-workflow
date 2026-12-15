@@ -57,6 +57,15 @@
           "within": 90000
         },
         {
+          "click": "Mark terms one by one",
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "en-01b-marks-one-by-one",
+          "wait": 1000
+        },
+        {
           "click": "Send back",
           "exact": true,
           "nth": 0,
