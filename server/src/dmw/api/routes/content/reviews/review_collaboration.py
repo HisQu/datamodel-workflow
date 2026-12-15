@@ -36,10 +36,10 @@ from dmw.api.routes.content.reviews.review_collaboration_bodies import (
 from dmw.api.routes.content.reviews.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRITE_RESPONSES
 from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
 from dmw.api.routes.data.knowledge_inbox import knowledge_inbox
-from dmw.content.public.reviews import CandidateId, ReviewRequestId
+from dmw.content.public.reviews import CandidateId, ReviewRequestId, asked_by_open_runs
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.refs import GitObjectId, ResultKey
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -54,6 +54,7 @@ review_collaboration_router = APIRouter(tags=["reviews"])
 )
 async def read_inbox(
     project_id: str,
+    request: Request,
     caller: Caller,
     data_caller: DataCallerDependency,
     limit: Annotated[int, Query(ge=1, le=200)] = DEFAULT_PAGE_SIZE,
@@ -67,9 +68,19 @@ async def read_inbox(
         limit=limit,
         second_reviewer_required=await caller.second_reviewer_required(project),
     )
-    return InboxBody.of(inbox, project).model_copy(
-        update={"knowledge_data": await knowledge_inbox(data_caller, project)}
-    )
+    knowledge = await knowledge_inbox(data_caller, project)
+    asking = (*inbox.waiting_for_me, *inbox.sent_back_to_me)
+    runs = {entry.review.subject.thread_id for entry in asking if entry.review.subject}
+    runs |= {ResultKey.parse(entry.source).thread_id for entry in knowledge.waiting_for_me}
+    closed = await application_resources(request).threads.reads.closed_among(list(runs))
+    # A closed Run asks no one for anything; Reopen brings back what waits on it (15 Dec).
+    knowledge.waiting_for_me = [
+        entry
+        for entry in knowledge.waiting_for_me
+        if ResultKey.parse(entry.source).thread_id not in closed
+    ]
+    inbox = asked_by_open_runs(inbox, closed)
+    return InboxBody.of(inbox, project).model_copy(update={"knowledge_data": knowledge})
 
 
 @review_collaboration_router.put(

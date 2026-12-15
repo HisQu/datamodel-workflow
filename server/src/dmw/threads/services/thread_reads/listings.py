@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.kernel.ids import ThreadId, TurnId
+from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import can_settle, is_idle
 from dmw.threads.domain.status_projection import thread_projection
 from dmw.threads.domain.thread_status import WaitKind
@@ -24,6 +25,12 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.thread_records import ThreadRecord
+
+
+def closed_of(records: Sequence[ThreadRecord]) -> frozenset[ThreadId]:
+    """The closed ones among `records`: a closed Run asks no one for anything until it is
+    reopened (the orchestrator, 15 Dec, on Johannes's 1 Dec 13:07 and 15 Dec words)."""
+    return frozenset(record.thread_id for record in records if record.state is ThreadState.CLOSED)
 
 
 async def listings_of(

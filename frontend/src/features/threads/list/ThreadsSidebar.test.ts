@@ -12,12 +12,12 @@ import ThreadsSidebar from "./ThreadsSidebar";
 
 /** New Thread is never hidden without saying why (F107, P-B). Fictional data only. */
 
-const { chosen, prepare, retry } = vi.hoisted(() => {
+const { chosen, prepare, retry, place } = vi.hoisted(() => {
   const chosen: {
-    order: "started" | "last_activity"; core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
+    order: "started" | "last_activity"; settleWaiting: "end" | "keep_waiting"; core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
     placements: Map<string, ThreadPlacement>; waiting: InboxEntry[]; names: Record<string, string>;
-  } = { order: "started", core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
-  return { chosen, prepare: vi.fn(), retry: vi.fn() };
+  } = { order: "started", settleWaiting: "end", core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
+  return { chosen, prepare: vi.fn(), retry: vi.fn(), place: vi.fn() };
 });
 
 vi.mock("react-i18next", async () => {
@@ -46,7 +46,7 @@ vi.mock("../data/useProjectThreads", async () => {
   const { runsOfWorkflow } = await import("./workflowRuns");
   return { useProjectThreads: (_project: string, workflow: string | null = null) => ({ state: { status: "loaded", value: workflow === null ? chosen.threads : runsOfWorkflow(chosen.threads, workflow) }, reload: vi.fn() }) };
 });
-vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
+vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place, drop: vi.fn() }) }));
 vi.mock("../../reviews", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   revalidateReviewInbox: vi.fn(), reviewAddress: () => appPaths.review("shared-proposal"),
@@ -55,7 +55,7 @@ vi.mock("../../reviews", async (importOriginal) => ({
   } satisfies Inbox }),
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
-vi.mock("../../profile", async (original) => ({ ...await original<object>(), useUserPreferences: () => ({ preferences: { runsOrder: chosen.order } }) }));
+vi.mock("../../profile", async (original) => ({ ...await original<object>(), useUserPreferences: () => ({ preferences: { runsOrder: chosen.order, settleWaiting: chosen.settleWaiting } }) }));
 vi.mock("../../items", async (original) => ({ ...await original<object>(), ItemReferenceName: () => "Fictional Workflow" }));
 
 let host: HTMLDivElement;
@@ -63,6 +63,8 @@ let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   chosen.order = "started";
+  chosen.settleWaiting = "end";
+  place.mockClear();
   chosen.core = false;
   chosen.mayPropose = true;
   chosen.failed = false;
@@ -230,4 +232,24 @@ it("orders the Runs by the person's remembered choice and says which time each r
   show();
   expect(listed()[0]).toContain("older-but-busy");
   expect(times()[0]).toEqual(["2026-11-20T09:00:00Z", "threads.list.time.last_activity"]);
+});
+
+// Spec: Johannes, 1 Dec 13:07 ("settle input threads and autoamtically have it just settled by rejecting without giving
+// areason") and 15 Dec ("can't i have some setting to autodecline them?"); the orchestrator, 15 Dec: by default Settle
+// ends a Run the person hosts that waits for their input, and says so; "keep it waiting" keeps today's Settle; a Run
+// that doesn't wait is only settled either way.
+it.each(["end", "keep_waiting"] as const)("settles a waiting Run as the person's preference says (%s)", (settleWaiting) => {
+  chosen.settleWaiting = settleWaiting;
+  chosen.threads = ["asks", "quiet"].map((threadId, index) => ({
+    threadId, projectId: "project", title: threadId, host: "ada", state: "saved", attachedConnector: null, parent: null,
+    canSettle: true, canSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: `2026-11-05T12:00:0${index}Z`,
+    latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
+    projection: { revision: 1, through_entry: 1, display_status: threadId === "asks" ? "input" : "done" },
+  }));
+  show();
+  const settle = (threadId: string) => host.querySelector(`a[href="${appPaths.thread(threadId)}"]`)?.closest("li")?.querySelector<HTMLButtonElement>('button[aria-label="threads.list.placement.settle"]');
+  const ends = settleWaiting === "end";
+  expect(settle("asks")?.title).toBe(ends ? "threads.list.placement.settleEndsTitle" : "threads.list.placement.settleWaitingTitle");
+  act(() => { settle("asks")?.click(); settle("quiet")?.click(); });
+  expect(place.mock.calls).toEqual([["asks", "settle", undefined, ends], ["quiet", "settle", undefined, false]]);
 });

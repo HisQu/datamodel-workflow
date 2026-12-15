@@ -240,10 +240,7 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
         201,
     )
     assert at(_ok(client.get(path, headers=world.headers)), "can_decide") is True
-    inbox = _ok(
-        client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
-    )
-    assert at(inbox, "knowledge_data", "waiting_for_me", 0, "source") == at(summary, "source")
+    _assert_waits_unless_its_run_is_closed(world, thread_id, path, str(at(summary, "source")))
     # The individual's IRI resolves like every IRI DMW issues (K-4).
     entity_path = f"/id/extractions/{thread_id}/{entry}/entities/ortwin"
     assert client.get(entity_path, headers=world.headers).status_code == 200
@@ -264,6 +261,27 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     assert each(accepted, "statements") == each(extraction, "instance_statements")
 
     _assert_recorded_regest(world, extraction, str(at(summary, "source")), draft)
+
+
+def _assert_waits_unless_its_run_is_closed(
+    world: ApiWorld, thread_id: str, path: str, source: str
+) -> None:
+    # The result waits for its curator in the inbox. Spec: the orchestrator, 15 Dec, on
+    # Johannes's 1 Dec 13:07 and 15 Dec words: a closed Run asks no one for anything, so its
+    # result leaves the inbox, still undecided, and Reopen brings it back.
+    client = world.client
+    inbox_path = f"/api/projects/{world.project_id}/reviews/inbox"
+
+    def waiting() -> list[object]:
+        read = _ok(client.get(inbox_path, headers=world.headers))
+        return [at(entry, "source") for entry in each(read, "knowledge_data", "waiting_for_me")]
+
+    assert waiting() == [source]
+    _ok(client.post(f"/api/threads/{thread_id}/close", headers=world.headers))
+    assert waiting() == []
+    assert at(_ok(client.get(path, headers=world.headers)), "state") == "proposed"
+    _ok(client.post(f"/api/threads/{thread_id}/reopen", headers=world.headers))
+    assert waiting() == [source]
 
 
 def _draft_regest(world: ApiWorld, submitted: dict[str, JsonValue]) -> dict[str, JsonValue]:

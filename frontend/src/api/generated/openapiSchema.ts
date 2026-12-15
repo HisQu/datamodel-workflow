@@ -19188,6 +19188,15 @@ export interface components {
             previous_entry: number;
             settings: components["schemas"]["ThreadSettings"];
         };
+        /**
+         * SettleWaiting
+         * @description What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
+         *     input threads and autoamtically have it just settled by rejecting without giving areason";
+         *     15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
+         *     decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, provisional).
+         * @enum {string}
+         */
+        SettleWaiting: "end" | "keep_waiting";
         /** ShapeViolationBody */
         ShapeViolationBody: {
             /**
@@ -22703,6 +22712,8 @@ export interface components {
             reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
             /** @description How your Runs list orders your Runs, and which time each row shows. */
             runs_order: components["schemas"]["RunsOrder"];
+            /** @description What Settle does to a Run you host that waits for your input: end it or not. */
+            settle_waiting: components["schemas"]["SettleWaiting"];
             /**
              * Starred Llms
              * @description The LLMs you starred in the LLM picker, in the order starred (F106).
@@ -22727,6 +22738,7 @@ export interface components {
             /** @description Set one agent's level; the others stay as they are. */
             reasoning_level?: components["schemas"]["ReasoningLevelChangeBody"] | null;
             runs_order?: components["schemas"]["RunsOrder"] | null;
+            settle_waiting?: components["schemas"]["SettleWaiting"] | null;
             /** @description Star or unstar one LLM; the others stay as they are. */
             starred_llm?: components["schemas"]["StarredLlmChangeBody"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;

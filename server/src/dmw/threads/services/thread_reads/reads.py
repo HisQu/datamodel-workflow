@@ -24,7 +24,7 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
 from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.thread_log.guards import thread_not_found
-from dmw.threads.services.thread_reads.listings import listings_of
+from dmw.threads.services.thread_reads.listings import closed_of, listings_of
 from dmw.threads.services.thread_reads.read_values import (
     ConnectorStatus,
     SearchHit,
@@ -34,7 +34,7 @@ from dmw.threads.services.thread_reads.request_translations import RequestTransl
 from dmw.threads.services.thread_reads.search import search_page
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection, Mapping, Sequence
 
     from pydantic import JsonValue
 
@@ -264,6 +264,10 @@ class ThreadReads:
         if thread is None:
             raise thread_not_found(thread_id)
         return thread
+
+    async def closed_among(self, thread_ids: Sequence[ThreadId]) -> frozenset[ThreadId]:
+        """Which of these Runs are closed, in one read (`closed_of`)."""
+        return closed_of(await self._context.storage.threads.find_many(thread_ids))
 
     async def entries(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:
         """A page of the path after entry `after`."""
