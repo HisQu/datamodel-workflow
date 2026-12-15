@@ -18,7 +18,11 @@ from dmw.content.process.definition_values import (
     KeyName,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
-from dmw.content.process.translations import LabelListTranslations, translated_label_texts
+from dmw.content.process.translations import (
+    LabelListTranslations,
+    translated_item,
+    translated_label_texts,
+)
 from dmw.content.process.vocabulary_types import KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -73,6 +77,10 @@ class LabelListContent(DefinitionModel):
 
     def label_keys(self) -> frozenset[str]:
         return frozenset(label.key for label in self.labels)
+
+    def shown_texts(self, language: str | None) -> tuple[str, str]:
+        """The list's name and description in `language` (`translated_item`)."""
+        return translated_item(self.name, self.description, self.translations, language)
 
     def label_texts(self, language: str | None) -> dict[str, tuple[str, str, str]]:
         """Each label's name, description and guidelines in `language`, by key, in the list's

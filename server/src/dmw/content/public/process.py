@@ -222,7 +222,6 @@ from dmw.content.process.tools import (
 from dmw.content.process.translations import (
     Translation,
     translated,
-    translated_item,
     translated_label,
     translated_name,
 )
@@ -492,7 +491,6 @@ __all__ = [
     "step_values",
     "term_words",
     "translated",
-    "translated_item",
     "translated_label",
     "translated_name",
     "value_fits",

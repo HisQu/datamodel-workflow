@@ -24,7 +24,6 @@ from dmw.content.public.process import (
     ValueKind,
     WorkflowContent,
     translated,
-    translated_item,
 )
 from dmw.content.public.project import (
     CompetencyQuestionContent,
@@ -247,10 +246,7 @@ def _shown_words(
         )
         return name, description, instructions, choice_labels
     if isinstance(content, LabelListContent):
-        name, description = translated_item(
-            content.name, content.description, content.translations, language
-        )
-        return name, description, None, None
+        return *content.shown_texts(language), None, None
     return (content.title if isinstance(content, SkillContent) else content.name), None, None, None
 
 
