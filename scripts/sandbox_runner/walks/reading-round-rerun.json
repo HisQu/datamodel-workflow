@@ -5,50 +5,50 @@
   "segments": [
     {
       "actions": [
-        {"full": true, "goto": "@document-1", "shot": "en-01-reader-entries-empty", "wait": 6000},
+        {"full": true, "goto": "@document-1", "shot": "en-01-reader-no-comments", "wait": 6000},
+        {"mark": "cleric of the diocese of Nirgendwo", "wait": 800},
+        {"label": "Kind", "select": "O1 entity", "wait": 300},
         {
           "fill": "Ortwin's office is missing: the text calls him a cleric.",
           "label": "What is wrong or missing"
         },
-        {"mark": "cleric of the diocese of Nirgendwo", "wait": 300},
-        {"click": "Use the selected words", "role": "button", "wait": 800},
-        {
-          "label": "Kind",
-          "select": "Missing is a person, benefice, institution or place the text names.",
-          "wait": 800
-        },
-        {"click": "Add an entry", "role": "button", "wait": 500},
+        {"full": true, "shot": "en-02-comment-box-at-the-words", "wait": 300},
+        {"click": "Add the comment", "role": "button", "wait": 1500},
+        {"mark": "30 florins", "wait": 800},
+        {"label": "Kind", "select": "O4 value", "wait": 300},
         {
           "fill": "The 30 florins of the annates are not said.",
-          "label": "What is wrong or missing",
-          "nth": 1
+          "label": "What is wrong or missing"
         },
+        {"click": "Add the comment", "role": "button", "wait": 1500},
+        {"click": "Add a general comment", "role": "button", "wait": 800},
         {
-          "label": "Kind",
-          "nth": 1,
-          "select": "Missing is amount, date, vacancy reason, or the editors' question mark.",
-          "wait": 800
+          "fill": "The date of the grant is not recorded.",
+          "label": "What is wrong or missing",
+          "nth": 2
         },
+        {"label": "Kind", "nth": 2, "select": "O4 value", "wait": 800},
+        {"click": "30 florins", "role": "button", "wait": 1000},
         {"click": "What the kinds mean", "wait": 500},
-        {"dump": true, "full": true, "shot": "en-02-reader-two-entries", "wait": 500},
+        {"dump": true, "full": true, "shot": "en-03-reader-three-comments", "wait": 500},
         {"click": "Send to the lead", "role": "button", "wait": 4000},
-        {"dump": true, "full": true, "shot": "en-03-reader-sent-waiting", "wait": 500}
+        {"dump": true, "full": true, "shot": "en-04-reader-sent-waiting", "wait": 500}
       ],
       "as": "rita",
       "locale": "en-GB"
     },
     {
       "actions": [
-        {"full": true, "goto": "@document-1", "shot": "en-04-lead-sees-sent", "wait": 6000},
+        {"full": true, "goto": "@document-1", "shot": "en-05-lead-sees-sent", "wait": 6000},
         {"click": "Have DMW annotate again", "role": "button", "wait": 3000},
         {
           "full": true,
-          "shot": "en-05-lead-in-the-fork",
+          "shot": "en-06-lead-in-the-fork",
           "until": "The agent is working…",
           "within": 180000
         },
         {"clicking": "Approve", "gone": true, "until": "The agent is working…", "within": 1800000},
-        {"dump": true, "full": true, "shot": "en-06-fork-after-the-talk", "wait": 3000}
+        {"dump": true, "full": true, "shot": "en-07-fork-after-the-talk", "wait": 3000}
       ],
       "as": "administrator",
       "locale": "en-GB"
@@ -58,12 +58,12 @@
         {"goto": "@document-1", "wait": 6000},
         {
           "full": true,
-          "shot": "en-07-reader-annotated-again",
+          "shot": "en-08-reader-annotated-again",
           "until": "DMW annotated again",
           "within": 120000
         },
         {"click": "Read the new result", "role": "button", "wait": 6000},
-        {"dump": true, "full": true, "shot": "en-08-reader-reads-new-result", "wait": 500}
+        {"dump": true, "full": true, "shot": "en-09-reader-reads-new-result", "wait": 500}
       ],
       "as": "rita",
       "locale": "en-GB"
