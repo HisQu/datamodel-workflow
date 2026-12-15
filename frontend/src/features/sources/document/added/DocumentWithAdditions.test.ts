@@ -75,7 +75,7 @@ const recorded = (results: { source: string; statements: FixtureStatement[] }[],
 const ACCEPTED = recorded([{ source: "thread#4", statements: [claim("in")] }]);
 function withClaim() {
   vi.mocked(getRegest).mockResolvedValue(ACCEPTED);
-  vi.mocked(listDocumentResults).mockResolvedValue([{ source: "thread#4", iri: "", state: "accepted", kind: "instance_data", document: "another@version", labelList: null, statements: 1, generation: "human_review", recordedAt: "2026-11-05T12:00:00Z", review: null, annotationSet: null }]);
+  vi.mocked(listDocumentResults).mockResolvedValue([{ source: "thread#4", iri: "", state: "accepted", kind: "instance_data", document: "another@version", labelList: null, statements: 1, generation: "human_review", recordedAt: "2026-11-05T12:00:00Z", review: null, subject: null, processSchema: null, madeBy: "fictional-person", runTitle: null, annotationSet: null }]);
 }
 let host: HTMLDivElement;
 let root: Root;

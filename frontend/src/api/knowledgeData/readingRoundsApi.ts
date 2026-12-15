@@ -135,9 +135,47 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
   };
 }
 
-/** The project's rounds the person leads or reads in, newest first. */
-export function listReadingRounds(projectId: string, signal?: AbortSignal): Promise<readonly ReadingRound[]> {
-  return requestJson({ method: "GET", path: `/projects/${encodeURIComponent(projectId)}${rounds}`, signal, decodeResponse: (body) => readArray(readObject(body, "rounds")["items"], "items", readRoundBody) });
+export interface RoundListing {
+  /** The project's rounds the person leads or reads in, newest first. */
+  readonly rounds: readonly ReadingRound[];
+  /** Whether the person may open a round here, as opening one asks (curating the knowledge data). */
+  readonly mayOpen: boolean;
+  /** The project's statement class: an error type attached to it applies to every statement's marked words. */
+  readonly statementClass: string;
+}
+
+export function listReadingRounds(projectId: string, signal?: AbortSignal): Promise<RoundListing> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}${rounds}`,
+    signal,
+    decodeResponse: (body) => {
+      const listing = readObject(body, "rounds");
+      return { rounds: readArray(listing["items"], "items", readRoundBody), mayOpen: readBoolean(listing, "may_open"), statementClass: readString(listing, "statement_class") };
+    },
+  });
+}
+
+/** What opening a round names: each document's exact results (a vita: its parts' results, read as one). */
+export interface RoundOpening {
+  readonly title: string;
+  readonly annotators: readonly string[];
+  readonly documents: readonly { readonly sources: readonly string[]; readonly document?: string; readonly assembled?: true }[];
+  /** Label list versions (`<item id>@<version>`). */
+  readonly errorTypes: string;
+  readonly commentRequiredFor: readonly string[];
+  readonly slotTypes: string;
+  readonly blind: boolean;
+}
+
+export function openReadingRound(projectId: string, opening: RoundOpening): Promise<ReadingRound> {
+  const { errorTypes, commentRequiredFor, slotTypes, ...rest } = opening;
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}${rounds}`,
+    body: jsonBody({ ...rest, error_types: errorTypes, comment_required_for: commentRequiredFor, slot_types: slotTypes }),
+    decodeResponse: readRoundBody,
+  });
 }
 
 export function readReadingRound(roundId: string, signal?: AbortSignal): Promise<ReadingRound> {

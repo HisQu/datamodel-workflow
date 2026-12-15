@@ -84,9 +84,14 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
         "slot_types": slots,
     }
     rounds = f"/api/projects/{project}/knowledge-data/reading-rounds"
-    # A Reader may judge in a round, not open one.
+    # A Reader may judge in a round, not open one; the listing says so, so the web app offers
+    # "Open a reading round" only to who may.
     assert client.post(rounds, headers=ada, json=opening).status_code == 403
+    assert at(ok(client.get(rounds, headers=ada)), "may_open") is False
     curate_kind(client, lead, project, lead_id, KNOWLEDGE_DATA_CURATION_KIND)
+    assert at(ok(client.get(rounds, headers=lead)), "may_open") is True
+    statement_class = resources.knowledge.extractions.statement_class(project)
+    assert at(ok(client.get(rounds, headers=lead)), "statement_class") == statement_class
     # The lead reads every verdict, so the lead is no blind annotator: refused with why.
     leading = {**opening, "annotators": [ada_id, lead_id]}
     assert client.post(rounds, headers=lead, json=leading).status_code == 422
@@ -131,3 +136,20 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     csv = client.get(f"{path}/export", headers=lead, params={"table": "statements"})
     assert csv.status_code == 200, csv.text
     assert len(csv.text.strip().splitlines()) == 1 + 2 * 2, "a header, then statement by annotator"
+
+
+def test_the_runs_a_round_is_opened_from_list_only_their_results(api_world: ApiWorld) -> None:
+    """The Runs door: the results the ticked Runs recorded, and none of another Run's."""
+    client, project = api_world.client, api_world.project_id
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    facts = _two_statements().model_copy(update={"project_id": project})
+    assert client.portal is not None
+    client.portal.call(partial(resources.knowledge.extractions.record, facts))
+    listing = f"/api/projects/{project}/knowledge-data/extractions"
+    ran = ok(client.get(listing, params={"runs": [facts.thread_id]}, headers=api_world.headers))
+    assert [at(item, "source") for item in each(ran, "items")] == [str(facts.key)]
+    other = {"runs": [api_world.thread_id]}
+    assert each(ok(client.get(listing, params=other, headers=api_world.headers)), "items") == []
+    too_many = {"runs": [api_world.thread_id] * 101}
+    assert client.get(listing, params=too_many, headers=api_world.headers).status_code == 422
