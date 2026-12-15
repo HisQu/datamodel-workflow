@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { putVerdict, VERDICTS, type ReadingRound, type StatementVerdict, type Verdict } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
@@ -10,6 +9,7 @@ import TextArea from "../../../ui/forms/TextArea";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { LabelListNames } from "../../annotation";
+import { showCard } from "./cardInView";
 import LabelChoice from "./LabelChoice";
 
 interface VerdictControlProps {
@@ -32,8 +32,8 @@ interface VerdictControlProps {
  * chooses one of the round's error types by what it means; "cannot judge", and an error type the round marks,
  * need a comment. Shown to an annotator while the round is open. A save that failed keeps the choice and says it was
  * not saved, with "Try again" where trying again can help (not once the round is closed). A saved
- * error type folds to its own card, with one button to show the offered ones again; the fold keeps the reader at the
- * card they judged (the owner, 15 Dec), its end where it was on screen. On a part of the statement, where the marked
+ * error type folds to its own card, with one button to show the offered ones again. Opening the choice and saving keep
+ * the card in view below the sticky text (the owner, 15 Dec: the reader stays at the card they judged). On a part of the statement, where the marked
  * words lie (the owner, 15 Dec: "why are M thigns at entities not at their attestation"), one quiet button reports an
  * error instead of the three verdicts, and a reported one can be withdrawn.
  */
@@ -45,16 +45,17 @@ export default function VerdictControl({ round, item, number, own, errors, offer
   const [changing, setChanging] = useState(false);
   const submission = useSubmission();
   const control = useRef<HTMLDivElement>(null);
-  // Where the control ended on screen when it was saved, until the saved verdict has folded it.
-  const endBefore = useRef<number | null>(null);
+  // What the reader just did that moves the card: opened the choice, or saved (once the saved verdict has folded it).
+  const follow = useRef<"open" | "save" | null>(null);
   const save = (chosen: Verdict) => {
-    endBefore.current = control.current?.getBoundingClientRect().bottom ?? null;
+    follow.current = "save";
     setChanging(false);
     submission.submit(async () => {
       onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment, part: part ?? null }));
     });
   };
   const choose = (chosen: Verdict) => {
+    follow.current = "open";
     setVerdict(chosen);
     if (chosen === "accept") {
       setComment("");
@@ -65,25 +66,24 @@ export default function VerdictControl({ round, item, number, own, errors, offer
   const complete = verdict !== null && (verdict !== "refuse" || errorType !== "") && (!needsComment || comment.trim() !== "");
   const saved = own !== null && own.verdict === verdict && (own.errorType ?? "") === (verdict === "refuse" ? errorType : "") && own.comment === comment;
   useLayoutEffect(() => {
-    const element = control.current, before = endBefore.current;
-    if (!saved || element === null || before === null) return;
-    endBefore.current = null;
-    const moved = element.getBoundingClientRect().bottom - before;
-    if (moved !== 0) (scrollPaneOf(element) ?? window).scrollBy({ top: moved });
-  }, [saved]);
+    const element = control.current;
+    if (element === null || follow.current === null || (follow.current === "save" && !saved)) return;
+    follow.current = null;
+    showCard(element);
+  }, [verdict, saved, changing]);
   return (
     <div ref={control} className="space-y-2 text-sm" onClick={(event) => { event.stopPropagation(); }}>
       {part === undefined ? (
         <SegmentedControl label={t("data.readingRounds.verdict")} selected={verdict} onSelect={choose}
           options={VERDICTS.map((key) => ({ key, label: t(`data.readingRounds.verdicts.${key}`) }))} />
-      ) : verdict !== "refuse" ? <AppButton size="xs" variant="ghost" onClick={() => { setVerdict("refuse"); }}>{t("data.readingRounds.reportError")}</AppButton>
+      ) : verdict !== "refuse" ? <AppButton size="xs" variant="ghost" onClick={() => { follow.current = "open"; setVerdict("refuse"); }}>{t("data.readingRounds.reportError")}</AppButton>
         : saved ? <AppButton size="xs" variant="secondary" onClick={() => { choose("accept"); }}>{t("data.readingRounds.withdrawReport")}</AppButton> : null}
       {verdict === null || verdict === "accept" ? null : (
         <>
           {verdict === "refuse" ? (
             <>
               <LabelChoice legend={t("data.readingRounds.errorType")} labels={errors} keys={saved && !changing ? [errorType] : offered} chosen={errorType} onChoose={setErrorType} />
-              {saved && !changing ? <AppButton size="xs" variant="secondary" onClick={() => { setChanging(true); }}>{t("data.readingRounds.changeErrorType")}</AppButton> : null}
+              {saved && !changing ? <AppButton size="xs" variant="secondary" onClick={() => { follow.current = "open"; setChanging(true); }}>{t("data.readingRounds.changeErrorType")}</AppButton> : null}
             </>
           ) : null}
           <Field label={t(needsComment ? "data.readingRounds.commentNeeded" : "data.readingRounds.comment")}>

@@ -97,7 +97,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
   const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
   const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
   return (
-    <div ref={view} className="mx-auto max-w-5xl space-y-4 py-4">
+    <div ref={view} className="app-reading-round mx-auto max-w-5xl space-y-4 py-4">
       <nav className="flex flex-wrap items-center gap-3 text-sm">
         <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">{round.title}</WorkspaceLink>
         <span className="app-text-muted">{t("data.readingRounds.position", { item, count: round.documents.length })}</span>

@@ -162,6 +162,12 @@
   padding-inline-start: 0.75rem;
 }
 
+/* In a reading round each statement card takes the row: a card that carries a verdict, its error choice and a comment
+   needs the width (15 Dec, after "why are there two columns"); the result view keeps its grid of cards. */
+.app-reading-round ul:has(> li[data-statements]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .app-statement-card details > :not(summary) {
   border-inline-start: 2px solid var(--app-border);
   padding-inline-start: 0.5rem;
