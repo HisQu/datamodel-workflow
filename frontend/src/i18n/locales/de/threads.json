@@ -454,6 +454,11 @@
     "empty": "Noch keine Durchläufe.",
     "fork": "Fork",
     "ofWorkflow": "Durchläufe von",
+    "order": {
+      "label": "Durchläufe sortieren",
+      "last_activity": "Letzte Aktivität",
+      "started": "Gestartet"
+    },
     "placement": {
       "custom": "Andere Zeit",
       "dropToPin": "Zum Anheften hier ablegen",
@@ -495,6 +500,11 @@
       "continue_other": "Weiter mit {{count}} Durchläufen",
       "fromRuns": "Leserunde aus Durchläufen eröffnen",
       "fromRunsHint": "Haken Sie die Durchläufe an, deren Extraktionsergebnisse die Runde liest."
+    },
+    "time": {
+      "last_activity": "Letzte Aktivität {{time}}",
+      "settled": "Archiviert {{time}}",
+      "started": "Gestartet {{time}}"
     },
     "title": "Durchläufe",
     "unread": "Neue Einträge"

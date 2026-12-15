@@ -28,6 +28,8 @@ import RoundFromRuns from "./RoundFromRuns";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
+import type { RunsOrder } from "../../../api/userPreferencesApi";
+import { useUserPreferences } from "../../profile";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
@@ -43,6 +45,7 @@ export default function ThreadsSidebar() {
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
   const people = useMemberNames(projectId);
+  const order = useUserPreferences().preferences.runsOrder;
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
   // The filter stays while the person opens one of its Runs, whose address no longer names it;
@@ -102,7 +105,7 @@ export default function ThreadsSidebar() {
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
-        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} workflow={workflow} />
+        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} workflow={workflow} order={order} />
       )}
     </div>
   );
@@ -114,9 +117,11 @@ interface ProjectThreadsProps {
   nameOf: (userId: string) => string;
   /** Only the Runs of this Workflow, by one of its versions; `null` for all. */
   workflow: string | null;
+  /** The person's order, which also says which time each row shows. */
+  order: RunsOrder;
 }
 
-function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectThreadsProps) {
+function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: ProjectThreadsProps) {
   const { t } = useTranslation();
   const threadMatch = useMatch(ROUTE_PATTERNS.thread);
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
@@ -135,7 +140,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   // What waits for the person is read apart from the Runs: a failed read says so, never "No Runs yet" (P-B).
   const inboxFailed = inbox?.status === "failed" ? <ErrorNotice error={inbox.error} compact={true} onRetry={() => { revalidateReviewInbox(projectId); }} /> : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, order, waitingRuns);
   // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); settled ones what they decide (1 Dec 13:15).
   const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
   const settled = new Set(sections.settled.map(({ summary }) => summary.threadId));
@@ -177,7 +182,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
     </ul>
   ) : (
     <ul className="space-y-0.5">
-      {threads.map(({ summary, place, placement, canSettle }) => (
+      {threads.map(({ summary, place, placement, canSettle, shown }) => (
         <ThreadListRow
           key={summary.threadId}
           summary={summary}
@@ -189,6 +194,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
           snoozedUntil={placement?.snoozedUntil ?? null}
           pinned={placement?.pinnedAt != null}
           canSettle={canSettle}
+          shown={shown}
           onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
           drag={
             // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
