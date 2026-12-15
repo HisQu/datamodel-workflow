@@ -37,6 +37,26 @@ it("shows a split parent's summary and aside exactly once, using its original na
   expect([...rendered.querySelectorAll("[data-annotation-source]")].map((span) => span.textContent).join("")).toBe("P😀 ab Z");
 });
 
+// Spec: the orchestrator's image check of walk 12, N23: a section whose paragraphs hold all its text but the blank lines
+// between them draws no empty box of its own; its anchor stays, so a jump to the section still lands.
+it("draws no empty box for a container's blank lines between its children", () => {
+  const fullText = "§ 1\n\nBody";
+  const segments = listDisplaySegments(fullText, { context: null, path: "", segmentType: "document", start: 0, end: 9, children: [
+    { context: null, path: "section.1", segmentType: "section", start: 0, end: 9, children: [
+      { context: null, path: "section.1/paragraph.1", segmentType: "paragraph", start: 0, end: 3, children: [] },
+      { context: null, path: "section.1/paragraph.2", segmentType: "paragraph", start: 5, end: 9, children: [] },
+    ] },
+  ] });
+  const names = new Map([["section.1", "Section 1"], ["section.1/paragraph.1", "Paragraph 1"], ["section.1/paragraph.2", "Paragraph 2"]]);
+  const html = renderToStaticMarkup(createElement(DocumentParts, {
+    document: { ...document, fullText, segments }, annotations: null, evidence: null, askInProject: undefined, projected: true, names,
+  }));
+  const rendered = window.document.createElement("div");
+  rendered.innerHTML = html;
+  expect([...rendered.querySelectorAll("section[data-chat-item]")].map((part) => part.getAttribute("aria-label"))).toEqual(["Paragraph 1", "Paragraph 2"]);
+  expect(rendered.querySelector("#segment-section\\.1")).not.toBeNull();
+});
+
 // Spec: Johannes, 5 Nov 17:51; S1 extraction witness: cross-page segment references follow
 // Content opens, while DocumentView explicitly keeps its own segment navigation local.
 it.each([

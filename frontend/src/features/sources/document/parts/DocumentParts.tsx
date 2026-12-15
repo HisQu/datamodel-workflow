@@ -138,7 +138,12 @@ export default function DocumentParts({ document, annotations, evidence, asides 
         ) : undefined;
         const aside = annotationsListed ? listed : asides.get(key) ?? (first ? asides.get(part.segmentPath) : undefined);
         // The line breaks between parts are no part of their own: drawn, each was an empty band between two rules.
-        if (name === null && aside === undefined && part.text.trim() === "" && part.annotations.length === 0) return null;
+        // So are a container's own whitespace pieces between its children: drawn, each was an empty box with the
+        // container's name (walk 12, N23). Its first piece keeps the container's anchor, where its jumps land.
+        const container = part.displayKey !== undefined;
+        if ((name === null || container) && aside === undefined && part.text.trim() === "" && part.annotations.length === 0) {
+          return container && first && part.segmentPath !== "" ? <span key={key} id={`segment-${part.segmentPath}`} /> : null;
+        }
         const end = part.start + Array.from(part.text).length;
         // The document segment the part is: its own path, or for a projected part the one the graph names.
         const segmentPath = projected ? (paths.get(part.segmentPath) ?? null) : part.segmentPath;
