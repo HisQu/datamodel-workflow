@@ -119,6 +119,17 @@ def left_out_sentence(findings: Findings) -> str:
     )
 
 
+def conversion_title(findings: Findings) -> str:
+    """The findings' heading, naming the files converted, not the source version's id."""
+    names = [Path(summary.path).name for summary in findings.files]
+    if not names:
+        return "Conversion of the upload"
+    if len(names) == 1:
+        return f"Conversion of {names[0]}"
+    rest = len(names) - 1
+    return f"Conversion of {names[0]} and {rest} more {'file' if rest == 1 else 'files'}"
+
+
 def nothing_to_import(findings: Findings, left_out: str) -> str:
     """Why no document came out, and what helps instead of trying again."""
     unreadable = any(f.code is FindingCode.FILE_UNREADABLE for f in findings.findings)
@@ -180,7 +191,7 @@ def main() -> None:
     documents = output_folder("corpus") / "documents.jsonl"
     # The Thread's step shows the files converted of all as a progress bar (F67).
     findings = convert(source, rules, documents, progress=report_progress)
-    report = findings.report(f"Conversion of {documents_input['source']}")
+    report = findings.report(conversion_title(findings))
     left_out = left_out_sentence(findings)
     if findings.document_count == 0:
         # Nothing to import is no passing failure: the first sentence says what helps.

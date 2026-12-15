@@ -48,6 +48,23 @@ def test_a_mixed_upload_names_the_files_left_out_in_one_sentence(
     )
 
 
+def test_the_findings_heading_names_the_files_not_the_source_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "upload"
+    folder.mkdir()
+    (folder / "chronicle.txt").write_text("A chronicle.", encoding="utf-8")
+    tool = _tool(monkeypatch, tmp_path)
+
+    assert tool.conversion_title(_converted(folder, tmp_path)) == "Conversion of chronicle.txt"
+
+    (folder / "letters.md").write_text("# Letters", encoding="utf-8")
+    (folder / "deeds.md").write_text("# Deeds", encoding="utf-8")
+    title = tool.conversion_title(_converted(folder, tmp_path))
+    assert title.startswith("Conversion of ")
+    assert title.endswith(" and 2 more files")
+
+
 def test_an_upload_the_rules_read_none_of_says_trying_again_wont_help(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

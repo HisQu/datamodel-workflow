@@ -31,7 +31,7 @@
     "title": "Import text documents"
   },
   "requirements": [],
-  "tool": "01a17af9-081d-72ed-bd7f-bcfb0bbc4849@cc1c1dd2f5fb457c431d0a394daaf8fcdb0a4a18",
+  "tool": "01a17af9-081d-72ed-bd7f-bcfb0bbc4849@96ff2a4be8e58f815ab13b2bf5527590e159c789",
   "translations": {
     "de": {
       "description": "Konvertiert die bereitgestellten Dokumente der gebundenen Quellversion nach den geprüften Segmentierungsregeln und schlägt den Import in das Korpus dieses Threads vor.",
