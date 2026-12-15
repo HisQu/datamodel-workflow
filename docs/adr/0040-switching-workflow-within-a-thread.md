@@ -68,9 +68,9 @@ don't show).
    and run as `carried_output`. A later step's slot is not carried; it is asked when the
    step is due (W-7 B). The walk showed why: with text outputs, a later step's text input
    "Audience" took the notes, and the person couldn't type an audience over a carried value.
-   An optional slot is not carried either (15 Dec, built provisionally): it may stay empty,
-   so an output that only has its type is a guess; a walk filled an optional comment with the
-   findings made before.
+   An optional slot is not carried either (15 Dec, built provisionally, awaiting acceptance):
+   it may stay empty, so an output that only has its type is a guess; a walk filled an
+   optional comment with the findings made before.
 5. **Missing.** A required input with no source after the carry, the bindings, the defaults and
    the Workflow's own earlier steps. "Missing now" (the first step) is given in the switch and
    holds it, as F101 holds a start. "Needed later" is asked at its step (W-7 B).
