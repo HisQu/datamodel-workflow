@@ -37,7 +37,7 @@ export default function RulesSections({ projectId, settings, changing, onChanged
           requires={changing}
           onSave={async (rules, reason) => { await changeProjectRules(projectId, rules, reason); onChanged(); }}
         >
-          {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} onChange={onChange} />}
+          {(rules, onChange) => <ProjectRulesFields rules={rules} defaults={settings.installation.newProjects} pinningChoices={pinningChoices} onChange={onChange} />}
         </ReasonedChangeForm>
         <p className="text-sm"><Link className="app-link" to={appPaths.projectSettingsAccess()}>{t("projects.settings.rules.newMembersOnAccess")}</Link></p>
         <RuleHistory projectId={projectId} lastChanges={settings.lastChanges} />

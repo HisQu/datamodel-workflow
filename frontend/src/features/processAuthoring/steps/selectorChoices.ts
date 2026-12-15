@@ -15,7 +15,9 @@ export function selectorChoiceKey(selector: Pick<SelectorVersion, "kind" | "vers
 }
 
 export function selectorChoices(catalogue: StepCatalogue | null, accepts: readonly ValueKind[] | null, current: Selector | null): readonly SelectorVersion[] {
-  const offered = (catalogue?.selectors ?? []).filter((selector) => accepts === null ? selector.rendersText : selector.valueKind !== null && accepts.includes(selector.valueKind));
+  const fitting = (catalogue?.selectors ?? []).filter((selector) => accepts === null ? selector.rendersText : selector.valueKind !== null && accepts.includes(selector.valueKind));
+  // A placeholder most often reads the document the Run works on: its selector comes first, so choosing a selector picks it (rehearsal of 14 Dec, w24).
+  const offered = accepts === null ? [...fitting.filter((selector) => selector.kind === "subject_text"), ...fitting.filter((selector) => selector.kind !== "subject_text")] : fitting;
   // A selector the draft already uses stays choosable, so a stored step can be shown as it is.
   if (current !== null && !offered.some((selector) => selector.kind === current.kind && selector.version === current.version)) {
     return [...offered, { kind: current.kind, version: current.version, valueKind: null, rendersText: false }];

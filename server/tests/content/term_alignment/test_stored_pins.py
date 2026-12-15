@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.public.process import SkillContent
+from dmw.content.public.process import SkillContent, SkillUseMode
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.content.services.change_sets import edit_planning
 from dmw.content.term_alignment.upstream_modules import UPSTREAM_MODULES_SCHEMA
@@ -117,7 +117,9 @@ async def test_a_skill_bundling_stored_pins_shows_no_credential_to_its_agent(
     version = await content_module.project_content.latest_version(project)
 
     rendered = await content_module.process_items.render_skill(
-        VersionRef.parse(new_reference(view, ProjectItemKind.SKILL, skill.name)), version
+        VersionRef.parse(new_reference(view, ProjectItemKind.SKILL, skill.name)),
+        version,
+        use=SkillUseMode.REQUESTED,
     )
 
     bundled = rendered.files["references/upstream.json"].decode()

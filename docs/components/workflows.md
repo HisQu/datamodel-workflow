@@ -306,7 +306,10 @@ required context input; started from something, it must take it (F28). The proce
 service answers what fits (`compatible_processes`, `prepare`): eligible Workflows, each
 input's value and source (run value, context, Workflow default, step default), readiness,
 reason codes and a JSON Schema start form. Having every input defaulted never changes a
-step's `start`.
+step's `start`. In the graph editor a person declares one with "Asked at the start" on a step
+input nothing fills: the draft stores the inputs B lists for it, as a first default does, so a
+schema made by hand takes a document at its start as a library schema does
+(`workflowDraft.ts` `askAtStart`; 14 Dec).
 
 **As built: defaults and wiring ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md)
 D4, D7; Johannes, 27 Oct, point 8 of [the morning decisions](../sources/johannes-intent-2026-10-26.md);

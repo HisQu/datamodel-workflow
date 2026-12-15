@@ -13,8 +13,10 @@ import pytest
 from pydantic import TypeAdapter
 
 from dmw.api.routes.content.project_content.project_bodies import StepPortsBody
+from dmw.api.routes.process_authoring.bodies import DefinitionValidationResultBody
 from dmw.content.process.definition_rules import (
     DefinitionContext,
+    DefinitionProblem,
     ResolvedItem,
     definition_problems,
 )
@@ -76,6 +78,12 @@ STEPS: Final = {NOTED: _step(None), DEFAULTED: _step("A fictional note.")}
 def _problems(
     step: VersionRef, resolved: Mapping[VersionRef, StepContent] = STEPS, **workflow: JsonValue
 ) -> list[str]:
+    return [problem.message for problem in _found(step, resolved, **workflow)]
+
+
+def _found(
+    step: VersionRef, resolved: Mapping[VersionRef, StepContent] = STEPS, **workflow: JsonValue
+) -> list[DefinitionProblem]:
     def resolve(reference: VersionRef) -> ResolvedItem | None:
         found = resolved.get(reference)
         return ResolvedItem(kind=ProjectItemKind.STEP, definition=found) if found else None
@@ -106,7 +114,7 @@ def _problems(
         catalogue=ThreadsStepCatalogue(),
         maximum_workflow_depth=3,
     )
-    return [problem.message for problem in definition_problems(content, "content", context)]
+    return definition_problems(content, "content", context)
 
 
 @pytest.mark.parametrize(
@@ -270,3 +278,10 @@ def test_b_serves_exactly_the_parts_its_check_binds(kind: str) -> None:
     parts = step_part_kinds(asker.definition, lambda _reference: None, ThreadsStepCatalogue())
     served = StepPortsBody.of(asker, parts).outputs or {}
     assert set(served) == {part for part in OutputPartName if _bindable(asker, part)}
+
+
+def test_a_required_input_not_bound_says_its_code_and_input() -> None:
+    """The hand-over of 14 Dec, number 2: a new author's editor says "not bound" in the reader's
+    language, so the problem names its rule and the input, besides B's English sentence."""
+    problem = DefinitionValidationResultBody.of(_found(NOTED)).problems[0]
+    assert (problem.rule, problem.values) == ("input_unbound", {"input": "note"})

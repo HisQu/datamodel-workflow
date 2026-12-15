@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.api.mcp.tools.change_set_proposals import ProposeChangeSet
 from dmw.api.mcp.tools.change_sets import ReadChangeSet, ResubmitChangeSet
-from dmw.api.mcp.tools.corpus import ReadSourceText, SearchCorpus
+from dmw.api.mcp.tools.corpus import DescribeCorpus, ReadSourceText, SearchCorpus
 from dmw.api.mcp.tools.curation import ProposeTermCandidates
 from dmw.api.mcp.tools.data_types import ReadDataType
 from dmw.api.mcp.tools.dmw_vocabularies import ReadDmwTerm, SearchDmwVocabulary
@@ -58,6 +58,7 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
         for tool in (
             ReadSourceText(),
             SearchCorpus(),
+            DescribeCorpus(),
             SearchOntologyTerms(),
             ReadOntologySlice(),
             SelectOntologySlice(),

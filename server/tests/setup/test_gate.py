@@ -133,7 +133,7 @@ def test_the_override_labels_every_service_volume_and_the_network(
     monkeypatch.setenv("FLEET_JOB", "fictional-job")
     gate_run = importlib.import_module("gate_runner.runs").GateRun.new()
     exchange = gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8"))
-    override = gate.exchange_override(gate_run, exchange)
+    override = gate.exchange_override(gate_run, exchange, "10.213.7.0/24")
 
     labels = (
         f'{{dmw.owner: "gate", dmw.gate-run: "{gate_run.run_id}", '
@@ -142,6 +142,7 @@ def test_the_override_labels_every_service_volume_and_the_network(
     assert override.count(labels) == 5
     for name in ("qlever:", "nrese:", "qlever-data:", "nrese-data:", "default:"):
         assert f"  {name}" in override
+    assert "ipam: {config: [{subnet: 10.213.7.0/24}]}" in override, "its own subnet (TR-256)"
     for service, port in (("qlever", "7001"), ("nrese", "8080")):
         block = re.search(rf"^  {service}:\n((?:    .*\n)+)", override, re.MULTILINE)
         assert block is not None

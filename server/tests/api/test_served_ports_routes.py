@@ -57,5 +57,7 @@ def test_b_serves_a_shipped_steps_ports_and_workflows_fills(
             "which is not an earlier step",
             "check": None,
             "limit": None,
+            "rule": None,
+            "values": {},
         }
     ]

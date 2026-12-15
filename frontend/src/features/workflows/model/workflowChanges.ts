@@ -1,11 +1,11 @@
 import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
 import type { LifecycleState } from "../../../api/content/itemLifecycle";
-import { isSubWorkflowUse, referenceOf, type Binding, type StepStart, type WorkflowRole, type WorkflowStepEntry } from "./workflowDraft";
+import { isSubWorkflowUse, leftOpen, referenceOf, type Binding, type StepStart, type WorkflowRole, type WorkflowStepEntry } from "./workflowDraft";
 
 /**
  * What changed between two versions of a Workflow, in the Workflow's own words (AU-6
  * "Changes in this draft", AU-8 "a small graph diff"): steps added, removed, re-pinned,
- * moved, given another role or start; bindings, exports and inputs' defaults added, removed or changed. The
+ * moved, given another role or start; bindings, exports, start inputs and inputs' defaults added, removed or changed. The
  * graph editor lists these for its draft; the review page draws them for a change set.
  */
 
@@ -40,7 +40,10 @@ export type WorkflowChange =
   /** The Workflow default of a step input, by its destination (`<key>.<input>`, WD-1+3 S4-G1). */
   | { readonly kind: "defaultAdded"; readonly destination: string; readonly value: unknown }
   | { readonly kind: "defaultChanged"; readonly destination: string; readonly before: unknown; readonly after: unknown }
-  | { readonly kind: "defaultRemoved"; readonly destination: string; readonly value: unknown };
+  | { readonly kind: "defaultRemoved"; readonly destination: string; readonly value: unknown }
+  /** A step input each Run's start asks for, by its destination: stored without a default (`askAtStart`). */
+  | { readonly kind: "startInputAdded"; readonly destination: string }
+  | { readonly kind: "startInputRemoved"; readonly destination: string };
 
 export function workflowChanges(before: WorkflowContent, after: WorkflowContent): readonly WorkflowChange[] {
   const changes: WorkflowChange[] = [];
@@ -80,8 +83,34 @@ export function workflowChanges(before: WorkflowContent, after: WorkflowContent)
       changes.push({ kind: "exportRemoved", name, from });
     }
   }
-  changes.push(...defaultChanges(before.declared_inputs, after.declared_inputs));
+  changes.push(...defaultChanges(before.declared_inputs, after.declared_inputs), ...startInputChanges(before, after));
   return changes;
+}
+
+/**
+ * `changes` without the start inputs B plans from the Run's context (`fromContext`, as
+ * `<step key>.<input>`): the Run's document is stored with the start inputs, but the start asks
+ * for it as the document it works with, not as a question (the walk of 14 Dec).
+ */
+export function askedChanges(changes: readonly WorkflowChange[], fromContext: ReadonlySet<string>): WorkflowChange[] {
+  return changes.filter((change) => !((change.kind === "startInputAdded" || change.kind === "startInputRemoved") && fromContext.has(change.destination)));
+}
+
+/**
+ * Start inputs stored or no longer stored, other than by a default (listed above) or a wire or
+ * step (listed as theirs). Where `before` stores none, reading it derives the inputs it left
+ * open, so storing one of those changes nothing (S4-G1).
+ */
+function startInputChanges(before: WorkflowContent, after: WorkflowContent): WorkflowChange[] {
+  const asked = (content: WorkflowContent) => new Set((content.declared_inputs ?? []).flatMap((input) => (input.default === null || input.default === undefined ? [input.destination] : [])));
+  const stored = (content: WorkflowContent) => new Set((content.declared_inputs ?? []).map((input) => input.destination));
+  const storedBefore = stored(before);
+  const storedAfter = stored(after);
+  const derivedBefore = before.declared_inputs === undefined || before.declared_inputs === null;
+  return [
+    ...[...asked(after)].filter((destination) => !storedBefore.has(destination) && !(derivedBefore && leftOpen(before, destination))).map((destination) => ({ kind: "startInputAdded" as const, destination })),
+    ...[...asked(before)].filter((destination) => !storedAfter.has(destination) && leftOpen(after, destination)).map((destination) => ({ kind: "startInputRemoved" as const, destination })),
+  ];
 }
 
 /** Defaults by destination: storing the inputs a first default needs changes no other input (S4-G1). */

@@ -67,8 +67,8 @@ dmwps:PS-1 a sh:NodeShape ;
         """ ;
     ] .
 
-# PS-2 · A Workflow gives something: a sub-workflow exports a value; a top-level Workflow
-# exports one or has a step that proposes; every tool output is used.
+# PS-2 · A Workflow gives something: a sub-workflow exports a value, since the Workflow that
+# nests it reads only what it exports; every tool output is used.
 dmwps:PS-2 a sh:NodeShape ;
     sh:targetClass dmwp:Workflow ;
     sh:sparql [
@@ -81,9 +81,18 @@ dmwps:PS-2 a sh:NodeShape ;
                 FILTER NOT EXISTS { $this dmwp:exports ?export }
             }
         """ ;
-    ] , [
+    ] .
+
+# A top-level Workflow that exports nothing and proposes nothing still runs, and its Run keeps
+# every step's output; only a Workflow that nests it, or a search for what it gives, finds no
+# result. So it is a warning, and a person's first process schema merges without one (DMW's
+# orchestrator, 14 Dec, process shapes: frictionless by default).
+dmwps:PS-2-top-level a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:severity sh:Warning ;
+    sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "PS-2: this top-level Workflow exports nothing and none of its steps proposes anything." ;
+        sh:message "PS-2: this top-level Workflow exports nothing and none of its steps proposes anything, so a Workflow that nests it gets no result; add one under the process schema's results." ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT $this WHERE {

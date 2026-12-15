@@ -21,7 +21,7 @@ with where it is written in the message: each nested version passed its own rule
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from functools import cache
 from importlib import resources
@@ -37,6 +37,7 @@ from dmw.content.process.declarations.value_sources import ValueSource, default_
 from dmw.content.process.definition_context import (
     DefinitionContext,
     DefinitionProblem,
+    RuleText,
 )
 from dmw.content.process.flattening import (
     KEY_SEPARATOR,
@@ -159,20 +160,25 @@ class _TreeRules:
                 site = step.binding_sites.get(name)
                 if source_key == FORK_POINT_STEP or (own_only and site is not None and site.within):
                     continue  # what the fork point holds is known only when a Thread is forked
-                problem = self._wire_problem(step, name, source_key, part, types)
-                if problem is not None:
-                    yield _at_site(self.workflow, self.path, site, problem, ".part")
+                found = self._wire_problem(step, name, source_key, part, types)
+                if found is not None:
+                    problem = _at_site(self.workflow, self.path, site, found[0], ".part")
+                    # Coded where the wire is the draft's own; a nested one names its site.
+                    own = site is not None and not site.within
+                    yield replace(problem, rule=found[1]) if own else problem
 
     def _wire_problem(
         self, step: FlatStep, name: str, source_key: str, part: str, types: TypeModel
-    ) -> str | None:
+    ) -> tuple[str, RuleText] | None:
         source = self.tree.step(source_key)
         produced = self.declarations(source) if source is not None else None
         if produced is None:
             return None
         output = next((item for item in produced.outputs if item.name == part), None)
         if output is None:
-            return f"Step '{source_key}' has no output part '{part}'."
+            return f"Step '{source_key}' has no output part '{part}'.", RuleText(
+                "output_part_missing", (("step", source_key), ("part", part))
+            )
         taking = self.declarations(step)
         if taking is None:
             return None
@@ -183,7 +189,7 @@ class _TreeRules:
         return (
             f"Input '{name}' of '{step.key}' does not take every type part '{part}' of "
             f"'{source_key}' may give ({given})."
-        )
+        ), RuleText("wire_types", (("input", name), ("step", source_key), ("part", part)))
 
     def export_problems(self) -> Iterator[DefinitionProblem]:
         """Each export of each Workflow of the tree names an existing part of the step it
@@ -230,7 +236,11 @@ class _TreeRules:
             slots = step.definition.slots()
             for slot, fill in fills.items():
                 if fill is InputFill.MISSING and slots[slot].required:
-                    yield self._at_step(step, f"Required input '{slot}' is not bound.")
+                    yield self._at_step(
+                        step,
+                        f"Required input '{slot}' is not bound.",
+                        RuleText("input_unbound", (("input", slot),)),
+                    )
 
     def _stored_destinations(self) -> frozenset[str]:
         found = {declaration.destination for declaration in self.workflow.declared_inputs or ()}
@@ -243,12 +253,14 @@ class _TreeRules:
                 )
         return frozenset(found)
 
-    def _at_step(self, step: FlatStep, message: str) -> DefinitionProblem:
-        """At the draft's own step use, or at the use of the Workflow around it."""
+    def _at_step(self, step: FlatStep, message: str, rule: RuleText) -> DefinitionProblem:
+        """At the draft's own step use, coded; or at the use of the Workflow around it."""
         top = step.key.split(KEY_SEPARATOR, 1)[0]
         index = next(i for i, use in enumerate(self.workflow.steps) if use.key == top)
         if not step.enclosing:
-            return DefinitionProblem(f"{self.path}.steps.{index}.input_bindings", message)
+            return DefinitionProblem(
+                f"{self.path}.steps.{index}.input_bindings", message, rule=rule
+            )
         return DefinitionProblem(f"{self.path}.steps.{index}.workflow", f"'{step.key}': {message}")
 
     def review_chain_problems(self) -> Iterator[DefinitionProblem]:

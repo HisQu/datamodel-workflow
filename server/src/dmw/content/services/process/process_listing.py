@@ -15,7 +15,11 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.declarations.fitting import workflow_defaults_by_destination
 from dmw.content.process.declarations.step_declarations import (
+    InputTarget,
     StepDeclarations,
+    ThreadBinding,
+    binding_of,
+    input_target,
     step_declarations,
 )
 from dmw.content.process.declarations.workflow_declarations import (
@@ -33,6 +37,7 @@ from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import every_text
 from dmw.content.process.workflow_offers import (
     ListedWorkflow,
+    listed_workflow,
     offered_workflows,
     workflow_name_key,
 )
@@ -148,17 +153,28 @@ class WorkflowListingEntry:
         """The step input a Workflow input fills: its name, its source label as the step
         declares it, and its step's translations (`translated_label`'s `filled`); `None` when
         the pins do not resolve or the step or its input is not found."""
-        if self.flat is None:
+        found = self._filled(declaration)
+        return None if found is None else (found[1].name, found[1].label, found[0].translations)
+
+    def binding_filled(self, declaration: WorkflowInputDeclaration) -> ThreadBinding | None:
+        """The Thread binding a Workflow input fills, such as `subject`, the document or
+        segment the Run works on, as its step reads it; `None` for a value, or when the step
+        or its input is not found."""
+        found = self._filled(declaration)
+        if found is None or input_target(*found) is not InputTarget.BINDING:
             return None
-        key, name = declaration.destination_step, declaration.destination_input
-        step = next((s for s in self.flat.steps if s.key == key), None)
+        return binding_of(found[1])
+
+    def _filled(
+        self, declaration: WorkflowInputDeclaration
+    ) -> tuple[StepDefinition, InputDeclaration] | None:
+        key = declaration.destination_step
+        steps = () if self.flat is None else self.flat.steps
+        step = next((s for s in steps if s.key == key), None)
         declared = self.step_declarations.get(key)
-        filled = (
-            None if declared is None else next((i for i in declared.inputs if i.name == name), None)
-        )
-        if step is None or filled is None:
-            return None
-        return name, filled.label, step.definition.translations
+        inputs = () if declared is None else declared.inputs
+        filled = next((i for i in inputs if i.name == declaration.destination_input), None)
+        return None if step is None or filled is None else (step.definition, filled)
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,13 +233,12 @@ def _matches_any(needle: str, texts: tuple[str, ...]) -> bool:
 
 def _workflows(items: Iterable[CatalogItem]) -> list[tuple[ListedWorkflow, WorkflowContent]]:
     """The Workflows among catalogue items, in their order, with where each is listed."""
-    found: list[tuple[ListedWorkflow, WorkflowContent]] = []
-    for item in items:
-        workflow = parse_definition(item.content).content
-        if isinstance(workflow, WorkflowContent):
-            library = None if item.library is None else item.library.project_id
-            found.append((ListedWorkflow(item.reference, workflow.name, library), workflow))
-    return found
+    parsed = ((item, parse_definition(item.content).content) for item in items)
+    return [
+        (listed_workflow(item.reference, workflow, item.library_project), workflow)
+        for item, workflow in parsed
+        if isinstance(workflow, WorkflowContent)
+    ]
 
 
 def module_workflows(
@@ -435,7 +450,7 @@ def step_entries(
                 description=definition.description,
                 definition=definition,
                 declarations=_declarations_of(context, definition, read),
-                library=None if item.library is None else item.library.project_id,
+                library=item.library_project,
             )
         )
     return [entry for entry in entries if _matches_any(needle, search_texts(entry))]

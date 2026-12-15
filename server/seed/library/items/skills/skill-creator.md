@@ -2,8 +2,8 @@
 <!-- item_id: 01a15d32-8da8-7573-9e37-cc19761f4d74 -->
 <!-- name: skill-creator -->
 <!-- description: Create, test or revise a skill when asked to make one or when agents keep repeating a mistake; first check a skill is the right fix. -->
-<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@e1f5eaead99ad1c29c2794a10beb1089493dd18d -->
-<!-- file: references/process-modelling-conventions.md = artifact 01a158a5-a008-7435-93ec-bfd724a218dd@4b44d5cc032fc94e7cadfd45019a6978d0f060c4 -->
+<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@a694045a7eb28b22280efad2b80ffa8b2b6342ad -->
+<!-- file: references/process-modelling-conventions.md = artifact 01a158a5-a008-7435-93ec-bfd724a218dd@b959421064074fe0cb5f837f2d81dd0c18405a7b -->
 
 # Skill creator
 

@@ -202,7 +202,7 @@ class WorkflowListingEntryBody(Body):
             reads_source_version=entry.reads_source_version,
             runs_in_project=entry.runs_in_project,
             inputs=[
-                DeclaredWorkflowInputBody.of_workflow(item).model_copy(
+                DeclaredWorkflowInputBody.of_workflow(item, entry.binding_filled(item)).model_copy(
                     update={
                         "label": translated_label(
                             item.name,

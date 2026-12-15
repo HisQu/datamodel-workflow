@@ -9,6 +9,8 @@ import { NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { inputLabel } from "./inputLabel";
+import { kindsText } from "../../workflows";
+import ProblemFold from "../draft/ProblemFold";
 
 interface SourceEditorProps {
   definition: StepDefinition;
@@ -25,6 +27,8 @@ interface SourceEditorProps {
   /** Whether the source may be left empty (an optional tool input). */
   optional: boolean;
   onChange: (source: PlaceholderSource | null, slot?: InputSlot) => void;
+  /** The check finds a problem in this source or its slot: the folded type choice opens. */
+  holdsProblem?: boolean;
 }
 
 type SourceMode = "selector" | "input" | "none";
@@ -34,7 +38,7 @@ type SourceMode = "selector" | "input" | "none";
  * when the step is prepared, or an input slot that a Workflow binds to an earlier step's
  * output. Exactly one source each.
  */
-export default function SourceEditor({ label, slotName, definition, source, slot, options, accepts, optional, onChange }: SourceEditorProps) {
+export default function SourceEditor({ label, slotName, definition, source, slot, options, accepts, optional, onChange, holdsProblem = false }: SourceEditorProps) {
   const { t, i18n } = useTranslation();
   const inputName = source?.source === "input" ? inputLabel(definition, source.input, i18n.resolvedLanguage) : null;
   const catalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
@@ -83,8 +87,10 @@ export default function SourceEditor({ label, slotName, definition, source, slot
           >
             {choices.map((choice) => (
               <option key={selectorChoiceKey(choice)} value={selectorChoiceKey(choice)}>
-                {t(`authoring.selector.kinds.${choice.kind}`)} @{choice.version}
-                {choice.valueKind === null ? "" : ` → ${choice.valueKind}`}
+                {/* A version shows only where one kind has several; the value in words (P-F, rehearsal of 14 Dec, w24). */}
+                {t(`authoring.selector.kinds.${choice.kind}`)}
+                {choices.filter((other) => other.kind === choice.kind).length > 1 ? ` (${t("authoring.item.version", { version: choice.version })})` : ""}
+                {choice.valueKind === null ? "" : ` → ${kindsText([choice.valueKind], t)}`}
               </option>
             ))}
           </select>
@@ -95,7 +101,9 @@ export default function SourceEditor({ label, slotName, definition, source, slot
         <FieldGroup legend={t("authoring.source.slotOf", { name: label })} legendHidden className={NESTED_OPTIONS_CLASS}>
           <span className="app-text-muted"><Trans i18nKey="authoring.source.slot" components={{ slot: inputName === null ? <code>{source.input}</code> : <span>{inputName}</span> }} /></span>
           {accepts === null ? (
-            valueKinds.map((kind) => (
+            // The types behind their one-line summary: few change them on a first step (the walk of 14 Dec, item 5).
+            <ProblemFold title={t("authoring.source.accepts", { kinds: kindsText(slot.accepts, t) })} holdsProblem={holdsProblem} compact>
+              {valueKinds.map((kind) => (
               <OptionLabel key={kind}>
                 <input
                   type="checkbox"
@@ -107,11 +115,12 @@ export default function SourceEditor({ label, slotName, definition, source, slot
                     }
                   }}
                 />
-                <span className="font-mono">{kind}</span>
+                {kindsText([kind], t)}
               </OptionLabel>
-            ))
+              ))}
+            </ProblemFold>
           ) : (
-            <span>{t("authoring.source.accepts", { kinds: slot.accepts.join(", ") })}</span>
+            <span>{t("authoring.source.accepts", { kinds: kindsText(slot.accepts, t) })}</span>
           )}
           <OptionLabel>
             <input type="checkbox" checked={slot.required} onChange={(event) => { onChange(source, { ...slot, required: event.target.checked }); }} />

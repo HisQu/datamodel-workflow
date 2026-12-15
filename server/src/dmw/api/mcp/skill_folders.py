@@ -23,7 +23,7 @@ from dmw.api.resources import resources_of
 from dmw.api.threads_ports import skills_are_files
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads import rendered_turn_skills
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -92,30 +92,24 @@ async def _turn_skills(resources: ApplicationResources, grant: ScopedTokenGrant)
     await threads.ensure_storage_ready()
     active = await threads.tool_support.active_turn(thread_id, session_key)
     loaded = await threads.runner.load(thread_id)
-    content_version = CollectionVersionRef.parse(loaded.view.bindings.content_version)
-    limit = threads.settings.mcp_endpoint.maximum_skill_folder_bytes
-    folders: list[SkillFolderBody] = []
-    total = 0
-    for skill in active.request.skills:
-        rendered = await resources.content.process_items.render_skill(
-            VersionRef.parse(skill.skill), content_version
-        )
-        total += sum(len(content) for content in rendered.files.values())
-        if total > limit:
-            raise DmwError(
-                ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                "This turn's skills are larger than a connector may fetch.",
-                details={"setting": "threads.mcp_endpoint.maximum_skill_folder_bytes"},
-            )
-        folders.append(
+    skills = active.request.skills
+    rendered = await rendered_turn_skills(
+        resources.content,
+        skills,
+        loaded.view.bindings.content_version,
+        threads.settings.mcp_endpoint.maximum_skill_folder_bytes,
+    )
+    return TurnSkillsBody(
+        skills=[
             SkillFolderBody(
-                name=rendered.name,
+                name=folder.name,
                 skill=skill.skill,
-                digest=rendered.digest,
-                files={path: content.decode() for path, content in rendered.files.items()},
+                digest=folder.digest,
+                files={path: content.decode() for path, content in folder.files.items()},
             )
-        )
-    return TurnSkillsBody(skills=folders)
+            for skill, folder in zip(skills, rendered, strict=True)
+        ]
+    )
 
 
 def _problem(request: Request, error: DmwError) -> Response:

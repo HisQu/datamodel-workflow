@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "../../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../../http/httpClient";
-import { readArray, readInteger, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../../http/jsonDecoding";
+import { readArray, readInteger, readNullableInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../../http/jsonDecoding";
 import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders";
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
 import { readStepPlan, type StepPlan } from "../stepPlans";
@@ -45,6 +45,18 @@ export interface DefinitionProblem {
   readonly check: string | null;
   /** A length check's bound. */
   readonly limit: number | null;
+  /** A rule a new author meets, by its code, with what its sentence names; `null` for a field check or another rule. */
+  readonly rule: DefinitionRule | null;
+}
+
+export type RuleCode = ApiSchema<"RuleCode">;
+
+const RULE_CODES = enumMembers<RuleCode>({ input_unbound: true, output_part_missing: true, wire_types: true });
+
+/** A coded rule: `errors.definition.rules.<code>`, worded with `values` (the hand-over of 14 Dec, number 2). */
+export interface DefinitionRule {
+  readonly code: RuleCode;
+  readonly values: Readonly<Record<string, string>>;
 }
 
 export interface ListedProjectItem {
@@ -186,7 +198,8 @@ export function validateDefinition(
       return {
         problems: readArray(result["problems"], "problems", (value) => {
           const problem = readObject(value, "problem");
-          return { path: readString(problem, "path"), message: readString(problem, "message"), check: readNullableString(problem, "check"), limit: readNullableInteger(problem, "limit") };
+          const rule = problem["rule"] === undefined || problem["rule"] === null ? null : { code: readOneOf(problem, "rule", RULE_CODES), values: readStringRecord(problem, "values") };
+          return { path: readString(problem, "path"), message: readString(problem, "message"), check: readNullableString(problem, "check"), limit: readNullableInteger(problem, "limit"), rule };
         }),
         shapes: shapes === undefined || shapes === null ? null : readShapeViolations(shapes),
         plans: plans === undefined || plans === null ? null : new Map(readArray(plans, "step plans", readStepPlan).map((plan) => [plan.stepKey, plan])),

@@ -30,7 +30,7 @@ describe("bulk decisions", () => {
   // curate, my mark). Abbey's open possible duplicate keeps it out whether the proposals have loaded or not.
   it.each<[string, readonly CandidateView[]]>([["loaded", [candidate("Abbey", 0.3)]], ["still loading", []]])("offers only units B allows that I curate, proposals %s", (_, candidates) => {
     const units = [term("Abbey", "open_candidate"), term("Monk", "finding"), term("Priory"), term("Grange", null, "elsewhere"), { ...term("Cell", "not_a_change"), kind: "affected" as const }];
-    const review = fictionalReview({ summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }], callerCovered: [] } });
+    const review = fictionalReview({ summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }], callerCovered: [], callerOwnWork: [] } });
     const rows = outlineRows({ review, units, marks: [], candidates, viewer: "ada", viewerCanEdit: true, language: "en", termNames: {}, unnamedTerm: "Without a label" });
 
     expect(bulkMarkableRows(rows, review).map((row) => row.key)).toEqual([`term:${EX}Priory`]);

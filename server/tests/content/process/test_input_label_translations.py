@@ -36,7 +36,7 @@ from dmw.content.services.process.process_listing import WorkflowListingEntry
 from dmw.content.services.process.workflow_preparation import PreparedWorkflow
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
-from tests.content.fictional_definitions import proposal_step
+from tests.content.fictional_definitions import annotation_step, proposal_step
 from tests.support import at
 
 if TYPE_CHECKING:
@@ -256,3 +256,52 @@ def test_a_workflow_input_reads_the_label_of_the_step_input_it_fills_where_it_ha
 
     assert WorkflowListingEntryBody.of(entry, None, language).inputs[0].label == label
     assert PreparedWorkflowBody.of(workflow, language).inputs[0].label == label
+
+
+def test_a_listed_input_names_the_thread_binding_it_fills() -> None:
+    """The hand-over of 14 Dec, item C ("Nimmt Subject und Frage." on a German page): a
+    hand-made step has no translations, so the listing says which input is the document the
+    Run works on, and the web names it in the reader's language; an input a value fills
+    names none."""
+    step = annotation_step(f"{ItemId.generate()}@{'d' * 40}", str(ItemId.generate())).definition
+    reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
+    flat = FlatWorkflow(
+        workflow=reference,
+        steps=(
+            FlatStep(
+                key="annotate",
+                step=reference,
+                definition=step,
+                role=WorkflowRole.MAIN,
+                start=StepStart.AUTOMATIC,
+                input_bindings=MappingProxyType({}),
+                enclosing=(),
+            ),
+        ),
+        exports=MappingProxyType({}),
+        sub_workflows=MappingProxyType({}),
+        resolved_outcomes=None,
+    )
+    declared = step_declarations(step, None)
+    inputs = tuple(
+        WorkflowInputDeclaration.model_validate(
+            {**item.model_dump(mode="json"), "destination": f"annotate.{item.name}"}
+        )
+        for item in declared.inputs
+    )
+    entry = WorkflowListingEntry(
+        reference=reference,
+        name="Fictional annotation",
+        description="",
+        step_count=1,
+        declarations=WorkflowDeclarations(
+            inputs=inputs, outputs=(), inputs_derived=True, resolved=True
+        ),
+        step_declarations={"annotate": declared},
+        flat=flat,
+        workflow_defaults={},
+        kind_class="https://w3id.org/hisqu/dmw/process#Workflow",
+    )
+
+    listed = WorkflowListingEntryBody.of(entry, None, "de").inputs
+    assert {item.name: item.binding for item in listed} == {"subject": "subject", "labels": None}

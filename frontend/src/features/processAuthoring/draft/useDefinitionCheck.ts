@@ -115,3 +115,8 @@ export function problemsAt(problems: readonly DefinitionProblem[], path: string)
     return own === path || own.startsWith(`${path}.`);
   });
 }
+
+/** Whether the check found a problem at `path` or inside it: a fold holding one stays open. */
+export function problemAt(check: DefinitionCheck, path: string): boolean {
+  return check.status === "checked" && problemsAt(check.problems, path).length > 0;
+}
