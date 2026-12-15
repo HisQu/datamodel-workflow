@@ -102,7 +102,8 @@ function ABoxRegest({ subject, body, statementParts, entityParts, comments }: { 
   }), [entityParts, body]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (projected === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
-  return <div>{pin === null ? null : <PinnedMention body={body} number={pin.number} card={pin.card} onGone={unpin} />}<TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} comments={comments} {...(entity === undefined ? {} : { entityExtra: entity, entitiesFirst: true })} /></div>;
+  const pinned = pin === null ? null : <PinnedMention body={body} number={pin.number} card={pin.card} onGone={unpin} />;
+  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} pinnedExtra={pinned} comments={comments} {...(entity === undefined ? {} : { entityExtra: entity, entitiesFirst: true })} />;
 }
 
 /** Opens the issue form with a data model issue seen in this statement; saving it is the form's ordinary change set. */

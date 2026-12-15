@@ -45,6 +45,8 @@ interface TextWithStatementsProps {
   readonly entityExtra?: EntityExtra;
   /** The entities before the texts, as a reading round reviews them first (the owner, 15 Dec); without, after. */
   readonly entitiesFirst?: boolean;
+  /** What stands at the foot of the pinned control row, while the text is pinned: a host's own pinned text. */
+  readonly pinnedExtra?: ReactNode;
   /** Part names for a text read from its graph, whose part keys are not addresses to show or open. */
   readonly partNames?: ReadonlyMap<string, string>;
   /** For such a text, the document segment each part is, by its key, where it is one (#104). */
@@ -79,7 +81,7 @@ interface TextWithStatementsProps {
  * It renders again only when what it shows changes, not with the page around it: a Run's live progress renders the
  * page many times a second (#260).
  */
-function TextWithStatements({ document, regest, accepted, views: aboxViews, actions = NO_ACTIONS, text, statementExtra, entityExtra, entitiesFirst = false, partNames, partPaths, representation = "statements", after, target = null, onTarget, anchorWarnings = false, controls = null }: TextWithStatementsProps) {
+function TextWithStatements({ document, regest, accepted, views: aboxViews, actions = NO_ACTIONS, text, statementExtra, entityExtra, entitiesFirst = false, pinnedExtra = null, partNames, partPaths, representation = "statements", after, target = null, onTarget, anchorWarnings = false, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -420,6 +422,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
         <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 || documentName !== null ? null : summary} entityLayer={entityLayer}
           level={readability.level} onLevel={readability.onLevel} pinned={readability.pinned} onPinned={readability.onPinned}
           entities={entityPartsShown(readability.entityParts, textParts)} onEntities={() => { readability.onEntityParts({ kind: "master", parts: textParts }); }} />
+        {pinned ? pinnedExtra : null}
       </div>
       {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { leadTo(`[id=${JSON.stringify(target)}]`); }} />}
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
