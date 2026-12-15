@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listThreadPlacements, orderPinnedThreads, placeThread, type PersonPlacementEvent, type ThreadPlacement } from "../../../api/threads/placementsApi";
+import { closeThread } from "../../../api/threads/threadHostingApi";
 import { THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -13,11 +14,13 @@ export interface ThreadPlacements {
   readonly byThread: ReadonlyMap<string, ThreadPlacement>;
   /** The time the list's places are read at: it moves on when a snooze ends. */
   readonly now: number;
-  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => void;
-  /** A drop in the sidebar: its changes one after the other, then the new pin order; one refresh. */
-  readonly drop: (plan: DropPlan) => void;
+  /** `ends`: a settle also ends the Run (`settleRun`). */
+  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, ends?: boolean) => void;
+  /** A drop in the sidebar: its changes one after the other, then the new pin order; one refresh. `ending`: the Runs a
+   * settle also ends. */
+  readonly drop: (plan: DropPlan, ending: ReadonlySet<string>) => void;
   /** Settle each Thread, one after the other, past any that fails; one refresh. Resolves to those that failed. */
-  readonly settleAll: (threadIds: readonly string[]) => Promise<readonly SettleFailure[]>;
+  readonly settleAll: (threadIds: readonly string[], ending: ReadonlySet<string>) => Promise<readonly SettleFailure[]>;
   /** The last placement write that failed, until the next one succeeds. */
   readonly error: UiError | null;
 }
@@ -38,6 +41,17 @@ export async function settleEach(threadIds: readonly string[], settle: (threadId
     }
   }
   return failures;
+}
+
+/**
+ * Settle a Run; with `ends`, end it first (Close), which decides nothing and Reopen undoes: a Run the person hosts that
+ * waits for their input, when their preference says so (Johannes, 1 Dec 13:07 and 15 Dec). Decided in the client, not on
+ * the server, because "waits for input" is decided here (`waitingForInput`: module C's Input with the inbox's reviews and
+ * results; the orchestrator, 15 Dec, provisional). A refused Close, a turn opened meanwhile, leaves it settled and waiting.
+ */
+export async function settleRun(threadId: string, ends: boolean): Promise<void> {
+  if (ends) await closeThread(threadId).catch(() => undefined);
+  await placeThread(threadId, "settle", null);
 }
 
 const changedStorageKeyOf = (projectId: string) => `dmw.threadPlacementsChanged.${projectId}`;
@@ -103,24 +117,24 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
     [changed],
   );
   const settleAll = useCallback(
-    async (threadIds: readonly string[]) => {
-      const failures = await settleEach(threadIds, (threadId) => placeThread(threadId, "settle", null));
+    async (threadIds: readonly string[], ending: ReadonlySet<string>) => {
+      const failures = await settleEach(threadIds, (threadId) => settleRun(threadId, ending.has(threadId)));
       changed();
       return failures;
     },
     [changed],
   );
   const place = useCallback(
-    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => {
-      write(() => placeThread(threadId, event, snoozedUntil?.toISOString() ?? null));
+    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, ends = false) => {
+      write(() => (event === "settle" ? settleRun(threadId, ends) : placeThread(threadId, event, snoozedUntil?.toISOString() ?? null)));
     },
     [write],
   );
   const drop = useCallback(
-    (plan: DropPlan) => {
+    (plan: DropPlan, ending: ReadonlySet<string>) => {
       if (plan.changes.length === 0 && plan.pinOrder === null) return;
       write(async () => {
-        for (const change of plan.changes) await placeThread(change.threadId, change.event);
+        for (const { threadId, event } of plan.changes) await (event === "settle" ? settleRun(threadId, ending.has(threadId)) : placeThread(threadId, event));
         if (plan.pinOrder !== null) await orderPinnedThreads(projectId, plan.pinOrder);
       });
     },

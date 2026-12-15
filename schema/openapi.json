@@ -21507,6 +21507,12 @@
         "title": "SettingsChangedPayload",
         "type": "object"
       },
+      "SettleWaiting": {
+        "description": "What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: \"settle\ninput threads and autoamtically have it just settled by rejecting without giving areason\";\n15 Dec: \"can't i have some setting to autodecline them?\"). Ending closes the Run, which\ndecides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, provisional).",
+        "enum": ["end", "keep_waiting"],
+        "title": "SettleWaiting",
+        "type": "string"
+      },
       "ShapeViolationBody": {
         "additionalProperties": false,
         "properties": {
@@ -27500,6 +27506,10 @@
             "$ref": "#/components/schemas/RunsOrder",
             "description": "How your Runs list orders your Runs, and which time each row shows."
           },
+          "settle_waiting": {
+            "$ref": "#/components/schemas/SettleWaiting",
+            "description": "What Settle does to a Run you host that waits for your input: end it or not."
+          },
           "starred_llms": {
             "description": "The LLMs you starred in the LLM picker, in the order starred (F106).",
             "items": {"$ref": "#/components/schemas/StarredLlmBody"},
@@ -27517,6 +27527,7 @@
           "open_content_in_new_tab",
           "runs_order",
           "auto_settle_after",
+          "settle_waiting",
           "favourite_workflows",
           "starred_llms",
           "reasoning_levels",
@@ -27572,6 +27583,12 @@
           "runs_order": {
             "anyOf": [
               {"$ref": "#/components/schemas/RunsOrder"},
+              {"type": "null"}
+            ]
+          },
+          "settle_waiting": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SettleWaiting"},
               {"type": "null"}
             ]
           },
