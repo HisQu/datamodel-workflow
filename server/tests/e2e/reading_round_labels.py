@@ -99,7 +99,7 @@ ERROR_TYPES: Final = (
         "c7",
         "C7 not in the text",
         "The run states what the text does not say, however plausible.",
-        "Konrad Beispiel stated to be a bishop; the text gives him no office.",
+        "The petition stated as granted by the bishop; the text names no one who granted it.",
     ),
     (
         "c8",
@@ -110,13 +110,14 @@ ERROR_TYPES: Final = (
     (
         "x0",
         "X0 other",
-        "None of the classes fits (comment required).",
-        "The date read in the wrong calendar.",
+        "None of the classes fits.",
+        "The statement written in German, though the project records its statements in English.",
     ),
 )
 """The workshop's error types, as the RG historian listed them (14 Dec), in a fictional project's
 label list. A description reads "The run ..." where the historian's text starts with a verb, and
-is the historian's text as written otherwise. Each has one fictional example from this world."""
+is the historian's text as written otherwise, except that X0 leaves out "(comment required)",
+which the round's own rule says on screen. Each has one fictional example from this world."""
 SLOT_TYPES: Final = (
     (
         "o1",
