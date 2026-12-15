@@ -3603,6 +3603,7 @@
   "threads.events.acceptForkOffer": "5df3dc2cd86de3fe",
   "threads.events.continuesWith": "0c8b4d4c4138193a",
   "threads.events.corpusMerged": "d4165cfe0b403a3e",
+  "threads.events.corpusMergedOpen": "01654db7ab5172de",
   "threads.events.forkOffered": "ce1112553d4be1b5",
   "threads.events.forkedBy": "61937fa7c082c518",
   "threads.events.free": "2590e041d05aa6a0",

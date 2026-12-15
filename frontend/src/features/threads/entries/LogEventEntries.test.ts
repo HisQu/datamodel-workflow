@@ -10,6 +10,8 @@ import { OutcomeNoticeBody, ThreadStartedBody, WorkflowEventBody } from "./LogEv
 // Spec: decisions-frontend.md P-F and F126. The log names a Workflow, never its version
 // reference, also the one a switch left.
 
+// A tab outside every project: a link's address is its route.
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: vi.fn(), addressOf: (route: string) => route }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: object) => (values === undefined ? key : `${key} ${JSON.stringify(values)}`) }) }));
 
 const LEFT = "workflow:fictional-draft@1";
@@ -83,4 +85,5 @@ it("says a merged corpus import made the corpus's new version", async () => {
     await Promise.resolve();
   });
   expect(container.textContent).toContain("threads.events.corpusMerged");
+  expect(container.querySelector("a[href*='/import-proposals/cs']")?.textContent).toBe("threads.events.corpusMergedOpen");
 });
