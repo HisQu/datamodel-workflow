@@ -10504,12 +10504,27 @@ export interface components {
             /** Label List */
             label_list: string | null;
             /**
+             * Made By
+             * @description Who made it: the person who asked for the agent step (else the PC's person), the reviewer, or the curator who carried it forward.
+             */
+            made_by: string;
+            /**
+             * Process Schema
+             * @description The Workflow version whose step made it; null where the record names none.
+             */
+            process_schema?: string | null;
+            /**
              * Recorded At
              * Format: date-time
              */
             recorded_at: string;
             /** @description Its acceptance step, once one was asked for it. */
             review?: components["schemas"]["AcceptanceStepBody"] | null;
+            /**
+             * Run Title
+             * @description Its Run's title; null where the caller doesn't read the Run.
+             */
+            run_title?: string | null;
             /**
              * Source
              * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
@@ -10518,6 +10533,11 @@ export interface components {
             state: components["schemas"]["CurationState"];
             /** Statements */
             statements: number;
+            /**
+             * Subject
+             * @description What the agent step was about: a document version, or one segment of it (`<document>#<path>`), as a vita's part; null where no agent step made it.
+             */
+            subject?: string | null;
         };
         /** DocumentResultListBody */
         DocumentResultListBody: {
@@ -10923,6 +10943,16 @@ export interface components {
             /** Label List */
             label_list: string | null;
             /**
+             * Made By
+             * @description Who made it: the person who asked for the agent step (else the PC's person), the reviewer, or the curator who carried it forward.
+             */
+            made_by: string;
+            /**
+             * Process Schema
+             * @description The Workflow version whose step made it; null where the record names none.
+             */
+            process_schema?: string | null;
+            /**
              * Recorded At
              * Format: date-time
              */
@@ -10937,6 +10967,11 @@ export interface components {
             state: components["schemas"]["CurationState"];
             /** Statements */
             statements: number;
+            /**
+             * Subject
+             * @description What the agent step was about: a document version, or one segment of it (`<document>#<path>`), as a vita's part; null where no agent step made it.
+             */
+            subject?: string | null;
         };
         /**
          * FactProvenance
@@ -18290,6 +18325,16 @@ export interface components {
         RoundListBody: {
             /** Items */
             items: components["schemas"]["RoundBody"][];
+            /**
+             * May Open
+             * @description Whether the caller may open a round here: they curate the project's knowledge data, as opening one asks.
+             */
+            may_open: boolean;
+            /**
+             * Statement Class
+             * @description The project's statement class: an error type attached to it applies to the marked words every statement has.
+             */
+            statement_class: string;
         };
         /**
          * RoundState
@@ -20554,6 +20599,16 @@ export interface components {
             /** Label List */
             label_list: string | null;
             /**
+             * Made By
+             * @description Who made it: the person who asked for the agent step (else the PC's person), the reviewer, or the curator who carried it forward.
+             */
+            made_by: string;
+            /**
+             * Process Schema
+             * @description The Workflow version whose step made it; null where the record names none.
+             */
+            process_schema?: string | null;
+            /**
              * Recorded At
              * Format: date-time
              */
@@ -20568,6 +20623,11 @@ export interface components {
             state: components["schemas"]["CurationState"];
             /** Statements */
             statements: number;
+            /**
+             * Subject
+             * @description What the agent step was about: a document version, or one segment of it (`<document>#<path>`), as a vita's part; null where no agent step made it.
+             */
+            subject?: string | null;
             /**
              * Term Statements
              * @description Its triples whose predicate is the term.
@@ -44231,6 +44291,8 @@ export interface operations {
                 state?: components["schemas"]["CurationState"] | null;
                 /** @description Only the results the caller may start a run deciding now, as "Accept the knowledge data" picks one (A8): undecided, asked of no acceptance step yet, and curated by the caller. */
                 decidable?: boolean;
+                /** @description Only the results these Runs recorded, oldest first: the Runs a reading round is opened from. At most 100. */
+                runs?: string[] | null;
             };
             header?: never;
             path: {

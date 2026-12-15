@@ -49,6 +49,11 @@ export function listExtractions(
   });
 }
 
+/** The results these Runs recorded, oldest first: what a reading round opened from the Runs list reads. */
+export function listRunResults(projectId: string, runs: readonly string[], signal?: AbortSignal): Promise<ExtractionSummary[]> {
+  return requestJson({ method: "GET", path: withQuery(`${project(projectId)}/knowledge-data/extractions`, { runs }), signal, decodeResponse: items(readExtractionSummary) });
+}
+
 /** The results the caller may start a run deciding now, newest first: what "Accept the knowledge data" offers to pick (A8). */
 export function listDecidableResults(projectId: string, signal?: AbortSignal): Promise<ExtractionSummary[]> {
   return requestJson({

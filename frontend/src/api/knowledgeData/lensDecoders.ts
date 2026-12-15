@@ -1,5 +1,5 @@
 import { readStringList } from "../content/contentDecoders";
-import { readArray, readInteger, readObject, readString, type JsonObject } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readString, type JsonObject } from "../http/jsonDecoding";
 import type { AnnotationSet } from "../threads/liveMessages";
 import { readExtractionSummary, type ExtractionSummary } from "./knowledgeDataDecoders";
 
@@ -12,6 +12,8 @@ import { readExtractionSummary, type ExtractionSummary } from "./knowledgeDataDe
 export interface DocumentResult extends ExtractionSummary {
   /** For an annotation result: the set, ready for `AnnotationSetView`; `null` for instance data. */
   readonly annotationSet: AnnotationSet | null;
+  /** Its Run's title; `null` where the person doesn't read the Run. */
+  readonly runTitle: string | null;
 }
 
 /** An instance-data result that uses a term. */
@@ -28,6 +30,7 @@ export function readDocumentResult(value: unknown): DocumentResult {
   const documents = readStringList(body, "documents");
   return {
     ...summary,
+    runTitle: readNullableString(body, "run_title"),
     annotationSet: summary.kind === "annotations" && summary.labelList !== null
       ? {
           output_kind: "annotations",

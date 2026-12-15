@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
+from datetime import timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Final
 
@@ -44,6 +45,7 @@ from tests.data.knowledge.fictional_facts import agent_facts
 from tests.e2e.reading_round_labels import ERROR_TYPES, SLOT_TYPES
 from tests.e2e.sandbox_cast import CLARA, RITA, THEO
 from tests.e2e.sandbox_seed import (
+    Account,
     Membership,
     Seed,
     administrator,
@@ -244,9 +246,13 @@ def _record(
     said: tuple[Said, ...],
     entry: int,
     entity_root: str | None = None,
+    run: dict[str, JsonValue] | None = None,
+    days_later: int = 0,
 ) -> str:
     """One proposed result of instance data about one regest, recorded as an agent's turn
-    records it; its key."""
+    records it; its key. `run`, a Run's body, records it in that Run, under its Workflow;
+    without it, in a fictional Run nobody can open. `days_later` records it that much after
+    the sample's time."""
     bindings = at(facts_of(world.thread_body), "bindings")
     model = text_at(bindings, "content_version")
     host = text_at(
@@ -254,9 +260,17 @@ def _record(
     )
     sample = agent_facts(output_entry=entry)
     regest = next(path for path, _, _ in said if path != "head")
+    in_run: dict[str, str] = {}
+    if run is not None:
+        in_run = {
+            "thread_id": str(run["thread_id"]),
+            "workflow": text_at(facts_of(run), "projection", "workflow", "reference"),
+        }
     facts = sample.model_copy(
         update={
             "project_id": world.project_id,
+            "thread_id": in_run.get("thread_id", sample.thread_id),
+            "recorded_at": sample.recorded_at + timedelta(days=days_later),
             "document": document.reference,
             "annotations": (),
             "labels": (),
@@ -267,6 +281,7 @@ def _record(
             "generation": sample.generation.model_copy(
                 update={
                     "host": host,
+                    **({"workflow": in_run["workflow"]} if "workflow" in in_run else {}),
                     # The regest its Run was about, as a regest's Run records it.
                     "subject": f"{document.reference}#{regest}",
                     "content_version": model,
@@ -324,26 +339,41 @@ def _attached(statement_class: str, key: str) -> list[JsonValue]:
     return [family[key[0]]] if key[0] in family else []
 
 
-def stage(client: TestClient) -> Seed:
+@dataclass(frozen=True, slots=True)
+class Prepared:
+    """A project ready for a reading round: its documents' results and both label lists."""
+
+    world: ApiWorld
+    administrator: Account
+    readers: dict[str, Account]
+    corpus_version: str
+    documents: dict[str, _Document]
+    first: str
+    """The result keys: Ortwin's first regest, his second, and Berta's."""
+    second: str
+    bertas: str
+    error_types: str
+    slot_types: str
+
+
+def prepared(client: TestClient, *, in_its_run: bool = False) -> Prepared:
+    """The world before its round. `in_its_run` records the results in the world's Run, so
+    they name a Run its people can open."""
     world = build_api_world(client, model=(MODEL,), entry=ORTWIN)
     ada = administrator(world)
     corpus_version, documents = _documents(world)
     ortwin, berta = documents["ortwin"], documents["berta"]
-    first = _record(
-        client, world, corpus_version=corpus_version, document=ortwin, said=ORTWIN_FIRST, entry=7
-    )
-    second = _record(
+    record = partial(
+        _record,
         client,
         world,
         corpus_version=corpus_version,
-        document=ortwin,
-        said=ORTWIN_SECOND,
-        entry=9,
-        entity_root=first,  # Revision 0: the key is the entry, its lineage's first (Q-118 (b)).
+        run=world.thread_body if in_its_run else None,
     )
-    bertas = _record(
-        client, world, corpus_version=corpus_version, document=berta, said=BERTA_FIRST, entry=11
-    )
+    first = record(document=ortwin, said=ORTWIN_FIRST, entry=7)
+    # Revision 0: the key is the entry, its lineage's first (Q-118 (b)).
+    second = record(document=ortwin, said=ORTWIN_SECOND, entry=9, entity_root=first)
+    bertas = record(document=berta, said=BERTA_FIRST, entry=11)
     errors, slots = (
         text_at(
             each(_merged(client, world.headers, world.project_id, ada.user_id, [edit]), "items")[0],
@@ -363,6 +393,15 @@ def stage(client: TestClient) -> Seed:
         name: approved_member(api, person, Membership(world.project_id, ProjectRole.READER))
         for name, person in (("rita", RITA), ("clara", CLARA), ("theo", THEO))
     }
+    return Prepared(
+        world, ada, readers, corpus_version, documents, first, second, bertas, errors, slots
+    )
+
+
+def stage(client: TestClient) -> Seed:
+    ready = prepared(client)
+    world, readers = ready.world, ready.readers
+    first, second = ready.first, ready.second
     opened = _ok(
         client.post(
             f"/api/projects/{world.project_id}/knowledge-data/reading-rounds",
@@ -371,12 +410,16 @@ def stage(client: TestClient) -> Seed:
                 "annotators": [account.user_id for account in readers.values()],
                 "documents": [
                     {"sources": [first]},
-                    {"sources": [bertas]},
-                    {"sources": [first, second], "document": ortwin.reference, "assembled": True},
+                    {"sources": [ready.bertas]},
+                    {
+                        "sources": [first, second],
+                        "document": ready.documents["ortwin"].reference,
+                        "assembled": True,
+                    },
                 ],
-                "error_types": errors,
+                "error_types": ready.error_types,
                 "comment_required_for": ["x0"],
-                "slot_types": slots,
+                "slot_types": ready.slot_types,
             },
             headers=world.headers,
         ),
@@ -386,7 +429,7 @@ def stage(client: TestClient) -> Seed:
     pages = {"documents": "/documents", "round": f"/documents/reading-rounds/{round_id}"}
     pages |= {f"document-{n}": f"{pages['round']}/{n}" for n in (1, 2, 3)}
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the round
-    return Seed({"administrator": ada, **readers}, pages)
+    return Seed({"administrator": ready.administrator, **readers}, pages)
 
 
 if __name__ == "__main__":
