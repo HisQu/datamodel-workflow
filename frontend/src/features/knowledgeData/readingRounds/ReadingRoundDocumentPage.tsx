@@ -77,7 +77,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
     setOpened((current) => new Set(current).add(number));
     requestAnimationFrame(() => {
       const fold = button.closest(".app-statement-card")?.querySelector<HTMLElement>("details");
-      if (fold) showCard(fold, true);
+      if (fold) showCard(fold, "open");
     });
   };
   // Apart from the evidence above it, under a rule that says what it judges.

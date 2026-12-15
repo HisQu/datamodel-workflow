@@ -162,7 +162,6 @@
   "readingRounds": {
     "addMissing": "Hinzufügen",
     "annotator": "Lesende Person {{number}}",
-    "changeErrorType": "Fehlerart ändern",
     "changeReport": "Ändern",
     "close": "Runde abschließen",
     "closeConfirm": "Eine abgeschlossene Runde lässt sich nicht wieder öffnen, und ihre Lesenden sehen dann die Urteile der anderen.",

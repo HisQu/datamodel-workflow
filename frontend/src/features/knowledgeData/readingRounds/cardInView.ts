@@ -7,10 +7,11 @@ const GAP = 8;
 /**
  * Brings the statement card that holds `element` into the part of its pane the sticky bands leave free, by their height
  * as it is now: its head first, then as much of it as fits (the owner's image check, 15 Dec: a judged card under the
- * band, a choice opened below the fold). Scrolls only as far as needed. An `opened` choice on a card taller than the
- * free part shows its start before the card's head: the reader acts on it.
+ * band, a choice opened below the fold). Scrolls only as far as needed. A choice opened (`open`) on a card taller than
+ * the free part shows its start before the card's head: the reader acts on it; a `report` on its marked words shows
+ * whole, its heading (which quotes the words) at most up to the band.
  */
-export function showCard(element: HTMLElement, opened = false): void {
+export function showCard(element: HTMLElement, mode: "save" | "open" | "report" = "save"): void {
   const card = element.closest<HTMLElement>(".app-statement-card") ?? element;
   const pane = scrollPaneOf(card);
   const view = pane?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
@@ -21,7 +22,8 @@ export function showCard(element: HTMLElement, opened = false): void {
   const under = head - top - GAP;
   const fits = under < 0 ? under : Math.max(0, Math.min(end - view.bottom + GAP, under));
   const choice = element.getBoundingClientRect();
-  const by = opened ? Math.max(fits, choice.top + Math.min(choice.height, (view.bottom - top) / 2) - view.bottom) : fits;
+  const by = mode === "save" ? fits
+    : Math.max(fits, mode === "open" ? choice.top + Math.min(choice.height, (view.bottom - top) / 2) - view.bottom : Math.min(choice.bottom - view.bottom + GAP, choice.top - top - GAP));
   if (by !== 0) (pane ?? window).scrollBy({ top: by });
   showWords(card, middle);
 }

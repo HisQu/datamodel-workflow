@@ -162,7 +162,6 @@
   "readingRounds": {
     "addMissing": "Add",
     "annotator": "Reader {{number}}",
-    "changeErrorType": "Change the error type",
     "changeReport": "Change",
     "close": "Close the round",
     "closeConfirm": "A closed round cannot be reopened, and its readers then see each other's verdicts.",
