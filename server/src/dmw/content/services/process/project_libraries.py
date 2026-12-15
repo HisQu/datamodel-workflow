@@ -31,6 +31,7 @@ from dmw.content.process.bindings import (
     ProjectBindings,
     module_of,
 )
+from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.project.bindings_edits import bindings_changes
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind
 from dmw.content.services.context import in_worker_thread
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.process.definition_values import ItemSelector
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
@@ -172,11 +174,28 @@ class ProjectLibraryService:
         """Every library version the content version depends on, nearest first."""
         return await in_worker_thread(lambda: library_closure(self._context, version))
 
+    async def bound_item(self, version: CollectionVersionRef, role: str) -> ItemId | None:
+        """The item the project binds to `role` at its content version, if any."""
+        found = await self.bindings(version)
+        return None if found is None else found.bindings.bound_item(role)
+
+    async def unbound_note(
+        self, version: CollectionVersionRef, selector: ItemSelector
+    ) -> str | None:
+        """The one line an offered skill's file renders as when `selector` names a role the
+        project binds nothing to at its content version; `None` for any other selector."""
+        if not isinstance(selector, RoleItemSelector):
+            return None
+        if await self.bound_item(version, selector.role) is not None:
+            return None
+        return (
+            f"This project binds no item to the role '{selector.role}', so this file is left out.\n"
+        )
+
     async def resolve_role(self, version: CollectionVersionRef, role: str) -> ItemId:
         """The item the project binds to `role` at its content version; a missing role is
         `RESOURCE_NOT_FOUND` with `resource_kind: role` (PG-5's `role_unbound`)."""
-        found = await self.bindings(version)
-        item_id = None if found is None else found.bindings.bound_item(role)
+        item_id = await self.bound_item(version, role)
         if item_id is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,

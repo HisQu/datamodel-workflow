@@ -15,6 +15,7 @@ import pytest
 
 from dmw.api.mcp.skill_folders import _turn_skills
 from dmw.content.process.skill_rendering import RenderedSkill
+from dmw.content.public.process import SkillUseMode
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -39,7 +40,9 @@ RENDERED: Final = RenderedSkill(
 
 def _resources(limit: int) -> tuple[ApplicationResources, AsyncMock]:
     render = AsyncMock(return_value=RENDERED)
-    request = SimpleNamespace(skills=[SimpleNamespace(skill=SKILL, name="harbour-review")])
+    request = SimpleNamespace(
+        skills=[SimpleNamespace(skill=SKILL, name="harbour-review", use="offered")]
+    )
     threads = SimpleNamespace(
         ensure_storage_ready=AsyncMock(),
         tool_support=SimpleNamespace(
@@ -93,6 +96,7 @@ async def test_the_turns_skills_come_rendered_with_every_file_of_their_folder() 
     ]
     render.assert_awaited_once()
     assert str(render.await_args_list[0].args[0]) == SKILL, "the turn's pinned version only"
+    assert render.await_args_list[0].kwargs["use"] is SkillUseMode.OFFERED, "as the turn uses it"
 
 
 async def test_skills_beyond_the_limit_are_refused_whole() -> None:

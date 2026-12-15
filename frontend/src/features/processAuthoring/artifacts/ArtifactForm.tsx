@@ -149,7 +149,7 @@ export default function ArtifactForm({ projectId, options, base, initial = NEW_A
           {glossary !== null || checklist !== null ? (
             <Field layout="inline" label={t("authoring.artifact.labelsFrom")} className="text-xs">
               {(control) => (
-                <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={labelList} onChange={(event) => { setLabelList(event.target.value); }}>
+                <select {...control} className={`${FORM_SELECT_CLASS} !w-auto`} value={labelList} onChange={(event) => { setLabelList(event.target.value); }}>
                   <option value="">{t("authoring.artifact.noLabelList")}</option>
                   {labelLists.map((list) => <option key={list.reference} value={list.reference}>{list.name}</option>)}
                 </select>
@@ -199,7 +199,7 @@ function SchemaChoice({ schema, locked, onChange }: { schema: string; locked: bo
     <div className={CONTROL_ROW_TEXT_CLASS}>
       <Field label={t("authoring.artifact.schema")} className="flex items-center gap-2">
         {(control) => (
-          <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} disabled={locked} value={known ? schema : ""} onChange={(event) => { onChange(event.target.value === "" ? "" : event.target.value); }}>
+          <select {...control} className={`${FORM_SELECT_CLASS} !w-auto`} disabled={locked} value={known ? schema : ""} onChange={(event) => { onChange(event.target.value === "" ? "" : event.target.value); }}>
             {KNOWN_SCHEMAS.map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
             <option value="">{t("authoring.artifact.otherSchema")}</option>
           </select>

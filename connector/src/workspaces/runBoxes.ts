@@ -46,9 +46,14 @@ export interface FetchedSkill {
 export type SkillFetcher = (access: McpAccess, signal: AbortSignal) => Promise<readonly FetchedSkill[]>;
 
 /** The box could not be made ready for the turn; the turn fails before its agent starts. */
-export class BoxNotReady extends Error {}
+export class BoxNotReady extends Error {
+  override readonly name: string = "BoxNotReady";
+}
 
-export class SkillFetchRefused extends BoxNotReady {}
+/** Its name is what the connector's log records of a turn whose skills were refused (`turn_route_threw`). */
+export class SkillFetchRefused extends BoxNotReady {
+  override readonly name = "SkillFetchRefused";
+}
 
 const draftFileNames: Readonly<Record<NonNullable<TurnStart["draft"]>["output"], string>> = { instance_data: "instance-data.jsonl" };
 const inputsFolder = "inputs";

@@ -79,7 +79,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       termLabels: {},
     },
     decisions: [],
-    summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }], callerCovered: [{ kind: "ontology_module", itemId: "core" }] },
+    summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }], callerCovered: [{ kind: "ontology_module", itemId: "core" }], callerOwnWork: [] },
     openFindings: {
       checkRunMissing: false,
       failingCheckIds: [],

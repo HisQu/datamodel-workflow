@@ -10,6 +10,7 @@ import { definitionPath, type DefinitionCheck, type ShapesCheck } from "./useDef
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import Tabs from "../../../ui/navigation/Tabs";
 import SourceView from "../../../ui/content/source/SourceView";
+import ProblemFold from "./ProblemFold";
 
 type PanelView = "file" | "changes";
 
@@ -30,16 +31,13 @@ export default function DefinitionPanel({ content, base, check }: DefinitionPane
   const [view, setView] = useState<PanelView>("file");
   const text = useMemo(() => readableJsonText(content), [content]);
   const changes = useMemo(() => (base === null ? null : fieldDiff(base, content)), [base, content]);
-  const title = <h3 className="app-title flex-1 text-sm font-semibold">{t("authoring.definition.title")}</h3>;
   const file = <SourceView label={t("authoring.definition.file")} language="json" value={text} />;
   return (
     <aside className="space-y-3" aria-label={t("authoring.definition.label")}>
-      <section className="app-card space-y-2 p-3">
+      {/* The stored file folds away (UI standard point 5); its problems show at the fields and in the check below, which stays open. */}
+      <ProblemFold title={t("authoring.definition.title")} holdsProblem={false}>
         {changes === null ? (
-          <>
-            {title}
-            {file}
-          </>
+          file
         ) : (
           <Tabs
             label={t("authoring.definition.views")}
@@ -49,12 +47,11 @@ export default function DefinitionPanel({ content, base, check }: DefinitionPane
             ]}
             selected={view}
             onSelect={setView}
-            header={title}
           >
             {view === "changes" ? <FieldChangeList changes={changes} /> : file}
           </Tabs>
         )}
-      </section>
+      </ProblemFold>
       <CheckSummary check={check} />
     </aside>
   );
@@ -70,7 +67,7 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
       {check.status === "failed" ? <ErrorNotice error={check.error} compact={true} /> : null}
       {check.status === "checked" && check.problems.length === 0 ? <ShapesVerdict check={check.shapes} /> : null}
       {check.status === "checked" && check.problems.length > 0 ? (
-        // The fields show their own problems; here the count and what it means, the words on request (PK-4+5 I2, I3).
+        // The fields show their own problems; here the count, the words on request (PK-4+5 I2, I3). Whether a draft with problems may go into a change set is its form's to say, beside its save button (the walk of 14 Dec).
         <StatusMessage tone="error" className="space-y-1 px-2 py-1 text-sm">
           <p>{t("authoring.check.problems", { count: check.problems.length })}</p>
           <details className="text-xs">

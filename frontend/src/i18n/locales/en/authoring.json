@@ -227,8 +227,8 @@
     "passesShapes": "No problems: the automatic checks pass. A person reviews it once you add it.",
     "preExisting_one": "{{count}} violation was there before this change; it does not block.",
     "preExisting_other": "{{count}} violations were there before this change; they do not block.",
-    "problems_one": "{{count}} problem: the draft can be added once it is fixed.",
-    "problems_other": "{{count}} problems: the draft can be added once they are fixed.",
+    "problems_one": "{{count}} problem found.",
+    "problems_other": "{{count}} problems found.",
     "shapesChecking": "The definition is valid. Running the automatic checks…",
     "showProblems": "Show the problems",
     "title": "Checks by the server",
@@ -341,7 +341,7 @@
       "reference_vocabularies": "Reference vocabularies",
       "source_scope": "Source selection",
       "source_version": "Source version",
-      "subject_text": "Subject text"
+      "subject_text": "Text of the document the Run works with"
     },
     "labelList": "Label list read into {{name}}",
     "notAtMain": "{{item}}… (not in the current version)",
@@ -398,12 +398,16 @@
   },
   "source": {
     "accepts": "accepts {{kinds}}",
-    "modes": {"input": "Input", "none": "Not used", "selector": "Selection rule"},
+    "modes": {
+      "input": "A value: asked at the start or from an earlier step",
+      "none": "Not used",
+      "selector": "Read from the Run's document or the project"
+    },
     "of": "Input source of {{name}}",
     "required": "required",
     "selectorOf": "Selection rule of {{name}}",
     "slot": "Input: <slot/>",
-    "slotHint": "A process schema binds it to an earlier step's output.",
+    "slotHint": "A process schema binds it to an earlier step's output, or asks for it at the start.",
     "slotOf": "Input of {{name}}"
   },
   "step": {
@@ -411,6 +415,7 @@
     "addTitle": "Add step: {{name}}",
     "agent": {
       "allowedKinds": "Item kinds the change set may hold",
+      "chooseOrWritePrompt": "Choose an existing prompt or write a new one.",
       "compaction": "Context compaction",
       "destinations": {
         "content_change_set": "to a content change set (data modelling)",
@@ -456,7 +461,8 @@
       "skills": "Skills",
       "skillsHint": "Offered: the agent sees the description and decides. Requested: the skill is loaded for the turn.",
       "tools": "Tools",
-      "toolsHint": "DMW tools the agent may call, and reviewed tools it may run."
+      "toolsHint": "DMW tools the agent may call, and reviewed tools it may run.",
+      "writePrompt": "This project has no prompt yet: write a new one."
     },
     "blocked": {
       "name": "Give the step a name.",

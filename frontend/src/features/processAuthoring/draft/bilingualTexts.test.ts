@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnFallback, columnText, formLanguages, incompleteLanguages, withChoiceKey, withColumnText, withItemText, type Translations } from "./bilingualTexts";
+import { columnFallback, columnText, formLanguages, incompleteLanguages, readerName, withChoiceKey, withColumnText, withItemText, type Translations } from "./bilingualTexts";
 
 const NAME = { field: "name" } as const;
 const DESCRIPTION = { field: "description" } as const;
@@ -69,5 +69,19 @@ describe("both languages side by side (WD-1+3 D-9)", () => {
   it("names a language whose entry lacks its name or description, which the format needs both of", () => {
     expect(incompleteLanguages({ de: { name: "Den Eintrag prüfen", description: "" }, en: { name: "Check", description: "Checks." } })).toEqual(["de"]);
     expect(incompleteLanguages(null)).toEqual([]);
+  });
+});
+
+describe("an item's name as its reader calls it (change set titles, 14 Dec)", () => {
+  const step = { name: "Extract person names", translations: { de: { name: "Personennamen finden", description: "" } } };
+
+  it("takes the translation in the reader's language", () => {
+    expect(readerName(step, "de-DE")).toBe("Personennamen finden");
+  });
+
+  it("falls back to the primary name where the reader's language has none", () => {
+    expect(readerName(step, "en")).toBe("Extract person names");
+    expect(readerName({ name: "Extract person names", translations: { de: { name: " ", description: "" } } }, "de")).toBe("Extract person names");
+    expect(readerName({ name: "Extract person names" }, "de")).toBe("Extract person names");
   });
 });

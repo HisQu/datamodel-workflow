@@ -105,7 +105,9 @@ skill:
   change set, validation) stay in `dmw-authoring`; a core skill restates only the step it
   needs when it may be offered without `dmw-authoring`;
 - bundles the library's existing references by pinned version (the formats and the
-  conventions artifacts) or by role (`ontology_conventions`), so nothing is copied;
+  conventions artifacts) or by role (`ontology_conventions`), so nothing is copied; in a
+  project that binds nothing to that role, an offered skill renders with a one-line note in
+  that file's place, and a requested one is refused as `role_unbound` before any turn;
 - prefers an enforceable fix to an instruction (pstack `correct`): a check before a skill,
   a skill before a longer prompt;
 - puts its rationale (intent, cases, step map, check runs) in the agent's answer, which is

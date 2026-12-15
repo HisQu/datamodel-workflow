@@ -45,7 +45,15 @@ export type WorkflowDraftAction =
    * the default where they hold the input; otherwise `declared`, B's list for the draft, is
    * stored with it, so every input reading the draft derived stays exposed.
    */
-  | { readonly type: "setDefault"; readonly destination: string; readonly value: WorkflowInputDeclaration["default"]; readonly declared: readonly WorkflowInputDeclaration[] | null };
+  | { readonly type: "setDefault"; readonly destination: string; readonly value: WorkflowInputDeclaration["default"]; readonly declared: readonly WorkflowInputDeclaration[] | null }
+  /**
+   * The step input `destination` becomes a start input: each Run's start asks for it, as a
+   * library schema's stored `declared_inputs` do. It is stored as a first default stores it,
+   * from `declared`, B's list for the draft, which holds every input nothing fills.
+   */
+  | { readonly type: "askAtStart"; readonly destination: string; readonly declared: readonly WorkflowInputDeclaration[] | null }
+  /** The step input `destination` is no start input any more: its stored input goes. */
+  | { readonly type: "unstore"; readonly destination: string };
 
 export function workflowDraft(definition: WorkflowContent, action: WorkflowDraftAction): WorkflowContent {
   switch (action.type) {
@@ -75,25 +83,45 @@ export function workflowDraft(definition: WorkflowContent, action: WorkflowDraft
       return { ...definition, exports: without(definition.exports, action.name) };
     case "setDefault":
       return withDefault(definition, action.destination, action.value, action.declared);
+    case "askAtStart": {
+      const inputs = storedWith(definition, action.destination, action.declared);
+      return inputs === null || inputs === definition.declared_inputs ? definition : { ...definition, declared_inputs: inputs };
+    }
+    case "unstore":
+      return definition.declared_inputs?.some((input) => input.destination === action.destination) === true ? { ...definition, declared_inputs: definition.declared_inputs.filter((input) => input.destination !== action.destination) } : definition;
   }
 }
 
 function withDefault(definition: WorkflowContent, destination: string, value: WorkflowInputDeclaration["default"], declared: readonly WorkflowInputDeclaration[] | null): WorkflowContent {
+  // No default where the draft stores none is no change: nothing is stored for it.
+  const inputs = storedWith(definition, destination, value === null ? null : declared);
+  return inputs === null ? definition : { ...definition, declared_inputs: inputs.map((input) => (input.destination === destination ? { ...input, default: value } : input)) };
+}
+
+/** The draft's stored inputs holding `destination`: as stored, else joined by B's list `declared` that holds it; `null` when neither does. */
+function storedWith(definition: WorkflowContent, destination: string, declared: readonly WorkflowInputDeclaration[] | null): WorkflowInputDeclaration[] | null {
   const stored = definition.declared_inputs ?? [];
   const holds = (inputs: readonly WorkflowInputDeclaration[]) => inputs.some((input) => input.destination === destination);
-  let inputs: readonly WorkflowInputDeclaration[];
-  if (holds(stored)) {
-    inputs = stored;
-  } else if (value !== null && declared !== null && holds(declared)) {
-    // B's list may be a check behind the draft (Sol r1): the stored inputs keep their edits, and B's join them only for steps the draft still has.
-    const keys = new Set(definition.steps.map((step) => step.key));
-    const kept = new Set(stored.map((input) => input.destination));
-    inputs = [...stored, ...declared.filter((input) => !kept.has(input.destination) && keys.has(stepKeyOf(input.destination)))];
-  } else {
-    // No default where the draft stores none is no change: nothing is stored for it.
-    return definition;
-  }
-  return { ...definition, declared_inputs: inputs.map((input) => (input.destination === destination ? { ...input, default: value } : input)) };
+  if (holds(stored)) return stored;
+  if (declared === null || !holds(declared)) return null;
+  // B's list may be a check behind the draft (Sol r1): the stored inputs keep their edits, and B's join them only for steps the draft still has.
+  const keys = new Set(definition.steps.map((step) => step.key));
+  const kept = new Set(stored.map((input) => input.destination));
+  return [...stored, ...declared.filter((input) => !kept.has(input.destination) && keys.has(stepKeyOf(input.destination)))];
+}
+
+/**
+ * Whether `opened` left the step input at `destination` open: its step is there and no wire
+ * fills the input (a sub-workflow's inputs are its own). Reading a Workflow that stores no
+ * inputs derives these, so storing one is no change; storing any other, an input of a new
+ * step or one a wire filled, is a start input the person chose.
+ */
+export function leftOpen(opened: WorkflowContent, destination: string): boolean {
+  const key = stepKeyOf(destination);
+  const step = opened.steps.find((candidate) => candidate.key === key);
+  if (step === undefined) return false;
+  if (isSubWorkflowUse(step)) return true;
+  return !(destination.slice(key.length + DESTINATION_SEPARATOR.length) in step.input_bindings);
 }
 
 /** The Workflow's own step a destination (`<flat key>.<input>`) names: its first key; a sub-workflow's step is below it. */
@@ -102,31 +130,41 @@ function stepKeyOf(destination: string): string {
 }
 
 /**
- * The draft as it is saved, against the version the editor `opened` (WD-1+3 S4-G1, Sol r1 to
- * r3). An input a wire fills is no Workflow input, so a run isn't asked for it: it is stored
- * only while no wire fills it. The opened version's inputs come first, in their order and
- * with the draft's defaults, so wiring one and taking the wire back changes nothing; then
- * those this session stored. A Workflow opened without stored inputs, whose inputs reading it
- * derives, stores none while it gives no default, so taking a default back leaves no change.
+ * The edited `draft` as it is saved, against the draft before the edit (`previous`) and the
+ * version the editor `opened` (WD-1+3 S4-G1, Sol r1 to r3). An input a wire fills is no
+ * Workflow input, so a run isn't asked for it: it is stored only while no wire fills it. An
+ * input the opened version stored comes back when the edit takes its wire away, so wiring one
+ * and taking the wire back changes nothing; one the person took back stays out. The opened
+ * version's inputs come first, in their order and with the draft's defaults; then those this
+ * session stored. A Workflow opened without stored inputs, whose inputs reading it derives,
+ * stores none while it gives no default and asks at the start for no input it did not leave
+ * open (`leftOpen`), so taking a default back leaves no change, and a new schema keeps the
+ * start inputs its person chose.
  */
-export function settledInputs(draft: WorkflowContent, opened: WorkflowContent): WorkflowContent {
+export function settledInputs(draft: WorkflowContent, previous: WorkflowContent, opened: WorkflowContent): WorkflowContent {
   const stored = draft.declared_inputs ?? null;
   const openedInputs = opened.declared_inputs ?? null;
   if (stored === null && openedInputs === null) return draft;
   const keys = new Set(draft.steps.map((step) => step.key));
-  const wired = new Set(draft.steps.flatMap((step) => (isSubWorkflowUse(step) ? [] : Object.keys(step.input_bindings).map((slot) => `${step.key}${DESTINATION_SEPARATOR}${slot}`))));
+  const wired = wiredInputs(draft);
+  const wiredBefore = wiredInputs(previous);
   const open = (input: WorkflowInputDeclaration) => !wired.has(input.destination) && keys.has(stepKeyOf(input.destination));
   const current = new Map((stored ?? []).map((input) => [input.destination, input]));
   const fromOpened = new Set((openedInputs ?? []).map((input) => input.destination));
   const inputs = [
-    ...(openedInputs ?? []).filter(open).map((input) => current.get(input.destination) ?? input),
+    ...(openedInputs ?? []).filter((input) => open(input) && (current.has(input.destination) || wiredBefore.has(input.destination))).map((input) => current.get(input.destination) ?? input),
     ...(stored ?? []).filter((input) => !fromOpened.has(input.destination) && open(input)),
   ];
-  if (openedInputs === null && !inputs.some((input) => input.default !== null && input.default !== undefined)) {
+  if (openedInputs === null && !inputs.some((input) => (input.default !== null && input.default !== undefined) || !leftOpen(opened, input.destination))) {
     const { declared_inputs: _derivedOnRead, ...withoutInputs } = draft;
     return withoutInputs;
   }
   return stored !== null && inputs.length === stored.length && inputs.every((input, index) => input === stored[index]) ? draft : { ...draft, declared_inputs: inputs };
+}
+
+/** The destinations a wire of `definition`'s own steps fills. */
+function wiredInputs(definition: WorkflowContent): ReadonlySet<string> {
+  return new Set(definition.steps.flatMap((step) => (isSubWorkflowUse(step) ? [] : Object.keys(step.input_bindings).map((slot) => `${step.key}${DESTINATION_SEPARATOR}${slot}`))));
 }
 
 export function isStepUse(step: WorkflowStepEntry): step is StepUseEntry {

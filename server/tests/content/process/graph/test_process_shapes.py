@@ -99,7 +99,9 @@ async def test_ps1_wants_one_short_sentence(settings: DmwSettings) -> None:
 
 
 @pytest.mark.asyncio
-async def test_ps2_a_workflow_gives_something(settings: DmwSettings) -> None:
+async def test_ps2_a_top_level_workflow_giving_nothing_is_a_warning(settings: DmwSettings) -> None:
+    """A top-level Workflow that exports and proposes nothing still runs and its Run keeps every
+    step's output, so a person's first process schema merges (DMW's orchestrator, 14 Dec)."""
     review = seed_step(HumanStepDefinition)
     giving_nothing = new_version(
         WorkflowContent(
@@ -121,7 +123,7 @@ async def test_ps2_a_workflow_gives_something(settings: DmwSettings) -> None:
         )
     )
     report = await report_on(settings, graph_of([*seed_versions(), giving_nothing]))
-    assert findings_of(report, "PS-2", giving_nothing) == ["violation"]
+    assert findings_of(report, "PS-2", giving_nothing) == ["warning"]
     seed_workflows = [v for v in seed_versions() if v.kind is ProjectItemKind.WORKFLOW]
     assert all(
         findings_of(report, "PS-2", workflow) != ["violation"] for workflow in seed_workflows

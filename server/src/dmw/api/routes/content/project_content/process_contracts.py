@@ -14,7 +14,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 """
 
 from collections.abc import Mapping
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, Final, Self
 
 from fastapi import APIRouter, Query, Response
 from pydantic import Field, JsonValue
@@ -103,11 +103,6 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
         description="A picked annotation set's version reference fills it, and the server "
         "reads its annotations if the set fits (#230).",
     )
-    binding: Literal["subject", "corpus", "source_version"] | None = Field(
-        default=None,
-        description="A context input's Thread binding: what the start binds to fill it, "
-        "such as `subject`, the entries it works on (F99); `null` for an input a value fills.",
-    )
 
     @classmethod
     def of_prepared(
@@ -120,7 +115,7 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
         """`translations`: the Workflow's, whose input this is; its label in `language`, else
         the label of the step input it fills (`filled`, as `translated_label` takes it)."""
         declaration = prepared.declaration
-        fields = DeclaredWorkflowInputBody.of_workflow(declaration).model_dump()
+        fields = DeclaredWorkflowInputBody.of_workflow(declaration, prepared.binding).model_dump()
         label = translated_label(
             declaration.name, declaration.label, translations, language, filled
         )
@@ -130,7 +125,6 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
             value=prepared.value,
             lineages=[TypeLineageBody.of(lineage) for lineage in prepared.lineages],
             takes_annotation_set=prepared.takes_annotation_set,
-            binding=prepared.binding,
         )
 
 

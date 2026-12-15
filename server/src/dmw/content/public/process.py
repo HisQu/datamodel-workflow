@@ -80,6 +80,7 @@ from dmw.content.process.declarations.step_declarations import (
 from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
 from dmw.content.process.declarations.step_values import as_given, step_values
 from dmw.content.process.declarations.value_sources import ValueSource, handed_on
+from dmw.content.process.definition_context import RuleCode
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
@@ -400,6 +401,7 @@ __all__ = [
     "ReviewMemoryResponse",
     "ReviewOutputResponse",
     "RoleItemSelector",
+    "RuleCode",
     "SegmentTypeScope",
     "Selector",
     "SelectorKind",

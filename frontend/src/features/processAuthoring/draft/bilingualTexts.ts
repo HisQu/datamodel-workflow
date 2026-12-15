@@ -30,6 +30,11 @@ export function translatedText(translations: Translations | null | undefined, la
   return text.field === "choice_labels" ? (entry.choice_labels?.[text.key] ?? undefined) : (entry[text.field] ?? undefined);
 }
 
+/** An item's name as its reader calls it: the translation in the reader's language where it has one, else its own (primary) name. */
+export function readerName(item: { readonly name: string; readonly translations?: Translations | null }, reader: string | undefined): string {
+  return translatedText(item.translations, formLanguages(reader)[0], { field: "name" })?.trim() || item.name;
+}
+
 /** The text a column shows: the translation's; else, in English, the item's own text (`source`); else nothing yet. */
 export function columnText(translations: Translations | null | undefined, language: FormLanguage, text: TranslatedText, source: string): string {
   return translatedText(translations, language, text) ?? (language === "en" ? source : "");

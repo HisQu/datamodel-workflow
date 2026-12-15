@@ -45,6 +45,7 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
         {"name": "Harbour guide", "characters": 850, "truncated": False},
     ),
     "search_corpus": ({"query": "harbour", "segment_type": None}, {"hits": 2}),
+    "describe_corpus": ({}, {"documents": 40}),
     "search_ontology_terms": ({"query": "harbour"}, {"terms": 2}),
     "read_ontology_slice": (
         {

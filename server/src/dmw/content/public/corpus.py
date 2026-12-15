@@ -90,6 +90,10 @@ from dmw.content.search.ports import (
     SearchScoring,
     SearchTarget,
 )
+from dmw.content.services.corpus.corpus_descriptions import (
+    CorpusDescription,
+    describe_corpus_version,
+)
 
 __all__ = [
     "CORPUS_CURATION_KIND",
@@ -104,6 +108,7 @@ __all__ = [
     "AttachedWith",
     "ChangeCounts",
     "CitationForm",
+    "CorpusDescription",
     "CorpusDocument",
     "CorpusDocumentsSelector",
     "CorpusImportProvenance",
@@ -167,5 +172,6 @@ __all__ = [
     "UnionScope",
     "WithoutRecordsOf",
     "WithoutRecordsScope",
+    "describe_corpus_version",
     "is_without_records",
 ]

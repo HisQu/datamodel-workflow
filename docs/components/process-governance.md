@@ -541,7 +541,7 @@ lifecycle. No rule lives in both places.
 | ID | Rule | Severity |
 |---|---|---|
 | PS-1 | Every process item version has a `schema:name` and a one-sentence `schema:description` of at most 200 characters. Needs a `description` on prompts and artifacts (GW-3). | violation |
-| PS-2 | A Workflow used as a sub-workflow exports at least one value; a top-level Workflow exports a value or has a step that proposes. Every step output is consumed by a later step, exported or proposed. | violation; warning for unused outputs |
+| PS-2 | A Workflow used as a sub-workflow exports at least one value; a top-level Workflow exports a value or has a step that proposes. Every step output is consumed by a later step, exported or proposed. | violation for a sub-workflow; warning for a top-level Workflow, which still runs and keeps its steps' outputs (DMW's orchestrator, 14 Dec), and for unused outputs |
 | PS-3 | Pins resolve and form no cycle. | definition check (code), listed here for completeness |
 | PS-4 | A library item binds data only by role, never by floating item ID; its prompt, skill and tool text names no IRI outside the W3C, SKOS, PROV and DMW vocabularies (needs `dmwp:mentionsIri`, which enters the ontology with its scanner, V22). | violation; warning for IRIs |
 | PS-5 | Naming: Workflow and step names are sentence-case verb phrases of at most 60 characters; Workflow keys and tool names are `snake_case`; skill names follow Agent Skills; no project, corpus or version words in library names (a list in the conventions artifact). | warning |
@@ -712,6 +712,25 @@ an item's state; only an explicit lifecycle edit does.
   delete. The process graph mirrors `deprecated`, `retired` and `withdrawn` as `owl:deprecated true`
   and the replacement as `dcterms:isReplacedBy`. SK-3's cookbook-entry `retired` is a
   different thing: an entry's state in one cookbook, not the item's lifecycle.
+
+### PG-6a · A project's copy replaces its library source there
+
+A project derives a library Workflow to run its own version of it (ADR-0037 D2; deriving
+within a Workflow moves the bindings to the copy). So, in that project, the library
+Workflow an **active** own Workflow records in `derived_from` is not offered, whatever the
+copy is named, as a same-named own Workflow already hides it (WN-5). One policy decides it
+for every list and start chooser (`workflow_offers.offered_by_name`). Two bounds keep it
+safe:
+
+- **Only while the copy is active.** Once the copy is deprecated, retired, withdrawn or a
+  draft, the source is offered again (unless a same-named own Workflow hides it, WN-5).
+- **Only in that project, and only what is offered.** The library's own state does not
+  change. Other projects still see the source. A Run already on the source, and a Workflow
+  that pins it, keep running; a start that names it directly is not refused. Search over
+  process items (`find_process_items`) still finds it, so an agent sees what exists.
+
+Decided by the DMW orchestrator, 14 Dec 2026, provisionally, for the package
+agent-builds-schema. Process ontology: the scope note of `dmwp:Workflow` (2.1.0-dev).
 
 ### PG-7 · Process modelling conventions are an artifact
 

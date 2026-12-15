@@ -241,7 +241,11 @@ def connected(session: Session, started: Started) -> None:
     command = started.command
     checkout = shared_checkout()
     logins = connectors.dedicated_logins(connectors.logins_folder(checkout))
-    configuration = connectors.with_tool_wheels(connectors.CONFIGURATION, checkout)
+    wheels = [checkout / connectors.TOOL_WHEELS]
+    if session.connector_build is not None:
+        built = connectors.release_wheels(session.connector_build, held.folder / "tool-wheels")
+        wheels.append(built)
+    configuration = connectors.with_tool_wheels(connectors.CONFIGURATION, *wheels)
     for role, account in people(held).items():
         stop_if_asked(held)
         connector = held.connector(role, account)

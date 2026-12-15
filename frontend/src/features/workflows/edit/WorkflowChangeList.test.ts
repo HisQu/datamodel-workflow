@@ -12,6 +12,7 @@ import type { ContextSources } from "../context/loadContextSources";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import WorkflowChangeList from "./WorkflowChangeList";
 import type { WorkflowChange } from "../model/workflowChanges";
+import type { PlannedInput } from "../../../api/content/stepPlans";
 
 const originalCatalogue = fixtureCatalogue();
 const review = originalCatalogue.steps.get("step-review@1");
@@ -104,4 +105,13 @@ it("shows both pinned item names and versions when the step is repinned", async 
   const text = show(createElement(WorkflowChangeList, { changes: [{ kind: "stepRepinned", key: "review_annotations", before: "step-review@1", after: "step-review@2" }], before, after, catalogue: updated })).replace(/<[^>]+>/g, "");
   expect(text).toContain("Review annotations @1 → Review the findings @2");
   expect(text).not.toContain("review_annotations");
+});
+
+// Spec: the walk of 14 Dec: a start input reads by the label B plans for it, not by its type.
+it("names a start input by its planned label", async () => {
+  await i18n.changeLanguage("de");
+  const planned = new Map([["review_annotations.annotations", { label: "Frage" } as unknown as PlannedInput]]);
+  const text = show(createElement(WorkflowChangeList, { changes: [{ kind: "startInputAdded", destination: "review_annotations.annotations" }], before, after: before, catalogue, planned })).replace(/<[^>]+>/g, "");
+  expect(text).toContain("beim Start abgefragt: Review annotations, Frage");
+  await i18n.changeLanguage("en");
 });

@@ -163,7 +163,7 @@ export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, n
  * own message, `errors.problem.resource_not_found.resourceKinds.<kind>`, because the
  * general one ("check the link") does not say what to do.
  */
-export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer", "ontology_term"] as const;
+export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer", "ontology_term", "role"] as const;
 
 /**
  * Refusals whose reason changes what to do: each has its own title and text,

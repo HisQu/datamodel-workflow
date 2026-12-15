@@ -111,7 +111,11 @@ def test_a_contributor_merges_their_own_workflow_alone(client: TestClient) -> No
 def test_a_contributor_merges_their_own_tool_alone_and_then_changes_it(client: TestClient) -> None:
     project_id, _, _, contributor, _ = _team(client)
 
-    change_set, head, _ = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
+    change_set, head, items = _propose(client, contributor, project_id, [_tool("tool_by_bo")])
+    # The review says so before the merge, from the answer the merge reads: his own change.
+    review = client.get(f"{change_set}/review", headers=contributor).json()
+    assert at(review, "summary", "caller_curates") == []
+    assert [entry["item_id"] for entry in review["summary"]["caller_own_work"]] == [items["tool"]]
     merged = _merge(client, contributor, change_set, head)
     assert merged.status_code == 200, merged.text
     reference = str(at(merged.json(), "review", "items", 0, "new"))

@@ -604,7 +604,7 @@
       "missing_context": "This Run still needs {{kinds}}",
       "missing_input": "“{{input}}” still needs a value",
       "not_a_value_input": "“{{input}}” takes no value",
-      "unbound_role": "The project sets no “{{input}}”: set it in Project settings, or choose one for this Run",
+      "unbound_role": "The project sets no “{{input}}” yet: choose one for this Run",
       "unknown_input": "“{{input}}” is no input of the process schema"
     },
     "roles": {
@@ -738,6 +738,7 @@
       "start": "Start",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",
+      "subjectInput": "Document of the Run",
       "takes": "Takes {{inputs}}.",
       "title": "Title: {{title}}.",
       "titleOnDocument": "{{name}} · {{document}}",

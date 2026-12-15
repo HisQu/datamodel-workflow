@@ -13,6 +13,7 @@ from dmw.content.public.process import (
     SELECTOR_MODELS,
     InputFill,
     ModelUse,
+    RuleCode,
     SelectorKind,
     ToolContent,
     ToolInput,
@@ -71,6 +72,15 @@ class DefinitionProblemBody(_Body):
     limit: int | None = Field(
         default=None, description="A length check's bound: the least or most characters or entries."
     )
+    rule: RuleCode | None = Field(
+        default=None,
+        description="A rule a new author meets, by its code, for a form to say in the reader's "
+        "language with `values`; null for a field check or any other rule, which `message` says.",
+    )
+    values: dict[str, str] = Field(
+        default_factory=dict,
+        description="What the coded rule's sentence names, such as the `input` or `step`.",
+    )
 
 
 class DefinitionValidationResultBody(_Body):
@@ -120,6 +130,8 @@ class DefinitionValidationResultBody(_Body):
                     message=problem.message,
                     check=problem.check,
                     limit=problem.limit,
+                    rule=None if problem.rule is None else problem.rule.code,
+                    values={} if problem.rule is None else dict(problem.rule.values),
                 )
                 for problem in problems
             ],
