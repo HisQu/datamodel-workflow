@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
@@ -12,6 +12,7 @@ import { regestDocument, type ServedRegestView } from "../../../vendor/regest-vi
 import { TextWithStatements, useSegmentNamer, useSourceDocument, type PlacedStatement, type TextComments } from "../../sources";
 import ProvenancePanel from "../provenance/ProvenancePanel";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
+import PinnedMention from "./PinnedMention";
 import type { ABoxSubject } from "./aboxViewModel";
 import { statementOccurrence, type IssueOccurrence } from "../../../api/content/workItemsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -46,7 +47,8 @@ export default function ABoxView({ subject, recorded = null, statementParts, ent
   const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} entityParts={entityParts} comments={comments} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
-      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: statements.length }), individuals: t("data.counts.individuals", { count: new Set(body.individuals.map((individual) => individual.key)).size }) })}</h3>
+      {/* A reading round counts its units in its own progress, one number per kind (the orchestrator, 15 Dec). */}
+      {statementParts !== undefined ? null : <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: statements.length }), individuals: t("data.counts.individuals", { count: new Set(body.individuals.map((individual) => individual.key)).size }) })}</h3>}
       {recorded === null ? regest : (
         <Tabs label={t("data.abox.title")} options={TABS.map((name) => ({ key: name, label: t(`data.abox.${name}`) }))} selected={tab} onSelect={setTab}>
           {tab === "overview" ? regest : <ProvenancePanel extraction={recorded} />}
@@ -79,6 +81,9 @@ function ABoxRegest({ subject, body, statementParts, entityParts, comments }: { 
   const source = state.status === "loaded" ? state.value : null;
   const nameSegment = useSegmentNamer(source?.corpusId);
   const projected = useMemo(() => (source === null ? null : regestDocument(body.parts, source, nameSegment)), [body.parts, source, nameSegment]);
+  // The Erwähnung a reader acts on, and its card: its text stays pinned while they work there (`PinnedMention`).
+  const [pin, setPin] = useState<{ readonly number: number; readonly card: Element } | null>(null);
+  const unpin = useCallback(() => { setPin(null); }, []);
   // Only statements D recorded as one result can be cited by a data model issue (J-XD1), by D's key: `<result>/statements/<n>`.
   const result = subject.recordedAs ?? null;
   const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement) => (
@@ -89,11 +94,15 @@ function ABoxRegest({ subject, body, statementParts, entityParts, comments }: { 
   )), [statementParts, result]);
   const entity = useMemo(() => (entityParts === undefined ? undefined : {
     card: (card: EntityCard) => entityParts.card(card.individual.iri, body.results.flatMap((each) => each.statements).filter((statement) => statement.subjects.includes(card.individual.iri)).map((statement) => statement.number), card.mentions.map((mention) => mention.key)),
-    mention: (_: EntityCard, mention: EntityMention) => entityParts.mention(numberOf(mention.key), mention.words, mention.key),
+    mention: (_: EntityCard, mention: EntityMention) => {
+      const number = numberOf(mention.key), shown = entityParts.mention(number, mention.words, mention.key);
+      const act = (event: MouseEvent<HTMLElement>) => { const card = event.currentTarget.closest("li"); if (card !== null) setPin({ number, card }); };
+      return shown === null ? null : <div className="basis-full" onClickCapture={act}>{shown}</div>;
+    },
   }), [entityParts, body]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (projected === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
-  return <TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} comments={comments} {...(entity === undefined ? {} : { entityExtra: entity, entitiesFirst: true })} />;
+  return <div>{pin === null ? null : <PinnedMention body={body} number={pin.number} card={pin.card} onGone={unpin} />}<TextWithStatements document={projected.document} partNames={projected.names} partPaths={projected.paths} project={subject.project} regest={body} accepted={subject.accepted} annotations={null} askInProject={subject.askInProject} askWith={null} statementExtra={extra} comments={comments} {...(entity === undefined ? {} : { entityExtra: entity, entitiesFirst: true })} /></div>;
 }
 
 /** Opens the issue form with a data model issue seen in this statement; saving it is the form's ordinary change set. */

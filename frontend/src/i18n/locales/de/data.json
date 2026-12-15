@@ -220,6 +220,7 @@
     "verdict": "Urteil",
     "verdicts": {"accept": "Richtig", "cannot_judge": "Nicht beurteilbar", "refuse": "Falsch"},
     "vita": "Vita",
+    "wholeEntity": "Ihr Urteil über die Entität als Ganzes",
     "withdraw": "Zurücknehmen"
   },
   "release": {

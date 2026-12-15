@@ -3,12 +3,16 @@ import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 /** The regest view's sticky bands over its cards: the control row and the pinned text (theme/base/pinned-reading.css). */
 const BANDS = ".app-regest-controls, .app-pinned-text";
 const GAP = 8;
+/** The options an open list keeps in view at the least, its own content scrolling away above it when it must. */
+const ROWS = 4;
 
 /**
  * Brings the card that holds `element` into the part of its pane the sticky bands leave free, by their height as it is
  * now: its head first, then as much of it as fits (the owner's image check, 15 Dec: a judged card under the band). A
- * choice opened (`open`) on a card taller than the free part puts the choice's start directly under the bands: its
- * heading names what it judges. The pinned text scrolls `marks` (statement keys; without, the card's own) into its view.
+ * list of errors opened (`open`) keeps the card's own content in view above it, the card's head directly under the bands
+ * (the image check, 15 Dec: the reader chose an error without seeing the claim); the list takes the height left above
+ * its comment and saving, at least four options, and scrolls in itself. Another choice opened on a card taller than the
+ * free part shows from its start. The pinned text scrolls `marks` (statement keys; without, the card's own) into view.
  */
 export function showCard(element: HTMLElement, mode: "save" | "open" = "save", marks?: readonly string[]): void {
   const card = element.closest<HTMLElement>(".app-statement-card") ?? element;
@@ -21,7 +25,15 @@ export function showCard(element: HTMLElement, mode: "save" | "open" = "save", m
   const under = head - top - GAP;
   const fits = under < 0 ? under : Math.max(0, Math.min(end - view.bottom + GAP, under));
   const whole = end - head <= view.bottom - top - 2 * GAP;
-  const by = mode === "save" || whole ? fits : element.getBoundingClientRect().top - top - GAP;
+  const list = mode === "open" ? element.querySelector<HTMLElement>(".app-choice-list") : null;
+  let by = mode === "save" || whole ? fits : element.getBoundingClientRect().top - top - GAP;
+  if (list !== null) {
+    const shown = list.getBoundingClientRect();
+    const least = [...list.children].slice(0, ROWS).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+    const room = view.bottom - GAP - (element.getBoundingClientRect().bottom - shown.bottom) - (shown.top - under);
+    by = under + Math.max(0, least - room);
+    list.style.maxHeight = `${String(Math.max(room, least))}px`;
+  }
   if (by !== 0) (pane ?? window).scrollBy({ top: by });
   showWords(card, middle, marks ?? (card.dataset["statements"] ?? "").split(" ").filter((key) => key !== ""));
 }

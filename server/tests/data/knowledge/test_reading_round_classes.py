@@ -87,6 +87,8 @@ async def test_an_error_type_is_offered_and_taken_only_on_the_units_it_is_attach
 
     seen = await rounds.item(opened.round_id, ADA_READER, 1, classes)
 
+    # A view that lays out no claim cards numbers every statement, so each is judged as a claim.
+    assert set(seen.units.values()) == {ReadingUnit.CLAIM}
     assert seen.applying == {
         1: ("span", "kind", "other"),
         2: ("span", "role", "other"),
@@ -205,6 +207,11 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
         ("grant", f"<{TERMS}petitioner>", "<urn:dmw:entity:ada>"),
     )
     relation = _typed(("ada", f"<{TERMS}livesIn>", "<urn:dmw:entity:jena>"))
+    # An event that ends what a claim asserts, said first: the viewer reads the event, not a claim.
+    ending = _typed(
+        ("end", f"<{TERMS}terminates>", "<urn:dmw:entity:state>"),
+        ("f2", f"<{TERMS}asserts>", "<urn:dmw:entity:state>"),
+    )
     # An entity of no group the view names, introduced with its mention: the viewer's "Weitere".
     other = _typed(
         ("saint", RDF_TYPE_IRI, f"<{TERMS}Patron>"),
@@ -214,7 +221,8 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
     facts = _first().model_copy(
         update={
             "instance_data": InstanceDataFacts(
-                model=fictional.CONTENT_VERSION, statements=(person, named, claim, relation, other)
+                model=fictional.CONTENT_VERSION,
+                statements=(person, named, claim, relation, other, ending),
             )
         }
     )

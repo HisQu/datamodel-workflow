@@ -24,9 +24,9 @@ export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: 
   const name = useId();
   return (
     <FieldGroup legend={legend}>
-      {/* A long list scrolls in itself, so the comment and saving under it stay in view at 1600 × 1000 under the pinned
-          text (the orchestrator, 15 Dec). */}
-      <div className="grid max-h-[max(12rem,calc(67vh-21rem))] gap-0.5 overflow-y-auto">
+      {/* A long list scrolls in itself, ending in a fade, so the comment and saving under it stay in view (`showCard`
+          sizes it to the room left; the orchestrator, 15 Dec). */}
+      <div className="app-choice-list grid max-h-[max(12rem,calc(67vh-21rem))] gap-0.5 overflow-y-auto">
         {keys.map((key) => {
           const example = labels?.examples.get(key);
           return (
