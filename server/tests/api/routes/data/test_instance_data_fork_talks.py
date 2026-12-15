@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+import pytest
+
 from dmw.accounts import SystemGroup
 from tests.api.draft_support import draft_text, draft_tool
 from tests.api.routes.data.knowledge_world import member, ok
@@ -28,6 +30,7 @@ from tests.support import at, each
 if TYPE_CHECKING:
     from tests.api.threads_setup import ApiWorld
 
+pytestmark = pytest.mark.mongo_integration
 pytest_plugins = ("tests.api.routes.data.test_instance_data_talks",)  # its `talk_world`
 
 REQUEST = "Missing: 'cleric of the diocese of Nirgendwo' (O2, an office). Please add it."

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import csv
 import io
-import time
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
@@ -23,11 +22,7 @@ from dmw.data import KNOWLEDGE_DATA_CURATION_KIND
 from tests.api.draft_support import draft_text, draft_tool
 from tests.api.project_groups import curate_kind
 from tests.api.routes.data.knowledge_world import member, ok
-from tests.api.routes.data.test_instance_data_drafts import (
-    CHECK_SECONDS,
-    _statement,
-    written_entry,
-)
+from tests.api.routes.data.test_instance_data_drafts import _statement, written_entry
 from tests.api.routes.data.test_instance_data_fork_talks import _results_of
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES
 from tests.api.routes.data.test_instance_data_talks import _finish
@@ -51,17 +46,6 @@ MESSAGE: Final = "The cleric's office is missing (Office)."
 
 def _document(world: ApiWorld, path: str, headers: dict[str, str]) -> dict[str, JsonValue]:
     return ok(world.client.get(f"{path}/documents/1", headers=headers))
-
-
-def _review_after(world: ApiWorld, output: int) -> None:
-    """Wait until the review asks again after the talk's output, as the next rerun forks there."""
-    deadline = time.monotonic() + CHECK_SECONDS
-    while time.monotonic() < deadline:
-        if int(str(written_entry(world, "human_step_requested")["number"])) > output:
-            return
-        time.sleep(0.2)
-    message = "the review did not ask again after the talk"
-    raise AssertionError(message)
 
 
 def _waiting_result(world: ApiWorld) -> str:
@@ -119,7 +103,9 @@ def _agent_answers(fork: ApiWorld, leads: WebSocketTestSession) -> dict[str, Jso
     submitted = draft_tool(fork, leads, token, "submit_instance_data", corrected)
     assert submitted["isError"] is False, submitted
     _finish(leads, talk)
-    _review_after(fork, int(str(written_entry(fork, "step_output")["number"])))
+    # The review asks again after the talk's output; the next rerun forks there.
+    output = int(str(written_entry(fork, "step_output")["number"]))
+    written_entry(fork, "human_step_requested", after=output)
     return talk
 
 

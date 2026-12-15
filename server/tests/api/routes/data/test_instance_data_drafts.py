@@ -85,11 +85,16 @@ def _payloads(world: ApiWorld, kind: str) -> list[dict[str, JsonValue]]:
     ]
 
 
-def written_entry(world: ApiWorld, kind: str) -> dict[str, JsonValue]:
-    """The newest entry of `kind`, once the server's background runner has written one."""
+def written_entry(world: ApiWorld, kind: str, *, after: int = 0) -> dict[str, JsonValue]:
+    """The newest entry of `kind` after entry `after`, once the server's background runner has
+    written one."""
     deadline = time.monotonic() + CHECK_SECONDS
     while time.monotonic() < deadline:
-        written = [entry for entry in _entries(world) if at(entry, "payload", "kind") == kind]
+        written = [
+            entry
+            for entry in _entries(world)
+            if at(entry, "payload", "kind") == kind and int(str(entry["number"])) > after
+        ]
         if written:
             return written[-1]
         time.sleep(0.2)
