@@ -11,6 +11,8 @@ export interface LabelListNames {
   readonly descriptions: ReadonlyMap<string, string>;
   /** The list's first example of each label key, for the labels that have one. */
   readonly examples: ReadonlyMap<string, string>;
+  /** The data model's terms each label key attaches to; none for a label that applies to anything. */
+  readonly terms: ReadonlyMap<string, readonly string[]>;
   /** The labels a span may take, in the list's order. */
   readonly options: AnnotationLabelOption[];
 }
@@ -35,6 +37,7 @@ export function useLabelListNames(labelList: string | null): LabelListNames | nu
       labels: new Map(labels.map((label) => [label.key, label.name])),
       descriptions: new Map(labels.map((label) => [label.key, label.description])),
       examples: new Map(labels.flatMap((label) => label.examples.slice(0, 1).map((example) => [label.key, example] as const))),
+      terms: new Map(labels.map((label) => [label.key, label.ontology_terms])),
       options: createAnnotationLabelOptions(labels.map((label) => label.key)),
     };
   }, [labelList]);

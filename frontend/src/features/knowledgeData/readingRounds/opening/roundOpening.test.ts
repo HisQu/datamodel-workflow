@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentResult } from "../../../../api/knowledgeData/lensDecoders";
 import type { ReadingRound } from "../../../../api/knowledgeData/readingRoundsApi";
-import { fromRuns, isVita, lastRoundChoices, openingBlocks, readResults, roundOpening, type OpeningChoices, type TickedDocument } from "./roundOpening";
+import { classesByKind, fromRuns, isVita, lastRoundChoices, openingBlocks, readResults, roundOpening, type OpeningChoices, type TickedDocument } from "./roundOpening";
 
 const result = (source: string, subject: string | null, more: Partial<DocumentResult> = {}): DocumentResult => ({
   source, iri: "", state: "proposed", kind: "instance_data", document: "ortwin@v1", labelList: null, statements: 3, generation: "agent_turn",
@@ -77,5 +77,12 @@ describe("a round opened from Runs", () => {
     expect([...brought.documents.keys()]).toEqual(["ortwin"]);
     expect(brought.documents.get("ortwin")?.chosen).toEqual(new Map([["ortwin@v1#subentry.1", "run-b#4"], ["ortwin@v1#subentry.2", "run-a#3"]]));
     expect(brought.without).toEqual(["run-c", "run-d"]);
+  });
+});
+
+describe("what a chosen list's classes attach to", () => {
+  it("counts the classes per term, and those that attach to none as applying to anything", () => {
+    const terms = new Map([["e1", ["ex:Entity"]], ["e2", ["ex:Entity"]], ["c1", ["ex:Act"]], ["m1", ["ex:Entity", "ex:Act"]], ["x0", []]]);
+    expect(classesByKind(terms)).toEqual(new Map([["ex:Entity", 3], ["ex:Act", 2], ["", 1]]));
   });
 });

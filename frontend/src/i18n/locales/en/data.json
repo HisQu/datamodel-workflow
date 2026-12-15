@@ -189,6 +189,8 @@
     "opening": {
       "action": "Open a reading round",
       "addMembers": "People join the project under Settings › Access",
+      "anyKind_one": "Anything: {{count}} class",
+      "anyKind_other": "Anything: {{count}} classes",
       "blind": "Readers see only their own verdicts until you close the round",
       "blocks": {
         "documents": "Tick at least one document.",
@@ -210,6 +212,8 @@
       "listsHint": "Chosen from the project's label lists.",
       "name": "Title",
       "noResult": "{{document}} has no statements a reading round can read.",
+      "ofKind_one": "{{kind}}: {{count}} class",
+      "ofKind_other": "{{kind}}: {{count}} classes",
       "open": "Open the reading round",
       "readers": "Readers",
       "readersHint": "The project's members. You lead the round, so you are not among its readers.",

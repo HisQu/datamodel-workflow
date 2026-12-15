@@ -222,7 +222,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `CurrentItemLifecycle` | `features/items/CurrentItemLifecycle.tsx` | The lifecycle an item has now in the project, whichever of its versions a page shows: a retired one's old address still says so and links what replaces it (#251, PG-6), as the start check reads the current word. | — | 1 |
 | `ItemNameProvider` | `features/items/ItemNameProvider.tsx` | **No doc comment.** | — | 1 |
 | `ItemPage` | `features/items/ItemPage.tsx` | `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its comments and issues (FR-VERSION-6). | — | 1 |
-| `ItemReferenceName` | `features/items/ItemReferenceName.tsx` | **No doc comment.** | — | 21 |
+| `ItemReferenceName` | `features/items/ItemReferenceName.tsx` | **No doc comment.** | — | 22 |
 | `ReplacementLine` | `features/items/ReplacementLine.tsx` | "Replaced by" and the replacing item by name, linked at its latest version. | — | 3 |
 | `ArtifactContentView` | `features/items/artifact/ArtifactContentView.tsx` | `currentBoard`: the reference of a board shown at its current version, whose cards are the project's now; another version shows its stored declaration. | — | 2 |
 | `FieldChangeList` | `features/items/changes/FieldChangeList.tsx` | A field-level diff as `path: old → new`, one line per leaf (AU-8). | — | 3 |

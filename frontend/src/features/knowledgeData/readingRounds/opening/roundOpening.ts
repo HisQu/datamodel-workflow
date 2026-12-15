@@ -103,6 +103,13 @@ export function lastRoundChoices(rounds: readonly ReadingRound[], me: string): {
   return { errorItem: itemIdOf(last.errorTypes), slotItem: itemIdOf(last.slotTypes), commentRequiredFor: new Set(last.commentRequiredFor) };
 }
 
+/** How many of a list's classes attach to each term, "" for those that attach to none and so apply to anything (the owner, 14 Dec: "each error class can only be at their attached ones, and we have one other that always works"). */
+export function classesByKind(terms: ReadonlyMap<string, readonly string[]>): ReadonlyMap<string, number> {
+  const kinds = new Map<string, number>();
+  for (const attached of terms.values()) for (const term of attached.length === 0 ? [""] : attached) kinds.set(term, (kinds.get(term) ?? 0) + 1);
+  return kinds;
+}
+
 /**
  * What the Runs door brings (the owner, 15 Dec: "select stuff via boxes … attached to their runs"): each document the Runs'
  * results read, ticked, each part read by those Runs' newest result there; and the Runs that brought none, by ID.

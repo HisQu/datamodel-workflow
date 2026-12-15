@@ -29,6 +29,7 @@ it("offers each label by what it means, with its example beneath where the list 
     labels: new Map([["c5", "C5 value"], ["x0", "X0 other"]]),
     descriptions: new Map([["c5", "Wrong amount or date."], ["x0", "None of the classes fits."]]),
     examples: new Map([["c5", "20 florins where the text says 30."]]),
+    terms: new Map(),
     options: [],
   };
   const chosen: string[] = [];

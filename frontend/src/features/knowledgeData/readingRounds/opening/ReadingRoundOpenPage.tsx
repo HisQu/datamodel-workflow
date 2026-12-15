@@ -26,6 +26,7 @@ import { FORM_CONTROL_CLASS } from "../../../../ui/styles/formStyles";
 import { useLabelListNames } from "../../../annotation";
 import { useProjectThreads } from "../../../threads";
 import DocumentsChoice from "./DocumentsChoice";
+import ListKinds from "./ListKinds";
 import { fromRuns, lastRoundChoices, openingBlocks, roundOpening, type OpeningBlock, type TickedDocument } from "./roundOpening";
 
 /**
@@ -92,6 +93,7 @@ function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: O
   const [commentRequiredFor, setCommentRequiredFor] = useState<ReadonlySet<string>>(() => last?.commentRequiredFor ?? new Set());
   const [blind, setBlind] = useState(true);
   const errorList = useLabelListNames(errorTypes);
+  const slotList = useLabelListNames(slotTypes);
   const submission = useSubmission();
 
   // Each ticked document's results, read once when it is ticked, newest first.
@@ -149,6 +151,7 @@ function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: O
       <Section title={t("data.readingRounds.opening.lists")} hint={t("data.readingRounds.opening.listsHint")}>
         {listChoice(t("data.readingRounds.opening.errorList"), errorTypes, (reference) => { setErrorTypes(reference); if (itemIdOf(reference) !== last?.errorItem) setCommentRequiredFor(new Set()); })}
         {said("errorTypes")}
+        {errorTypes === null ? null : <ListKinds projectId={projectId} list={errorTypes} names={errorList} />}
         {errorList === null || errorList.labels.size === 0 ? null : (
           <FieldGroup legend={t("data.readingRounds.opening.commentFor")} className="grid gap-x-4 sm:grid-cols-2">
             {[...errorList.labels].map(([key, name]) => (
@@ -161,6 +164,7 @@ function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: O
         )}
         {listChoice(t("data.readingRounds.opening.slotList"), slotTypes, setSlotTypes)}
         {said("slotTypes")}
+        {slotTypes === null ? null : <ListKinds projectId={projectId} list={slotTypes} names={slotList} />}
       </Section>
       <OptionLabel align="start">
         <input type="checkbox" checked={blind} onChange={(event) => { setBlind(event.target.checked); }} />

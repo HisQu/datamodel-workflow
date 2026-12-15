@@ -189,6 +189,8 @@
     "opening": {
       "action": "Leserunde eröffnen",
       "addMembers": "Personen kommen unter Einstellungen › Zugriff ins Projekt",
+      "anyKind_one": "Alles: {{count}} Klasse",
+      "anyKind_other": "Alles: {{count}} Klassen",
       "blind": "Lesende sehen bis zum Abschluss der Runde nur ihre eigenen Urteile",
       "blocks": {
         "documents": "Haken Sie mindestens ein Dokument an.",
@@ -210,6 +212,8 @@
       "listsHint": "Aus den Labellisten des Projekts gewählt.",
       "name": "Titel",
       "noResult": "{{document}} hat keine Aussagen, die eine Leserunde lesen kann.",
+      "ofKind_one": "{{kind}}: {{count}} Klasse",
+      "ofKind_other": "{{kind}}: {{count}} Klassen",
       "open": "Leserunde eröffnen",
       "readers": "Lesende",
       "readersHint": "Die Mitglieder des Projekts. Sie leiten die Runde und sind deshalb nicht unter ihren Lesenden.",
