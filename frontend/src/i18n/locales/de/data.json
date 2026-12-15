@@ -210,6 +210,7 @@
       "intro": "Wählen Sie die Dokumente und das Ergebnis, nach dem jedes gelesen wird, die Lesenden und die beiden Listen. Die Runde ist sofort offen; ihre Lesenden finden sie unter Dokumente.",
       "lists": "Fehlerarten und was fehlen kann",
       "listsHint": "Aus den Labellisten des Projekts gewählt.",
+      "markedWords": "Markierte Wörter jeder Aussage",
       "name": "Titel",
       "noResult": "{{document}} hat keine Aussagen, die eine Leserunde lesen kann.",
       "ofKind_one": "{{kind}}: {{count}} Klasse",

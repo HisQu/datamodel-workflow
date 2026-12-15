@@ -130,6 +130,10 @@ class RoundListBody(_Body):
         description="Whether the caller may open a round here: they curate the project's "
         "knowledge data, as opening one asks."
     )
+    statement_class: str = Field(
+        description="The project's statement class: an error type attached to it applies to "
+        "the marked words every statement has."
+    )
 
 
 class PutVerdictBody(_Body):
@@ -241,7 +245,11 @@ async def list_rounds(project_id: str, caller: Caller) -> RoundListBody:
         await rounds.view(r.round_id, person) for r in await rounds.of_person(project_id, person)
     ]
     may_open = await caller.accounts.access.can(caller.principal, *_opening(project))
-    return RoundListBody(items=[RoundBody.of(view) for view in views], may_open=may_open)
+    return RoundListBody(
+        items=[RoundBody.of(view) for view in views],
+        may_open=may_open,
+        statement_class=caller.knowledge.extractions.statement_class(project_id),
+    )
 
 
 @reading_rounds_router.get(

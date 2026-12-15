@@ -61,7 +61,7 @@ function LoadedForm({ projectId }: { projectId: string }) {
   const load = useCallback(async (signal: AbortSignal) => {
     const [listing, people, items, ran] = await Promise.all([listReadingRounds(projectId, signal), listProjectPeople(projectId, signal), listProjectItems(projectId, null, signal),
       runs.length === 0 ? null : listRunResults(projectId, runs, signal)]);
-    return { rounds: listing.rounds, people, labelLists: items.items.filter((item) => item.kind === "label_list"), runs, brought: ran === null ? null : fromRuns(runs, ran) };
+    return { rounds: listing.rounds, statementClass: listing.statementClass, people, labelLists: items.items.filter((item) => item.kind === "label_list"), runs, brought: ran === null ? null : fromRuns(runs, ran) };
   }, [projectId, runs]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
@@ -73,12 +73,13 @@ interface OpeningFormProps {
   readonly rounds: readonly ReadingRound[];
   readonly people: readonly AccessPerson[];
   readonly labelLists: readonly ListedProjectItem[];
+  readonly statementClass: string;
   readonly runs: readonly string[];
   /** What the Runs the form was opened from brought; `null` when it was opened from the Documents page. */
   readonly brought: ReturnType<typeof fromRuns> | null;
 }
 
-function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: OpeningFormProps) {
+function OpeningForm({ projectId, rounds, statementClass, people, labelLists, runs, brought }: OpeningFormProps) {
   const { t } = useTranslation();
   const me = useSignedInUserId() ?? "";
   const navigate = useNavigate();
@@ -126,7 +127,7 @@ function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: O
   return (
     <div className="space-y-4">
       <Section title={t("data.readingRounds.opening.name")}>
-        <Field label={t("data.readingRounds.opening.name")}>
+        <Field label={t("data.readingRounds.opening.name")} labelHidden>
           {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={title} onChange={(event) => { setTitle(event.target.value); }} />}
         </Field>
         {said("title")}
@@ -151,7 +152,7 @@ function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: O
       <Section title={t("data.readingRounds.opening.lists")} hint={t("data.readingRounds.opening.listsHint")}>
         {listChoice(t("data.readingRounds.opening.errorList"), errorTypes, (reference) => { setErrorTypes(reference); if (itemIdOf(reference) !== last?.errorItem) setCommentRequiredFor(new Set()); })}
         {said("errorTypes")}
-        {errorTypes === null ? null : <ListKinds projectId={projectId} list={errorTypes} names={errorList} />}
+        {errorTypes === null ? null : <ListKinds projectId={projectId} list={errorTypes} names={errorList} statementClass={statementClass} />}
         {errorList === null || errorList.labels.size === 0 ? null : (
           <FieldGroup legend={t("data.readingRounds.opening.commentFor")} className="grid gap-x-4 sm:grid-cols-2">
             {[...errorList.labels].map(([key, name]) => (
@@ -164,7 +165,7 @@ function OpeningForm({ projectId, rounds, people, labelLists, runs, brought }: O
         )}
         {listChoice(t("data.readingRounds.opening.slotList"), slotTypes, setSlotTypes)}
         {said("slotTypes")}
-        {slotTypes === null ? null : <ListKinds projectId={projectId} list={slotTypes} names={slotList} />}
+        {slotTypes === null ? null : <ListKinds projectId={projectId} list={slotTypes} names={slotList} statementClass={statementClass} />}
       </Section>
       <OptionLabel align="start">
         <input type="checkbox" checked={blind} onChange={(event) => { setBlind(event.target.checked); }} />

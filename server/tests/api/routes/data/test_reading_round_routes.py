@@ -90,6 +90,8 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     assert at(ok(client.get(rounds, headers=ada)), "may_open") is False
     curate_kind(client, lead, project, lead_id, KNOWLEDGE_DATA_CURATION_KIND)
     assert at(ok(client.get(rounds, headers=lead)), "may_open") is True
+    statement_class = resources.knowledge.extractions.statement_class(project)
+    assert at(ok(client.get(rounds, headers=lead)), "statement_class") == statement_class
     # The lead reads every verdict, so the lead is no blind annotator: refused with why.
     leading = {**opening, "annotators": [ada_id, lead_id]}
     assert client.post(rounds, headers=lead, json=leading).status_code == 422

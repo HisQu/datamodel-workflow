@@ -210,6 +210,7 @@
       "intro": "Choose the documents and the result each is read by, the readers and the two lists. The round opens at once; its readers find it under Documents.",
       "lists": "Error types and what can be missing",
       "listsHint": "Chosen from the project's label lists.",
+      "markedWords": "Marked words of every statement",
       "name": "Title",
       "noResult": "{{document}} has no statements a reading round can read.",
       "ofKind_one": "{{kind}}: {{count}} class",

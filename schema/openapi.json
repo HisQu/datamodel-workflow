@@ -20030,9 +20030,14 @@
             "description": "Whether the caller may open a round here: they curate the project's knowledge data, as opening one asks.",
             "title": "May Open",
             "type": "boolean"
+          },
+          "statement_class": {
+            "description": "The project's statement class: an error type attached to it applies to the marked words every statement has.",
+            "title": "Statement Class",
+            "type": "string"
           }
         },
-        "required": ["items", "may_open"],
+        "required": ["items", "may_open", "statement_class"],
         "title": "RoundListBody",
         "type": "object"
       },

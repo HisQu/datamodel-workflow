@@ -123,6 +123,8 @@ export interface RoundListing {
   readonly rounds: readonly ReadingRound[];
   /** Whether the person may open a round here, as opening one asks (curating the knowledge data). */
   readonly mayOpen: boolean;
+  /** The project's statement class: an error type attached to it applies to every statement's marked words. */
+  readonly statementClass: string;
 }
 
 export function listReadingRounds(projectId: string, signal?: AbortSignal): Promise<RoundListing> {
@@ -132,7 +134,7 @@ export function listReadingRounds(projectId: string, signal?: AbortSignal): Prom
     signal,
     decodeResponse: (body) => {
       const listing = readObject(body, "rounds");
-      return { rounds: readArray(listing["items"], "items", readRoundBody), mayOpen: readBoolean(listing, "may_open") };
+      return { rounds: readArray(listing["items"], "items", readRoundBody), mayOpen: readBoolean(listing, "may_open"), statementClass: readString(listing, "statement_class") };
     },
   });
 }

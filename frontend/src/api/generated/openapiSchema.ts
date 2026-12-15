@@ -18330,6 +18330,11 @@ export interface components {
              * @description Whether the caller may open a round here: they curate the project's knowledge data, as opening one asks.
              */
             may_open: boolean;
+            /**
+             * Statement Class
+             * @description The project's statement class: an error type attached to it applies to the marked words every statement has.
+             */
+            statement_class: string;
         };
         /**
          * RoundState
