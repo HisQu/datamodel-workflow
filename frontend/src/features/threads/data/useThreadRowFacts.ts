@@ -6,8 +6,6 @@ export interface ThreadRowFacts {
   readonly status: ThreadDisplayStatus;
   readonly lastEntryNumber: number;
   readonly unread: boolean;
-  /** ISO 8601. */
-  readonly lastActivityAt: string;
 }
 
 /**
@@ -20,6 +18,5 @@ export function useThreadRowFacts(summary: ThreadSummary): ThreadRowFacts {
     status: summary.projection.display_status,
     lastEntryNumber: summary.lastEntryNumber,
     unread: readUpTo === null || readUpTo < summary.lastEntryNumber,
-    lastActivityAt: summary.lastEntryAt,
   };
 }

@@ -20468,6 +20468,12 @@
         "title": "RunValues",
         "type": "object"
       },
+      "RunsOrder": {
+        "description": "How the person's Runs list orders its Active, Working and Shared Runs, and which time each\nrow shows (T3 Code's \"Sort threads\"). Johannes, 30 Nov 13:33: \"by default sorted by when a\nRun's first message was sent, not resorted by the last comment; last activity is a sorting\noption and a personal preference\".",
+        "enum": ["started", "last_activity"],
+        "title": "RunsOrder",
+        "type": "string"
+      },
       "RuntimeStatus": {
         "enum": ["running", "stopped", "unreachable"],
         "title": "RuntimeStatus",
@@ -27431,6 +27437,10 @@
             "title": "Reasoning Levels",
             "type": "array"
           },
+          "runs_order": {
+            "$ref": "#/components/schemas/RunsOrder",
+            "description": "How your Runs list orders your Runs, and which time each row shows."
+          },
           "starred_llms": {
             "description": "The LLMs you starred in the LLM picker, in the order starred (F106).",
             "items": {"$ref": "#/components/schemas/StarredLlmBody"},
@@ -27446,6 +27456,7 @@
           "workflow_graph_layout",
           "open_help_in_new_tab",
           "open_content_in_new_tab",
+          "runs_order",
           "auto_settle_after",
           "favourite_workflows",
           "starred_llms",
@@ -27498,6 +27509,12 @@
               {"type": "null"}
             ],
             "description": "Set one agent's level; the others stay as they are."
+          },
+          "runs_order": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RunsOrder"},
+              {"type": "null"}
+            ]
           },
           "starred_llm": {
             "anyOf": [
