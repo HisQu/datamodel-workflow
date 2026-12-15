@@ -14,6 +14,7 @@ import { unitSubject } from "./unitSubject";
 import Chip from "../../../ui/feedback/Chip";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 import { callerPart, type CallerPart } from "../state/callerPart";
+import { servedAction } from "../state/decisionRules";
 
 /** Who decides an item, as the caller reads it. */
 const PART_KEYS: Readonly<Record<CallerPart, string>> = {
@@ -70,6 +71,10 @@ export default function ContextPane({
   const ownItems = unitItems.flatMap((entry) => review.items.filter((item) => item.itemId === entry.itemId));
   const items = ownItems.length === 0 ? review.items : ownItems;
   const others = marks.filter((mark) => mark.unitKey === unit.key);
+  const merged = review.changeSet.state === "merged";
+  // A change set one may merge alone, or a merged one, waits for no approval: "not approved yet" beside "You can merge it
+  // alone" read as a contradiction (14 Dec image check, F3).
+  const waitsForNoApproval = merged || servedAction(review, "merge")?.refusal === null;
   return (
     <aside className="space-y-4" aria-label={t("reviews.curation.context.label")}>
       {unitName === null ? null : <p className="font-medium [overflow-wrap:anywhere]">{unitName}</p>}
@@ -81,13 +86,12 @@ export default function ContextPane({
               const approvedBy = review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
               const part = callerPart(review, item.itemId);
               // One's own change has no Freigabe: whether it is merged yet, in the bar's words.
-              const merged = review.changeSet.state === "merged";
               const state =
                 part === "own_change"
                   ? t(merged ? "reviews.curation.context.ownMerged" : "reviews.curation.context.ownNotMerged")
                   : approvedBy.length > 0
                     ? t("reviews.item.approvedBy", { names: approvedBy.map(name).join(", ") })
-                    : t("reviews.item.notApproved");
+                    : waitsForNoApproval ? null : t("reviews.item.notApproved");
               return (
                 <li key={item.itemId} className="space-y-0.5">
                   <p>
@@ -96,13 +100,12 @@ export default function ContextPane({
                   </p>
                   <p className="app-text-muted text-xs">
                     {t(PART_KEYS[part])}
-                    {" · "}
-                    {state}
+                    {state === null ? null : ` · ${state}`}
                   </p>
                   <p className="flex flex-wrap gap-2 text-xs">
                     {item.newReference !== null ? (
                       <WorkspaceLink route={appPaths.item(item.newReference)} className="app-link underline">
-                        {t("reviews.item.openNew")}
+                        {t(merged ? "reviews.item.openMerged" : "reviews.item.openNew")}
                       </WorkspaceLink>
                     ) : null}
                     {canEdit && item.newReference !== null && (item.kind === "ontology_module" || item.kind === "shapes") ? (
