@@ -605,6 +605,7 @@
     "lookFirst": "Look first at:",
     "markAll_one": "Mark it as reviewed",
     "markAll_other": "Mark all {{count}} as reviewed",
+    "markOneByOne": "Mark terms one by one",
     "meaning_one": "{{names}} changed in meaning.",
     "meaning_other": "{{count}} terms changed in meaning: {{names}}.",
     "mergeAlone": "You can merge it alone.",

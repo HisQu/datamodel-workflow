@@ -618,6 +618,7 @@
     "lookFirst": "Zuerst ansehen:",
     "markAll_one": "Als gesichtet markieren",
     "markAll_other": "Alle {{count}} als gesichtet markieren",
+    "markOneByOne": "Begriffe einzeln markieren",
     "meaning_one": "Die Bedeutung von {{names}} hat sich geändert.",
     "meaning_other": "{{count}} Begriffe haben ihre Bedeutung geändert: {{names}}.",
     "mergeAlone": "Sie können allein übernehmen.",

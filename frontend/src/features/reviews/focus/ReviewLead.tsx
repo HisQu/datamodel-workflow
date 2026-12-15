@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { MarkVerdict } from "../../../api/content/curationApi";
@@ -9,6 +10,7 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import type { PlainTerm } from "../diff/plainTriples";
 import type { OutlineRow } from "../outline/reviewOutline";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
+import { allows } from "../state/decisionRules";
 import { reviewLead } from "./leadFacts";
 import { plainTermText, termFieldChanges, type FieldChange } from "./termFieldChanges";
 
@@ -36,13 +38,22 @@ export default function ReviewLead({
   const { t } = useTranslation();
   const names = useReviewTermNames(review);
   const lead = reviewLead(review, rows);
-  const markable = canMark ? bulkMarkableRows(lead.terms, review) : [];
+  // Marks are optional: no merge reads them (decisionRules.ts). They show where they do something: when asked for, with a
+  // mark of yours at this head, or where an approval is due and would warn about unmarked terms (14 Dec image check, R1:
+  // "what does each element on this page cotnribute to my focus and actionability?!").
+  const [asked, setAsked] = useState(false);
+  const due = review.openDecisions.nextStep === "approvals" && allows(review, "approve");
+  const marking = canMark && (asked || due || lead.terms.some((row) => row.myMark !== null));
+  const markable = marking ? bulkMarkableRows(lead.terms, review) : [];
   const curated = new Set(review.summary.callerCurates.map((item) => item.itemId));
   if (lead.terms.length === 0) return null;
   return (
     <ListCard
       title={t("reviews.lead.terms")}
-      actions={markable.length > 1 ? <AppButton size="xs" onClick={() => { onMarkAll(markable.map((row) => row.key)); }}>{t("reviews.lead.markAll", { count: markable.length })}</AppButton> : null}
+      actions={
+        canMark && !marking ? <AppButton size="xs" variant="ghost" onClick={() => { setAsked(true); }}>{t("reviews.lead.markOneByOne")}</AppButton>
+          : markable.length > 1 ? <AppButton size="xs" onClick={() => { onMarkAll(markable.map((row) => row.key)); }}>{t("reviews.lead.markAll", { count: markable.length })}</AppButton> : null
+      }
     >
       <ul className="app-divide-y">
         {lead.terms.map((row) => (
@@ -51,7 +62,7 @@ export default function ReviewLead({
             row={row}
             fields={termFieldChanges(row.unit, names).fields}
             meaningChanged={lead.meaningChanged.includes(row)}
-            canMark={canMark && row.unit.items.some((item) => curated.has(item.itemId))}
+            canMark={marking && row.unit.items.some((item) => curated.has(item.itemId))}
             onMark={(verdict) => { onMarkUnit(row.key, verdict); }}
             onOpen={() => { onOpenUnit(row.key); }}
           />
