@@ -396,6 +396,8 @@ class UserRepository:
         if change.personal_memory_policy is not None:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
             fields["personal_memory_policy_reset"] = True
+        if change.runs_order is not None:
+            fields["preferences.runs_order"] = change.runs_order.value
         if change.workflow_graph_layout is not None:
             fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
         if change.open_help_in_new_tab is not None:
@@ -404,6 +406,8 @@ class UserRepository:
             fields["preferences.open_content_in_new_tab"] = change.open_content_in_new_tab
         if change.auto_settle_after is not None:
             fields["preferences.auto_settle_after"] = change.auto_settle_after.value
+        if change.settle_waiting is not None:
+            fields["preferences.settle_waiting"] = change.settle_waiting.value
         added: dict[str, object] = {}
         pulled: dict[str, object] = {}
         if change.favourite_workflow is not None:

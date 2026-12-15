@@ -454,6 +454,7 @@
     "empty": "No Runs yet.",
     "fork": "Fork",
     "ofWorkflow": "Runs of",
+    "order": {"label": "Sort Runs", "last_activity": "Last activity", "started": "Started"},
     "placement": {
       "custom": "Another time",
       "dropToPin": "Drop here to pin",
@@ -467,12 +468,14 @@
         "tomorrow": "Tomorrow"
       },
       "settle": "Settle",
+      "settleAllEndingText": "They leave your list and end, deciding nothing. Open one from Settled and reopen it to answer it.",
       "settleAllWaitingConfirm": "Settle all",
       "settleAllWaitingText": "They leave your list and still wait for an answer. Under Settled you can bring one back to answer it.",
       "settleAllWaitingTitle_one": "Settle {{count}} Run waiting for input?",
       "settleAllWaitingTitle_other": "Settle {{count}} Runs waiting for input?",
       "settleAllWaiting_one": "Settle the {{count}} waiting for input",
       "settleAllWaiting_other": "Settle all {{count}} waiting for input",
+      "settleEndsTitle": "Ends it, deciding nothing, and takes it out of your list; reopen it to answer.",
       "settleFailed": "Not settled: {{title}}",
       "settleNoLongerWaiting": "Not settled, it no longer waits for input: {{title}}",
       "settleTitle": "Settle: out of the list until you un-settle it",
@@ -489,6 +492,11 @@
       "woke": "Woke",
       "wokeTitle": "Its snooze has ended. Opening it dismisses this.",
       "working": "Working ({{count}})"
+    },
+    "time": {
+      "last_activity": "Last activity {{time}}",
+      "settled": "Settled {{time}}",
+      "started": "Started {{time}}"
     },
     "title": "Runs",
     "unread": "New entries"

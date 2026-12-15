@@ -12,12 +12,12 @@ import ThreadsSidebar from "./ThreadsSidebar";
 
 /** New Thread is never hidden without saying why (F107, P-B). Fictional data only. */
 
-const { chosen, prepare, retry } = vi.hoisted(() => {
+const { chosen, prepare, retry, place } = vi.hoisted(() => {
   const chosen: {
-    core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
+    order: "started" | "last_activity"; settleWaiting: "end" | "keep_waiting"; core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
     placements: Map<string, ThreadPlacement>; waiting: InboxEntry[]; names: Record<string, string>;
-  } = { core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
-  return { chosen, prepare: vi.fn(), retry: vi.fn() };
+  } = { order: "started", settleWaiting: "end", core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
+  return { chosen, prepare: vi.fn(), retry: vi.fn(), place: vi.fn() };
 });
 
 vi.mock("react-i18next", async () => {
@@ -46,7 +46,7 @@ vi.mock("../data/useProjectThreads", async () => {
   const { runsOfWorkflow } = await import("./workflowRuns");
   return { useProjectThreads: (_project: string, workflow: string | null = null) => ({ state: { status: "loaded", value: workflow === null ? chosen.threads : runsOfWorkflow(chosen.threads, workflow) }, reload: vi.fn() }) };
 });
-vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
+vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place, drop: vi.fn() }) }));
 vi.mock("../../reviews", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   revalidateReviewInbox: vi.fn(), reviewAddress: () => appPaths.review("shared-proposal"),
@@ -55,12 +55,16 @@ vi.mock("../../reviews", async (importOriginal) => ({
   } satisfies Inbox }),
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
+vi.mock("../../profile", async (original) => ({ ...await original<object>(), useUserPreferences: () => ({ preferences: { runsOrder: chosen.order, settleWaiting: chosen.settleWaiting } }) }));
 vi.mock("../../items", async (original) => ({ ...await original<object>(), ItemReferenceName: () => "Fictional Workflow" }));
 
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  chosen.order = "started";
+  chosen.settleWaiting = "end";
+  place.mockClear();
   chosen.core = false;
   chosen.mayPropose = true;
   chosen.failed = false;
@@ -204,4 +208,48 @@ it("lists only a Workflow's Runs for an address that names it, until all Runs ar
   expect(listed()).toHaveLength(3);
   expect(host.textContent).not.toContain("threads.list.ofWorkflow");
   expect(host.querySelector(`a[href="${appPaths.thread("second")}"]`)).not.toBeNull();
+});
+
+// Spec: Johannes, 30 Nov 13:33 ("by default sorted by when a Run's first message was sent ... last activity is a
+// sorting option and a personal preference") and 15 Dec ("just like in t3 code"; "its a setting under personal
+// preferences"): the list orders by the person's remembered choice, and each row's time is the one it is ordered by
+// and says so on hover.
+it("orders the Runs by the person's remembered choice and says which time each row shows", () => {
+  const run = (threadId: string, createdAt: string, latestTurnFinishedAt: string | null) => ({
+    threadId, projectId: "project", title: threadId, host: "ada", state: "saved" as const, attachedConnector: null, parent: null,
+    canSettle: true, canSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-30T12:00:00Z", createdAt,
+    latestTurnRequestedAt: null, latestTurnFinishedAt, latestPersonWrittenAt: null, subject: null,
+    projection: { revision: 1, through_entry: 1, display_status: "done" as const },
+  });
+  chosen.threads = [run("older-but-busy", "2026-11-01T09:00:00Z", "2026-11-20T09:00:00Z"), run("newer-and-quiet", "2026-11-10T09:00:00Z", null)];
+  const listed = () => [...host.querySelectorAll("nav a")].map((link) => link.textContent).filter((text) => text.includes("-"));
+  const times = () => [...host.querySelectorAll("nav time")].map((time) => [time.getAttribute("dateTime"), time.getAttribute("title")?.split(" ")[0]]);
+  show();
+  expect(listed()[0]).toContain("newer-and-quiet");
+  expect(times()).toEqual([["2026-11-10T09:00:00Z", "threads.list.time.started"], ["2026-11-01T09:00:00Z", "threads.list.time.started"]]);
+
+  chosen.order = "last_activity";
+  show();
+  expect(listed()[0]).toContain("older-but-busy");
+  expect(times()[0]).toEqual(["2026-11-20T09:00:00Z", "threads.list.time.last_activity"]);
+});
+
+// Spec: Johannes, 1 Dec 13:07 ("settle input threads and autoamtically have it just settled by rejecting without giving
+// areason") and 15 Dec ("can't i have some setting to autodecline them?"); the orchestrator, 15 Dec: by default Settle
+// ends a Run the person hosts that waits for their input, and says so; "keep it waiting" keeps today's Settle; a Run
+// that doesn't wait is only settled either way.
+it.each(["end", "keep_waiting"] as const)("settles a waiting Run as the person's preference says (%s)", (settleWaiting) => {
+  chosen.settleWaiting = settleWaiting;
+  chosen.threads = ["asks", "quiet"].map((threadId, index) => ({
+    threadId, projectId: "project", title: threadId, host: "ada", state: "saved", attachedConnector: null, parent: null,
+    canSettle: true, canSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: `2026-11-05T12:00:0${index}Z`,
+    latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
+    projection: { revision: 1, through_entry: 1, display_status: threadId === "asks" ? "input" : "done" },
+  }));
+  show();
+  const settle = (threadId: string) => host.querySelector(`a[href="${appPaths.thread(threadId)}"]`)?.closest("li")?.querySelector<HTMLButtonElement>('button[aria-label="threads.list.placement.settle"]');
+  const ends = settleWaiting === "end";
+  expect(settle("asks")?.title).toBe(ends ? "threads.list.placement.settleEndsTitle" : "threads.list.placement.settleWaitingTitle");
+  act(() => { settle("asks")?.click(); settle("quiet")?.click(); });
+  expect(place.mock.calls).toEqual([["asks", "settle", undefined, ends], ["quiet", "settle", undefined, false]]);
 });

@@ -24,7 +24,7 @@ it("keeps the connection's words while the row's actions replace its host and ti
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" },
       canSettle: true, canSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
     },
-    hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: false, onPlace: () => undefined,
+    hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: false, shown: { clock: "started", at: "2026-10-01T09:00:00Z" }, onPlace: () => undefined,
   }))));
   const words = [...document.querySelectorAll(".sr-only")].find((node) => node.textContent === "Nicht verbunden");
   expect(words).toBeDefined();

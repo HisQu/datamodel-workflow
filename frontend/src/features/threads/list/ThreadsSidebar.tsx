@@ -24,8 +24,10 @@ import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import SettleWaitingRuns from "./SettleWaitingRuns";
-import { threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
+import { THREAD_SECTIONS, threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
+import type { RunsOrder } from "../../../api/userPreferencesApi";
+import { useUserPreferences } from "../../profile";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
@@ -41,6 +43,7 @@ export default function ThreadsSidebar() {
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
   const people = useMemberNames(projectId);
+  const order = useUserPreferences().preferences.runsOrder;
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
   // The filter stays while the person opens one of its Runs, whose address no longer names it;
@@ -100,7 +103,7 @@ export default function ThreadsSidebar() {
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
-        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} workflow={workflow} />
+        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} workflow={workflow} order={order} />
       )}
     </div>
   );
@@ -112,15 +115,18 @@ interface ProjectThreadsProps {
   nameOf: (userId: string) => string;
   /** Only the Runs of this Workflow, by one of its versions; `null` for all. */
   workflow: string | null;
+  /** The person's order, which also says which time each row shows. */
+  order: RunsOrder;
 }
 
-function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectThreadsProps) {
+function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: ProjectThreadsProps) {
   const { t } = useTranslation();
   const threadMatch = useMatch(ROUTE_PATTERNS.thread);
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId, workflow);
   const placements = useThreadPlacements(projectId);
+  const endsWaiting = useUserPreferences().preferences.settleWaiting === "end";
   // One Run is one row (Johannes, 4 Nov 23:04); what waits for the person and belongs to no listed Run is a row too.
   const inbox = useReviewInbox(projectId);
   useEffect(() => { revalidateReviewInbox(projectId); }, [projectId]);
@@ -131,7 +137,9 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   // What waits for the person is read apart from the Runs: a failed read says so, never "No Runs yet" (P-B).
   const inboxFailed = inbox?.status === "failed" ? <ErrorNotice error={inbox.error} compact={true} onRetry={() => { revalidateReviewInbox(projectId); }} /> : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, order, waitingRuns);
+  // What Settle ends rather than keeps waiting: the person's own Runs waiting for their input, as they chose (15 Dec).
+  const ending = new Set(endsWaiting ? waitingForInput(THREAD_SECTIONS.flatMap((section) => sections[section]), waitingRuns ?? new Set()).map(({ summary }) => summary.threadId) : []);
   // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); settled ones what they decide (1 Dec 13:15).
   const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
   const settled = new Set(sections.settled.map(({ summary }) => summary.threadId));
@@ -149,7 +157,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   }
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
-    if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
+    if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target), ending);
     setDragged(null);
   };
   const dropZone = (section: DropSection) => ({
@@ -158,7 +166,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
   });
   const rows = (threads: readonly PlacedThread[], section: ThreadSection) => (
     <ul className="space-y-0.5">
-      {threads.map(({ summary, place, placement, canSettle }) => (
+      {threads.map(({ summary, place, placement, canSettle, shown }) => (
         <ThreadListRow
           key={summary.threadId}
           summary={summary}
@@ -170,7 +178,9 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
           snoozedUntil={placement?.snoozedUntil ?? null}
           pinned={placement?.pinnedAt != null}
           canSettle={canSettle}
-          onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
+          endsOnSettle={ending.has(summary.threadId)}
+          shown={shown}
+          onPlace={(event, until) => { placements.place(summary.threadId, event, until, ending.has(summary.threadId)); }}
           drag={
             // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
             section === "working" || workflow !== null
@@ -181,7 +191,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
                   ...(section === "pinned"
                     ? {
                         onDropOnRow: (upperHalf: boolean) => { dropOn(pinRowTarget(sections, summary.threadId, upperHalf)); },
-                        onMove: (direction: "up" | "down") => { placements.drop(planPinMove(sections, pins, summary.threadId, direction)); },
+                        onMove: (direction: "up" | "down") => { placements.drop(planPinMove(sections, pins, summary.threadId, direction), ending); },
                       }
                     : {}),
                 }
@@ -206,7 +216,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow }: ProjectT
         </section>
       )}
       <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
-        <SettleWaitingRuns runs={waitingForInput(sections.active, waitingRuns ?? new Set())} settleAll={placements.settleAll} />
+        <SettleWaitingRuns runs={waitingForInput(sections.active, waitingRuns ?? new Set())} ends={endsWaiting} settleAll={(threadIds) => placements.settleAll(threadIds, ending)} />
         {waiting}
         {rows(sections.active, "active")}
       </div>

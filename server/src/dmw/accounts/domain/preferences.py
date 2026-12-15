@@ -51,6 +51,18 @@ class WorkflowGraphLayout(StrEnum):
     split view."""
 
 
+class RunsOrder(StrEnum):
+    """How the person's Runs list orders its Active, Working and Shared Runs, and which time each
+    row shows (T3 Code's "Sort threads"). Johannes, 30 Nov 13:33: "by default sorted by when a
+    Run's first message was sent, not resorted by the last comment; last activity is a sorting
+    option and a personal preference"."""
+
+    STARTED = "started"
+    """Newest start first."""
+    LAST_ACTIVITY = "last_activity"
+    """By the last turn or what a person last wrote; never by notices nobody made."""
+
+
 class AutoSettleAfter(StrEnum):
     """After how long without activity a Thread settles itself in the person's own list (F69,
     T3 Code's "Auto-settle inactive threads"). Fixed choices, so no half-typed number ever
@@ -66,6 +78,16 @@ class AutoSettleAfter(StrEnum):
     def inactive_for(self) -> timedelta | None:
         """`None` when the person settles their Threads only by hand."""
         return _INACTIVE_FOR.get(self)
+
+
+class SettleWaiting(StrEnum):
+    """What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
+    input threads and autoamtically have it just settled by rejecting without giving areason";
+    15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
+    decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, provisional)."""
+
+    END = "end"
+    KEEP_WAITING = "keep_waiting"
 
 
 _INACTIVE_FOR: Final = {
@@ -117,8 +139,10 @@ class UserPreferences:
     """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
     open_content_in_new_tab: bool = True
     """Whether content links open a new tab or replace the page (Johannes, 5 Nov 17:51)."""
+    runs_order: RunsOrder = RunsOrder.STARTED
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     """Off until the person chooses (provisional): nobody's list changes by itself on update."""
+    settle_waiting: SettleWaiting = SettleWaiting.END
     favourite_workflows: frozenset[str] = frozenset()
     """The Workflows the person starred, by item ID, so each newer version stays starred (F97)."""
     starred_llms: tuple[StarredLlm, ...] = ()
@@ -163,7 +187,9 @@ class UserPreferencesChange:
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
     open_content_in_new_tab: bool | None = None
+    runs_order: RunsOrder | None = None
     auto_settle_after: AutoSettleAfter | None = None
+    settle_waiting: SettleWaiting | None = None
     favourite_workflow: FavouriteWorkflowChange | None = None
     starred_llm: StarredLlmChange | None = None
     reasoning_level: ReasoningLevelChange | None = None

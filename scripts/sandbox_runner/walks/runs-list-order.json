@@ -1,0 +1,53 @@
+{
+  "seed": "staged:tests.e2e.runs_list_ages_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "clip": "aside.app-sidebar",
+          "dump": true,
+          "goto": "@runs",
+          "shot": "sidebar-en-started",
+          "wait": 3000
+        },
+        {"goto": "/profile/preferences", "wait": 2000},
+        {
+          "full": true,
+          "label": "Sort Runs",
+          "select": "Last activity",
+          "shot": "preferences-en",
+          "wait": 1500
+        },
+        {
+          "clip": "aside.app-sidebar",
+          "goto": "@runs",
+          "shot": "sidebar-en-last-activity",
+          "wait": 3000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "clip": "aside.app-sidebar",
+          "goto": "@runs",
+          "shot": "sidebar-de-letzte-aktivitaet",
+          "wait": 3000
+        },
+        {"goto": "/profile/preferences", "wait": 2000},
+        {
+          "full": true,
+          "label": "Durchläufe sortieren",
+          "select": "Gestartet",
+          "shot": "preferences-de",
+          "wait": 1500
+        },
+        {"clip": "aside.app-sidebar", "goto": "@runs", "shot": "sidebar-de-gestartet", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}
