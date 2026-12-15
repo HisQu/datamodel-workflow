@@ -26,8 +26,8 @@ from dmw.seeding import DmwApiClient
 from tests.api.project_groups import starter_group_in
 from tests.api.routes.data.test_instance_data_routes import MODEL
 from tests.api.threads_setup import ENTRY, SEGMENTATION, _ok, build_api_world, publish_workflow
+from tests.e2e.sandbox_cast import KONRAD
 from tests.e2e.sandbox_seed import (
-    KONRAD,
     Account,
     Membership,
     Seed,

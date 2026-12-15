@@ -26,9 +26,8 @@ from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_role_item_reads import _created
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.data.knowledge.fictional_facts import agent_facts
+from tests.e2e.sandbox_cast import ADA, KONRAD
 from tests.e2e.sandbox_seed import (
-    ADA,
-    KONRAD,
     Membership,
     Seed,
     approved_member,

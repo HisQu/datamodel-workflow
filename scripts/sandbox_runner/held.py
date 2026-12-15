@@ -90,7 +90,9 @@ def run_up(job: HeldJob, deadline_minutes: int) -> int:
                 prepared_app(job.app_commit, job.tool_commit, browser=False) as files,
                 Stack(files, folder, results / "logs", name, labels(), web_port=job.port) as stack,
             ):
-                summary["seed"] = seed_stack(stack, job.recipe, job.app_commit, seed_files)
+                summary["seed"] = seed_stack(
+                    stack, job.recipe, job.app_commit, seed_files, held=True
+                )
                 stack.start_app()
                 stack.stop_app()
                 for seed_file in seeds.SEED_FILES:

@@ -7,11 +7,12 @@ tests/api/routes/data/test_instance_data_fork_talks.py).
 
 The demo's cast: Ada Curator, the first administrator, curates the project's knowledge data,
 runs the instance-data extraction and leads the round; Rita Lesefeld, Clara Muster and Theo
-Textfeld read in it as the project's Readers. The Run really runs its agent step on the
-staging's fake connector, which submits a result naming Ortwin and nothing else, so his office
-is missing; then its review, which offers a talk with the agent (F105), waits. The result is
-recorded as proposed knowledge data, and the round reads it. `add_rerun_round` adds the Run and
-the round to another world's project. Fictional people and texts only.
+Textkritik, the sandbox's one cast (sandbox_cast.py), read in it as the project's Readers. The
+Run really runs its agent step on the staging's fake connector, which submits a result naming
+Ortwin and nothing else, so his office is missing; then its review, which offers a talk with the
+agent (F105), waits. The result is recorded as proposed knowledge data, and the round reads it.
+`add_rerun_round` adds the Run and the round to another world's project. Fictional people and
+texts only.
 """
 
 from __future__ import annotations
@@ -36,13 +37,10 @@ from tests.api.threads_setup import _ok, accept_turn, build_api_world, connected
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.e2e.reading_round_labels import ERROR_TYPES, SLOT_TYPES
 from tests.e2e.reading_round_world import MODEL, ORTWIN, _attached, _label_list, _statement_class
+from tests.e2e.sandbox_cast import ADA, CLARA, RITA, THEO
 from tests.e2e.sandbox_seed import (
-    ADA,
-    CLARA,
-    RITA,
     Account,
     Membership,
-    Person,
     Seed,
     approved_member,
     first_administrator,
@@ -60,9 +58,7 @@ if TYPE_CHECKING:
 
     from tests.api.threads_setup import ApiWorld
 
-THEO_TEXTFELD: Final = Person("theo.textfeld@example.invalid", "Theo Textfeld")
-"""The demo cast's third reader."""
-READERS: Final = (("rita", RITA), ("clara", CLARA), ("theo", THEO_TEXTFELD))
+READERS: Final = (("rita", RITA), ("clara", CLARA), ("theo", THEO))
 
 
 @dataclass(frozen=True, slots=True)

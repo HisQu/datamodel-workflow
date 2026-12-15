@@ -30,13 +30,8 @@ from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.data.knowledge.fictional_facts import agent_facts
 from tests.e2e.rg_document_reading_world import RG, _bind_view, _signed_in
-from tests.e2e.sandbox_seed import (
-    ADA,
-    Seed,
-    first_administrator,
-    staged_in_process,
-    text_at,
-)
+from tests.e2e.sandbox_cast import ADA
+from tests.e2e.sandbox_seed import Seed, first_administrator, staged_in_process, text_at
 from tests.seeding.in_process import TestClientTransport
 from tests.support import at, each
 

@@ -74,7 +74,7 @@ def test_stage_server_and_cached_restore_share_mapping(
     monkeypatch.setattr(stack, "default_cookie_name", lambda: "fictional-session")
     expected = (tmp_path / "server/seed/rg/provenance-mapping.toml").read_bytes()
 
-    def observe(*_: object) -> None:
+    def observe(*_: object, **__: object) -> None:
         config = tomllib.loads(stack.configuration.read_text(encoding="utf-8"))
         retained = Path(config["data"]["knowledge"]["provenance_mapping_file"])
         assert retained.read_bytes() == expected
@@ -88,7 +88,7 @@ def test_stage_server_and_cached_restore_share_mapping(
     monkeypatch.setattr(
         seeds, "run_seed_command", lambda argv, *_: load_provenance_mapping(argv[-1])
     )
-    monkeypatch.setattr(seeds, "snapshot_key", lambda *_: "mapping-key")
+    monkeypatch.setattr(seeds, "snapshot_key", lambda *_, **__: "mapping-key")
     monkeypatch.setattr(seeds, "stored", lambda *_: object() if cached else None)
     monkeypatch.setattr(seeds, "build", observe)
     monkeypatch.setattr(seeds, "restore", observe)

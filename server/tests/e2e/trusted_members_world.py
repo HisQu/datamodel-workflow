@@ -26,10 +26,8 @@ from dmw.kernel.json_forms import compact_json_text
 from tests.api.project_groups import starter_group_in
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.process.item_checks.support import step, tool_step
+from tests.e2e.sandbox_cast import ADA, BRUNO, RITA
 from tests.e2e.sandbox_seed import (
-    ADA,
-    BRUNO,
-    RITA,
     Membership,
     Seed,
     approved_member,

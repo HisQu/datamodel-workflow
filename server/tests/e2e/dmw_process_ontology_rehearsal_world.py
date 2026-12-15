@@ -19,7 +19,8 @@ from urllib.parse import quote
 
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import read_process_seed, seed_processes
-from tests.e2e.sandbox_seed import ADA, Seed, first_administrator, signed_in, staged_over_api
+from tests.e2e.sandbox_cast import ADA
+from tests.e2e.sandbox_seed import Seed, first_administrator, signed_in, staged_over_api
 
 if TYPE_CHECKING:
     from dmw.seeding import DmwApiClient

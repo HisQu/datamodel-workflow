@@ -22,14 +22,8 @@ from urllib.parse import quote
 
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
-from tests.e2e.sandbox_seed import (
-    ADA,
-    Seed,
-    first_administrator,
-    signed_in,
-    staged_over_api,
-    text_at,
-)
+from tests.e2e.sandbox_cast import ADA
+from tests.e2e.sandbox_seed import Seed, first_administrator, signed_in, staged_over_api, text_at
 from tests.support import at
 
 if TYPE_CHECKING:

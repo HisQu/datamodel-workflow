@@ -39,10 +39,8 @@ from tests.e2e.acceptance_demo import (
     waiting_step,
 )
 from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector, pinned_project
+from tests.e2e.sandbox_cast import BRUNO, CLARA, KONRAD
 from tests.e2e.sandbox_seed import (
-    BRUNO,
-    CLARA,
-    KONRAD,
     Account,
     Membership,
     Seed,

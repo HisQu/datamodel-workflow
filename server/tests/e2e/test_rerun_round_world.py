@@ -53,7 +53,7 @@ def test_the_round_reads_the_result_of_a_run_waiting_at_its_review(tmp_path: Pat
         "administrator": "Ada Curator",
         "rita": "Rita Lesefeld",
         "clara": "Clara Muster",
-        "theo": "Theo Textfeld",
+        "theo": "Theo Textkritik",
     }
     waiting = at(run, "facts", "projection", "open_human_step")
     assert at(waiting, "step_key") == "review", "the Run waits at its review"

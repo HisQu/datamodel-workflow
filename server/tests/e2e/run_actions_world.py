@@ -34,9 +34,8 @@ from tests.api.threads_setup import (
     message,
     receive_until,
 )
+from tests.e2e.sandbox_cast import KONRAD, RITA
 from tests.e2e.sandbox_seed import (
-    KONRAD,
-    RITA,
     Membership,
     Seed,
     administrator,

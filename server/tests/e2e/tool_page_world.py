@@ -17,7 +17,8 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms import compact_json_text
 from tests.content.process.item_checks.support import step, tool_step
-from tests.e2e.sandbox_seed import ADA, Seed, first_administrator, signed_in, staged_over_api
+from tests.e2e.sandbox_cast import ADA
+from tests.e2e.sandbox_seed import Seed, first_administrator, signed_in, staged_over_api
 from tests.support import at
 from tests.threads.process_support import expand_tool
 

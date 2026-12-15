@@ -51,8 +51,8 @@ from tests.e2e.acceptance_script import (
     revise_model_change,
 )
 from tests.e2e.extraction_script import EXTRACTED, EXTRACTION_WORKFLOW, extract_instance_data
+from tests.e2e.sandbox_cast import KONRAD
 from tests.e2e.sandbox_seed import (
-    KONRAD,
     Membership,
     Seed,
     administrator,
