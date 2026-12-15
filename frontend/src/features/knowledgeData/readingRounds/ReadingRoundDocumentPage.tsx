@@ -18,7 +18,6 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { labelMeaning, sourceWords, useLabelListNames, type LabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import LabelChoice from "./LabelChoice";
-import PartReport from "./PartReport";
 import VerdictControl from "./VerdictControl";
 import { useShownSeconds } from "./visibleSeconds";
 
@@ -86,7 +85,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: offer
     if (offered === undefined) return null;
     return (
       <div className="space-y-1">
-        {judges ? <PartReport round={round} item={item} number={number} part={part} own={own.get(placeOf(number, part)) ?? null} errors={errors} offered={offered} onSaved={saved} /> : null}
+        {judges ? <VerdictControl round={round} item={item} number={number} part={part} own={own.get(placeOf(number, part)) ?? null} errors={errors} offered={offered} onSaved={saved} /> : null}
         <ul className="app-text-muted text-xs">
           {others(number, part).filter((verdict) => verdict.verdict === "refuse").map((verdict) => (
             <li key={verdict.annotator}>{annotatorName(verdict.annotator)}: {labelMeaning(errors, verdict.errorType ?? "")}{verdict.comment === "" ? null : <> <q>{verdict.comment}</q></>}</li>
