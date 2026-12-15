@@ -20,8 +20,10 @@ SDK = REPOSITORY / "server/src/dmw/threads/tool_runs/sdk"
 
 def library_tool(name: str, monkeypatch: pytest.MonkeyPatch, run_folder: Path) -> ModuleType:
     """The tool `name`.py as a module; the SDK it imports wants the run folder a connector
-    gives."""
+    gives. No bytecode cache is written beside it: the library's items folder holds only its
+    items, and tests that read every file there take a `__pycache__` for one."""
     monkeypatch.setenv("DMW_RUN_FOLDER", str(run_folder))
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
     monkeypatch.delitem(sys.modules, "dmw_tool_sdk", raising=False)
     monkeypatch.syspath_prepend(str(SDK))
     spec = importlib.util.spec_from_file_location(name.replace("-", "_"), TOOLS / f"{name}.py")
