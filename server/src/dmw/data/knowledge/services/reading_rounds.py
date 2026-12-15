@@ -59,16 +59,13 @@ if TYPE_CHECKING:
 class UnitClasses(Protocol):
     """What the round's error types attach to, read from the project's content (module B) by
     the caller: each label's ontology terms in a label list version, and a data-model version's
-    class parents."""
+    class parents and the classes the view it binds lays out as evidence."""
 
     async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]: ...
 
     async def class_parents(self, model: str) -> ClassParents: ...
 
-    async def evidence_classes(self, model: str) -> frozenset[str]:
-        """The classes the project's view binds for a data-model version lays out as
-        evidence."""
-        ...
+    async def evidence_classes(self, model: str) -> frozenset[str]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,10 +173,7 @@ class ReadingRounds:
             visibility=seen,
             judged=judged_by(current_verdicts(verdicts, digests, erased)),
             statements={index: len(numbers) for index, numbers in digests.items()},
-            parts={
-                index: _part(item, sources)
-                for index, item in enumerate(reading_round.items, start=1)
-            },
+            parts={i: _part(item, sources) for i, item in enumerate(reading_round.items, start=1)},
             erased=erased,
         )
 
@@ -371,21 +365,27 @@ class ReadingRounds:
     def _digests(
         self, project_id: str, item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]
     ) -> dict[int, str]:
-        """Each statement's digest, numbered as the regest view numbers the item's."""
-        _, numbered = self._numbered(project_id, item, sources)
+        """Each statement's digest as its result recorded it, as the round opened on it."""
+        _, numbered = self._numbered(project_id, item, sources, named=False)
         return {number: statement_digest(statement) for number, statement in numbered.items()}
 
     def _numbered(
-        self, project_id: str, item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]
+        self,
+        project_id: str,
+        item: RoundItem,
+        sources: Mapping[ResultKey, ExtractionFacts],
+        *,
+        named: bool = True,
     ) -> tuple[InstanceDataFacts, dict[int, RecordedStatement]]:
-        """The item's instance data, and its statements on the document by their numbers."""
+        """The item's instance data, and its statements on the document numbered as its regest
+        view numbers them; `named`, with the IRIs the view shows (Q-118), a part's key."""
         keys = (ResultKey.parse(source) for source in item.sources)
         parts = [(key, self._instance(project_id, key, sources)[1]) for key in keys]
         document = VersionRef.parse(item.document)
         if item.assembled:
             instance = self._accepted_data.vita_instance(parts, document)
         else:
-            instance = parts[0][1]
+            instance = self._accepted_data.named_result(*parts[0]) if named else parts[0][1]
         return instance, {
             number: statement
             for number, statement in enumerate(instance.statements, start=1)

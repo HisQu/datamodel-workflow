@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.data import InstanceDataFacts, RecordedStatement, Verdict
+from dmw.data.knowledge.graphs.instance_assertions import named_triples
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import Iri
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.test_lineages import _first
 from tests.data.knowledge.test_reading_rounds import (
@@ -197,7 +199,10 @@ async def test_a_mark_error_is_reported_at_the_mention_or_attestation_not_at_the
     error_types = ERROR_TYPES.model_copy(update={"keys": ("span", "kind", "other")})
     opened = await _opened(knowledge, facts, error_types=error_types)
     rounds = knowledge.reading_rounds
-    part = "urn:dmw:entity:att"
+    # By the IRI the regest view shows the attestation under (Q-118), which the reader's page
+    # asks by; the agent's local name `entity:att` is never shown.
+    shown = named_triples(facts, knowledge.iris)[0]
+    part = next(s.value for s, _, kind in shown if kind == Iri(attestation))
 
     seen = await rounds.item(opened.round_id, ADA_READER, 1, classes)
 

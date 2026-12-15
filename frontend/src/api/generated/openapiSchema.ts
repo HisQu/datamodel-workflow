@@ -16651,6 +16651,11 @@ export interface components {
              * @description The statement's number in the document.
              */
             number: number;
+            /**
+             * Part
+             * @description The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.
+             */
+            part?: string | null;
             verdict: components["schemas"]["Verdict"];
         };
         /** QuestionFoldBody */
@@ -18280,6 +18285,12 @@ export interface components {
             /** Applying */
             applying: {
                 [key: string]: string[];
+            };
+            /** Parts */
+            parts: {
+                [key: string]: {
+                    [key: string]: string[];
+                };
             };
             /** Readings */
             readings: components["schemas"]["ReadingBody"][];
@@ -22710,6 +22721,11 @@ export interface components {
              * @description The statement's number in the document.
              */
             number: number;
+            /**
+             * Part
+             * @description The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.
+             */
+            part?: string | null;
             verdict: components["schemas"]["Verdict"];
         };
         /**

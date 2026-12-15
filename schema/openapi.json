@@ -17361,6 +17361,14 @@
             "title": "Number",
             "type": "integer"
           },
+          "part": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.",
+            "title": "Part"
+          },
           "verdict": {"$ref": "#/components/schemas/Verdict"}
         },
         "required": ["number", "verdict"],
@@ -19951,6 +19959,17 @@
             "title": "Applying",
             "type": "object"
           },
+          "parts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "title": "Parts",
+            "type": "object"
+          },
           "readings": {
             "items": {"$ref": "#/components/schemas/ReadingBody"},
             "title": "Readings",
@@ -19962,7 +19981,7 @@
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings", "applying"],
+        "required": ["verdicts", "readings", "applying", "parts"],
         "title": "RoundDocumentReadingBody",
         "type": "object"
       },
@@ -27514,6 +27533,14 @@
             "minimum": 1,
             "title": "Number",
             "type": "integer"
+          },
+          "part": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The part of the statement an error is reported on (its IRI), one of `parts`; a refusal reports it, an acceptance withdraws it. None: the statement.",
+            "title": "Part"
           },
           "verdict": {"$ref": "#/components/schemas/Verdict"}
         },
