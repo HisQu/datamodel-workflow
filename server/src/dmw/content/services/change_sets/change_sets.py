@@ -42,10 +42,7 @@ from dmw.content.versioning.branch_operations import (
     start_change_set_branch,
 )
 from dmw.content.versioning.ports import CommitDescription
-from dmw.content.versioning.repository_layout import (
-    branch_reference,
-    change_set_branch_reference,
-)
+from dmw.content.versioning.repository_layout import branch_reference, change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ChangeSetId
@@ -141,7 +138,7 @@ class ChangeSetService:
             )
         )
 
-    async def commit_to_change_set(
+    async def commit_to_change_set(  # noqa: PLR0913 - one commit, by keyword
         self,
         change_set_id: ChangeSetId,
         *,
@@ -149,11 +146,13 @@ class ChangeSetService:
         changes: Sequence[TreeChange],
         description: CommitDescription,
         created_items: Sequence[ItemId] = (),
+        revision: bool = True,
     ) -> GitObjectId:
         """Add a commit on `expected_head`; a moved, merged or scrapped branch conflicts, as
         does a proposal not ready yet (its first write is `proposal_retries.commit_initial`).
         The locations of `created_items` are written once the change set admits the commit,
-        before Git, so every committed item can be found by its bare reference (D-3)."""
+        before Git, so every committed item can be found by its bare reference (D-3). `revision`:
+        whether a person's commit revises a sent-back change set (`REVISION_REASON`)."""
         record = await self.change_set(change_set_id)
         record.require_takes_commits()
         await self._context.records.item_locations.register(record.collection_id, created_items)
@@ -166,7 +165,8 @@ class ChangeSetService:
                 description=description,
             )
         )
-        if record.state is ChangeSetState.SENT_BACK and (author := description.author) is not None:
+        author = description.author
+        if revision and record.state is ChangeSetState.SENT_BACK and author is not None:
             await self.resubmit_change_set(change_set_id, actor=author, reason=REVISION_REASON)
         return head
 

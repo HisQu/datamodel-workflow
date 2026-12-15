@@ -254,6 +254,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         rebuilt: frozenset[ItemId] = frozenset(),
         message: str | None = None,
         exact_items: bool = False,
+        revision: bool = True,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
@@ -274,8 +275,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             rebuilt=rebuilt,
             exact_items=exact_items,
         )
-        if message is not None:
-            plan = replace(plan, message=message)
+        plan = replace(plan, message=message or plan.message, revision=revision)
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head, actor)
         if head is not None and run_checks:
@@ -496,4 +496,5 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             changes=plan.changes,
             description=CommitDescription(message=plan.message, author=actor),
             created_items=plan.created_item_ids,
+            revision=plan.revision,
         )
