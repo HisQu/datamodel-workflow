@@ -36,7 +36,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a275dd-3222-7147-9db1-c227de5e8818@901a861f8e080b734a1ceb5c11f00e55ba2a8377",
+  "prompt": "01a275dd-3222-7147-9db1-c227de5e8818@b5181f2f632ae7f330c4e1a9f2775d63e6786628",
   "requirements": [
     {"capability": "text", "equals": true},
     {"at_least": 32000, "capability": "context_tokens"}

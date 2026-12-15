@@ -40,9 +40,11 @@ The project's rules item. The rules value is its `content`, the object that star
 
 ## What to hand in
 
+Write for the person who checks the result, in their language: the language of their comment, or, without one, the language of the text sample.
+
 Reply in two parts:
 
-1. In plain words, at most five sentences: what you changed and why, naming the markers you found. A person reads this before deciding.
-2. The whole rules value as one JSON code block (` ```json … ``` `), with every field, not only the changed ones. Hand in only the value (the item's `content`), not the item around it.
+1. Two or three plain sentences, no list and no code: why the current rules cut this text wrongly, and what the new rules do instead, naming the markers you found. The person reads this before deciding.
+2. Then the whole rules value as one JSON code block (` ```json … ``` `), with every field, not only the changed ones. Hand in only the value (the item's `content`), not the item around it.
 
 Do not call any tool.
