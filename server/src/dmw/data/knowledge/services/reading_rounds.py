@@ -28,13 +28,18 @@ from dmw.data.knowledge.domain.reading_rounds import (
     check_writable,
     closed,
     current_verdicts,
-    judged_by,
     round_export,
     round_not_found,
     statement_digest,
     visibility,
 )
-from dmw.data.knowledge.domain.reading_units import Offers, ReadingUnit, offers
+from dmw.data.knowledge.domain.reading_units import (
+    Offers,
+    ReadingUnit,
+    judged_units,
+    offers,
+    unit_counts,
+)
 from dmw.data.knowledge.graphs.ntriples import read_ntriples
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri
@@ -95,10 +100,11 @@ class RoundView:
 
     reading_round: ReadingRound
     visibility: Visibility
-    judged: dict[int, dict[str, int]]
-    """By item and annotator: the statements judged, the reader's own or everyone's they see."""
-    statements: dict[int, int]
-    """By item: its statements now; none for an item whose result was erased."""
+    judged: dict[int, dict[str, dict[ReadingUnit, int]]]
+    """By item and annotator: the units judged of each kind, the reader's own or everyone's they
+    see; none where the view was read without the project's classes."""
+    units: dict[int, dict[ReadingUnit, int]]
+    """By item: its units of each kind now; none for an item whose result was erased."""
     parts: dict[int, str]
     """By item: what it reads, the segment its result's Run was about, else its document."""
     erased: frozenset[int]
@@ -163,18 +169,26 @@ class ReadingRounds:
     async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
         return await self._context.records.reading_rounds.of_person(project_id, person)
 
-    async def view(self, round_id: str, person: str) -> RoundView:
+    async def view(
+        self, round_id: str, person: str, classes: UnitClasses | None = None
+    ) -> RoundView:
         reading_round, seen = await self._seen(round_id, person)
         verdicts = await self._context.records.reading_verdicts.list_for(
             round_id, None if seen is Visibility.ALL else person
         )
         sources = await self._sources(reading_round.items)
         digests, erased = self._round_digests(reading_round, sources)
+        found = {
+            index: await self._offers(reading_round, item, sources, classes)
+            for index, item in enumerate(reading_round.items, start=1)
+            if classes is not None and index not in erased
+        }
+        current = current_verdicts(verdicts, digests, erased)
         return RoundView(
             reading_round=reading_round,
             visibility=seen,
-            judged=judged_by(current_verdicts(verdicts, digests, erased)),
-            statements={index: len(numbers) for index, numbers in digests.items()},
+            judged=judged_units(current, {index: each.units for index, each in found.items()}),
+            units={index: unit_counts(each) for index, each in found.items()},
             parts={i: _part(item, sources) for i, item in enumerate(reading_round.items, start=1)},
             erased=erased,
         )

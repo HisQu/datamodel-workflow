@@ -5,11 +5,16 @@ the server reads the same profile the reader's page draws from."""
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.domain.reading_rounds import applying_error_types, part_error_types
+from dmw.data.knowledge.domain.reading_rounds import (
+    StatementVerdict,
+    applying_error_types,
+    part_error_types,
+)
 from dmw.kernel.rdf_vocabularies import RDF_TYPE
 
 if TYPE_CHECKING:
@@ -28,23 +33,28 @@ class ReadingUnit(StrEnum):
 @dataclass(frozen=True, slots=True)
 class UnitShapes:
     """What the project's view lays out: the properties by which a statement asserts what it is
-    about (its claim cards), the classes of its entity groups, and its mention classes."""
+    about (its claim cards), the classes of its entity groups, its mention classes, and its
+    evidence classes."""
 
     claims: frozenset[str]
     entities: frozenset[str]
     mentions: frozenset[str]
+    evidence: frozenset[str] = frozenset()
 
 
 def unit_kind(
     predicates: Collection[str], typed: Mapping[str, frozenset[str]], shapes: UnitShapes
 ) -> ReadingUnit | None:
     """A statement's unit, by its predicates and the classes (with their superclasses) of what it
-    types: a claim asserts content; an entity's own statement types an entity of a group; a
-    statement that types only mentions is a mention. Any other (a relation, a date, a text's
-    record) is shown on its entity's card or its text, and is not judged on its own."""
+    types: a claim asserts content; an entity's own statement types an entity of a group, or,
+    holding a mention, one that is no evidence (the viewer's "Weitere"); a statement that types
+    only mentions is a mention. Any other (a relation, a date, a text's record) is shown on its
+    entity's card or its text, and is not judged on its own."""
     if shapes.claims.intersection(predicates):
         return ReadingUnit.CLAIM
-    if any(classes & shapes.entities for classes in typed.values()):
+    mentioned = any(classes & shapes.mentions for classes in typed.values())
+    other = any(not classes & (shapes.mentions | shapes.evidence) for classes in typed.values())
+    if any(classes & shapes.entities for classes in typed.values()) or (mentioned and other):
         return ReadingUnit.ENTITY
     if typed and all(classes & shapes.mentions for classes in typed.values()):
         return ReadingUnit.MENTION
@@ -94,6 +104,30 @@ def offers(
         offered = {s: part_error_types(terms, kinds[s]) for s in sorted(held)}
         found.parts[number] = {s: keys for s, keys in offered.items() if keys}
     return found
+
+
+def unit_counts(found: Offers) -> dict[ReadingUnit, int]:
+    """How many units of each kind a reader judges in one document: its statements' units, and
+    each mention an entity's statement holds."""
+    counts = Counter(found.units.values())
+    counts[ReadingUnit.MENTION] += sum(len(parts) for parts in found.parts.values())
+    return {unit: count for unit, count in counts.items() if count}
+
+
+def judged_units(
+    verdicts: Iterable[StatementVerdict], units: Mapping[int, Mapping[int, ReadingUnit]]
+) -> dict[int, dict[str, dict[ReadingUnit, int]]]:
+    """By item and annotator, the units judged of each kind; "cannot judge" counts, as their
+    verdict. A verdict on a statement judged as no unit counts nowhere."""
+    judged: dict[int, dict[str, dict[ReadingUnit, int]]] = {}
+    for verdict in verdicts:
+        unit = (
+            ReadingUnit.MENTION if verdict.part else units.get(verdict.item, {}).get(verdict.number)
+        )
+        if unit is not None:
+            counts = judged.setdefault(verdict.item, {}).setdefault(verdict.annotator, {})
+            counts[unit] = counts.get(unit, 0) + 1
+    return judged
 
 
 def _types(triples: Iterable[Triple]) -> dict[str, set[str]]:

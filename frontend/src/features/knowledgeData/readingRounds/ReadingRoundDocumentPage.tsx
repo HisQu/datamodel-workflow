@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
-import { putReading, readReadingRound, readRoundDocument, type MissingItem, type ReadingRound, type ReadingUnit, type StatementVerdict, type Verdict } from "../../../api/knowledgeData/readingRoundsApi";
+import { putReading, READING_UNITS, readReadingRound, readRoundDocument, type MissingItem, type ReadingRound, type ReadingUnit, type StatementVerdict, type Verdict } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -18,6 +18,7 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { labelMeaning, sourceWords, useLabelListNames, type LabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import LabelChoice from "./LabelChoice";
+import { unitProgress } from "./unitProgress";
 import VerdictControl from "./VerdictControl";
 import { useShownSeconds } from "./visibleSeconds";
 
@@ -96,13 +97,19 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
     // Each mention on its own, right or wrong: a statement of its own, or one the entity's statement holds.
     mention: (number: number, words: string, mark: string) => {
       const label = t("data.readingRounds.mentionOf", { words });
-      const inner = units.get(number) === "mention" ? [judged(number, { verdicts: RIGHT_OR_WRONG, label, marks: [mark] })]
-        : [...(held.get(number) ?? new Map<string, readonly string[]>())].map(([part, offered]) => <div key={part}>{judged(number, { part, verdicts: RIGHT_OR_WRONG, label, marks: [mark] }, offered)}</div>);
-      return inner.length === 0 ? null : <div className="basis-full space-y-1 pb-1">{inner}</div>;
+      const parts = [...(held.get(number) ?? new Map<string, readonly string[]>())];
+      if (units.get(number) !== "mention" && parts.length === 0) return null;
+      return (
+        <div className="basis-full space-y-1 pb-1">
+          {units.get(number) === "mention" ? judged(number, { verdicts: RIGHT_OR_WRONG, label, marks: [mark] })
+            : parts.map(([part, offered]) => <div key={part}>{judged(number, { part, verdicts: RIGHT_OR_WRONG, label, marks: [mark] }, offered)}</div>)}
+        </div>
+      );
     },
   };
-  const count = (unit: ReadingUnit) => [...units.values()].filter((each) => each === unit).length + (unit === "mention" ? [...held.values()].reduce((sum, parts) => sum + parts.size, 0) : 0);
-  const done = (unit: ReadingUnit) => [...own.values()].filter((verdict) => (verdict.part === null ? units.get(verdict.number) === unit : unit === "mention")).length;
+  const counted = (each: (unit: ReadingUnit) => number) => Object.fromEntries(READING_UNITS.map((unit) => [unit, each(unit)]));
+  const count = counted((unit) => [...units.values()].filter((each) => each === unit).length + (unit === "mention" ? [...held.values()].reduce((sum, parts) => sum + parts.size, 0) : 0));
+  const done = counted((unit) => [...own.values()].filter((verdict) => (verdict.part === null ? units.get(verdict.number) === unit : unit === "mention")).length);
   const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
   const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
   return (
@@ -113,7 +120,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
         {/* One document after another in the same tab, as a reader works through the round. */}
         {previous === null ? null : <WorkspaceLink route={previous} placement="active" className="app-link">{t("data.readingRounds.previous")}</WorkspaceLink>}
         {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
-        {judges ? <span className="app-text-muted">{t("data.readingRounds.judgedUnits", { entities: done("entity"), entityCount: count("entity"), mentions: done("mention"), mentionCount: count("mention"), claims: done("claim"), claimCount: count("claim") })}</span> : null}
+        {judges ? <span className="app-text-muted">{unitProgress(t, done, count)}</span> : null}
       </nav>
       <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={claim} entityParts={entity} />
       <MissingItems round={round} item={item} selectedWords={() => sourceWords(selectedRangeIn(view.current))} slots={slots} annotatorName={annotatorName}

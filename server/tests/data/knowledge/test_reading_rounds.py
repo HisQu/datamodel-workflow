@@ -20,6 +20,7 @@ from dmw.data import (
     ItemRequest,
     LabelChoice,
     MissingItem,
+    ReadingUnit,
     RecordedEvidence,
     RecordedStatement,
     RoundOpening,
@@ -180,8 +181,12 @@ async def test_a_round_counts_a_statement_shared_by_two_vita_parts_once(
         error_type=None,
         comment="",
     )
-    overview = await rounds.view(opened.round_id, LEAD)
-    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
+    overview = await rounds.view(opened.round_id, LEAD, NO_TERMS)
+    claims = {ReadingUnit.CLAIM: 1}
+    assert (overview.judged, overview.units) == (
+        {1: {ADA_READER: claims}},
+        {1: {ReadingUnit.CLAIM: 2}},
+    )
     assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
     rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.verdict) for row in rows if row.annotator == ADA_READER] == [
@@ -260,8 +265,12 @@ async def test_a_round_judges_and_exports_only_statements_visible_on_its_documen
     await knowledge.records.reading_verdicts.store(
         judged.model_copy(update={"number": 1, "statement_digest": statement_digest(hidden)})
     )
-    overview = await rounds.view(opened.round_id, LEAD)
-    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {1: 2})
+    overview = await rounds.view(opened.round_id, LEAD, NO_TERMS)
+    claims = {ReadingUnit.CLAIM: 1}
+    assert (overview.judged, overview.units) == (
+        {1: {ADA_READER: claims}},
+        {1: {ReadingUnit.CLAIM: 2}},
+    )
     assert (await rounds.view(opened.round_id, BO_READER)).judged == {}
     assert (await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)).verdicts == (judged,)
     rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
@@ -297,7 +306,8 @@ async def test_a_verdict_names_the_statement_judged_and_a_changed_statement_is_a
     # A verdict given to the second statement as it read before: it is not this statement.
     earlier = judged.model_copy(update={"number": 2})
     await knowledge.records.reading_verdicts.store(earlier)
-    assert (await rounds.view(opened.round_id, ADA_READER)).judged == {1: {ADA_READER: 1}}
+    judged_now = (await rounds.view(opened.round_id, ADA_READER, NO_TERMS)).judged
+    assert judged_now == {1: {ADA_READER: {ReadingUnit.CLAIM: 1}}}
     seen = await rounds.item(opened.round_id, ADA_READER, 1, NO_TERMS)
     assert [verdict.number for verdict in seen.verdicts] == [1]
     rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
@@ -450,9 +460,10 @@ async def test_a_round_keeps_its_verdicts_when_a_result_it_reads_is_erased(
 
     await knowledge.result_erasure.erase(ProjectId.parse(fictional.PROJECT), [str(facts.key)])
 
-    overview = await rounds.view(opened.round_id, LEAD)
+    overview = await rounds.view(opened.round_id, LEAD, NO_TERMS)
     assert overview.erased == frozenset({1})
-    assert (overview.judged, overview.statements) == ({1: {ADA_READER: 1}}, {})
+    # Nothing is left to count on it; its verdicts are the export's rows.
+    assert (overview.judged, overview.units) == ({}, {})
     rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.statement, row.annotator, row.verdict, row.document_state) for row in rows] == [
         (2, ADA_READER, "accept", RESULT_ERASED)

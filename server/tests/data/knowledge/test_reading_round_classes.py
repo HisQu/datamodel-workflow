@@ -205,10 +205,16 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
         ("grant", f"<{TERMS}petitioner>", "<urn:dmw:entity:ada>"),
     )
     relation = _typed(("ada", f"<{TERMS}livesIn>", "<urn:dmw:entity:jena>"))
+    # An entity of no group the view names, introduced with its mention: the viewer's "Weitere".
+    other = _typed(
+        ("saint", RDF_TYPE_IRI, f"<{TERMS}Patron>"),
+        ("m2", RDF_TYPE_IRI, f"<{TERMS}ExplicitMention>"),
+        ("m2", f"<{TERMS}refersTo>", "<urn:dmw:entity:saint>"),
+    )
     facts = _first().model_copy(
         update={
             "instance_data": InstanceDataFacts(
-                model=fictional.CONTENT_VERSION, statements=(person, named, claim, relation)
+                model=fictional.CONTENT_VERSION, statements=(person, named, claim, relation, other)
             )
         }
     )
@@ -220,7 +226,12 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
 
     seen = await rounds.item(opened.round_id, ADA_READER, 1, classes)
 
-    assert seen.units == {1: ReadingUnit.ENTITY, 2: ReadingUnit.MENTION, 3: ReadingUnit.CLAIM}
+    assert seen.units == {
+        1: ReadingUnit.ENTITY,
+        2: ReadingUnit.MENTION,
+        3: ReadingUnit.CLAIM,
+        5: ReadingUnit.ENTITY,
+    }
     assert seen.applying[1] == ("kind", "other")
     assert seen.applying[2] == ("span", "other")
     assert seen.applying[3] == ("role", "other")
@@ -250,6 +261,11 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
     await judge(Verdict.ACCEPT, None, None)
     await judge(Verdict.REFUSE, "span")
 
+    progress = await rounds.view(opened.round_id, ADA_READER, classes)
+    assert progress.units == {
+        1: {ReadingUnit.ENTITY: 2, ReadingUnit.MENTION: 3, ReadingUnit.CLAIM: 1}
+    }
+    assert progress.judged == {1: {ADA_READER: {ReadingUnit.ENTITY: 1, ReadingUnit.MENTION: 1}}}
     rows = (await rounds.export(opened.round_id, LEAD, classes)).statements
     mine = {
         (r.statement, r.unit, r.part, r.verdict, r.error_type)
@@ -261,4 +277,5 @@ async def test_the_entity_the_mentions_it_holds_and_the_claims_are_each_judged_w
         (1, "mention", part, "refuse", "span"),
         (2, "mention", "", "", ""),
         (3, "claim", "", "", ""),
+        (5, "entity", "", "", ""),
     }

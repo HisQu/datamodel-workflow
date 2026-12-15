@@ -164,7 +164,8 @@
 
 /* In a reading round each statement card takes the row: a card that carries a verdict, its error choice and a comment
    needs the width (15 Dec, after "why are there two columns"); the result view keeps its grid of cards. */
-.app-reading-round ul:has(> li[data-statements]) {
+.app-reading-round ul:has(> li[data-statements]),
+.app-reading-round ul:has(> li[data-entity]) {
   grid-template-columns: minmax(0, 1fr);
 }
 

@@ -13,7 +13,13 @@ export type Verdict = ApiSchema<"Verdict">;
 export const VERDICTS = enumMembers<Verdict>({ accept: true, refuse: true, cannot_judge: true });
 /** What a reader judges a statement as, by the project's view: an entity, a mention or a claim. */
 export type ReadingUnit = ApiSchema<"ReadingUnit">;
-const READING_UNITS = enumMembers<ReadingUnit>({ entity: true, mention: true, claim: true });
+export const READING_UNITS = enumMembers<ReadingUnit>({ entity: true, mention: true, claim: true });
+/** How many units of each kind; a kind with none is absent. */
+export type UnitCounts = Readonly<Partial<Record<ReadingUnit, number>>>;
+const readCounts = (value: unknown, field: string): UnitCounts => {
+  const counts = readObject(value, field);
+  return Object.fromEntries(READING_UNITS.filter((unit) => unit in counts).map((unit) => [unit, readInteger(counts, unit)]));
+};
 
 export interface RoundDocument {
   readonly document: string;
@@ -37,10 +43,10 @@ export interface ReadingRound {
   readonly blind: boolean;
   /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
   readonly seesAll: boolean;
-  /** By document: the statements each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
-  readonly judged: readonly ReadonlyMap<string, number>[];
-  /** By document: its statements now. */
-  readonly statements: readonly number[];
+  /** By document: the units of each kind each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
+  readonly judged: readonly ReadonlyMap<string, UnitCounts>[];
+  /** By document: its units of each kind now. */
+  readonly units: readonly UnitCounts[];
   /** By document: what it reads, the segment a regest's Run was about (`<document>#<path>`), else the document. */
   readonly parts: readonly string[];
   /** By document: whether a result it reads was erased; its verdicts stay in the export. */
@@ -96,10 +102,10 @@ function readRoundBody(value: unknown): ReadingRound {
     blind: readBoolean(body, "blind"),
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
     judged: readArray(body["judged"], "judged", (item) => {
-      const counts = readObject(item, "judged");
-      return new Map(Object.keys(counts).map((annotator) => [annotator, readInteger(counts, annotator)]));
+      const byAnnotator = readObject(item, "judged");
+      return new Map(Object.keys(byAnnotator).map((annotator) => [annotator, readCounts(byAnnotator[annotator], annotator)]));
     }),
-    statements: readArray(body["statements"], "statements", (item) => readInteger({ item }, "item")),
+    units: readArray(body["units"], "units", (item) => readCounts(item, "units")),
     parts: strings(body["parts"], "parts"),
     erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
   };

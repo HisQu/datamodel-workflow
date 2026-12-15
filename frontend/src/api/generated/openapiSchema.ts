@@ -18243,7 +18243,9 @@ export interface components {
             error_types: components["schemas"]["LabelChoiceBody"];
             /** Judged */
             judged: {
-                [key: string]: number;
+                [key: string]: {
+                    [key: string]: number;
+                };
             }[];
             /** Lead */
             lead: string;
@@ -18261,10 +18263,12 @@ export interface components {
             sees: components["schemas"]["Visibility"];
             slot_types: components["schemas"]["LabelChoiceBody"];
             state: components["schemas"]["RoundState"];
-            /** Statements */
-            statements: number[];
             /** Title */
             title: string;
+            /** Units */
+            units: {
+                [key: string]: number;
+            }[];
         };
         /** RoundDocumentBody */
         RoundDocumentBody: {

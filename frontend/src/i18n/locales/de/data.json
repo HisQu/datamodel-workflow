@@ -176,8 +176,6 @@
     "errorType": "Fehlerart",
     "exportMissing": "Fehlende Angaben herunterladen (CSV)",
     "exportStatements": "Urteile herunterladen (CSV)",
-    "judgedOf_one": "{{judged}} von {{count}} Aussage beurteilt",
-    "judgedOf_other": "{{judged}} von {{count}} Aussagen beurteilt",
     "judgedUnits": "Beurteilt: {{entities}} von {{entityCount}} Entitäten, {{mentions}} von {{mentionCount}} Erwähnungen, {{claims}} von {{claimCount}} Aussagen",
     "leadSeesAll": "Sie sehen die Urteile aller; jede lesende Person sieht bis zum Abschluss der Runde nur ihre eigenen.",
     "mentionOf": "Erwähnung „{{words}}“",

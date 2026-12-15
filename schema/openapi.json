@@ -19875,7 +19875,11 @@
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "judged": {
             "items": {
-              "additionalProperties": {"type": "integer"},
+              "additionalProperties": {
+                "additionalProperties": {"type": "integer"},
+                "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+                "type": "object"
+              },
               "type": "object"
             },
             "title": "Judged",
@@ -19893,12 +19897,16 @@
           "sees": {"$ref": "#/components/schemas/Visibility"},
           "slot_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "state": {"$ref": "#/components/schemas/RoundState"},
-          "statements": {
-            "items": {"type": "integer"},
-            "title": "Statements",
+          "title": {"title": "Title", "type": "string"},
+          "units": {
+            "items": {
+              "additionalProperties": {"type": "integer"},
+              "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+              "type": "object"
+            },
+            "title": "Units",
             "type": "array"
-          },
-          "title": {"title": "Title", "type": "string"}
+          }
         },
         "required": [
           "round_id",
@@ -19916,7 +19924,7 @@
           "closed_at",
           "sees",
           "judged",
-          "statements",
+          "units",
           "parts",
           "erased"
         ],

@@ -301,17 +301,6 @@ def current_verdicts(
     ]
 
 
-def judged_by(verdicts: Sequence[StatementVerdict]) -> dict[int, dict[str, int]]:
-    """By item, the statements each annotator judged; "cannot judge" counts, as their verdict."""
-    judged: dict[int, dict[str, int]] = {}
-    for verdict in verdicts:
-        if verdict.part is not None:
-            continue
-        counts = judged.setdefault(verdict.item, {})
-        counts[verdict.annotator] = counts.get(verdict.annotator, 0) + 1
-    return judged
-
-
 RESULT_ERASED: Final = "result erased"
 """A row's `document_state` once a result the document read was erased: its verdicts stay."""
 
