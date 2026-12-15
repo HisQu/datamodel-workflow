@@ -163,6 +163,13 @@ class AcceptedData:
         )
         return parts[0][1].model_copy(update={"entity_root": None, "statements": statements})
 
+    def named_result(self, source: ResultKey, data: InstanceDataFacts) -> InstanceDataFacts:
+        """One result's statements with each individual it creates named by its stable IRI
+        (Q-118), as its regest view shows it and as `vita_instance` names an assembled vita's."""
+        lineage = naming_lineage(ThreadEntryRef(source.thread_id, source.entry_number), data)
+        statements = tuple(named_under(s, lineage, self._context.iris) for s in data.statements)
+        return data.model_copy(update={"statements": statements})
+
     async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
         """One statement of accepted instance data, as `accepted_instance_data` gave it, read
         again by reference: what the result recorded, whatever became of it since."""

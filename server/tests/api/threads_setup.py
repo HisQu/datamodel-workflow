@@ -15,7 +15,7 @@ from dmw.content.public.process import PromptContent, StepContent, WorkflowConte
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from tests.content.mongo_support import SETUP_TOKEN
-from tests.support import each
+from tests.support import at, each
 from tests.threads.batch_support import TALK_PROMPT, offering_talk, talk_step_content
 from tests.threads.fictional_threads import (
     ANNOTATION_PROMPT,
@@ -355,41 +355,36 @@ def build_api_world(
     checked: bool = False,
     talk: bool = False,
     reply_dmw_tools: tuple[str, ...] = (),
+    administrator: tuple[str, str] | None = None,
+    project_id: str | None = None,
 ) -> ApiWorld:
     """`model` (ontology modules and shapes) makes the step an instance-data extraction;
     `entry` is the text of the one document, `1/1`; `checked` and `talk` as
-    `publish_workflow` says; `reply_dmw_tools`, the Thread's reply tools."""
-    _ok(
-        client.post(
-            "/api/accounts/first-administrator",
-            json={
-                "setup_token": SETUP_TOKEN,
-                "email": EMAIL,
-                "password": PASSWORD,
-                "display_name": "Ada Fictional",
-            },
-        ),
-        201,
-    )
+    `publish_workflow` says; `reply_dmw_tools`, the Thread's reply tools. `administrator`:
+    the e-mail and password of one who exists, else Ada Fictional is made the first; she
+    works in `project_id`, else in a new project."""
+    email, password = administrator or (EMAIL, PASSWORD)
+    if administrator is None:
+        first = {"setup_token": SETUP_TOKEN, "email": EMAIL, "password": PASSWORD}
+        made = client.post(
+            "/api/accounts/first-administrator", json={**first, "display_name": "Ada Fictional"}
+        )
+        _ok(made, 201)
+    signs_in = {"email": email, "password": password}
     bearer = _ok(
-        client.post(
-            "/api/accounts/sessions",
-            json={"email": EMAIL, "password": PASSWORD, "transport": "bearer"},
-        ),
-        201,
+        client.post("/api/accounts/sessions", json={**signs_in, "transport": "bearer"}), 201
     )
     headers = {"Authorization": f"Bearer {bearer['session_token']}"}
-    cookie_session = client.post(
-        "/api/accounts/sessions", json={"email": EMAIL, "password": PASSWORD, "transport": "cookie"}
-    )
+    cookie_session = client.post("/api/accounts/sessions", json={**signs_in, "transport": "cookie"})
     assert cookie_session.status_code == 201, cookie_session.text
     cookie = f"dmw_session={cookie_session.cookies['dmw_session']}"
     session_tag = str(cookie_session.json()["session"]["session_tag"])
     client.cookies.clear()
-    project = _ok(
-        client.post("/api/projects", json={"name": "Fictional project"}, headers=headers), 201
-    )
-    project_id = str(project["id"])
+    if project_id is None:
+        project = _ok(
+            client.post("/api/projects", json={"name": "Fictional project"}, headers=headers), 201
+        )
+        project_id = str(project["id"])
     corpus = _ok(
         client.post(
             f"/api/projects/{project_id}/corpora",
@@ -417,10 +412,7 @@ def build_api_world(
             headers=headers,
         )
     )
-    documents = listing["documents"]
-    assert isinstance(documents, list)
-    assert isinstance(documents[0], dict)
-    document = str(documents[0]["reference"])
+    document = str(at(listing, "documents", 0, "reference"))
     workflow_ref, content_version = publish_workflow(
         client,
         headers,

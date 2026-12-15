@@ -258,7 +258,7 @@
         {"full": true, "shot": "de-07-missing-box", "wait": 500},
         {
           "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Fehlerart ändern\")",
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:text-is(\"Ändern\")",
           "wait": 500
         },
         {"full": true, "shot": "de-06b-error-type-reopened", "wait": 500},

@@ -21,12 +21,7 @@ from dmw.api.routes.data.dependencies import (
     ContentReader,
     DataCaller,
 )
-from dmw.content.public.process import (
-    ABOX_VIEW_SCHEMA,
-    AboxView,
-    RoleItemSelector,
-    artifact_content_as,
-)
+from dmw.content.public.process import AboxView
 from dmw.content.public.project import (
     CanonicalGraph,
     FewShotExampleVersion,
@@ -218,7 +213,7 @@ async def _model(
     """The exact data-model version through the project's admission, its graph, and the view
     it binds."""
     graph = await content.result_model(project, model)
-    view, profile = await _profile(content, CollectionVersionRef.parse(model), assertion_class)
+    view, profile = await content.bound_view(CollectionVersionRef.parse(model), assertion_class)
     return graph, view, profile
 
 
@@ -271,7 +266,7 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No example matches this reference.")
     model = await content.model_version(project, version)
     assertion_class = caller.knowledge.extractions.statement_class(project_id)
-    view, profile = await _profile(content, model, assertion_class)
+    view, profile = await content.bound_view(model, assertion_class)
     regest = project_regest_turtle(
         reference,
         str(model),
@@ -283,28 +278,3 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
         maximum_triples=MAXIMUM_REGEST_TRIPLES,
     )
     return _body(request, regest)
-
-
-async def _profile(
-    content: ContentReads, version: CollectionVersionRef, assertion_class: str
-) -> tuple[str | None, AboxView]:
-    """The view the data-model version binds, by its item version. None bound, or one that
-    cannot be read, gives the neutral view (DV-5): the text and statements still show, and the
-    web view reports the binding it could not read."""
-    items = content.content.process_items
-    neutral = AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
-    try:
-        reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
-    except DmwError as error:
-        if (
-            error.code is not ErrorCode.RESOURCE_NOT_FOUND
-            or error.details.get("resource_kind") != "role"
-        ):
-            raise
-        return None, neutral
-    try:
-        artifact = await items.open_artifact(reference)
-        profile = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
-    except DmwError:
-        return None, neutral
-    return str(reference), profile

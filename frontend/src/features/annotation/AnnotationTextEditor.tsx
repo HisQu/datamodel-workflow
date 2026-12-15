@@ -9,6 +9,8 @@ import {
   type SpannedAnnotationEntity,
 } from "./annotationSpans";
 import AppButton from "../../ui/buttons/AppButton";
+import TextArea from "../../ui/forms/TextArea";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import IconButton from "../../ui/buttons/IconButton";
 import { classNames } from "../../ui/styles/classNames";
 import { clearSelection, selectedRangeIn } from "../../shared/selection/selectedRange";
@@ -67,12 +69,21 @@ interface AnnotationTextEditorProps {
   deleteLabel: string;
   /** Names the list of the spans under the text, such as "Annotations in petition 1". */
   annotationListLabel: string;
+  /**
+   * Adds a span for words selected in the text, with the label chosen in a small box under it. Without `editable`,
+   * the text stays read-only for its other spans and only takes new ones, such as a reader's comments.
+   */
   onAddAnnotation?: (annotation: {
     type: string;
     value: string;
     start: number;
     end: number;
+    note: string;
   }) => void;
+  /** The labels a new span may take, where they are not `labelOptions`, which also colour the spans already drawn. */
+  addLabelOptions?: AnnotationLabelOption[];
+  /** Names a note field in the box that adds a span; without it, the box has none. */
+  noteLabel?: string;
   onUpdateAnnotationType?: (entityId: string, type: string) => void;
   onDeleteAnnotation?: (entityId: string) => void;
   onSelectAnnotation?: (entityId: string | null) => void;
@@ -83,6 +94,7 @@ interface PendingSelection {
   end: number;
   value: string;
   type: string;
+  note: string;
 }
 
 
@@ -93,6 +105,8 @@ export default function AnnotationTextEditor({
   evidence,
   framed = true,
   labelOptions = [],
+  addLabelOptions = labelOptions,
+  noteLabel,
   labelNames,
   editable = false,
   linked = false,
@@ -120,17 +134,18 @@ export default function AnnotationTextEditor({
   const renderSegments = useMemo(() => splitAnnotationTextSegments(segments), [segments]);
   const nameOf = (type: string) => labelNames?.get(type) ?? type;
   const describe = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) => `${nameOf(annotation.type)}: ${annotation.value}`;
-  // A span with a note or problems has something to say: it is listed, and its tag takes focus.
+  // A listed span with a note or problems has something to say: its tag takes focus (an unlisted one's note is in its tooltip).
   const noteIdOf = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) =>
-    annotation.note || (annotation.problems?.length ?? 0) > 0 ? `${noteIdPrefix}-note-${annotation.id}` : undefined;
+    annotation.unlisted !== true && (annotation.note || (annotation.problems?.length ?? 0) > 0) ? `${noteIdPrefix}-note-${annotation.id}` : undefined;
 
   const selectedEntity = entities.find((entity) => entity.id === selectedId) || null;
+  const adding = pendingSelection !== null;
   const selectableLabelOptions = useMemo(() => {
     const names = new Set<string>();
     const options: AnnotationLabelOption[] = [];
 
     // add all labels from github-fetched label list
-    labelOptions.forEach((labelOption) => {
+    (adding ? addLabelOptions : labelOptions).forEach((labelOption) => {
       if (names.has(labelOption.name)) {
         return;
       }
@@ -148,7 +163,7 @@ export default function AnnotationTextEditor({
     });
 
     return options;
-  }, [labelOptions, pendingSelection?.type, selectedEntity?.type]);
+  }, [adding, labelOptions, addLabelOptions, pendingSelection?.type, selectedEntity?.type]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -262,7 +277,7 @@ export default function AnnotationTextEditor({
     }
   }, [pieces]);
 
-  const defaultLabelName = labelOptions[0]?.name;
+  const defaultLabelName = addLabelOptions[0]?.name;
   if (defaultLabelName && pendingSelection && !pendingSelection.type) {
     setPendingSelection({ ...pendingSelection, type: defaultLabelName });
   }
@@ -295,7 +310,7 @@ export default function AnnotationTextEditor({
   };
 
   const handleMouseUp = () => {
-    if (!editable || !containerRef.current) {
+    if (onAddAnnotation === undefined || !containerRef.current) {
       return;
     }
 
@@ -330,7 +345,8 @@ export default function AnnotationTextEditor({
       start: normalizedStart,
       end: normalizedEnd,
       value,
-      type: labelOptions[0]?.name || "",
+      type: addLabelOptions[0]?.name || "",
+      note: "",
     });
     onSelectAnnotation?.(null);
   };
@@ -449,7 +465,7 @@ export default function AnnotationTextEditor({
             <TrashIcon className="h-4 w-4" />
           </IconButton>
         </AnnotationEditControls>
-      ) : editable && pendingSelection ? (
+      ) : pendingSelection ? (
         <AnnotationEditControls
           value={pendingSelection.value}
           type={pendingSelection.type}
@@ -459,6 +475,13 @@ export default function AnnotationTextEditor({
           disabled={selectableLabelOptions.length === 0}
           onChangeType={(type) => { setPendingSelection((previous) => (previous ? { ...previous, type } : previous)); }}
         >
+          {noteLabel === undefined ? null : (
+            <TextArea
+              aria-label={noteLabel} placeholder={noteLabel} rows={1} className={classNames(FORM_COMPACT_CONTROL_CLASS, "min-w-[16rem] flex-1")}
+              value={pendingSelection.note}
+              onChange={(event) => { const note = event.target.value; setPendingSelection((previous) => (previous ? { ...previous, note } : previous)); }}
+            />
+          )}
           <AppButton type="button" onClick={handleAddAnnotation} disabled={!pendingSelection.type} variant="primary" size="xs">
             <PlusIcon className="h-4 w-4" />
             {addLabel}

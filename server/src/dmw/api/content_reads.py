@@ -7,6 +7,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.accounts import AccountsModule, Action, Principal, ProjectResource
+from dmw.content.public.process import (
+    ABOX_VIEW_SCHEMA,
+    AboxView,
+    RoleItemSelector,
+    artifact_content_as,
+)
 from dmw.content.public.services import ClosureView
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
@@ -108,3 +114,25 @@ class ContentReads:
         if await self.model_version(project_id, str(version.commit)) != version:
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
         return await self.content.ontology.model_graph(version, ClosureView.WHOLE)
+
+    async def bound_view(
+        self, version: CollectionVersionRef, assertion_class: str
+    ) -> tuple[str | None, AboxView]:
+        """The document view a data-model version binds, by its item version. None bound, one
+        that cannot be read, or a version the project's items do not hold gives the neutral view
+        (DV-5): the text and statements still show, and the web view reports the binding it
+        could not read."""
+        items = self.content.process_items
+        neutral = AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
+        try:
+            reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            return None, neutral
+        try:
+            artifact = await items.open_artifact(reference)
+            profile = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
+        except DmwError:
+            return None, neutral
+        return str(reference), profile

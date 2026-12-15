@@ -13,6 +13,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ListCard from "../../../ui/layout/ListCard";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { usePartName } from "../../sources";
+import { allJudged, unitProgress } from "./unitProgress";
 
 /**
  * A reading round: its documents, each named as the regest view names its part, with how far a reader is (done at
@@ -36,9 +37,10 @@ function RoundOverview({ round, onClosed }: { round: ReadingRound; onClosed: () 
   const reads = round.annotators.includes(me);
   // A reader's own count, or, for the lead, each reader's.
   const shown = reads ? [me] : round.annotators;
-  const done = (index: number, annotator: string) => (round.statements[index] ?? 0) > 0 && round.judged[index]?.get(annotator) === round.statements[index];
+  const judgedBy = (index: number, annotator: string) => round.judged[index]?.get(annotator) ?? {};
+  const done = (index: number, annotator: string) => allJudged(judgedBy(index, annotator), round.units[index] ?? {});
   const next = reads && round.open ? round.documents.findIndex((_, index) => round.erased[index] !== true && !done(index, me)) : -1;
-  const progress = (index: number, annotator: string) => t("data.readingRounds.judgedOf", { judged: round.judged[index]?.get(annotator) ?? 0, count: round.statements[index] ?? 0 });
+  const progress = (index: number, annotator: string) => unitProgress(t, judgedBy(index, annotator), round.units[index] ?? {});
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <header className="flex flex-wrap items-center gap-2">

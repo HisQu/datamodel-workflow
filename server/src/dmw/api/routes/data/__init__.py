@@ -12,6 +12,7 @@ from dmw.api.routes.data.identifiers import identifiers_router
 from dmw.api.routes.data.reading_rounds import reading_rounds_router
 from dmw.api.routes.data.regest import regest_router
 from dmw.api.routes.data.releases import releases_router
+from dmw.api.routes.data.round_reruns import round_reruns_router
 
 DATA_ROUTERS: Final = (
     extractions_router,
@@ -19,6 +20,7 @@ DATA_ROUTERS: Final = (
     releases_router,
     regest_router,
     reading_rounds_router,
+    round_reruns_router,
 )
 
 __all__ = ["DATA_ROUTERS", "identifiers_router"]

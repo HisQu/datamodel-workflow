@@ -234,7 +234,7 @@ from dmw.threads.services.output_checks.instance_data_drafts import (
     read_instance_data_draft,
 )
 from dmw.threads.services.output_checks.span_anchoring import ThreadsQuoteAnchoring
-from dmw.threads.services.thread_actions.agent_talks import TalkRequest
+from dmw.threads.services.thread_actions.agent_talks import TalkRequest, talk_review_after
 from dmw.threads.services.thread_actions.change_set_reviews import ReviewAnswer
 from dmw.threads.services.thread_actions.fork_planning import ForkPreview, ForkRequest
 from dmw.threads.services.thread_actions.imports import (
@@ -489,6 +489,7 @@ __all__ = [
     "nothing_newer",
     "read_instance_data_draft",
     "rendered_turn_skills",
+    "talk_review_after",
     "thread_facts",
     "thread_not_found",
     "thread_viewer",

@@ -6,6 +6,8 @@ export { default as SourcesSidebar } from "./sidebar/SourcesSidebar";
 export { default as CorpusSelectionProvider } from "./corpus/CorpusSelectionProvider";
 export { default as DocumentVersionName } from "./document/DocumentVersionName";
 export { default as TextWithStatements } from "./document/regest/TextWithStatements";
+/** A reader's comments drawn on a document's text and added from words marked there. */
+export type { TextComments } from "./document/parts/DocumentParts";
 export type { PlacedStatement, RegestResult } from "../../vendor/regest-view";
 export { SourceDocumentContext, useDocumentName, useSourceDocument } from "./document/useSourceDocument";
 export { useDocumentLabel } from "./document/useDocumentLabel";

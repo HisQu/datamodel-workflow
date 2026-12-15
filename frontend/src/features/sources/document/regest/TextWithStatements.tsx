@@ -8,7 +8,7 @@ import { jumpTo } from "../../../../ui/navigation/jumpTarget";
 import { AskInChatButton, CHAT_SELECTION_ITEM, SelectionToChat, useStatementCorrection, type ChatReference } from "../../../chatReferences";
 import TermLink from "../../../knowledgeData/abox/TermLink";
 import { useAboxViews } from "../../../knowledgeData/abox/aboxViewProfile";
-import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
+import DocumentParts, { type DrawnAnnotations, type TextComments } from "../parts/DocumentParts";
 import { useSegmentNamer } from "../useSegmentNamer";
 
 type SharedProps = ComponentProps<typeof SharedTextWithStatements>;
@@ -31,6 +31,8 @@ interface TextWithStatementsProps extends Omit<SharedProps, "text" | "views" | "
   /** The annotation span the address names (its ID), its mark and its list entry chosen; `onSpan` follows each choice. */
   readonly span?: string | null;
   readonly onSpan?: (id: string | null) => void;
+  /** A reader's comments, drawn on the text and added from words marked there (a reading round). */
+  readonly comments?: TextComments;
 }
 
 /**
@@ -39,7 +41,7 @@ interface TextWithStatementsProps extends Omit<SharedProps, "text" | "views" | "
  * a question goes to the agent, a correction to the agent that wrote the statement) and draws DMW's own marked text,
  * its bars and an annotation set. The view only lays the statements out on it.
  */
-function TextWithStatements({ project, askInProject, segmentLinks, annotations, askWith, span = null, onSpan, representation = "statements", controls = null, target = null, onTarget, ...shared }: TextWithStatementsProps) {
+function TextWithStatements({ project, askInProject, segmentLinks, annotations, askWith, span = null, onSpan, comments, representation = "statements", controls = null, target = null, onTarget, ...shared }: TextWithStatementsProps) {
   const commits = useMemo(() => modelCommits(shared.regest.results), [shared.regest.results]);
   const views = useAboxViews(project, commits);
   // A step that asks to confirm these statements waits until they are laid out.
@@ -70,8 +72,9 @@ function TextWithStatements({ project, askInProject, segmentLinks, annotations, 
       onChooseSpan={onSpan}
       askInProject={askInProject}
       askWith={askWith}
+      comments={comments}
     />
-  ), [segmentLinks, annotations, representation, span, onSpan, askInProject, askWith]);
+  ), [segmentLinks, annotations, representation, span, onSpan, askInProject, askWith, comments]);
   // A jump the reader makes is a step in the address, so the workspace's Back and Alt+← return from it (#266, Q3: A);
   // "Zurück" takes that step too, first in the control row, which stays in view while the reader reads on.
   const [jumpedTo, setJumpedTo] = useState<ReadonlySet<string>>(new Set());

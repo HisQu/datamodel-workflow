@@ -24,6 +24,7 @@ from dmw.data.knowledge.services.exports import Exports
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.data.knowledge.services.publications import DatasetPublications
 from dmw.data.knowledge.services.queries import KnowledgeQueries
+from dmw.data.knowledge.services.reading_round_reruns import RoundReruns
 from dmw.data.knowledge.services.reading_rounds import ReadingRounds
 from dmw.data.knowledge.services.release_sources import LateReleaseSources
 from dmw.data.knowledge.services.releases import Releases
@@ -55,6 +56,7 @@ class KnowledgeData:
     extractions: Extractions
     accepted_data: AcceptedData
     reading_rounds: ReadingRounds
+    round_reruns: RoundReruns
     """Validation studies: blind per-statement verdicts beside the results."""
     datasets: Datasets
     publications: DatasetPublications
@@ -154,6 +156,7 @@ def build_knowledge_data(
         extractions=extractions,
         accepted_data=accepted_data,
         reading_rounds=ReadingRounds(context, accepted_data),
+        round_reruns=RoundReruns(context),
         datasets=datasets,
         publications=DatasetPublications(context, datasets),
         releases=Releases(datasets, researchspace_publishing),

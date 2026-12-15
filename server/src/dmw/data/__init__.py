@@ -66,20 +66,25 @@ from dmw.data.knowledge.domain.facts import (
     RecordedRoute,
     RecordedStatement,
 )
+from dmw.data.knowledge.domain.reading_round_export import (
+    MissingItemRow,
+    RoundExport,
+    StatementRow,
+)
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     LabelChoice,
     MissingItem,
-    MissingItemRow,
     ReadingRound,
-    RoundExport,
+    RoundRerun,
     RoundState,
-    StatementRow,
+    StagedReading,
     StatementVerdict,
     Verdict,
     Visibility,
     round_not_found,
 )
+from dmw.data.knowledge.domain.reading_units import ReadingUnit, UnitShapes
 from dmw.data.knowledge.domain.release_checks import (
     MemberCheck,
     MemberCheckStatus,
@@ -186,6 +191,7 @@ from dmw.data.knowledge.services.extractions import (
     TermUse,
 )
 from dmw.data.knowledge.services.publications import NanopublicationExport
+from dmw.data.knowledge.services.reading_round_reruns import ItemReruns
 from dmw.data.knowledge.services.reading_rounds import (
     ItemRequest,
     ItemView,
@@ -264,6 +270,7 @@ __all__ = [
     "InstanceDataFacts",
     "ItemIri",
     "ItemRequest",
+    "ItemReruns",
     "ItemVersionIri",
     "ItemView",
     "KnowledgeData",
@@ -289,6 +296,7 @@ __all__ = [
     "PublicationState",
     "PublishingView",
     "ReadingRound",
+    "ReadingUnit",
     "RecordedAgent",
     "RecordedAnnotation",
     "RecordedApproval",
@@ -320,6 +328,7 @@ __all__ = [
     "ResultReference",
     "RoundExport",
     "RoundOpening",
+    "RoundRerun",
     "RoundState",
     "RoundView",
     "RunFacts",
@@ -329,6 +338,7 @@ __all__ = [
     "SolutionTable",
     "SourceDocument",
     "SourceSegment",
+    "StagedReading",
     "StatementRow",
     "StatementVerdict",
     "StepRunFacts",
@@ -336,6 +346,7 @@ __all__ = [
     "TermsIri",
     "TermsOutcome",
     "ThreadIri",
+    "UnitShapes",
     "UsedValue",
     "Verdict",
     "VersionRequest",

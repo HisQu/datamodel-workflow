@@ -1,6 +1,7 @@
 """Reading rounds over the document-collection port: `data_reading_rounds` (one per round),
 `data_reading_verdicts` (one per round, annotator, item and statement; the newest replaces
-it) and `data_document_readings` (one per round, annotator and item). Each stores its
+it), `data_document_readings` and `data_staged_readings` (each one per round, annotator and
+item). Each stores its
 domain value whole; the top-level fields are what the queries and indexes use."""
 
 from __future__ import annotations
@@ -12,7 +13,9 @@ from pydantic import Field, JsonValue
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     ReadingRound,
+    RoundRerun,
     RoundState,
+    StagedReading,
     StatementVerdict,
 )
 from dmw.data.knowledge.persistence.stored_values import stored_value
@@ -20,11 +23,16 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from dmw.kernel.persistence.documents import Document, DocumentCollection
+
+type PersonalValue = StatementVerdict | DocumentReading | StagedReading
 
 READING_ROUNDS_COLLECTION_NAME: Final = "data_reading_rounds"
 READING_VERDICTS_COLLECTION_NAME: Final = "data_reading_verdicts"
 DOCUMENT_READINGS_COLLECTION_NAME: Final = "data_document_readings"
+STAGED_READINGS_COLLECTION_NAME: Final = "data_staged_readings"
 
 
 class _RoundDocument(StoredDocument):
@@ -86,6 +94,14 @@ class MongoReadingRoundRecords:
         )
         return [_round(document) for document in documents]
 
+    async def add_rerun(self, round_id: str, rerun: RoundRerun) -> bool:
+        stored = rerun.model_dump(mode="json")
+        taken = {key: stored[key] for key in ("item", "reader", "staged_at")}
+        return await self._collection.update_one(
+            {"_id": round_id, "round.reruns": {"$not": {"$elemMatch": taken}}},
+            {"$push": {"round.reruns": stored}},
+        )
+
     async def close(self, reading_round: ReadingRound) -> bool:
         stored = _round_document(reading_round)
         return await self._collection.update_one(
@@ -95,47 +111,51 @@ class MongoReadingRoundRecords:
 
 
 @final
-class MongoReadingVerdictRecords:
-    __slots__ = ("_collection",)
+class MongoPersonalRecords[ValueT: PersonalValue]:
+    """One kind of a person's records in a round, each stored whole under its key: a record
+    for the same unit replaces the one stored."""
+
+    __slots__ = ("_collection", "_key", "_kind")
 
     INDEXES: Final = _ROUND_ANNOTATOR
 
-    def __init__(self, collection: DocumentCollection) -> None:
+    def __init__(
+        self, collection: DocumentCollection, kind: type[ValueT], key: Callable[[ValueT], str]
+    ) -> None:
         self._collection = collection
+        self._kind = kind
+        self._key = key
 
-    async def store(self, verdict: StatementVerdict) -> None:
-        key = f"{verdict.round_id}|{verdict.annotator}|{verdict.item}|{verdict.number}"
+    async def store(self, value: ValueT) -> None:
         await _replace(
-            self._collection, _personal(key, verdict.round_id, verdict.annotator, verdict)
+            self._collection,
+            _PersonalDocument(
+                id=self._key(value),
+                round_id=value.round_id,
+                annotator=value.annotator,
+                value=value.model_dump(mode="json"),
+            ).to_document(),
         )
 
-    async def list_for(self, round_id: str, annotator: str | None) -> list[StatementVerdict]:
+    async def remove(self, value: ValueT) -> None:
+        await self._collection.delete_one({"_id": self._key(value)})
+
+    async def list_for(self, round_id: str, annotator: str | None) -> list[ValueT]:
         return [
-            stored_value(StatementVerdict, _PersonalDocument.from_document(document).value)
+            stored_value(self._kind, _PersonalDocument.from_document(document).value)
             for document in await _of_round(self._collection, round_id, annotator)
         ]
 
 
-@final
-class MongoDocumentReadingRecords:
-    __slots__ = ("_collection",)
+def verdict_records(collection: DocumentCollection) -> MongoPersonalRecords[StatementVerdict]:
+    return MongoPersonalRecords(collection, StatementVerdict, _verdict_key)
 
-    INDEXES: Final = _ROUND_ANNOTATOR
 
-    def __init__(self, collection: DocumentCollection) -> None:
-        self._collection = collection
-
-    async def store(self, reading: DocumentReading) -> None:
-        key = f"{reading.round_id}|{reading.annotator}|{reading.item}"
-        await _replace(
-            self._collection, _personal(key, reading.round_id, reading.annotator, reading)
-        )
-
-    async def list_for(self, round_id: str, annotator: str | None) -> list[DocumentReading]:
-        return [
-            stored_value(DocumentReading, _PersonalDocument.from_document(document).value)
-            for document in await _of_round(self._collection, round_id, annotator)
-        ]
+def item_records[ValueT: DocumentReading | StagedReading](
+    collection: DocumentCollection, kind: type[ValueT]
+) -> MongoPersonalRecords[ValueT]:
+    """A record per round, annotator and item: readings, or staged readings."""
+    return MongoPersonalRecords(collection, kind, lambda v: f"{v.round_id}|{v.annotator}|{v.item}")
 
 
 async def _of_round(
@@ -145,14 +165,6 @@ async def _of_round(
     if annotator is not None:
         query["annotator"] = annotator
     return await collection.find_many(query, sort=[("_id", SortDirection.ASCENDING)], limit=None)
-
-
-def _personal(
-    key: str, round_id: str, annotator: str, value: StatementVerdict | DocumentReading
-) -> Document:
-    return _PersonalDocument(
-        id=key, round_id=round_id, annotator=annotator, value=value.model_dump(mode="json")
-    ).to_document()
 
 
 def _round_document(reading_round: ReadingRound) -> _RoundDocument:
@@ -167,3 +179,9 @@ def _round_document(reading_round: ReadingRound) -> _RoundDocument:
 
 def _round(document: Document) -> ReadingRound:
     return stored_value(ReadingRound, _RoundDocument.from_document(document).round)
+
+
+def _verdict_key(verdict: StatementVerdict) -> str:
+    """One per statement and annotator, and one per mention of it judged on its own."""
+    key = f"{verdict.round_id}|{verdict.annotator}|{verdict.item}|{verdict.number}"
+    return key if verdict.part is None else f"{key}|{verdict.part}"

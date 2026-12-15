@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Spec (the orchestrator, 15 Dec): after a refusal is saved, the error-type choice folds to the
-// chosen card alone, with one button that shows the offered cards again.
+// Spec (the orchestrator, 15 Dec, B-2): a saved refusal folds to one line that names its error and says it
+// was saved, so a tall card's verdict stays in view; Change shows the offered error types again.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -23,16 +23,18 @@ afterEach(async () => {
   container.remove();
 });
 
-it("folds a saved error type to its card and opens the offered ones again on request", async () => {
+it("folds a saved refusal to one line and opens the offered error types again on request", async () => {
   const round = { roundId: "round", commentRequiredFor: [] } as Partial<ReadingRound> as ReadingRound;
-  const own = { annotator: "rita", number: 2, verdict: "refuse" as const, errorType: "c5", comment: "" };
+  const own = { annotator: "rita", number: 2, verdict: "refuse" as const, errorType: "c5", comment: "", part: null };
   await act(async () => {
     root.render(createElement(VerdictControl, { round, item: 1, number: 2, own, errors: null, offered: ["c4", "c5", "x0"], onSaved: () => undefined }));
     await Promise.resolve();
   });
   const cards = () => [...container.querySelectorAll(".app-choice-title")].map((title) => title.textContent);
-  expect(cards()).toEqual(["c5"]);
-  const change = [...container.querySelectorAll("button")].find((button) => button.textContent === "Change the error type");
+  expect(cards()).toEqual([]);
+  expect(container.querySelector("[role=status]")?.textContent).toContain("c5");
+  expect(container.querySelector("[role=status]")?.textContent).toContain("Saved");
+  const change = [...container.querySelectorAll("button")].find((button) => button.textContent === "Change");
   await act(async () => { change?.click(); await Promise.resolve(); });
   expect(cards()).toEqual(["c4", "c5", "x0"]);
 });

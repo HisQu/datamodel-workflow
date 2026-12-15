@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { useTranslation } from "react-i18next";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { labelMeaning, type LabelListNames } from "../../annotation";
@@ -17,20 +16,23 @@ interface LabelChoiceProps {
 /**
  * One label of a round's list, chosen by what it means (the owner, 15 Dec: "the error types names
  * are non important, they just need to know the error and its example"): each option reads as the
- * label's description with its first example beneath; the name stays small beside it.
+ * label's description with its first example beneath, in italics and without a word in the reader's language, since
+ * a list's examples are in its own; the name stays small beside it. One compact option a row, its description on a
+ * line and its example on one beneath, so a whole list, its comment and saving fit in view (the orchestrator, 15 Dec).
  */
 export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: LabelChoiceProps) {
-  const { t } = useTranslation();
   const name = useId();
   return (
     <FieldGroup legend={legend}>
-      <div className="grid gap-2 sm:grid-cols-2">
+      {/* A long list scrolls in itself, ending in a fade, so the comment and saving under it stay in view (`showCard`
+          sizes it to the room left; the orchestrator, 15 Dec). */}
+      <div className="app-choice-list grid max-h-[max(12rem,calc(67vh-21rem))] gap-0.5 overflow-y-auto">
         {keys.map((key) => {
           const example = labels?.examples.get(key);
           return (
-            <ChoiceCard key={key} name={name} checked={chosen === key} onChoose={() => { onChoose(key); }}
+            <ChoiceCard key={key} name={name} checked={chosen === key} onChoose={() => { onChoose(key); }} compact={true}
               title={labelMeaning(labels, key)}
-              description={example === undefined ? undefined : t("data.readingRounds.example", { example })}
+              description={example === undefined ? undefined : <i>{example}</i>}
               aside={<span className="app-text-muted text-xs">{labels?.labels.get(key) ?? key}</span>} />
           );
         })}

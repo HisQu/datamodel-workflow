@@ -14,7 +14,6 @@ statement is a new item, unjudged. Built provisionally, awaiting acceptance.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Annotated, Final, Self, final
@@ -28,6 +27,7 @@ from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.reference_texts import (
     ProjectIdText,
     ResultKeyText,
+    ThreadIdText,
     UserIdText,
     VersionRefText,
     parsed_by,
@@ -121,6 +121,8 @@ class ReadingRound(KnowledgeModel):
     state: RoundState
     opened_at: datetime
     closed_at: datetime | None = None
+    reruns: tuple[RoundRerun, ...] = Field(default=(), exclude_if=lambda value: not value)
+    """The lead's reruns, in the order started."""
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -132,6 +134,9 @@ class ReadingRound(KnowledgeModel):
             raise ValueError(message)
         if not set(self.comment_required_for) <= set(self.error_types.keys):
             message = "only the round's error types can ask for a comment"
+            raise ValueError(message)
+        if any(r.reader not in self.annotators or r.item > len(self.items) for r in self.reruns):
+            message = "a rerun takes one of the round's readers' items"
             raise ValueError(message)
         return self
 
@@ -149,13 +154,52 @@ class StatementVerdict(KnowledgeModel):
     error_type: LabelKey | None
     comment: Comment
     at: datetime
+    part: str | None = None
+    """A mention an entity's own statement holds, by IRI (`reading_units`), judged on its own;
+    `None` for the statement as a whole. A mention is right or wrong, never "cannot judge" (the
+    owner, 15 Dec: "both can be marked individually as false correct")."""
+
+
+class TextPlace(KnowledgeModel):
+    """Where marked words lie in the round item's document version: code points of its whole
+    text, as annotations are anchored."""
+
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=1)]
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.end <= self.start:
+            message = "a text place ends after it starts"
+            raise ValueError(message)
+        return self
 
 
 class MissingItem(KnowledgeModel):
-    """Something the text says that no statement covers: its words and a slot type."""
+    """Something wrong or missing in the result, as one reader found it: a comment on the text
+    (the owner, 15 Dec: "Every comment that one makes on the text, wherethey mark
+    unvollständigkeits or vollständigkeits errors these need to be possible to be marked where
+    they belong"): what they say of it, the words it is about and where they lie, and its kind
+    among the round's slot types; the words or the description, or both. A general comment
+    marks no words."""
 
-    quote: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+    quote: Annotated[str, StringConstraints(max_length=2000)] = ""
+    place: TextPlace | None = Field(default=None, exclude_if=lambda value: value is None)
+    """`None` for words taken over without their place, or for a general comment."""
+    description: Annotated[str, StringConstraints(max_length=2000)] = Field(
+        default="", exclude_if=lambda value: not value
+    )
     slot_type: LabelKey
+
+    @model_validator(mode="after")
+    def _said(self) -> Self:
+        if not (self.quote.strip() or self.description.strip()):
+            message = "a missing item quotes the text or describes what is missing"
+            raise ValueError(message)
+        if self.place is not None and not self.quote:
+            message = "a missing item that marks a place quotes its words"
+            raise ValueError(message)
+        return self
 
 
 class DocumentReading(KnowledgeModel):
@@ -168,6 +212,44 @@ class DocumentReading(KnowledgeModel):
     seconds: Annotated[int, Field(ge=0)]
     """Time the document was shown to them, added up by the web app."""
     at: datetime
+
+
+class StagedReading(KnowledgeModel):
+    """A reader sent their missing items of one round item to the lead, for DMW to rerun with:
+    staged, reaching no agent, until the lead takes it (`RoundRerun`). The items stay in the
+    reader's reading; this says only when they were sent (the owner, 15 Dec: "They send a
+    message to the text field, that gets staged")."""
+
+    round_id: ReadingRoundIdText
+    annotator: UserIdText
+    item: Annotated[int, Field(ge=1)]
+    staged_at: datetime
+
+
+class RoundRerun(KnowledgeModel):
+    """A rerun the lead started with one reader's staged items: the fork of the Run that made
+    the item's result, its first message those items (the owner, 15 Dec: "the admins will rerun
+    the one that the reader sends")."""
+
+    item: Annotated[int, Field(ge=1)]
+    reader: UserIdText
+    staged_at: datetime
+    """The staged items it took (`StagedReading.staged_at`)."""
+    run: ThreadIdText
+
+
+def rerun_of(reading_round: ReadingRound, staged: StagedReading) -> RoundRerun | None:
+    """The lead's rerun that took these staged items; none while they wait. Sent again after a
+    rerun, they wait anew."""
+    return next(
+        (
+            rerun
+            for rerun in reading_round.reruns
+            if (rerun.item, rerun.reader, rerun.staged_at)
+            == (staged.item, staged.annotator, staged.staged_at)
+        ),
+        None,
+    )
 
 
 def statement_digest(statement: RecordedStatement) -> str:
@@ -237,6 +319,14 @@ def applying_error_types(
     return tuple(key for key, named in terms.items() if not named or named & classes)
 
 
+def part_error_types(
+    terms: Mapping[str, frozenset[str]], classes: frozenset[str]
+) -> tuple[str, ...]:
+    """The error types a reader may report on a part of a statement of `classes`: only those
+    attached to one of them; one attached to nothing stays with the statement."""
+    return tuple(key for key, named in terms.items() if named & classes)
+
+
 def check_verdict(
     reading_round: ReadingRound, verdict: StatementVerdict, applying: Collection[str]
 ) -> None:
@@ -244,6 +334,8 @@ def check_verdict(
     none; a comment is needed to say why one cannot judge, and for an error type that asks for
     one."""
     refused = verdict.verdict is Verdict.REFUSE
+    if verdict.part is not None and verdict.verdict is Verdict.CANNOT_JUDGE:
+        raise DmwError(ErrorCode.INVALID_VALUE, "A mention is judged right or wrong.")
     if refused and verdict.error_type not in reading_round.error_types.keys:
         raise DmwError(ErrorCode.INVALID_VALUE, "A refusal names one of the round's error types.")
     if refused and verdict.error_type not in applying:
@@ -285,170 +377,3 @@ def current_verdicts(
         if verdict.item in erased
         or digests.get(verdict.item, {}).get(verdict.number) == verdict.statement_digest
     ]
-
-
-def judged_by(verdicts: Sequence[StatementVerdict]) -> dict[int, dict[str, int]]:
-    """By item, the statements each annotator judged; "cannot judge" counts, as their verdict."""
-    judged: dict[int, dict[str, int]] = {}
-    for verdict in verdicts:
-        counts = judged.setdefault(verdict.item, {})
-        counts[verdict.annotator] = counts.get(verdict.annotator, 0) + 1
-    return judged
-
-
-RESULT_ERASED: Final = "result erased"
-"""A row's `document_state` once a result the document read was erased: its verdicts stay."""
-
-
-@dataclass(frozen=True, slots=True)
-class StatementRow:
-    """One row per statement and annotator; an unjudged statement has an empty verdict."""
-
-    round_id: str
-    item: int
-    document: str
-    sources: str
-    document_state: str
-    """Empty, or `RESULT_ERASED`: then only the verdicts given are rows, as given."""
-    statement: int
-    statement_digest: str
-    annotator: str
-    verdict: str
-    error_type: str
-    comment: str
-    at: str
-    seconds_on_document: int
-    builds_on: str
-    """The numbers of the statements whose cards this one builds on, space-separated."""
-    passages: int
-    """The passages of the document marked as saying it."""
-
-
-@dataclass(frozen=True, slots=True)
-class RoundStatement:
-    """A statement of an item as the export reads it: its digest; the individuals its triples
-    name, as subject or object, and those it types, which makes it their card; and its marked
-    passages on the document."""
-
-    digest: str
-    names: frozenset[str]
-    types: frozenset[str]
-    passages: int
-
-
-def builds_on(units: Mapping[int, RoundStatement]) -> dict[int, tuple[int, ...]]:
-    """By statement, the others whose cards it builds on: those that type an individual it names
-    without typing it itself (a claim naming a person builds on the person's card; a date said of
-    a petition, on the card that introduces the petition). The analysis computes from these what
-    follows from an error marked at its own unit (the owner, 14 Dec 11:40); nothing is stored."""
-    cards: dict[str, list[int]] = {}
-    for number, unit in units.items():
-        for individual in unit.types:
-            cards.setdefault(individual, []).append(number)
-    return {
-        number: tuple(
-            sorted(
-                {
-                    card
-                    for individual in unit.names - unit.types
-                    for card in cards.get(individual, ())
-                    if card != number
-                }
-            )
-        )
-        for number, unit in units.items()
-    }
-
-
-@dataclass(frozen=True, slots=True)
-class MissingItemRow:
-    round_id: str
-    item: int
-    document: str
-    document_state: str
-    annotator: str
-    quote: str
-    slot_type: str
-    seconds_on_document: int
-
-
-@dataclass(frozen=True, slots=True)
-class RoundExport:
-    statements: tuple[StatementRow, ...]
-    missing_items: tuple[MissingItemRow, ...]
-
-
-def round_export(
-    reading_round: ReadingRound,
-    statements: Mapping[int, Mapping[int, RoundStatement]],
-    erased: frozenset[int],
-    verdicts: Sequence[StatementVerdict],
-    readings: Sequence[DocumentReading],
-) -> RoundExport:
-    """The rows the agreement statistics read, outside DMW: every annotator against every
-    statement of every item, and every missing item. An item whose result was erased has no
-    statements left to count: its verdicts are rows as given, marked. Annotators by account ID
-    only."""
-    digests = {
-        index: {number: statement.digest for number, statement in numbered.items()}
-        for index, numbered in statements.items()
-    }
-    judged = {(v.item, v.number, v.annotator): v for v in current_verdicts(verdicts, digests)}
-    built = {index: builds_on(numbered) for index, numbered in statements.items()}
-    seconds = {(reading.item, reading.annotator): reading.seconds for reading in readings}
-    state = {
-        index: RESULT_ERASED if index in erased else ""
-        for index in range(1, len(reading_round.items) + 1)
-    }
-    cells = [
-        (index, number, digest, annotator, judged.get((index, number, annotator)))
-        for index in range(1, len(reading_round.items) + 1)
-        for number, digest in digests.get(index, {}).items()
-        for annotator in reading_round.annotators
-    ] + [
-        (v.item, v.number, v.statement_digest, v.annotator, v)
-        for v in sorted(verdicts, key=lambda v: (v.item, v.number, v.annotator))
-        if v.item in erased
-    ]
-    rows = tuple(
-        StatementRow(
-            round_id=reading_round.round_id,
-            item=index,
-            document=reading_round.items[index - 1].document,
-            sources=" ".join(reading_round.items[index - 1].sources),
-            document_state=state[index],
-            statement=number,
-            statement_digest=digest,
-            annotator=annotator,
-            verdict="" if verdict is None else verdict.verdict.value,
-            error_type="" if verdict is None else verdict.error_type or "",
-            comment="" if verdict is None else verdict.comment,
-            at="" if verdict is None else verdict.at.isoformat(),
-            seconds_on_document=seconds.get((index, annotator), 0),
-            builds_on=" ".join(str(card) for card in built.get(index, {}).get(number, ())),
-            passages=_passages(statements, index, number),
-        )
-        for index, number, digest, annotator, verdict in sorted(cells, key=lambda cell: cell[:2])
-    )
-    missing = tuple(
-        MissingItemRow(
-            round_id=reading_round.round_id,
-            item=reading.item,
-            document=reading_round.items[reading.item - 1].document,
-            document_state=state[reading.item],
-            annotator=reading.annotator,
-            quote=entry.quote,
-            slot_type=entry.slot_type,
-            seconds_on_document=reading.seconds,
-        )
-        for reading in sorted(readings, key=lambda reading: (reading.item, reading.annotator))
-        for entry in reading.missing
-    )
-    return RoundExport(statements=rows, missing_items=missing)
-
-
-def _passages(
-    statements: Mapping[int, Mapping[int, RoundStatement]], item: int, number: int
-) -> int:
-    statement = statements.get(item, {}).get(number)
-    return 0 if statement is None else statement.passages

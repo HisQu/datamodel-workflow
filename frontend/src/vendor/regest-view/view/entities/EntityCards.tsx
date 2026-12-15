@@ -1,8 +1,8 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StatementChip, type StatementLinking } from "../StatementLinks";
 import TextFocusButton from "../TextFocusButton";
-import { entityKey, type EntityCard, type EntityGroup } from "./regestEntities";
+import { entityKey, type EntityCard, type EntityGroup, type EntityMention } from "./regestEntities";
 import { useRegestActions } from "../../actions";
 import TermLink from "../../TermLink";
 import { classNames, type EvidenceFocus, orderedLabels, type TermCards, termName } from "../../host";
@@ -27,6 +27,13 @@ interface EntityCardsProps {
   readonly partNames?: ReadonlyMap<string, string> | undefined;
   /** What the data says of an entity, which its card's "mehr" opens (Daniel's per-card fold); without, nothing more. */
   readonly describe?: (iri: string) => NestedDescription | undefined;
+  readonly extra?: EntityExtra | undefined;
+}
+
+/** What a host shows on an entity's card, at its foot, and under each of its mentions (a reading round's verdicts). */
+export interface EntityExtra {
+  readonly card: (card: EntityCard) => ReactNode;
+  readonly mention: (card: EntityCard, mention: EntityMention) => ReactNode;
 }
 
 /**
@@ -34,7 +41,7 @@ interface EntityCardsProps {
  * profile, a card for each entity with its words in the text and the statements about it. Each
  * follows into the text as the statement's own line does. No entities, no section.
  */
-export default function EntityCards({ groups, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe }: EntityCardsProps) {
+export default function EntityCards({ groups, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe, extra }: EntityCardsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   if (groups.length === 0) return null;
@@ -57,7 +64,7 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
         <div key={section.title} className="space-y-1">
           <h4 className="app-label text-xs uppercase tracking-wide">{section.title}</h4>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] items-start gap-2">
-            {section.groups.flatMap((group) => group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} describe={describe} />))}
+            {section.groups.flatMap((group) => group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} describe={describe} extra={extra} />))}
           </ul>
         </div>
       ))}
@@ -65,7 +72,7 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
   );
 }
 
-function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
+function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe, extra }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
   const { t } = useTranslation();
   const segmentDisplayName = useRegestActions().nameSegment;
   const description = describe?.(card.individual.iri);
@@ -91,10 +98,13 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
               {card.mentions.map((mention) => {
                 const where = mention.segmentPath === null ? null : partNames === undefined ? segmentDisplayName(mention.segmentPath) : partNames.get(mention.segmentPath) ?? null;
                 return (
-                  <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
-                    <q>{mention.words}</q>
-                    {where === null ? null : <> <span className="app-link inline-block max-w-full text-xs underline underline-offset-2">{where}</span></>}
-                  </TextFocusButton>
+                  <Fragment key={mention.key}>
+                    <TextFocusButton statementKey={mention.key} focus={focus} className="rounded px-0.5">
+                      <q>{mention.words}</q>
+                      {where === null ? null : <> <span className="app-link inline-block max-w-full text-xs underline underline-offset-2">{where}</span></>}
+                    </TextFocusButton>
+                    {extra?.mention(card, mention)}
+                  </Fragment>
                 );
               })}
             </dd>
@@ -113,6 +123,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
         )}
       </dl>
       {description === undefined || level === "essentials" ? null : <DescriptionRows description={description} cards={terms.cards} commit={terms.commit ?? ""} />}
+      {extra?.card(card)}
     </li>
   );
 }

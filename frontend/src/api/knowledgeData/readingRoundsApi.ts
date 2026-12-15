@@ -11,6 +11,15 @@ import { readArray, readBoolean, readInteger, readNullableString, readObject, re
 
 export type Verdict = ApiSchema<"Verdict">;
 export const VERDICTS = enumMembers<Verdict>({ accept: true, refuse: true, cannot_judge: true });
+/** What a reader judges a statement as, by the project's view: an entity, a mention or a claim. */
+export type ReadingUnit = ApiSchema<"ReadingUnit">;
+export const READING_UNITS = enumMembers<ReadingUnit>({ entity: true, mention: true, claim: true });
+/** How many units of each kind; a kind with none is absent. */
+export type UnitCounts = Readonly<Partial<Record<ReadingUnit, number>>>;
+const readCounts = (value: unknown, field: string): UnitCounts => {
+  const counts = readObject(value, field);
+  return Object.fromEntries(READING_UNITS.filter((unit) => unit in counts).map((unit) => [unit, readInteger(counts, unit)]));
+};
 
 export interface RoundDocument {
   readonly document: string;
@@ -34,10 +43,10 @@ export interface ReadingRound {
   readonly blind: boolean;
   /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
   readonly seesAll: boolean;
-  /** By document: the statements each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
-  readonly judged: readonly ReadonlyMap<string, number>[];
-  /** By document: its statements now. */
-  readonly statements: readonly number[];
+  /** By document: the units of each kind each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
+  readonly judged: readonly ReadonlyMap<string, UnitCounts>[];
+  /** By document: its units of each kind now. */
+  readonly units: readonly UnitCounts[];
   /** By document: what it reads, the segment a regest's Run was about (`<document>#<path>`), else the document. */
   readonly parts: readonly string[];
   /** By document: whether a result it reads was erased; its verdicts stay in the export. */
@@ -50,11 +59,42 @@ export interface StatementVerdict {
   readonly verdict: Verdict;
   readonly errorType: string | null;
   readonly comment: string;
+  /** The part of the statement an error is reported on (a mention, an attestation), by IRI; `null`: the statement. */
+  readonly part: string | null;
 }
 
+/** Where marked words lie in the round item's document: code points of its whole text, as annotations are anchored. */
+export interface TextPlace {
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * Something wrong or missing in a result, as one reader found it: a comment on the text, what they say of it, the
+ * words it is about and where they lie, or both; a general comment marks no words.
+ */
 export interface MissingItem {
+  readonly description: string;
   readonly quote: string;
+  readonly place: TextPlace | null;
   readonly slotType: string;
+}
+
+/** A reader's missing items sent to the lead, waiting for a rerun that takes them. */
+export interface SentItems {
+  readonly annotator: string;
+  readonly stagedAt: string;
+}
+
+/** The lead's rerun of a reader's sent items, and the result DMW recorded there once it has. */
+export interface RoundRerun {
+  readonly reader: string;
+  readonly stagedAt: string;
+  /** The lead's Run; a reader reads its result through the round, not the Run. */
+  readonly run: string;
+  readonly result: string | null;
+  /** No result yet, and the agent is at work. */
+  readonly working: boolean;
 }
 
 export interface RoundDocumentReading {
@@ -62,6 +102,14 @@ export interface RoundDocumentReading {
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
   /** By statement number: the error types that apply to it, the only ones a refusal of it may name. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
+  /** Sent items: a reader's own, the lead every reader's. */
+  readonly sent: readonly SentItems[];
+  /** The lead's reruns of them, in order: a reader's own, the lead every reader's. */
+  readonly reruns: readonly RoundRerun[];
+  /** By statement number: the mentions an entity's own statement holds, by IRI, each with the error types that apply to it. */
+  readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
+  /** By statement number: what a reader judges it as; a statement without one is not judged on its own. */
+  readonly units: ReadonlyMap<number, ReadingUnit>;
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
@@ -87,10 +135,10 @@ function readRoundBody(value: unknown): ReadingRound {
     blind: readBoolean(body, "blind"),
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
     judged: readArray(body["judged"], "judged", (item) => {
-      const counts = readObject(item, "judged");
-      return new Map(Object.keys(counts).map((annotator) => [annotator, readInteger(counts, annotator)]));
+      const byAnnotator = readObject(item, "judged");
+      return new Map(Object.keys(byAnnotator).map((annotator) => [annotator, readCounts(byAnnotator[annotator], annotator)]));
     }),
-    statements: readArray(body["statements"], "statements", (item) => readInteger({ item }, "item")),
+    units: readArray(body["units"], "units", (item) => readCounts(item, "units")),
     parts: strings(body["parts"], "parts"),
     erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
   };
@@ -98,12 +146,23 @@ function readRoundBody(value: unknown): ReadingRound {
 
 const readMissing = (item: unknown): MissingItem => {
   const missing = readObject(item, "missing item");
-  return { quote: readString(missing, "quote"), slotType: readString(missing, "slot_type") };
+  const place = missing["place"] == null ? null : readObject(missing["place"], "place");
+  return {
+    description: readString(missing, "description"),
+    quote: readString(missing, "quote"),
+    place: place === null ? null : { start: readInteger(place, "start"), end: readInteger(place, "end") },
+    slotType: readString(missing, "slot_type"),
+  };
 };
+
+function readSent(item: unknown): SentItems {
+  const sent = readObject(item, "sent items");
+  return { annotator: readString(sent, "annotator"), stagedAt: readString(sent, "staged_at") };
+}
 
 function readVerdict(item: unknown): StatementVerdict {
   const verdict = readObject(item, "verdict");
-  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment") };
+  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment"), part: readNullableString(verdict, "part") };
 }
 
 function readDocumentReading(value: unknown): RoundDocumentReading {
@@ -115,6 +174,13 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
       return { annotator: readString(reading, "annotator"), missing: readArray(reading["missing"], "missing", readMissing) };
     }),
     applying: new Map(Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [Number(number), strings(keys, "applying")])),
+    sent: readArray(body["sent"], "sent", readSent),
+    reruns: readArray(body["reruns"], "reruns", (item) => {
+      const rerun = readObject(item, "rerun");
+      return { reader: readString(rerun, "reader"), stagedAt: readString(rerun, "staged_at"), run: readString(rerun, "run"), result: readNullableString(rerun, "result"), working: readBoolean(rerun, "working") };
+    }),
+    parts: new Map(Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [Number(number), new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")]))])),
+    units: new Map(Object.entries(readObject(body["units"], "units")).map(([number]) => [Number(number), readOneOf(readObject(body["units"], "units"), number, READING_UNITS)])),
   };
 }
 
@@ -172,7 +238,7 @@ export function readRoundDocument(roundId: string, item: number, signal?: AbortS
 }
 
 export function putVerdict(roundId: string, item: number, verdict: Omit<StatementVerdict, "annotator">): Promise<StatementVerdict> {
-  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment };
+  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment, part: verdict.part };
   return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
 }
 
@@ -181,7 +247,7 @@ export function putVerdict(roundId: string, item: number, verdict: Omit<Statemen
  * saved as the page is left, by reload or closing it too, so that save outlives the page.
  */
 export function putReading(roundId: string, item: number, missing: readonly MissingItem[], secondsAdded: number): Promise<void> {
-  const body = { missing: missing.map(({ quote, slotType }) => ({ quote, slot_type: slotType })), seconds_added: secondsAdded };
+  const body = { missing: missing.map(({ description, quote, place, slotType }) => ({ description, quote, place, slot_type: slotType })), seconds_added: secondsAdded };
   return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), keepalive: secondsAdded > 0, decodeResponse: () => undefined });
 }
 
@@ -192,4 +258,36 @@ export function closeReadingRound(roundId: string): Promise<ReadingRound> {
 /** The CSV download of one table (a row per statement and annotator, or per missing item), with the tab's session. */
 export function readingRoundExportUrl(roundId: string, table: "statements" | "missing_items"): string {
   return browserApiUrl(withQuery(`${rounds}/${encodeURIComponent(roundId)}/export`, { table }));
+}
+
+/** Send the person's missing items in one document to the round's lead, to rerun with; sent again, they wait anew. */
+export function sendMissingItems(roundId: string, item: number): Promise<SentItems> {
+  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/sent`, decodeResponse: readSent });
+}
+
+/** Take sent items back while the lead has not rerun them. */
+export function withdrawMissingItems(roundId: string, item: number): Promise<void> {
+  return requestJson({ method: "DELETE", path: `${documentPath(roundId, item)}/sent`, decodeResponse: () => undefined });
+}
+
+export interface StartedRerun {
+  /** The fork the lead hosts, where the agent annotates again. */
+  readonly run: string;
+  readonly talkSent: boolean;
+  /** Why the fork started but the reader's items did not reach the agent. */
+  readonly why: string | null;
+}
+
+/** The lead reruns a reader's sent items: a fork of the Run that made the result, on the lead's connector, its agent sent `message`. */
+export function rerunMissingItems(roundId: string, item: number, reader: string, message: string, clientRequestId: string): Promise<StartedRerun> {
+  const body = { reader, message, client_request_id: clientRequestId };
+  return requestJson({
+    method: "POST",
+    path: `${documentPath(roundId, item)}/reruns`,
+    body: jsonBody(body),
+    decodeResponse: (value) => {
+      const started = readObject(value, "rerun");
+      return { run: readString(started, "run"), talkSent: readBoolean(started, "talk_sent"), why: readNullableString(started, "why") };
+    },
+  });
 }
