@@ -1,6 +1,6 @@
 {
   "name": "dmw-connector",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "private": true,
   "description": "Runs DMW turns on the user's PC through their own agents (ACP) or API keys.",
   "license": "UNLICENSED",
