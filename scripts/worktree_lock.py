@@ -5,16 +5,11 @@ while holding the lock is a purge that stopped, never one still running."""
 from __future__ import annotations
 
 import contextlib
-import sys
 import time
-from typing import TYPE_CHECKING, BinaryIO
+from typing import TYPE_CHECKING
 
+from file_lock import locked
 from worktree_guards import Refused
-
-if sys.platform == "win32":
-    import msvcrt
-else:
-    import fcntl
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -37,16 +32,3 @@ def acting(lock: Path, *, wait_seconds: float) -> Iterator[None]:
             yield
         finally:
             locked(handle, lock=False)
-
-
-def locked(handle: BinaryIO, *, lock: bool) -> bool:
-    """Take or drop the lock on the file's first byte; False when another holds it."""
-    try:
-        if sys.platform == "win32":
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK if lock else msvcrt.LK_UNLCK, 1)
-        else:
-            fcntl.flock(handle.fileno(), (fcntl.LOCK_EX | fcntl.LOCK_NB) if lock else fcntl.LOCK_UN)
-    except OSError:
-        return False
-    return True

@@ -323,24 +323,41 @@ Each upgrade there leaves three things behind and nothing removes them by itself
 `backups/<time>` (about 1.3 GB on the live server in Dec 2026), the commit's code folder
 `code-<commit>` beside the `code` link that names the running one (about 107 MB), and the
 commit's archive `dmw-<commit>.tar.gz` in the folder the update runs from (about 16 MB).
-`just deploy-retain` lists which of them stay and why, then which go and how many bytes that
-frees; `--yes` removes exactly that list. Without `retention.toml` in the installation's folder,
-or without a kind's `keep_newest`, every one of that kind stays.
+Without `retention.toml` in the installation's folder, or without a kind's `keep_newest`, every
+one of that kind stays.
+
+```sh
+just deploy-retain                                # dry run: what stays and why, what goes, its digest
+just deploy-retain --yes --approved <digest>      # removes that list, only if it is still the same
+just deploy-retain --verify                       # also reads each kept backup whole (gzip test)
+```
+
+The dry run prints, per kind, how many stay and why (newest, first of its month, named, running,
+previous, this command's own code, incomplete, kept but not restorable), each one that stays, then
+each one that goes with its size, the total and the list's digest. It saves that list in
+`retention-dry-run.txt`. `--yes --approved <digest>` removes only when the list computed now has
+that digest; otherwise it names what changed and removes nothing. `--yes` without a digest is
+refused unless `retention.toml` says `unattended = true`: only then may an update call it after a
+deploy without a person reading the list.
 
 ```toml
 # <installation>/retention.toml
-[backups]                        # always <installation>/backups
+unattended = false                 # true: `--yes` without --approved (after each deploy)
+
+[backups]                          # always <installation>/backups
 keep_newest = 10
 keep_first_of_month = true
 keep_named = ["20261029T060016Z"]  # made by hand; never removed, not counted
 
 [code]
-folder = "/home/hisqu/dmw-v2"     # the folder that holds the `code` link
+folder = "/home/hisqu/dmw-v2"      # the folder that holds the `code` link
 keep_newest = 5
+keep_named = ["code-7957a4150..."] # the upgrade stop's commit, full name
 
 [archives]
 folder = "/root/dmw-switch"
 keep_newest = 5
+keep_named = ["dmw-7957a4150....tar.gz"]
 ```
 
 What stays, for each kind:
@@ -349,28 +366,44 @@ What stays, for each kind:
   a code folder and an archive by their modification time;
 - with `keep_first_of_month`, the oldest complete one of each calendar month (UTC), so the
   history thins out and does not vanish;
-- each name in `keep_named`;
-- a backup that lacks `mongo.archive.gz` or `server-data.tar.gz`: it is incomplete, may still be
-  being written, and is never removed;
+- each name in `keep_named`, which must exist: a name not found refuses the run;
+- a backup that lacks `mongo.archive.gz` or `server-data.tar.gz`, or has one empty: it is
+  incomplete, may still be being written, never goes and does not count;
+- with `--verify`, a backup the rule would keep whose archives do not read whole as gzip stays,
+  shown as "kept, not restorable"; it does not count, and the next one is kept in its place;
 - the code folder `code` names (running), the one `code.previous` names (the rollback's) and the
-  one the command runs from. Retention refuses when `code` is not a link to a `code-<commit>`
-  folder beside it.
+  one the command runs from. Without a `code.previous` link to a code folder beside it, no code
+  folder goes, and the run says so. Retention refuses when `code` is not a link to an existing
+  `code-<commit>` folder beside it.
 
 It acts only in the installation that deploy.env's `DEPLOY_DIRECTORY` names, only in each kind's
-one folder, and only on names the deploy gives (`yyyymmddThhmmssZ`, `code-<commit>`,
-`dmw-<commit>.tar.gz`); every other entry is left alone and links are never followed. Each
-removal is one exact path, checked again right before it goes. A refused setting removes nothing.
+one folder, and only on names the deploy gives (`yyyymmddThhmmssZ` that is a real time,
+`code-<commit>`, `dmw-<commit>.tar.gz`); every other entry is left alone and links are never
+followed. Each removal is one exact path, checked again right before it goes; before a code
+folder goes, `code` and `code.previous` are read again, and a folder they now name stops the run.
+It holds the installation's `deploy.lock` from the first look to the last removal and refuses
+while another holds it. An update holds that lock for its whole run; the retention it calls
+goes on under the update's hold through `DEPLOY_LOCK_FD`, the update's open descriptor of the
+same file. A refused run removes nothing.
+
+`--verify` reads every backup the rule keeps whole: about 140 MB/s of archive on a desktop CPU,
+so with the recommended values (10 newest and about 3 monthly, 1.3 GB each, 17 GB) two to four
+minutes. That is why it is an option: use it on a run a person reads, not after every deploy;
+`backup-v2.sh` already gzip-tests each new backup.
 
 Recommended values, and why:
 
 - **10 backups and the first of each month.** A restore after an upgrade needs the backup taken
   just before it, the newest; ten more cover a fault that shows a day or two and several deploys
   later. The monthly ones keep a history at about 1.3 GB a month. A backup from before 1 Nov 2026
-  goes through 7957a4150 again (the upgrade stop above); that commit's code comes back from Git
-  with `just deploy-archive`, so no code folder is kept for it.
+  goes through 7957a4150 again (the upgrade stop above): keep that commit's code folder and
+  archive by name, so it does not depend on rebuilding it from Git.
 - **5 code folders**, besides the running and the rollback one: a rollback needs only the one
-  `code.previous` names; the rest is margin for going back further without a new archive.
-- **5 archives**: an archive is needed only to unpack its code folder, which exists already.
+  `code.previous` names. The others allow going back further by hand (point `code` at the folder
+  and `just deploy-up`); `update-v2.sh` itself needs the commit's archive even when the folder
+  exists.
+- **5 archives**: `update-v2.sh` refuses a commit whose archive is gone, so these are the commits
+  it can go back to without packing the archive again on a PC.
 
 Run it after an upgrade has passed its checks, never before or during one; a failed retention
 does not undo the upgrade.

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
-import deploy_retention
+import deploy_retention_run
 import docker_labels
 import pinned_versions
 from compose_mongo_secrets import (
@@ -30,8 +30,11 @@ from compose_mongo_secrets import (
     mongot_environment,
 )
 from deploy_installation import (
+    BACKUP_NAME_FORMAT,
     DEFAULT_DIRECTORY,
+    MONGO_ARCHIVE,
     REPOSITORY_ROOT,
+    SERVER_DATA_ARCHIVE,
     Front,
     Installation,
     loopback_address_problem,
@@ -122,8 +125,8 @@ def configure(installation: Installation, arguments: argparse.Namespace) -> int:
     for shared in ("server", "connector-releases", "project-files"):
         (directory / shared).mkdir(exist_ok=True)
         _private(directory / shared, readable_by_containers=True)
-    (directory / "backups").mkdir(exist_ok=True)
-    _private(directory / "backups")
+    installation.backups_directory.mkdir(exist_ok=True)
+    _private(installation.backups_directory)
 
     front_lines = (
         f"DEPLOY_TLS={arguments.tls}\nDEPLOY_HTTP_PORT={arguments.http_port}\n"
@@ -364,19 +367,19 @@ def _archive_container(volume: str, image: str, *options: str) -> list[str]:
 
 
 def backup(installation: Installation) -> int:
-    target = installation.directory / "backups" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    target = installation.backups_directory / datetime.now(UTC).strftime(BACKUP_NAME_FORMAT)
     target.mkdir(parents=True)
     _private(target)
     image = pinned_versions.load().images["mongo"].reference
     if compose(installation, ["stop", *SERVICES_WITH_DATA]) != 0:
         return 1
     try:
-        with (target / "mongo.archive.gz").open("wb") as archive:
+        with (target / MONGO_ARCHIVE).open("wb") as archive:
             dump = _MONGO_TOOL.format(tool="mongodump", options=f"--db {DATABASE_NAME}")
             exec_mongo = [*installation.compose(), "exec", "-T", "mongo", "sh", "-c", dump]
             if subprocess.run(exec_mongo, stdout=archive, check=False).returncode != 0:
                 return 1
-        with (target / "server-data.tar.gz").open("wb") as archive:
+        with (target / SERVER_DATA_ARCHIVE).open("wb") as archive:
             volume = f"{_server_data_volume(installation)}:{SERVER_DATA_ARCHIVE_MOUNT}:ro"
             tar = _archive_container(volume, image)
             packed = [*tar, "tar", "-C", SERVER_DATA_ARCHIVE_MOUNT, "-czf", "-", "."]
@@ -390,7 +393,7 @@ def backup(installation: Installation) -> int:
 
 
 def restore(installation: Installation, source: Path) -> int:
-    archives = (source / "mongo.archive.gz", source / "server-data.tar.gz")
+    archives = (source / MONGO_ARCHIVE, source / SERVER_DATA_ARCHIVE)
     if not all(archive.is_file() for archive in archives):
         _say(f"{source} is not a folder `just deploy-backup` wrote.")
         return 1
@@ -444,9 +447,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         case "restore":
             return restore(installation, Path(arguments.source))
         case "retain":
-            return deploy_retention.retain(
-                installation, REPOSITORY_ROOT, remove=arguments.yes, say=_say
-            )
+            return deploy_retention_run.command(installation, REPOSITORY_ROOT, arguments, _say)
     return 2
 
 
@@ -486,7 +487,7 @@ def _parser() -> argparse.ArgumentParser:
     retain_command = commands.add_parser(
         "retain", help="list the backups, code folders and archives retention.toml lets go"
     )
-    retain_command.add_argument("--yes", action="store_true", help="remove exactly that list")
+    deploy_retention_run.add_arguments(retain_command)
     return parser
 
 
