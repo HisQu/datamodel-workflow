@@ -108,9 +108,11 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     assert _verdicts(api_world, path, ada) == [(ada_id, 1)]
     assert _verdicts(api_world, path, bo) == [(bo_id, 2)]
     assert _verdicts(api_world, path, lead) == sorted([(ada_id, 1), (bo_id, 2)])
-    assert at(ok(client.get(path, headers=ada)), "judged") == [{ada_id: 1}], "counts are blind too"
-    assert at(ok(client.get(path, headers=lead)), "judged") == [{ada_id: 1, bo_id: 1}]
-    assert at(ok(client.get(path, headers=ada)), "statements") == [2]
+    # Progress counts by kind (contract R); this world binds no view, so each statement is a claim.
+    claim = {"claim": 1}
+    assert at(ok(client.get(path, headers=ada)), "judged") == [{ada_id: claim}], "blind counts"
+    assert at(ok(client.get(path, headers=lead)), "judged") == [{ada_id: claim, bo_id: claim}]
+    assert at(ok(client.get(path, headers=ada)), "units") == [{"claim": 2}]
     # Labels that name no ontology terms apply to every statement.
     applying = at(ok(client.get(f"{path}/documents/1", headers=ada)), "applying")
     assert applying == {"1": ["wrong_value"], "2": ["wrong_value"]}

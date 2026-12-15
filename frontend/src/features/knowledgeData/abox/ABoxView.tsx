@@ -96,7 +96,7 @@ function ABoxRegest({ subject, body, statementParts, entityParts, comments }: { 
     card: (card: EntityCard) => entityParts.card(card.individual.iri, body.results.flatMap((each) => each.statements).filter((statement) => statement.subjects.includes(card.individual.iri)).map((statement) => statement.number), card.mentions.map((mention) => mention.key)),
     mention: (_: EntityCard, mention: EntityMention) => {
       const number = numberOf(mention.key), shown = entityParts.mention(number, mention.words, mention.key);
-      const act = (event: MouseEvent<HTMLElement>) => { const card = event.currentTarget.closest("li"); if (card !== null) setPin({ number, card }); };
+      const act = (event: MouseEvent<HTMLElement>) => { const card = event.currentTarget.closest("li"); if (card !== null) setPin((now) => (now?.number === number && now.card === card ? now : { number, card })); };
       return shown === null ? null : <div className="basis-full" onClickCapture={act}>{shown}</div>;
     },
   }), [entityParts, body]);
