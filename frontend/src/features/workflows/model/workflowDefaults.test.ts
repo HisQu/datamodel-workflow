@@ -62,7 +62,7 @@ describe("a Workflow default given in the editor", () => {
       { type: "setDefault", destination: "second.draft", value: null, declared: DECLARED },
       { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } },
     ];
-    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), wired), wired);
+    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), draft, wired), wired);
     expect(edited).toEqual(wired);
     expect(workflowChanges(wired, edited)).toEqual([]);
   });
@@ -79,7 +79,7 @@ describe("a Workflow default given in the editor", () => {
       // B's list from after the unbind and before the wire: it still lists `second.draft` open.
       { type: "setDefault", destination: "third.draft", value: "C.", declared: [...DECLARED, input("third.draft")] },
     ];
-    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), opened), opened);
+    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), draft, opened), opened);
     expect(edited.declared_inputs).toEqual([input("first.draft", "A."), input("third.draft", "C.")]);
   });
 
@@ -89,14 +89,14 @@ describe("a Workflow default given in the editor", () => {
       { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } },
       { type: "unbind", key: "second", slot: "draft" },
     ];
-    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), stored), stored);
+    const edited = edits.reduce((draft, action) => settledInputs(workflowDraft(draft, action), draft, stored), stored);
     expect(edited).toEqual(stored);
     expect(workflowChanges(stored, edited)).toEqual([]);
   });
 
   it("stores no input of the opened version while a wire fills it (Sol r3)", () => {
     const stored: WorkflowContent = { ...OPENED, declared_inputs: [input("first.draft", "A."), input("second.draft")] };
-    const wired = settledInputs(workflowDraft(stored, { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } }), stored);
+    const wired = settledInputs(workflowDraft(stored, { type: "bind", key: "second", slot: "draft", from: { from_step: "first", part: "result" } }), stored, stored);
     expect(wired.declared_inputs).toEqual([input("first.draft", "A.")]);
   });
 

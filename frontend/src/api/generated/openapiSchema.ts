@@ -9854,6 +9854,11 @@ export interface components {
              */
             accepts: components["schemas"]["TypeRef"][];
             /**
+             * Binding
+             * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.
+             */
+            binding?: ("subject" | "corpus" | "source_version") | null;
+            /**
              * Constraints
              * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
              */
@@ -9919,6 +9924,15 @@ export interface components {
              * @description Where the problem is, such as `content.placeholders.text`.
              */
             path: string;
+            /** @description A rule a new author meets, by its code, for a form to say in the reader's language with `values`; null for a field check or any other rule, which `message` says. */
+            rule?: components["schemas"]["RuleCode"] | null;
+            /**
+             * Values
+             * @description What the coded rule's sentence names, such as the `input` or `step`.
+             */
+            values?: {
+                [key: string]: string;
+            };
         };
         /** DefinitionStatementBody */
         DefinitionStatementBody: {
@@ -15538,7 +15552,7 @@ export interface components {
             accepts: components["schemas"]["TypeRef"][];
             /**
              * Binding
-             * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.
+             * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the document or entries the Run works on (F99); `null` for an input a value fills.
              */
             binding?: ("subject" | "corpus" | "source_version") | null;
             /**
@@ -18099,6 +18113,11 @@ export interface components {
              * @description The touched items the caller curates: what they may decide on and mark.
              */
             caller_curates: components["schemas"]["ItemLocationBody"][];
+            /**
+             * Caller Own Work
+             * @description The touched items the caller decides as their own change without curating them: the project's rule for each item's class lets them merge it (ADR-0028 amendment of 14 Dec). Their merge counts it; no approval or mark does.
+             */
+            caller_own_work: components["schemas"]["ItemLocationBody"][];
             /** Coverage */
             coverage: components["schemas"]["ItemCoverageBody"][];
             /** Uncovered */
@@ -18380,6 +18399,8 @@ export interface components {
             /** @description The rules before this change; None for the project's first. */
             rules_before?: components["schemas"]["ProjectRulesBody"] | null;
         };
+        /** @enum {string} */
+        RuleCode: "input_unbound" | "output_part_missing" | "wire_types";
         /**
          * RuleSet
          * @description What a reasoning check ran, as the engine names it: a pass means none of these rules

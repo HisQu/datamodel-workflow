@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.process.bindings import ProjectBindings
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.ids import CollectionId, ItemId
+    from dmw.kernel.ids import CollectionId, ItemId, ProjectId
     from dmw.kernel.refs import GitObjectId
 
 MAXIMUM_LIBRARY_OPENS: Final = 64
@@ -50,6 +50,11 @@ class CatalogItem:
     """The pinned library it comes from; `None` for the content version's own."""
     content: bytes
     """Its stored file."""
+
+    @property
+    def library_project(self) -> ProjectId | None:
+        """The project of the pinned library it comes from; `None` for the version's own."""
+        return None if self.library is None else self.library.project_id
 
 
 @dataclass(frozen=True, slots=True)

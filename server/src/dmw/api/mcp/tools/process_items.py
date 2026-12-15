@@ -18,7 +18,7 @@ from pydantic import Field, JsonValue
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.mcp.tools.item_names import item_name
-from dmw.content.public.process import FloatingItemSelector, PinnedItemSelector
+from dmw.content.public.process import FloatingItemSelector, PinnedItemSelector, SkillUseMode
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -53,7 +53,7 @@ def _turn_skill(context: ToolContext, name: str) -> TurnSkill:
 
 async def _rendered(context: ToolContext, skill: TurnSkill) -> RenderedSkill:
     return await context.content.process_items.render_skill(
-        VersionRef.parse(skill.skill), _content_version(context)
+        VersionRef.parse(skill.skill), _content_version(context), use=SkillUseMode(skill.use)
     )
 
 

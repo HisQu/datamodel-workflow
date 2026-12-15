@@ -9,25 +9,19 @@ Fictional data only."""
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.process.steps import AgentStepDefinition, ChangeSetOutput
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.library_extraction import finish_tool, upload_output
-from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
     as_object,
-    call,
     completed,
-    finish_agent,
     go_live,
-    input_text,
     item_made,
     merge_in_review,
     person_request,
@@ -36,6 +30,7 @@ from tests.e2e.acceptance_demo import (
     step_outputs,
 )
 from tests.e2e.acceptance_script import check_report
+from tests.e2e.authoring_runs import describe_propose_merge, proposing
 from tests.e2e.library_project import (
     RELEASE_VERSION,
     current_connector,
@@ -44,7 +39,6 @@ from tests.e2e.library_project import (
     pinned_project,
     rdf_triples,
     recorded_kinds,
-    step_definition,
     upstream_pin,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
@@ -53,11 +47,9 @@ from tests.support import at, each
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
-    from starlette.testclient import WebSocketTestSession
 
     from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
-    from tests.e2e.library_project import PinnedProject
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -102,8 +94,13 @@ def test_draft_shapes_merges_the_drafted_shapes(
     }
     request = "Each person should have one name only."
     with current_connector(library_world) as connector:
-        run = _describe_propose_merge(
-            project, connector, SHAPES, request, step_key="draft", edit=_create(shapes)
+        run = describe_propose_merge(
+            project,
+            connector,
+            SHAPES,
+            request,
+            step_key="draft",
+            agent=proposing([_create(shapes)], request[:60]),
         )
 
     (item,) = run.items
@@ -137,8 +134,13 @@ def test_improve_this_process_merges_the_described_label_list_change(
         "content": changed,
     }
     with current_connector(library_world) as connector:
-        run = _describe_propose_merge(
-            project, connector, IMPROVE, request, step_key="propose", edit=edit
+        run = describe_propose_merge(
+            project,
+            connector,
+            IMPROVE,
+            request,
+            step_key="propose",
+            agent=proposing([edit], request[:60]),
         )
 
     (item,) = run.items
@@ -317,62 +319,6 @@ def test_release_an_ontology_module_publishes_the_confirmed_page_as_a_dry_run(
 
 def _create(content: JsonValue) -> JsonValue:
     return {"operation": "create", "content": content}
-
-
-@dataclass(frozen=True, slots=True)
-class _Proposed:
-    """A describe-propose-check-review-merge Run's check report and merged items."""
-
-    report: dict[str, JsonValue]
-    items: list[dict[str, JsonValue]]
-
-
-def _describe_propose_merge(
-    project: PinnedProject,
-    connector: WebSocketTestSession,
-    workflow: str,
-    request: str,
-    *,
-    step_key: str,
-    edit: JsonValue,
-) -> _Proposed:
-    """A person describes the request, the agent step `step_key` proposes one item edit, the
-    checks run, and the curator merges it in the review step.
-    Checked against the step's definition: its input carries the request, it outputs the
-    change set, whose items are of the kinds it allows, the checks report on that change set
-    and pass, and the merge merges it."""
-    demo = project.demo
-    thread = project.start(workflow, request[:60])
-    go_live(demo, thread)
-    answer(demo, thread, "describe", comment=request)
-    start = demo.next_start(connector)
-    assert at(start, "step_key") == step_key
-    accept_turn(connector, start)
-    edits: list[JsonValue] = [edit]
-    proposed = call(demo, start, "propose_change_set", {"title": request[:60], "edits": edits})
-    assert proposed["outcome"] == "proposed", proposed
-    finish_agent(connector, start, "Proposed the change.")
-    report = check_report(demo, thread)
-    change_set = str(proposed["change_set_id"])
-    merge_in_review(demo, thread, change_set, "It does what was asked.")
-    done = completed(demo, thread)
-
-    assert request in input_text(requested(demo, thread, "turn_requested", step_key))
-    assert at(step_outputs(demo, thread, step_key)["result"], "change_set_id") == change_set
-    view = demo.get(f"/content/change-sets/{change_set}")
-    assert at(view, "change_set", "state") == "merged"
-    items = [as_object(item) for item in each(view, "items")]
-    definition = step_definition(workflow, step_key).definition
-    assert isinstance(definition, AgentStepDefinition)
-    assert isinstance(definition.output, ChangeSetOutput)
-    allowed = {kind.value for kind in definition.output.allowed_item_kinds}
-    assert {str(at(item, "kind")) for item in items} <= allowed
-    assert (at(report, "change_set_id"), at(report, "status")) == (change_set, CheckStatus.PASSED)
-    assert recorded_kinds(step_outputs(demo, thread, "merge")) == declared_outputs(
-        workflow, "merge"
-    )
-    assert at(done, "workflow") == project.library_reference(workflow)
-    return _Proposed(report, items)
 
 
 RUNS: Final = {

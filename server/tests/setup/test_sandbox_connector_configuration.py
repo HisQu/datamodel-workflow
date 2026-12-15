@@ -24,6 +24,25 @@ def test_a_held_stacks_connector_finds_the_checkouts_tool_wheels(tmp_path: Path)
     wheels = tmp_path / ".local" / "dmw" / "wheels"
     wheels.mkdir(parents=True)
     (wheels / "embedding-0.5.0-py3-none-any.whl").write_bytes(b"")
-    found = tomllib.loads(connectors.with_tool_wheels(connectors.CONFIGURATION, tmp_path))
+    found = tomllib.loads(connectors.with_tool_wheels(connectors.CONFIGURATION, wheels))
     assert found["tool_runtimes"]["python"]["find_links"] == [wheels.as_posix()]
     assert found["tool_consent"]["page"]["open_browser"] == "never"
+
+
+# Spec: the orchestrator, 14 Dec 2026: a connector built from source carries no tool wheels, so
+# a walk's import stopped at "This DMW Connector does not carry dmw-text-corpus 0.2.0". Its
+# configuration lists the wheels a release carries, built from that checkout, beside any other
+# folder that holds wheels; a folder without wheels is left out.
+def test_a_source_built_connector_finds_the_release_wheels_too(tmp_path: Path) -> None:
+    checkout_wheels = tmp_path / "checkout-wheels"
+    release_wheels = tmp_path / "release-wheels"
+    empty = tmp_path / "empty"
+    for folder in (checkout_wheels, release_wheels, empty):
+        folder.mkdir()
+    (checkout_wheels / "embedding-0.5.1-py3-none-any.whl").write_bytes(b"")
+    (release_wheels / "dmw_text_corpus-0.2.0-py3-none-any.whl").write_bytes(b"")
+    configuration = connectors.with_tool_wheels(
+        connectors.CONFIGURATION, checkout_wheels, empty, release_wheels
+    )
+    found = tomllib.loads(configuration)["tool_runtimes"]["python"]["find_links"]
+    assert found == [checkout_wheels.as_posix(), release_wheels.as_posix()]

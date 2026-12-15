@@ -86,8 +86,9 @@ def top_level_names(compose_text: str, section: str) -> tuple[str, ...]:
     return () if block is None else tuple(re.findall(r"^  ([\w.-]+):", block[1], re.MULTILINE))
 
 
-def exchange_override(gate_run: GateRun, exchange: Exchange) -> str:
-    """Compose override: the run's labels on every service, volume and the network, and limits."""
+def exchange_override(gate_run: GateRun, exchange: Exchange, subnet: str) -> str:
+    """Compose override: the run's labels on every service, volume and the network, limits,
+    and the network's own `subnet` (`mongo_search.free_subnet`)."""
     labels = "{" + ", ".join(f'{key}: "{value}"' for key, value in gate_run.labels.items()) + "}"
     lines = ["services:"]
     for service in EXCHANGE_SERVICES:
@@ -100,7 +101,8 @@ def exchange_override(gate_run: GateRun, exchange: Exchange) -> str:
             f'    ports: !override ["127.0.0.1::{getattr(exchange, f"{service}_port")}"]',
         ]
     lines += ["volumes:", *(f"  {volume}: {{labels: {labels}}}" for volume in exchange.volumes)]
-    lines += ["networks:", f"  default: {{labels: {labels}}}"]
+    ipam = f"ipam: {{config: [{{subnet: {subnet}}}]}}"
+    lines += ["networks:", f"  default: {{labels: {labels}, {ipam}}}"]
     return "\n".join(lines) + "\n"
 
 
@@ -159,7 +161,10 @@ def test_against_databases(
     }
     compose = [docker, "compose", "-f", "compose.exchange.yml", "-f", ".gate-override.yml"]
     (snapshot / ".gate-override.yml").write_text(
-        exchange_override(gate_run, exchange), encoding="utf-8"
+        exchange_override(
+            gate_run, exchange, mongo_search.free_subnet(docker, gate_run.exchange_project)
+        ),
+        encoding="utf-8",
     )
     failure: BaseException | None = None
     watch = ContainerWatch(docker, gate_run)

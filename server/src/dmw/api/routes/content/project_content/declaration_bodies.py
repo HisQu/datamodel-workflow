@@ -6,7 +6,7 @@ words their codes in each language and decides none of them.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
@@ -70,11 +70,23 @@ class DeclaredWorkflowInputBody(DeclaredInputBody):
         description="`<flat step key>.<step input>`: the step input it fills; the input "
         "name is after the last dot."
     )
+    binding: Literal["subject", "corpus", "source_version"] | None = Field(
+        default=None,
+        description="A context input's Thread binding: what the start binds to fill it, "
+        "such as `subject`, the document or entries the Run works on (F99); `null` for an "
+        "input a value fills.",
+    )
 
     @classmethod
-    def of_workflow(cls, declaration: WorkflowInputDeclaration) -> Self:
+    def of_workflow(
+        cls,
+        declaration: WorkflowInputDeclaration,
+        binding: Literal["subject", "corpus", "source_version"] | None = None,
+    ) -> Self:
         return cls(
-            **DeclaredInputBody.of(declaration).model_dump(), destination=declaration.destination
+            **DeclaredInputBody.of(declaration).model_dump(),
+            destination=declaration.destination,
+            binding=binding,
         )
 
 

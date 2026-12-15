@@ -167,6 +167,7 @@ from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.prompt_parts import PromptPart, PromptParts
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
 from dmw.threads.preparation.talk_turns import correctable_review
+from dmw.threads.preparation.turn_skills import rendered_turn_skills
 from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.agent_sign_out_messages import (
@@ -252,11 +253,7 @@ from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHost
 from dmw.threads.services.thread_reads.facts import thread_facts
 from dmw.threads.services.thread_reads.read_values import ConnectorStatus, SearchHit
-from dmw.threads.services.thread_reads.reads import (
-    ThreadOverview,
-    ThreadStepPlan,
-    TurnProvenance,
-)
+from dmw.threads.services.thread_reads.reads import ThreadOverview, ThreadStepPlan, TurnProvenance
 from dmw.threads.services.thread_reads.route_options import RouteOption, RouteOptionListing, TurnFit
 from dmw.threads.services.tool_turns.tool_uploads import StoredUpload, ToolUploads
 from dmw.threads.services.turns.presence import ConnectorPresence, OnlineConnector
@@ -491,6 +488,7 @@ __all__ = [
     "may_confirm",
     "nothing_newer",
     "read_instance_data_draft",
+    "rendered_turn_skills",
     "thread_facts",
     "thread_not_found",
     "thread_viewer",

@@ -42,7 +42,7 @@ const REVIEW = {
   checks: null,
   conflictCheck: null,
   mergeBlocks: { shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS } },
-  summary: { coverage: [], uncovered: [], callerCurates: [], callerCovered: [] },
+  summary: { coverage: [], uncovered: [], callerCurates: [], callerCovered: [], callerOwnWork: [] },
 } as unknown as Review;
 
 const changeSet = (head: string) => ({ output_kind: "change_set", change_set_id: "change-1", head, collection: "project_content" });

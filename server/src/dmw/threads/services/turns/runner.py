@@ -42,6 +42,7 @@ from dmw.threads.events import ThreadListingChanged
 from dmw.threads.preparation.talk_turns import TalkPlan, with_talk
 from dmw.threads.preparation.turn_builder import TurnPlan
 from dmw.threads.preparation.turn_inputs import fitted_values, human_step_request
+from dmw.threads.preparation.turn_skills import rendered_turn_skills
 from dmw.threads.protocol.turns import (
     AgentSessionRequest,
     AgentSetupKind,
@@ -383,6 +384,13 @@ class Runner:
 
         prepared, basis = await prepared_on_a_capable_route(
             build, stored, loaded.view, runs, self._parts.capabilities
+        )
+        # Its skills render as its connector will fetch them, or no turn is sent (T-3c).
+        await rendered_turn_skills(
+            self._parts.content,
+            prepared.payload.skills,
+            loaded.view.bindings.content_version,
+            self._parts.maximum_skill_folder_bytes,
         )
         return EntryDraft(
             author=(

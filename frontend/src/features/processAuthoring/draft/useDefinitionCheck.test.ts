@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { definitionPath, problemsAt } from "./useDefinitionCheck";
 
-const problem = (path: string) => ({ path, message: "fictional", check: null, limit: null });
+const problem = (path: string) => ({ path, message: "fictional", check: null, limit: null, rule: null });
 
 describe("definitionPath", () => {
   it("reads the server's paths with and without union tags as paths into the definition", () => {

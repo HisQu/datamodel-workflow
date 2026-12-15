@@ -10,6 +10,8 @@ import { MERGE_RULE_ROWS, RULES_TAB_RULES, type RulesTabRule } from "./shownRule
 
 interface ProjectRulesFieldsProps {
   rules: ProjectRules;
+  /** The rules new projects start with, whose merge rows are marked as the default; omitted where none is marked. */
+  defaults?: ProjectRules;
   /** The projects a library may list as pinning it; omitted for the installation's defaults. */
   pinningChoices?: readonly ProjectSummary[];
   /** Omitted: the rules are shown read-only. */
@@ -29,10 +31,10 @@ export default function ProjectRulesFields(props: ProjectRulesFieldsProps) {
   return <div className="space-y-4 text-sm">{RULES_TAB_RULES.map((rule) => <RuleField key={rule} rule={rule} {...props} />)}</div>;
 }
 
-function RuleField({ rule, rules, pinningChoices, onChange }: ProjectRulesFieldsProps & { rule: RulesTabRule }) {
+function RuleField({ rule, rules, defaults, pinningChoices, onChange }: ProjectRulesFieldsProps & { rule: RulesTabRule }) {
   switch (rule) {
     case "merge_rules":
-      return <MergeRuleFields rules={rules} onChange={onChange} />;
+      return <MergeRuleFields rules={rules} defaults={defaults} onChange={onChange} />;
     case "publish_to_researchspace":
       return (
         <ToggleRule name={rule} hint="publishToResearchSpaceHint" checked={rules.publishToResearchSpace}
@@ -51,16 +53,23 @@ function RuleField({ rule, rules, pinningChoices, onChange }: ProjectRulesFields
   }
 }
 
-/** One own-change row per kind of change a merge reads, each with what it covers on hover. */
-function MergeRuleFields({ rules, onChange }: Pick<ProjectRulesFieldsProps, "rules" | "onChange">) {
+/** One own-change row per kind of change a merge reads, each with what it covers on hover, after one sentence on what
+ * asks for a second person. */
+function MergeRuleFields({ rules, defaults, onChange }: Pick<ProjectRulesFieldsProps, "rules" | "defaults" | "onChange">) {
   const { t } = useTranslation();
-  return MERGE_RULE_ROWS.map((kind) => {
-    const rule = rules.mergeRules[kind];
-    return rule === undefined ? null : (
-      <SecondCuratorRule key={kind} label={mergeRowName(t, kind)} explanation={t(`projects.settings.rules.mergeRowHints.${kind}`)} rule={rule}
-        onChange={onChange && ((merge) => { onChange({ ...rules, mergeRules: { ...rules.mergeRules, [kind]: merge } }); })} />
-    );
-  });
+  return (
+    <>
+      <p>{t("projects.settings.rules.mergeRowsIntro")}</p>
+      {MERGE_RULE_ROWS.map((kind) => {
+        const rule = rules.mergeRules[kind];
+        return rule === undefined ? null : (
+          <SecondCuratorRule key={kind} label={mergeRowName(t, kind)} explanation={t(`projects.settings.rules.mergeRowHints.${kind}`)} rule={rule}
+            defaultRule={defaults?.mergeRules[kind]}
+            onChange={onChange && ((merge) => { onChange({ ...rules, mergeRules: { ...rules.mergeRules, [kind]: merge } }); })} />
+        );
+      })}
+    </>
+  );
 }
 
 interface ToggleRuleProps {

@@ -2,7 +2,7 @@
   "description": "A participant says in their own words what they need.",
   "format": "dmw-step/2",
   "inputs": {},
-  "instructions": "Name the step, label, term or question you need help with. Say what should change.",
+  "instructions": "Say in your own words what you need: what should be made or changed, what it starts from, such as a document, and what should come out.",
   "item_id": "01a15806-d722-75c5-a78e-28b12a22ea7a",
   "kind": "human",
   "name": "Describe the request",
@@ -10,7 +10,7 @@
   "translations": {
     "de": {
       "description": "Eine beteiligte Person beschreibt mit eigenen Worten, was sie benötigt.",
-      "instructions": "Nennen Sie den Schritt, das Label, den Begriff oder die Frage, bei der Sie Hilfe benötigen. Beschreiben Sie, was sich ändern soll.",
+      "instructions": "Beschreiben Sie mit eigenen Worten, was Sie brauchen: was entstehen oder sich ändern soll, womit es beginnt, etwa mit einem Dokument, und was am Ende herauskommen soll.",
       "name": "Das Anliegen beschreiben"
     }
   }

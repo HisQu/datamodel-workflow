@@ -612,7 +612,7 @@
       "missing_context": "Dieser Durchlauf braucht noch {{kinds}}",
       "missing_input": "„{{input}}“ braucht noch einen Wert",
       "not_a_value_input": "„{{input}}“ nimmt keinen Wert",
-      "unbound_role": "Das Projekt legt „{{input}}“ nicht fest: in den Projekteinstellungen festlegen oder für diesen Durchlauf wählen",
+      "unbound_role": "Das Projekt legt „{{input}}“ noch nicht fest: für diesen Durchlauf auswählen",
       "unknown_input": "„{{input}}“ ist keine Eingabe des Prozessschemas"
     },
     "roles": {
@@ -746,6 +746,7 @@
       "start": "Starten",
       "steps_one": "{{count}} Schritt",
       "steps_other": "{{count}} Schritte",
+      "subjectInput": "Dokument des Durchlaufs",
       "takes": "Nimmt {{inputs}}.",
       "title": "Titel: {{title}}.",
       "titleOnDocument": "{{name}} · {{document}}",

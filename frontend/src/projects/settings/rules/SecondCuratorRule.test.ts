@@ -76,3 +76,23 @@ describe("the own-change rows", () => {
     expect([...container.querySelectorAll("select")].map((select) => select.value)).toEqual(["allowed", "never"]);
   });
 });
+
+// Spec: the follow-up of 14 Dec to the owner's 13:18/13:20 decision: a project lead sees which choice new projects
+// start with, the one the installation sets (never a value of the screen's own), and each choice reads whole.
+describe("the default choice", () => {
+  const options = () => [...container.querySelectorAll("option")].map((option) => option.textContent);
+  it("names the choice new projects start with as the default, and no other", async () => {
+    await act(async () => {
+      root.render(createElement(SecondCuratorRule, { label: rowName("governance"), explanation: "Fictional.", rule: STRICT, defaultRule: ALLOWED, onChange: vi.fn() }));
+      await Promise.resolve();
+    });
+    const allowed = i18n.t("projects.settings.secondCurator.allowed");
+    expect(options().filter((text) => text.endsWith("(default)"))).toEqual([i18n.t("projects.settings.rules.defaultChoice", { choice: allowed })]);
+    expect(options()).toContain(i18n.t("projects.settings.secondCurator.never"));
+  });
+
+  it("marks none where no default is given, as on the installation's own page", async () => {
+    await show(STRICT);
+    expect(options().some((text) => text.includes("(default)"))).toBe(false);
+  });
+});

@@ -13,10 +13,12 @@ const WORDED_CHECKS: Readonly<Record<string, "plain" | "bounded">> = {
 
 /**
  * What a definition problem says to a person (NFR-5, TB2-02): a field check in the reader's
- * language, with its bound, and any other field check as not valid; a rule in the sentence
- * module B wrote for it. A validator's English never reaches the screen.
+ * language, with its bound, and any other field check as not valid; a rule a new author meets
+ * by its code, with what it names; any other rule in the sentence module B wrote for it. A
+ * validator's English never reaches the screen.
  */
 export function definitionProblemText(problem: DefinitionProblem, t: TFunction): string {
+  if (problem.rule !== null) return t(`errors.definition.rules.${problem.rule.code}`, problem.rule.values);
   if (problem.check === null) return problem.message;
   const worded = WORDED_CHECKS[problem.check];
   if (worded === undefined || (worded === "bounded" && problem.limit === null)) return t("errors.definition.invalid");

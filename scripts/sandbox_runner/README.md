@@ -113,7 +113,8 @@ Absent descriptors retain the neutral default. The same declaration works with
   tiny real call on the newest Astra the account lists (`codex debug models`; none before
   gpt-6.3-astra, never a Sol), never printing the credential or a successful answer; without it
   the job fails at once and says why, with the CLI's own error text, keys and tokens cut out. The job holds its host between the two steps. It then builds the connector
-  from the app's commit, pairs it for each
+  from the app's commit, with the tool wheels a release carries built from that commit
+  (`just tool-wheels --release`: the reviewed digests only) as its `find_links`, pairs it for each
   person through the app's own approval, runs it during the walks, then makes it forget the
   stack. The host's Codex home is linked in, never copied, and checked to be still there at the
   end. The connector keeps its pairing key in a keychain of the job's own

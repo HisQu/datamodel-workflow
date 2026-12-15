@@ -3,6 +3,7 @@
   "segments": [
     {
       "actions": [
+        {"goto": "@bruno-tool-change", "wait": 20000},
         {"goto": "@bruno-tool-change", "wait": 1500},
         {
           "full": true,

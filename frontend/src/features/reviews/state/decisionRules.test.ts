@@ -91,7 +91,7 @@ describe("decision rules", () => {
   it("offers an author-curator the decisions on their own tool, the merge waiting for another curator, and no approval that counts for nothing", () => {
     const tool = { kind: "tool", itemId: "tool" } as const;
     const review = fictionalReview({
-      summary: { coverage: [], uncovered: [tool], callerCurates: [tool], callerCovered: [] },
+      summary: { coverage: [], uncovered: [tool], callerCurates: [tool], callerCovered: [], callerOwnWork: [] },
       actions: servedActions({ merge: "approvals_missing" }),
     });
     expect(offeredActions(review)).toEqual(["request_changes", "merge", "scrap"]);

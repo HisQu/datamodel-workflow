@@ -300,6 +300,15 @@ def test_the_start_asks_for_an_unbound_part_the_workflow_does_not_expose() -> No
     assert _start(_step(), {}, frozenset({"annotation_guideline"})).readiness.ready
 
 
+def test_a_part_the_start_asks_for_through_an_unbound_role_is_required() -> None:
+    """The rehearsal of 14 Dec (w37): in a project that sets no guideline, Start needs one, so
+    the start form must not call the field optional; picking one keeps it required."""
+    unbound = _start(_step(), {}, frozenset())
+    assert [asked.input.declaration.required for asked in unbound.asked] == [True]
+    given = _start(_step(), {"annotate.guideline": PICKED_GUIDELINE}, frozenset())
+    assert [asked.input.declaration.required for asked in given.asked] == [True]
+
+
 def test_the_start_names_an_unbound_part_a_step_reads_but_does_not_store_as_an_input() -> None:
     """Sol r1 P1-3: a step whose stored inputs leave the part out still reads it when its
     prompt renders, so the start names it, though no value of the Run can stand in."""

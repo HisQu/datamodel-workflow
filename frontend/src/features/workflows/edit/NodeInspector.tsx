@@ -41,6 +41,8 @@ interface NodeInspectorProps {
 const SOURCE_SEPARATOR = ".";
 /** The select's value for "Default value": a source always holds the separator, this never does. */
 const DEFAULT_CHOICE = "default";
+/** The select's value for "Asked at the start": a stored input without a default. */
+const ASK_CHOICE = "ask";
 
 /**
  * The selected step's settings (AU-6 node menu), and the keyboard path for everything the
@@ -107,8 +109,10 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
             const planned = plan?.inputs.find((candidate) => candidate.name === slot) ?? null;
             // B plans it as taking a value, and stores it or would with a first default.
             const defaultable = planned !== null && planned.takesValue && (stored !== undefined || declaredInputs?.some((declaration) => declaration.destination === destination) === true);
+            // Stored or listed by B: each Run's start can ask for it, as for a library schema's declared input.
+            const askable = stored !== undefined || declaredInputs?.some((declaration) => declaration.destination === destination) === true;
             const showsDefault = bound === undefined && (hasDefault || choosingDefault === destination);
-            const value = bound !== undefined ? `${bound.from_step}${SOURCE_SEPARATOR}${bound.part}` : showsDefault ? DEFAULT_CHOICE : "";
+            const value = bound !== undefined ? `${bound.from_step}${SOURCE_SEPARATOR}${bound.part}` : showsDefault ? DEFAULT_CHOICE : stored !== undefined ? ASK_CHOICE : "";
             // B's check judges a binding, the fork point's too (F102 CP-04); the menu only offers what a drag would bind.
             const valid = !refusedBindings.has(destination);
             const offeredNow = bound === undefined || offered.some((source) => source.from_step === bound.from_step && source.part === bound.part);
@@ -120,7 +124,7 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
                     <span className="font-mono font-semibold">{slot}</span> · {kindsText(input.accepts, t)} · {t(input.required ? "workflows.node.port.needs.required" : "workflows.node.port.needs.optional")}
                   </>
                 }
-                hint={offered.length === 0 && bound === undefined && !showsDefault ? t("workflows.edit.noSources") : undefined}
+                hint={offered.length === 0 && value === "" ? t(askable ? "workflows.edit.noSourcesAsk" : "workflows.edit.noSources") : undefined}
                 className="text-xs"
               >
                 {(control) => (
@@ -133,8 +137,10 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
                       const chosen = event.target.value;
                       setChoosingDefault(chosen === DEFAULT_CHOICE ? destination : null);
                       if (hasDefault && chosen !== DEFAULT_CHOICE) dispatch({ type: "setDefault", destination, value: null, declared: declaredInputs });
-                      if (chosen === DEFAULT_CHOICE || chosen === "") {
+                      if (chosen === DEFAULT_CHOICE || chosen === ASK_CHOICE || chosen === "") {
                         if (bound !== undefined) dispatch({ type: "unbind", key: stepKey, slot });
+                        if (chosen === ASK_CHOICE) dispatch({ type: "askAtStart", destination, declared: declaredInputs });
+                        if (chosen === "") dispatch({ type: "unstore", destination });
                         return;
                       }
                       const [fromStep = "", part = ""] = chosen.split(SOURCE_SEPARATOR);
@@ -142,6 +148,7 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
                     }}
                   >
                     <option value="">{t("workflows.edit.unbound")}</option>
+                    {askable ? <option value={ASK_CHOICE}>{t("workflows.edit.askAtStart")}</option> : null}
                     {defaultable || hasDefault ? <option value={DEFAULT_CHOICE}>{t("workflows.edit.defaultValue")}</option> : null}
                     {offeredNow ? null : <option value={value}>{valid ? value.replace(SOURCE_SEPARATOR, " · ") : t("workflows.edit.invalidBinding", { source: value })}</option>}
                     {offered.map((source) => (

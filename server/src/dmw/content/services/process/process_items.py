@@ -28,7 +28,7 @@ from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
-from dmw.content.process.steps import StepContent
+from dmw.content.process.steps import SkillUseMode, StepContent
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
@@ -70,6 +70,7 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogueListing
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_rules import DefinitionProblem
+    from dmw.content.process.definition_values import ItemSelector
     from dmw.content.process.flattening import FlatWorkflow, PartKinds
     from dmw.content.process.skill_rendering import RenderedSkill
     from dmw.content.process.steps import StepDefinition
@@ -360,10 +361,10 @@ class ProcessItemService(ItemResolution):
         return self._context.step_catalogue.listing()
 
     async def render_skill(
-        self, reference: VersionRef, version: CollectionVersionRef
+        self, reference: VersionRef, version: CollectionVersionRef, *, use: SkillUseMode
     ) -> RenderedSkill:
         """The skill's Agent Skills folder, its floating artifacts resolved as of the
-        model version `version` (P-8)."""
+        model version `version` (P-8), so a project gets the skills its steps offer."""
         skill = await self.open_skill(reference)
         artifacts: dict[str, str] = {}
         tools: list[BundledToolSummary] = []
@@ -372,21 +373,23 @@ class ProcessItemService(ItemResolution):
                 tool_reference = VersionRef.parse(bundled.tool)
                 tool = await self.open_tool(tool_reference)
                 tools.append(
-                    BundledToolSummary(
-                        path=bundled.path,
-                        reference=tool_reference,
-                        name=tool.name,
-                        description=tool.description,
-                    )
+                    BundledToolSummary(bundled.path, tool_reference, tool.name, tool.description)
                 )
             elif isinstance(bundled, BundledArtifact):
-                artifact_reference = await self.resolve_item(
-                    version, bundled.artifact, ProjectItemKind.ARTIFACT
-                )
-                artifacts[bundled.path] = _artifact_text(
-                    shown_artifact(await self.open_artifact(artifact_reference))
-                )
+                artifacts[bundled.path] = await self._bundled_text(version, bundled.artifact, use)
         return render_skill(reference, skill, artifacts, tuple(tools))
+
+    async def _bundled_text(
+        self, version: CollectionVersionRef, selector: ItemSelector, use: SkillUseMode
+    ) -> str:
+        """A bundled artifact's text; for an offered skill's role the project binds nothing
+        to, a one-line note instead (a requested skill's stays `role_unbound`)."""
+        if use is SkillUseMode.OFFERED and (
+            note := await self._libraries.unbound_note(version, selector)
+        ):
+            return note
+        found = await self.resolve_item(version, selector, ProjectItemKind.ARTIFACT)
+        return _artifact_text(shown_artifact(await self.open_artifact(found)))
 
     async def merged_change_set_of(self, reference: VersionRef) -> ChangeSetRecord | None:
         """The merged change set that brought this item version into `main`, if any: its

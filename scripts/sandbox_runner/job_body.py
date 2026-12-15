@@ -297,13 +297,14 @@ def paired(
         return
     shutil.rmtree(stack.files / "connector" / "dist", ignore_errors=True)
     run([tool("npm"), "--prefix", "connector", "run", "build"], stack.files)
+    wheels = connectors.release_wheels(stack.files, folder / "tool-wheels")
+    configuration = connectors.with_tool_wheels(connectors.HOST_CONFIGURATION, wheels)
     command = [tool("node"), str(stack.files / CONNECTOR_ENTRY)]
     accounts = connectors.accounts_in(accounts_file)
     if unknown := [person for person in people if person not in accounts]:
         message = f"`connectors`: the seed made no {', '.join(unknown)}"
         raise SandboxError(message)
     logins = connectors.host_logins()
-    configuration = connectors.HOST_CONFIGURATION
     if scripted:
         configuration = connectors.with_scripted_agent(configuration, tool("node"), stack.files)
     attempted: list[connectors.Connector] = []

@@ -5,6 +5,7 @@ keeps literal copies. Light mode only leaves mongot out and sets the server's on
 from __future__ import annotations
 
 import importlib
+import ipaddress
 import json
 import re
 import shutil
@@ -304,3 +305,52 @@ def test_a_stack_carries_its_owner_or_the_gate_runs_labels(
     )
     assert SEARCH.main(["run", "--owner", "visible-ids", "dmw-visible-ids-x", "true"]) == 0
     assert labels == [expected]
+
+
+# Spec: TR-256 (14 Dec): a test network never takes the app stack's fixed subnet, which a
+# deploy rehearsal on the same host needs; the subnet is read from compose.yaml, not copied.
+def test_test_networks_never_take_the_app_stacks_subnet() -> None:
+    stack_subnet = ipaddress.ip_network(re.findall(r"subnet: (\S+)", _read("compose.yaml"))[0])
+    for name in ("dmw-gate-0000abcd-net", "dmw-exchange-0000abcd", "dmw-install-test"):
+        for attempt in range(SEARCH.SUBNET_ATTEMPTS):
+            candidate = SEARCH.candidate_subnet(name, attempt)
+            assert candidate.subnet_of(SEARCH.TEST_SUBNETS)
+            assert not candidate.overlaps(stack_subnet), (name, attempt)
+
+
+# Spec: TR-256: a test network takes a subnet no network on the host overlaps, a bounded number
+# of tries, and names the networks in the way when it finds none.
+@pytest.mark.parametrize("blocked", [1, 8])
+def test_a_test_network_steps_past_taken_subnets_and_names_them(
+    monkeypatch: pytest.MonkeyPatch, blocked: int
+) -> None:
+    stack = SEARCH.SearchStack.named("dmw-tr256-test")
+    held = [
+        f"dmw-other-{attempt} {SEARCH.candidate_subnet(stack.network, attempt)}"
+        for attempt in range(blocked)
+    ]
+    created: list[list[str]] = []
+
+    def docker(
+        argv: list[str], _password: str | None = None, **_options: float
+    ) -> subprocess.CompletedProcess[str]:
+        match argv[1:3]:
+            case ["network", "ls"]:
+                return subprocess.CompletedProcess(argv, 0, "id1 id2\n", "")
+            case ["network", "inspect"] if "--format" in argv:
+                lines = ["bridge 172.17.0.0/16", "host", *held]
+                return subprocess.CompletedProcess(argv, 0, "\n".join(lines) + "\n", "")
+            case ["network", "create"]:
+                created.append(argv)
+        return subprocess.CompletedProcess(argv, 1 if argv[1:3] == ["network", "inspect"] else 0)
+
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    if blocked < SEARCH.SUBNET_ATTEMPTS:
+        SEARCH.create_network("docker", stack, {"dmw.owner": "tr256-test"})
+        (argv,) = created
+        taken = SEARCH.candidate_subnet(stack.network, blocked)
+        assert argv[argv.index("--subnet") + 1] == str(taken), "the first free candidate"
+    else:
+        with pytest.raises(SEARCH.SearchStackError, match=r"dmw-other-0.*dmw-other-7"):
+            SEARCH.create_network("docker", stack, {"dmw.owner": "tr256-test"})
+        assert created == []

@@ -271,7 +271,10 @@
       "marks": "Markierungen",
       "othersCurate": "von anderen kuratiert",
       "outdated": "früherer Stand",
-      "youCurate": "Sie kuratieren es"
+      "ownMerged": "übernommen",
+      "ownNotMerged": "noch nicht übernommen",
+      "youCurate": "Sie kuratieren es",
+      "yourOwnChange": "Ihre eigene Änderung: Sie übernehmen sie selbst"
     },
     "decide": {
       "unmarked_one": "{{count}} Ihrer Abschnitte ist nicht als gesichtet markiert. Änderungssatz trotzdem freigeben?",
@@ -350,6 +353,7 @@
       "notYours": "Sie kuratieren kein Element dieses Abschnitts.",
       "note": "Was sich ändern muss",
       "ok": "Gesichtet",
+      "ownChange": "Ihre eigene Änderung: Sie übernehmen sie selbst.",
       "sendNote": "Senden",
       "short": {"needs_change": "braucht eine Änderung", "ok": "gesichtet"}
     },
@@ -482,7 +486,10 @@
       "blocked": "Diese Version kann nicht übernommen werden: Beheben Sie, was unten steht, und schicken Sie sie zurück.",
       "check": "Diese Version ist noch nicht geprüft.",
       "checking": "Diese Version wird geprüft …",
-      "confirm": "Bestätigen Sie vor dem Übernehmen einmal, was noch offen ist:"
+      "confirm": "Bestätigen Sie vor dem Übernehmen einmal, was noch offen ist:",
+      "curatorApprovals_one": "{{count}} Element wartet auf die Freigabe einer weiteren kuratierenden Person.",
+      "curatorApprovals_other": "{{count}} Elemente warten auf die Freigabe einer weiteren kuratierenden Person.",
+      "whoApproves": "Die Regeln dieses Projekts legen fest, wer freigibt."
     },
     "notCurator": "Sie kuratieren keines der geänderten Elemente: Sie können mitdiskutieren, aber nicht entscheiden.",
     "outdated": "zu einer früheren Version",

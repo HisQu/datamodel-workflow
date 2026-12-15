@@ -24,6 +24,7 @@ import TermUnit from "./TermUnit";
 import TurtleEditor from "./TurtleEditor";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import TextArea from "../../../ui/forms/TextArea";
+import { unmarkedBecause } from "../state/callerPart";
 import type { DefinitionChange } from "../../../api/content/classDefinitionDecoders";
 
 /**
@@ -178,7 +179,10 @@ export default function FocusPane({
               </AppButton>
             </>
           ) : (
-            <span className="app-text-muted text-xs">{t("reviews.curation.marks.notYours")}</span>
+            (() => {
+              const because = unmarkedBecause(review, (row.unit.items.length === 0 ? review.items : row.unit.items).map((item) => item.itemId));
+              return because === null ? null : <span className="app-text-muted text-xs">{t(because === "own_change" ? "reviews.curation.marks.ownChange" : "reviews.curation.marks.notYours")}</span>;
+            })()
           )}
           <AppButton size="sm" variant="ghost" aria-keyshortcuts="c" onClick={onComment}>
             {t("reviews.curation.comment")}

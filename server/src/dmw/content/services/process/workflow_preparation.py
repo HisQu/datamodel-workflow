@@ -36,7 +36,7 @@ from dmw.content.process.declarations.input_sources import (
 from dmw.content.process.declarations.item_reads import item_reads
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import item_read_inputs
-from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.value_sources import ValueSource, unbound_role
 from dmw.content.process.declarations.workflow_readiness import readiness, unresolved
 from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.services.process.process_listing import step_version_declarations
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType
     from dmw.content.process.declarations.fitting import Offered
+    from dmw.content.process.declarations.input_sources import PlannedInput
     from dmw.content.process.declarations.model import WorkflowInputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import FlatWorkflow
@@ -225,7 +226,9 @@ def prepared_workflow(
         item_reads=item_reads,
         bound_roles=bound_roles,
     )
-    asked = _asked_at_start(plans, frozenset(item.destination for item in exposed), types)
+    asked = _asked_at_start(
+        plans, frozenset(item.destination for item in exposed), types, bound_roles
+    )
     reasons = (
         *_unstartable(entry),
         *prepared.reasons,
@@ -304,17 +307,25 @@ def _previews(carried: tuple[CarriedInput, ...], intent: PrepareIntent) -> Mappi
 
 
 def _asked_at_start(
-    plans: tuple[StepPlan, ...], exposed: frozenset[str], types: TypeModel
+    plans: tuple[StepPlan, ...],
+    exposed: frozenset[str],
+    types: TypeModel,
+    bound_roles: frozenset[str] | None,
 ) -> tuple[AskedInput, ...]:
     """The step inputs the start asks for that no exposed input fills: a required one
     nothing fills, a part read through a role the project leaves unbound (threads.md T-3a),
     and one given a value by destination. Context inputs are the Thread's bindings, which
-    what the start starts from fills."""
+    what the start starts from fills. A part read through an unbound role is required here,
+    given or not: the start needs it, so the form never calls it optional (rehearsal of
+    14 Dec, w37)."""
     return tuple(
         asked
         for plan in plans
         for item in plan.inputs
-        if (asked := AskedInput(step_key=plan.key, input=item)).destination not in exposed
+        if (
+            asked := AskedInput(step_key=plan.key, input=_needed_without_role(item, bound_roles))
+        ).destination
+        not in exposed
         and not is_context_input(item.declaration, types)
         and (
             (item.source is ValueSource.MISSING and item.declaration.required)
@@ -325,6 +336,16 @@ def _asked_at_start(
             )
         )
     )
+
+
+def _needed_without_role(item: PlannedInput, bound_roles: frozenset[str] | None) -> PlannedInput:
+    """`item`, required where the project leaves the role its own reading names unbound."""
+    if (
+        item.declaration.required
+        or unbound_role(ValueSource.PROJECT_ITEM, item.default, bound_roles) is None
+    ):
+        return item
+    return replace(item, declaration=item.declaration.model_copy(update={"required": True}))
 
 
 def _unbound_undeclared_reads(

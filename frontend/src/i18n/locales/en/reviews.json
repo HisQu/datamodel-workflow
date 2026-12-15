@@ -262,7 +262,10 @@
       "marks": "Marks",
       "othersCurate": "curated by others",
       "outdated": "earlier version",
-      "youCurate": "you curate it"
+      "ownMerged": "merged",
+      "ownNotMerged": "not merged yet",
+      "youCurate": "you curate it",
+      "yourOwnChange": "your own change: you merge it yourself"
     },
     "decide": {
       "unmarked_one": "{{count}} of your sections is not marked as reviewed. Approve anyway?",
@@ -341,6 +344,7 @@
       "notYours": "You curate no item of this section.",
       "note": "What needs to change",
       "ok": "Reviewed",
+      "ownChange": "Your own change: you merge it yourself.",
       "sendNote": "Send",
       "short": {"needs_change": "needs change", "ok": "reviewed"}
     },
@@ -469,7 +473,10 @@
       "blocked": "This version cannot be merged: fix what is listed below, then send it back.",
       "check": "This version has not been checked yet.",
       "checking": "Checking this version…",
-      "confirm": "Before merging, confirm once what is still open:"
+      "confirm": "Before merging, confirm once what is still open:",
+      "curatorApprovals_one": "{{count}} item waits for another curating person's approval.",
+      "curatorApprovals_other": "{{count}} items wait for another curating person's approval.",
+      "whoApproves": "This project's rules say who approves."
     },
     "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
     "outdated": "on an earlier version",

@@ -14,6 +14,8 @@ import CheckVersionButton from "../checks/CheckVersionButton";
 import { useCheckOnOpen } from "../checks/useCheckOnOpen";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import { useSignedInUserId } from "../../../session/sessionContext";
+import { WorkspaceLink } from "../../../shell/workspace";
+import { appPaths } from "../../../shared/routing/appPaths";
 import DecisionForm from "./DecisionForm";
 import { sendDecision } from "./decisionRequests";
 import { NO_CHANGED_BUMPS } from "../../versions";
@@ -71,7 +73,13 @@ export default function DecisionBar({
   const approvals = review.openDecisions.approvalItems.length;
   // Nothing stopping the merge is not said: the enabled Merge says it, and the review's lead says who may merge (14 Dec).
   // Sent back, it waits for its revision, which puts it in review again by itself (14 Dec).
-  const sentence = changeSet.state === "sent_back" ? t("reviews.decisions.sentBack") : step === "merge" ? null : step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking") : t(`reviews.decisions.next.${step}`, { count: approvals });
+  // One who curates none of it waits for a curator, not for "another" one; who that is, the project's rules say.
+  const waitsForCurator = step === "approvals" && review.summary.callerCurates.length === 0;
+  const sentence =
+    changeSet.state === "sent_back" ? t("reviews.decisions.sentBack")
+      : step === "merge" ? null
+      : step === "check" && checking.status === "submitting" ? t("reviews.decisions.next.checking")
+      : t(waitsForCurator ? "reviews.decisions.next.curatorApprovals" : `reviews.decisions.next.${step}`, { count: approvals });
   const busy = submission.state.status === "submitting";
   // A merge takes one click, with DMW's proposed versions and no reason (14 Dec, "is this not redundant?"; no extra
   // confirmation by default). A note or other versions open behind "Merge with a note…"; findings to acknowledge open the form.
@@ -96,6 +104,14 @@ export default function DecisionBar({
           <span className={classNames("font-semibold", changeSet.state === "sent_back" ? "" : step === "merge" ? "app-status-text-success" : "app-status-text-error")}>
             {sentence}
           </span>
+          {waitsForCurator ? (
+            <>
+              {" "}
+              <WorkspaceLink route={appPaths.projectSettingsRules()} className="app-link underline">
+                {t("reviews.decisions.next.whoApproves")}
+              </WorkspaceLink>
+            </>
+          ) : null}
           {/* Where each open finding is shown and cleared, by name and no number (#241): a count beside fewer links read as stuck. */}
           {step === "confirm"
             ? findings.map((finding, index) => (
