@@ -16,7 +16,7 @@ from datetime import datetime
 from typing import Literal, Self
 
 from fastapi import APIRouter, Response, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.content_reads import ContentReads
@@ -32,6 +32,7 @@ from dmw.content.public.project import ClassParents, class_parents
 from dmw.data import (
     DocumentReading,
     ItemRequest,
+    ItemReruns,
     ItemView,
     LabelChoice,
     MissingItem,
@@ -46,7 +47,7 @@ from dmw.data import (
     round_not_found,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.refs import VersionRef
 
 reading_rounds_router = APIRouter(tags=["knowledge data"])
@@ -145,8 +146,14 @@ class VerdictBody(PutVerdictBody):
 
 
 class MissingItemBody(_Body):
-    quote: str = Field(min_length=1, max_length=2000)
+    description: str = Field(default="", max_length=2000, description="What the reader says.")
+    quote: str = Field(default="", max_length=2000, description="The words it is about.")
     slot_type: str
+
+    @model_validator(mode="after")
+    def _said(self) -> Self:
+        MissingItem(**self.model_dump())  # the domain's rule: words, a description, or both
+        return self
 
 
 class PutReadingBody(_Body):
@@ -165,19 +172,54 @@ class ReadingBody(_Body):
         return cls(**reading.model_dump(exclude={"round_id", "item"}))
 
 
+class SentBody(_Body):
+    """A reader's missing items sent to the lead, waiting until a rerun takes them."""
+
+    annotator: str
+    staged_at: datetime
+
+
+class ReturnedRerunBody(_Body):
+    """The lead's rerun of a reader's sent items, and what it brought back."""
+
+    reader: str
+    staged_at: datetime
+    run: str
+    """The lead's fork; the reader reads its result here, not the Run."""
+    result: str | None
+    """The result the agent recorded there: read in the regest view as the item's own."""
+    working: bool
+    """No result yet, and the agent is at work."""
+
+
 class RoundDocumentReadingBody(_Body):
     verdicts: list[VerdictBody]
     readings: list[ReadingBody]
     applying: dict[int, list[str]]
     """By statement number: the error types that apply to it, the only ones a refusal of it
     may name, in the list's order."""
+    sent: list[SentBody]
+    """Sent items: a reader's own, the lead every reader's."""
+    reruns: list[ReturnedRerunBody]
+    """The lead's reruns of them, in order: a reader's own, the lead every reader's."""
 
     @classmethod
-    def of(cls, view: ItemView) -> Self:
+    def of(cls, view: ItemView, reruns: ItemReruns, working: set[str]) -> Self:
         return cls(
             verdicts=[VerdictBody.of(verdict) for verdict in view.verdicts],
             readings=[ReadingBody.of(reading) for reading in view.readings],
             applying={number: list(keys) for number, keys in view.applying.items()},
+            sent=[SentBody(annotator=s.annotator, staged_at=s.staged_at) for s in reruns.staged],
+            reruns=[
+                ReturnedRerunBody(
+                    reader=r.rerun.reader,
+                    staged_at=r.rerun.staged_at,
+                    run=r.rerun.run,
+                    result=None if r.result is None else str(r.result),
+                    working=r.rerun.run in working,
+                )
+                for r in reruns.reruns
+            ],
         )
 
 
@@ -241,7 +283,7 @@ async def list_rounds(project_id: str, caller: Caller) -> RoundListBody:
     responses=DATA_READ_RESPONSES,
 )
 async def read_round(round_id: str, caller: Caller) -> RoundBody:
-    return RoundBody.of(await _view(round_id, caller, Action.READ_PROJECT))
+    return RoundBody.of(await round_view(round_id, caller, Action.READ_PROJECT))
 
 
 @reading_rounds_router.get(
@@ -252,11 +294,21 @@ async def read_round(round_id: str, caller: Caller) -> RoundBody:
 async def read_round_document(
     round_id: str, item: int, caller: Caller, content: ContentReader
 ) -> RoundDocumentReadingBody:
-    view = await _view(round_id, caller, Action.READ_PROJECT)
+    view = await round_view(round_id, caller, Action.READ_PROJECT)
     person = str(caller.principal.user_id)
     classes = _ContentClasses(view, caller, content)
+    reruns = await caller.knowledge.round_reruns.of_item(round_id, person, item)
+    # The round serves its reruns' state itself: a reader may not read the lead's Run.
+    working = {
+        r.rerun.run
+        for r in reruns.reruns
+        if r.result is None
+        and (await caller.threads.reads.record(ThreadId.parse(r.rerun.run))).open_turn_id
+    }
     return RoundDocumentReadingBody.of(
-        await caller.knowledge.reading_rounds.item(round_id, person, item, classes)
+        await caller.knowledge.reading_rounds.item(round_id, person, item, classes),
+        reruns,
+        working,
     )
 
 
@@ -268,7 +320,7 @@ async def read_round_document(
 async def put_verdict(
     round_id: str, item: int, body: PutVerdictBody, caller: Caller, content: ContentReader
 ) -> VerdictBody:
-    view = await _view(round_id, caller, Action.COMMENT)
+    view = await round_view(round_id, caller, Action.COMMENT)
     verdict = await caller.knowledge.reading_rounds.judge(
         round_id,
         str(caller.principal.user_id),
@@ -290,14 +342,12 @@ async def put_verdict(
 async def put_reading(
     round_id: str, item: int, body: PutReadingBody, caller: Caller
 ) -> ReadingBody:
-    await _view(round_id, caller, Action.COMMENT)
+    await round_view(round_id, caller, Action.COMMENT)
     reading = await caller.knowledge.reading_rounds.save_reading(
         round_id,
         str(caller.principal.user_id),
         item,
-        missing=[
-            MissingItem(quote=entry.quote, slot_type=entry.slot_type) for entry in body.missing
-        ],
+        missing=[MissingItem(**entry.model_dump()) for entry in body.missing],
         seconds_added=body.seconds_added,
     )
     return ReadingBody.of(reading)
@@ -309,9 +359,9 @@ async def put_reading(
     responses=DATA_WRITE_RESPONSES,
 )
 async def close_round(round_id: str, caller: Caller) -> RoundBody:
-    await _view(round_id, caller, Action.READ_PROJECT)
+    await round_view(round_id, caller, Action.READ_PROJECT)
     await caller.knowledge.reading_rounds.close(round_id, str(caller.principal.user_id))
-    return RoundBody.of(await _view(round_id, caller, Action.READ_PROJECT))
+    return RoundBody.of(await round_view(round_id, caller, Action.READ_PROJECT))
 
 
 @reading_rounds_router.get(
@@ -325,7 +375,7 @@ async def export_round(
     caller: Caller,
     table: Literal["statements", "missing_items"] = "statements",
 ) -> Response:
-    await _view(round_id, caller, Action.READ_PROJECT)
+    await round_view(round_id, caller, Action.READ_PROJECT)
     rows = await caller.knowledge.reading_rounds.export(round_id, str(caller.principal.user_id))
     kind = StatementRow if table == "statements" else MissingItemRow
     text = io.StringIO()
@@ -339,7 +389,7 @@ async def export_round(
     )
 
 
-async def _view(round_id: str, caller: DataCaller, action: Action) -> RoundView:
+async def round_view(round_id: str, caller: DataCaller, action: Action) -> RoundView:
     """The round as the caller sees it, if they are in it and may still take `action` in its
     project; else it is not found."""
     view = await caller.knowledge.reading_rounds.view(round_id, str(caller.principal.user_id))

@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.reading_rounds import (
         DocumentReading,
         ReadingRound,
+        RoundRerun,
+        StagedReading,
         StatementVerdict,
     )
     from dmw.data.knowledge.domain.result_keys import ResultReference
@@ -249,6 +251,11 @@ class ReadingRoundRecords(Protocol):
         """Store the closed round if it was still open; false if it was closed already."""
         ...
 
+    async def add_rerun(self, round_id: str, rerun: RoundRerun) -> bool:
+        """Add one of the lead's reruns to the round, after the ones there; false if a rerun
+        took the same staged items already."""
+        ...
+
 
 class PersonalReadingRecords[ValueT](Protocol):
     """One annotator's records in a round: verdicts by statement, or readings by item. A
@@ -258,6 +265,10 @@ class PersonalReadingRecords[ValueT](Protocol):
 
     async def list_for(self, round_id: str, annotator: str | None) -> list[ValueT]:
         """The round's records, of one annotator or of all."""
+        ...
+
+    async def remove(self, value: ValueT) -> None:
+        """Remove the record stored for this value's unit; none stored is no error."""
         ...
 
 
@@ -272,6 +283,9 @@ class KnowledgeRecords(Protocol):
 
     @property
     def readings(self) -> PersonalReadingRecords[DocumentReading]: ...
+
+    @property
+    def staged_readings(self) -> PersonalReadingRecords[StagedReading]: ...
 
     @property
     def extractions(self) -> ExtractionRecords: ...

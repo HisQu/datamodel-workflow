@@ -12,14 +12,17 @@ from pydantic import ValidationError
 
 from dmw.content.public.project import ancestors
 from dmw.data.knowledge.domain.facts import AgentGeneration
+from dmw.data.knowledge.domain.reading_round_export import (
+    RoundExport,
+    RoundStatement,
+    round_export,
+)
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     ReadingRound,
     ReadingRoundId,
-    RoundExport,
     RoundItem,
     RoundState,
-    RoundStatement,
     StatementVerdict,
     Verdict,
     Visibility,
@@ -30,7 +33,6 @@ from dmw.data.knowledge.domain.reading_rounds import (
     closed,
     current_verdicts,
     judged_by,
-    round_export,
     round_not_found,
     statement_digest,
     visibility,
@@ -286,6 +288,7 @@ class ReadingRounds:
             erased,
             await records.reading_verdicts.list_for(round_id, None),
             await records.readings.list_for(round_id, None),
+            await records.staged_readings.list_for(round_id, None),
         )
 
     async def _round(self, round_id: str) -> ReadingRound:

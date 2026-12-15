@@ -301,9 +301,12 @@ SERVER_RULES: Final = (
         # no subject step (ADR-0026-D6 does not reach them).
         # Reading rounds' verdicts (reading-verdicts, provisional, awaiting acceptance) are each
         # annotator's own records beside the results: they decide no result and answer no step.
+        # So are the items a reader sends to the lead (provisional); the lead's rerun of them
+        # writes through module C's own fork, attach and talk, as the Thread routes do.
         (
             "server/src/dmw/api/routes/content/reviews/problem_reports.py",
             "server/src/dmw/api/routes/data/reading_rounds.py",
+            "server/src/dmw/api/routes/data/round_reruns.py",
         ),
         "act through the step command (ADR-0026-D6), or list why the route writes beside it",
         write_route_sites,

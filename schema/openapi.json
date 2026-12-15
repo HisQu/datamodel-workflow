@@ -13529,10 +13529,23 @@
       "MissingItemBody": {
         "additionalProperties": false,
         "properties": {
-          "quote": {"maxLength": 2000, "minLength": 1, "title": "Quote", "type": "string"},
+          "description": {
+            "default": "",
+            "description": "What the reader says.",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "quote": {
+            "default": "",
+            "description": "The words it is about.",
+            "maxLength": 2000,
+            "title": "Quote",
+            "type": "string"
+          },
           "slot_type": {"title": "Slot Type", "type": "string"}
         },
-        "required": ["quote", "slot_type"],
+        "required": ["slot_type"],
         "title": "MissingItemBody",
         "type": "object"
       },
@@ -19028,6 +19041,47 @@
         "title": "RequirementOutcome",
         "type": "string"
       },
+      "RerunBody": {
+        "additionalProperties": false,
+        "properties": {
+          "run": {"title": "Run", "type": "string"},
+          "talk_sent": {"title": "Talk Sent", "type": "boolean"},
+          "why": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Why"
+          }
+        },
+        "required": ["run", "talk_sent"],
+        "title": "RerunBody",
+        "type": "object"
+      },
+      "RerunRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "client_request_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,90}$",
+            "title": "Client Request Id",
+            "type": "string"
+          },
+          "message": {
+            "description": "The talk's request: the reader's items, as the lead sends them.",
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "reader": {
+            "description": "The reader whose sent items are rerun (account ID).",
+            "title": "Reader",
+            "type": "string"
+          }
+        },
+        "required": ["reader", "message", "client_request_id"],
+        "title": "RerunRequestBody",
+        "type": "object"
+      },
       "ResearchSpaceProjectBody": {
         "additionalProperties": false,
         "properties": {
@@ -19259,6 +19313,26 @@
           "knowledge_data"
         ],
         "title": "RetirementCountsBody",
+        "type": "object"
+      },
+      "ReturnedRerunBody": {
+        "additionalProperties": false,
+        "description": "The lead's rerun of a reader's sent items, and what it brought back.",
+        "properties": {
+          "reader": {"title": "Reader", "type": "string"},
+          "result": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Result"
+          },
+          "run": {"title": "Run", "type": "string"},
+          "staged_at": {"format": "date-time", "title": "Staged At", "type": "string"},
+          "working": {"title": "Working", "type": "boolean"}
+        },
+        "required": ["reader", "staged_at", "run", "result", "working"],
+        "title": "ReturnedRerunBody",
         "type": "object"
       },
       "ReviewAction": {
@@ -19956,13 +20030,23 @@
             "title": "Readings",
             "type": "array"
           },
+          "reruns": {
+            "items": {"$ref": "#/components/schemas/ReturnedRerunBody"},
+            "title": "Reruns",
+            "type": "array"
+          },
+          "sent": {
+            "items": {"$ref": "#/components/schemas/SentBody"},
+            "title": "Sent",
+            "type": "array"
+          },
           "verdicts": {
             "items": {"$ref": "#/components/schemas/VerdictBody"},
             "title": "Verdicts",
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings", "applying"],
+        "required": ["verdicts", "readings", "applying", "sent", "reruns"],
         "title": "RoundDocumentReadingBody",
         "type": "object"
       },
@@ -21079,6 +21163,17 @@
         },
         "required": ["actor", "at", "reason"],
         "title": "SentBackBody",
+        "type": "object"
+      },
+      "SentBody": {
+        "additionalProperties": false,
+        "description": "A reader's missing items sent to the lead, waiting until a rerun takes them.",
+        "properties": {
+          "annotator": {"title": "Annotator", "type": "string"},
+          "staged_at": {"format": "date-time", "title": "Staged At", "type": "string"}
+        },
+        "required": ["annotator", "staged_at"],
+        "title": "SentBody",
         "type": "object"
       },
       "SequenceStructure": {
@@ -43401,6 +43496,314 @@
           }
         },
         "summary": "The caller's missing items in one document, and the time they read it longer",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/documents/{item}/reruns": {
+      "post": {
+        "operationId": "rerun_items_api_knowledge_data_reading_rounds__round_id__documents__item__reruns_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {"title": "Item", "type": "integer"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RerunRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RerunBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rerun a reader's sent items (the round's lead): fork the Run that made the result at its review, on your own connector, and send them to its agent",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/documents/{item}/sent": {
+      "delete": {
+        "operationId": "withdraw_items_api_knowledge_data_reading_rounds__round_id__documents__item__sent_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {"title": "Item", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Take sent items back while the lead has not rerun them",
+        "tags": ["knowledge data"]
+      },
+      "put": {
+        "operationId": "send_items_api_knowledge_data_reading_rounds__round_id__documents__item__sent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {"title": "Item", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SentBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Send the caller's missing items in one document to the round's lead, to rerun with",
         "tags": ["knowledge data"]
       }
     },

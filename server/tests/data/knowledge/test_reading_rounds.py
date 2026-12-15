@@ -26,7 +26,8 @@ from dmw.data import (
     Verdict,
     open_data_module,
 )
-from dmw.data.knowledge.domain.reading_rounds import RESULT_ERASED, statement_digest
+from dmw.data.knowledge.domain.reading_round_export import RESULT_ERASED
+from dmw.data.knowledge.domain.reading_rounds import statement_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection

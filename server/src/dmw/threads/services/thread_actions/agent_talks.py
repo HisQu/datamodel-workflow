@@ -13,11 +13,15 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.output_checks.human import check_human_output
 from dmw.threads.services.turns.talk_plans import planned_talk
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -51,3 +55,13 @@ async def checked_talk(
     if sent is not None and not isinstance(sent, ChangeSetResult):
         sent = await check_human_output(context.content, sent, maximum_items=maximum_items)
     return await planned_talk(context.content, loaded, talk.review_entry, request, sent)
+
+
+def talk_review_after(path: Sequence[ThreadEntry], after: int) -> int | None:
+    """The review that follows entry `after` if it offers a talk: a fork there talks with the
+    agent at once (a reading round's rerun). `None` when the next review offers none, or no
+    review follows."""
+    for entry in path:
+        if entry.number > after and isinstance(entry.payload, HumanStepRequestedPayload):
+            return entry.number if isinstance(entry.payload.response.get("talk"), str) else None
+    return None

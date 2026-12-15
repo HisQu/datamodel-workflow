@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.data.knowledge.domain.reading_rounds import DocumentReading, StagedReading
 from dmw.data.knowledge.persistence.admissions_mongo import (
     ADMISSIONS_COLLECTION_NAME,
     MongoAdmissionRecords,
@@ -36,9 +37,11 @@ from dmw.data.knowledge.persistence.reading_rounds_mongo import (
     DOCUMENT_READINGS_COLLECTION_NAME,
     READING_ROUNDS_COLLECTION_NAME,
     READING_VERDICTS_COLLECTION_NAME,
-    MongoDocumentReadingRecords,
+    STAGED_READINGS_COLLECTION_NAME,
+    MongoPersonalRecords,
     MongoReadingRoundRecords,
-    MongoReadingVerdictRecords,
+    item_records,
+    verdict_records,
 )
 
 if TYPE_CHECKING:
@@ -62,6 +65,7 @@ class MongoKnowledgeRecords:
         "reading_rounds",
         "reading_verdicts",
         "readings",
+        "staged_readings",
         "versions",
     )
 
@@ -75,6 +79,7 @@ class MongoKnowledgeRecords:
         rounds = connection.document_collection(READING_ROUNDS_COLLECTION_NAME)
         verdicts = connection.document_collection(READING_VERDICTS_COLLECTION_NAME)
         readings = connection.document_collection(DOCUMENT_READINGS_COLLECTION_NAME)
+        staged = connection.document_collection(STAGED_READINGS_COLLECTION_NAME)
         self._collections: Final = (
             (extractions, MongoExtractionRecords.INDEXES),
             (datasets, MongoDatasetRecords.INDEXES),
@@ -83,8 +88,9 @@ class MongoKnowledgeRecords:
             (publications, MongoPublicationRecords.INDEXES),
             (admissions, MongoAdmissionRecords.INDEXES),
             (rounds, MongoReadingRoundRecords.INDEXES),
-            (verdicts, MongoReadingVerdictRecords.INDEXES),
-            (readings, MongoDocumentReadingRecords.INDEXES),
+            (verdicts, MongoPersonalRecords.INDEXES),
+            (readings, MongoPersonalRecords.INDEXES),
+            (staged, MongoPersonalRecords.INDEXES),
         )
         self.extractions: Final = MongoExtractionRecords(extractions)
         self.datasets: Final = MongoDatasetRecords(datasets)
@@ -93,8 +99,9 @@ class MongoKnowledgeRecords:
         self.publications: Final = MongoPublicationRecords(publications)
         self.admissions: Final = MongoAdmissionRecords(admissions)
         self.reading_rounds: Final = MongoReadingRoundRecords(rounds)
-        self.reading_verdicts: Final = MongoReadingVerdictRecords(verdicts)
-        self.readings: Final = MongoDocumentReadingRecords(readings)
+        self.reading_verdicts: Final = verdict_records(verdicts)
+        self.readings: Final = item_records(readings, DocumentReading)
+        self.staged_readings: Final = item_records(staged, StagedReading)
         self._version_documents: Final = versions
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
