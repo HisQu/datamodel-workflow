@@ -9,7 +9,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import { useWorkspace, WorkspaceLink } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import Section from "../../../ui/forms/Section";
-import { labelMeaning, type LabelListNames } from "../../annotation";
+import type { LabelListNames } from "../../annotation";
 import { rerunMessage, takenBy } from "./rerunMessage";
 
 interface SentForRerunProps {
@@ -32,13 +32,16 @@ export default function SentForRerun({ round, item, slots, readings, sent, rerun
   const workspace = useWorkspace();
   const submission = useSubmission();
   const [halfStarted, setHalfStarted] = useState<StartedRerun | null>(null);
-  const waiting = sent.filter((items) => takenBy(items, reruns) === undefined);
-  if (waiting.length === 0 && reruns.length === 0) return null;
+  // Taken here: the rerun is recorded whether or not its talk reached the agent.
+  const [took, setTook] = useState<ReadonlySet<string>>(new Set());
+  const waiting = sent.filter((items) => takenBy(items, reruns) === undefined && !took.has(items.stagedAt));
+  if (waiting.length === 0 && reruns.length === 0 && halfStarted === null) return null;
   const rerun = (items: SentItems) => {
     const missing = readings.find((reading) => reading.annotator === items.annotator)?.missing ?? [];
     const message = rerunMessage(t("data.readingRounds.rerunIntro"), missing, slots);
     submission.submit(async () => {
       const started = await rerunMissingItems(round.roundId, item, items.annotator, message, newClientKey());
+      setTook(new Set([...took, items.stagedAt]));
       if (started.talkSent) workspace.open(appPaths.thread(started.run));
       else setHalfStarted(started);
     });
@@ -54,7 +57,7 @@ export default function SentForRerun({ round, item, slots, readings, sent, rerun
             </p>
             <ul className="list-disc pl-5">
               {(readings.find((reading) => reading.annotator === items.annotator)?.missing ?? []).map((missing, index) => (
-                <li key={index}>{labelMeaning(slots, missing.slotType)}: {missing.description}{missing.quote === "" ? null : <> <q>{missing.quote}</q></>}</li>
+                <li key={index}><span className="app-text-muted">{slots?.labels.get(missing.slotType) ?? missing.slotType}</span> {missing.description}{missing.quote === "" ? null : <> <q>{missing.quote}</q></>}</li>
               ))}
             </ul>
           </li>

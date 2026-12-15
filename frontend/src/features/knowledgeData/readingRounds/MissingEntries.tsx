@@ -44,6 +44,8 @@ export default function MissingEntries({ round, item, slots, own, sent, reruns, 
   const [entries, setEntries] = useState<readonly MissingItem[]>(own.length === 0 ? [EMPTY] : own);
   const [explained, setExplained] = useState(false);
   const submission = useSubmission();
+  // Sending has its own: the click that sends blurs a field, whose save starts first.
+  const sending = useSubmission();
   const latest = useRef(entries);
   useEffect(() => { latest.current = entries; }, [entries]);
   // The time shown is added, with the list as it is, whenever the person stops seeing the document.
@@ -87,17 +89,17 @@ export default function MissingEntries({ round, item, slots, own, sent, reruns, 
       <div className="flex flex-wrap items-center gap-2">
         <AppButton size="xs" variant="secondary" onClick={() => { setEntries([...entries, EMPTY]); }}>{t("data.readingRounds.addMissing")}</AppButton>
         <AppButton size="xs" variant="primary" disabled={!entries.some(sendable) || (sent !== null && taken === undefined)}
-          onClick={() => { submission.submit(async () => { await putReading(round.roundId, item, entries.filter(sendable), 0); await sendMissingItems(round.roundId, item); onSent(); }); }}>
+          onClick={() => { sending.submit(async () => { await putReading(round.roundId, item, entries.filter(sendable), 0); await sendMissingItems(round.roundId, item); onSent(); }); }}>
           {t("data.readingRounds.sendToLead")}
         </AppButton>
       </div>
       {sent !== null && taken === undefined ? (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {t("data.readingRounds.sentWaiting", { time: time(sent.stagedAt) })}
-          <AppButton size="xs" variant="ghost" onClick={() => { submission.submit(async () => { await withdrawMissingItems(round.roundId, item); onSent(); }); }}>{t("data.readingRounds.withdraw")}</AppButton>
+          <AppButton size="xs" variant="ghost" onClick={() => { sending.submit(async () => { await withdrawMissingItems(round.roundId, item); onSent(); }); }}>{t("data.readingRounds.withdraw")}</AppButton>
         </p>
       ) : null}
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      {[submission.state, sending.state].map((state, index) => state.status === "failed" ? <ErrorNotice key={index} error={state.error} compact={true} /> : null)}
       {[...reruns].reverse().map((rerun) => <ReturnedResult key={rerun.run} round={round} item={item} rerun={rerun} time={time(rerun.stagedAt)} />)}
     </Section>
   );

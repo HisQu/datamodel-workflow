@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Spec (the owner, 15 Dec: "This only lets you select once?!"; "the reader can mark many at once by
 // describing them in a text field and select a type of error they identified for each"): a reader writes
-// several entries, each with its own kind, and sends them all to the lead at once.
+// several entries, each with its own kind, and sends them all to the lead at once, even as a field's save runs.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -58,7 +58,13 @@ it("sends several entries, each with its own kind", async () => {
   await write(0, "His office is missing.", "o2");
   await act(async () => { button("Add an entry")?.click(); await Promise.resolve(); });
   await write(1, "The place is wrong.", "o4");
-  await act(async () => { button("Send to the lead")?.click(); await Promise.resolve(); await Promise.resolve(); });
+  // The click that sends leaves the text field, whose save starts first: the send still goes.
+  await act(async () => {
+    container.querySelectorAll("textarea")[1]?.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    button("Send to the lead")?.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
   expect(api.putReading).toHaveBeenLastCalledWith("round", 1, [
     { description: "His office is missing.", quote: "", slotType: "o2" },
