@@ -22,6 +22,8 @@ interface ThreadRowActionsProps {
   canSnooze: boolean;
   /** Its row says Input: settling only takes it out of the list, and the step waits on (Johannes, 1 Dec 13:15). */
   waitsForInput: boolean;
+  /** Settling ends it instead: it decides nothing, and Reopen brings it back (Johannes, 15 Dec). */
+  endsOnSettle: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
   /** The viewer hosts it and it is open: they may rename it (F68), on the newest entry they listed. */
   rename: { readonly threadId: string; readonly lastEntryNumber: number } | null;
@@ -40,7 +42,7 @@ const BUTTON_CLASS = "h-5 w-5 p-0.5";
  * un-settles it.
  * Its host renames it here too (F68).
  */
-export default function ThreadRowActions({ title, place, pinned, canSettle, canSnooze, waitsForInput, onPlace, rename }: ThreadRowActionsProps) {
+export default function ThreadRowActions({ title, place, pinned, canSettle, canSnooze, waitsForInput, endsOnSettle, onPlace, rename }: ThreadRowActionsProps) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -85,7 +87,7 @@ export default function ThreadRowActions({ title, place, pinned, canSettle, canS
         </IconButton>
       ) : null}
       {canSettle ? (
-        <IconButton label={t("threads.list.placement.settle")} title={t(waitsForInput ? "threads.list.placement.settleWaitingTitle" : "threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className={BUTTON_CLASS}>
+        <IconButton label={t("threads.list.placement.settle")} title={t(endsOnSettle ? "threads.list.placement.settleEndsTitle" : waitsForInput ? "threads.list.placement.settleWaitingTitle" : "threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className={BUTTON_CLASS}>
           <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
         </IconButton>
       ) : null}

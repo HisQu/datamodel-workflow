@@ -21362,6 +21362,12 @@
         "title": "SettingsChangedPayload",
         "type": "object"
       },
+      "SettleWaiting": {
+        "description": "What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: \"settle\ninput threads and autoamtically have it just settled by rejecting without giving areason\";\n15 Dec: \"can't i have some setting to autodecline them?\"). Ending closes the Run, which\ndecides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, provisional).",
+        "enum": ["end", "keep_waiting"],
+        "title": "SettleWaiting",
+        "type": "string"
+      },
       "ShapeViolationBody": {
         "additionalProperties": false,
         "properties": {
@@ -27336,6 +27342,10 @@
             "title": "Reasoning Levels",
             "type": "array"
           },
+          "settle_waiting": {
+            "$ref": "#/components/schemas/SettleWaiting",
+            "description": "What Settle does to a Run you host that waits for your input: end it or not."
+          },
           "starred_llms": {
             "description": "The LLMs you starred in the LLM picker, in the order starred (F106).",
             "items": {"$ref": "#/components/schemas/StarredLlmBody"},
@@ -27352,6 +27362,7 @@
           "open_help_in_new_tab",
           "open_content_in_new_tab",
           "auto_settle_after",
+          "settle_waiting",
           "favourite_workflows",
           "starred_llms",
           "reasoning_levels",
@@ -27403,6 +27414,12 @@
               {"type": "null"}
             ],
             "description": "Set one agent's level; the others stay as they are."
+          },
+          "settle_waiting": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SettleWaiting"},
+              {"type": "null"}
+            ]
           },
           "starred_llm": {
             "anyOf": [

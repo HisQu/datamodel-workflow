@@ -22,13 +22,14 @@ from dmw.content.public.reviews import (
     MarkVerdict,
     ReviewDecisionKind,
     ReviewRequestState,
+    asked_by_open_runs,
 )
 from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.presence import ReviewPresence
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.kernel.checks import CheckKind, CheckResult, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins, in_a_strict_team
 
@@ -403,3 +404,28 @@ async def test_a_request_reaches_the_inbox_beyond_the_newest_change_sets(
     )
 
     assert [e.review.record.change_set_id for e in cy.waiting_for_me] == [change_set]
+
+
+# Spec: the orchestrator, 15 Dec, on Johannes's 1 Dec 13:07 ("settle input threads and
+# autoamtically have it just settled") and 15 Dec ("autodecline them"): a closed Run asks no one
+# for anything, so a change set its review step decides leaves the curator's inbox while the
+# Run is closed and comes back once it is not; the change set itself stays open and undecided.
+@pytest.mark.asyncio
+async def test_a_closed_runs_review_leaves_the_inbox_until_the_run_is_reopened(
+    content_module: ContentModule,
+) -> None:
+    project, view = await _proposal(content_module)
+    change_set = view.record.change_set_id
+    run = ThreadId.generate()
+    await content_module.review_subjects.claim(change_set, thread_id=run, step_key="review")
+    ada = await content_module.review_inbox.inbox(
+        project,
+        caller=ADA,
+        coverage_of=_curates_all,
+        limit=20,
+        second_reviewer_required=in_a_strict_team,
+    )
+    assert [e.review.record.change_set_id for e in ada.waiting_for_me] == [change_set]
+
+    assert asked_by_open_runs(ada, frozenset({run})).waiting_for_me == ()
+    assert asked_by_open_runs(ada, frozenset({ThreadId.generate()})) == ada

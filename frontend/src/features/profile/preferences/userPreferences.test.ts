@@ -76,6 +76,7 @@ function settingsOf(overrides: Record<string, unknown> = {}) {
     open_help_in_new_tab: true,
     open_content_in_new_tab: true,
     auto_settle_after: "off",
+    settle_waiting: "end",
     favourite_workflows: [],
     starred_llms: [],
     reasoning_levels: [],

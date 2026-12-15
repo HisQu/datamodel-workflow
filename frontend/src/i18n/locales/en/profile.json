@@ -81,6 +81,8 @@
     "condensed": "Condensed",
     "detailed": "Detailed",
     "hidden": "Hidden",
+    "settleWaiting": "Settling a Run that waits for you",
+    "settleWaitingChoices": {"end": "Ends it", "keep_waiting": "Keeps it waiting"},
     "toolCalls": "Tool calls in Runs"
   },
   "title": "Profile",
