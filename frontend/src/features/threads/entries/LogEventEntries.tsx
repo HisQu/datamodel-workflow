@@ -133,8 +133,17 @@ export function OutcomeNoticeBody({ payload }: { payload: OutcomeNoticePayload }
   const { nameOf, currentUserId, changeSetReviewAt, changeSetOutputAt } = useThreadContext();
   const output = changeSetOutputAt(payload.change_set_id);
   const shownAt = changeSetReviewAt(payload.change_set_id) ?? output?.entry ?? null;
-  // A corpus import's merge is the corpus's new version, which the Run's next steps and every document picker read.
-  const merged = payload.outcome !== "merge" ? null : output?.collection === "corpus" ? <p>{t("threads.events.corpusMerged")}</p> : <MergedChangeSet changeSetId={payload.change_set_id} />;
+  // A corpus import's merge is the corpus's new version, which the Run's next steps and every document picker read; its
+  // import page lists the documents it brought, each opening in Documents (walk 12, N17).
+  const corpusMerged = (
+    <p>
+      {t("threads.events.corpusMerged")}{" "}
+      <WorkspaceLink route={appPaths.importProposal(payload.change_set_id)} className="app-link underline">
+        {t("threads.events.corpusMergedOpen")}
+      </WorkspaceLink>
+    </p>
+  );
+  const merged = payload.outcome !== "merge" ? null : output?.collection === "corpus" ? corpusMerged : <MergedChangeSet changeSetId={payload.change_set_id} />;
   return (
     <>
       {/* The viewer's own decision reads "Sie haben …", never "Sie hat …", as the log's other lines (F155). */}

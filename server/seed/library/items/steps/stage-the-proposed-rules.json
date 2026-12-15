@@ -1,0 +1,49 @@
+{
+  "description": "Take the rules from the agent's proposal, check them, and propose them as a new version of the project's segmentation rules.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "proposal": {
+      "accepts": ["text"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "proposal": {"input": "proposal", "source": "input"},
+    "rules": {
+      "selector": {
+        "item": {"role": "segmentation_rules"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a275dd-3222-7147-9db1-c22afbdb0b82",
+  "kind": "tool",
+  "limits": null,
+  "name": "Stage the proposed rules",
+  "parameters": {},
+  "propose": {
+    "as": {
+      "item": {"role": "segmentation_rules"},
+      "kind": "artifact",
+      "name": "Segmentation rules"
+    },
+    "output": "rules",
+    "title": "Improve the segmentation rules"
+  },
+  "requirements": [],
+  "tool": "01a275dd-3222-7147-9db1-c22968d7d75f@eaa089601c7b9793b99570b1d6163b27e57b5fcd",
+  "translations": {
+    "de": {
+      "description": "Übernimmt die Regeln aus dem Vorschlag des Agenten, prüft sie und schlägt sie als neue Version der Segmentierungsregeln des Projekts vor.",
+      "input_labels": {"proposal": "Vorschlag", "rules": "Segmentierungsregeln"},
+      "name": "Die vorgeschlagenen Regeln bereitstellen"
+    },
+    "en": {
+      "description": "Take the rules from the agent's proposal, check them, and propose them as a new version of the project's segmentation rules.",
+      "input_labels": {"proposal": "Proposal", "rules": "Segmentation rules"},
+      "name": "Stage the proposed rules"
+    }
+  }
+}

@@ -14,7 +14,7 @@ fits its slot needs the pinned items and is checked in `definition_checks.py`.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Final, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import AfterValidator, Field, ValidationError, model_validator
 from pydantic_core import InitErrorDetails
@@ -30,6 +30,7 @@ from dmw.content.process.definition_values import (
     is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
+from dmw.content.process.steps import reads_source_version
 from dmw.content.process.translations import Translations
 from dmw.content.process.vocabulary_types import DerivationSources, KindOf, ProjectTypes, TypeIri
 from dmw.content.process.work_areas import WorkArea
@@ -41,6 +42,11 @@ from dmw.content.process.workflow_outcomes import (
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from dmw.content.process.steps import StepDefinition
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000
 """A schema bound; `content.maximum_workflow_steps` is the configured one."""
@@ -302,6 +308,14 @@ class WorkflowContent(DefinitionModel):
         """It places a required abstract step of its own, so it never starts a Run; a
         Workflow that nests it binds that step (ADR-0043 D1)."""
         return any(isinstance(step, AbstractStepUse) and step.required for step in self.steps)
+
+    def starts_from_an_upload(self, definitions: Iterable[StepDefinition]) -> bool:
+        """An upload can start it: one of its steps (`definitions`, flattened) reads the bound
+        source version (content.md D-18), and it declares no required input, which an upload,
+        bringing nothing but its files, could not give (the orchestrator, 14 Dec)."""
+        if any(declared.required for declared in self.declared_inputs or ()):
+            return False
+        return any(reads_source_version(definition) for definition in definitions)
 
     @property
     def item_kind(self) -> ProjectItemKind:

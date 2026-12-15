@@ -32,7 +32,7 @@ from dmw.content.process.graph.item_classes import WORK_AREAS
 from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.lifecycle import ACTIVE, ItemLifecycle, lifecycle_of
-from dmw.content.process.steps import StepContent, reads_source_version
+from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import every_text
 from dmw.content.process.workflow_offers import (
@@ -102,8 +102,8 @@ class WorkflowListingEntry:
     library: ProjectId | None = None
     """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
     reads_source_version: bool = False
-    """A step reads the bound source version: the Workflow can update a corpus from a
-    hosted source (content.md D-18)."""
+    """An upload can start it (`WorkflowContent.starts_from_an_upload`): a step reads the
+    bound source version and it declares no required input (content.md D-18)."""
     runs_in_project: bool = True
     """The project runs it: one of its own, or a library Workflow its bindings name
     (`workflows`, PG-5). Other library Workflows can run too; pickers offer these first."""
@@ -364,7 +364,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         ),
         library=library,
         reads_source_version=plan is not None
-        and any(reads_source_version(step.definition) for step in plan.steps),
+        and workflow.starts_from_an_upload(step.definition for step in plan.steps),
         runs_in_project=runs_in_project,
         purpose=workflow.purpose,
         part_of=part_of,

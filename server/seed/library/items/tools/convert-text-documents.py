@@ -74,10 +74,12 @@ name, digests and, for PDFs, the page map) and the findings, written for the per
 checks them.
 """
 
+import json
 from pathlib import Path
 
 from dmw_text_corpus.conversion import convert, input_segmentation
-from dmw_text_corpus.rules import rules_from_value
+from dmw_text_corpus.findings import FindingCode, Findings
+from dmw_text_corpus.rules import RulesError, rules_from_value
 from dmw_tool_sdk import (
     file_reference,
     output_folder,
@@ -99,18 +101,106 @@ def staged_directory(value: object) -> Path:
     return Path(directory)
 
 
+NAMED_LEFT_OUT = 5
+"""Skipped files the sentence names; the rest are counted."""
+
+
+def left_out_sentence(findings: Findings) -> str:
+    """One sentence naming the files of a type the rules don't read, or "" for none."""
+    skipped = [f.where for f in findings.findings if f.code is FindingCode.FILE_SKIPPED]
+    if not skipped:
+        return ""
+    rest = len(skipped) - NAMED_LEFT_OUT
+    named = ", ".join(skipped[:NAMED_LEFT_OUT]) + (f" and {rest} more" if rest > 0 else "")
+    noun = "file" if len(skipped) == 1 else "files"
+    return (
+        f"Left out {len(skipped)} {noun} of a type this import doesn't read "
+        f"(it reads {', '.join(sorted(findings.rules.file_suffixes))}): {named}."
+    )
+
+
+def conversion_title(findings: Findings) -> str:
+    """The findings' heading, naming the files converted, not the source version's id."""
+    names = [Path(summary.path).name for summary in findings.files]
+    if not names:
+        return "Conversion of the upload"
+    if len(names) == 1:
+        return f"Conversion of {names[0]}"
+    rest = len(names) - 1
+    return f"Conversion of {names[0]} and {rest} more {'file' if rest == 1 else 'files'}"
+
+
+def nothing_to_import(findings: Findings, left_out: str) -> str:
+    """Why no document came out, and what helps instead of trying again."""
+    unreadable = any(f.code is FindingCode.FILE_UNREADABLE for f in findings.findings)
+    if not findings.files and not unreadable:
+        return (
+            "No document to import: none of the files is a type this import reads. "
+            f"Trying again won't help; upload files of a type it reads instead. {left_out}"
+        ).rstrip()
+    return (
+        "No document to import: the files hold no text DMW can read, such as scans "
+        "without a text layer or damaged files. Trying again won't help; upload other "
+        "files, or run text recognition (OCR) outside DMW and upload its text. "
+        f"{left_out}"
+    ).rstrip()
+
+
+SAMPLE_CHARACTERS = 3000
+"""How much of the largest document the findings show when the segments look poor."""
+
+
+def looks_poor(findings: Findings) -> bool:
+    """No level above the last cut anything (flat paragraphs), or a segment is above the
+    rules' size bound: the segments likely miss the text's structure."""
+    upper = {level.segment_type for level in findings.rules.levels[:-1]}
+    flat = bool(upper) and not upper & findings.segment_sizes.keys()
+    return flat or any(f.code is FindingCode.SEGMENT_LARGE for f in findings.findings)
+
+
+def poor_segments_note(documents: Path) -> str:
+    """The sentence that says the segments look poor, and the opening of the largest
+    document with its line breaks, which a person or an agent can read the structure from."""
+    key, text = "", ""
+    with documents.open(encoding="utf-8") as lines:
+        for line in lines:
+            record = json.loads(line)
+            if len(record["text"]) > len(text):
+                key, text = record["key"], record["text"]
+    sample = text[:SAMPLE_CHARACTERS].replace("```", "'''")
+    return (
+        "The segments look poor: the rules found little of the text's structure. "
+        'To let an agent propose better rules, choose "Switch process schema…", open '
+        '"DMW basis · Corpus" and pick "Improve the segmentation"; it keeps this upload.\n\n'
+        f"### Text sample (the opening of {key})\n\n```text\n{sample}\n```"
+    )
+
+
 def main() -> None:
     request = read_request()
     documents_input = request["inputs"]["documents"]
     source = staged_directory(documents_input)
-    rules = rules_from_value(request["inputs"]["rules"]["content"]["content"])
+    try:
+        rules = rules_from_value(request["inputs"]["rules"]["content"]["content"])
+    except RulesError as error:
+        message = (
+            f"The segmentation rules can't be used: {error}. If an agent proposed them, run "
+            '"Propose segmentation rules" again and say in its comment what to fix.'
+        )
+        raise SystemExit(message) from error
     documents = output_folder("corpus") / "documents.jsonl"
     # The Thread's step shows the files converted of all as a progress bar (F67).
     findings = convert(source, rules, documents, progress=report_progress)
-    report = findings.report(f"Conversion of {documents_input['source']}")
+    report = findings.report(conversion_title(findings))
+    left_out = left_out_sentence(findings)
     if findings.document_count == 0:
-        message = f"No documents to import.\n\n{report}"
+        # Nothing to import is no passing failure: the first sentence says what helps.
+        message = f"{nothing_to_import(findings, left_out)}\n\n{report}"
         raise SystemExit(message)
+    if left_out:
+        report = f"{left_out}\n\n{report}"
+    if looks_poor(findings):
+        report = f"{report}\n{poor_segments_note(documents)}\n"
     write_result(
         {
             "corpus": {

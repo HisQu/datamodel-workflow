@@ -7,6 +7,7 @@ carried input is planned as carried, never as missing. Pure; fictional definitio
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
@@ -90,6 +91,22 @@ def test_the_first_steps_open_slots_carry_the_newest_output_each_takes() -> None
         "outline.annotations": (2, 0)
     }
     assert carry_candidates((draft, outline), made, TYPES) == {}
+
+
+def test_an_optional_open_slot_carries_nothing() -> None:
+    """An optional input may stay empty, so an earlier output of its type is not put in it:
+    a comment would otherwise begin with the findings made before (walk 12, N7)."""
+    made = (offered_output((TEXT,)),)
+    outline, draft, polish = _plans()
+    optional = replace(
+        outline,
+        inputs=tuple(
+            replace(item, declaration=item.declaration.model_copy(update={"required": False}))
+            for item in outline.inputs
+        ),
+    )
+
+    assert carry_candidates((optional, draft, polish), made, TYPES) == {}
 
 
 def test_a_carried_input_is_planned_as_carried_and_a_run_value_still_wins() -> None:
