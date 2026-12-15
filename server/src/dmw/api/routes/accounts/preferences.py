@@ -16,6 +16,7 @@ from dmw.accounts import (
     PersonalMemoryPolicy,
     PreferredReasoningLevel,
     ReasoningLevelChange,
+    RunsOrder,
     SettleWaiting,
     StarredLlm,
     StarredLlmChange,
@@ -78,6 +79,9 @@ class UserPreferencesBody(ResponseBody):
     workflow_graph_layout: WorkflowGraphLayout
     open_help_in_new_tab: bool
     open_content_in_new_tab: bool
+    runs_order: RunsOrder = Field(
+        description="How your Runs list orders your Runs, and which time each row shows."
+    )
     auto_settle_after: AutoSettleAfter = Field(
         description="After how long without activity a Thread settles itself in your list."
     )
@@ -110,6 +114,7 @@ class UserPreferencesBody(ResponseBody):
             workflow_graph_layout=preferences.workflow_graph_layout,
             open_help_in_new_tab=preferences.open_help_in_new_tab,
             open_content_in_new_tab=preferences.open_content_in_new_tab,
+            runs_order=preferences.runs_order,
             auto_settle_after=preferences.auto_settle_after,
             settle_waiting=preferences.settle_waiting,
             favourite_workflows=sorted(preferences.favourite_workflows),
@@ -148,6 +153,7 @@ class UserPreferencesChangeBody(RequestBody):
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
     open_content_in_new_tab: bool | None = None
+    runs_order: RunsOrder | None = None
     auto_settle_after: AutoSettleAfter | None = None
     settle_waiting: SettleWaiting | None = None
     favourite_workflow: FavouriteWorkflowChangeBody | None = Field(
@@ -181,6 +187,7 @@ async def change_preferences(
         workflow_graph_layout=body.workflow_graph_layout,
         open_help_in_new_tab=body.open_help_in_new_tab,
         open_content_in_new_tab=body.open_content_in_new_tab,
+        runs_order=body.runs_order,
         auto_settle_after=body.auto_settle_after,
         settle_waiting=body.settle_waiting,
         favourite_workflow=(

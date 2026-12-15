@@ -20384,6 +20384,12 @@
         "title": "RunValues",
         "type": "object"
       },
+      "RunsOrder": {
+        "description": "How the person's Runs list orders its Active, Working and Shared Runs, and which time each\nrow shows (T3 Code's \"Sort threads\"). Johannes, 30 Nov 13:33: \"by default sorted by when a\nRun's first message was sent, not resorted by the last comment; last activity is a sorting\noption and a personal preference\".",
+        "enum": ["started", "last_activity"],
+        "title": "RunsOrder",
+        "type": "string"
+      },
       "RuntimeStatus": {
         "enum": ["running", "stopped", "unreachable"],
         "title": "RuntimeStatus",
@@ -27342,6 +27348,10 @@
             "title": "Reasoning Levels",
             "type": "array"
           },
+          "runs_order": {
+            "$ref": "#/components/schemas/RunsOrder",
+            "description": "How your Runs list orders your Runs, and which time each row shows."
+          },
           "settle_waiting": {
             "$ref": "#/components/schemas/SettleWaiting",
             "description": "What Settle does to a Run you host that waits for your input: end it or not."
@@ -27361,6 +27371,7 @@
           "workflow_graph_layout",
           "open_help_in_new_tab",
           "open_content_in_new_tab",
+          "runs_order",
           "auto_settle_after",
           "settle_waiting",
           "favourite_workflows",
@@ -27414,6 +27425,12 @@
               {"type": "null"}
             ],
             "description": "Set one agent's level; the others stay as they are."
+          },
+          "runs_order": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RunsOrder"},
+              {"type": "null"}
+            ]
           },
           "settle_waiting": {
             "anyOf": [

@@ -25,7 +25,7 @@ it("shows the pinned segment subject independently of the Thread title", async (
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" },
       canSettle: true, canSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: "play@old-blob#act.1/scene.2",
     },
-    hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: false, onPlace: () => undefined,
+    hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: false, shown: { clock: "started", at: "2026-10-01T09:00:00Z" }, onPlace: () => undefined,
   })))));
   expect(markup).toContain("Review");
   expect(markup).toContain("The Tempest");
@@ -46,7 +46,7 @@ it("offers Settle and Snooze only when the list line says the Thread can take th
         threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "live", host: "host", lastEntryNumber: 1,
         lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status }, subject: null, canSettle, canSnooze, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
       },
-      hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle, onPlace: () => undefined,
+      hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle, shown: { clock: "started", at: "2026-10-01T09:00:00Z" }, onPlace: () => undefined,
     })))));
   expect(row(true, true)).toContain("Snooze “Review”");
   expect(row(true, true)).toContain('aria-label="Settle"');

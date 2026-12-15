@@ -396,6 +396,8 @@ class UserRepository:
         if change.personal_memory_policy is not None:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
             fields["personal_memory_policy_reset"] = True
+        if change.runs_order is not None:
+            fields["preferences.runs_order"] = change.runs_order.value
         if change.workflow_graph_layout is not None:
             fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
         if change.open_help_in_new_tab is not None:

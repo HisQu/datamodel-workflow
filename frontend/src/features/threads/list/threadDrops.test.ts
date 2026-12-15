@@ -50,6 +50,7 @@ const sections = threadSections(
   ),
   NOW,
   "ada",
+  "started",
 );
 
 // Spec: Johannes, 30 Nov 13:40: other people's Runs are hidden, not settled; dropping one on Settled does nothing.
@@ -59,6 +60,7 @@ it("doesn't settle someone else's Run by a drop", () => {
     new Map([["theirs-pinned", placement("theirs-pinned", { pinnedAt: PINNED_AT })]]),
     NOW,
     "ada",
+    "started",
   );
   expect(planThreadDrop(theirs, "theirs-pinned", { section: "settled", beforeThreadId: null })).toEqual(NO_DROP);
 });

@@ -11,6 +11,7 @@ import ThreadConnectionSign from "../status/ThreadConnectionSign";
 import { outranksWoke, rowStatus } from "../status/runStateLabels";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { InboxPlace } from "./inboxPlacement";
+import type { RowTime } from "./threadSections";
 import ThreadFiledUnder from "./ThreadFiledUnder";
 import ThreadRowActions from "./ThreadRowActions";
 import ThreadRowMeta from "./ThreadRowMeta";
@@ -31,6 +32,8 @@ interface ThreadListRowProps {
   canSettle: boolean;
   /** Settle also ends it: it waits for its host's input and their preference says so (`settleRun`). */
   endsOnSettle?: boolean;
+  /** The time it shows, which its section orders it by. */
+  shown: RowTime;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
   /** Dragging, as in T3 Code's sidebar; absent for a row that doesn't move (a working Thread). */
   drag?: RowDrag;
@@ -59,7 +62,7 @@ export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
  * (F44, F68, as in T3 Code), so they never cover the title; a woken Thread carries "Woke"
  * until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, canSettle, endsOnSettle = false, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, canSettle, endsOnSettle = false, shown, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
@@ -129,7 +132,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
             <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
           ) : null}
           <ThreadFiledUnder summary={summary} className="min-w-0 flex-1 basis-10" />
-          <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
+          <ThreadRowMeta hostName={hostName} shown={shown} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
         </span>
         {hostName === null && approvals.length > 0 ? <ToolApprovalInboxHint approvals={approvals} connectorId={summary.attachedConnector} /> : null}
       </WorkspaceLink>
