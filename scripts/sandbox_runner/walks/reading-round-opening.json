@@ -1,0 +1,237 @@
+{
+  "seed": "staged:tests.e2e.reading_round_opening_world",
+  "segments": [
+    {
+      "as": "administrator",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "goto": "@documents",
+          "wait": 6000,
+          "full": true,
+          "shot": "en-01-documents-with-button"
+        },
+        {
+          "click": "Open a reading round",
+          "role": "link",
+          "wait": 5000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "en-02-form-empty"
+        },
+        {
+          "fill": "Pilot round: the second pass",
+          "label": "Title",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": "label:has(input[type=checkbox]):has-text(\"1/1\")",
+          "wait": 3000
+        },
+        {
+          "click": true,
+          "selector": "label:has(input[type=checkbox]):has-text(\"2/1\")",
+          "wait": 3000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "en-03-documents-ticked"
+        },
+        {
+          "click": "Annotate the fictional entry",
+          "nth": 2,
+          "wait": 800
+        },
+        {
+          "full": true,
+          "shot": "en-04-older-result-chosen"
+        },
+        {
+          "click": "Rita Lesefeld",
+          "wait": 200
+        },
+        {
+          "click": "Clara Muster",
+          "wait": 200
+        },
+        {
+          "click": "Theo Textkritik",
+          "wait": 200
+        },
+        {
+          "select": "Error types",
+          "label": "Error types",
+          "wait": 1500
+        },
+        {
+          "click": "X0 other",
+          "wait": 200
+        },
+        {
+          "select": "Slot types",
+          "label": "Kinds of what is missing",
+          "wait": 500
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "en-05-readers-and-lists"
+        },
+        {
+          "click": "Open the reading round",
+          "role": "button",
+          "wait": 6000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "en-06-opened-lead-page"
+        }
+      ]
+    },
+    {
+      "as": "rita",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "goto": "@documents",
+          "wait": 6000,
+          "full": true,
+          "dump": true,
+          "shot": "en-07-reader-documents"
+        },
+        {
+          "click": "Pilot round: the second pass",
+          "wait": 5000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "en-08-reader-new-round"
+        }
+      ]
+    },
+    {
+      "as": "administrator",
+      "locale": "de-DE",
+      "actions": [
+        {
+          "goto": "@documents",
+          "wait": 6000,
+          "full": true,
+          "shot": "de-01-documents-with-button"
+        },
+        {
+          "click": "Leserunde eröffnen",
+          "role": "link",
+          "wait": 5000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "de-02-form-lists-from-last-round"
+        },
+        {
+          "fill": "Zweite Runde: Berta und Ortwin",
+          "label": "Titel",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": "label:has(input[type=checkbox]):has-text(\"1/1\")",
+          "wait": 3000
+        },
+        {
+          "click": true,
+          "selector": "label:has(input[type=checkbox]):has-text(\"2/1\")",
+          "wait": 3000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "de-03-documents-ticked"
+        },
+        {
+          "click": "Annotate the fictional entry",
+          "nth": 2,
+          "wait": 800
+        },
+        {
+          "full": true,
+          "shot": "de-04-older-result-chosen"
+        },
+        {
+          "click": "Rita Lesefeld",
+          "wait": 200
+        },
+        {
+          "click": "Clara Muster",
+          "wait": 200
+        },
+        {
+          "click": "Theo Textkritik",
+          "wait": 200
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "de-05-readers-and-lists"
+        },
+        {
+          "click": "Leserunde eröffnen",
+          "role": "button",
+          "wait": 6000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "de-06-opened-lead-page"
+        }
+      ]
+    },
+    {
+      "as": "administrator",
+      "locale": "en-GB",
+      "actions": [
+        {
+          "goto": "/threads",
+          "wait": 5000
+        },
+        {
+          "click": "Open a reading round from Runs",
+          "role": "button",
+          "wait": 800
+        },
+        {
+          "click": true,
+          "selector": "nav label:has(input[type=checkbox]):has-text(\"Annotate the fictional entry\")",
+          "wait": 200
+        },
+        {
+          "click": true,
+          "selector": "nav label:has(input[type=checkbox]):has-text(\"Regests, second pass\")",
+          "wait": 300
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "en-09-runs-ticked"
+        },
+        {
+          "click": "Continue with 2 Runs",
+          "role": "link",
+          "wait": 6000
+        },
+        {
+          "full": true,
+          "dump": true,
+          "shot": "en-10-form-from-runs"
+        }
+      ]
+    }
+  ]
+}
