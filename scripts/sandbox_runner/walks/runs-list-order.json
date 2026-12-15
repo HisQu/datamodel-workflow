@@ -10,13 +10,20 @@
           "shot": "sidebar-en-started",
           "wait": 3000
         },
+        {"goto": "/profile/preferences", "wait": 2000},
         {
-          "click": "Last activity",
-          "clip": "aside.app-sidebar",
-          "shot": "sidebar-en-last-activity",
-          "wait": 2000
+          "full": true,
+          "label": "Sort Runs",
+          "select": "Last activity",
+          "shot": "preferences-en",
+          "wait": 1500
         },
-        {"full": true, "goto": "/profile/preferences", "shot": "preferences-en", "wait": 2000}
+        {
+          "clip": "aside.app-sidebar",
+          "goto": "@runs",
+          "shot": "sidebar-en-last-activity",
+          "wait": 3000
+        }
       ],
       "as": "administrator",
       "locale": "en-GB"
@@ -29,13 +36,15 @@
           "shot": "sidebar-de-letzte-aktivitaet",
           "wait": 3000
         },
+        {"goto": "/profile/preferences", "wait": 2000},
         {
-          "click": "Gestartet",
-          "clip": "aside.app-sidebar",
-          "shot": "sidebar-de-gestartet",
-          "wait": 2000
+          "full": true,
+          "label": "Durchläufe sortieren",
+          "select": "Gestartet",
+          "shot": "preferences-de",
+          "wait": 1500
         },
-        {"full": true, "goto": "/profile/preferences", "shot": "preferences-de", "wait": 2000}
+        {"clip": "aside.app-sidebar", "goto": "@runs", "shot": "sidebar-de-gestartet", "wait": 3000}
       ],
       "as": "administrator",
       "locale": "de-DE"

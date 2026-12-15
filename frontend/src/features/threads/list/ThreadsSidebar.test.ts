@@ -12,12 +12,12 @@ import ThreadsSidebar from "./ThreadsSidebar";
 
 /** New Thread is never hidden without saying why (F107, P-B). Fictional data only. */
 
-const { chosen, prepare, retry, changePreferences } = vi.hoisted(() => {
+const { chosen, prepare, retry } = vi.hoisted(() => {
   const chosen: {
     order: "started" | "last_activity"; core: boolean; mayPropose: boolean; failed: boolean; inboxFailed: boolean; threads: ThreadSummary[];
     placements: Map<string, ThreadPlacement>; waiting: InboxEntry[]; names: Record<string, string>;
   } = { order: "started", core: false, mayPropose: true, failed: false, inboxFailed: false, threads: [], placements: new Map(), waiting: [], names: {} };
-  return { chosen, prepare: vi.fn(), retry: vi.fn(), changePreferences: vi.fn(() => Promise.resolve()) };
+  return { chosen, prepare: vi.fn(), retry: vi.fn() };
 });
 
 vi.mock("react-i18next", async () => {
@@ -55,7 +55,7 @@ vi.mock("../../reviews", async (importOriginal) => ({
   } satisfies Inbox }),
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
-vi.mock("../../profile", async (original) => ({ ...await original<object>(), useUserPreferences: () => ({ preferences: { runsOrder: chosen.order } }), changePreferences }));
+vi.mock("../../profile", async (original) => ({ ...await original<object>(), useUserPreferences: () => ({ preferences: { runsOrder: chosen.order } }) }));
 vi.mock("../../items", async (original) => ({ ...await original<object>(), ItemReferenceName: () => "Fictional Workflow" }));
 
 let host: HTMLDivElement;
@@ -63,7 +63,6 @@ let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   chosen.order = "started";
-  changePreferences.mockClear();
   chosen.core = false;
   chosen.mayPropose = true;
   chosen.failed = false;
@@ -210,10 +209,10 @@ it("lists only a Workflow's Runs for an address that names it, until all Runs ar
 });
 
 // Spec: Johannes, 30 Nov 13:33 ("by default sorted by when a Run's first message was sent ... last activity is a
-// sorting option and a personal preference") and 15 Dec ("just like in t3 code"): the list orders by the person's
-// remembered choice, each row's time is the one it is ordered by and says so on hover, and the list's own switch
-// changes that one preference.
-it("orders the Runs by the person's remembered choice, says which time each row shows, and changes the choice", () => {
+// sorting option and a personal preference") and 15 Dec ("just like in t3 code"; "its a setting under personal
+// preferences"): the list orders by the person's remembered choice, and each row's time is the one it is ordered by
+// and says so on hover.
+it("orders the Runs by the person's remembered choice and says which time each row shows", () => {
   const run = (threadId: string, createdAt: string, latestTurnFinishedAt: string | null) => ({
     threadId, projectId: "project", title: threadId, host: "ada", state: "saved" as const, attachedConnector: null, parent: null,
     canSettle: true, canSnooze: true, lastEntryNumber: 1, lastEntryAt: "2026-11-30T12:00:00Z", createdAt,
@@ -226,10 +225,6 @@ it("orders the Runs by the person's remembered choice, says which time each row 
   show();
   expect(listed()[0]).toContain("newer-and-quiet");
   expect(times()).toEqual([["2026-11-10T09:00:00Z", "threads.list.time.started"], ["2026-11-01T09:00:00Z", "threads.list.time.started"]]);
-  const choice = (key: string) => [...host.querySelectorAll("button")].find((button) => button.textContent === key);
-  expect(choice("threads.list.order.started")?.getAttribute("aria-pressed")).toBe("true");
-  act(() => { choice("threads.list.order.last_activity")?.click(); });
-  expect(changePreferences).toHaveBeenCalledExactlyOnceWith({ runsOrder: "last_activity" });
 
   chosen.order = "last_activity";
   show();

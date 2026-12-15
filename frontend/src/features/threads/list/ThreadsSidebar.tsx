@@ -26,9 +26,8 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import SettleWaitingRuns from "./SettleWaitingRuns";
 import { threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
-import SegmentedControl from "../../../ui/navigation/SegmentedControl";
-import { RUNS_ORDERS, type RunsOrder } from "../../../api/userPreferencesApi";
-import { changePreferences, useUserPreferences } from "../../profile";
+import type { RunsOrder } from "../../../api/userPreferencesApi";
+import { useUserPreferences } from "../../profile";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
@@ -71,7 +70,6 @@ export default function ThreadsSidebar() {
   if (projectId === null) return null;
 
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
-  const orderLabel = t("threads.list.order.label");
   return (
     <div className="space-y-3 px-3 py-4">
       <NewThreadButton projectId={projectId} fullWidth={true} />
@@ -90,18 +88,6 @@ export default function ThreadsSidebar() {
           </div>
         )}
       </Field>
-      {/* T3 Code's "Sort threads", kept with the person's settings on every device; search results keep their own order. */}
-      {searching ? null : (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="app-text-muted text-xs">{orderLabel}</span>
-          <SegmentedControl<RunsOrder>
-            label={orderLabel}
-            selected={order}
-            onSelect={(chosen) => { if (chosen !== order) void changePreferences({ runsOrder: chosen }); }}
-            options={RUNS_ORDERS.map((choice) => ({ key: choice, label: t(`threads.list.order.${choice}`) }))}
-          />
-        </div>
-      )}
       <HostOfferInbox />
       {workflow === null || searching ? null : (
         <p className={chipClassName("neutral", "regular")}>
