@@ -28,15 +28,18 @@ interface VerdictControlProps {
  * One annotator's verdict on one statement, under its card: accept saves at once; a refusal
  * chooses one of the round's error types by what it means; "cannot judge", and an error type the round marks,
  * need a comment. Shown to an annotator while the round is open. A save that failed keeps the choice and says it was
- * not saved, with "Try again" where trying again can help (not once the round is closed).
+ * not saved, with "Try again" where trying again can help (not once the round is closed). A saved
+ * error type folds to its own card, with one button to show the offered ones again.
  */
 export default function VerdictControl({ round, item, number, own, errors, offered, onSaved }: VerdictControlProps) {
   const { t } = useTranslation();
   const [verdict, setVerdict] = useState<Verdict | null>(own?.verdict ?? null);
   const [errorType, setErrorType] = useState(own?.errorType ?? "");
   const [comment, setComment] = useState(own?.comment ?? "");
+  const [changing, setChanging] = useState(false);
   const submission = useSubmission();
   const save = (chosen: Verdict) => {
+    setChanging(false);
     submission.submit(async () => {
       onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment }));
     });
@@ -58,7 +61,10 @@ export default function VerdictControl({ round, item, number, own, errors, offer
       {verdict === null || verdict === "accept" ? null : (
         <>
           {verdict === "refuse" ? (
-            <LabelChoice legend={t("data.readingRounds.errorType")} labels={errors} keys={offered} chosen={errorType} onChoose={setErrorType} />
+            <>
+              <LabelChoice legend={t("data.readingRounds.errorType")} labels={errors} keys={saved && !changing ? [errorType] : offered} chosen={errorType} onChoose={setErrorType} />
+              {saved && !changing ? <AppButton size="xs" variant="secondary" onClick={() => { setChanging(true); }}>{t("data.readingRounds.changeErrorType")}</AppButton> : null}
+            </>
           ) : null}
           <Field label={t(needsComment ? "data.readingRounds.commentNeeded" : "data.readingRounds.comment")}>
             {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={comment} onChange={(event) => { setComment(event.target.value); }} />}

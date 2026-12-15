@@ -250,6 +250,12 @@
           "wait": 1500
         },
         {"full": true, "shot": "de-06a-entity-claim-mixed", "wait": 500},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Fehlerart ändern\")",
+          "wait": 500
+        },
+        {"full": true, "shot": "de-06b-error-type-reopened", "wait": 500},
         {"mark": "vacant by the death", "wait": 300},
         {"click": "Markierte Wörter übernehmen", "exact": true, "role": "button", "wait": 300},
         {"click": true, "selector": "label:visible:has-text(\"O4 value\")", "wait": 300},
