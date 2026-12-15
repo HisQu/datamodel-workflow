@@ -24,8 +24,7 @@ export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: 
   const name = useId();
   return (
     <FieldGroup legend={legend}>
-      {/* Bounded, so the statement above stays in view while a long list is open. */}
-      <div className="app-source-scroll grid max-h-80 gap-2 p-1 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {keys.map((key) => {
           const example = labels?.examples.get(key);
           return (

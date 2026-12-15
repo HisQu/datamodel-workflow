@@ -250,18 +250,18 @@
           "wait": 1500
         },
         {"full": true, "shot": "de-06a-entity-claim-mixed", "wait": 500},
-        {
-          "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Fehlerart ändern\")",
-          "wait": 500
-        },
-        {"full": true, "shot": "de-06b-error-type-reopened", "wait": 500},
         {"mark": "vacant by the death", "wait": 300},
         {"click": "Markierte Wörter übernehmen", "exact": true, "role": "button", "wait": 300},
         {"full": true, "shot": "de-07-missing-marked", "wait": 500},
         {"click": true, "selector": "label:visible:has-text(\"O4 value\")", "wait": 300},
         {"click": "Hinzufügen", "exact": true, "role": "button", "wait": 1500},
         {"full": true, "shot": "de-07-missing-box", "wait": 500},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 3) button:has-text(\"Fehlerart ändern\")",
+          "wait": 500
+        },
+        {"full": true, "shot": "de-06b-error-type-reopened", "wait": 500},
         {"click": "Nächstes Dokument", "exact": true, "role": "link", "wait": 6000},
         {"drop": "/verdicts", "method": "PUT"},
         {
@@ -342,19 +342,8 @@
         {
           "click": true,
           "selector": ":nth-match(li.app-statement-card:visible, 3) [role=group] > button:nth-of-type(2)",
-          "wait": 1500
-        },
-        {
-          "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 3) label:has-text(\"C5 value\")",
           "shot": "en-16b-open-choice-1280x800",
-          "wait": 500
-        },
-        {
-          "click": true,
-          "selector": ":nth-match(li.app-statement-card:visible, 3) textarea",
-          "shot": "en-16c-open-choice-comment-1280x800",
-          "wait": 500
+          "wait": 1500
         }
       ],
       "as": "theo",
