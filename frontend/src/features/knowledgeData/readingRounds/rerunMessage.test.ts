@@ -11,6 +11,7 @@ const kinds = {
   labels: new Map([["o2", "O2"], ["o4", "O4"]]),
   descriptions: new Map([["o2", "An office the person held"]]),
   examples: new Map(),
+  terms: new Map(),
   options: [],
 } satisfies LabelListNames;
 

@@ -65,6 +65,7 @@ export const ROUTE_SCOPES: Readonly<Record<RouteKey, RouteScope>> = {
   sourcesImport: "section",
   sourceDocument: { thing: "document", by: "documentAddress" },
   // A round names its project itself; its pages read it by its ID, in the tab's project.
+  newReadingRound: "section",
   readingRound: "section",
   readingRoundDocument: "section",
   legacySources: "section",

@@ -6,7 +6,7 @@ step, a Thread step (ADR-0026 slice 3a, Q8: no route decides beside it).
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
 
@@ -34,11 +34,14 @@ from dmw.api.routes.data.dependencies import (
     DataCaller,
 )
 from dmw.data import CurationState, ExtractionRecord, HumanGeneration, ResultKey
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import VersionRef
 
 extractions_router = APIRouter(tags=["knowledge data"])
+RUNS_AT_ONCE: Final = 100
+"""The most Runs one listing names: a reading round's Runs door ticks them one by one."""
 
 
 @extractions_router.get(
@@ -59,11 +62,26 @@ async def list_extractions(
             "acceptance step yet, and curated by the caller."
         ),
     ] = False,
+    runs: Annotated[
+        list[str] | None,
+        Query(
+            description="Only the results these Runs recorded, oldest first: the Runs a reading "
+            f"round is opened from. At most {RUNS_AT_ONCE}."
+        ),
+    ] = None,
 ) -> ExtractionListBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     extractions = caller.knowledge.extractions
-    if decidable:
+    if runs is not None:
+        if len(runs) > RUNS_AT_ONCE:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"Name at most {RUNS_AT_ONCE} Runs at once.",
+                details={"field": "runs"},
+            )
+        records = await extractions.of_runs(project, [ThreadId.parse(run) for run in runs])
+    elif decidable:
         acceptance = caller.threads.knowledge.acceptance_threads
         actor = caller.principal.user_id
         records = await extractions.decidable_of_project(
@@ -88,8 +106,13 @@ async def list_document_extractions(
     await caller.require(Action.READ_PROJECT, project)
     records = await caller.knowledge.extractions.of_document(project, ItemId.parse(document_id))
     iris = caller.knowledge.iris
+    runs = {record.facts.key.thread_id for record in records}
+    titles = await caller.threads.reads.titles(runs, reader=caller.principal.user_id)
     return DocumentResultListBody(
-        items=[DocumentResultBody.of_document(record, iris) for record in records]
+        items=[
+            DocumentResultBody.of_document(record, iris, titles.get(record.facts.key.thread_id))
+            for record in records
+        ]
     )
 
 

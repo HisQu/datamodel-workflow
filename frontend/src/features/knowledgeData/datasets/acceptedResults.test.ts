@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { ExtractionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { acceptedChoices } from "./acceptedResults";
 
-const summary = (source: string): ExtractionSummary => ({ source, iri: "urn:fictional", state: "accepted", kind: "instance_data", document: "fiction@v", labelList: null, statements: 1, generation: "human_review", review: null, recordedAt: "2026-10-25T12:00:00Z" });
+const summary = (source: string): ExtractionSummary => ({ source, iri: "urn:fictional", state: "accepted", kind: "instance_data", document: "fiction@v", labelList: null, statements: 1, generation: "human_review", review: null, subject: null, processSchema: null, madeBy: "fictional-person", recordedAt: "2026-10-25T12:00:00Z" });
 
 it("defaults to the accepted head of each lineage, independently of list order", () => {
   // Spec: M3-9-C14 says select one current accepted head per lineage and explain replacement.

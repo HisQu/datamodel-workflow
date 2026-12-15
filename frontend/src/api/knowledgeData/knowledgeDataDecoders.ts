@@ -51,6 +51,12 @@ export interface ExtractionSummary {
   readonly recordedAt: string;
   /** Its acceptance step, once one was asked for it; `null` before. */
   readonly review: AcceptanceStep | null;
+  /** What the agent step was about: a document version or one segment of it (`<document>#<path>`), a vita's part; `null` where no agent step made it. */
+  readonly subject: string | null;
+  /** The Workflow version whose step made it; `null` where the record names none. */
+  readonly processSchema: string | null;
+  /** Who made it: who asked for the agent step, the reviewer, or the curator who carried it forward. */
+  readonly madeBy: string;
 }
 
 /** One span of a source that says a statement of instance data. */
@@ -250,6 +256,9 @@ export function readExtractionSummary(value: unknown): ExtractionSummary {
     generation: readOneOf(body, "generation", GENERATION_KINDS),
     recordedAt: readString(body, "recorded_at"),
     review: readOptionalAcceptanceStep(body),
+    subject: readNullableString(body, "subject"),
+    processSchema: readNullableString(body, "process_schema"),
+    madeBy: readString(body, "made_by"),
   };
 }
 

@@ -18,7 +18,7 @@ vi.mock("../../sources/document/useSourceDocument", () => ({ useDocumentName: (r
 
 const THREAD = "01a00000-0000-7000-8000-000000000001";
 const summary = (source: string, kind: ExtractionSummary["kind"], statements: number): ExtractionSummary => ({
-  source, iri: "urn:fictional", state: "proposed", kind, document: `entry-7@${"b".repeat(40)}`, labelList: null, statements, generation: "agent_turn", recordedAt: "2026-10-31T07:00:00Z", review: null,
+  source, iri: "urn:fictional", state: "proposed", kind, document: `entry-7@${"b".repeat(40)}`, labelList: null, statements, generation: "agent_turn", recordedAt: "2026-10-31T07:00:00Z", review: null, subject: null, processSchema: null, madeBy: "fictional-person",
 });
 
 let container: HTMLDivElement;

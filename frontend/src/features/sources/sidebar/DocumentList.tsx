@@ -5,6 +5,7 @@ import type { SourceDocumentSummary } from "../../../api/content/sourcesApi";
 import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import { AttachedStatus, shownKey, useKeyForm } from "../../search";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 import { classNames } from "../../../ui/styles/classNames";
 
 interface DocumentListProps {
@@ -15,6 +16,14 @@ interface DocumentListProps {
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
+  /** Ticks in place of links, where documents are chosen (a reading round's); none in the sidebar. */
+  pick?: DocumentPick;
+}
+
+/** Which documents are ticked, and ticking one. */
+export interface DocumentPick {
+  readonly picked: (documentId: string) => boolean;
+  readonly onToggle: (document: SourceDocumentSummary, picked: boolean) => void;
 }
 
 /**
@@ -31,6 +40,7 @@ export default function DocumentList({
   hasMore,
   loadingMore,
   onLoadMore,
+  pick,
 }: DocumentListProps) {
   const { t } = useTranslation();
   const keyForm = useKeyForm();
@@ -44,6 +54,7 @@ export default function DocumentList({
       <ul className="space-y-1">
         {documents.map((document) => (
           <li key={document.ref.documentId}>
+            {pick === undefined ? (
             <WorkspaceLink
               route={appPaths.sourceDocument(document.ref)}
               className={classNames(
@@ -55,6 +66,12 @@ export default function DocumentList({
               <span className="min-w-0 [overflow-wrap:anywhere]">{shownKey(document, keyForm)}</span>
               <AttachedStatus forms={document.attached} />
             </WorkspaceLink>
+            ) : (
+              <OptionLabel align="start" className="px-3 py-1 text-sm">
+                <input type="checkbox" checked={pick.picked(document.ref.documentId)} onChange={(event) => { pick.onToggle(document, event.target.checked); }} />
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 [overflow-wrap:anywhere]">{shownKey(document, keyForm)}<AttachedStatus forms={document.attached} /></span>
+              </OptionLabel>
+            )}
           </li>
         ))}
       </ul>
