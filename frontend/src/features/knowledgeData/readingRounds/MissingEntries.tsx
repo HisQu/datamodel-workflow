@@ -50,14 +50,14 @@ export default function MissingEntries({ round, item, slots, comments, sent, rer
           {entries.map((entry, index) => (
             <li key={index} className="flex flex-wrap items-center gap-2 py-1.5">
               {entry.place === null ? (
-                <span className="app-text-muted w-40 truncate" title={entry.quote}>{entry.quote === "" ? t("data.readingRounds.generalComment") : <q>{entry.quote}</q>}</span>
+                <span className="app-text-muted w-40 shrink-0 truncate" title={entry.quote}>{entry.quote === "" ? t("data.readingRounds.generalComment") : <q>{entry.quote}</q>}</span>
               ) : (
-                <AppButton size="xs" variant="ghost" className="w-40 justify-start truncate" aria-pressed={chosen === index} title={t("data.readingRounds.showInText")}
+                <AppButton size="xs" variant="ghost" className="w-40 shrink-0 justify-start truncate text-left" aria-pressed={chosen === index} title={t("data.readingRounds.showInText")}
                   onClick={() => { choose(chosen === index ? null : index); }}><q className="truncate">{entry.quote}</q></AppButton>
               )}
               <TextArea aria-label={t("data.readingRounds.missingDescription")} placeholder={t("data.readingRounds.missingDescription")} rows={1} className={`${FORM_COMPACT_CONTROL_CLASS} min-w-[14rem] flex-1`}
                 value={entry.description} onChange={(event) => { change(index, { description: event.target.value }); }} onBlur={() => { save(entries); }} />
-              <select aria-label={t("data.readingRounds.slotType")} className={`${FORM_SELECT_CLASS} h-8 w-40 py-1 text-xs`} value={entry.slotType}
+              <select aria-label={t("data.readingRounds.slotType")} className={`${FORM_SELECT_CLASS} h-8 shrink-0 py-1 text-xs`} style={{ width: "10rem" }} value={entry.slotType}
                 onChange={(event) => { save(entries.map((other, at) => at === index ? { ...other, slotType: event.target.value } : other)); }}>
                 <option value="">{t("data.readingRounds.chooseKind")}</option>
                 {keys.map((key) => <option key={key} value={key}>{slots?.labels.get(key) ?? key}</option>)}
