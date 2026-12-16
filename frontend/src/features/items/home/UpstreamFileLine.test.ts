@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Spec: the owner's decision of 16 Dec 20:42 ("Yes pls solve it so that the original file is viewable by the link but
-// the dmw functionality under the hood works as expected"): an item that follows a repository file names that file,
-// its commit and repository, says that DMW stores it in canonical form, and links to the original. Fictional data.
+// the dmw functionality under the hood works as expected"): an item that follows a repository file names that file
+// and its repository, says that DMW stores it in canonical form, and links to the original at its commit. Fictional data.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -51,10 +51,10 @@ it("names the original file and its commit, says the text is stored canonically,
 
   await rendered();
 
-  expect(container.textContent).toContain("Imported from src/core.ttl at commit 0123456 of https://github.com/fictional-team/ontology.");
+  expect(container.textContent).toContain("Imported from src/core.ttl of https://github.com/fictional-team/ontology.");
   expect(container.textContent).toContain("canonical form");
   const link = container.querySelector("a");
-  expect(link?.textContent).toBe("Open the original file");
+  expect(link?.textContent).toBe("Open the original file at the imported commit");
   expect(link?.getAttribute("href")).toBe(PIN.fileLink);
 });
 
