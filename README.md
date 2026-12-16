@@ -55,7 +55,7 @@ app's **Connect this PC** page (account menu; Windows only, step 4).
 | Demonstration project | `just seed-mvp1 <your email>` ([2](#2-load-the-demonstration-project-just-seed-mvp1)) | 8 s (measured 10 Nov); the first run also installs the server's Python packages |
 | Annual reports | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-annual-reports-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
 | Agents | `just install` ([B3](#b3-install-the-dependencies-just-install)), then `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a second PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 1–5 min for the install, 3–5 min for the rest, mostly the logins |
-| See the demonstration project work | project **demo**: a Run of **Build the annotation guideline**, approve its tool once and the step runs by itself; then a Run without process schema and a message to the agent ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
+| See the demonstration project work | project **demo**: a Run of **Build the annotation guideline**, approve its tool once and the step runs by itself; then a Run without process schema and a message to the agent ([5](#5-start-a-first-run)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
 | See the annual-reports example work | project **reports**: a Run of **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import when its Run shows **Input** in the Runs sidebar ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
 | RG (HisQu members only) | clone RG_data (the repository `HisQu/RG_data` is private), regenerate its JSON, `just seed-rg <your email>` ([RG](#load-the-rg-project-just-seed-rg-just-seed-rg-full)) | 2 min for RG_data (850 MB), 5–10 min for the seed |
 
@@ -611,7 +611,7 @@ OpenAI-compatible provider; no key was used to build them. To check one with you
    cache only prompts above about 1,000 tokens, so a very short Run may show none.
 5. Remove the key again with `node connector/dist/cli/main.js keys remove kisski`.
 
-### 5. Run a first Thread
+### 5. Start a first Run
 
 In the app, choose the project **demo** in the top bar. Then **Runs → New run**, pick
 **Build the annotation guideline**, **Start**. The Run goes live by
@@ -689,7 +689,7 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 | "Set up the first administrator" says setup is closed | Path B without step B4, or the administrator exists already. Run `just configure-local docker` and `just up` again; or sign in. |
 | `just connector-pair` fails with an origin error | Pair with the app's address (5173 or 8080), never the server's port 8000. Run `just configure-local` (or `just configure-local docker`) so the recipes use the right one. |
 | `just connector-status` shows Claude Code not ready, or a turn says the agent is not logged in | The dedicated profile has no login yet. Run `just connector-login claude-code` (or `codex`), then restart `just connector-run`. |
-| A step shows **Waiting for approval** | The tool version has not run on this PC before. Approve it on the connector's approval page (**Open the approvals on** your PC) or with `just connector-approve-tool`; the step then runs by itself ([step 5](#5-run-a-first-thread)). |
+| A step shows **Waiting for approval** | The tool version has not run on this PC before. Approve it on the connector's approval page (**Open the approvals on** your PC) or with `just connector-approve-tool`; the step then runs by itself ([step 5](#5-start-a-first-run)). |
 | The approval page says the sign-in link was used or has expired | Each link works once. Choose **Sign in from this PC** on the page, or **Open the approvals on** your PC in the Run, for a new one. |
 | **Start** is disabled | The form says why below it, such as "Start needs an LLM for its agent steps". Choose a Claude Code LLM under **Runs with**. |
 | The connector says it is not paired, after a reset | The server forgot it. Run `just connector-pair` again. |
