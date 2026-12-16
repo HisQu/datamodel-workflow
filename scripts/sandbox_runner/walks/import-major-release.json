@@ -14,9 +14,9 @@
     },
     {
       "actions": [
+        {"goto": "/data-model", "wait": 3000},
         {
           "full": true,
-          "goto": "/data-model",
           "shot": "en-1280-2-data-model-waiting",
           "until": "Imports waiting for review",
           "within": 60000
