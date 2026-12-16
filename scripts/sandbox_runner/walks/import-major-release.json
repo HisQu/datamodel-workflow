@@ -14,7 +14,15 @@
     },
     {
       "actions": [
-        {"full": true, "goto": "@blocked", "shot": "en-1280-3-blocked", "wait": 8000},
+        {
+          "full": true,
+          "goto": "/data-model",
+          "shot": "en-1280-2-data-model-waiting",
+          "until": "Imports waiting for review",
+          "within": 60000
+        },
+        {"click": "Import the monastic module 2.0.0", "role": "link", "wait": 8000},
+        {"full": true, "shot": "en-1280-3-blocked", "wait": 1000},
         {"click": "Retire “Gerold of Sonstwo” in this change", "role": "button", "wait": 3000},
         {
           "full": true,
@@ -38,7 +46,13 @@
     },
     {
       "actions": [
-        {"full": true, "goto": "@blocked", "shot": "de-1280-6-merged", "wait": 8000}
+        {"full": true, "goto": "@blocked", "shot": "de-1280-6-merged", "wait": 8000},
+        {
+          "full": true,
+          "goto": "/data-model",
+          "shot": "de-1280-7-data-model-nothing-waits",
+          "wait": 8000
+        }
       ],
       "as": "administrator",
       "locale": "de-DE",
