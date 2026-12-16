@@ -171,7 +171,8 @@ follows.
 From `server/`:
 
 - **Pure, no Docker, seconds:** the language's own cases (`tests/content/search/query_language/`),
-  the MongoDB mapping's (`test_mongo_convert_query.py`), what DMW reads from the parser's tree
+  the MongoDB mapping's through the adapter (two cases in `test_mongo_query.py`; the mapping has
+  no test file of its own at present), what DMW reads from the parser's tree
   (`tests/content/search/test_search_query.py`),
   what each engine is asked
   (`test_mongo_query.py`, `test_sqlite_query.py`), the ranking rules (`test_ranking.py`) and the
@@ -207,11 +208,14 @@ to corpora, filters and ranking. The behaviour cases say what every engine must 
 1. Get the code and the server's packages:
    `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, then
    `cd dmw-v2/server` and `uv sync`.
-2. Run the language's and the mapping's own tests (seconds, no database):
-   `uv run pytest tests/content/search/query_language tests/content/search/test_mongo_convert_query.py`.
-3. Change the language or the mapping and its test beside it: `src/dmw/content/search/query_language/`
-   with `tests/content/search/query_language/`, or `src/dmw/content/search/mongo_convert_query.py`
-   with `tests/content/search/test_mongo_convert_query.py`. Run step 2 again.
+2. Run the language's own tests and the mapping's cases (seconds, no database):
+   `uv run pytest tests/content/search/query_language tests/content/search/test_mongo_query.py`.
+   The MongoDB mapping has no test file of its own at present: its own tests were removed on
+   7 Dec (`c535122d8`). Two cases in `test_mongo_query.py` check what it sends for partial
+   words and for constant scoring, and the behaviour cases run it on MongoDB Search.
+3. Change the language or the mapping: `src/dmw/content/search/query_language/` with
+   `tests/content/search/query_language/`, or `src/dmw/content/search/mongo_convert_query.py`
+   with a case in `tests/content/search/test_mongo_query.py`. Run step 2 again.
 4. Say what the search must now find: add a case to
    `tests/content/search/search_behaviour_cases.toml` (a query and its hits over the fictional
    corpus at its top; `red` for an engine that can't mean it yet, with why). When a case starts
@@ -252,7 +256,7 @@ parser (`query.py`, `_term`) could move into the language: a fuzzy word with no 
 
 **Worked example: partial words** (`fried` finds `Friedrich`). (1) The mapping sends a bare
 word as `text` on the field itself and phrases and fuzzy words to its `exact` form
-(`test_mongo_convert_query.py`). (2) Cases W-1 and W-4 say `fried` finds the entries whose
+(`test_mongo_query.py`, `test_his_mapping_reads_bare_words_as_word_starts_and_the_rest_as_whole_words`). (2) Cases W-1 and W-4 say `fried` finds the entries whose
 words start so, and that partial and exact words combine. (3) DMW's share: `query.py` reads the
 bare word as `PartialWord`; `mongo_query.py`'s index gives each text an edge-gram analyzer
 (`PARTIAL_WORD_LONGEST`) and an `exact` form; `sqlite_query.py` writes it as a quoted FTS5
