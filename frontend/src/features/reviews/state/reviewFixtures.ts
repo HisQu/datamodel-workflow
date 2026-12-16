@@ -91,7 +91,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       needsAcknowledgement: true,
     },
     maximumCommentCharacters: 10000,
-    mergeBlocks: { blocked: false, unchecked: false, inconsistencyCheckIds: [], shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
+    mergeBlocks: { blocked: false, unchecked: false, inconsistencyCheckIds: [], contradictingItems: [], shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
     actions: servedActions(),
     moduleUpdates: [],
     upstreamChanges: [],
@@ -109,6 +109,7 @@ export function fictionalBlockedReview(): Review {
   };
   return fictionalReview({ actions: servedActions({ merge: "merge_blocked" }), openDecisions: { nextStep: "blocked", approvalItems: [] }, mergeBlocks: {
     blocked: true, unchecked: false, inconsistencyCheckIds: ["consistency"],
+    contradictingItems: [],
     shapeViolations: {
       introduced: [violation],
       preExisting: [{ ...violation, finding: { ...violation.finding, focus: `<${EX}Abbey>`, message: "Name a founder." } }],

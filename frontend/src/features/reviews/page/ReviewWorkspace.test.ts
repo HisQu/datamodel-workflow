@@ -9,10 +9,10 @@ import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewD
 import { RunMarginsContext, type RunMargins } from "../../threads";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
-interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string; fails: boolean; blocked: boolean }
+interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string; fails: boolean; blocked: boolean; imports: boolean }
 
 const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
-  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1", fails: false, blocked: false };
+  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1", fails: false, blocked: false, imports: false };
   const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
   return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined), focusMounts: { count: 0 } };
 });
@@ -25,7 +25,8 @@ vi.mock("../../../api/content/reviewsApi", async () => {
     getReview: () => {
       if (review.fails) return Promise.reject(new Error("the review could not be read"));
       const base = review.blocked ? fixtures.fictionalBlockedReview() : fixtures.fictionalReview({ actions: fixtures.servedActions(review.refused) });
-      return Promise.resolve({ ...base, reviewSubject: review.subject, changeSet: { ...base.changeSet, state: review.state, originThreadEntries: ["thread-1#4"] } });
+      const moduleUpdates = review.imports ? [{ module: "core", name: "Fictional core", itemVersion: null, repository: "https://example.org/fictional/model.git", oldRef: "main", ref: "main", oldCommit: "a".repeat(40), newCommit: "b".repeat(40), oldRelease: "1.0.0", newRelease: "2.0.0", oldLicence: null, licence: null }] : [];
+      return Promise.resolve({ ...base, moduleUpdates, reviewSubject: review.subject, changeSet: { ...base.changeSet, state: review.state, originThreadEntries: ["thread-1#4"] } });
     },
   };
 });
@@ -64,6 +65,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   redirect.mockClear();
   review.blocked = false;
+  review.imports = false;
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -98,6 +100,21 @@ it("says the block once, before its reasons, and folds Run context while keeping
   expect(fold?.open).toBe(true);
   await act(async () => { [...fold?.querySelectorAll("button") ?? []].find((button) => button.textContent === "reviews.curation.download.open")?.click(); await Promise.resolve(); });
   expect(fold?.textContent).toContain("reviews.curation.download.markdown");
+});
+
+// Spec: IM-DATA-MODEL, 3 Dec 11:08 ("the review page says first what to do now") and 16 Dec 18:50 ("The ontology import is
+// blocked for daniel and it doesnt make sense"): on an import's review, what blocks the merge comes before where the
+// import comes from and what depends on it.
+it("puts what blocks an import's merge before where it comes from", async () => {
+  review.subject = null;
+  review.state = "open";
+  review.blocked = true;
+  review.imports = true;
+  await show({ kind: "address" });
+  const block = container.textContent.indexOf("reviews.mergeBlocks.inconsistent");
+  const source = container.textContent.indexOf("reviews.firstLines.from");
+  expect(block).toBeGreaterThan(-1);
+  expect(source).toBeGreaterThan(block);
 });
 
 // Spec: P2: a standalone/address review retains its initial context.

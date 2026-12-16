@@ -26,7 +26,7 @@ describe("review merge blocks", () => {
   // Spec: 3 Dec 12:05: the warnings and infos come split by the same rule, beside the violations.
   it("keeps introduced and pre-existing violations separate, including focus and omitted count, and the warnings beside them", () => {
     expect(readReview(response()).mergeBlocks).toEqual({
-      blocked: true, unchecked: false, inconsistencyCheckIds: ["consistency"],
+      blocked: true, unchecked: false, inconsistencyCheckIds: ["consistency"], contradictingItems: [],
       shapeViolations: {
         introduced: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation" } }],
         preExisting: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "violation" } }],

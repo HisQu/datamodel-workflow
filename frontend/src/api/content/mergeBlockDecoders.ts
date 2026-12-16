@@ -1,6 +1,7 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readRecordedProblem, type RecordedProblem } from "../threads/recordedProblem";
+import { readFindingItem, type FindingItem } from "./conflictCheckDecoders";
 import { readStringList } from "./contentDecoders";
 
 /**
@@ -45,11 +46,20 @@ export interface MaintainedRebuildStatus {
   readonly threadId: string | null;
   readonly problem: RecordedProblem | null;
 }
+/** An item the change leaves as it is that states what a failing consistency check is about (R-3). */
+export interface ContradictingItem {
+  readonly item: FindingItem;
+  readonly contradictions: number;
+  /** An upstream import may retire it in its change set. */
+  readonly retiredByAnImport: boolean;
+}
 export interface MergeBlocks {
   readonly blocked: boolean;
   /** No check ran on the head: it is checked again before it merges (R-3). */
   readonly unchecked: boolean;
   readonly inconsistencyCheckIds: readonly string[];
+  /** With a failing consistency check: its cause, most contradictions first. */
+  readonly contradictingItems: readonly ContradictingItem[];
   readonly shapeViolations: ShapeViolations;
   readonly maintainedItems: readonly MaintainedBlock[];
   /** Kept-up-to-date items built from each other. */
@@ -126,10 +136,16 @@ function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
   };
 }
 
+function readContradictingItem(value: unknown): ContradictingItem {
+  const entry = readObject(value, "contradicting item");
+  return { item: readFindingItem(entry["item"]), contradictions: readInteger(entry, "contradictions"), retiredByAnImport: readBoolean(entry, "retired_by_an_import") };
+}
+
 export function readMergeBlocks(value: unknown): MergeBlocks {
   const blocks = readObject(value, "merge blocks");
   return {
     blocked: readBoolean(blocks, "blocked"), unchecked: readBoolean(blocks, "unchecked"), inconsistencyCheckIds: readStringList(blocks, "inconsistency_check_ids"),
+    contradictingItems: blocks["contradicting_items"] === undefined ? [] : readArray(blocks["contradicting_items"], "contradicting items", readContradictingItem),
     shapeViolations: readShapeViolations(blocks["shape_violations"]),
     maintainedItems: blocks["maintained_items"] === undefined ? [] : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
     maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),

@@ -12,6 +12,7 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import { checkNames } from "../state/mergeBlockReport";
 import CheckFindingView from "../checks/CheckFindingView";
 import { withItemNames } from "../checks/checkFindings";
+import ContradictingItems from "./ContradictingItems";
 
 /**
  * R-3: what blocks the merge, each reason with its fix, and baseline violations apart. What to do now, an unchecked
@@ -46,6 +47,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.inconsistent")}</h3>
               <ul className="list-disc pl-5">{checks.map((name, index) => <li key={index}>{name}</li>)}</ul>
+              <ContradictingItems review={review} onChanged={onChanged} />
             </div>
           ) : null}
           {shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0 ? (

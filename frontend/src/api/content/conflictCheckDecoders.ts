@@ -48,6 +48,12 @@ export interface FindingItem {
   readonly reference: string;
 }
 
+/** The item a finding is about, at the head. */
+export function readFindingItem(value: unknown): FindingItem {
+  const item = readObject(value, "finding item");
+  return { kind: readOneOf(item, "kind", ITEM_KINDS), itemId: readString(item, "item_id"), name: readString(item, "name"), reference: readString(item, "reference") };
+}
+
 export interface ConflictFinding {
   readonly message?: string | null;
   readonly level: ConflictLevel;
@@ -133,19 +139,10 @@ export function readConflictCheck(value: unknown): ConflictCheck {
     termLabels,
     findings: readArray(run["findings"], "conflict findings", (item) => {
       const finding = readObject(item, "conflict finding");
-      const findingItem = finding["item"] === null ? null : readObject(finding["item"], "finding item");
       return {
         level: readOneOf(finding, "level", CONFLICT_LEVELS),
         kind: readOneOf(finding, "kind", FINDING_KINDS),
-        item:
-          findingItem === null
-            ? null
-            : {
-                kind: readOneOf(findingItem, "kind", ITEM_KINDS),
-                itemId: readString(findingItem, "item_id"),
-                name: readString(findingItem, "name"),
-                reference: readString(findingItem, "reference"),
-              },
+        item: finding["item"] === null ? null : readFindingItem(finding["item"]),
         term: readNullableString(finding, "term"),
         termChangeKinds: readArray(finding["term_change_kinds"], "term change kinds", (kind) =>
           readOneOf({ kind }, "kind", TERM_CHANGE_KINDS),
