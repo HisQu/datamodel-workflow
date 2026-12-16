@@ -49,9 +49,10 @@ export interface MaintainedRebuildStatus {
 /** An item the change leaves as it is that states what a failing consistency check is about (R-3). */
 export interface ContradictingItem {
   readonly item: FindingItem;
-  readonly contradictions: number;
-  /** An upstream import may retire it in its change set. */
-  readonly retiredByAnImport: boolean;
+  /** What in it contradicts: the failing consistency findings about what it states. */
+  readonly findings: readonly CheckFinding[];
+  /** The change set may remove it as it stands: a kind without a lifecycle that no upstream pin names. */
+  readonly retirable: boolean;
 }
 export interface MergeBlocks {
   readonly blocked: boolean;
@@ -92,16 +93,14 @@ export function readListedFinding(value: unknown): ResultFinding {
     ...(finding["focus"] === undefined ? {} : { focus: readNullableString(finding, "focus") }),
   };
 }
+function readCheckFinding(value: unknown): CheckFinding {
+  const finding = readObject(value, "finding");
+  return { message: readString(finding, "message"), severity: readSeverity(finding), focus: readNullableString(finding, "focus"), rule: readNullableString(finding, "rule") };
+}
+
 function readShapeViolation(value: unknown): ShapeViolation {
   const violation = readObject(value, "shape violation");
-  const finding = readObject(violation["finding"], "finding");
-  return {
-    checkId: readString(violation, "check_id"), checkTitle: readNullableString(violation, "check_title"),
-    finding: {
-      message: readString(finding, "message"), severity: readSeverity(finding),
-      focus: readNullableString(finding, "focus"), rule: readNullableString(finding, "rule"),
-    },
-  };
+  return { checkId: readString(violation, "check_id"), checkTitle: readNullableString(violation, "check_title"), finding: readCheckFinding(violation["finding"]) };
 }
 function readFindingSplit(shapes: JsonObject): FindingSplit {
   return {
@@ -138,7 +137,7 @@ function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
 
 function readContradictingItem(value: unknown): ContradictingItem {
   const entry = readObject(value, "contradicting item");
-  return { item: readFindingItem(entry["item"]), contradictions: readInteger(entry, "contradictions"), retiredByAnImport: readBoolean(entry, "retired_by_an_import") };
+  return { item: readFindingItem(entry["item"]), findings: readArray(entry["findings"], "contradictions", readCheckFinding), retirable: readBoolean(entry, "retirable") };
 }
 
 export function readMergeBlocks(value: unknown): MergeBlocks {

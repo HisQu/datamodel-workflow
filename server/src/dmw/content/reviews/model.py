@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.reviews.subjects import ReviewSubject
     from dmw.content.versions.semantic_versions import VersionBump
-    from dmw.kernel.checks import CheckStatus
+    from dmw.kernel.checks import CheckFinding, CheckStatus
     from dmw.kernel.ids import ChangeSetId, ItemId, UserId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
@@ -102,13 +102,16 @@ class ContradictingItem:
     about: an individual in contradiction with the head's data model (R-3)."""
 
     item: FindingItem
-    contradictions: int
-    """The failing consistency findings about what it states."""
+    findings: tuple[CheckFinding, ...]
+    """The failing consistency findings about what it states: what in it contradicts."""
+    pinned: bool
+    """An upstream pin names it, so only the import that moves the pin removes it."""
 
     @property
-    def retired_by_an_import(self) -> bool:
-        """An upstream import may retire it in its change set (`upstream_changes`)."""
-        return self.item.kind in RETIRED_KINDS
+    def retirable(self) -> bool:
+        """The change set may remove it as it stands: a kind an import may retire
+        (`upstream_changes`), which no pin names."""
+        return self.item.kind in RETIRED_KINDS and not self.pinned
 
 
 @dataclass(frozen=True, slots=True)

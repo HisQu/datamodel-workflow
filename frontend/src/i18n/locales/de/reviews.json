@@ -681,9 +681,7 @@
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
   },
   "mergeBlocks": {
-    "contradicting": "Sie widersprechen dem, was diese Elemente aussagen, die diese Änderung unverändert lässt:",
-    "contradictions_one": "{{count}} Widerspruch",
-    "contradictions_other": "{{count}} Widersprüche",
+    "contradicting": "Die neue Version schließt aus, was diese Elemente des Projekts aussagen, und diese Änderung lässt sie unverändert, also widerspricht sich das Datenmodell:",
     "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell, seine Shapes oder seine Testdaten. Senden Sie diese Version mit den folgenden Befunden zurück.",
     "inconsistent": "Widersprüchliche Prüfungen:",
     "introduced": "Neue Shapes-Verletzungen und Testdaten, die die Änderung bricht:",
@@ -708,11 +706,10 @@
       "running": "Die Neuerstellung läuft.",
       "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
     },
-    "retireKeeps": "Bereitet den Import erneut vor, mit diesen Einträgen zum Ablösen; Dateien, die an ihre Stelle treten, lassen sich dort nennen. Diesen Änderungssatz verwerfen seine Kuratorinnen oder Kuratoren.",
-    "retireReason": "Erneut importiert, mit den widersprechenden Einträgen abgelöst: {{names}}.",
-    "retireScraps": "Verwirft diesen Änderungssatz und bereitet den Import erneut vor, mit diesen Einträgen zum Ablösen; Dateien, die an ihre Stelle treten, lassen sich dort nennen.",
-    "retire_one": "Mit dem Import ablösen",
-    "retire_other": "Diese {{count}} mit dem Import ablösen",
+    "retire": "„{{name}}“ in dieser Änderung ablösen",
+    "retireAll": "Alle {{count}} in dieser Änderung ablösen",
+    "retireExplained": "Ablösen entfernt das Element mit diesem Änderungssatz aus dem Projekt; seine Versionen bleiben in der Geschichte, und diese Version wird erneut geprüft.",
+    "revise": "Überarbeiten Sie es passend zur neuen Version: Das Übernehmen wartet darauf.",
     "unchecked": "Diese Version ist nicht geprüft und lässt sich deshalb noch nicht übernehmen.",
     "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
     "updateFromMain": "Aus der Hauptversion aktualisieren"

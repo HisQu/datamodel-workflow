@@ -6,7 +6,6 @@ service gathers the inputs and enforces the outcomes; nothing here reads or writ
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
@@ -36,7 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.model import ReviewDecision
-    from dmw.kernel.checks import CheckResult
+    from dmw.kernel.checks import CheckFinding, CheckResult
     from dmw.kernel.config import ChangeKind
     from dmw.kernel.ids import ItemId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -126,33 +125,40 @@ def merge_blocks(
     )
 
 
-def contradicted_nodes(check_run: CheckRun) -> Mapping[str, int]:
-    """By IRI, how many findings of the model's failing consistency checks are about each
-    named node: the individuals (or classes) in contradiction (R-3). A blank node, which no
-    item names, is left out."""
-    counts: Counter[str] = Counter()
+def contradicted_nodes(check_run: CheckRun) -> Mapping[str, tuple[CheckFinding, ...]]:
+    """By IRI, the findings of the model's failing consistency checks about each named node:
+    the individuals (or classes) in contradiction (R-3). A blank node, which no item names, is
+    left out."""
+    found: dict[str, list[CheckFinding]] = {}
     for result in check_run.report.results:
         if result.kind is CheckKind.CONSISTENCY and result.status is CheckStatus.FAILED:
-            counts.update(
-                finding.focus[1:-1]
-                for finding in result.findings
-                if finding.focus is not None and finding.focus.startswith("<")
-            )
-    return counts
+            for finding in result.findings:
+                if finding.focus is not None and finding.focus.startswith("<"):
+                    found.setdefault(finding.focus[1:-1], []).append(finding)
+    return {node: tuple(findings) for node, findings in found.items()}
 
 
 def contradicting_items(
-    stating: Sequence[ItemUsage], nodes: Mapping[str, int], touched: Collection[ItemId]
+    stating: Sequence[ItemUsage],
+    nodes: Mapping[str, tuple[CheckFinding, ...]],
+    *,
+    touched: Collection[ItemId],
+    pinned: Collection[str],
 ) -> tuple[ContradictingItem, ...]:
     """The items `stating` the contradicted `nodes` (`stating_items`) that the change set
-    leaves as they are, each with how many findings are about what it states, most first.
-    The touched items are the change itself, which the review shows already."""
+    leaves as they are, each with the findings about what it states, most first. The touched
+    items are the change itself, which the review shows already; `pinned` are the items an
+    upstream pin names."""
     found = [
-        ContradictingItem(item=usage.item, contradictions=sum(nodes[n] for n in usage.terms))
+        ContradictingItem(
+            item=usage.item,
+            findings=tuple(finding for node in sorted(usage.terms) for finding in nodes[node]),
+            pinned=str(usage.item.item_id) in pinned,
+        )
         for usage in stating
         if usage.item.item_id not in touched
     ]
-    return tuple(sorted(found, key=lambda entry: (-entry.contradictions, entry.item.name)))
+    return tuple(sorted(found, key=lambda entry: (-len(entry.findings), entry.item.name)))
 
 
 def _process_results(run: CheckRun | None) -> tuple[CheckResult, ...]:

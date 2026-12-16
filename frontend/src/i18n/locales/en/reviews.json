@@ -668,9 +668,7 @@
     "waiting_other": "{{count}} items still need their curators' approval."
   },
   "mergeBlocks": {
-    "contradicting": "They contradict what these items state, which this change leaves as they are:",
-    "contradictions_one": "{{count}} contradiction",
-    "contradictions_other": "{{count}} contradictions",
+    "contradicting": "The new version rules out what these items of the project state, and this change leaves them as they are, so the data model contradicts itself:",
     "explanation": "Revise the data model, its shapes or its test data before merging. Send this version back with the findings below.",
     "inconsistent": "Inconsistent checks:",
     "introduced": "New shapes violations, and test data the change breaks:",
@@ -695,11 +693,10 @@
       "running": "The rebuild is running.",
       "waiting_for_host": "The rebuild waits for its host's PC to come online."
     },
-    "retireKeeps": "Prepares the import again with these items to retire; files to pin in their place can be named there. This change set stays for its curators to scrap.",
-    "retireReason": "Imported again with the items that contradict it retired: {{names}}.",
-    "retireScraps": "Scraps this change set and prepares the import again with these items to retire; files to pin in their place can be named there.",
-    "retire_one": "Retire it with the import",
-    "retire_other": "Retire these {{count}} with the import",
+    "retire": "Retire “{{name}}” in this change",
+    "retireAll": "Retire all {{count}} in this change",
+    "retireExplained": "Retiring removes the item from the project with this change set; its versions stay in the history, and this version is checked again.",
+    "revise": "Revise it to fit the new version: the merge waits for it.",
     "unchecked": "This version has not been checked, so it cannot be merged yet.",
     "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
     "updateFromMain": "Update from main"

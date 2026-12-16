@@ -109,17 +109,21 @@ class ContradictingItemBody(_Body):
     is about: an individual in contradiction with the head's data model."""
 
     item: FindingItemBody
-    contradictions: int = Field(description="The failing consistency findings about it.")
-    retired_by_an_import: bool = Field(
-        description="An upstream import may retire it in its change set (its input `retire`)."
+    findings: list[CheckFindingBody] = Field(
+        description="The failing consistency findings about what it states: what in it "
+        "contradicts the head's data model."
+    )
+    retirable: bool = Field(
+        description="The change set may remove it as it stands: a few-shot example, module, "
+        "shapes graph or derivation rule that no upstream pin names."
     )
 
     @classmethod
     def of(cls, entry: ContradictingItem) -> Self:
         return cls(
             item=FindingItemBody.of(entry.item),
-            contradictions=entry.contradictions,
-            retired_by_an_import=entry.retired_by_an_import,
+            findings=[CheckFindingBody.of(finding) for finding in entry.findings],
+            retirable=entry.retirable,
         )
 
 

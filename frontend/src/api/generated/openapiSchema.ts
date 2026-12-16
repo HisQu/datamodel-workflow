@@ -9084,16 +9084,16 @@ export interface components {
          */
         ContradictingItemBody: {
             /**
-             * Contradictions
-             * @description The failing consistency findings about it.
+             * Findings
+             * @description The failing consistency findings about what it states: what in it contradicts the head's data model.
              */
-            contradictions: number;
+            findings: components["schemas"]["CheckFindingBody"][];
             item: components["schemas"]["FindingItemBody"];
             /**
-             * Retired By An Import
-             * @description An upstream import may retire it in its change set (its input `retire`).
+             * Retirable
+             * @description The change set may remove it as it stands: a few-shot example, module, shapes graph or derivation rule that no upstream pin names.
              */
-            retired_by_an_import: boolean;
+            retirable: boolean;
         };
         /** CoreOntology */
         CoreOntology: {

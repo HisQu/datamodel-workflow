@@ -47,7 +47,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.inconsistent")}</h3>
               <ul className="list-disc pl-5">{checks.map((name, index) => <li key={index}>{name}</li>)}</ul>
-              <ContradictingItems review={review} onChanged={onChanged} />
+              <ContradictingItems review={review} technical={technical} onChanged={onChanged} />
             </div>
           ) : null}
           {shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0 ? (

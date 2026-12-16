@@ -25,6 +25,7 @@ from dmw.content.services.change_sets.check_runs import compared_base_check_run
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.ontology import read_model_graph
 from dmw.content.services.project.term_alignments import pin_brought_terms
+from dmw.content.services.project.upstream_pins import bound_upstream_modules
 from dmw.content.versioning.branch_operations import find_completed_merge
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -33,6 +34,7 @@ from dmw.kernel.refs import CollectionVersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRun
@@ -98,12 +100,17 @@ async def _contradicting_items(
     if not nodes:
         return ()
     store = context.open_store(view.record.collection_id)
-    stating = await in_worker_thread(
-        lambda: stating_items(
-            store, check_run.version.commit, codec=context.item_files, subjects=frozenset(nodes)
-        )
-    )
-    return contradicting_items(stating, nodes, {item.item_id for item in view.diff.items})
+
+    def read() -> tuple[list[ItemUsage], frozenset[str]]:
+        bound = bound_upstream_modules(context, check_run.version)
+        pins = frozenset() if bound is None else frozenset(pin.module for pin in bound[2].modules)
+        subjects = frozenset(nodes)
+        commit = check_run.version.commit
+        return stating_items(store, commit, codec=context.item_files, subjects=subjects), pins
+
+    stating, pinned = await in_worker_thread(read)
+    touched = {item.item_id for item in view.diff.items}
+    return contradicting_items(stating, nodes, touched=touched, pinned=pinned)
 
 
 async def merge_blocks_at(

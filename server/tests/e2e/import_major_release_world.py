@@ -6,13 +6,10 @@ it doesnt make sense"; scripts/sandbox_runner/walks/import-major-release.json).
 
 The project pins a fictional monastic module to `main` of a fictional upstream repository on
 disk, and keeps a worked example of its own that makes Gerold a monk and a lay brother. Upstream
-then releases 2.0.0, which says no monk is a lay brother. Two Runs of the library's "Import
-pinned upstream files" wait at their reviews, with the fake connector and no LLM:
-- `blocked`: the plain import, which the example's contradiction blocks;
-- `retiring`: the same release with the example in the import's `retire`, as the blocked
-  review's "Retire it with the import" prepares it. It is staged here because the upstream
-  repository on disk is gone once staging ends, so a Run the walk starts could not read it.
-Ada Fictional administers the project and hosts the Runs. Fictional people, texts, terms and
+then releases 2.0.0, which says no monk is a lay brother. A Run of the library's "Import
+pinned upstream files" waits at its review, with the fake connector and no LLM: the plain
+import, which the example's contradiction blocks, for the walk to retire the example in it and
+merge. Ada Fictional administers the project and hosts the Run. Fictional people, texts, terms and
 repository only.
 """
 
@@ -72,10 +69,10 @@ GEROLD: Final[dict[str, JsonValue]] = {
 }
 
 
-def _import(project: PinnedProject, title: str, **inputs: JsonValue) -> str:
+def _import(project: PinnedProject, title: str) -> str:
     """A Run of the import on `main`, up to its review."""
     demo = project.demo
-    thread = project.start(IMPORT, title, version="main", **inputs)
+    thread = project.start(IMPORT, title, version="main")
     go_live(demo, thread)
     check_report(demo, thread)
     proposed_change_set(demo, thread)
@@ -106,12 +103,8 @@ def _stage(client: TestClient) -> Seed:
         upstream.commit("main", {PATH: (TERMS.format(release="2.0.0") + DISJOINT).encode()})
         with current_connector(world):
             blocked = _import(project, "Import the monastic module 2.0.0")
-            retiring = _import(
-                project, "Import the monastic module 2.0.0, retiring Gerold", retire=EXAMPLE
-            )
-        for thread in (blocked, retiring):
-            demo.post(f"/threads/{thread}/detach", None, status=200)
-    pages = {"blocked": f"/threads/{blocked}", "retiring": f"/threads/{retiring}"}
+        demo.post(f"/threads/{blocked}/detach", None, status=200)
+    pages = {"blocked": f"/threads/{blocked}"}
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
     return Seed({"administrator": ada}, pages)
 

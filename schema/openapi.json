@@ -5383,19 +5383,20 @@
         "additionalProperties": false,
         "description": "An item the change set leaves as it is that states what a failing consistency check\nis about: an individual in contradiction with the head's data model.",
         "properties": {
-          "contradictions": {
-            "description": "The failing consistency findings about it.",
-            "title": "Contradictions",
-            "type": "integer"
+          "findings": {
+            "description": "The failing consistency findings about what it states: what in it contradicts the head's data model.",
+            "items": {"$ref": "#/components/schemas/CheckFindingBody"},
+            "title": "Findings",
+            "type": "array"
           },
           "item": {"$ref": "#/components/schemas/FindingItemBody"},
-          "retired_by_an_import": {
-            "description": "An upstream import may retire it in its change set (its input `retire`).",
-            "title": "Retired By An Import",
+          "retirable": {
+            "description": "The change set may remove it as it stands: a few-shot example, module, shapes graph or derivation rule that no upstream pin names.",
+            "title": "Retirable",
             "type": "boolean"
           }
         },
-        "required": ["item", "contradictions", "retired_by_an_import"],
+        "required": ["item", "findings", "retirable"],
         "title": "ContradictingItemBody",
         "type": "object"
       },

@@ -1,80 +1,76 @@
 import { useTranslation } from "react-i18next";
+import { commitItemEdits } from "../../../api/content/changeSetsApi";
+import type { ContradictingItem } from "../../../api/content/mergeBlockDecoders";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { decideOnReview } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { WorkspaceLink } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
-import { useHerePath, useShippedWorkflow, useThreadPreparation } from "../../threads";
 import { itemKindText } from "../../workflows";
+import CheckFindingView from "../checks/CheckFindingView";
+import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import { allows } from "../state/decisionRules";
-import { retiringImport } from "./retiringImport";
+
+/** The findings an item lists at most; the rest are counted. */
+const LISTED_FINDINGS = 3;
 
 /**
- * R-3: what an inconsistency blocking the merge comes from: the items this change leaves as they are that state the
- * individuals in contradiction, each with its count, as module B maps them (`merge_blocks.contradicting_items`). On an
- * upstream import's review, the way out (Johannes, 16 Dec 18:50: "He would want to archive all that conflicts or just
- * "start from scratch" at a new version"): the import prepared again with those items to retire, through the import's own
- * input (`retire`), where files to pin in their place go too; this change set, which can never merge as it is, is
- * scrapped with that reason first, where the person may scrap it.
+ * R-3: why an inconsistency blocks the merge, then what can be done about each item that causes it (Johannes, 16 Dec
+ * 19:27: "THen this needs to be guided on the correct page after the checker ran i guess?"; 19:28: "We need to inform
+ * the user first why it works", "Can't let him randomly find IDs"). First the items this change leaves as they are
+ * whose statements the new version rules out, by name, each with what in it contradicts (module B's
+ * `merge_blocks.contradicting_items`). Then, for each, by name: retire it in this change set, where it may be removed
+ * as it stands, through the change set's own commit; else revise it. The change set keeps its key and its review, and
+ * its new head is checked again as every write's is.
  */
-export default function ContradictingItems({ review, onChanged }: { review: Review; onChanged: () => void }) {
+export default function ContradictingItems({ review, technical, onChanged }: { review: Review; technical: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
-  const items = review.mergeBlocks.contradictingItems;
-  if (items.length === 0) return null;
+  const labels = useReviewTermNames(review);
+  const action = useSubmission();
+  const entries = review.mergeBlocks.contradictingItems;
+  if (entries.length === 0) return null;
+  const editable = allows(review, "edit");
+  const retirable = editable ? entries.filter((entry) => entry.retirable) : [];
+  const retire = (chosen: readonly ContradictingItem[]) => {
+    action.submit(async () => {
+      await commitItemEdits(
+        review.changeSet.changeSetId,
+        review.head,
+        chosen.map(({ item }) => ({ operation: "remove" as const, kind: item.kind, item_id: item.itemId, based_on: parseDocumentVersionRef(item.reference)?.version ?? null })),
+      );
+      onChanged();
+    });
+  };
+  const busy = action.state.status === "submitting";
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <p>{t("reviews.mergeBlocks.contradicting")}</p>
-      <ul className="list-disc pl-5">
-        {items.map((entry) => (
-          <li key={entry.item.itemId} className="[overflow-wrap:anywhere]">
-            <Chip className="mr-1.5">{itemKindText(entry.item.kind, t)}</Chip>
-            <WorkspaceLink route={appPaths.item(entry.item.reference)} className="app-link font-medium underline">{entry.item.name}</WorkspaceLink>
-            {" · "}
-            {t("reviews.mergeBlocks.contradictions", { count: entry.contradictions })}
+      <ul className="space-y-2">
+        {entries.map((entry) => (
+          <li key={entry.item.itemId} className="app-surface space-y-1 rounded border px-3 py-2 [overflow-wrap:anywhere]">
+            <p>
+              <Chip className="mr-1.5">{itemKindText(entry.item.kind, t)}</Chip>
+              <WorkspaceLink route={appPaths.item(entry.item.reference)} className="app-link font-medium underline">{entry.item.name}</WorkspaceLink>
+            </p>
+            <ul className="list-disc pl-5">
+              {entry.findings.slice(0, LISTED_FINDINGS).map((finding, index) => (
+                <li key={index}><CheckFindingView finding={finding} labels={labels} technical={technical} /></li>
+              ))}
+            </ul>
+            {entry.findings.length > LISTED_FINDINGS ? <p>{t("reviews.mergeBlocks.more", { count: entry.findings.length - LISTED_FINDINGS })}</p> : null}
+            {retirable.includes(entry) ? (
+              <AppButton size="xs" disabled={busy} onClick={() => { retire([entry]); }}>{t("reviews.mergeBlocks.retire", { name: entry.item.name })}</AppButton>
+            ) : entry.retirable && !editable ? null : (
+              <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.revise")}</p>
+            )}
           </li>
         ))}
       </ul>
-      {review.moduleUpdates.length > 0 ? <RetireWithImport review={review} onChanged={onChanged} /> : null}
-    </div>
-  );
-}
-
-function RetireWithImport({ review, onChanged }: { review: Review; onChanged: () => void }) {
-  const { t } = useTranslation();
-  const projectId = review.changeSet.projectId;
-  const shipped = useShippedWorkflow(projectId, "import_upstream");
-  const preparation = useThreadPreparation();
-  const here = useHerePath();
-  const action = useSubmission();
-  const plan = retiringImport(review);
-  const listing = shipped.state.status === "loaded" ? shipped.state.value : null;
-  if (plan === null || listing?.workflow === null) return null;
-  const scraps = allows(review, "scrap");
-  const start = () => {
-    if (listing === null || listing.workflow === null) return;
-    const workflow = listing.workflow.reference;
-    // Scrapped first, so a refusal prepares nothing; the review reloads last, as a scrapped one shows this offer no more.
-    action.submit(async () => {
-      if (scraps) {
-        await decideOnReview(review.changeSet.changeSetId, { kind: "scrap", reviewedHead: review.head, comment: t("reviews.mergeBlocks.retireReason", { names: plan.names.join(", ") }) });
-      }
-      preparation.prepare(
-        { kind: "run", projectId, returnTo: here, workflow, contentVersion: listing.contentVersion, entries: [], corpusVersion: null, inputValues: plan.inputs },
-        { placement: "newTab" },
-      );
-      if (scraps) onChanged();
-    });
-  };
-  return (
-    <div className="space-y-1">
-      <AppButton size="xs" disabled={listing === null || action.state.status === "submitting"} onClick={start}>
-        {t("reviews.mergeBlocks.retire", { count: plan.names.length })}
-      </AppButton>
-      <p className="app-text-muted text-xs">{t(scraps ? "reviews.mergeBlocks.retireScraps" : "reviews.mergeBlocks.retireKeeps")}</p>
-      {shipped.state.status === "failed" ? <ErrorNotice error={shipped.state.error} compact={true} onRetry={shipped.reload} /> : null}
+      {retirable.length > 1 ? <AppButton size="xs" disabled={busy} onClick={() => { retire(retirable); }}>{t("reviews.mergeBlocks.retireAll", { count: retirable.length })}</AppButton> : null}
+      {retirable.length > 0 ? <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.retireExplained")}</p> : null}
       {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>
   );

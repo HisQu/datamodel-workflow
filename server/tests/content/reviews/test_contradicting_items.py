@@ -10,7 +10,7 @@ import pytest
 
 from dmw.content.public.project import ProjectItemKind, ReplaceItem
 from dmw.kernel.ids import UserId
-from tests.content.conflicts.test_conflict_check import CORE, _core, _merged_base
+from tests.content.conflicts.test_conflict_check import CORE, EX, _core, _merged_base
 from tests.support import admit_any_pins, in_a_strict_team
 
 if TYPE_CHECKING:
@@ -52,8 +52,11 @@ async def test_a_blocked_merge_names_the_unchanged_items_that_state_the_contradi
         (ProjectItemKind.FEW_SHOT_EXAMPLE, "Monk in an abbey")
     ]
     [example] = blocks.contradicting_items
-    assert example.contradictions >= 1
-    assert example.retired_by_an_import
+    # What in it contradicts: findings about Gerold, whom it states.
+    assert example.findings
+    assert all(finding.focus == f"<{EX}gerold>" for finding in example.findings)
+    # No pin names it, so the change set may remove it as it stands.
+    assert example.retirable
 
 
 @pytest.mark.asyncio
