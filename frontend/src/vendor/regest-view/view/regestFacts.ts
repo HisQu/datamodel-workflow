@@ -87,3 +87,18 @@ export function regestSummary(texts: number, statements: readonly ShownStatement
   const accepted = statements.filter((item) => item.shown.accepted).length;
   return { texts, statements: statements.length, years: first === undefined || last === undefined ? null : [first, last], accepted, proposed: statements.length - accepted };
 }
+
+/**
+ * A text's name without what its document's name already says: the start they share ("Register 7/1" in "Register 7 —
+ * a vita" reads "/1"), or a lead the document's name holds, such as its key ("Reg 4 0099, head" in "Vita Reg 4 0099"
+ * reads "head").
+ */
+export function nameInDocument(name: string, documentName: string | null): string {
+  if (documentName === null) return name;
+  const lead = /^(.+?)\s*[,;:–—]\s*(\S.*)$/u.exec(name);
+  if (lead?.[1] !== undefined && lead[2] !== undefined && documentName.includes(lead[1])) return lead[2];
+  let shared = 0;
+  while (shared < name.length && name.charAt(shared) === documentName.charAt(shared)) shared += 1;
+  const rest = name.substring(shared).replace(/^[\s,.;:–—-]+/, "");
+  return shared > 0 && rest !== "" ? rest : name;
+}

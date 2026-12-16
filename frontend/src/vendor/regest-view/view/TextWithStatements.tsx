@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import AnchorWarning, { RecordedWords } from "./AnchorWarning";
 import { conclusionsOf } from "./conclusions/regestConclusions";
 import PartStatements from "./PartStatements";
-import { partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
+import { nameInDocument, partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
 import RegestHeader, { PartEntityBox, RegestOpening, TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
 import type { EntityExtra } from "./entities/EntityCards";
@@ -43,7 +43,10 @@ interface TextWithStatementsProps {
   readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
   /** What each entity's card also shows, and under each of its mentions (`EntityExtra`). */
   readonly entityExtra?: EntityExtra;
-  /** The entities before the texts, as a reading round reviews them first (the owner, 15 Dec); without, after. */
+  /**
+   * A reading round's order (the owner, 15 and 16 Dec): the texts alone, then the entities, then each part's statements
+   * under its name; without, each part's statements under its text and the entities after them (Daniel's order).
+   */
   readonly entitiesFirst?: boolean;
   /** What stands at the foot of the pinned control row, while the text is pinned: a host's own pinned text. */
   readonly pinnedExtra?: ReactNode;
@@ -408,7 +411,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   // A card whose words have no place in the text shows the words its anchors recorded (S1).
   const unplacedExtra = (statement: PlacedStatement) => <><RecordedWords anchors={statement.statement.anchors} />{statementExtra?.(statement)}</>;
   const anchors = useMemo(() => new Map(results.flatMap((result) => result.statements.map((statement) => [`${result.source}#${String(statement.number)}`, statement.anchors] as const))), [results]);
-  // The conclusions and the entities after the texts (Daniel's order), or the entities before them (`entitiesFirst`).
+  // The conclusions and the entities after the texts (Daniel's order), or between the texts and the statements.
   const sections = (only?: "conclusions" | "entities") => (profile === null || !withStatements ? null : (
     <RegestSections only={only} entityExtra={entityExtra} lines={sectionLines} conclusions={conclusions} labels={statementLabels} numbers={numbers} focus={focus} profile={profile}
       cards={cards} groups={entityGroupsShown} references={references} extra={statementExtra} readings={readings} partNames={textNames.size > 0 ? textNames : undefined} links={linked} />
@@ -432,7 +435,6 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       {withStatements && readability.entityParts.size > 0 && profile !== null && profile.entities.length > 0 && !entityGroupsShown.some((group) => group.cards.some((card) => card.spans.length > 0))
         ? <p className="app-text-muted text-sm" role="status">{t("sources.document.regest.noEntityWords")}</p> : null}
       {withStatements && anchorWarnings ? <AnchorWarning anchors={anchors} labels={statementLabels} onShow={(key) => { show([key]); }} /> : null}
-      {entitiesFirst ? sections("entities") : null}
       <MarkedText
         draw={text}
         {...{
@@ -446,10 +448,17 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
         showEntityAnnotations: representation === "annotations" || (withStatements && readability.entityParts.size > 0),
         pinned,
         evidence: marks.length === 0 || !withStatements ? null : { marks, ...focus },
-        asides: withStatements ? asides
+        asides: withStatements ? (entitiesFirst ? undefined : asides)
           : after === undefined ? undefined : new Map([[document.segments[0]?.segmentPath ?? "", after]]),
         }}
       />
+      {entitiesFirst ? sections("entities") : null}
+      {entitiesFirst && withStatements ? [...partLines].filter(([, items]) => items.some(isStatement)).map(([key, items]) => (
+        <section key={key} className="space-y-1 py-3">
+          <h4 className="app-label text-xs">{textNames.get(placement.sourcePaths.get(key) ?? key)}</h4>
+          {statementsOf(key, items)}
+        </section>
+      )) : null}
       {unplacedLines.length === 0 || !withStatements ? null : (
         <section className="space-y-1 py-3">
           <h4 className="app-label text-xs">{t("sources.document.regest.unplaced")}</h4>
@@ -466,14 +475,6 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
 export default memo(TextWithStatements);
 
 const NO_INDIVIDUALS: ReadonlyMap<string, Individual> = new Map();
-
-/** A text's name without the document's own name it starts with ("Register 7/1" in "Register 7 — a vita" reads "/1"). */
-function nameInDocument(name: string, documentName: string | null): string {
-  let shared = 0;
-  while (documentName !== null && shared < name.length && name.charAt(shared) === documentName.charAt(shared)) shared += 1;
-  const rest = name.substring(shared).replace(/^[\s,.;:–—-]+/, "");
-  return shared > 0 && rest !== "" ? rest : name;
-}
 
 /** `items` in groups by `keyOf`, each in its order, the groups in the order they first appear. */
 function grouped<T>(items: readonly T[], keyOf: (item: T) => string): T[][] {
