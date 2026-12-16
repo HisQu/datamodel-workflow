@@ -142,17 +142,18 @@ def test_a_statement_reads_as_rows_by_individual_with_its_evidence() -> None:
 
 
 def test_a_kind_stated_by_a_property_the_view_names_is_a_class_not_a_row() -> None:
-    # Spec: the view-claims-on-mentions brief (16 Dec), as Daniel's viewer reads kinds (`kinds`:
-    # asserted types and claimed kinds): where the data model states an entity's kind by a
-    # property, the view's `kind_properties` make its value one of the entity's classes, which
-    # every class rule of the view reads, and no row; its parents come with it.
+    # Spec: the view-claims-on-mentions brief (16 Dec), as Daniel's viewer names an entity's kind
+    # (`entity_kind`: its claimed kind, "entity proxy" only without one): where the data model
+    # states an entity's kind by a property, the view's `kind_properties` make the stated kind
+    # the class every class rule of the view reads, in place of its record class, and no row; its
+    # parents come with it.
     view = project(kinds=frozenset({E + "kind"}))
     ((statement,),) = [result.statements for result in view.results]
     assert [(row.predicate, row.value) for row in statement.rows] == [
         (E + "livesIn", IndividualValue(E + "abbey"))
     ]
     person = next(found for found in view.individuals if found.key == E + "person")
-    assert person.classes == (E + "Person", E + "Grant")
+    assert person.classes == (E + "Grant",)
     assert E + "Grant" in {term.iri for term in view.terms}
 
 

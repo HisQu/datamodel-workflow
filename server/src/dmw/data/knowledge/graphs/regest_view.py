@@ -84,7 +84,7 @@ class RegestResultGraph:
     """The view's words that mark a name's closing parenthesis as bookkeeping."""
     kind_properties: frozenset[str] = frozenset()
     """The view's properties that state an individual's kind besides `rdf:type`: their values
-    are its classes, not rows."""
+    are its classes in place of its types, not rows."""
     derived: CanonicalGraph | None = None
     """What follows from `graph` under the model's derivation rules (DR-2); `None`: nothing."""
     derived_problem: str | None = None
@@ -355,6 +355,9 @@ class _Found:
     key: str
     first: int
     classes: dict[str, None] = field(default_factory=dict)
+    kinds: dict[str, None] = field(default_factory=dict)
+    """The kinds the view's kind properties state for it, which it reads as in place of
+    `classes`."""
     labels: list[RdfLiteral] = field(default_factory=list)
     words: str | None = None
     mentions: dict[RegestAnchor, None] = field(default_factory=dict)
@@ -385,7 +388,8 @@ class _Pool:
                 found = self.found.setdefault(key, _Found(key, len(self.found)))
                 value, predicate = triple.object, triple.predicate.value
                 if self.types(triple) and isinstance(value, RdfIri):
-                    found.classes[value.value] = None
+                    typed = found.classes if predicate == RDF_TYPE.value else found.kinds
+                    typed[value.value] = None
                     if found.words is None and said.evidence:
                         found.words = " … ".join(a.quote or "" for a in said.evidence)
                 if predicate in NAME_PREDICATES and isinstance(value, RdfLiteral):
@@ -403,7 +407,7 @@ class _Pool:
         return RegestIndividual(
             found.key,
             self.view,
-            tuple(found.classes),
+            tuple(found.kinds or found.classes),
             None if label is None else without_notes(label.lexical_form, self.notes),
             found.words,
             tuple(found.mentions),

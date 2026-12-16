@@ -256,11 +256,13 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   graph (`statementStatus`, `StatusMark`).
 - **An entity's kind can be a property** (fco 0.12: an entity is an `fco:EntityProxy` with `fco:claimedKind`;
   view-claims-on-mentions, 16 Dec, built provisionally, awaiting acceptance). The view's `kind_properties` names
-  the properties that state an individual's kind besides its classes (RG: `fco:claimedKind`). D reads their values
-  as the individual's classes and serves them as no rows, as it does `rdf:type`, so every place the view asks for a
-  class (entity groups, colours, role words, evidence, a card's kind) reads the kind, as Daniel's `kinds` does.
-  Without the field, or for data that states no such kind, an individual has its classes alone, as before
-  (`regest_view.py` `_Pool`).
+  the properties that state an individual's kind besides its classes (RG: `fco:claimedKind`). Where the data states
+  such a kind, D serves the stated kinds as the individual's classes in place of its types, and no rows, as it does
+  `rdf:type`: every place the view asks for a class (entity groups, colours, role words, evidence, the kind named
+  beside a value) reads the kind, and a record class such as `fco:EntityProxy` is not named beside it, as Daniel's
+  viewer names the kind and falls back to "entity proxy" only where none is claimed. The type stays in the triples
+  at the Technical level. Without the field, or for data that states no such kind, an individual has its classes,
+  as before (`regest_view.py` `_Pool`).
 - **A text cites its date and archive** (rgo 0.17, rule 2.9; regest-header-citation, 9 Dec, built provisionally,
   awaiting acceptance). `texts.citation_path` names the properties from a text to what it cites its content by (RG:
   `rgo:hasSourceCitation`). A text's head reads its own `date` and `archive` rows, then those of each individual the

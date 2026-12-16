@@ -297,8 +297,9 @@ class AboxView(DefinitionModel):
         default=None, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
     )
     """The properties that state an individual's kind besides its classes (the kind a source
-    claims for an entity): their values are its classes wherever the view asks for one (groups,
-    colours, role words, evidence), not rows; without, its classes alone."""
+    claims for a record of an entity): where the data states one, the stated kinds are what the
+    view reads as its classes (groups, colours, role words, evidence, its kind's name) in place of
+    its types, and no rows; without, its classes alone."""
     entity_layer: tuple[GroupTitle, ...] | None = Field(
         default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
     )
