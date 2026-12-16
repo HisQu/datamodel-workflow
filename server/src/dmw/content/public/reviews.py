@@ -68,6 +68,7 @@ from dmw.content.reviews.marks import MarkVerdict, MarkView, ReviewMark
 from dmw.content.reviews.model import (
     REVIEW_OUTCOMES,
     AcknowledgementRequest,
+    ContradictingItem,
     ItemCoverage,
     MergeAcknowledgement,
     MergeBlocks,
@@ -147,6 +148,7 @@ __all__ = [
     "ConflictCheckRun",
     "ConflictFinding",
     "ConflictLevel",
+    "ContradictingItem",
     "DependentFinding",
     "Discussion",
     "DiscussionImage",

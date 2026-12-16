@@ -2730,6 +2730,12 @@
             "minItems": 1,
             "title": "Unit Keys",
             "type": "array"
+          },
+          "with_findings": {
+            "default": false,
+            "description": "The reviewer confirmed what is open about the chosen units: findings, open proposals and failing checks, which a mark settles none of (CU-9).",
+            "title": "With Findings",
+            "type": "boolean"
           }
         },
         "required": ["head", "unit_keys"],
@@ -5371,6 +5377,26 @@
           }
         },
         "title": "ConnectorUpdateRequestBody",
+        "type": "object"
+      },
+      "ContradictingItemBody": {
+        "additionalProperties": false,
+        "description": "An item the change set leaves as it is that states what a failing consistency check\nis about: an individual in contradiction with the head's data model.",
+        "properties": {
+          "contradictions": {
+            "description": "The failing consistency findings about it.",
+            "title": "Contradictions",
+            "type": "integer"
+          },
+          "item": {"$ref": "#/components/schemas/FindingItemBody"},
+          "retired_by_an_import": {
+            "description": "An upstream import may retire it in its change set (its input `retire`).",
+            "title": "Retired By An Import",
+            "type": "boolean"
+          }
+        },
+        "required": ["item", "contradictions", "retired_by_an_import"],
+        "title": "ContradictingItemBody",
         "type": "object"
       },
       "CoreOntology": {
@@ -13481,6 +13507,12 @@
         "description": "What no acknowledgement merges (R-3): send the change set back to be revised, or, for\nitems it keeps up to date, wait for their rebuild or update it from `main`.",
         "properties": {
           "blocked": {"title": "Blocked", "type": "boolean"},
+          "contradicting_items": {
+            "description": "With a failing consistency check, the items the change set leaves as they are that state what it is about, most contradictions first.",
+            "items": {"$ref": "#/components/schemas/ContradictingItemBody"},
+            "title": "Contradicting Items",
+            "type": "array"
+          },
           "inconsistency_check_ids": {
             "description": "Failing consistency checks of the model at the head.",
             "items": {"type": "string"},
@@ -37685,7 +37717,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Mark several units OK at once: only units with nothing open about them",
+        "summary": "Mark several units OK at once: units with something open about them once confirmed",
         "tags": ["reviews"]
       }
     },

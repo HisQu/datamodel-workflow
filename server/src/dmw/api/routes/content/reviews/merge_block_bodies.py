@@ -8,9 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckFindingBody
+from dmw.api.routes.content.reviews.conflict_check_bodies import FindingItemBody
 
 if TYPE_CHECKING:
     from dmw.content.public.reviews import (
+        ContradictingItem,
         FindingSplit,
         MergeBlocks,
         ShapeViolation,
@@ -102,6 +104,25 @@ class MaintainedBlockBody(_Body):
         return cls.model_validate(block.details())
 
 
+class ContradictingItemBody(_Body):
+    """An item the change set leaves as it is that states what a failing consistency check
+    is about: an individual in contradiction with the head's data model."""
+
+    item: FindingItemBody
+    contradictions: int = Field(description="The failing consistency findings about it.")
+    retired_by_an_import: bool = Field(
+        description="An upstream import may retire it in its change set (its input `retire`)."
+    )
+
+    @classmethod
+    def of(cls, entry: ContradictingItem) -> Self:
+        return cls(
+            item=FindingItemBody.of(entry.item),
+            contradictions=entry.contradictions,
+            retired_by_an_import=entry.retired_by_an_import,
+        )
+
+
 class MergeBlocksBody(_Body):
     """What no acknowledgement merges (R-3): send the change set back to be revised, or, for
     items it keeps up to date, wait for their rebuild or update it from `main`."""
@@ -113,6 +134,11 @@ class MergeBlocksBody(_Body):
     )
     inconsistency_check_ids: list[str] = Field(
         description="Failing consistency checks of the model at the head."
+    )
+    contradicting_items: list[ContradictingItemBody] = Field(
+        default_factory=list,
+        description="With a failing consistency check, the items the change set leaves as they "
+        "are that state what it is about, most contradictions first.",
     )
     shape_violations: ShapeViolationsBody
     maintained_items: list[MaintainedBlockBody] = Field(
@@ -139,6 +165,9 @@ class MergeBlocksBody(_Body):
             blocked=blocks.any or maintained.any,
             unchecked=blocks.unchecked,
             inconsistency_check_ids=list(blocks.inconsistency_check_ids),
+            contradicting_items=[
+                ContradictingItemBody.of(entry) for entry in blocks.contradicting_items
+            ],
             shape_violations=ShapeViolationsBody.of_violations(blocks.shape_violations),
             maintained_items=[MaintainedBlockBody.of(block) for block in maintained.items],
             maintained_cycle=[str(item) for item in maintained.cycle],

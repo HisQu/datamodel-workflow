@@ -90,6 +90,31 @@ def connected_item_usages(  # noqa: PLR0913 - how the head is read and what chan
     return usages
 
 
+def stating_items(
+    store: VersionStore, head: GitObjectId, *, codec: ItemFileCodec, subjects: frozenset[str]
+) -> list[ItemUsage]:
+    """Every item at `head` whose graph states something about one of `subjects`, as the
+    subject of a triple: an ontology module, a shapes graph or a few-shot example's output.
+    What a failing consistency check is about is stated there, so these are the items that
+    assert the individuals in contradiction (reviews.md R-3)."""
+    usages: list[ItemUsage] = []
+    for item_file in list_item_files(store, head):
+        reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
+        match read_item_version(store, reference, codec):
+            case RdfItemVersion(turtle=turtle) as version:
+                graph = codec.rdf.graph_of_turtle(turtle)
+            case FewShotExampleVersion(content=example) as version:
+                graph = codec.rdf.graph_of_turtle(example.output_turtle)
+            case _:
+                continue
+        stated = subjects & {
+            triple.subject.value for triple in graph.triples if isinstance(triple.subject, Iri)
+        }
+        if stated:
+            usages.append(ItemUsage(item=finding_item_of(version), terms=stated, via={}))
+    return usages
+
+
 class _PinnedReader:
     """Reads item versions by reference, so pinned versions are read as pinned."""
 

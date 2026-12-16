@@ -195,7 +195,7 @@ async def withdraw_review_request(request_id: str, caller: Caller) -> ReviewRequ
 
 @review_collaboration_router.post(
     "/content/change-sets/{change_set_id}/marks/bulk-ok",
-    summary="Mark several units OK at once: only units with nothing open about them",
+    summary="Mark several units OK at once: units with something open about them once confirmed",
     responses=REVIEW_WRITE_RESPONSES,
 )
 async def mark_units_ok(change_set_id: str, body: BulkMarkBody, caller: Caller) -> UnitsBody:
@@ -220,6 +220,7 @@ async def mark_units_ok(change_set_id: str, body: BulkMarkBody, caller: Caller) 
         head=GitObjectId.parse(body.head),
         unit_keys=body.unit_keys,
         actor=caller.principal.user_id,
+        with_findings=body.with_findings,
     )
     return UnitsBody.of(await marks.units_and_marks(change_set))
 

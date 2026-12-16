@@ -133,6 +133,16 @@ orchestrator's brief, not his words.
   `fail`) at `reviewed_head` refuses the merge with `merge_blocked_by_inconsistency` (409)
   and the failing check IDs in `details`. No acknowledgement overrides it; the change set is
   fixed first.
+  The review names the cause (built provisionally 16 Dec, awaiting acceptance): the items the
+  change set leaves as they are whose graph states a node a failing finding is about, with how
+  many findings each (`merge_blocks.contradicting_items`, from `stating_items` in
+  `conflicts/item_usage.py`), and whether an upstream import may retire it. On an import's
+  review the page offers to retire them with the import: it scraps this change set with
+  its reason and prepares the import Run again with the same version and those items in
+  `retire` (checks.md, "Pinning new files and retiring replaced items"), where files to pin
+  in their place go into `add`. The plain import's change set is scrapped rather than resumed:
+  an import that retires items is keyed apart and never resumes it, and a plain import that
+  an inconsistency blocks can never merge as it is.
 - **An unchecked head blocks until it is checked:** a head no check run covers cannot
   show it is consistent, so it refuses the merge with `merge_blocked_unchecked` (409), and
   no acknowledgement overrides it. Every write checks its head (D-13); where those checks

@@ -21,7 +21,7 @@ from dmw.content.public.reviews import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.public.reviews import ConflictCheckRun, DependentFinding
+    from dmw.content.public.reviews import ConflictCheckRun, DependentFinding, FindingItem
     from dmw.content.public.services import MaintainOffer
 
 
@@ -34,6 +34,15 @@ class FindingItemBody(_Body):
     item_id: str
     name: str
     reference: str
+
+    @classmethod
+    def of(cls, item: FindingItem) -> Self:
+        return cls(
+            kind=item.kind,
+            item_id=str(item.item_id),
+            name=item.name,
+            reference=str(item.reference),
+        )
 
 
 class ConflictFindingBody(_Body):
@@ -121,16 +130,7 @@ class ConflictCheckBody(_Body):
                 ConflictFindingBody(
                     level=finding.level,
                     kind=finding.kind,
-                    item=(
-                        None
-                        if finding.item is None
-                        else FindingItemBody(
-                            kind=finding.item.kind,
-                            item_id=str(finding.item.item_id),
-                            name=finding.item.name,
-                            reference=str(finding.item.reference),
-                        )
-                    ),
+                    item=None if finding.item is None else FindingItemBody.of(finding.item),
                     term=finding.term,
                     term_change_kinds=list(finding.term_change_kinds),
                     renamed_to=finding.renamed_to,

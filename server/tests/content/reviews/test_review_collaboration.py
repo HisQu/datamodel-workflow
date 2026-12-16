@@ -229,6 +229,25 @@ async def test_bulk_decisions_take_only_the_safe_units_and_low_scored_proposals(
     marks = await bulk.mark_ok(change_set, state=state, head=head, unit_keys=[PRIORY], actor=ADA)
     assert [(m.unit_key, m.verdict) for m in marks] == [(PRIORY, MarkVerdict.OK)]
 
+    # Spec: CU-9 as changed on 16 Dec: once the person confirmed what is open, a unit with an
+    # open proposal is marked with the rest; what is no change, such as the overview, never is.
+    with pytest.raises(DmwError) as still_refused:
+        await bulk.mark_ok(
+            change_set,
+            state=state,
+            head=head,
+            unit_keys=[ABBEY, "conversation"],
+            actor=ADA,
+            with_findings=True,
+        )
+    assert still_refused.value.details["refused"] == {
+        "conversation": BulkRefusal.NOT_A_CHANGE.value
+    }
+    confirmed = await bulk.mark_ok(
+        change_set, state=state, head=head, unit_keys=[ABBEY], actor=ADA, with_findings=True
+    )
+    assert [(m.unit_key, m.verdict) for m in confirmed] == [(ABBEY, MarkVerdict.OK)]
+
     listing = await content_module.candidates.list_candidates(change_set)
     low = next(view for view in listing.candidates if view.candidate.scores.total < 0.5)
     kept = await bulk.keep_new(

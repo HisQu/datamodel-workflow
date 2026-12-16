@@ -9,13 +9,19 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetEvent
 from dmw.content.reviews.shape_violations import NO_SHAPE_VIOLATIONS
+from dmw.content.term_alignment.upstream_changes import RETIRED_KINDS
 from dmw.kernel.ids import TypedIdentifier
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from datetime import datetime
 
-    from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun, ConflictLevel
+    from dmw.content.conflicts.model import (
+        ConflictCheckId,
+        ConflictCheckRun,
+        ConflictLevel,
+        FindingItem,
+    )
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRunId
     from dmw.content.project.item_kinds import ItemLocation
@@ -91,6 +97,21 @@ class OpenFindings:
 
 
 @dataclass(frozen=True, slots=True)
+class ContradictingItem:
+    """An item the change set leaves as it is that states what a failing consistency check is
+    about: an individual in contradiction with the head's data model (R-3)."""
+
+    item: FindingItem
+    contradictions: int
+    """The failing consistency findings about what it states."""
+
+    @property
+    def retired_by_an_import(self) -> bool:
+        """An upstream import may retire it in its change set (`upstream_changes`)."""
+        return self.item.kind in RETIRED_KINDS
+
+
+@dataclass(frozen=True, slots=True)
 class MergeBlocks:
     """What no acknowledgement merges at a head (R-3): a logically inconsistent model (Q-40,
     2026-10-20) and shapes violations the change introduces (Q-40 revised, 2026-10-29)."""
@@ -99,6 +120,10 @@ class MergeBlocks:
     shape_violations: ShapeViolations
     unchecked: bool = False
     """No check run covers the head, so it cannot show it is consistent."""
+    contradicting_items: tuple[ContradictingItem, ...] = ()
+    """With a failing consistency check, the items the change set leaves as they are that
+    state what it is about, most contradictions first: what to revise or retire. Only the
+    review page reads them (`head_findings`)."""
 
     @property
     def any(self) -> bool:

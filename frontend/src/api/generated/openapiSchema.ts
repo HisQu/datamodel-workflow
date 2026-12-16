@@ -1895,7 +1895,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark several units OK at once: only units with nothing open about them */
+        /** Mark several units OK at once: units with something open about them once confirmed */
         post: operations["mark_units_ok_api_content_change_sets__change_set_id__marks_bulk_ok_post"];
         delete?: never;
         options?: never;
@@ -7464,6 +7464,12 @@ export interface components {
             head: string;
             /** Unit Keys */
             unit_keys: string[];
+            /**
+             * With Findings
+             * @description The reviewer confirmed what is open about the chosen units: findings, open proposals and failing checks, which a mark settles none of (CU-9).
+             * @default false
+             */
+            with_findings: boolean;
         };
         /** BulkOutcomeBody */
         BulkOutcomeBody: {
@@ -9070,6 +9076,24 @@ export interface components {
             switched_off_tools?: components["schemas"]["SwitchedOffToolBody"][] | null;
             /** @description Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged. */
             tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
+        };
+        /**
+         * ContradictingItemBody
+         * @description An item the change set leaves as it is that states what a failing consistency check
+         *     is about: an individual in contradiction with the head's data model.
+         */
+        ContradictingItemBody: {
+            /**
+             * Contradictions
+             * @description The failing consistency findings about it.
+             */
+            contradictions: number;
+            item: components["schemas"]["FindingItemBody"];
+            /**
+             * Retired By An Import
+             * @description An upstream import may retire it in its change set (its input `retire`).
+             */
+            retired_by_an_import: boolean;
         };
         /** CoreOntology */
         CoreOntology: {
@@ -14235,6 +14259,11 @@ export interface components {
         MergeBlocksBody: {
             /** Blocked */
             blocked: boolean;
+            /**
+             * Contradicting Items
+             * @description With a failing consistency check, the items the change set leaves as they are that state what it is about, most contradictions first.
+             */
+            contradicting_items?: components["schemas"]["ContradictingItemBody"][];
             /**
              * Inconsistency Check Ids
              * @description Failing consistency checks of the model at the head.
