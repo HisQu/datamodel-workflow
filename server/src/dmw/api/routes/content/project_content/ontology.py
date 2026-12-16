@@ -23,6 +23,7 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     UpstreamVersionLineBody,
 )
 from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.reviews import FOLLOW_KEY_PREFIX
 from dmw.content.public.services import ClosureView
 from dmw.kernel.ids import ItemId, ProjectId
 
@@ -102,7 +103,7 @@ async def read_upstream_version(
 async def list_waiting_upstream_imports(project_id: str, caller: Caller) -> list[ChangeSetBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    waiting = await caller.content.upstream_imports.waiting(project)
+    waiting = await caller.content.project_change_sets.deciding_keyed(project, FOLLOW_KEY_PREFIX)
     return [ChangeSetBody.of(record, project) for record in waiting]
 
 

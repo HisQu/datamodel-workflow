@@ -108,7 +108,11 @@ from dmw.content.term_alignment.upstream_changes import (
     PinChanges,
     pin_changes,
 )
-from dmw.content.term_alignment.upstream_imports import RequestedVersion, pinned_repositories
+from dmw.content.term_alignment.upstream_imports import (
+    FOLLOW_KEY_PREFIX,
+    RequestedVersion,
+    pinned_repositories,
+)
 from dmw.content.term_alignment.upstream_licences import ChangedUpstreamItem, may_share_changed
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
@@ -127,6 +131,7 @@ from dmw.content.versions.semantic_versions import VersionBump
 
 __all__ = [
     "ADDED_INPUT",
+    "FOLLOW_KEY_PREFIX",
     "MAXIMUM_IMAGES_PER_ISSUE",
     "PRESENCE_LIFETIME",
     "RETIRED_INPUT",

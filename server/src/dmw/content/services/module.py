@@ -346,8 +346,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         context, document_annotations, process_items, corpora, project_content
     )
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
-    # A finished fetch job asks the connections it carried for their heads; the lambda binds
-    # `source_connections`, which needs the jobs, once it is built.
+    # A finished fetch job asks its connections for their heads; the lambda binds them once built.
     mirror_jobs = MirrorJobs(
         hosting,
         now,

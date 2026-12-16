@@ -5,8 +5,9 @@ committing and checking are `ProjectChangeSetService`'s, which builds on this.""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
@@ -31,7 +32,7 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
@@ -43,6 +44,10 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ChangeKind
     from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
+
+
+_DECIDING_READ: Final = 100
+"""Change sets of each deciding state read for `deciding_keyed`; a proposer keeps a handful."""
 
 
 class ProjectChangeSetReads:
@@ -116,6 +121,20 @@ class ProjectChangeSetReads:
             self._context.checked_page_size(limit),
             with_pending_proposals=with_pending_proposals,
         )
+
+    async def deciding_keyed(self, project_id: ProjectId, key_prefix: str) -> list[ChangeSetRecord]:
+        """The project's open or sent-back change sets proposed under a key that starts with
+        `key_prefix`, newest first: what waits for review or revision from one proposer, such
+        as an upstream import, for the page that starts it to lead to them."""
+        found: list[ChangeSetRecord] = []
+        for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
+            records = await self.list_change_sets(project_id, state=state, limit=_DECIDING_READ)
+            found.extend(
+                record
+                for record in records
+                if record.client_key is not None and record.client_key.startswith(key_prefix)
+            )
+        return sorted(found, key=lambda record: record.opened_at, reverse=True)
 
     async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:
         """The head the change set shows and the base it is compared with."""
