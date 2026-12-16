@@ -67,7 +67,7 @@ items/                RG's bindings, the conventions and the core modules withou
                       upstream", with their step, tool and prompt (library-move/README.md)
 ruff.toml             lint settings for those processes (`just seed-repin rg` keeps them canonical
                       and pinned); their tools are exported byte for byte, not reformatted
-rg-derived/           everything with RG text, which needs DHI permission before publication
+rg-derived/           everything with RG text, published with the DHI's permission
                       (rg-derived/README.md): the data the campaign made, its history, and
                       the saved example runs
 corpus/               corpus.json (its name) and segmentation.json; the documents come from

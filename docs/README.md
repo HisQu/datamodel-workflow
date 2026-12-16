@@ -1,8 +1,21 @@
-# DMW v2 system design
+# DMW system design
 
-Johannes describes the system in plain English in [notes/](notes/README.md). Claude sorts
-the notes into structured design documents and brings back questions where something is
-unclear. The design documents are created only once there is content for them.
+The design of DMW, from requirements down to one specification per component. A reader who
+wants to check or reuse DMW starts here:
+
+- [evaluation/reuse-example/](evaluation/reuse-example/README.md): the process ontology
+  applied to records that DMW did not write, without the platform.
+- [evaluation/statement-audit/](evaluation/statement-audit/README.md): the queries that trace
+  an accepted statement to its passage, versions and decisions, and their expected answers.
+- [requirements.md](requirements.md), [architecture.md](architecture.md),
+  [components/](components/) and [adr/](adr/README.md): what DMW must do, how it is built,
+  and the decisions that are hard to reverse.
+- [publication/](publication/README.md): licences, ontology releases, w3id.org and citation.
+
+How the design is written: Johannes Mitschunas describes the system in plain English, and
+coding agents sort his notes into the structured documents below and bring back questions
+where something is unclear. The folders under "Folders and files" also hold the working
+material of that process: research notes, reviews, plans and demo scripts.
 
 ```mermaid
 flowchart LR

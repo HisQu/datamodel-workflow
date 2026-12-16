@@ -30,7 +30,7 @@ Parts in the tree that the two licences do not cover, and that a public copy mus
 
 | Path | What | Licence today |
 |---|---|---|
-| `server/seed/rg/` (about 60 files with regest text, among them `rg-derived/history/`, the few-shot examples, `historians-taxonomy.md`) | real RG regests and material derived from them | none stated; redistribution needs the RG's rights holder ([licensing research](../research/licensing.md#rg-online-and-rg-derived-datasets)) |
+| `server/seed/rg/` (about 60 files with regest text, among them `rg-derived/history/`, the few-shot examples, `historians-taxonomy.md`) | real RG regests and material derived from them | none; published with the permission of the DHI in Rome (December 2026) |
 | `connector/packaging/carried-wheels/embedding-0.5.1-py3-none-any.whl` | a built wheel of `HisQu/Embedding`, a private repository | none |
 | `frontend/src/vendor/regest-view/` | vendored from `HisQu/fco-viewer` (public) | none in that repository |
 | `.claude/skills/frontend-design/` | a third-party skill | its own `LICENSE.txt` |
@@ -38,21 +38,12 @@ Parts in the tree that the two licences do not cover, and that a public copy mus
 
 ## PB-2 · Where the public code lives
 
-`HisQu/datamodel-workflow` is private and is not made public as it is: it holds v1's history,
-every pull request's refs, and records that were never meant to be public. The audit's findings
-are kept outside the repository. Two ways that need no history rewrite:
+Decided by Johannes on 11 Dec 2026 and confirmed on 16 Dec: `HisQu/datamodel-workflow` itself
+becomes public, with its history. No second repository is made. Since 16 Dec its default branch
+`main` holds this tree, and the first version of DMW is on the branch `v1`.
 
-- **(c) A new public repository from a clean export** of the release commit: one commit, the
-  tree without the paths in the exclusion list (agent instructions, recorded intent and
-  internal reviews, production and host files, `server/seed/rg/`). The private repository keeps
-  the history; credit goes into `CITATION.cff` and `.zenodo.json`.
-- **(c′) A new public repository with the `v2` branch's history only.** v2's history is
-  separate from v1's (its first commit is `b74c32005`, 12 Oct 2026, with no v1 ancestor), and
-  its own commits hold no credential. It still holds everything the exclusion list leaves out
-  in (c).
-
-Either way, the README's clone line (`git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git`)
-names the new repository, and its default branch is the one with this tree.
+The two ways considered before that decision, a new public repository from a clean export or
+one with this tree's history only, were not taken.
 
 ## PB-3 · Ontology releases
 

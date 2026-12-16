@@ -1,16 +1,15 @@
-# RG-derived content: needs DHI permission before publication
+# RG-derived content: published with the DHI's permission
 
 Everything in this folder contains text taken from the **Repertorium Germanicum** (RG), or
 derived from it. The RG is published by the Deutsches Historisches Institut in Rom (DHI
-Rom). No open licence for the RG or for datasets derived from it has been found, and
-permission to redistribute either is not established
+Rom). The RG has no open licence
 ([licensing research](../../../../docs/research/licensing.md), section "RG Online and
 RG-derived datasets").
 
-**Before this repository, or anything from this folder, is published, the DHI's permission
-is needed.** Until then it stays in this one folder, so it can be left out or removed in
-one step. Everything else in `server/seed/rg/` holds no RG text: the corpus is loaded from
-`RG_data` at seed time and never committed.
+**The DHI gave its permission in December 2026 to publish these texts with DMW.** The
+licences of this repository (MIT, CC BY 4.0) do not cover them: for any further use, ask
+the DHI. All RG text stays in this one folder. Everything else in `server/seed/rg/` holds
+no RG text: the corpus is loaded from `RG_data` at seed time and never committed.
 
 | File | What RG text it holds | Source |
 |---|---|---|

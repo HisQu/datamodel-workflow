@@ -1,45 +1,63 @@
-# Datamodel Workflow v2
+# Datamodel Workflow (DMW)
 
-DMW develops a datamodel alongside a document corpus, with domain experts in the loop.
-It then applies the reviewed datamodel to extract data from many documents, with full
-provenance. Teams model their own processes as data, and agents run them.
+DMW is a platform for building data models and knowledge graphs from text corpora that need
+expert reading. LLM agents draft annotations, terms, competency questions, shapes and
+statements. People review the drafts and decide. The process is data as well: workflows,
+prompts, tools and checks are versioned items, and they change through the same reviewed
+change sets as the data model. Every accepted statement can be traced to its passage, to the
+exact versions of the process that produced it and to the decisions that accepted it.
 
-This branch (`v2`) is a clean-room redesign. The MVP is being built; the design is in
-[docs/](docs/README.md).
+This repository holds the platform, its process ontology and the material to check both.
+It is the redesign of DMW; the first version is kept on the branch
+[`v1`](https://github.com/HisQu/datamodel-workflow/tree/v1).
 
-| Folder | What it holds |
-|---|---|
-| [server/](server/README.md) | The Python backend: one FastAPI process on MongoDB |
-| [frontend/](frontend/README.md) | The web app: React and TypeScript |
-| [connector/](connector/README.md) | A command-line program on your PC that runs agent turns with your own Claude Code login or API keys |
-| `server/seed/` | The fictional examples: [MVP 1](server/seed/processes/README.md) and [MVP 2](server/seed/annual-reports/README.md) |
-| `tools/` | Corpus converters: [RG](tools/rg/README.md) and [annual reports](tools/annual-reports/README.md) |
-| `scripts/`, `justfile` | The setup steps below, as `just` recipes |
+## What is here
+
+| Resource | Where | Licence |
+|---|---|---|
+| **DMW process ontology** (`dmwp`), release 2.0.0 | <https://w3id.org/hisqu/dmw/process>, as Turtle, JSON-LD, RDF/XML and HTML. The file in this tree, [dmw-process.ttl](server/src/dmw/content/process/graph/dmw-process.ttl), is the development version after that release. | CC BY 4.0 |
+| **DMW terms vocabulary** (`dmwt`), release 1.1.0: the terms of the provenance graphs that DMW writes | <https://w3id.org/hisqu/dmw/terms>; in this tree [dmw-terms.ttl](server/src/dmw/kernel/dmw-terms.ttl) | CC BY 4.0 |
+| **Platform** | [server/](server/README.md) (Python, FastAPI, MongoDB), [frontend/](frontend/README.md) (React, TypeScript), [connector/](connector/README.md) (runs agent turns on your own PC, with your own Claude Code or Codex login or your own API keys) | MIT |
+| **Workflow library** | [server/seed/library/](server/seed/library/README.md): the workflows, step definitions, prompts, tools, skills and shapes that every project pins | CC BY 4.0 |
+| **Demonstration project** | [server/seed/processes/](server/seed/processes/README.md): the fictional register of Valdoria with six workflows, loaded by `just seed-mvp1` | CC BY 4.0 |
+| **Reuse kit** | [docs/evaluation/reuse-example/](docs/evaluation/reuse-example/README.md): the ontology applied to records that DMW did not write, a fictional pipeline and a published Workflow Run RO-Crate. It needs Python, `rdflib` and `pySHACL`, and runs in about a minute. | CC BY 4.0 |
+| **Audit kit** | [docs/evaluation/statement-audit/](docs/evaluation/statement-audit/README.md): the SPARQL queries that trace an accepted statement to its passage, versions and decisions, with their expected answers | CC BY 4.0 |
+| **Design** | [docs/](docs/README.md): requirements, architecture, component specifications and decision records | CC BY 4.0 |
+
+To try the platform, start with [Try it out](#try-it-out). To reuse the ontology without the
+platform, start with the reuse kit. To cite DMW, use [CITATION.cff](CITATION.cff) ("Cite this
+repository" on GitHub).
+
+Other folders: `server/seed/annual-reports/` is a second example project on public annual
+reports ([details](server/seed/annual-reports/README.md)); `tools/` holds corpus converters
+([RG](tools/rg/README.md), [annual reports](tools/annual-reports/README.md),
+[any text corpus](tools/text-corpus/README.md)); `scripts/` and the `justfile` hold the setup
+steps below as `just` recipes.
 
 ## Try it out
 
-The shortest path from a fresh PC to MVP 1, MVP 2 and the RG project, on Path B (Docker
-Compose). Each line links to its step below. `just deploy-rehearse --clean-clone` runs the
-lines from Start to MVP 1 on a clean copy of a commit and times each; the times marked
-"measured 10 Nov" come from its run on a Linux host with Docker's build cache and uv's
+The shortest path from a fresh PC to the demonstration project and the annual-reports
+example, on Path B (Docker Compose). Each line links to its step below. The recipes call the
+two examples `mvp1` and `mvp2`, after the milestones they were built for. The times marked
+"measured 10 Nov" come from a clean clone on a Linux host with Docker's build cache and uv's
 download cache already filled. The others were measured on 26 October 2026 on a Windows 11
 PC with a fast connection. A first download takes longer.
 
-On a hosted server such as datamodel.hisqu.de you need none of this: sign in, and install the
-connector from the app's **Connect this PC** page (account menu; Windows only, step 4).
+On a hosted DMW server you need none of this: sign in, and install the connector from the
+app's **Connect this PC** page (account menu; Windows only, step 4).
 
 | Step | What you do | Time |
 |---|---|---|
 | Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([B1](#b1-install-the-tools)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
-| Code | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, `cd dmw-v2`, `just check-prerequisites docker` ([B2](#b2-get-the-code-just-check-prerequisites-docker)) | 1 min |
+| Code | `git clone https://github.com/HisQu/datamodel-workflow.git`, `cd datamodel-workflow`, `just check-prerequisites docker` ([B2](#b2-get-the-code-just-check-prerequisites-docker)) | 1 min |
 | Start | `just configure-local docker`, then `just up` ([B4](#b4-write-the-local-configuration-just-configure-local-docker), [B5](#b5-start-the-containers-just-up)) | under 1 s and 28 s (measured 10 Nov, images cached); the first `up` builds the images and downloads MongoDB and mongot, a few minutes |
 | Administrator | `just setup-token`, `just open`, **Sign in → Set up the first administrator** ([1](#1-create-the-first-administrator-just-setup-token-just-open)) | 1 min |
-| MVP 1 | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 8 s (measured 10 Nov); the first run also installs the server's Python packages |
-| MVP 2 | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-mvp-2-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
+| Demonstration project | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 8 s (measured 10 Nov); the first run also installs the server's Python packages |
+| Annual reports | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-mvp-2-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
 | Agents | `just install` ([B3](#b3-install-the-dependencies-just-install)), then `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a second PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 1–5 min for the install, 3–5 min for the rest, mostly the logins |
 | See MVP 1 work | project **demo**: a Thread on **Build the annotation guideline**, approve its tool once and the step runs by itself; then a Thread without a Workflow and a message to the agent ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
 | See MVP 2 work | project **reports**: a Thread on **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import from **Input** in the Threads sidebar ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
-| RG (optional) | clone RG_data (needs SSH access to `HisQu/RG_data`), regenerate its JSON, `just seed-rg <your email>` ([RG](#load-the-rg-project-just-seed-rg-just-seed-rg-full)) | 2 min for RG_data (850 MB), 5–10 min for the seed |
+| RG (HisQu members only) | clone RG_data (the repository `HisQu/RG_data` is private), regenerate its JSON, `just seed-rg <your email>` ([RG](#load-the-rg-project-just-seed-rg-just-seed-rg-full)) | 2 min for RG_data (850 MB), 5–10 min for the seed |
 
 Each seed asks for the password of the administrator. Every tool version asks once on
 your PC before it first runs there; that is on purpose (step 5).
@@ -53,18 +71,14 @@ extraction results and no datasets yet: those come from an agent running a Workf
 `just install`, `just configure-local`, `just db-start`, then `just server` and `just web` in
 two more terminals ([A1](#a1-install-the-tools) to [A7](#a7-start-the-web-app-just-web)).
 
-**MVP 3** (ResearchSpace and source connections) cannot yet be set up from a fresh clone:
-its walkthrough runs on a prepared instance on Johannes's main PC
-([docs/demo/mvp3/](docs/demo/mvp3/README.md)). `just rs-up` starts the ResearchSpace stack
-on its own, but signing in through DMW, the export target and the generated pages still
-need the manual configuration in
+**ResearchSpace and source connections** cannot yet be set up from a fresh clone alone.
+`just rs-up` starts the ResearchSpace stack, but signing in through DMW, the export target
+and the generated pages still need the manual configuration in
 [tools/researchspace-config/README.md](tools/researchspace-config/README.md).
 
 ## Set up
 
-The steps below explain each line of [Try it out](#try-it-out). The
-[Khaleesi setup](docs/demo/2026-10-21/khaleesi-setup.md) records the RG rehearsal on a
-second Windows PC on 21 October, with its own ports and container names.
+The steps below explain each line of [Try it out](#try-it-out).
 
 There are two ways to run DMW on your PC. Both need the same few tools; Path B adds Docker.
 
@@ -76,12 +90,11 @@ There are two ways to run DMW on your PC. Both need the same few tools; Path B a
 
 **Search and light mode.** DMW searches project content with MongoDB Search by default: its
 search process, mongot, runs in a container beside MongoDB, which runs as a single-node
-replica set for it (content.md D-16). mongot runs on Java (its own bundled runtime, nothing
+replica set for it ([content.md](docs/components/content.md), D-16). mongot runs on Java (its own bundled runtime, nothing
 to install) and needs memory of its own: measured on 27 October 2026, about 0.25 GiB idle
 and 0.45 GiB while searching 20,000 fictional documents; its container is capped at 1 GiB, so
-plan 1 GiB of RAM for it. Johannes chose it over the rule to prefer native,
-memory-light dependencies (`rule:native-low-memory`) for this one component
-([decisions-frontend.md F31](docs/decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form)). `--light` runs DMW without it
+plan 1 GiB of RAM for it. It is the one component that departs from DMW's preference for
+native, memory-light dependencies. `--light` runs DMW without it
 and searches with SQLite FTS5 instead: `just db-start --light` and `just server --light` on
 Path A, `just up --light` on Path B. Light mode only sets the server's
 `content.search_engine` to `sqlite_fts5` ([light-mode.env](light-mode.env)); without
@@ -163,12 +176,9 @@ Without a GitHub SSH key, override `[gta] requirement` in `.local/dmw/connector.
 
 #### A2. Get the code [`just check-prerequisites`]
 
-The repository is private. You need access to the HisQu organisation on GitHub; Git
-asks you to sign in in the browser the first time.
-
 ```sh
-git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2
-cd dmw-v2
+git clone https://github.com/HisQu/datamodel-workflow.git
+cd datamodel-workflow
 ```
 
 Run every later command in this folder. Check the tools of step A1:
@@ -299,11 +309,9 @@ sudo usermod -aG docker $USER
 
 #### B2. Get the code [`just check-prerequisites docker`]
 
-The repository is private, as in [step A2](#a2-get-the-code-just-check-prerequisites).
-
 ```sh
-git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2
-cd dmw-v2
+git clone https://github.com/HisQu/datamodel-workflow.git
+cd datamodel-workflow
 ```
 
 Run every later command in this folder. Check the tools of step B1:
@@ -432,11 +440,12 @@ list, guideline, abbreviations and ontology history, and eight recorded example 
 
 1. Clone RG_data into `../components/RG_data`, check out `fix/json-from-unified-xml`
    and regenerate its JSON as described in the [RG setup](docs/demo/rg/README.md#set-up).
-   The clone needs SSH access to `HisQu/RG_data` and takes about a minute (850 MB); the
+   `HisQu/RG_data` is a private repository, so this step is for members of HisQu; the
+   clone needs SSH access to it and takes about a minute (850 MB); the
    regeneration about 20 seconds. Set `RG_DATA_DIRECTORY` only if using another folder.
 2. `just seed-rg ada.curator@example.invalid` creates the library and **RG**, with 360
    sampled entries including subjects needed by eight saved runs. Allow **5–10 minutes**
-   (4.5 on a fast PC, 9–10 on Khaleesi); keep the server running throughout. If the seed
+   (4.5 on a fast PC, 9–10 on a slower one); keep the server running throughout. If the seed
    stops halfway, a second run can stop at a replay that "fails checks": start again from
    [Reset to empty](#stop-reset-remove). `just seed-rg-full` loads all 72,696 entries and takes much longer.
    Add `--server <origin>` to set up another server.
@@ -460,8 +469,8 @@ just connector-login codex
 
 Each starts the agent's own login in its dedicated profile (Claude: a browser sign-in;
 Codex: a device code, which you allow once in ChatGPT's security settings). In a remote
-terminal, use the paste-code commands of the
-[Khaleesi setup, step 6](docs/demo/2026-10-21/khaleesi-setup.md#6-log-in-to-the-dedicated-agent-profiles).
+terminal, use the paste-code commands in
+[step 6 of this setup record](docs/demo/2026-10-21/khaleesi-setup.md#6-log-in-to-the-dedicated-agent-profiles).
 To use your existing Claude Code login instead, see [Providers](#providers). Then check:
 
 ```sh
@@ -703,7 +712,7 @@ app's and the connector's checks, and the tests of `tools/`. `just check-server`
 `just check-web`, `just check-connector` and `just check-tools` run one part. The server's
 MongoDB integration tests run only with `DMW_TEST_MONGO_URL` set to a disposable database
 ([server/README.md](server/README.md#test-and-check)). They refuse any MongoDB that
-`scripts/mongo_search.py` didn't start for them (F144).
+`scripts/mongo_search.py` didn't start for them.
 
 `just gate` is the gate before a push. Cloud CI on GitHub does not run on push. Start it
 only when someone needs it: `just ci-cloud` (or "Run workflow" on GitHub), or label a pull
@@ -793,15 +802,16 @@ What a hosted DMW relies on (security review of 2026-10-20). The hosting checkli
 - [docs/demo/2026-10-21/](docs/demo/2026-10-21/README.md): the MVP 1 demo script and its runbook.
 - [docs/demo/mvp2/](docs/demo/mvp2/README.md): the MVP 2 walkthrough (annual reports) and its runbook.
 
-Feature work happens on `v2/<feature>` branches merged into `v2` by pull request.
+Changes come as pull requests against `main`. Questions and bug reports go to the
+[issue tracker](https://github.com/HisQu/datamodel-workflow/issues).
 
 ## Licence
 
-Decided by Johannes on 30 Nov 2026.
-
 - The code is under the MIT License ([LICENSE](LICENSE)).
-- The DMW process ontology (`server/src/dmw/content/process/graph/dmw-process.ttl`), DMW's own seed data in
-  `server/seed/` and the documentation in `docs/` are under Creative Commons Attribution 4.0 International
+- The DMW process ontology (`server/src/dmw/content/process/graph/dmw-process.ttl`), the DMW terms vocabulary
+  (`server/src/dmw/kernel/dmw-terms.ttl`), DMW's own seed data in `server/seed/` and the documentation in `docs/`,
+  the two evaluation kits included, are under Creative Commons Attribution 4.0 International
   ([LICENSE-CC-BY-4.0.txt](LICENSE-CC-BY-4.0.txt)).
-- Not covered: `server/seed/rg/` holds material of the Repertorium Germanicum project, under that project's own
-  terms. Pinned components (`components/`) carry their own licences.
+- Not covered: `server/seed/rg/` holds texts of the Repertorium Germanicum and material derived from them. They
+  are included with the permission of the German Historical Institute in Rome, which publishes the Repertorium
+  Germanicum; the two licences above do not apply to them. Pinned components (`components/`) carry their own licences.
