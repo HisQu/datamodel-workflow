@@ -76,7 +76,7 @@ Each of Daniel’s 53 IDs has one primary owner below. Sections 1 and 2 define t
 
 ## 4. What makes today’s view clunky
 
-Source baseline `a3f228565`. The two light-theme walk pictures below are prior RG III 01482 captures. They show an earlier native view and Daniel’s pinned HTML. Counts reflect different outputs in that capture. The pictures establish what was visible, and the current source shows which controls and paths still exist. On this reading task the captured native view rates **4/10** and Daniel’s **7/10** for finding a claim and its words. Fresh after pictures and the retro-theme walk are acceptance work. [UI review](../../.claude/skills/ui-review/SKILL.md) · [DMW UI standard](../../frontend/docs/ui-primitives.md)
+Source baseline `a3f228565`. The two light-theme walk pictures below are prior RG III 01482 captures. They show an earlier native view and Daniel’s pinned HTML. Counts reflect different outputs in that capture. The pictures establish what was visible, and the current source shows which controls and paths still exist. On this reading task the captured native view rates **4/10** and Daniel’s **7/10** for finding a claim and its words. Fresh after pictures and the retro-theme walk are acceptance work. the UI review skill · [DMW UI standard](../../frontend/docs/ui-primitives.md)
 
 | Exact element and principle | What the reader can do in the target |
 |---|---|
