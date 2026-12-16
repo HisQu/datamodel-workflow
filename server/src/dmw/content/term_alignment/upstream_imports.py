@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Final, NoReturn
 
 from dmw.content.term_alignment.upstream_changes import NO_PIN_CHANGES, PinChanges
 from dmw.content.term_alignment.upstream_modules import is_commit
@@ -188,6 +188,10 @@ def pinned_repositories(pins: UpstreamModules) -> tuple[PinnedRepository, ...]:
     return tuple(repositories)
 
 
+FOLLOW_KEY_PREFIX: Final = "upstream-follow:"
+"""What every key an upstream import is proposed under starts with (`follow_key`)."""
+
+
 def follow_key(
     pins: UpstreamModules,
     version: RequestedVersion,
@@ -213,7 +217,7 @@ def follow_key(
     if changes:
         identity["changes"] = changes.key_part()
     digest = hashlib.sha256(jcs_text(identity).encode()).hexdigest()
-    return f"upstream-follow:{digest}:{commit}"
+    return f"{FOLLOW_KEY_PREFIX}{digest}:{commit}"
 
 
 def legacy_follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) -> str:
@@ -223,7 +227,7 @@ def legacy_follow_key(pins: UpstreamModules, version: RequestedVersion, commit: 
     identity = remote_identity(version.repository)
     if switches_ref(pins, version):
         identity = f"{identity}\n{version.ref}"
-    return f"upstream-follow:{hashlib.sha256(identity.encode()).hexdigest()[:16]}:{commit}"
+    return f"{FOLLOW_KEY_PREFIX}{hashlib.sha256(identity.encode()).hexdigest()[:16]}:{commit}"
 
 
 def binding_of(pins: UpstreamModules, repository: str) -> tuple[tuple[str, str], ...]:

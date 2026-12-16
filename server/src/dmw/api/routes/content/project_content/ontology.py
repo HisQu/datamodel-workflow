@@ -12,6 +12,7 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.api.routes.content.project_content.ontology_bodies import (
     BoundVocabulariesBody,
@@ -88,6 +89,21 @@ async def read_upstream_version(
         await caller.model_version(project, version), body.named
     )
     return UpstreamVersionBody.of(understood)
+
+
+@ontology_router.get(
+    "/projects/{project_id}/content/ontology/upstream-imports",
+    summary="The imports of a newer upstream version that wait for review or revision, "
+    "newest first",
+    description="The open or sent-back change sets proposed under an import's key, so the data "
+    "model page leads to them.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_waiting_upstream_imports(project_id: str, caller: Caller) -> list[ChangeSetBody]:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    waiting = await caller.content.upstream_imports.waiting(project)
+    return [ChangeSetBody.of(record, project) for record in waiting]
 
 
 @ontology_router.get(

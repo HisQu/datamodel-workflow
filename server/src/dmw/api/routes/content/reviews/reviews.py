@@ -298,6 +298,11 @@ async def _review_body(
         else NO_MAINTAINED_BLOCKS
     )
     head = view.change_set.diff.head
+    document_view = (
+        await caller.content.document_views.brought_now(view.change_set.record, head)
+        if view.merge_blocks is not None
+        else ()
+    )
     rebuild = (
         MaintainedRebuildBody.of(
             change_set, head, await threads.maintained_rebuilds.at_head(change_set, head)
@@ -313,6 +318,7 @@ async def _review_body(
         historical_review=historical_review,
         maintained=maintained,
         rebuild=rebuild,
+        document_view=document_view,
         dependents=(
             await caller.content.impact.term_dependents(view.change_set.project_id, check)
             if check is not None

@@ -682,6 +682,14 @@
   },
   "mergeBlocks": {
     "contradicting": "Die neue Version schließt aus, was diese Elemente des Projekts aussagen, und diese Änderung lässt sie unverändert, also widerspricht sich das Datenmodell:",
+    "documentView": "Die Dokumentansicht des Projekts nennt Begriffe, die diese Version in dieser Rolle nicht mehr hat, daher würde die Übernahme abgelehnt:",
+    "documentViewFix": "Ändern Sie die Dokumentansicht in diesem Änderungssatz auf die neuen Begriffe, oder behalten Sie die Begriffe im Datenmodell.",
+    "documentViewRenamed": "(jetzt {{term}})",
+    "documentViewTerm": {
+      "class": "die Klasse {{term}} in",
+      "property": "die Eigenschaft {{term}} in"
+    },
+    "documentViewUnbound": "Das Element, das das Projekt als Dokumentansicht bindet, ist keine Dokumentansicht:",
     "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell, seine Shapes oder seine Testdaten. Senden Sie diese Version mit den folgenden Befunden zurück.",
     "inconsistent": "Widersprüchliche Prüfungen:",
     "introduced": "Neue Shapes-Verletzungen und Testdaten, die die Änderung bricht:",

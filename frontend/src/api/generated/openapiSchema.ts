@@ -3649,6 +3649,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/ontology/upstream-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The imports of a newer upstream version that wait for review or revision, newest first
+         * @description The open or sent-back change sets proposed under an import's key, so the data model page leads to them.
+         */
+        get: operations["list_waiting_upstream_imports_api_projects__project_id__content_ontology_upstream_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/ontology/upstream-version": {
         parameters: {
             query?: never;
@@ -10606,6 +10626,34 @@ export interface components {
              */
             items: components["schemas"]["DocumentResultBody"][];
         };
+        /**
+         * DocumentViewBlockBody
+         * @description A term the project's bound document view names that the merged data model would lack in
+         *     the role the view uses it (document-view.md DV-3): the merge refuses it until the change
+         *     fixes the view or keeps the term.
+         */
+        DocumentViewBlockBody: {
+            /**
+             * Field
+             * @description The view's field that names the term.
+             */
+            field: string;
+            /**
+             * Message
+             * @description The merge's refusal of it, in English.
+             */
+            message: string;
+            /**
+             * Role
+             * @description What the view uses the term as; null with `term`.
+             */
+            role: ("class" | "property") | null;
+            /**
+             * Term
+             * @description The term's IRI; null where the bound item is no document view at all.
+             */
+            term: string | null;
+        };
         /** DocumentsScope */
         DocumentsScope: {
             /**
@@ -14264,6 +14312,11 @@ export interface components {
              * @description With a failing consistency check, the items the change set leaves as they are that state what it is about, most contradictions first.
              */
             contradicting_items?: components["schemas"]["ContradictingItemBody"][];
+            /**
+             * Document View
+             * @description Terms the bound document view names that the merge would leave the data model without (DV-3).
+             */
+            document_view?: components["schemas"]["DocumentViewBlockBody"][];
             /**
              * Inconsistency Check Ids
              * @description Failing consistency checks of the model at the head.
@@ -41915,6 +41968,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OntologyTermListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_waiting_upstream_imports_api_projects__project_id__content_ontology_upstream_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetBody"][];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

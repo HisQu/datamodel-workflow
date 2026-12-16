@@ -238,7 +238,10 @@
     "understoodRepository": "Repository",
     "version": "Repository-Link oder Branch",
     "versionExample": "https://github.com/team/ontology/tree/main",
-    "versionHint": "Fügen Sie den Link des Repositorys ein, wie GitHub ihn zeigt: https oder ssh, mit oder ohne .git, oder einen Link auf einen Branch, ein Tag oder einen Commit (/tree/…, /commit/…, /releases/tag/…). Ein Branch, Tag oder Commit allein liest das gepinnte Repository; leer den Branch oder das Tag, dem die Module folgen. DMW liest diesen Branch außerdem stündlich und schlägt eine neuere Version zur Prüfung vor."
+    "versionHint": "Fügen Sie den Link des Repositorys ein, wie GitHub ihn zeigt: https oder ssh, mit oder ohne .git, oder einen Link auf einen Branch, ein Tag oder einen Commit (/tree/…, /commit/…, /releases/tag/…). Ein Branch, Tag oder Commit allein liest das gepinnte Repository; leer den Branch oder das Tag, dem die Module folgen. DMW liest diesen Branch außerdem stündlich und schlägt eine neuere Version zur Prüfung vor.",
+    "waiting": "Importe, die auf Prüfung warten. Übernehmen Sie einen dort; eine erneute Suche öffnet für denselben Commit keinen zweiten.",
+    "waitingOpened": "geöffnet {{when}}",
+    "waitingSentBack": "zur Überarbeitung zurückgesandt"
   },
   "usage": {
     "inTheData": "In den Daten",

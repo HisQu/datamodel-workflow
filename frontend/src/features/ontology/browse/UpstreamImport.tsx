@@ -11,6 +11,7 @@ import ReferenceDisplay from "../../../ui/content/ReferenceDisplay";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { upstreamLink } from "../../sources";
+import WaitingImports from "./WaitingImports";
 import { useHerePath, useShippedWorkflow, useThreadPreparation } from "../../threads";
 
 /** The input the import Workflow reads the version from: the line as the person wrote it. */
@@ -55,6 +56,7 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
   };
   return (
     <div className="min-w-0 max-w-full space-y-1">
+      <WaitingImports projectId={projectId} />
       <div className="flex flex-wrap items-end gap-2">
         <Field label={t("ontologyViewer.upstream.version")} explanation={t("ontologyViewer.upstream.versionHint")} className="w-80 max-w-full">
           {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("ontologyViewer.upstream.versionExample")} value={text} onChange={(event) => { setText(event.target.value); }} />}

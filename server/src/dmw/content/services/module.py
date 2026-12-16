@@ -369,12 +369,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         change_sets=change_sets,
         system_changes=system_changes,
     )
+    document_views = DocumentViewAdmission(context, process_items, ontology)
     change_sets.admit_merges_with(
         all_admissions(
             process_ontology.require_mergeable,
             maintained_items.require_mergeable,
             WorkflowNameAdmission(context).require_mergeable,
-            DocumentViewAdmission(context, process_items, ontology).require_mergeable,
+            document_views.require_mergeable,
         )
     )
     if events is not None:
@@ -395,6 +396,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_change_sets=project_change_sets,
         process_items=process_items,
         maintained_items=maintained_items,
+        document_views=document_views,
         maintain_offers=MaintainOfferService(
             context,
             maintained=maintained_items,

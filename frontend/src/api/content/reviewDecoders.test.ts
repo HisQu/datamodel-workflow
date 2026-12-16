@@ -35,7 +35,7 @@ describe("review merge blocks", () => {
         uncomparedCheckIds: ["shapes@1"],
         nonBlocking: { introduced: [{ checkId: "shapes@b", checkTitle: "Fictional shapes", finding: { focus: "<urn:fictional:Benefice>", rule: null, message: "Name a diocese.", severity: "warning" } }], preExisting: [], upstream: [], unlistedIntroduced: 0, uncomparedCheckIds: [] },
       },
-      maintainedItems: [], maintainedCycle: [], maintainedRebuild: null,
+      maintainedItems: [], maintainedCycle: [], maintainedRebuild: null, documentView: [],
     });
   });
 

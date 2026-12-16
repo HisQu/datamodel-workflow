@@ -7649,6 +7649,44 @@
         "title": "DocumentResultListBody",
         "type": "object"
       },
+      "DocumentViewBlockBody": {
+        "additionalProperties": false,
+        "description": "A term the project's bound document view names that the merged data model would lack in\nthe role the view uses it (document-view.md DV-3): the merge refuses it until the change\nfixes the view or keeps the term.",
+        "properties": {
+          "field": {
+            "description": "The view's field that names the term.",
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "description": "The merge's refusal of it, in English.",
+            "title": "Message",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": ["class", "property"],
+                "type": "string"
+              },
+              {"type": "null"}
+            ],
+            "description": "What the view uses the term as; null with `term`.",
+            "title": "Role"
+          },
+          "term": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The term's IRI; null where the bound item is no document view at all.",
+            "title": "Term"
+          }
+        },
+        "required": ["field", "term", "role", "message"],
+        "title": "DocumentViewBlockBody",
+        "type": "object"
+      },
       "DocumentsScope": {
         "additionalProperties": false,
         "properties": {
@@ -13512,6 +13550,12 @@
             "description": "With a failing consistency check, the items the change set leaves as they are that state what it is about, most contradictions first.",
             "items": {"$ref": "#/components/schemas/ContradictingItemBody"},
             "title": "Contradicting Items",
+            "type": "array"
+          },
+          "document_view": {
+            "description": "Terms the bound document view names that the merge would leave the data model without (DV-3).",
+            "items": {"$ref": "#/components/schemas/DocumentViewBlockBody"},
+            "title": "Document View",
             "type": "array"
           },
           "inconsistency_check_ids": {
@@ -47656,6 +47700,89 @@
           }
         },
         "summary": "Every term of the ontology modules a model version sees, with the modules read",
+        "tags": ["ontology"]
+      }
+    },
+    "/api/projects/{project_id}/content/ontology/upstream-imports": {
+      "get": {
+        "description": "The open or sent-back change sets proposed under an import's key, so the data model page leads to them.",
+        "operationId": "list_waiting_upstream_imports_api_projects__project_id__content_ontology_upstream_imports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ChangeSetBody"},
+                  "title": "Response List Waiting Upstream Imports Api Projects  Project Id  Content Ontology Upstream Imports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The imports of a newer upstream version that wait for review or revision, newest first",
         "tags": ["ontology"]
       }
     },

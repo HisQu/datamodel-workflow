@@ -669,6 +669,11 @@
   },
   "mergeBlocks": {
     "contradicting": "The new version rules out what these items of the project state, and this change leaves them as they are, so the data model contradicts itself:",
+    "documentView": "The project's document view names terms this version no longer has in that role, so the merge would refuse it:",
+    "documentViewFix": "Change the document view in this change set to the new terms, or keep the terms in the data model.",
+    "documentViewRenamed": "(now {{term}})",
+    "documentViewTerm": {"class": "the class {{term}} in", "property": "the property {{term}} in"},
+    "documentViewUnbound": "The item the project binds as its document view is no document view:",
     "explanation": "Revise the data model, its shapes or its test data before merging. Send this version back with the findings below.",
     "inconsistent": "Inconsistent checks:",
     "introduced": "New shapes violations, and test data the change breaks:",

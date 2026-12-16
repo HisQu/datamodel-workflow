@@ -8,6 +8,7 @@ import { recordedProblemError } from "../../threads";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import { checkNames } from "../state/mergeBlockReport";
 import CheckFindingView from "../checks/CheckFindingView";
@@ -26,7 +27,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
   const checks = checkNames(review, blocks.inconsistencyCheckIds, t);
   const uncompared = checkNames(review, shapes.uncomparedCheckIds, t);
   const maintained = blocks.maintainedItems.length > 0 || blocks.maintainedCycle.length > 0;
-  const listed = blocks.blocked && (checks.length > 0 || shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0 || maintained);
+  const listed = blocks.blocked && (checks.length > 0 || shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0 || maintained || blocks.documentView.length > 0);
   if (!listed && shapes.preExisting.length === 0 && uncompared.length === 0) return null;
   const violations = (entries: readonly ShapeViolation[]) => (
     <ul className="space-y-2">
@@ -43,6 +44,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
       {listed ? (
         <div className="space-y-2">
           <MaintainedBlocks review={review} onChanged={onChanged} />
+          <DocumentViewBlocks review={review} />
           {checks.length > 0 ? (
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.inconsistent")}</h3>
@@ -67,6 +69,40 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
         </details>
       ) : null}
     </StatusMessage>
+  );
+}
+
+/**
+ * DV-3: terms the project's document view names that this version would no longer have in that role, so the merge
+ * refuses them; shown here before anyone presses Merge (16 Dec: an import removed a class the view named, and the
+ * refusal came only at the click). Each by its name, the field that names it, and its new name where the import renamed it.
+ */
+function DocumentViewBlocks({ review }: { review: Review }) {
+  const { t } = useTranslation();
+  const names = useReviewTermNames(review);
+  const blocks = review.mergeBlocks.documentView;
+  if (blocks.length === 0) return null;
+  const renamed = new Map((review.conflictCheck?.findings ?? []).flatMap((finding) => finding.term !== null && finding.renamedTo !== null ? [[finding.term, finding.renamedTo] as const] : []));
+  const name = (iri: string) => names[iri] ?? iriLocalName(iri);
+  return (
+    <div>
+      <h3 className="font-semibold">{t("reviews.mergeBlocks.documentView")}</h3>
+      <ul className="list-disc pl-5">
+        {blocks.map((block) => {
+          const to = block.term === null ? undefined : renamed.get(block.term);
+          return (
+            <li key={`${block.field}:${block.term ?? ""}`}>
+              {block.term === null || block.role === null
+                ? t("reviews.mergeBlocks.documentViewUnbound")
+                : t(`reviews.mergeBlocks.documentViewTerm.${block.role}`, { term: name(block.term) })}
+              {" "}<code className="break-all font-mono text-xs">{block.field}</code>
+              {to === undefined ? null : <> {t("reviews.mergeBlocks.documentViewRenamed", { term: name(to) })}</>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.documentViewFix")}</p>
+    </div>
   );
 }
 

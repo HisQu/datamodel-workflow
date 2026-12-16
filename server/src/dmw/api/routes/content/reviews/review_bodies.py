@@ -48,7 +48,7 @@ if TYPE_CHECKING:
         ReviewListEntry,
         ReviewView,
     )
-    from dmw.content.public.services import MaintainedBlocks, MaintainOffer
+    from dmw.content.public.services import MaintainedBlocks, MaintainOffer, ViewBlock
     from dmw.kernel.ids import ProjectId
 
 MAXIMUM_NOTE_CHARACTERS = 2000
@@ -391,6 +391,7 @@ class ReviewViewBody(_Body):
         proposer_name: str | None = None,
         maintained: MaintainedBlocks = NO_MAINTAINED_BLOCKS,
         rebuild: MaintainedRebuildBody | None = None,
+        document_view: Sequence[ViewBlock] = (),
         dependents: Sequence[DependentFinding] = (),
         maintain_offers: Sequence[MaintainOffer] = (),
         module_updates: Sequence[ModuleUpdate] = (),
@@ -398,11 +399,12 @@ class ReviewViewBody(_Body):
     ) -> Self:
         """`maintained`: what blocks the merge for items the change keeps up to date (ADR-0044),
         shown with the other merge blocks, and `rebuild`, module C's rebuild of them;
+        `document_view`, the terms the bound document view would lose (DV-3);
         `maintain_offers`, what it could keep up to date from now on."""
         head = str(view.change_set.diff.head)
         summary = view.summary
         blocks = (
-            MergeBlocksBody.of(view.merge_blocks, maintained, rebuild)
+            MergeBlocksBody.of(view.merge_blocks, maintained, rebuild, document_view)
             if view.merge_blocks is not None
             else None
         )

@@ -11,6 +11,8 @@ from dmw.api.routes.content.change_sets.change_set_bodies import CheckFindingBod
 from dmw.api.routes.content.reviews.conflict_check_bodies import FindingItemBody
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content.public.reviews import (
         ContradictingItem,
         FindingSplit,
@@ -18,7 +20,7 @@ if TYPE_CHECKING:
         ShapeViolation,
         ShapeViolations,
     )
-    from dmw.content.public.services import MaintainedBlock, MaintainedBlocks
+    from dmw.content.public.services import MaintainedBlock, MaintainedBlocks, ViewBlock
 
 
 class _Body(BaseModel):
@@ -104,6 +106,30 @@ class MaintainedBlockBody(_Body):
         return cls.model_validate(block.details())
 
 
+class DocumentViewBlockBody(_Body):
+    """A term the project's bound document view names that the merged data model would lack in
+    the role the view uses it (document-view.md DV-3): the merge refuses it until the change
+    fixes the view or keeps the term."""
+
+    field: str = Field(description="The view's field that names the term.")
+    term: str | None = Field(
+        description="The term's IRI; null where the bound item is no document view at all."
+    )
+    role: Literal["class", "property"] | None = Field(
+        description="What the view uses the term as; null with `term`."
+    )
+    message: str = Field(description="The merge's refusal of it, in English.")
+
+    @classmethod
+    def of(cls, block: ViewBlock) -> Self:
+        return cls(
+            field=block.problem.path,
+            term=block.term,
+            role=block.role,
+            message=block.problem.message,
+        )
+
+
 class ContradictingItemBody(_Body):
     """An item the change set leaves as it is that states what a failing consistency check
     is about: an individual in contradiction with the head's data model."""
@@ -152,6 +178,11 @@ class MergeBlocksBody(_Body):
     maintained_cycle: list[str] = Field(
         default_factory=list, description="Kept-up-to-date items that are built from each other."
     )
+    document_view: list[DocumentViewBlockBody] = Field(
+        default_factory=list,
+        description="Terms the bound document view names that the merge would leave the data "
+        "model without (DV-3).",
+    )
     maintained_rebuild: MaintainedRebuildBody | None = Field(
         default=None,
         description="Module C's rebuild of those items at the reviewed head: its state, its "
@@ -164,9 +195,10 @@ class MergeBlocksBody(_Body):
         blocks: MergeBlocks,
         maintained: MaintainedBlocks,
         rebuild: MaintainedRebuildBody | None = None,
+        document_view: Sequence[ViewBlock] = (),
     ) -> Self:
         return cls(
-            blocked=blocks.any or maintained.any,
+            blocked=blocks.any or maintained.any or bool(document_view),
             unchecked=blocks.unchecked,
             inconsistency_check_ids=list(blocks.inconsistency_check_ids),
             contradicting_items=[
@@ -176,4 +208,5 @@ class MergeBlocksBody(_Body):
             maintained_items=[MaintainedBlockBody.of(block) for block in maintained.items],
             maintained_cycle=[str(item) for item in maintained.cycle],
             maintained_rebuild=rebuild,
+            document_view=[DocumentViewBlockBody.of(block) for block in document_view],
         )

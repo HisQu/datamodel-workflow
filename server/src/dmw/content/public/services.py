@@ -6,6 +6,7 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
+from dmw.content.services.change_sets.document_view_admission import ViewBlock
 from dmw.content.services.change_sets.edit_planning import (
     NO_LIBRARY_PINS,
     KindAdmission,
@@ -257,6 +258,7 @@ __all__ = [
     "TypeUse",
     "UnitsAndMarks",
     "VersionChecks",
+    "ViewBlock",
     "WorkflowListing",
     "WorkflowListingEntry",
     "build_project_content_counter",

@@ -11,7 +11,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
-import { ITEM_KINDS, readLicencePermission, type ItemKind, type LicencePermission } from "./reviewDecoders";
+import { ITEM_KINDS, readChangeSetSummary, readLicencePermission, type ChangeSetSummary, type ItemKind, type LicencePermission } from "./reviewDecoders";
 
 /**
  * The project ontology at one model version (FR-MODEL-1, `docs/components/content.md`
@@ -192,7 +192,7 @@ export interface TermDetails {
   readonly usage: readonly TermUsage[];
 }
 
-export const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks" | "upstream-version"): `/${string}` =>
+export const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks" | "upstream-version" | "upstream-imports"): `/${string}` =>
   `/projects/${encodeURIComponent(projectId)}/content/ontology/${read}`;
 
 /** Every term of the modules the model version sees, its own and its pinned libraries' (the
@@ -275,6 +275,16 @@ export function readUpstreamVersion(projectId: string, commit: string, named: st
       const read = readObject(body, "upstream version");
       return { repository: readString(read, "repository"), ref: readString(read, "ref"), refKind: readOneOf(read, "ref_kind", REF_KINDS) };
     },
+  });
+}
+
+/** The project's imports of a newer upstream version that wait for review or revision, newest first (module B's keys). */
+export function listWaitingImports(projectId: string, signal?: AbortSignal): Promise<readonly ChangeSetSummary[]> {
+  return requestJson({
+    method: "GET",
+    path: ontologyPath(projectId, "upstream-imports"),
+    signal,
+    decodeResponse: (body) => readArray(body, "waiting imports", readChangeSetSummary),
   });
 }
 

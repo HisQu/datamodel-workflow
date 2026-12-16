@@ -235,7 +235,10 @@
     "understoodRepository": "Repository",
     "version": "Repository link or branch",
     "versionExample": "https://github.com/team/ontology/tree/main",
-    "versionHint": "Paste the repository's link as GitHub shows it: https or ssh, with or without .git, or a link to a branch, tag or commit (/tree/…, /commit/…, /releases/tag/…). A branch, tag or commit alone reads the pinned repository; empty, the branch or tag the modules follow. DMW also reads that branch every hour and proposes a newer version for review."
+    "versionHint": "Paste the repository's link as GitHub shows it: https or ssh, with or without .git, or a link to a branch, tag or commit (/tree/…, /commit/…, /releases/tag/…). A branch, tag or commit alone reads the pinned repository; empty, the branch or tag the modules follow. DMW also reads that branch every hour and proposes a newer version for review.",
+    "waiting": "Imports waiting for review. Merge one there; checking again opens no second one for the same commit.",
+    "waitingOpened": "opened {{when}}",
+    "waitingSentBack": "sent back for revision"
   },
   "usage": {
     "inTheData": "In the data",

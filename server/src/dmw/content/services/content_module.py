@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from dmw.content.services.change_sets.data_model_readiness import (
         DataModelReadinessService,
     )
+    from dmw.content.services.change_sets.document_view_admission import DocumentViewAdmission
     from dmw.content.services.change_sets.instance_data import InstanceDataService
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.change_sets.run_proposal_erasure import RunProposalErasure
@@ -91,6 +92,8 @@ class ContentModule:
     maintained_items: MaintainedItemService
     maintain_offers: MaintainOfferService
     """Items a tool step keeps up to date, their rebuilds and merge gate (ADR-0044)."""
+    document_views: DocumentViewAdmission
+    """The merge admission of the bound document view (DV-3), which the review shows too."""
     process_contracts: ProcessContractService
     """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
     type_contracts: TypeContractService

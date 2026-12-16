@@ -54,6 +54,15 @@ export interface ContradictingItem {
   /** The change set may remove it as it stands: a kind without a lifecycle that no upstream pin names. */
   readonly retirable: boolean;
 }
+/** A term the bound document view names that the merged data model would lack in that role (DV-3). */
+export interface DocumentViewBlock {
+  /** The view's field, as the merge's refusal names it. */
+  readonly field: string;
+  /** Null where the bound item is no document view at all. */
+  readonly term: string | null;
+  /** What the view uses the term as; null with `term`. */
+  readonly role: (typeof VIEW_TERM_ROLES)[number] | null;
+}
 export interface MergeBlocks {
   readonly blocked: boolean;
   /** No check ran on the head: it is checked again before it merges (R-3). */
@@ -66,6 +75,7 @@ export interface MergeBlocks {
   /** Kept-up-to-date items built from each other. */
   readonly maintainedCycle: readonly string[];
   readonly maintainedRebuild: MaintainedRebuildStatus | null;
+  readonly documentView: readonly DocumentViewBlock[];
 }
 
 export type FindingSeverity = ApiSchema<"FindingSeverity">;
@@ -116,6 +126,13 @@ export function readShapeViolations(value: unknown): ShapeViolations {
   return { ...readFindingSplit(shapes), nonBlocking: readFindingSplit(readObject(shapes["non_blocking"], "non-blocking findings")) };
 }
 const MAINTAINED_FIXES = ["rebuild", "update_from_main", "change_declaration"] as const;
+const VIEW_TERM_ROLES = ["class", "property"] as const;
+function readDocumentViewBlock(value: unknown): DocumentViewBlock {
+  const block = readObject(value, "document view block");
+  const role = block["role"] === null ? null : readOneOf(block, "role", VIEW_TERM_ROLES);
+  return { field: readString(block, "field"), term: readNullableString(block, "term"), role };
+}
+
 function readMaintainedBlock(value: unknown): MaintainedBlock {
   const block = readObject(value, "maintained item block");
   return {
@@ -149,5 +166,6 @@ export function readMergeBlocks(value: unknown): MergeBlocks {
     maintainedItems: blocks["maintained_items"] === undefined ? [] : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
     maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),
     maintainedRebuild: readMaintainedRebuild(blocks["maintained_rebuild"]),
+    documentView: blocks["document_view"] === undefined ? [] : readArray(blocks["document_view"], "document view blocks", readDocumentViewBlock),
   };
 }

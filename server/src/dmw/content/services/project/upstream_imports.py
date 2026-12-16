@@ -27,10 +27,11 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from pydantic import ValidationError
 
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.item_values import fitted_name
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.edit_bodies import CreateItemBody, RemoveItemBody, ReplaceItemBody
@@ -60,6 +61,7 @@ from dmw.content.term_alignment.upstream_changes import (
     PinChanges,
 )
 from dmw.content.term_alignment.upstream_imports import (
+    FOLLOW_KEY_PREFIX,
     RequestedVersion,
     binding_of,
     follow_key,
@@ -104,6 +106,10 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
 
 
+_WAITING_LISTED: Final = 100
+"""Change sets of each deciding state read for imports that wait; a project has a handful."""
+
+
 @dataclass(frozen=True, slots=True)
 class _Pinned:
     """The project's pins at one version, the items they name, by item ID, and the items an
@@ -140,6 +146,23 @@ class UpstreamImports:
         self._reads = reads
         self._change_sets = change_sets
         self._corpora = corpora
+
+    async def waiting(self, project_id: ProjectId) -> list[ChangeSetRecord]:
+        """The project's imports that wait for review or revision, newest first: the change
+        sets proposed under an import's key that are open or sent back, so the data model page
+        leads to them (the owner, 16 Dec 19:54: "Just from the datamodel page alone how to do
+        that")."""
+        waiting: list[ChangeSetRecord] = []
+        for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
+            records = await self._change_sets.list_change_sets(
+                project_id, state=state, limit=_WAITING_LISTED
+            )
+            waiting.extend(
+                record
+                for record in records
+                if record.client_key is not None and record.client_key.startswith(FOLLOW_KEY_PREFIX)
+            )
+        return sorted(waiting, key=lambda record: record.opened_at, reverse=True)
 
     async def followed(self, version: CollectionVersionRef) -> tuple[RequestedVersion, ...]:
         """The repositories the project's pins at `version` follow, each with its branch or
