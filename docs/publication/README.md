@@ -31,8 +31,8 @@ Parts in the tree that the two licences do not cover, and that a public copy mus
 | Path | What | Licence today |
 |---|---|---|
 | `server/seed/rg/` (about 60 files with regest text, among them `rg-derived/history/`, the few-shot examples, `historians-taxonomy.md`) | real RG regests and material derived from them | none; published with the permission of the DHI in Rome (December 2026) |
-| `connector/packaging/carried-wheels/embedding-0.5.1-py3-none-any.whl` | a built wheel of `HisQu/Embedding`, a private repository | none |
-| `frontend/src/vendor/regest-view/` | vendored from `HisQu/fco-viewer` (public) | none in that repository |
+| `connector/packaging/carried-wheels/embedding-0.5.1-py3-none-any.whl` | a built wheel of `HisQu/Embedding` (public) | MIT, in that repository; no licence file beside the wheel |
+| `frontend/src/vendor/regest-view/` | vendored from `HisQu/fco-viewer` (public) | MIT, in that repository |
 | `.claude/skills/frontend-design/` | a third-party skill | its own `LICENSE.txt` |
 | `server/seed/rg/rg-derived/items/ontology-modules/upstream-*.ttl` | Daniel Motz's ontology modules and W3C OWL-Time | CC BY 4.0 and W3C, stated in the files |
 
@@ -158,7 +158,7 @@ What exists: the README's "Try it out" (Docker Compose, a fictional project with
 the fictional register of Valdoria and one merged change set; measured on a clean clone on
 Linux), the connector installer from a hosted server's **Connect this PC** page (Windows),
 and `deploy.md` for an installation. An agent run needs the connector and the person's own
-Claude Code or Codex login; API-key routes need `HisQu/GTA`, which is private.
+Claude Code or Codex login; API-key routes need `HisQu/GTA`, which is public (MIT).
 
 | Option | What a reviewer gets | Cost and risk |
 |---|---|---|
