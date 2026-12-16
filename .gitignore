@@ -8,6 +8,11 @@
 .local/
 .scratch/
 
+# Coding agents' working instructions: kept outside this repository, local copies only
+/.claude/
+/CLAUDE.md
+/AGENTS.md
+
 # Node packages and their caches, wherever a tool installs them (packages also ignore their own)
 node_modules/
 

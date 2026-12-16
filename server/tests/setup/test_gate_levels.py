@@ -39,7 +39,7 @@ def outcome(*files: tuple[object, ...], rules: object = RULES) -> tuple[str, set
         ([("frontend/nginx.conf", 5)], "security"),  # wt/f114-csp
         ([("connector/tool-launchers/python/dmw_tool_launcher.py", 18)], "security"),  # sandbox
         ([("server/src/dmw/accounts/services/users.py", 26)], "security"),  # pending sign-ups
-        ([(".claude/skills/verify/live_acp_turn.mjs", 92)], "gate-runtime"),  # 9f2152f1e
+        ([("scripts/verify/live_acp_turn.mjs", 92)], "gate-runtime"),  # 9f2152f1e
         ([("server/src/dmw/content/process/graph/dmw-process.ttl", 10)], "contract"),  # w05
         (
             [("server/src/dmw/kernel/bounded_cache.py", 56, ("+  x = threading.Lock()",))],
@@ -68,10 +68,10 @@ def test_the_witnesses_are_l3(files: list[tuple[object, ...]], trigger: str) -> 
     assert outcome(*files) == ("L3", {trigger})
 
 
-# Spec: §4.1: docs alone are L0, and a docs path never sets a trigger (.claude is gate runtime).
+# Spec: §4.1: docs alone are L0, and a docs path never sets a trigger (.github is gate runtime).
 def test_docs_alone_are_l0_and_set_no_trigger() -> None:
-    assert outcome((".claude/skills/verify/SKILL.md", 40)) == ("L0", set())
-    assert outcome((".claude/skills/verify/SKILL.md", 40), ("frontend/src/a.ts", 3)) == (
+    assert outcome((".github/README.md", 40)) == ("L0", set())
+    assert outcome((".github/README.md", 40), ("frontend/src/a.ts", 3)) == (
         "L1",
         set(),
     )
