@@ -157,9 +157,13 @@ def test_files_that_declare_no_one_licence_leave_the_pins_as_they_are() -> None:
         ("Fictional 0.8.1", "0.8.1", "0.12.1", "Fictional 0.12.1"),
         ("Fictional 0.11.0: core", "0.11.0", "0.17.1", "Fictional 0.17.1: core"),
         ("Fictional core", "0.11.0", "0.17.1", "Fictional core"),  # the name says no release
-        ("Fictional 10.8.1", "0.8.1", "0.9.0", "Fictional 10.8.1"),  # only as a whole word
         ("Fictional 0.8.1", "0.8.1", None, "Fictional 0.8.1"),  # the new file names none
-        ("Fictional 0.8.1", None, "0.9.0", "Fictional 0.8.1"),  # the old file named none
+        # Johannes, 16 Dec: a name that was stale already follows the file too.
+        ("Fictional 0.11.0: core", "0.17.0", "0.17.1", "Fictional 0.17.1: core"),
+        ("Fictional 0.11.0: core", "0.17.1", "0.17.1", "Fictional 0.17.1: core"),
+        ("Fictional 0.8.1", None, "0.9.0", "Fictional 0.9.0"),  # the old file named none
+        ("Fictional v0.8: core", "0.17.0", "0.17.1", "Fictional 0.17.1: core"),
+        ("Fictional 10.8.1 0.8.1", "0.8.1", "0.9.0", "Fictional 10.8.1 0.9.0"),  # whole word
     ],
 )
 def test_an_imported_modules_name_follows_its_files_release(

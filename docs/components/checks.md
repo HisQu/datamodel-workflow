@@ -406,9 +406,11 @@ An import writes into each pin the licence its file's ontology header declares
 (`dcterms:license` or `cc:license`), else the one licence the import's other files declare (an
 ontology split over files declares it in one header), else the pin keeps its own; a Creative
 Commons licence IRI is kept by its short name (`CC BY-NC-ND 4.0`). The review lists a changed
-licence beside the module's releases, and renames an imported module whose name says its old
-release (`owl:versionInfo`) to the new one, as an edit of the import's change set
-(`term_alignment/upstream_licences.py`, `upstream_imports.refreshed_name`). A pinned item may
+licence beside the module's releases, and renames an imported module whose name says a release
+to the one its new file declares (`owl:versionInfo`), as an edit of the import's change set: the
+old file's release as a whole word, or else the name's first dotted version number, so a name
+that was stale already follows too (Johannes, 16 Dec; `term_alignment/upstream_licences.py`,
+`upstream_items.refreshed_name`). A pinned item may
 be edited in DMW; it then differs from its upstream file (its stored file is not the pin's
 `item_sha256`; a pin without one counts as differing), which the module overview and the
 review of the change that made it show. A licence that forbids derivatives (a Creative Commons
