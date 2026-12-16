@@ -446,7 +446,9 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
         // With statements, the entity boxes also show the annotation set (R5, 6 Nov); document-view.md A4 would keep them
         // apart, which waits on the orchestrator.
         showEntityAnnotations: representation === "annotations" || (withStatements && readability.entityParts.size > 0),
-        pinned,
+        // A text with its cards elsewhere (`entitiesFirst`) has nothing to stay in view for: pinned, its scroll area
+        // would cut off what opens in it, such as a reader's comment box. The control row and a host's band still pin.
+        pinned: pinned && !entitiesFirst,
         evidence: marks.length === 0 || !withStatements ? null : { marks, ...focus },
         asides: withStatements ? (entitiesFirst ? undefined : asides)
           : after === undefined ? undefined : new Map([[document.segments[0]?.segmentPath ?? "", after]]),

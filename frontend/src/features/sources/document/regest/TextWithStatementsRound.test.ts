@@ -69,6 +69,9 @@ it("reads a reading round's document as the source text, then its entities, then
   expect(before(entities(), claimCard())).toBe(true);
   // The text stands alone: the statements are no longer drawn inside its parts.
   expect(textPart()?.contains(claimCard())).toBe(false);
+  // With no cards under it, a text is no pinned scroll area that would cut off and fade over the comment box opened in
+  // it (Daniel's notes of 16 Dec: "the viewer's bounding box runs over the input elements").
+  expect(container.querySelector(".app-pinned-text")).toBeNull();
 });
 
 it("keeps a Run's order: each part's statements under its text, the entities after them", async () => {
@@ -76,4 +79,6 @@ it("keeps a Run's order: each part's statements under its text, the entities aft
   await open(false);
   expect(textPart()?.contains(claimCard())).toBe(true);
   expect(before(claimCard(), entities())).toBe(true);
+  // Pinned (#261), a part's text stays in view while its cards scroll under it.
+  expect(textPart()?.querySelector(".app-pinned-text")).not.toBeNull();
 });
