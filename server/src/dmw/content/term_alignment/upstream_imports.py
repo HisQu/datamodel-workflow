@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, NoReturn
 
 from dmw.content.term_alignment.upstream_changes import NO_PIN_CHANGES, PinChanges
+from dmw.content.term_alignment.upstream_items import unversioned
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -161,8 +162,9 @@ def planned_import(  # noqa: PLR0913 - one import's facts, by keyword
             changed.append(ModuleSource(pin=moved, text=text))
             moved = moved.model_copy(update={"item_sha256": item_sha256(pin, text)})
         modules.append(moved)
-    updated = pins.model_copy(update={"modules": tuple(modules)})
-    if updated == pins and not changes:
+    description = None if pins.description is None else unversioned(pins.description)
+    updated = pins.model_copy(update={"modules": tuple(modules), "description": description})
+    if updated.modules == pins.modules and not changes:
         _refuse(f"The pins already name {shown_remote(version.repository)} at {commit}.")
     followed = set(pinned_paths(kept, version.repository))
     added: list[tuple[AddedFile, str]] = []

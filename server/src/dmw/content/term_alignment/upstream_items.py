@@ -98,28 +98,28 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
 
 def imported_item(item_id: str, content: AnyItemContent, text: str) -> AnyItemContent:
     """What an import stores: `content` holding the upstream file `text`
-    (`with_upstream_file`), a module's name without a version number (`unversioned_name`)."""
+    (`with_upstream_file`), a module's name without a version number (`unversioned`)."""
     taken = with_upstream_file(item_id, content, text)
     if not isinstance(content, OntologyModuleContent):
         return taken
-    return taken.model_copy(update={"name": unversioned_name(content.name)})
+    return taken.model_copy(update={"name": unversioned(content.name)})
 
 
-_VERSION_IN_NAME: Final = re.compile(
-    r"\s*[(\[]?(?<![0-9A-Za-z.])v?[0-9]+(?:\.[0-9]+)+(?![0-9A-Za-z])[)\]]?"
+_VERSION_NUMBER: Final = re.compile(
+    r"\s*[(\[]?(?<![0-9A-Za-z./])v?[0-9]+(?:\.[0-9]+)+(?![0-9A-Za-z/])[)\]]?"
 )
-"""A version number a name says, with the space before it and brackets around it: digits with
-at least one dot, optionally after a `v`."""
+"""A version number a text says, with the space before it and brackets around it: digits with
+at least one dot, optionally after a `v`; never part of a word or of a path in a link."""
 
 
-def unversioned_name(name: str) -> str:
-    """`name` without the version numbers it says: "RGO 0.11.0: core" becomes "RGO: core" and
-    "Core 0.8.1" becomes "Core". A module's version is the one its file declares
-    (`owl:versionInfo`), shown beside its name wherever it is listed, so a name never goes
-    stale (Johannes, 16 Dec: "the version is not in the filename but in the file itself").
-    A name that would be left empty keeps its text."""
-    stripped = _VERSION_IN_NAME.sub("", name).strip(" -\u2013:")
-    return stripped or name
+def unversioned(text: str) -> str:
+    """`text` without the version numbers it says: "RGO 0.11.0: core" becomes "RGO: core",
+    "Core 0.8.1" becomes "Core". A module's name and the pins' description say no release:
+    each file declares its own (`owl:versionInfo`), shown beside the module's name wherever
+    it is listed, so neither goes stale (Johannes, 16 Dec: "the version is not in the
+    filename but in the file itself"). A text that would be left empty keeps its words."""
+    stripped = _VERSION_NUMBER.sub("", text).strip(" -\u2013:")
+    return stripped or text
 
 
 @dataclass(frozen=True, slots=True)

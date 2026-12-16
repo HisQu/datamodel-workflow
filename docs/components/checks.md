@@ -408,9 +408,9 @@ ontology split over files declares it in one header), else the pin keeps its own
 Commons licence IRI is kept by its short name (`CC BY-NC-ND 4.0`). The review lists a changed
 licence beside the module's releases. A module's name says no version: the version is the one
 its file declares (`owl:versionInfo`), shown beside the name wherever the module is listed, and
-an import drops a version number a name says, as an edit of its change set (Johannes, 16 Dec:
-"the version is not in the filename but in the file itself"; `term_alignment/upstream_licences.py`,
-`upstream_items.unversioned_name`). A curator's rename is a change beside the file, which the
+an import drops a version number a name says, and those the pins' description says, as edits
+of its change set (Johannes, 16 Dec: "the version is not in the filename but in the file
+itself"; `term_alignment/upstream_licences.py`, `upstream_items.unversioned`). A curator's rename is a change beside the file, which the
 next import keeps (`edited_beside_file`). The page of an item a pin names says where it came from: the file, its commit and repository, that DMW stores it in canonical form (content.md D-9), and a link to the original file at that commit where DMW knows the host's file pages (`GET …/content/upstream-file`, `remote_addresses.file_at_commit`, GitHub today; Johannes, 16 Dec 20:42: "Yes pls solve it so that the original file is viewable by the link but the dmw functionality under the hood works as expected"). A pinned item may
 be edited in DMW; it then differs from its upstream file (its stored file is not the pin's
 `item_sha256`; a pin without one counts as differing), which the module overview and the
