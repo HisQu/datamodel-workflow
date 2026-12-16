@@ -1,0 +1,46 @@
+{
+  "seed": "staged:tests.e2e.import_major_release_world",
+  "segments": [
+    {
+      "actions": [
+        {"full": true, "goto": "@blocked", "shot": "de-360-1-blocked", "wait": 8000},
+        {"click": "Begriffe einzeln markieren", "optional": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "de-360-2-marks-optional", "wait": 500}
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@blocked", "shot": "en-1280-3-blocked", "wait": 8000},
+        {"click": "Retire it with the import", "role": "button", "wait": 6000},
+        {"dump": true, "full": true, "shot": "en-1280-4-prepared-import", "wait": 1500},
+        {"full": true, "goto": "@blocked", "shot": "en-1280-5-scrapped", "wait": 6000},
+        {"full": true, "goto": "@retiring", "shot": "en-1280-6-retiring-review", "wait": 8000},
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 1500},
+        {"fill": "Gerold's example goes with the 2.0.0 release.", "label": "/Why merge/"},
+        {"click": "Merge this version", "nth": 1, "role": "button", "wait": 12000},
+        {
+          "full": true,
+          "shot": "en-1280-7-merged",
+          "until": "/content is now version/",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@retiring", "shot": "de-1280-8-merged", "wait": 8000},
+        {"full": true, "goto": "@blocked", "shot": "de-1280-9-scrapped", "wait": 6000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    }
+  ]
+}
