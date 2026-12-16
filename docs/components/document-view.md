@@ -254,6 +254,13 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   status the data gives, once; one without a card keeps it among its rows.
   The view derives none: it shows what D serves, so a derived status shows once D serves the project's derived
   graph (`statementStatus`, `StatusMark`).
+- **An entity's kind can be a property** (fco 0.12: an entity is an `fco:EntityProxy` with `fco:claimedKind`;
+  view-claims-on-mentions, 16 Dec, built provisionally, awaiting acceptance). The view's `kind_properties` names
+  the properties that state an individual's kind besides its classes (RG: `fco:claimedKind`). D reads their values
+  as the individual's classes and serves them as no rows, as it does `rdf:type`, so every place the view asks for a
+  class (entity groups, colours, role words, evidence, a card's kind) reads the kind, as Daniel's `kinds` does.
+  Without the field, or for data that states no such kind, an individual has its classes alone, as before
+  (`regest_view.py` `_Pool`).
 - **A text cites its date and archive** (rgo 0.17, rule 2.9; regest-header-citation, 9 Dec, built provisionally,
   awaiting acceptance). `texts.citation_path` names the properties from a text to what it cites its content by (RG:
   `rgo:hasSourceCitation`). A text's head reads its own `date` and `archive` rows, then those of each individual the
