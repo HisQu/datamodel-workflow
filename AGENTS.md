@@ -47,7 +47,9 @@ as the functionality still works and the result is cleaner.
 ## How decisions are made
 
 - **Johannes designs; agents give input.** <!-- rule:johannes-designs --> <!-- evidence:#johannes-designs --> His words come in
-  chat and are recorded verbatim in `docs/sources/johannes-intent-*.md`; `docs/notes/` is
+  chat and are recorded verbatim in the project's private record, which is not part of this
+  repository; `docs/sources/johannes-intent-*.md` is its index by date and subject, with
+  the anchors the design cites (2026-12-16). `docs/notes/` is
   open to him. Never edit his notes or his recorded words. When asked, sort them into design
   documents using `docs/outlines/`, keep his intent and link each item back to its source.
   Ask when his intent or the domain is unclear; agents fill design and implementation gaps,

@@ -31,7 +31,7 @@ flowchart LR
 | Path | What it holds |
 |---|---|
 | [notes/](notes/README.md) | **Where to write.** Free-form notes plus a short guide on what's worth covering. |
-| [sources/](sources/) | Johannes's statements from chat, recorded verbatim, that the design cites. |
+| [sources/](sources/) | An index, by date and subject, of the owner's statements that the design cites. Their recorded text is kept in the project's private record. |
 | [overview.md](overview.md) | Draft picture of how DMW v2 works, for discussion before the requirements. |
 | [requirements.md](requirements.md) | Requirements, agreed 2026-10-19, with the MVP target. |
 | [architecture.md](architecture.md) | Architecture for the MVP, approved 2026-10-19. |
