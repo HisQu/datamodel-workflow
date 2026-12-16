@@ -21,7 +21,7 @@
           "until": "Imports waiting for review",
           "within": 60000
         },
-        {"click": "Import the monastic module 2.0.0", "role": "link", "wait": 8000},
+        {"click": "Upstream files from", "role": "link", "wait": 8000},
         {"full": true, "shot": "en-1280-3-blocked", "wait": 1000},
         {"click": "Retire “Gerold of Sonstwo” in this change", "role": "button", "wait": 3000},
         {
