@@ -51,7 +51,7 @@ describe("what a version holds against the version before (issue #247)", () => {
   it("marks a module changed when only its pin moved to another upstream commit", () => {
     const pinned = (commit: string): OntologyModule => ({
       ...module("harbour-core", "a", "0.8.0"),
-      upstream: { repository: "https://example.invalid/harbour/ontology", commit, path: "src/core.ttl", licence: null, modified: false, shareable: true, permission: null },
+      upstream: { repository: "https://example.invalid/harbour/ontology", commit, path: "src/core.ttl", licence: null, modified: false, shareable: true, permission: null, fileLink: null },
     });
 
     expect(compareModules([pinned("2".repeat(40))], [pinned("1".repeat(40))]).map(({ change }) => change)).toEqual(["changed"]);

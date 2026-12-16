@@ -3831,6 +3831,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/upstream-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The upstream file a pinned item was imported from, at a model version
+         * @description The pin that names the item: repository, path, commit and a link to the original file. null for an item no pin names. The item is stored in DMW's canonical form (content.md D-9), so the page says where its original is.
+         */
+        get: operations["read_upstream_file_api_projects__project_id__content_upstream_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/upstream-imports": {
         parameters: {
             query?: never;
@@ -22779,6 +22799,11 @@ export interface components {
         UpstreamPinBody: {
             /** Commit */
             commit: string;
+            /**
+             * File Link
+             * @description A link to the original file at the pinned commit, as its host shows it; null for a host whose file pages DMW doesn't know.
+             */
+            file_link?: string | null;
             /** Licence */
             licence: string | null;
             /**
@@ -42826,6 +42851,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StarterToolFileBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_upstream_file_api_projects__project_id__content_upstream_file_get: {
+        parameters: {
+            query: {
+                /** @description The item's ID. */
+                item: string;
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpstreamPinBody"] | null;
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

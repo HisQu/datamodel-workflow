@@ -21,7 +21,7 @@ from dmw.content.public.project import (
     RestrictionConstraint,
 )
 from dmw.content.public.reviews import is_commit, may_share_changed, pinned_repositories
-from dmw.kernel.remote_addresses import public_remote
+from dmw.kernel.remote_addresses import file_at_commit, public_remote
 
 if TYPE_CHECKING:
     from dmw.content.public.project import (
@@ -129,6 +129,11 @@ class UpstreamPinBody(_Body):
         "derivatives, or the licensor gave permission."
     )
     permission: LicencePermissionBody | None
+    file_link: str | None = Field(
+        default=None,
+        description="A link to the original file at the pinned commit, as its host shows it; "
+        "null for a host whose file pages DMW doesn't know.",
+    )
 
     @classmethod
     def of(cls, pin: UpstreamModule, *, modified: bool) -> Self:
@@ -136,6 +141,7 @@ class UpstreamPinBody(_Body):
             repository=public_remote(pin.repository),
             commit=pin.commit,
             path=pin.path,
+            file_link=file_at_commit(pin.repository, pin.commit, pin.path),
             licence=pin.licence,
             modified=modified,
             shareable=may_share_changed(pin),

@@ -411,7 +411,7 @@ its file declares (`owl:versionInfo`), shown beside the name wherever the module
 an import drops a version number a name says, as an edit of its change set (Johannes, 16 Dec:
 "the version is not in the filename but in the file itself"; `term_alignment/upstream_licences.py`,
 `upstream_items.unversioned_name`). A curator's rename is a change beside the file, which the
-next import keeps (`edited_beside_file`). A pinned item may
+next import keeps (`edited_beside_file`). The page of an item a pin names says where it came from: the file, its commit and repository, that DMW stores it in canonical form (content.md D-9), and a link to the original file at that commit where DMW knows the host's file pages (`GET …/content/upstream-file`, `remote_addresses.file_at_commit`, GitHub today; Johannes, 16 Dec 20:42: "Yes pls solve it so that the original file is viewable by the link but the dmw functionality under the hood works as expected"). A pinned item may
 be edited in DMW; it then differs from its upstream file (its stored file is not the pin's
 `item_sha256`; a pin without one counts as differing), which the module overview and the
 review of the change that made it show. A licence that forbids derivatives (a Creative Commons

@@ -263,6 +263,9 @@
     "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",
     "editing": "Editing this item",
     "kindOf": "Kind of",
+    "upstreamFile": "Imported from {{path}} at commit {{commit}} of {{repository}}. DMW stores it in its own canonical form, so the text reads differently from the original but holds the same content.",
+    "upstreamFileChanged": "Imported from {{path}} at commit {{commit}} of {{repository}}, and changed in DMW since.",
+    "upstreamOpen": "Open the original file",
     "version": "Version {{version}}"
   },
   "labelList": {

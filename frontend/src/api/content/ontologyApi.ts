@@ -113,6 +113,8 @@ export interface UpstreamPin {
   /** Whether a publication may carry it changed: its licence allows derivatives, or its owners gave permission. */
   readonly shareable: boolean;
   readonly permission: LicencePermission | null;
+  /** A link to the original file at the pinned commit; `null` for a host whose file pages DMW doesn't know. */
+  readonly fileLink: string | null;
 }
 
 /** A repository the version's modules are pinned to, however the pins write it, and the branch
@@ -298,7 +300,21 @@ function readUpstreamPin(value: unknown): UpstreamPin {
     modified: readBoolean(pin, "modified"),
     shareable: readBoolean(pin, "shareable"),
     permission: readLicencePermission(pin["permission"]),
+    fileLink: pin["file_link"] === undefined ? null : readNullableString(pin, "file_link"),
   };
+}
+
+/**
+ * The upstream file the item `itemId` was imported from, as the project's pins name it at the model version `commit`
+ * (the latest when `null`); `null` for an item no pin names. DMW stores the item canonically (content.md D-9).
+ */
+export function readUpstreamFile(projectId: string, itemId: string, commit: string | null, signal?: AbortSignal): Promise<UpstreamPin | null> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/upstream-file`, { item: itemId, version: commit }),
+    signal,
+    decodeResponse: (body) => (body === null ? null : readUpstreamPin(body)),
+  });
 }
 
 export type MatchedField = ApiSchema<"MatchedField">;

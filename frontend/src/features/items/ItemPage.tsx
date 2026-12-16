@@ -12,6 +12,7 @@ import { DiscussionPanel } from "../discussion";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import KindOfLine from "./KindOfLine";
 import { ItemOriginLine } from "./home/ItemOrigin";
+import UpstreamFileLine from "./home/UpstreamFileLine";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
 import ToolDetails from "./tool/ToolDetails";
@@ -48,6 +49,7 @@ export default function ItemPage() {
           {item.kind === "tool" ? null : <CopyReference value={item.reference} />}
         </div>
         {projectId === null ? null : <ItemOriginLine projectId={projectId} item={item} />}
+        {projectId === null ? null : <UpstreamFileLine projectId={projectId} itemId={item.itemId} />}
         <KindOfLine definition={item.definition} />
         <ItemLifecycleBadge projectId={projectId} lifecycle={itemLifecycle(item.definition)} />
         {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}

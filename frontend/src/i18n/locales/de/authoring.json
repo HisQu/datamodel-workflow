@@ -267,6 +267,9 @@
     "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zum Review vor.",
     "editing": "Das Bearbeiten dieses Elements",
     "kindOf": "Eine Art von",
+    "upstreamFile": "Importiert aus {{path}} im Commit {{commit}} von {{repository}}. DMW speichert es in seiner eigenen kanonischen Form, daher liest sich der Text anders als das Original, enthält aber denselben Inhalt.",
+    "upstreamFileChanged": "Importiert aus {{path}} im Commit {{commit}} von {{repository}} und seitdem in DMW geändert.",
+    "upstreamOpen": "Originaldatei öffnen",
     "version": "Version {{version}}"
   },
   "labelList": {

@@ -10,6 +10,7 @@ import pytest
 
 from dmw.kernel.remote_addresses import (
     UNREADABLE,
+    file_at_commit,
     github_repository,
     plain_remote,
     public_remote,
@@ -120,3 +121,25 @@ def test_github_names_a_repository_by_owner_and_name(
     """One rule for module A's locator and module B's identity: `.git` is dropped as Git
     writes it, lowercase; anything but two segments names no repository."""
     assert github_repository(path) == repository
+
+
+# Johannes, 16 Dec 20:42, on an imported item's page: "Yes pls solve it so that the original file
+# is viewable by the link but the dmw functionality under the hood works as expected".
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        (
+            "https://github.com/Fictional-Team/Ontology.git",
+            "https://github.com/Fictional-Team/Ontology/blob/0123abc/src/core%20module.ttl",
+        ),
+        (
+            "ssh://git@github.com/Fictional-Team/Ontology",
+            "https://github.com/Fictional-Team/Ontology/blob/0123abc/src/core%20module.ttl",
+        ),
+        ("https://gitlab.example.invalid/team/ontology.git", None),  # a host DMW doesn't know
+        ("https://github.com/only-an-owner", None),
+        ("not an address", None),
+    ],
+)
+def test_a_pinned_files_link_opens_it_at_its_commit(address: str, expected: str | None) -> None:
+    assert file_at_commit(address, "0123abc", "/src/core module.ttl") == expected

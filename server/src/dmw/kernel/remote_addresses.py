@@ -16,7 +16,7 @@ written.
 from __future__ import annotations
 
 from typing import Final
-from urllib.parse import SplitResult, urlsplit
+from urllib.parse import SplitResult, quote, urlsplit
 
 GITHUB_HOST: Final = "github.com"
 """The host whose repository paths follow `github_repository` in an identity. Module A's
@@ -73,6 +73,20 @@ def remote_identity(address: str) -> str:
         path = f"/{github_repository_key(*named)}"
     query = f"?{parts.query}" if parts.query else ""
     return f"{parts.scheme.lower()}://{_host(parts)}{path}{query}"
+
+
+def file_at_commit(address: str, commit: str, path: str) -> str | None:
+    """A link a reader may follow to the file at `path` at `commit` of the repository
+    `address`, as its host shows a file, whatever form the address takes; `None` for a host
+    whose file pages DMW doesn't know (only GitHub's today) or an address it can't read."""
+    parts = _split(address) if "://" in address else None
+    if parts is None or (parts.hostname or "").lower() != GITHUB_HOST:
+        return None
+    named = github_repository(parts.path)
+    if named is None:
+        return None
+    owner, name = named
+    return f"https://{GITHUB_HOST}/{owner}/{name}/blob/{quote(commit)}/{quote(path.lstrip('/'))}"
 
 
 def github_repository(path: str) -> tuple[str, str] | None:
