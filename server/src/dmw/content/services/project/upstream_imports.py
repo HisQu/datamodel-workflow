@@ -6,8 +6,8 @@ which item holds each: an ontology module, a guide or a worked example (`upstrea
 built provisionally 2026-12-03). The Git host reads them at the version the person names,
 without a source or a clone (`UpstreamReads`); `planned_import` says what changed. Each
 changed item keeps its ID and everything the file doesn't hold and takes the new file where
-its kind keeps it, which the edit path stores canonically; a module's name follows its file's
-release (`imported_item`). The pins name the new commit, branch, hashes and the licence the
+its kind keeps it, which the edit path stores canonically; a module's name says no version,
+its file does (`imported_item`). The pins name the new commit, branch, hashes and the licence the
 files declare (`declared_licence`; built provisionally 2026-12-09, awaiting acceptance).
 All of it is proposed as one change set for review, with the files a curator names to pin as
 new items and the items they replace, retired (`upstream_changes`, `upstream_import_edits`;

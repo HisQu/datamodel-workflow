@@ -115,7 +115,8 @@ async def test_an_import_records_the_files_licence_shows_its_change_and_renames_
     version = await content.project_content.latest_version(project)
     pins = await content.term_alignments.upstream_pins(version)
 
-    assert renamed == ["Fictional core 0.2.0"], "offered in the change set, not stored silently"
+    # Johannes, 16 Dec: the version is the file's, not the name's.
+    assert renamed == ["Fictional core"], "offered in the change set, not stored silently"
     assert (update.old_licence, update.licence) == (None, "CC BY-NC-ND 4.0"), (
         "the review shows the licence the new file declares before the merge"
     )

@@ -41,7 +41,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Mapping
 
     from pydantic import JsonValue
 
@@ -96,44 +96,30 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
             )
 
 
-def imported_item(
-    item_id: str, content: AnyItemContent, text: str, release_of: Callable[[str], str | None]
-) -> AnyItemContent:
+def imported_item(item_id: str, content: AnyItemContent, text: str) -> AnyItemContent:
     """What an import stores: `content` holding the upstream file `text`
-    (`with_upstream_file`), a module renamed to the release its new file names
-    (`refreshed_name`); `release_of` reads a module's Turtle's release (built provisionally
-    2026-12-09, awaiting acceptance)."""
+    (`with_upstream_file`), a module's name without a version number (`unversioned_name`)."""
     taken = with_upstream_file(item_id, content, text)
     if not isinstance(content, OntologyModuleContent):
         return taken
-    name = refreshed_name(content.name, release_of(content.turtle), release_of(text))
-    return taken.model_copy(update={"name": name})
+    return taken.model_copy(update={"name": unversioned_name(content.name)})
 
 
-_RELEASE_LIKE: Final = re.compile(r"(?<![0-9A-Za-z.])v?[0-9]+(?:\.[0-9]+)+(?![0-9A-Za-z])")
-"""A version number a name says: digits with at least one dot, optionally after a `v`."""
+_VERSION_IN_NAME: Final = re.compile(
+    r"\s*[(\[]?(?<![0-9A-Za-z.])v?[0-9]+(?:\.[0-9]+)+(?![0-9A-Za-z])[)\]]?"
+)
+"""A version number a name says, with the space before it and brackets around it: digits with
+at least one dot, optionally after a `v`."""
 
 
-def _whole(release: str | None) -> re.Pattern[str] | None:
-    """`release` as a whole word, `None` for none."""
-    if release is None:
-        return None
-    return re.compile(rf"(?<![0-9A-Za-z.]){re.escape(release)}(?![0-9A-Za-z])")
-
-
-def refreshed_name(name: str, old_release: str | None, new_release: str | None) -> str:
-    """An imported item's name for its new file: the release its name says becomes the one
-    the new file names (`owl:versionInfo`), so "Core 0.8.1" holding release 0.12.1 becomes
-    "Core 0.12.1", and so does a name that was stale already ("RGO 0.11.0: core" at 0.17.1;
-    Johannes, 16 Dec: names follow what the imported file declares). The release the name
-    says is the old file's, as a whole word, or else its first dotted version number. A name
-    that says none, or a new file that names none, keeps the name."""
-    if new_release is None:
-        return name
-    for said in (_whole(old_release), _RELEASE_LIKE):
-        if said is not None and said.search(name):
-            return said.sub(lambda _: new_release, name, count=1)
-    return name
+def unversioned_name(name: str) -> str:
+    """`name` without the version numbers it says: "RGO 0.11.0: core" becomes "RGO: core" and
+    "Core 0.8.1" becomes "Core". A module's version is the one its file declares
+    (`owl:versionInfo`), shown beside its name wherever it is listed, so a name never goes
+    stale (Johannes, 16 Dec: "the version is not in the filename but in the file itself").
+    A name that would be left empty keeps its text."""
+    stripped = _VERSION_IN_NAME.sub("", name).strip(" -\u2013:")
+    return stripped or name
 
 
 @dataclass(frozen=True, slots=True)

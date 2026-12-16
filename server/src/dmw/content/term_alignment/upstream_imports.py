@@ -8,8 +8,9 @@ nothing, which takes the repository and the branch or tag its pins follow. DMW r
 path at that version itself; `planned_import` then says what changes: the pinned items
 (modules, guides, worked examples) whose source file changed, and the pins, which name the
 new commit for every item of that repository, and the licence its files declare. An item of
-another repository keeps its pin. An imported module's name follows its file's release
-(`upstream_items.imported_item`), as an edit of the change set the reviewer sees.
+another repository keeps its pin. An imported module's name loses the version number it says,
+the file declares it (`upstream_items.imported_item`), as an edit of the change set the reviewer
+sees.
 
 Pure: the rules. Reading the files and storing the items are the callers'.
 """
