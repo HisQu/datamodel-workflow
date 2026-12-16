@@ -192,7 +192,7 @@ export interface TermDetails {
   readonly usage: readonly TermUsage[];
 }
 
-export const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks" | "upstream-version" | "upstream-imports"): `/${string}` =>
+export const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks" | "upstream-version"): `/${string}` =>
   `/projects/${encodeURIComponent(projectId)}/content/ontology/${read}`;
 
 /** Every term of the modules the model version sees, its own and its pinned libraries' (the
@@ -282,7 +282,7 @@ export function readUpstreamVersion(projectId: string, commit: string, named: st
 export function listWaitingImports(projectId: string, signal?: AbortSignal): Promise<readonly ChangeSetSummary[]> {
   return requestJson({
     method: "GET",
-    path: ontologyPath(projectId, "upstream-imports"),
+    path: `/projects/${encodeURIComponent(projectId)}/content/upstream-imports`,
     signal,
     decodeResponse: (body) => readArray(body, "waiting imports", readChangeSetSummary),
   });

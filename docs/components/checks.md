@@ -390,7 +390,7 @@ show without a user part is withheld). A Run's start reads the import's version 
 the same reader before the Thread stores it (`start_values.read_builtin_inputs`), and the
 preview says whether the line names a commit by B's one rule (`is_commit`). "Check for a new version"
 prepares a Run of the Workflow whose purpose is `import_upstream`, with the line as written
-(ADR-0026 D6; built provisionally 2026-12-03, Daniel's and Johannes's session). It never merges. Above it, the page lists the imports that wait for review or revision, newest first, each a link to its review (`GET …/content/ontology/upstream-imports`: the open or sent-back change sets proposed under an import's key, `FOLLOW_KEY_PREFIX`; Johannes, 16 Dec 19:54: "Just from the datamodel page alone how to do that"). A private repository is read only through the project's
+(ADR-0026 D6; built provisionally 2026-12-03, Daniel's and Johannes's session). It never merges. Above it, the page lists the imports that wait for review or revision, newest first, each a link to its review (`GET …/content/upstream-imports`: the open or sent-back change sets proposed under an import's key, `FOLLOW_KEY_PREFIX`; Johannes, 16 Dec 19:54: "Just from the datamodel page alone how to do that"). A private repository is read only through the project's
 binding of it. Before proposing, a three-way check per changed item compares the item as last
 imported (`item_sha256`), as stored, and as derived from the new file
 (`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
