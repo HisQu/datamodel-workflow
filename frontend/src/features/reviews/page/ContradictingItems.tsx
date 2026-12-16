@@ -69,7 +69,7 @@ export default function ContradictingItems({ review, technical, onChanged }: { r
           </li>
         ))}
       </ul>
-      {retirable.length > 1 ? <AppButton size="xs" disabled={busy} onClick={() => { retire(retirable); }}>{t("reviews.mergeBlocks.retireAll", { count: retirable.length })}</AppButton> : null}
+      {retirable.length > 1 ? <AppButton size="xs" disabled={busy} onClick={() => { retire(retirable); }}>{t("reviews.mergeBlocks.retireAll")}</AppButton> : null}
       {retirable.length > 0 ? <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.retireExplained")}</p> : null}
       {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>

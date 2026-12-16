@@ -707,7 +707,7 @@
       "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
     },
     "retire": "„{{name}}“ in dieser Änderung ablösen",
-    "retireAll": "Alle {{count}} in dieser Änderung ablösen",
+    "retireAll": "Alle in dieser Änderung ablösen",
     "retireExplained": "Ablösen entfernt das Element mit diesem Änderungssatz aus dem Projekt; seine Versionen bleiben in der Geschichte, und diese Version wird erneut geprüft.",
     "revise": "Überarbeiten Sie es passend zur neuen Version: Das Übernehmen wartet darauf.",
     "unchecked": "Diese Version ist nicht geprüft und lässt sich deshalb noch nicht übernehmen.",

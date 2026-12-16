@@ -694,7 +694,7 @@
       "waiting_for_host": "The rebuild waits for its host's PC to come online."
     },
     "retire": "Retire “{{name}}” in this change",
-    "retireAll": "Retire all {{count}} in this change",
+    "retireAll": "Retire all of them in this change",
     "retireExplained": "Retiring removes the item from the project with this change set; its versions stay in the history, and this version is checked again.",
     "revise": "Revise it to fit the new version: the merge waits for it.",
     "unchecked": "This version has not been checked, so it cannot be merged yet.",
