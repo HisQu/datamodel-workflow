@@ -21,7 +21,7 @@ It is the redesign of DMW; the first version is kept on the branch
 | **Workflow library** | [server/seed/library/](server/seed/library/README.md): the workflows, step definitions, prompts, tools, skills and shapes that every project pins | CC BY 4.0 |
 | **Demonstration project** | [server/seed/processes/](server/seed/processes/README.md): the fictional register of Valdoria with six workflows, loaded by `just seed-mvp1` | CC BY 4.0 |
 | **Reuse kit** | [docs/evaluation/reuse-example/](docs/evaluation/reuse-example/README.md): the ontology applied to records that DMW did not write, a fictional pipeline and a published Workflow Run RO-Crate. It needs Python, `rdflib` and `pySHACL`, and runs in about a minute. | CC BY 4.0 |
-| **Audit kit** | [docs/evaluation/statement-audit/](docs/evaluation/statement-audit/README.md): the SPARQL queries that trace an accepted statement to its passage, versions and decisions, with their expected answers | CC BY 4.0 |
+| **Audit kit** | [docs/evaluation/statement-audit/](docs/evaluation/statement-audit/README.md): the SPARQL queries that trace an accepted statement to its passage, versions and decisions, with their expected answers, and the [records of the audit on three vitae of the Repertorium Germanicum](docs/evaluation/statement-audit/README.md#the-audit-on-the-repertorium-germanicum-the-kit) (graphs, answers, the vitae) | CC BY 4.0; the regest texts with the permission of the German Historical Institute in Rome |
 | **Design** | [docs/](docs/README.md): requirements, architecture, component specifications and decision records | CC BY 4.0 |
 
 To try the platform, start with [Try it out](#try-it-out). To reuse the ontology without the

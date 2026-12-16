@@ -12,6 +12,28 @@ answers on the reuse example are in `expected/reuse-example/`, checked without a
 is checked with and without OWL-RL entailment by
 `server/tests/seed/test_statement_audit_human_reviewed.py`. Fictional data only.
 
+## The audit on the Repertorium Germanicum: the kit
+
+The same queries were run once on real extractions: three runs of the RG project's extraction
+workflow on three vitae of the Repertorium Germanicum, with an LLM, on a disposable test
+installation (10 Dec 2026, DMW revision `86607d9de`). Its records are in
+[rg-audit-kit/dmw-audit-kit-2.0.0.zip](rg-audit-kit/dmw-audit-kit-2.0.0.zip) (12 MB; 229 MB
+unpacked):
+
+- the 303 graph files the installation served after the runs (967,650 quads; 156 accepted
+  statements in three extraction results);
+- the answers of the thirteen queries and the verdicts of the seven answer sets fixed in
+  advance;
+- the queries and expected answers of that revision, and the three vitae the runs read;
+- `MANIFEST.md` with the size and SHA-256 of every file, and `README.md`, which says how to
+  load the graphs into a SPARQL store and ask the queries again. That needs Python and
+  `pyoxigraph`, and no DMW server.
+
+The regest texts in the kit are included with the permission of the German Historical
+Institute in Rome, which publishes the Repertorium Germanicum. The licences of this
+repository do not cover them. The accounts and addresses in the graphs belong to the test
+installation and are fictional.
+
 ## What runs
 
 1. **A Run through the server.** The end-to-end harness of the shipped library
