@@ -262,7 +262,9 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   beside a value) reads the kind, and a record class such as `fco:EntityProxy` is not named beside it, as Daniel's
   viewer names the kind and falls back to "entity proxy" only where none is claimed. The type stays in the triples
   at the Technical level. Without the field, or for data that states no such kind, an individual has its classes,
-  as before (`regest_view.py` `_Pool`).
+  as before (`regest_view.py` `_Pool`). A reading round reads the same profile field: a stated kind is among the
+  entity's classes when the round sorts its units and offers the error types attached to a kind
+  (`reading_units.py` `UnitShapes.kinds`), so an entity of the new release is offered its kind's error types.
 - **A text cites its date and archive** (rgo 0.17, rule 2.9; regest-header-citation, 9 Dec, built provisionally,
   awaiting acceptance). `texts.citation_path` names the properties from a text to what it cites its content by (RG:
   `rgo:hasSourceCitation`). A text's head reads its own `date` and `archive` rows, then those of each individual the

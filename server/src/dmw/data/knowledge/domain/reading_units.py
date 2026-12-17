@@ -40,6 +40,9 @@ class UnitShapes:
     entities: frozenset[str]
     mentions: frozenset[str]
     evidence: frozenset[str] = frozenset()
+    kinds: frozenset[str] = frozenset()
+    """The view's `kind_properties`: where one gives an individual a term, that term is among its
+    classes too, as the view reads it."""
 
 
 def unit_kind(
@@ -90,14 +93,14 @@ def offers(
     """A statement's units are its subjects' types other than the mentions it holds, as the
     document types them, their superclasses, and the project's statement class; a mention's are
     its own types and theirs. A list whose labels attach to nothing applies whole everywhere."""
-    typed = _types(triple for triples in numbered.values() for triple in triples)
+    typed = _types((triple for triples in numbered.values() for triple in triples), shapes.kinds)
     with_above = {
         subject: frozenset(kinds.union(*(above(kind) for kind in kinds)))
         for subject, kinds in typed.items()
     }
     found = Offers({}, {}, {})
     for number, triples in numbered.items():
-        own = {subject: with_above[subject] for subject in _types(triples)}
+        own = {subject: with_above[subject] for subject in _types(triples, shapes.kinds)}
         unit = unit_kind(triples, own, shapes)
         if unit is not None:
             found.units[number] = unit
@@ -139,10 +142,10 @@ def judged_units(
     return judged
 
 
-def _types(triples: Iterable[Triple]) -> dict[str, set[str]]:
-    """Each individual's classes, as `triples` type it."""
+def _types(triples: Iterable[Triple], kinds: frozenset[str]) -> dict[str, set[str]]:
+    """Each individual's classes, as `triples` type it or state its kind by one of `kinds`."""
     found: dict[str, set[str]] = {}
     for subject, predicate, value in triples:
-        if predicate == RDF_TYPE.value and value is not None:
+        if (predicate == RDF_TYPE.value or predicate in kinds) and value is not None:
             found.setdefault(subject, set()).add(value)
     return found

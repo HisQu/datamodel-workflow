@@ -93,6 +93,7 @@
         "colour": "#7d3c98"
       }
     ],
+    "kind_properties": ["https://hisqu.de/fco#claimedKind"],
     "mention_path": [
       "https://hisqu.de/fco#refersToEntityAttestation",
       "https://hisqu.de/fco#attestsEntity"
