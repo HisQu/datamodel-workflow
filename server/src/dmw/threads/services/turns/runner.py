@@ -154,11 +154,12 @@ class Runner:
                 extra=log_fields(turn_id=str(turn.turn_id)),
             )
 
-    async def advance(self, thread_id: ThreadId) -> None:
+    async def advance(self, thread_id: ThreadId, *, run_builtins: bool = True) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch; a batch of
         decisions that met its round limit, such as a run's skips, is followed by another.
         Never raises for a decision that could not be made: a `problem` entry or a log line.
-        A deleted project's Thread stays as it is until a restore (F121)."""
+        A deleted project's Thread stays as it is until a restore (F121). Without
+        `run_builtins`, a requested built-in tool waits for a woken advance (F162 D2)."""
         for _run in range(MAXIMUM_ROUNDS):
             more = False
             try:
@@ -171,7 +172,11 @@ class Runner:
                 )
             if await self._parts.thread_held(thread_id):
                 return
-            ran = self._server_tools is not None and await self._server_tools.run_queued(thread_id)
+            ran = (
+                run_builtins
+                and self._server_tools is not None
+                and await self._server_tools.run_queued(thread_id)
+            )
             if not (more or ran):
                 break
         if self._dispatcher is not None:
