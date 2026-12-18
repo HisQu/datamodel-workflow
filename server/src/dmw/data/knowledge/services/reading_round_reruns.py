@@ -15,7 +15,9 @@ from dmw.data.knowledge.domain.reading_rounds import (
     RoundRerun,
     StagedReading,
     Visibility,
+    check_lead,
     check_writable,
+    readable_item,
     rerun_of,
     round_not_found,
     visibility,
@@ -90,9 +92,7 @@ class RoundReruns:
         """What the lead's rerun of a reader's sent items starts from; refused, with why, before
         anything is forked."""
         reading_round = await self._lead_round(round_id, lead)
-        if not 1 <= item <= len(reading_round.items):
-            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
-        selected = reading_round.items[item - 1]
+        selected = readable_item(reading_round, lead, item)
         if selected.assembled:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -122,9 +122,10 @@ class RoundReruns:
 
     async def of_item(self, round_id: str, person: str, item: int) -> ItemReruns:
         reading_round = await self._round(round_id)
-        lead = person == reading_round.lead
+        lead = person in reading_round.leads
         if visibility(reading_round, person) is Visibility.NONE:
             raise round_not_found(round_id)
+        readable_item(reading_round, person, item)
         staged = [
             s
             for s in await self._context.records.staged_readings.list_for(
@@ -165,8 +166,7 @@ class RoundReruns:
         reading_round = await self._round(round_id)
         if visibility(reading_round, lead) is Visibility.NONE:
             raise round_not_found(round_id)
-        if lead != reading_round.lead:
-            raise DmwError(ErrorCode.PERMISSION_DENIED, "Only the round's lead reruns.")
+        check_lead(reading_round, lead)
         return reading_round
 
     async def _staged(self, round_id: str, reader: str, item: int) -> StagedReading | None:

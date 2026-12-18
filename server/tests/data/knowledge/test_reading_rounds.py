@@ -7,6 +7,7 @@ row per statement and annotator and one per missing item. MongoDB; fictional fac
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.data import ExtractionFacts, KnowledgeData, ReadingRound
+    from dmw.kernel.persistence.ports import DatabaseConnection
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -84,8 +86,11 @@ NO_TERMS: Final = _Classes(
 lays out each statement naming someone as a claim, as every fictional statement here does."""
 
 
-@pytest_asyncio.fixture
-async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
+@asynccontextmanager
+async def opened_knowledge(
+    tmp_path: Path,
+) -> AsyncIterator[tuple[KnowledgeData, DatabaseConnection]]:
+    """Module D on a disposable database, and its connection for what a test stores raw."""
     settings = mongo_test_settings(tmp_path)
     try:
         async with (
@@ -95,9 +100,15 @@ async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
             ) as data,
         ):
             await data.knowledge.recover()
-            yield data.knowledge
+            yield data.knowledge, connection
     finally:
         release_test_database(settings)
+
+
+@pytest_asyncio.fixture
+async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
+    async with opened_knowledge(tmp_path) as (opened, _):
+        yield opened
 
 
 def _statement(name: str) -> RecordedStatement:
