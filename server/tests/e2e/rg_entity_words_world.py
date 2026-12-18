@@ -13,7 +13,7 @@ places and texts only.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING, Final
 
@@ -31,12 +31,20 @@ from tests.content.mongo_support import SETUP_TOKEN
 from tests.data.knowledge.fictional_facts import agent_facts
 from tests.e2e.rg_document_reading_world import RG, _bind_view, _signed_in
 from tests.e2e.sandbox_cast import ADA
-from tests.e2e.sandbox_seed import Seed, first_administrator, staged_in_process, text_at
+from tests.e2e.sandbox_seed import (
+    Account,
+    Seed,
+    first_administrator,
+    staged_in_process,
+    text_at,
+)
 from tests.seeding.in_process import TestClientTransport
 from tests.support import at, each
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
+
+    from dmw.kernel.refs import ThreadEntryRef
 
 HEAD: Final = "Ortwin Fabelmann cler. Sonstwo dioc."
 REGEST: Final = "Ortwin prov. de vic. in eccl. Nirgendburg. vac. p. o. Henrici Ungenannt"
@@ -154,8 +162,22 @@ def _statements(head: tuple[str, int], regest: tuple[str, int]) -> tuple[Recorde
     )
 
 
-def stage(client: TestClient) -> Seed:
-    """RG's ontology modules and view, the fictional entry, and its accepted result."""
+@dataclass(frozen=True, slots=True)
+class RecordedEntry:
+    """The RG project with the fictional entry's result recorded, proposed and not decided."""
+
+    api: DmwApiClient
+    administrator: Account
+    project_id: str
+    document: str
+    result: str
+    """The result's key, as a reading round names it."""
+    source: ThreadEntryRef
+    """The thread entry that recorded it, as a curation decision names it."""
+
+
+def recorded(client: TestClient) -> RecordedEntry:
+    """RG's ontology modules and view, the fictional entry, and its result, recorded."""
     api = DmwApiClient(TestClientTransport(client))
     ada = first_administrator(api, ADA, SETUP_TOKEN)
     user = api.log_in(ada.person.email, ada.password)
@@ -214,17 +236,28 @@ def stage(client: TestClient) -> Seed:
     )
     assert client.portal is not None
     client.portal.call(partial(resources.knowledge.extractions.record, facts))
-    # Accepted, so the Documents page draws it: what that page shows by default.
+    return RecordedEntry(api, ada, report.project_id, document, str(facts.key), facts.source)
+
+
+def stage(client: TestClient) -> Seed:
+    """The recorded entry, its result accepted, so the Documents page draws it: what that page
+    shows by default."""
+    entry = recorded(client)
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
     client.portal.call(
         partial(
             resources.knowledge.extractions.decide,
-            facts.source,
+            entry.source,
             kind=CurationDecisionKind.ACCEPT,
             comment="Fictional RG entry for the entity marks walk",
-            curator=UserId.parse(ada.user_id),
+            curator=UserId.parse(entry.administrator.user_id),
         )
     )
-    return Seed({"administrator": ada}, {"document": f"/documents/{document}"})
+    return Seed(
+        {"administrator": entry.administrator}, {"document": f"/documents/{entry.document}"}
+    )
 
 
 if __name__ == "__main__":
