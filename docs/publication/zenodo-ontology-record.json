@@ -1,5 +1,5 @@
 {
-  "_comment": "Values for Zenodo's New upload form for the DMW ontology release (docs/publication/README.md, PB-5). Not read by any tool. Fill in the software DOI once minted.",
+  "_comment": "Manual Zenodo upload for the two published vocabularies (PB-5). Use the ontology archive, with its own dataset citation. Add the software version DOI as isSupplementTo once known.",
   "creators": [
     {
       "affiliation": "Friedrich Schiller University Jena",
@@ -9,12 +9,7 @@
   ],
   "description": "OWL 2 process ontology (2.0.0) and companion provenance vocabulary (1.1.0) specialising PROV-O and P-Plan for LLM-assisted ontology engineering and knowledge graph construction. Workflows, steps, prompts and tools are versioned items, each step pins the exact versions of the items it uses, and change sets, check reports and curator decisions are recorded as linked data. Every term has a label, definition and usage example in English and German. Persistent IRIs: https://w3id.org/hisqu/dmw/process (release https://w3id.org/hisqu/dmw/process/2.0.0) and https://w3id.org/hisqu/dmw/terms (release https://w3id.org/hisqu/dmw/terms/1.1.0).",
   "files": [
-    "dmw-process-2.0.0.ttl, .jsonld, .rdf (main: whole ontology)",
-    "core/2.0.0.{ttl,jsonld,rdf} and platform/2.0.0.{ttl,jsonld,rdf} (core and platform modules)",
-    "2.0.0-base.ttl, 2.0.0-full.ttl (ODK base and OWL 2 RL closure)",
-    "2.0.0.html (pyLODE documentation)",
-    "2.0.0-shapes.ttl, 2.0.0-process-shapes.ttl, 2.0.0-cqs.json, 2.0.0-cqs.html, 2.0.0-report.md, examples/, queries/",
-    "dmw-terms-1.1.0.{ttl,jsonld,rdf,html} and 1.1.0-{base,full,shapes}.ttl, 1.1.0-report.md"
+    "dmw-ontology-2.0.0.zip"
   ],
   "keywords": [
     "ontology",
@@ -32,13 +27,7 @@
   "related_identifiers": [
     {
       "identifier": "https://w3id.org/hisqu/dmw/process/2.0.0",
-      "relation": "isIdenticalTo",
-      "resource_type": "dataset",
-      "scheme": "url"
-    },
-    {
-      "identifier": "https://w3id.org/hisqu/dmw/process",
-      "relation": "isVersionOf",
+      "relation": "hasPart",
       "resource_type": "dataset",
       "scheme": "url"
     },
@@ -47,12 +36,6 @@
       "relation": "hasPart",
       "resource_type": "dataset",
       "scheme": "url"
-    },
-    {
-      "identifier": "<DOI of the software record, once minted>",
-      "relation": "isPartOf",
-      "resource_type": "software",
-      "scheme": "doi"
     }
   ],
   "resource_type": "Dataset",
