@@ -1,9 +1,10 @@
 """The check worker: a child process of the server that runs check work (#281, F4).
 
-`python -m dmw.data.checks.check_worker SETTINGS_JSON` builds the embedded engine from
+`python -m dmw.data.checks.worker_main SETTINGS_JSON` builds the embedded engine from
 `data.checks` and serves it; any other engine serves its own `CheckWork` the same way
-(`serve`). The server keeps the worker alive (`dmw.kernel.child_processes`) and talks to it
-through `worker_engine.ProcessCheckEngine`.
+(`serve`). This module is never run as `__main__`: the frames name its classes by this
+module's name, which both ends must import alike. The server keeps the worker alive
+(`dmw.kernel.child_processes`) and talks to it through `worker_engine.ProcessCheckEngine`.
 
 The protocol is narrow, one unit of work at a time: one frame in (the method and its
 arguments, such as one `CheckRequest`), one frame out (the result, such as one
@@ -159,15 +160,3 @@ def _read(frames_in: IO[bytes]) -> bytes | None:
     if len(header) < FRAME_HEADER_BYTES:
         return None
     return frames_in.read(frame_length(header))
-
-
-def main() -> None:
-    from dmw.data.module import build_check_engine  # noqa: PLC0415 - the worker's only engine
-    from dmw.kernel.config import CheckSettings  # noqa: PLC0415
-
-    logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
-    serve(lambda: build_check_engine(CheckSettings.model_validate_json(sys.argv[1])))
-
-
-if __name__ == "__main__":
-    main()

@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 
-CHECK_WORKER_MODULE: Final = "dmw.data.checks.check_worker"
+CHECK_WORKER_MODULE: Final = "dmw.data.checks.worker_main"
 RUN_DEADLINE_GRACE_SECONDS: Final = 30
 
 

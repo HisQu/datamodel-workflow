@@ -90,11 +90,11 @@ def _request(name: str, turtle: bytes = b"", *, consistency: bool = False) -> Ch
     )
 
 
-def _chain() -> bytes:
+def _chain(length: int = CHAIN_LENGTH) -> bytes:
     lines = ["@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> ."]
     lines += [
         f"<urn:fictional:C{index}> rdfs:subClassOf <urn:fictional:C{index + 1}> ."
-        for index in range(CHAIN_LENGTH)
+        for index in range(length)
     ]
     lines.append("<urn:fictional:x> a <urn:fictional:C0> .")
     return "\n".join(lines).encode()
@@ -155,3 +155,18 @@ async def test_a_refusal_in_the_worker_reaches_the_caller_as_itself(
 
     assert (refused.value.code, refused.value.details) == (ErrorCode.INVALID_VALUE, {"x": 1})
     assert (await engine.run_checks(_request("next"))).asserted_triple_count > 0  # same worker
+
+
+async def test_the_real_workers_refusal_reaches_the_caller_as_itself(
+    start_engine: StartEngine,
+) -> None:
+    """The server's own worker command, not a stand-in: its frames must name the protocol's
+    classes as the server imports them."""
+    engine = start_engine(_real_worker(), 600)
+
+    with pytest.raises(DmwError) as refused:
+        await engine.materialise(RdfGraphSource("broken", b"this is no Turtle"))
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    report = await engine.run_checks(_request("small", _chain(3), consistency=True))
+    assert [result.status for result in report.results] == [CheckStatus.PASSED] * 2
