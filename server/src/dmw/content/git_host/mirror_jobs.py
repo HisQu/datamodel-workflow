@@ -7,12 +7,18 @@ published, it asks for their heads itself. An ask while a job runs queues the ne
 job whose mirror settings changed during its fetch publishes nothing, and its asks wait for
 the next job. Jobs and the last outcome are kept in memory until it is decided whether, and
 how, they are stored: a restart forgets them, and the connection then shows no fetch.
+
+A failing mirror backs off: after `n` failures in a row with the same settings, its interval
+waits `interval * 2^n`, at most `MAXIMUM_BACK_OFF_SECONDS`. One whose repository is gone or
+whose access was withdrawn waits for a person: an ask or a settings change. An ask always
+runs; a success, or settings that changed, start the count again.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Final, final
 
@@ -28,6 +34,7 @@ if TYPE_CHECKING:
 
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.mirror import HostState
+    from dmw.content.git_host.model import MirrorIn
 
     AnswerUpdates = Callable[[CollectionId, frozenset[str]], Awaitable[None]]
 
@@ -48,6 +55,19 @@ _FAILURES_BY_CODE: Final = {
     ErrorCode.PERMISSION_DENIED: FetchFailure.ACCESS_WITHDRAWN,
     ErrorCode.CONTENT_VERSION_CONFLICT: FetchFailure.HISTORY_REWRITTEN,
 }
+MAXIMUM_BACK_OFF_SECONDS: Final = 24 * 3600
+_WAITS_FOR_A_PERSON: Final = frozenset({FetchFailure.NOT_FOUND, FetchFailure.ACCESS_WITHDRAWN})
+"""Failures no later fetch of the same settings mends: fetched again only when asked."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Failing:
+    """A source's failures in a row with the same settings, and when the last ended."""
+
+    failure: FetchFailure
+    mirror: MirrorIn | None
+    at: datetime
+    times: int
 
 
 @final
@@ -62,7 +82,7 @@ class MirrorJobs:
         self._answer = answer
         self._queued: dict[CollectionId, frozenset[str]] = {}
         self._running: set[CollectionId] = set()
-        self._failed: dict[CollectionId, FetchFailure] = {}
+        self._failed: dict[CollectionId, _Failing] = {}
         self._woken = asyncio.Event()
 
     async def ask(self, source_id: CollectionId, connection_id: str | None = None) -> None:
@@ -83,7 +103,8 @@ class MirrorJobs:
 
     def failure(self, source_id: CollectionId) -> FetchFailure | None:
         """Why the source's last fetch failed; `None` after a success or before any."""
-        return self._failed.get(source_id)
+        failing = self._failed.get(source_id)
+        return None if failing is None else failing.failure
 
     async def run_due(self) -> int:
         """Run every queued job and every mirror whose interval has passed; how many ran."""
@@ -107,9 +128,9 @@ class MirrorJobs:
             if state.mirror_in is None:
                 self._failed.pop(source_id, None)
             # A queued job runs whatever this read said: its fetch reads the settings afresh.
-            if source_id in self._queued or self._interval_passed(state):
+            if source_id in self._queued or self._due(source_id, state):
                 ran += 1
-                await self._run(source_id)
+                await self._run(source_id, state.mirror_in)
         return ran
 
     async def wait_for_ask(self, stop: asyncio.Event, timeout_seconds: float) -> None:
@@ -121,13 +142,14 @@ class MirrorJobs:
             for wait in waits:
                 wait.cancel()
 
-    async def _run(self, source_id: CollectionId) -> None:
+    async def _run(self, source_id: CollectionId, mirror: MirrorIn | None) -> None:
+        """`mirror`: the settings the scan read, which a failure is counted against."""
         asked = self._queued.pop(source_id, frozenset())
         self._running.add(source_id)
         try:  # it shows as fetching until its asks are answered
             ended = await self._fetch(source_id)
             if isinstance(ended, FetchFailure):
-                self._failed[source_id] = ended
+                self._failed[source_id] = self._failing(source_id, ended, mirror)
             elif ended is _Ended.PUBLISHED:
                 self._failed.pop(source_id, None)
                 if asked:
@@ -169,10 +191,25 @@ class MirrorJobs:
     def _queue(self, source_id: CollectionId, asked: frozenset[str] | set[str]) -> None:
         self._queued[source_id] = self._queued.get(source_id, frozenset()) | asked
 
-    def _interval_passed(self, state: HostState) -> bool:
+    def _failing(
+        self, source_id: CollectionId, failure: FetchFailure, mirror: MirrorIn | None
+    ) -> _Failing:
+        before = self._failed.get(source_id)
+        times = 1 if before is None or before.mirror != mirror else before.times + 1
+        return _Failing(failure=failure, mirror=mirror, at=self._now(), times=times)
+
+    def _due(self, source_id: CollectionId, state: HostState) -> bool:
+        """Whether the mirror's interval has passed, backed off after failures."""
         mirror = state.mirror_in
         if mirror is None or mirror.interval_seconds is None:
             return False
+        failing = self._failed.get(source_id)
+        if failing is not None and failing.mirror == mirror:
+            if failing.failure in _WAITS_FOR_A_PERSON:
+                return False
+            doubled = mirror.interval_seconds << min(failing.times, 32)
+            wait = min(doubled, MAXIMUM_BACK_OFF_SECONDS)
+            return (self._now() - failing.at).total_seconds() >= wait
         if state.last_fetched_at is None:
             return True
         return (self._now() - state.last_fetched_at).total_seconds() >= mirror.interval_seconds
