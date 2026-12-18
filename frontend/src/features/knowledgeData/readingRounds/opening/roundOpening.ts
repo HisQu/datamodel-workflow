@@ -98,7 +98,7 @@ export function roundOpening(choices: OpeningChoices): RoundOpening {
 
 /** What a new round starts with from the newest round the person leads: its two lists' items and the classes it asked a comment for. */
 export function lastRoundChoices(rounds: readonly ReadingRound[], me: string): { readonly errorItem: string; readonly slotItem: string; readonly commentRequiredFor: ReadonlySet<string> } | null {
-  const last = rounds.find((round) => round.lead === me);
+  const last = rounds.find((round) => round.leads.includes(me));
   if (last === undefined) return null;
   return { errorItem: itemIdOf(last.errorTypes), slotItem: itemIdOf(last.slotTypes), commentRequiredFor: new Set(last.commentRequiredFor) };
 }

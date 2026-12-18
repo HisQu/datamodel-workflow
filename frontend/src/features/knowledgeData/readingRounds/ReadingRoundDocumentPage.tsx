@@ -68,14 +68,18 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
   const document = round.documents[item - 1];
   const errors = useLabelListNames(round.errorTypes);
   const slots = useLabelListNames(round.slotTypes);
-  // A person judges in an open round they are named in; the lead and a closed round only read.
-  const judges = round.open && round.annotators.includes(me);
+  // A person judges a document they read while the round is open; a lead and a closed round only read.
+  const judges = round.open && document?.readers.includes(me) === true;
+  const lead = round.leads.includes(me);
   const [own, setOwn] = useState(() => new Map(verdicts.filter((verdict) => verdict.annotator === me).map((verdict) => [placeOf(verdict.number, verdict.part), verdict])));
   const saved = (verdict: StatementVerdict) => { setOwn((current) => new Map(current).set(placeOf(verdict.number, verdict.part), verdict)); };
-  const annotatorName = (annotator: string) => t("data.readingRounds.annotator", { number: round.annotators.indexOf(annotator) + 1 });
+  const annotatorName = (annotator: string) => {
+    const position = round.annotators.indexOf(annotator);
+    return position < 0 ? t("data.readingRounds.formerReader") : t("data.readingRounds.annotator", { number: position + 1 });
+  };
   const comments = useReaderComments(round, item, readings.find((reading) => reading.annotator === me)?.missing ?? [], slots);
   // The lead reads a reader's sent items where they rerun them, not twice.
-  const waiting = new Set(me === round.lead ? sent.filter((items) => takenBy(items, reruns) === undefined).map((items) => items.annotator) : []);
+  const waiting = new Set(lead ? sent.filter((items) => takenBy(items, reruns) === undefined).map((items) => items.annotator) : []);
   if (document === undefined) return <p>{t("data.readingRounds.noDocument")}</p>;
   const others = (number: number, part: string | null = null) => verdicts.filter((verdict) => verdict.number === number && verdict.part === part && !(judges && verdict.annotator === me));
   // One unit's verdict: the person's own control, and the others' they may see.
@@ -132,7 +136,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
       </nav>
       <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={claim} entityParts={entity} comments={judges ? comments.layer : undefined} />
       {judges ? <MissingEntries round={round} item={item} slots={slots} comments={comments} onSent={reload} sent={sent.find((own) => own.annotator === me) ?? null} reruns={reruns} /> : null}
-      {me === round.lead ? <SentForRerun round={round} item={item} slots={slots} readings={readings} sent={sent} reruns={reruns} annotatorName={annotatorName} /> : null}
+      {lead ? <SentForRerun round={round} item={item} slots={slots} readings={readings} sent={sent} reruns={reruns} annotatorName={annotatorName} /> : null}
       <OthersMissing slots={slots} annotatorName={annotatorName} readings={readings.filter((other) => !(judges && other.annotator === me) && !waiting.has(other.annotator))} />
     </div>
   );
