@@ -1,9 +1,12 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { listProjectPeople } from "../../../api/access/accessApi";
 import { changeRoundPeople, type ReadingRound } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { useSignedInUserId } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -25,13 +28,16 @@ interface RoundPeopleProps {
 /**
  * Who takes part, for a lead (the owner, 18 Dec: "Add also the flexibility features"; issue #288): the leads, and each
  * reader with the documents they read. A person added as a reader reads every document; their fold narrows it. Each
- * change is saved at once. Readers stay as they are once the round is closed; leads can still change.
+ * change is saved at once. Readers stay as they are once the round is closed; leads can still change. A lead who
+ * removes themselves hands the round over and leaves its page, as after deleting it.
  */
 export default function RoundPeople({ round, documentName, onChanged }: RoundPeopleProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listProjectPeople(round.projectId, signal), [round.projectId]);
   const { state, reload } = useLoad(load);
   const submission = useSubmission();
+  const me = useSignedInUserId() ?? "";
+  const navigate = useNavigate();
   const [unfolded, setUnfolded] = useState<string | null>(null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const names = new Map(state.value.map((person) => [person.userId, person.displayName]));
@@ -39,7 +45,11 @@ export default function RoundPeople({ round, documentName, onChanged }: RoundPeo
   const free = state.value.filter((person) => person.active && !round.leads.includes(person.userId) && !round.annotators.includes(person.userId));
   const change = (edit: PeopleEdit) => {
     const { leads, readers } = roundPeopleChange(round, edit);
-    submission.submit(async () => { await changeRoundPeople(round.roundId, leads, readers); onChanged(); });
+    submission.submit(async () => {
+      await changeRoundPeople(round.roundId, leads, readers);
+      if (leads.includes(me)) onChanged();
+      else void navigate(appPaths.sources(), { replace: true });
+    });
   };
   const busy = submission.state.status === "submitting";
   const adding = (label: string, onPick: (userId: string) => void) => free.length === 0 ? null : (

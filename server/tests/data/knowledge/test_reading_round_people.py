@@ -15,7 +15,7 @@ import pytest
 
 from dmw.data import ItemRequest, MissingItem, RoundOpening, RoundState, Verdict
 from dmw.data.knowledge.domain.reading_round_export import READER_REMOVED
-from dmw.data.knowledge.domain.reading_rounds import ROUND_JUDGED
+from dmw.data.knowledge.domain.reading_rounds import DOCUMENT_WITHOUT_READER, ROUND_JUDGED
 from dmw.data.knowledge.persistence.reading_rounds_mongo import READING_ROUNDS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
@@ -131,6 +131,9 @@ async def test_a_second_lead_acts_and_readers_stay_once_the_round_is_closed(
     with pytest.raises(DmwError) as refused:
         await rounds.change_people(opened.round_id, LEAD, [LEAD, ADA_READER], readers)
     assert refused.value.code is ErrorCode.INVALID_VALUE, "a lead is no blind reader"
+    with pytest.raises(DmwError) as unread:
+        await rounds.change_people(opened.round_id, LEAD, [LEAD], [[ADA_READER], []])
+    assert unread.value.details["reason"] == DOCUMENT_WITHOUT_READER
     with pytest.raises(DmwError) as not_lead:
         await rounds.change_people(opened.round_id, BO_READER, [BO_READER], [[BO_READER]] * 2)
     assert not_lead.value.code is ErrorCode.PERMISSION_DENIED
@@ -209,6 +212,18 @@ async def _former_round_upgrades(
     assert [item.readers for item in read.items] == [(ADA_READER, BO_READER)] * 2
     rounds = knowledge.records.reading_rounds
     assert (await rounds.upgrade_stored(), await rounds.upgrade_stored()) == (1, 0)
+
+    # A people change that reaches a round before the start's upgrade replaces the former shape.
+    await collection.update_one({"_id": opened.round_id}, {"$set": {"round": former}})
+    readers = [[ADA_READER], [BO_READER]]
+    await knowledge.reading_rounds.change_people(opened.round_id, LEAD, [LEAD, CO_LEAD], readers)
+    assert await rounds.upgrade_stored() == 0
+    changed = await rounds.find(opened.round_id)
+    assert changed is not None
+    assert (changed.leads, [item.readers for item in changed.items]) == (
+        (LEAD, CO_LEAD),
+        [(ADA_READER,), (BO_READER,)],
+    )
     upgraded = await collection.find_one({"_id": opened.round_id})
     assert upgraded is not None
     stored_round = at(upgraded, "round")

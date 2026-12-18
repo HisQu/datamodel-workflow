@@ -121,17 +121,26 @@ class MongoReadingRoundRecords:
     async def set_people(self, reading_round: ReadingRound, was: RoundState) -> bool:
         """The leads and each document's readers, if the round is still `was`; its reruns,
         which a lead adds meanwhile, stay."""
-        return await self._set(reading_round, was, ("leads", "items"))
+        return await self._set(reading_round, was, ("leads", "items"), former=True)
 
     async def _set(
-        self, reading_round: ReadingRound, was: RoundState, keys: tuple[str, ...]
+        self,
+        reading_round: ReadingRound,
+        was: RoundState,
+        keys: tuple[str, ...],
+        *,
+        former: bool = False,
     ) -> bool:
+        """Set these fields of the round if it is still `was`; `former`, with the fields of the
+        shape before 18 Dec dropped, as the new leads and readers replace them."""
         stored = _round_document(reading_round)
         changes: Document = {f"round.{key}": stored.round[key] for key in keys}
-        return await self._collection.update_one(
-            {"_id": stored.id, "state": was.value},
-            {"$set": {"state": stored.state.value, "people": list(stored.people), **changes}},
-        )
+        update: Document = {
+            "$set": {"state": stored.state.value, "people": list(stored.people), **changes}
+        }
+        if former:
+            update["$unset"] = {"round.lead": "", "round.annotators": ""}
+        return await self._collection.update_one({"_id": stored.id, "state": was.value}, update)
 
     async def upgrade_stored(self) -> int:
         """Rewrite each round stored before 18 Dec in today's shape; how many it rewrote."""
@@ -145,7 +154,7 @@ class MongoReadingRoundRecords:
             extra=log_fields(event="reading_rounds_upgrade", rounds=len(former)),
         )
         for stored in former:
-            # Conditional on the former shape: a second start, or a writer first, finds none.
+            # Conditional on the former shape: a second start, or a people change first, finds none.
             await self._collection.update_one(
                 {"_id": stored.id, **_FORMER}, {"$set": {"round": _current_round(stored.round)}}
             )

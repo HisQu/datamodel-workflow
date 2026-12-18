@@ -193,6 +193,10 @@
         "reading_round_closed": {
           "message": "The lead has closed this reading round, so verdicts can no longer be saved. Reload the page to see everyone's verdicts.",
           "title": "The round is closed"
+        },
+        "reading_round_judged": {
+          "message": "Someone has judged or commented in this round meanwhile, so it is kept. Close it instead.",
+          "title": "Someone has judged in the round"
         }
       },
       "title": "This step is not possible right now"
@@ -220,9 +224,17 @@
     "invalid_value": {
       "message": "One of the values does not meet the server's rules. Correct it and try again.",
       "reasons": {
+        "document_without_reader": {
+          "message": "Each document of the round keeps at least one reader. Give it another reader first, then take this one off.",
+          "title": "A document would have no reader"
+        },
         "error_type_not_applicable": {
           "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",
           "title": "Not an error type for this statement"
+        },
+        "round_person_not_allowed": {
+          "message": "Leading a round asks the right to curate the project's knowledge data; reading asks the right to comment. Choose someone else, or give them the right in the project's access settings.",
+          "title": "This person cannot take that part"
         },
         "scope": {
           "message": "Nothing matches the documents you chose. Choose others.",

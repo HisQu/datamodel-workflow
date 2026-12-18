@@ -165,13 +165,16 @@ def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(
 
     added = {"leads": [lead_id], "readers": [[ada_id, cy_id]]}
     assert client.put(f"{path}/people", headers=ada, json=added).status_code == 403, "a reader"
-    ok(client.put(f"{path}/people", headers=lead, json=added))
+    assert client.put(f"{path}/people", headers=lead, json=added).status_code == 204
     assert at(ok(client.get(path, headers=cy)), "documents", 0, "readers") == [ada_id, cy_id]
     # A Reader may not lead: leading asks what opening asks.
     co_lead = {"leads": [lead_id, cy_id], "readers": [[ada_id]]}
     refused = client.put(f"{path}/people", headers=lead, json=co_lead)
     assert refused.status_code == 422, refused.text
-    assert cy_id in refused.text
+    assert at(refused.json(), "details") == {
+        "annotator": cy_id,
+        "reason": "round_person_not_allowed",
+    }, "the web app says why"
 
     assert client.delete(path, headers=ada).status_code == 403
     assert client.delete(path, headers=lead).status_code == 204

@@ -3092,7 +3092,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the round's leads and who reads each document (a lead); readers only while it is open */
+        /** Set the round's leads and who reads each document (a lead); readers only while it is open. A lead who hands the round over no longer reads it, so nothing is returned */
         put: operations["put_round_people_api_knowledge_data_reading_rounds__round_id__people_put"];
         post?: never;
         delete?: never;
@@ -38948,13 +38948,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["RoundBody"];
-                };
+                content?: never;
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
             400: {

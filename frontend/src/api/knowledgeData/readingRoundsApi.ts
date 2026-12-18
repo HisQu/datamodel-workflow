@@ -264,8 +264,8 @@ export function closeReadingRound(roundId: string): Promise<ReadingRound> {
 }
 
 /** A lead sets who leads and, by document in order, who reads; a reader taken off keeps their verdicts in the round's record. */
-export function changeRoundPeople(roundId: string, leads: readonly string[], readers: readonly (readonly string[])[]): Promise<ReadingRound> {
-  return requestJson({ method: "PUT", path: `${rounds}/${encodeURIComponent(roundId)}/people`, body: jsonBody({ leads, readers }), decodeResponse: readRoundBody });
+export function changeRoundPeople(roundId: string, leads: readonly string[], readers: readonly (readonly string[])[]): Promise<void> {
+  return requestJson({ method: "PUT", path: `${rounds}/${encodeURIComponent(roundId)}/people`, body: jsonBody({ leads, readers }), decodeResponse: () => undefined });
 }
 
 /** A lead deletes a round nobody judged or commented in yet. */

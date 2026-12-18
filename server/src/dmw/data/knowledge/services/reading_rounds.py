@@ -237,9 +237,13 @@ class ReadingRounds:
         their verdicts and comments in the round's record; they no longer read it there."""
         reading_round, _ = await self._seen(round_id, person)
         changed = with_people(reading_round, person, leads, readers)
-        if not await self._context.records.reading_rounds.set_people(changed, reading_round.state):
-            # Closed or deleted meanwhile: refused as it is now.
-            with_people(await self._round(round_id), person, leads, readers)
+        records = self._context.records.reading_rounds
+        if not await records.set_people(changed, reading_round.state):
+            # Changed meanwhile: the rules again on the round as it is now, then once more.
+            now = await self._round(round_id)
+            changed = with_people(now, person, leads, readers)
+            if not await records.set_people(changed, now.state):
+                raise _changed_meanwhile()
         return changed
 
     async def delete(self, round_id: str, person: str) -> None:
@@ -249,8 +253,13 @@ class ReadingRounds:
         verdicts = await self._context.records.reading_verdicts.list_for(round_id, None)
         judged = await self._judged(round_id, verdicts)
         gone = deleted(reading_round, person, self._context.now(), judged=judged)
-        if not await self._context.records.reading_rounds.delete(gone, reading_round.state):
-            deleted(await self._round(round_id), person, gone.opened_at, judged=judged)
+        records = self._context.records.reading_rounds
+        if not await records.delete(gone, reading_round.state):
+            # Changed meanwhile: the rules again on the round as it is now, then once more.
+            now = await self._round(round_id)
+            gone = deleted(now, person, self._context.now(), judged=judged)
+            if not await records.delete(gone, now.state):
+                raise _changed_meanwhile()
 
     async def _judged(self, round_id: str, verdicts: Sequence[StatementVerdict]) -> bool:
         """Whether the round holds a verdict or a comment: then it is closed, never deleted.
@@ -425,6 +434,12 @@ class ReadingRounds:
             await classes.unit_shapes(instance.model),
             self._context.mapping_for(reading_round.project_id).terms.assertion_class,
         )
+
+
+def _changed_meanwhile() -> DmwError:
+    return DmwError(
+        ErrorCode.ILLEGAL_STATE_TRANSITION, "The round changed meanwhile. Reload it and try again."
+    )
 
 
 def _part(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> str:

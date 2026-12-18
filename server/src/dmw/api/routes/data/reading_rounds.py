@@ -210,12 +210,11 @@ async def close_round(round_id: str, caller: Caller, content: ContentReader) -> 
 @reading_rounds_router.put(
     "/knowledge-data/reading-rounds/{round_id}/people",
     summary="Set the round's leads and who reads each document (a lead); readers only while it "
-    "is open",
+    "is open. A lead who hands the round over no longer reads it, so nothing is returned",
+    status_code=status.HTTP_204_NO_CONTENT,
     responses=DATA_WRITE_RESPONSES,
 )
-async def put_round_people(
-    round_id: str, body: RoundPeopleBody, caller: Caller, content: ContentReader
-) -> RoundBody:
+async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller) -> None:
     view = await round_view(round_id, caller, Action.READ_PROJECT)
     reading_round = view.reading_round
     project = ProjectId.parse(reading_round.project_id)
@@ -227,7 +226,6 @@ async def put_round_people(
     await caller.knowledge.reading_rounds.change_people(
         round_id, str(caller.principal.user_id), body.leads, body.readers
     )
-    return RoundBody.of(await round_view(round_id, caller, Action.READ_PROJECT, content))
 
 
 @reading_rounds_router.delete(
@@ -309,7 +307,8 @@ async def _check_may(
     }
     for person in sorted(people - allowed):
         message = f"Account {person} may not take this part in this project ({asked[0]})."
-        raise DmwError(ErrorCode.INVALID_VALUE, message, details={"annotator": person})
+        details = {"annotator": person, "reason": "round_person_not_allowed"}
+        raise DmwError(ErrorCode.INVALID_VALUE, message, details=details)
 
 
 async def _labels(reference: str, caller: DataCaller, content: ContentReader) -> LabelChoice:

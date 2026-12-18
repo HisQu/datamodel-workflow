@@ -410,6 +410,8 @@ def closed(reading_round: ReadingRound, person: str, at: datetime) -> ReadingRou
     return reading_round.model_copy(update={"state": state, "closed_at": at})
 
 
+DOCUMENT_WITHOUT_READER: Final = "document_without_reader"
+"""The reason a change is refused that leaves a document of the round with no reader."""
 ROUND_JUDGED: Final = "reading_round_judged"
 """The reason a round holding a verdict or a comment is not deleted: it is closed instead."""
 
@@ -446,6 +448,12 @@ def with_people(
         raise round_not_found(reading_round.round_id)
     if len(readers) != len(reading_round.items):
         raise DmwError(ErrorCode.INVALID_VALUE, "Name the readers of every document, in order.")
+    if not all(readers):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Each document keeps at least one reader.",
+            details={"reason": DOCUMENT_WITHOUT_READER},
+        )
     changed = [
         tuple(names) != item.readers
         for names, item in zip(readers, reading_round.items, strict=True)

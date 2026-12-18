@@ -44430,14 +44430,7 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/RoundBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
+          "204": {"description": "Successful Response"},
           "400": {
             "content": {
               "application/json": {
@@ -44511,7 +44504,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Set the round's leads and who reads each document (a lead); readers only while it is open",
+        "summary": "Set the round's leads and who reads each document (a lead); readers only while it is open. A lead who hands the round over no longer reads it, so nothing is returned",
         "tags": ["knowledge data"]
       }
     },
