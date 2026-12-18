@@ -1,4 +1,4 @@
-"""The body of an import's dry run (#289): what importing a version would change, break and be
+"""The bodies of an import's dry run (#289): what importing a version would change, break and be
 refused for, before anyone starts it. Its parts are the review's own bodies."""
 
 from __future__ import annotations
