@@ -148,9 +148,11 @@ class EmbeddedCheckEngine:
 
     async def run_checks(self, request: CheckRequest) -> CheckReport:
         """`NativeComponentUnavailableError` unless the engine is running."""
-        return await self._threads.run(partial(self._run_on_engine_thread, request))
+        return await self._threads.run(partial(self.run_checks_now, request))
 
-    def _run_on_engine_thread(self, request: CheckRequest) -> CheckReport:
+    def run_checks_now(self, request: CheckRequest) -> CheckReport:
+        """The run on the calling thread, which creates and frees every native object of it:
+        an engine thread here, or a check worker's own thread (`worker_engine.py`)."""
         requested = len(request.requested_check_ids())
         if requested > self._limits.maximum_checks_per_run:
             return CheckReport(self.description, 0, None, (self._too_many(requested),))
@@ -215,9 +217,10 @@ class EmbeddedCheckEngine:
 
     async def materialise(self, source: RdfGraphSource) -> MaterialisedGraph:
         """`NativeComponentUnavailableError` unless the engine is running."""
-        return await self._threads.run(partial(self._materialise_on_engine_thread, source))
+        return await self._threads.run(partial(self.materialise_now, source))
 
-    def _materialise_on_engine_thread(self, source: RdfGraphSource) -> MaterialisedGraph:
+    def materialise_now(self, source: RdfGraphSource) -> MaterialisedGraph:
+        """As `run_checks_now`, on the calling thread."""
         budget = RunBudget(
             deadline=self._clock() + self._limits.maximum_run_seconds,
             clock=self._clock,
@@ -248,14 +251,15 @@ class EmbeddedCheckEngine:
         rules: tuple[DerivationRule, ...],
     ) -> DerivedGraph:
         """`NativeComponentUnavailableError` unless the engine is running."""
-        return await self._threads.run(partial(self._derive_on_engine_thread, model, data, rules))
+        return await self._threads.run(partial(self.derive_now, model, data, rules))
 
-    def _derive_on_engine_thread(
+    def derive_now(
         self,
         model: tuple[RdfGraphSource, ...],
         data: tuple[RdfGraphSource, ...],
         rules: tuple[DerivationRule, ...],
     ) -> DerivedGraph:
+        """As `run_checks_now`, on the calling thread."""
         budget = RunBudget(
             deadline=self._clock() + self._limits.maximum_run_seconds,
             clock=self._clock,

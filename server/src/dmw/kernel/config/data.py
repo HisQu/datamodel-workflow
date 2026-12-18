@@ -41,6 +41,9 @@ class CheckSettings(SettingsSection):
     maximum_checks_per_run: PositiveInt
     """Checks one run may hold; a run asking for more runs none (`too_many_checks`)."""
     maximum_concurrent_runs: PositiveInt
+    worker_processes: bool
+    """Run checks in worker processes of the server, so a run never stalls the API's
+    answers (#281, F4); `false` runs them on threads of the server's own process."""
 
 
 class KnowledgeSettings(SettingsSection):
