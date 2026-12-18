@@ -53,6 +53,9 @@ def test_a_renamed_term_takes_its_new_name_and_a_removed_one_leaves_its_list() -
         {
             "evidence": {"classes": [f"{EX}Proxy", f"{EX}Mention"], "properties": [f"{EX}name"]},
             "mention_path": [f"{EX}refersTo", f"{EX}attests"],
+            "entities": [
+                {"classes": [f"{EX}Person"], "title": [{"language": "en", "text": "Persons"}]}
+            ],
         }
     )
 
@@ -68,6 +71,9 @@ def test_a_renamed_term_takes_its_new_name_and_a_removed_one_leaves_its_list() -
     assert update.artifact.content == {
         "evidence": {"classes": [f"{EX}Attestation", f"{EX}Mention"], "properties": [f"{EX}name"]},
         "mention_path": [f"{EX}refersTo"],
+        "entities": [
+            {"classes": [f"{EX}Person"], "title": [{"language": "en", "text": "Persons"}]}
+        ],
     }
 
 

@@ -78,7 +78,11 @@ def _replaced(value: JsonValue, renamed: Mapping[str, str], dropped: frozenset[s
         case str():
             return renamed.get(value, value)
         case list():
-            kept = [_replaced(entry, renamed, dropped) for entry in value if entry not in dropped]
+            kept = [
+                _replaced(entry, renamed, dropped)
+                for entry in value
+                if not (isinstance(entry, str) and entry in dropped)
+            ]
             # A renamed term may now stand twice in one list: once is enough.
             return [entry for index, entry in enumerate(kept) if entry not in kept[:index]]
         case dict():
