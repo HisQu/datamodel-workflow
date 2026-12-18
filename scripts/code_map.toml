@@ -76,7 +76,7 @@ gate-runtime = [
   "scripts/gate_runner", "scripts/gate.py", "scripts/mongo_search.py", "scripts/check_leaves.py",
   "scripts/process_tree.py", "scripts/docker_command.py",
   "scripts/static_passes.py", "scripts/tree_guard.py", "scripts/fleet", "scripts/code_map.toml",
-  ".github", ".claude", "server/tests/conftest.py", "server/tests/support.py",
+  ".github", "scripts/verify", "server/tests/conftest.py", "server/tests/support.py",
   "server/tests/mongo_databases.py", "frontend/vite.config.ts", "connector/vitest.config.ts",
   "connector/packaging/unix/test-install-linux.sh", "connector/packaging/unix/Dockerfile",
 ]

@@ -186,8 +186,8 @@ uv run pytest              # tests
 
 Tests marked `mongo_integration` need a real MongoDB and are skipped (and listed as
 skipped) unless `DMW_TEST_MONGO_URL` is set; the search tests also need MongoDB Search's
-mongot beside it. Start both of your own, from the images `versions.toml` pins, as the
-verify skill does (`.claude/skills/verify/SKILL.md`):
+mongot beside it. Start both of your own, from the images `versions.toml` pins, as
+`just verify` does:
 
 ```sh
 name=dmw-test-mongo
