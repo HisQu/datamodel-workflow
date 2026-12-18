@@ -22,7 +22,7 @@ import pickle
 import struct
 import sys
 from dataclasses import dataclass
-from typing import IO, TYPE_CHECKING, Final, Protocol, cast
+from typing import IO, TYPE_CHECKING, Final, Protocol
 
 from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
 
@@ -132,10 +132,14 @@ def serve(build: Callable[[], CheckWork]) -> None:
     work = build()
     _write(frames_out, READY)
     while (payload := _read(frames_in)) is not None:
-        _write(frames_out, _answer(work, cast("WorkUnit", unpickled(payload))))
+        _write(frames_out, _answer(work, unpickled(payload)))
 
 
-def _answer(work: CheckWork, unit: WorkUnit) -> object:
+def _answer(work: CheckWork, unit: object) -> object:
+    if not isinstance(unit, RunChecks | Materialise | Derive):
+        return Refused(
+            ErrorCode.INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE, {"component": CHECK_WORKER}
+        )
     try:
         return unit.on(work)
     except DmwError as error:
