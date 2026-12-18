@@ -179,3 +179,36 @@ async def test_a_report_that_leaves_out_a_requested_check_is_retried() -> None:
         assert await cache.run(engine, consistency) == REPORT
 
     assert engine.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_a_report_that_met_the_time_limit_runs_again_only_when_asked_again() -> None:
+    """#281, F5: a run that used its time budget is not run again by the next look, which
+    would only meet the same limit again; a person's explicit re-check (`again`) runs it,
+    and so does a changed input."""
+    engine, cache = Engine(), CheckResultCache()
+    engine.report = replace(
+        REPORT,
+        results=tuple(
+            CheckResult(
+                check_id,
+                CheckKind.CONSISTENCY,
+                CheckStatus.CANNOT_RUN,
+                "The run used its seconds.",
+                CannotRunReason.TIME_LIMIT_EXCEEDED,
+                (),
+                0,
+                None,
+            )
+            for check_id in ("consistency", "unsatisfiable_classes")
+        ),
+    )
+    consistency = replace(REQUEST, run_consistency_checks=True)
+
+    for _ in range(2):
+        assert await cache.run(engine, consistency) == engine.report
+    assert engine.calls == 1
+    await cache.run(engine, consistency, again=True)
+    assert engine.calls == 2
+    await cache.run(engine, replace(consistency, model=(RdfGraphSource("changed", b""),)))
+    assert engine.calls == 3

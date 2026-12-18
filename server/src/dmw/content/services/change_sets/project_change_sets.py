@@ -365,11 +365,17 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         """Check the data model, then the conflicts, at the change set's head (`head_checks`)."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
-        check = partial(self._check_at, record, collection)
+        again = start is checks.CheckStart.REQUESTED
+        check = partial(self._check_at, record, collection, again=again)
         return await checks.check_head(self._context, record, head, check, start)
 
     async def _check_at(
-        self, record: ChangeSetRecord, collection: CollectionRecord, head: GitObjectId
+        self,
+        record: ChangeSetRecord,
+        collection: CollectionRecord,
+        head: GitObjectId,
+        *,
+        again: bool = False,
     ) -> CheckRun:
         def read_change() -> ChangeScope:
             store = self._context.open_store(collection.collection_id)
@@ -382,6 +388,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             collection_id=collection.collection_id,
             commit=head,
             change=await in_worker_thread(read_change),
+            again=again,
         )
         await self._run_conflict_check(record, collection, head, run)
         return run

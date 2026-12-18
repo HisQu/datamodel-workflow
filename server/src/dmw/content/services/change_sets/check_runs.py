@@ -79,16 +79,18 @@ class ChangeScope:
     touched: Sequence[ItemLocation]
 
 
-async def run_checks_at(
+async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
     context: ContentContext,
     *,
     change_set_id: ChangeSetId,
     collection_id: CollectionId,
     commit: GitObjectId,
     change: ChangeScope | None,
+    again: bool = False,
 ) -> CheckRun:
     """`change` is `None` where only the model's checks matter (a base the conflict check
-    compares with, `base_check_run`): no change context, no process checks."""
+    compares with, `base_check_run`): no change context, no process checks. `again`: a
+    person's explicit re-check (`CheckResultCache.run`)."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
     wants_process_checks = change is not None and await in_worker_thread(
         lambda: touches_process_checks(context.open_store(collection_id), commit, change)
@@ -131,9 +133,11 @@ async def run_checks_at(
         return model_request, process_check_request(checks, model, graph, context_graph)
 
     model_request, process_request = await in_worker_thread(build_requests)
-    report = await context.check_results.run(context.check_engine, model_request)
+    report = await context.check_results.run(context.check_engine, model_request, again=again)
     process = (
-        process_report(await context.check_results.run(context.check_engine, process_request))
+        process_report(
+            await context.check_results.run(context.check_engine, process_request, again=again)
+        )
         if process_request is not None
         else None
     )

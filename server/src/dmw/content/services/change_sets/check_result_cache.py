@@ -7,7 +7,10 @@ is reused for every version, base or caller whose request is equal: a merge of a
 head, a base another change set was compared with, a version the Data model page showed
 (#281, F2). No commit, base or pin is part of the key.
 Failed checks are reusable; incomplete reports (a requested check unanswered,
-`CheckRequest.requested_check_ids`), cannot-run ones and exceptions are retried.
+`CheckRequest.requested_check_ids`), cannot-run ones and exceptions are retried. A report
+whose checks could not run only for the run's time limit is kept too, so the next view
+reads it instead of running the same input into the same limit again; only a person's
+explicit re-check (`again`) or a changed input runs it again (#281, F5).
 Each caller still persists its own CheckRun and provenance in check_runs.py.
 """
 
@@ -20,7 +23,7 @@ from collections import OrderedDict
 from dataclasses import fields, is_dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.checks import CheckStatus
+from dmw.kernel.checks import CannotRunReason, CheckStatus
 
 if TYPE_CHECKING:
     from _hashlib import HASH
@@ -46,7 +49,11 @@ class CheckResultCache:
         self._bytes = 0
         self._engine: CheckEngine | None = None
 
-    async def run(self, engine: CheckEngine, request: CheckRequest) -> CheckReport:
+    async def run(
+        self, engine: CheckEngine, request: CheckRequest, *, again: bool = False
+    ) -> CheckReport:
+        """The report for `request`, kept or run once for all callers. `again`: a person's
+        explicit re-check, which runs a kept report that met the time limit again."""
         if self._engine is not engine:
             self._reports.clear()
             self._bytes = 0
@@ -60,6 +67,8 @@ class CheckResultCache:
         except _UnhashableInputError:
             return await engine.run_checks(request)  # a new input type: correct, uncached
         key = digest.digest()
+        if again and key in self._reports and _timed_out(self._reports[key][0]):
+            self._forget(key)
         if key in self._reports:
             self._reports.move_to_end(key)
             return self._reports[key][0]
@@ -81,7 +90,11 @@ class CheckResultCache:
         if task.cancelled() or task.exception() is not None:
             return
         report = task.result()
-        if any(result.status is CheckStatus.CANNOT_RUN for result in report.results):
+        if any(
+            result.status is CheckStatus.CANNOT_RUN
+            and result.cannot_run_reason is not CannotRunReason.TIME_LIMIT_EXCEEDED
+            for result in report.results
+        ):
             return
         if not requested <= {result.check_id for result in report.results}:
             return
@@ -92,8 +105,17 @@ class CheckResultCache:
         self._reports.move_to_end(key)
         self._bytes += size
         while len(self._reports) > self._maximum_reports or self._bytes > self._maximum_bytes:
-            _, (_, removed) = self._reports.popitem(last=False)
-            self._bytes -= removed
+            self._forget(next(iter(self._reports)))
+
+    def _forget(self, key: bytes) -> None:
+        _, size = self._reports.pop(key)
+        self._bytes -= size
+
+
+def _timed_out(report: CheckReport) -> bool:
+    return any(
+        result.cannot_run_reason is CannotRunReason.TIME_LIMIT_EXCEEDED for result in report.results
+    )
 
 
 class _UnhashableInputError(TypeError):
