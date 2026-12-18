@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
+    from dmw.seeding import ProcessSeed
     from tests.e2e.sandbox_seed import Account
     from tests.seed.rg_worked_examples import WorkedExample
 
@@ -81,6 +82,21 @@ def _recorded(
     return tuple(statements)
 
 
+def worked_examples_corpus(seed: ProcessSeed) -> ProcessSeed:
+    """The RG seed with the two worked vitae as its whole corpus, under their RG keys, and no
+    RG_data source: what a load needs without RG_data."""
+    assert seed.corpus is not None
+    records = "".join(
+        compact_json_text(
+            {"key": KEYS[name], "text": "\n".join(worked_example(name).texts), "metadata": {}}
+        )
+        + "\n"
+        for name in WORKED_EXAMPLES
+    )
+    corpus = replace(seed.corpus, source=None, documents_json_lines=records.encode())
+    return replace(seed, corpus=corpus, recorded_documents=())
+
+
 def stage(client: TestClient, *, with_view: bool = True) -> Seed:
     """RG's ontology modules and the two worked vitae, accepted; RG's view item bound if
     `with_view`."""
@@ -92,18 +108,11 @@ def stage(client: TestClient, *, with_view: bool = True) -> Seed:
     assert isinstance(resources, ApplicationResources)
 
     examples = {name: worked_example(name) for name in WORKED_EXAMPLES}
-    shipped = read_process_seed(RG, without_saved_runs=True)
-    items = tuple(item for item in shipped.items if item.kind.value == "ontology_module")
-    assert shipped.corpus is not None
     texts = {name: "\n".join(example.texts) for name, example in examples.items()}
-    records = "".join(
-        compact_json_text({"key": KEYS[name], "text": text, "metadata": {}}) + "\n"
-        for name, text in texts.items()
-    )
-    corpus = replace(shipped.corpus, source=None, documents_json_lines=records.encode())
+    shipped = worked_examples_corpus(read_process_seed(RG, without_saved_runs=True))
+    items = tuple(item for item in shipped.items if item.kind.value == "ontology_module")
     subset = replace(
         shipped,
-        corpus=corpus,
         layers=(replace(shipped.layers[0], items=items),),
         curated_kinds=frozenset(item.kind for item in items),
         history=(),
@@ -111,7 +120,6 @@ def stage(client: TestClient, *, with_view: bool = True) -> Seed:
         retired=(),
         retired_runs=(),
         hosted_sources=(),
-        recorded_documents=(),
     )
     report = seed_processes(api, subset, project_name="RG", user=user)
     assert report.corpus is not None
