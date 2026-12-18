@@ -21,12 +21,15 @@ It is the redesign of DMW; the first version is kept on the branch
 | **Workflow library** | [server/seed/library/](server/seed/library/README.md): the workflows, step definitions, prompts, tools, skills and shapes that every project pins | CC BY 4.0 |
 | **Demonstration project** | [server/seed/processes/](server/seed/processes/README.md): the fictional register of Valdoria with six workflows, loaded by `just seed-mvp1` | CC BY 4.0 |
 | **Reuse kit** | [docs/evaluation/reuse-example/](docs/evaluation/reuse-example/README.md): the ontology applied to records that DMW did not write, a fictional pipeline and a published Workflow Run RO-Crate. It needs Python, `rdflib` and `pySHACL`, and runs in about a minute. | CC BY 4.0 |
-| **Audit kit** | [docs/evaluation/statement-audit/](docs/evaluation/statement-audit/README.md): the SPARQL queries that trace an accepted statement to its passage, versions and decisions, with their expected answers, and the [records of the audit on three vitae of the Repertorium Germanicum](docs/evaluation/statement-audit/README.md#the-audit-on-the-repertorium-germanicum-the-kit) (graphs, answers, the vitae) | CC BY 4.0; the regest texts with the permission of the German Historical Institute in Rome |
+| **Audit kit** | [docs/evaluation/statement-audit/](docs/evaluation/statement-audit/README.md): the SPARQL queries that trace an accepted statement to its passage, versions and decisions, with their expected answers, and the [records of the audit on three vitae of the Repertorium Germanicum](docs/evaluation/statement-audit/README.md#the-audit-on-the-repertorium-germanicum-the-kit) (graphs, answers, the vitae): the ZIP [dmw-audit-kit-2.0.0.zip](docs/evaluation/statement-audit/rg-audit-kit/dmw-audit-kit-2.0.0.zip) and [how to read it](docs/evaluation/statement-audit/rg-audit-kit/README.md) | CC BY 4.0; the regest texts with the permission of the German Historical Institute in Rome |
 | **Design** | [docs/](docs/README.md): requirements, architecture, component specifications and decision records | CC BY 4.0 |
 
 To try the platform, start with [Try it out](#try-it-out). To reuse the ontology without the
-platform, start with the reuse kit. To cite DMW, use [CITATION.cff](CITATION.cff) ("Cite this
-repository" on GitHub).
+platform, start with the [reuse kit](docs/evaluation/reuse-example/README.md). To check the
+audit without the platform, download the
+[audit kit](docs/evaluation/statement-audit/rg-audit-kit/dmw-audit-kit-2.0.0.zip) and follow
+[its reading note](docs/evaluation/statement-audit/rg-audit-kit/README.md). To cite DMW, use
+[CITATION.cff](CITATION.cff) ("Cite this repository" on GitHub).
 
 Other folders: `server/seed/annual-reports/` is a second example project on public annual
 reports ([details](server/seed/annual-reports/README.md)); `tools/` holds corpus converters

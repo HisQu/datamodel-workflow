@@ -1,5 +1,5 @@
 // The live modelling comparison (README, "Live"): one real agent turn per prompt through the
-// connector's ACP route, as `.claude/skills/verify/live_acp_turn.mjs` runs one, with the user's
+// connector's ACP route, as `scripts/verify/live_acp_turn.mjs` runs one, with the user's
 // own agent login and a fictional minimal connector configuration, never the user's DMW config.
 // The `slice` arm may call three ontology tools, answered by `python -m dmw_slice_eval.live serve`.
 // Usage: node live/modelling_turns.mjs <built connector folder> <claude-code|codex>

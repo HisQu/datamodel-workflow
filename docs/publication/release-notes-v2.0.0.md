@@ -1,49 +1,37 @@
 # DMW 2.0.0
 
-DMW (Datamodel Workflow) treats the process behind LLM-assisted knowledge engineering as data.
-A team's workflows of people, LLM agents and tools are versioned, reviewed and queryable like
-the data models they produce. 2.0.0 is the first public release of the redesigned platform (v1's
-last release was 1.1.4).
+Datamodel Workflow (DMW) supports the development of domain ontologies and their
+use in extracting statements from source documents. Researchers can revise the
+instructions, examples, tools and review steps that guide this work. The platform
+records which versions a run used and when a curator adopted a revision or accepted
+a result.
 
-## What is in it
+## Try the software
 
-- **The DMW process ontology 2.0.0** (`https://w3id.org/hisqu/dmw/process`, prefix `dmwp`,
-  CC BY 4.0): 237 terms (93 classes, 61 object properties, 18 datatype properties, 5 annotation
-  properties, 60 named individuals; 3,287 triples) split into a 136-term reusable core module
-  and a 101-term platform module. It models workflows, placed steps and reusable step
-  definitions; the exact prompt, skill and tool versions each step pins; typed inputs and
-  outputs; change sets, review decisions (`Approval`, `Merge`, `Acceptance`, `coversVersion`),
-  check reports and releases. It imports PROV-O and P-Plan, includes 54 alignment axioms across
-  14 vocabularies, and carries English and German labels, definitions and usage examples on
-  every term. Shipped with 29 ontology-development SHACL shapes, 58 process SHACL shapes and
-  33 SPARQL competency questions (24 design + 9 process).
-- **The DMW terms vocabulary 1.1.0** (`https://w3id.org/hisqu/dmw/terms`, prefix `dmwt`,
-  CC BY 4.0): 39 terms (460 triples) for the run, merge and release provenance graphs DMW emits.
-- **The platform** (MIT): a server (Python, FastAPI, MongoDB), a web app (React, TypeScript)
-  and a connector that runs agent turns on the user's own PC with the user's own logins.
-  Every change to a data model or a process is a change set with a recorded review; a merge is
-  refused when approvals are missing, the model becomes inconsistent or the change adds shape
-  violations. Extraction results carry provenance derived deterministically from recorded facts
-  as named graphs.
-- **The DMW library** (CC BY 4.0): 27 workflows, 62 step definitions, 9 prompts, 15 tools and
-  9 skills for bottom-up modelling and extraction, described in the ontology and pinned by projects.
-- **Worked reuse & audit kits** (`docs/evaluation/reuse-example/` and
-  `docs/evaluation/statement-audit/`): standalone Python/SPARQL evaluation scripts for reusing
-  the process ontology without DMW (fictional Harbour Lab pipeline and third-party DeepHealth
-  Workflow Run RO-Crate) and auditing accepted statements.
-- **A fictional demonstration project** (Valdoria register, CC BY 4.0), so the platform can be
-  tried locally without private research data.
+- [Start a local instance](https://github.com/HisQu/datamodel-workflow#try-it-out)
+  with Docker Compose and explore the fictional Valdoria project. The software
+  includes the server, web application and connector. See the installation instructions
+  for the accounts and connector needed for LLM-assisted work.
+- Inspect the versioned [workflow library](../../server/seed/library/) and its step
+  definitions, prompts, tools and skills.
+- Explore the [reuse example](../evaluation/reuse-example/) without installing DMW.
+  The [statement audit kit](../evaluation/statement-audit/) includes SPARQL queries
+  and recorded answers for three test extractions. A script recorded acceptance on
+  a test installation. These records are separate from the production case study.
 
-## Getting started
+## Use the published vocabularies
 
-See the README's "Try it out": Docker Compose, a few minutes on a fresh PC, no GPU. For
-ontology-only reuse without Docker or MongoDB, see `docs/evaluation/reuse-example/README.md`.
+The [DMW process ontology 2.0.0](https://w3id.org/hisqu/dmw/process/2.0.0) describes
+workflows, step definitions, versioned items and review decisions. The
+[DMW terms vocabulary 1.1.0](https://w3id.org/hisqu/dmw/terms/1.1.0) supplies terms
+for the provenance graphs. The software tree includes a later development copy of
+the process ontology. Use the versioned links above for the published releases.
 
-## Licences
+## Licence and citation
 
-Code: MIT (`LICENSE`). The process ontology, DMW's own seed data and the documentation:
-CC BY 4.0 (`LICENSE-CC-BY-4.0.txt`). Components carry their own licences.
+The code is under [MIT](../../LICENSE). The DMW vocabularies, workflow library,
+fictional project and documentation are under [CC BY 4.0](../../LICENSE-CC-BY-4.0.txt).
+Repertorium Germanicum texts are included with permission of the German Historical
+Institute in Rome and retain their own terms. Third-party components retain their licences.
 
-## Cite
-
-See `CITATION.cff`. Software DOI: `<minted by Zenodo at tag v2.0.0>`. Ontology release DOI: `<minted by Zenodo on upload of dmw-ontology-2.0.0.zip>`.
+Cite [the software](../../CITATION.cff) and the specific vocabulary releases used.

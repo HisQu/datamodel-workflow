@@ -8,8 +8,8 @@ authoring campaign: [campaign.md](campaign.md).
 **Rights.** No open licence for the RG or for datasets derived from it is known; DHI Rom
 publishes it ([licensing research](../../research/licensing.md), "RG Online and RG-derived
 datasets"). The seed loads the corpus from `RG_data` at seed time and commits no RG text,
-except in one folder, `server/seed/rg/rg-derived/`, which needs the DHI's permission before
-publication.
+except in one folder, `server/seed/rg/rg-derived/`, published with the DHI's permission
+(December 2026; [rg-derived/README.md](../../../server/seed/rg/rg-derived/README.md)).
 
 ## Generic processes, RG bindings
 

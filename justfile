@@ -46,7 +46,7 @@ nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1"
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
 workers := env("CHECK_WORKERS", "")
-# The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (.claude/skills/verify/live_acp_turn.mjs).
+# The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (scripts/verify/live_acp_turn.mjs).
 connector_data := env("DMW_CONNECTOR_DATA_DIRECTORY", "")
 
 # List the recipes.
@@ -387,7 +387,7 @@ check-leaves *flags:
 alias check-except-server-tests := check-leaves
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
-# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the database-free server suite, which every gate runs (a builder's in its static lane, a full gate's in its server lane), skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` reruns the included leaves); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py).
+# Verify before a commit: one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the database-free server suite, which every gate runs (a builder's in its static lane, a full gate's in its server lane), skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` reruns the included leaves); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py).
 verify tests="" *flags:
     python scripts/tree_guard.py run -- just {{ if workers == "" { "" } else { "workers=" + quote(workers) } }} {{ if connector_data == "" { "" } else { "connector_data=" + quote(connector_data) } }} _verify {{ if tests == "--no-reuse" { if flags == "" { "no-reuse" } else { error("just verify has one option, --no-reuse") } } else if tests =~ '^-' { error("just verify's one option is --no-reuse, alone or after the test paths") } else if flags == "" { "reuse" } else if flags == "--no-reuse" { "no-reuse" } else { error("just verify has one option, --no-reuse") } }} {{ quote(if tests == "--no-reuse" { "" } else { tests }) }}
 
@@ -400,8 +400,8 @@ _verify reuse tests="": connector-build _live-turns
 # Only the live turns get the variable: the server refuses an unknown DMW_ variable, so the checks must not.
 [private]
 _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
-    node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
-    node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
+    node scripts/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
+    node scripts/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
 # The gate before a push, on clean snapshots of HEAD (a gate whose HEAD lacks origin/v2 checks HEAD merged onto it; `--purpose merge` refuses such a HEAD): one fleet job for each lane, waited for together; it fails if any lane fails (scripts/gate.py; lanes in scripts/gate_runner/plan.py, jobs in fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER). Without `--purpose`, a builder's gate: the static lane (every static check, the database-free server tests included, none reused), the server tests the change mirrors against a disposable in-memory MongoDB, and the stages its paths select at the tip (the exchange test, the packaged install, the tray). `--tests PATH ...` runs only those server tests and `--stages LANE ...` only those stage lanes (`STAGE_LANES` in plan.py), each its own fleet job after the quick checks, so a builder can measure one. `--purpose build` (a builder's L3 proof) or `--purpose merge --decides "<batch> at <tip>"` (the integrator's and orchestrator's batch, merge and deploy gates) runs a full gate: the static checks; the server suite as its declared shards (`SHARDS` in plan.py), each its own job against its own disposable databases in parallel workers, and the exchange test against the exchange stack (a host without the pinned NRESE image builds it once, `just nrese-build`), failing if a database or exchange test is skipped (`--workers N`); `just check-visible-ids` (P-I) and `just check-run-follow` in the same lane; and `just test-connector-install-linux` and `just check-tray` when the change touches them. A merge gate's jobs carry the fleet's merge-gate priority class.
 # `--dry-run` prints the set. `just gate --plan` starts nothing: it prints HEAD's change level against origin/v2 (L0-L3, `--raise L3 --reason TEXT` raises it), its L3 triggers and what the level asks (scripts/gate_runner/levels.py; path risks in scripts/code_map.toml `[risks]`), then the lanes each gate runs. Each option arrives intact, so a `--decides` text may hold spaces. `--local` runs the lanes here, one after another (never `--purpose merge`); so does a gate whose coordinator can't be reached, never one the fleet holds back.
@@ -477,7 +477,7 @@ check-tool-sdk:
 check-core-boundary:
     python scripts/check_core_boundary.py
 
-# Fail if AGENTS.md passes 200 lines: every agent reads it whole (Johannes, 26 Oct 2026).
+# Fail if a local AGENTS.md (kept outside the repository) passes 200 lines: every agent reads it whole (Johannes, 26 Oct 2026); passes without one.
 [group('quick')]
 check-agents-size:
     python scripts/check_agents_size.py

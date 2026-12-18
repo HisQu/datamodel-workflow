@@ -129,7 +129,6 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
         _, view, profile = models[model]
         graph = _graph(canonical_n_triples([*source_quads, *item.quads]))
         statements = numbered_statements(graph, knowledge.iris, item.source, item.instance)
-        notes = profile.name_notes or ()
         graphs.append(
             RegestResultGraph(
                 str(item.source),
@@ -138,7 +137,8 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its document, sour
                 view,
                 graph,
                 statements,
-                notes,
+                profile.name_notes or (),
+                frozenset(profile.kind_properties or ()),
                 derived=_graph(derived.n_triples) if derived.n_triples else None,
                 derived_problem=derived.problem,
             )
@@ -275,6 +275,7 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
         language or "en",
         view=view,
         name_notes=profile.name_notes or (),
+        kind_properties=frozenset(profile.kind_properties or ()),
         maximum_triples=MAXIMUM_REGEST_TRIPLES,
     )
     return _body(request, regest)

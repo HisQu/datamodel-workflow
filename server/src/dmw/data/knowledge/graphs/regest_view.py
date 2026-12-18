@@ -82,6 +82,9 @@ class RegestResultGraph:
     statements: tuple[NumberedStatement, ...]
     name_notes: tuple[str, ...] = ()
     """The view's words that mark a name's closing parenthesis as bookkeeping."""
+    kind_properties: frozenset[str] = frozenset()
+    """The view's properties that state an individual's kind besides `rdf:type`: their values
+    are its classes in place of its types, not rows."""
     derived: CanonicalGraph | None = None
     """What follows from `graph` under the model's derivation rules (DR-2); `None`: nothing."""
     derived_problem: str | None = None
@@ -184,6 +187,7 @@ def project_regest_turtle(  # noqa: PLR0913 - an example's identity, its two gra
     *,
     view: str | None = None,
     name_notes: tuple[str, ...] = (),
+    kind_properties: frozenset[str] = frozenset(),
     maximum_triples: int,
 ) -> RegestView:
     """A worked example's Turtle, read by B's parser, as the same view. An example of plain
@@ -195,7 +199,7 @@ def project_regest_turtle(  # noqa: PLR0913 - an example's identity, its two gra
         graph = canonical_graph([*triples, *_one_statement(graph, str(example))], syntax)
     statements = wrapped_statements(graph)
     result = RegestResultGraph(
-        str(example), str(example), model, view, graph, statements, name_notes
+        str(example), str(example), model, view, graph, statements, name_notes, kind_properties
     )
     return project_regest(example, regest_sources(graph), (result,), {model: tbox}, language)
 
@@ -230,7 +234,9 @@ def project_regest(
     pools: dict[str | None, _Pool] = {}
     for item in read:
         view = item.result.view
-        pools.setdefault(view, _Pool(view, item.result.name_notes)).gather(item)
+        pools.setdefault(
+            view, _Pool(view, item.result.name_notes, item.result.kind_properties)
+        ).gather(item)
     projected = tuple(
         RegestResult(
             item.result.source,
@@ -308,7 +314,7 @@ class _ReadResult:
             subject = self.key(triple.subject)
             subjects[subject] = None
             predicate = triple.predicate.value
-            if predicate == RDF_TYPE.value or predicate in NAME_PREDICATES:
+            if pool.types(triple) or predicate in NAME_PREDICATES:
                 continue
             rows.append(RegestRow(subject, predicate, self._value(triple.object, pool)))
         return RegestStatement(
@@ -331,8 +337,7 @@ class _ReadResult:
                 self.key(triple.subject), triple.predicate.value, self._value(triple.object, pool)
             )
             for triple in derived.triples
-            if triple.predicate.value != RDF_TYPE.value
-            and triple.predicate.value not in NAME_PREDICATES
+            if not pool.types(triple) and triple.predicate.value not in NAME_PREDICATES
         )
         return tuple(sorted(rows, key=lambda row: (row.subject, row.predicate, str(row.value))))
 
@@ -350,6 +355,9 @@ class _Found:
     key: str
     first: int
     classes: dict[str, None] = field(default_factory=dict)
+    kinds: dict[str, None] = field(default_factory=dict)
+    """The kinds the view's kind properties state for it, which it reads as in place of
+    `classes`."""
     labels: list[RdfLiteral] = field(default_factory=list)
     words: str | None = None
     mentions: dict[RegestAnchor, None] = field(default_factory=dict)
@@ -359,10 +367,19 @@ class _Found:
 class _Pool:
     """The individuals of the results that read with one view."""
 
-    def __init__(self, view: str | None, notes: tuple[str, ...]) -> None:
+    def __init__(self, view: str | None, notes: tuple[str, ...], kinds: frozenset[str]) -> None:
         self.view = view
         self.notes = notes
+        self.kinds = kinds
         self.found: dict[str, _Found] = {}
+
+    def types(self, triple: RdfTriple) -> bool:
+        """Whether `triple` gives its subject a class: `rdf:type`, or one of the view's kind
+        properties with a term as its value."""
+        predicate = triple.predicate.value
+        return predicate == RDF_TYPE.value or (
+            predicate in self.kinds and isinstance(triple.object, RdfIri)
+        )
 
     def gather(self, item: _ReadResult) -> None:
         for said in item.statements:
@@ -370,8 +387,9 @@ class _Pool:
                 key = item.key(triple.subject)
                 found = self.found.setdefault(key, _Found(key, len(self.found)))
                 value, predicate = triple.object, triple.predicate.value
-                if predicate == RDF_TYPE.value and isinstance(value, RdfIri):
-                    found.classes[value.value] = None
+                if self.types(triple) and isinstance(value, RdfIri):
+                    typed = found.classes if predicate == RDF_TYPE.value else found.kinds
+                    typed[value.value] = None
                     if found.words is None and said.evidence:
                         found.words = " … ".join(a.quote or "" for a in said.evidence)
                 if predicate in NAME_PREDICATES and isinstance(value, RdfLiteral):
@@ -389,7 +407,7 @@ class _Pool:
         return RegestIndividual(
             found.key,
             self.view,
-            tuple(found.classes),
+            tuple(found.kinds or found.classes),
             None if label is None else without_notes(label.lexical_form, self.notes),
             found.words,
             tuple(found.mentions),
