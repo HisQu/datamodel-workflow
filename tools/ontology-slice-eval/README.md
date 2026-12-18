@@ -56,7 +56,7 @@ haiu review copy), on its own ontology snapshot, with 98 property occurrences.
 ## Live: the modelling step with v1's context and with the slice
 
 `dmw_slice_eval.live` and `live/modelling_turns.mjs` run a few real agent turns through the
-connector's ACP route, as the verify skill's `live_acp_turn.mjs` does: the agent logged in on
+connector's ACP route, as `scripts/verify/live_acp_turn.mjs` (run by `just verify`) does: the agent logged in on
 this PC, a fictional minimal connector configuration in a temporary folder (never the user's
 DMW configuration), and a local MCP server. Each turn gets one planning prompt for one gold
 entry and must name the ontology terms the entry's model needs, as a JSON list:

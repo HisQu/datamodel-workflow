@@ -493,4 +493,7 @@ class _ContentClasses:
         claims = () if view.statements is None else view.statements.content
         entities = (iri for group in view.entities for iri in group.classes)
         evidence = frozenset(view.evidence.classes)
-        return UnitShapes(frozenset(claims), frozenset(entities), frozenset(mentions), evidence)
+        kinds = frozenset(view.kind_properties or ())
+        return UnitShapes(
+            frozenset(claims), frozenset(entities), frozenset(mentions), evidence, kinds
+        )

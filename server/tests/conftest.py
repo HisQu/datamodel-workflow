@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import faulthandler
 import io
 import logging
 import shutil
@@ -41,6 +42,7 @@ pytest_plugins = ("tests.api.shipped_library", "tests.api.seeded_library")
 """Session fixtures that tests in several folders share. Only the root conftest may load them."""
 
 _SHORT_TEMPORARY_ROOT: Final = pytest.StashKey[Path]()
+TIME_LIMIT_MARKER: Final = "time_limit"
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -89,6 +91,24 @@ def pytest_sessionstart() -> None:
 def pytest_sessionfinish() -> None:
     """Each worker drops the test databases it leased (tests/mongo_databases.py)."""
     drop_leased_databases()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item: pytest.Item) -> Iterator[None]:
+    """A test marked `time_limit(seconds)` gets that per-test bound in place of the run's
+    `faulthandler_timeout` (the gate's TEST_TIMEOUT_SECONDS), never a shorter one; the hang
+    guard keeps its traceback dump and its exit setting. pytest's faulthandler plugin cancels
+    the timer when the test's protocol ends."""
+    marker = item.get_closest_marker(TIME_LIMIT_MARKER)
+    configured = float(item.config.getini("faulthandler_timeout") or 0.0)
+    if marker is not None and configured > 0:
+        (seconds,) = marker.args
+        faulthandler.dump_traceback_later(
+            max(float(seconds), configured),
+            file=sys.__stderr__ or sys.stderr,
+            exit=bool(item.config.getini("faulthandler_exit_on_timeout")),
+        )
+    return (yield)
 
 
 def _library_installs_first(items: list[pytest.Item]) -> None:

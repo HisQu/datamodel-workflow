@@ -41,7 +41,7 @@ read, track their use, and retire the ones nobody uses.
 ## Satisfies
 
 FR-THREAD-8 (agents find and quote earlier Threads), FR-THREAD-9 (tools that condense
-context), NFR-6 (no secrets), the privacy rules in [AGENTS.md](../../AGENTS.md#privacy-and-diagnostic-access-carried-from-v1).
+context), NFR-6 (no secrets), the project's privacy rules for agents ("Privacy and diagnostic access").
 Proposed new requirement **FR-THREAD-10 (should)**: its text is the proposed row in
 [requirements.md §6.5](../requirements.md#65-threads-thread) (28 Oct, provisional, awaiting
 Johannes's acceptance), so one text stands.

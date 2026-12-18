@@ -35,6 +35,6 @@ documentation under CC BY 4.0 ([README](README.md#licence)).
 
 ## How this repository is developed
 
-Most of the code is written by coding agents under the direction of the maintainers, who
-review and accept it. `AGENTS.md` and `.claude/` hold the agents' working rules. They also
-describe the checks every change passes, whoever wrote it.
+Most of the code is written by coding agents under the maintainers' direction, and their
+working instructions are kept outside this repository. Every change, whoever wrote it, passes
+the checks named above.

@@ -1,8 +1,11 @@
-"""Keep AGENTS.md short: every agent reads it whole at the start of every session.
+"""Keep a local AGENTS.md short: every agent reads it whole at the start of every session.
 
 Johannes, 26 Oct 2026: "make the limit 200 lines". Details belong in the skills, the component
 specs and the ADRs, which agents read when a task needs them. When DMW's rules move to Lords
 Command, this limit moves with them.
+
+AGENTS.md is kept outside the repository (.gitignore, 16 Dec 2026): the check passes when no
+local copy is present and checks the copy when one is.
 
 Run from the repository root (`just check-agents-size`). Standard library only.
 """
@@ -18,6 +21,9 @@ LIMIT_LINES: Final = 200
 
 
 def main() -> int:
+    if not AGENTS_FILE.is_file():
+        print(f"{AGENTS_FILE}: no local copy, nothing to check.")
+        return 0
     lines = len(AGENTS_FILE.read_text(encoding="utf-8").splitlines())
     if lines > LIMIT_LINES:
         print(

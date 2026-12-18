@@ -29,6 +29,9 @@ unpacked):
   load the graphs into a SPARQL store and ask the queries again. That needs Python and
   `pyoxigraph`, and no DMW server.
 
+[rg-audit-kit/README.md](rg-audit-kit/README.md) says how to read one trace in the archived
+answers, and corrects two references in the kit's own README.
+
 The regest texts in the kit are included with the permission of the German Historical
 Institute in Rome, which publishes the Repertorium Germanicum. The licences of this
 repository do not cover them. The accounts and addresses in the graphs belong to the test

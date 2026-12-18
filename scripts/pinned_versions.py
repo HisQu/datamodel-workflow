@@ -26,7 +26,6 @@ DOCUMENT_FILES: Final = (
     "README.md",
     "*/README.md",
     "docs/distribution.md",
-    ".claude/skills/*/*.md",
 )
 """Instructions that name pinned versions for people to install or copy."""
 IMAGE_POINTER: Final = '# pinned in versions.toml: image "{name}"'
