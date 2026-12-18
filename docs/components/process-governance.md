@@ -1138,8 +1138,9 @@ here.
   library as its seed loads. A replay writes those pins into the project's bindings first,
   through the ordinary change-set path and its pin admission, so its checks and the Threads
   bound to its heads resolve library items as they did (a Thread resolves its Workflow at
-  its bound version). Before the seed's layers the loader pins the latest libraries, since
-  the seed's items pin them as their seeds load now (#286), and again after the saved runs.
+  its bound version). The seed's first layer pins the latest libraries in its own change set,
+  since its items pin them as their seeds load now and its checks read what the load leaves
+  (#286); the loader pins them again after the saved runs.
   A change set without the field keeps the pins it finds: RG's histories of 21 to 26 Oct
   have none, because their stacks' project state included loader layers no history holds,
   and their recorded library would meet item versions it never checked. History files are

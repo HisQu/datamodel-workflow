@@ -6,10 +6,10 @@ Every step looks before it writes, so running it again only adds what is missing
 `items/` layer leaves an existing item as it is, even if the team has changed it since (the
 guideline, for example, is rebuilt by a Workflow). A library seed replays its history
 first, and its `items/` then replace the definitions the history left; a project seed pins
-its libraries at their latest before its items, which pin them so, and again after its saved
-runs, whose replays pin older states (process-governance.md PG-5). The `prepared/` layer is what the demo
-makes live: it gives a definition the project holds at another version the prepared
-version, as a new version of the same item, so steps that name the item read it at once.
+its libraries at their latest in its first layer, whose items pin them so, and again after
+its saved runs, whose replays pin older states (process-governance.md PG-5). The `prepared/`
+layer is what the demo makes live: it gives a definition the project holds at another version
+the prepared version, as a new version of the same item, so steps that name it read it at once.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
-from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
+from dmw.content.public.process import ArtifactContent, ModuleKind, ProjectBindings
 from dmw.kernel.refs import VersionRef
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
@@ -34,7 +34,13 @@ from dmw.seeding.item_replacement import (
     require_seeded_versions,
     written_reference,
 )
-from dmw.seeding.library_pins import ProjectPins, bindings_for_create, pin_libraries
+from dmw.seeding.library_pins import (
+    ProjectPins,
+    at_latest_libraries,
+    bindings_for_create,
+    pin_libraries,
+    seed_bindings,
+)
 from dmw.seeding.loader_change_sets import (
     change_set_title,
     made_by_loader,
@@ -176,7 +182,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     seed, loaded = loaded_seed(api, seed, imported, project_id=project_id)
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
-    pins = _project_pins(seed)
+    pins = ProjectPins.of(seed)
     retired = frozenset(item.item_id for item in seed.retired)
     # No replay takes an item back, past the seed's `items/` either.
     recorded = RecordedVersions.of(seed.history, (item.file for item in seed.items), retired)
@@ -184,9 +190,6 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         replay_history(api, project_id, past, pins, retired=retired, recorded=recorded)
         for past in seed.history
     )
-    # The items pin each library as its seed loads it now; the replays pinned older states (#286).
-    if pins is not None and api.item_reference(project_id, pins.item_id) is not None:
-        pin_libraries(api, project_id, seed, pins)
     # The items the seed retired, and the binding of pins a reload adds (`pins_binding`), go in
     # its first layer's change set, so that layer's checks read the head the load leaves (PS-2
     # on a retired root, 3 Nov). They are read once that layer's pending change sets are merged:
@@ -289,6 +292,8 @@ def _seed_layer(
     planned_ids = frozenset(str(e["item_id"]) for e in planned.edits if isinstance(e, dict))
     removals = () if retirements is None else retirements(planned_ids)
     edits = [*planned.edits, *removals]
+    if retirements is not None:  # the first layer: the items pin the latest libraries (#286)
+        edits = at_latest_libraries(api, project_id, seed, ProjectPins.of(seed), edits)
     # An RDF item is compared as written, but stored canonically: edits the server finds
     # change nothing open no change set, and the layer is unchanged.
     proposed = (
@@ -416,29 +421,6 @@ def _require_stored_as_written(
             f"{proposed.change_set.change_set_id} in Reviews."
         )
         raise SeedingFailedError(message)
-
-
-def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
-    """Where a project seed that pins libraries restores their recorded states (PG-5)."""
-    item = seed_bindings(seed)
-    if not seed.libraries or item is None or not isinstance(item.file.content, ArtifactContent):
-        return None
-    return ProjectPins(
-        seed_name=seed.name, item_id=str(item.file.item_id), bindings=item.file.content
-    )
-
-
-def seed_bindings(seed: ProcessSeed) -> SeedItem | None:
-    """The seed's bindings artifact (PG-5), if it has one."""
-    return next(
-        (
-            item
-            for item in seed.items
-            if isinstance(item.file.content, ArtifactContent)
-            and item.file.content.schema_name == BINDINGS_SCHEMA
-        ),
-        None,
-    )
 
 
 def _update_core(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> LayerReport | None:
