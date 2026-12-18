@@ -20,7 +20,6 @@ from dmw.accounts import ProjectRole
 from dmw.api.resources import ApplicationResources
 from dmw.data import CurationDecisionKind, InstanceDataFacts, RecordedEvidence, RecordedStatement
 from dmw.kernel.ids import UserId
-from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_role_item_reads import _created
@@ -37,22 +36,17 @@ from tests.e2e.sandbox_seed import (
 )
 from tests.seed.rg_worked_examples import WORKED_EXAMPLES, worked_example
 from tests.seeding.in_process import TestClientTransport
+from tests.seeding.test_rg_seed_loads import worked_examples_corpus
 from tests.support import at, each
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-    from dmw.seeding import ProcessSeed
     from tests.e2e.sandbox_seed import Account
     from tests.seed.rg_worked_examples import WorkedExample
 
 RG: Final = Path(__file__).resolve().parents[2] / "seed/rg"
-KEYS: Final = {
-    "rg-iii-01482-johannes-zadelman": "10301482",
-    "rg-vi-02029-henricus-sculteti": "10602029",
-}
-"""Each worked example's RG key; the walk names their pages `document` and `second_document`."""
 
 
 def _recorded(
@@ -80,21 +74,6 @@ def _recorded(
             )
         )
     return tuple(statements)
-
-
-def worked_examples_corpus(seed: ProcessSeed) -> ProcessSeed:
-    """The RG seed with the two worked vitae as its whole corpus, under their RG keys, and no
-    RG_data source: what a load needs without RG_data."""
-    assert seed.corpus is not None
-    records = "".join(
-        compact_json_text(
-            {"key": KEYS[name], "text": "\n".join(worked_example(name).texts), "metadata": {}}
-        )
-        + "\n"
-        for name in WORKED_EXAMPLES
-    )
-    corpus = replace(seed.corpus, source=None, documents_json_lines=records.encode())
-    return replace(seed, corpus=corpus, recorded_documents=())
 
 
 def stage(client: TestClient, *, with_view: bool = True) -> Seed:
