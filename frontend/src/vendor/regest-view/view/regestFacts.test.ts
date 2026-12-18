@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { partFacts, regestSummary } from "./regestFacts";
+import { nameInDocument, partFacts, regestSummary } from "./regestFacts";
 import type { PlacedStatement } from "./regestParts";
 import type { ServedStatement } from "../servedView";
 import { type AboxViewProfile, type Individual, NO_VIEW_PROFILE, type ShownStatement } from "../statements/statementModel";
@@ -75,4 +75,15 @@ it("takes a text's date and its archive reference from different statements of i
   const facts = partFacts(new Map([["subentry.1", [dateLine, archiveLine]]]), profile, parents, "en");
   expect(facts.get("subentry.1")?.dates[0]?.[0]?.text).toBe("1455");
   expect(facts.get("subentry.1")?.archive?.text).toBe("S 484 184vs.");
+});
+
+it("names a text in its document's jumps without what the document's name already says", () => {
+  // Spec: the owner, 16 Dec 18:19: "the ui here can be more clean"; IM-RULES: no repeated text. A text's name that
+  // starts with the document's name, or with a piece of it such as its key, reads without it; any other stays whole.
+  expect(nameInDocument("Register 7/1", "Register 7 \u2014 a vita")).toBe("/1");
+  expect(nameInDocument("Reg 4 0099, head", "Vita Reg 4 0099 (Ortwin Fabelmann)")).toBe("head");
+  expect(nameInDocument("Reg 4 0099, entry 9", "Vita Reg 4 0099 (Ortwin Fabelmann)")).toBe("entry 9");
+  expect(nameInDocument("entry 1", "Vita Reg 4 0099 (Ortwin Fabelmann)")).toBe("entry 1");
+  expect(nameInDocument("Elsewhere, entry 2", "Vita Reg 4 0099 (Ortwin Fabelmann)")).toBe("Elsewhere, entry 2");
+  expect(nameInDocument("entry 1", null)).toBe("entry 1");
 });
