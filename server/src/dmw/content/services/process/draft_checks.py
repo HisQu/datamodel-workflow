@@ -51,7 +51,7 @@ async def draft_shape_violations(
     of the review's checks do not decide this."""
     curators = await module_curators(context, version, project_id)
 
-    def build_request() -> tuple[CheckRequest, tuple[str, ...]]:
+    def build_request() -> CheckRequest:
         store = context.open_store(version.collection_id)
         libraries = library_closure(context, version)
         checks = checks_for(store, version.commit, CheckedGraph.PROCESS) + library_checks(
@@ -73,19 +73,12 @@ async def draft_shape_violations(
             ),
             change_context({draft.reference: previous}, version, context.instance_iris),
         )
-        pins = tuple(str(library.version) for library in libraries)
-        return replace(request, run_consistency_checks=False), pins
+        return replace(request, run_consistency_checks=False)
 
-    request, pins = await in_worker_thread(build_request)
+    request = await in_worker_thread(build_request)
     if not request.shapes_checks:
         return NO_SHAPE_VIOLATIONS
-    report = process_report(
-        await context.check_results.run(
-            context.check_engine,
-            request,
-            scope=(str(version), "draft", str(draft.reference), *pins, "process"),
-        )
-    )
+    report = process_report(await context.check_results.run(context.check_engine, request))
     merged = await check_model_version(
         context, CollectionVersionRef(collection_id=version.collection_id, commit=base), project_id
     )

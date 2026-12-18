@@ -22,7 +22,7 @@ from dmw.content.public.project import (
 )
 from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.released_ontologies import released_ontology
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
@@ -91,6 +91,47 @@ async def test_a_merged_model_version_is_checked_as_a_whole_and_named_exactly(
     again = await content.project_change_sets.model_version_checks(version)
     assert again.model is report
     assert again.process.results == checks.process.results
+
+
+@pytest.mark.asyncio
+async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
+    content_module: ContentModule,
+) -> None:
+    # Spec (#281, F2): a version whose check inputs equal another's reads that version's
+    # reports and runs nothing again: the merge commit of a change set's head, which the Data
+    # model page checked before the merge, holds the same model and process graph.
+    content = content_module
+    project = ProjectId.generate()
+    first = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A fictional model",
+        edits=[CreateItem(OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE))],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        first.record.change_set_id, reviewed_head=first.diff.head, actor=AUTHOR, reason="Base."
+    )
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A question",
+        edits=[CreateItem(_question("Which monks are there?", MONK_QUERY))],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    collection = (await content.project_content.latest_version(project)).collection_id
+    head = CollectionVersionRef(collection_id=collection, commit=view.diff.head)
+    at_head = await content.project_change_sets.model_version_checks(head)
+
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Asked."
+    )
+    merged = await content.project_content.latest_version(project)
+    assert merged.commit != head.commit  # a commit of its own, with the head's content
+    at_merge = await content.project_change_sets.model_version_checks(merged)
+
+    assert at_merge.model is at_head.model
+    assert at_merge.process.results == at_head.process.results
 
 
 @pytest.mark.asyncio

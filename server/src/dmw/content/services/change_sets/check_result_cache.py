@@ -1,8 +1,11 @@
 """Bounded report reuse and single-flight admission for immutable check inputs.
 
 No parsed graphs, engine working sets or request bodies survive a completed call.
-The digest covers source bytes/names, checks, inference, expected answers and context
-graphs, in addition to caller-supplied heads/library pins and the engine identity.
+The key is the engine's identity and the whole request: source bytes/names, checks,
+inference, expected answers and context graphs. The engine reads nothing else, so a report
+is reused for every version, base or caller whose request is equal: a merge of a checked
+head, a base another change set was compared with, a version the Data model page showed
+(#281, F2). No commit, base or pin is part of the key.
 Failed checks are reusable; incomplete reports (a requested check unanswered,
 `CheckRequest.requested_check_ids`), cannot-run ones and exceptions are retried.
 Each caller still persists its own CheckRun and provenance in check_runs.py.
@@ -43,9 +46,7 @@ class CheckResultCache:
         self._bytes = 0
         self._engine: CheckEngine | None = None
 
-    async def run(
-        self, engine: CheckEngine, request: CheckRequest, *, scope: tuple[str, ...]
-    ) -> CheckReport:
+    async def run(self, engine: CheckEngine, request: CheckRequest) -> CheckReport:
         if self._engine is not engine:
             self._reports.clear()
             self._bytes = 0
@@ -55,7 +56,7 @@ class CheckResultCache:
             identity = f"{type(engine).__module__}.{type(engine).__qualname__}:{id(engine)}"
         digest = hashlib.sha256()
         try:
-            _hash_value(digest, ("dmw-check-result/1", str(id(engine)), identity, scope, request))
+            _hash_value(digest, ("dmw-check-result/2", str(id(engine)), identity, request))
         except _UnhashableInputError:
             return await engine.run_checks(request)  # a new input type: correct, uncached
         key = digest.digest()

@@ -99,14 +99,13 @@ async def run_checks_at(
         else {}
     )
 
-    def build_requests() -> tuple[CheckRequest, CheckRequest | None, tuple[str, ...]]:
+    def build_requests() -> tuple[CheckRequest, CheckRequest | None]:
         store = context.open_store(collection_id)
         model_request, libraries = _model_request(
             context, store, version, None if change is None else change.base
         )
-        pins = tuple(str(library.version) for library in libraries)
         if change is None or not wants_process_checks:
-            return model_request, None, pins
+            return model_request, None
         # Even with no shapes or questions, a touched process graph gets its consistency
         # checks (F72): the request is built whatever the optional checks hold (BA11-02).
         checks = checks_for(store, commit, CheckedGraph.PROCESS) + library_checks(
@@ -129,17 +128,12 @@ async def run_checks_at(
         graph = process_graph_at(context, version, change.project_id, curators, use=GraphUse.CHECKS)
         context_graph = change_context(touched_versions, version, context.instance_iris)
         model = model_closure(context, version, store).process_sources()
-        return model_request, process_check_request(checks, model, graph, context_graph), pins
+        return model_request, process_check_request(checks, model, graph, context_graph)
 
-    model_request, process_request, pins = await in_worker_thread(build_requests)
-    scope = _model_scope(version, None if change is None else change.base, pins)
-    report = await context.check_results.run(context.check_engine, model_request, scope=scope)
+    model_request, process_request = await in_worker_thread(build_requests)
+    report = await context.check_results.run(context.check_engine, model_request)
     process = (
-        process_report(
-            await context.check_results.run(
-                context.check_engine, process_request, scope=(*scope, "process")
-            )
-        )
+        process_report(await context.check_results.run(context.check_engine, process_request))
         if process_request is not None
         else None
     )
@@ -274,10 +268,12 @@ async def check_model_version(
     """The checks of one merged version without a change: the model's, as `run_checks_at`
     checks a base, sharing that run's cached report; and the process graph's, with no change
     context, the project's and its libraries' process checks after the consistency checks
-    (F72). Nothing is stored, since a version never changes."""
+    (F72). Nothing is stored, since a version never changes. Another version with the same
+    inputs, such as the merge of a change set's checked head, reads the same cached reports
+    (`CheckResultCache`)."""
     curators = await module_curators(context, version, project_id)
 
-    def build_requests() -> tuple[CheckRequest, CheckRequest, tuple[str, ...]]:
+    def build_requests() -> tuple[CheckRequest, CheckRequest]:
         store = context.open_store(version.collection_id)
         request, libraries = _model_request(context, store, version, None)
         checks = checks_for(store, version.commit, CheckedGraph.PROCESS) + library_checks(
@@ -289,17 +285,12 @@ async def check_model_version(
             process_graph_at(context, version, project_id, curators, use=GraphUse.CHECKS),
             change_context({}, version, context.instance_iris),
         )
-        return request, process, tuple(str(library.version) for library in libraries)
+        return request, process
 
-    request, process, pins = await in_worker_thread(build_requests)
-    scope = _model_scope(version, None, pins)
+    request, process = await in_worker_thread(build_requests)
     return VersionChecks(
-        model=await context.check_results.run(context.check_engine, request, scope=scope),
-        process=process_report(
-            await context.check_results.run(
-                context.check_engine, process, scope=(*scope, "process")
-            )
-        ),
+        model=await context.check_results.run(context.check_engine, request),
+        process=process_report(await context.check_results.run(context.check_engine, process)),
     )
 
 
@@ -323,12 +314,6 @@ def _model_request(
         repositories=pinned_repositories(context, version),
     )
     return request, libraries
-
-
-def _model_scope(
-    version: CollectionVersionRef, base: GitObjectId | None, pins: tuple[str, ...]
-) -> tuple[str, ...]:
-    return (str(version), str(base) if base is not None else "no-change", *pins)
 
 
 def library_checks(
