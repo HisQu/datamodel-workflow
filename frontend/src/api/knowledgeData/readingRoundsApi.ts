@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { browserApiUrl } from "../http/apiConfiguration";
-import { jsonBody, requestJson, withQuery } from "../http/httpClient";
+import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 
 /**
@@ -265,12 +265,12 @@ export function closeReadingRound(roundId: string): Promise<ReadingRound> {
 
 /** A lead sets who leads and, by document in order, who reads; a reader taken off keeps their verdicts in the round's record. */
 export function changeRoundPeople(roundId: string, leads: readonly string[], readers: readonly (readonly string[])[]): Promise<void> {
-  return requestJson({ method: "PUT", path: `${rounds}/${encodeURIComponent(roundId)}/people`, body: jsonBody({ leads, readers }), decodeResponse: () => undefined });
+  return requestWithoutContent({ method: "PUT", path: `${rounds}/${encodeURIComponent(roundId)}/people`, body: jsonBody({ leads, readers }) });
 }
 
 /** A lead deletes a round nobody judged or commented in yet. */
 export function deleteReadingRound(roundId: string): Promise<void> {
-  return requestJson({ method: "DELETE", path: `${rounds}/${encodeURIComponent(roundId)}`, decodeResponse: () => undefined });
+  return requestWithoutContent({ method: "DELETE", path: `${rounds}/${encodeURIComponent(roundId)}` });
 }
 
 /** The CSV download of one table (a row per statement and annotator, or per missing item), with the tab's session. */

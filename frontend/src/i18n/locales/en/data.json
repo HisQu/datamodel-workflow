@@ -251,7 +251,7 @@
       "leads": "Leads",
       "leadsHint": "Each lead sees every verdict, changes who takes part, closes, exports and deletes the round.",
       "readersClosed": "The round is closed, so its readers stay as they are.",
-      "readersHint": "A new reader reads every document; open their row to choose. A reader taken off keeps their verdicts in the round's record.",
+      "readersHint": "Open a reader's row to choose their documents; someone added reads every document. A reader taken off keeps their verdicts in the round's record.",
       "reads_one": "reads {{count}} of {{total}} document",
       "reads_other": "reads {{count}} of {{total}} documents"
     },

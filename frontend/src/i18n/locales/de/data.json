@@ -251,7 +251,7 @@
       "leads": "Leitung",
       "leadsHint": "Wer die Runde leitet, sieht alle Urteile, ändert, wer teilnimmt, schließt, exportiert und löscht die Runde.",
       "readersClosed": "Die Runde ist abgeschlossen, ihre Lesenden bleiben daher, wie sie sind.",
-      "readersHint": "Eine neue lesende Person liest jedes Dokument; öffnen Sie ihre Zeile, um zu wählen. Wer entfernt wird, behält die eigenen Urteile im Protokoll der Runde.",
+      "readersHint": "Öffnen Sie die Zeile einer lesenden Person, um ihre Dokumente zu wählen; wer hinzukommt, liest jedes Dokument. Wer entfernt wird, behält die eigenen Urteile im Protokoll der Runde.",
       "reads_one": "liest {{count}} von {{total}} Dokument",
       "reads_other": "liest {{count}} von {{total}} Dokumenten"
     },

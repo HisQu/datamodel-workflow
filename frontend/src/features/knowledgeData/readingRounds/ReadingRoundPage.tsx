@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import { listProjectPeople } from "../../../api/access/accessApi";
 import { closeReadingRound, deleteReadingRound, readingRoundExportUrl, readReadingRound, type ReadingRound } from "../../../api/knowledgeData/readingRoundsApi";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -27,10 +28,11 @@ export default function ReadingRoundPage() {
   const { roundId = "" } = useParams();
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readReadingRound(roundId, signal), [roundId]);
-  const { state, reload } = useLoad(load);
+  const { state, reload, refresh } = useLoad(load);
   useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.title } : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  return <RoundOverview round={state.value} onChanged={reload} />;
+  // Refreshed in place after a change, so an open fold stays open.
+  return <RoundOverview round={state.value} onChanged={refresh} />;
 }
 
 function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: () => void }) {
@@ -38,6 +40,11 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
   const lead = round.leads.includes(me);
+  // A lead reads the readers by name; a reader sees no one else.
+  const loadPeople = useCallback((signal: AbortSignal) => (lead ? listProjectPeople(round.projectId, signal) : Promise.resolve([])), [lead, round.projectId]);
+  const people = useLoad(loadPeople).state;
+  const names = new Map(people.status === "loaded" ? people.value.map((person) => [person.userId, person.displayName] as const) : []);
+  const nameOf = (userId: string) => names.get(userId) ?? t("data.readingRounds.formerMember");
   const reads = (index: number) => round.documents[index]?.readers.includes(me) === true;
   // A reader's own count on the documents they read, or, for a lead, each reader's of each document.
   const shown = (index: number) => (lead ? round.documents[index]?.readers ?? [] : [me]);
@@ -66,7 +73,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
               <span className="app-text-muted flex flex-col items-end">
                 {shown(index).map((annotator) => (
                   <span key={annotator} className="flex items-center gap-1">
-                    {lead ? `${t("data.readingRounds.annotator", { number: round.annotators.indexOf(annotator) + 1 })}: ${progress(index, annotator)}` : progress(index, annotator)}
+                    {lead ? `${nameOf(annotator)}: ${progress(index, annotator)}` : progress(index, annotator)}
                     {done(index, annotator) ? <Chip tone="success">{t("data.readingRounds.done")}</Chip> : null}
                   </span>
                 ))}
@@ -75,9 +82,21 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
           ))}
         </ol>
       </ListCard>
-      {lead ? <RoundPeople round={round} documentName={(index) => <PartName reference={round.parts[index] ?? round.documents[index]?.document ?? ""} />} onChanged={onChanged} /> : null}
+      {lead && people.status === "loaded" ? <RoundPeople round={round} people={people.value} nameOf={nameOf} documentName={(index) => <DocumentName round={round} index={index} />} onChanged={onChanged} /> : null}
       {lead ? <LeadActions round={round} onChanged={onChanged} /> : null}
     </div>
+  );
+}
+
+/** A document as the round's list names it: its part, and "vita" for an assembled one. */
+function DocumentName({ round, index }: { round: ReadingRound; index: number }) {
+  const { t } = useTranslation();
+  const document = round.documents[index];
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <PartName reference={round.parts[index] ?? document?.document ?? ""} />
+      {document?.assembled === true ? <Chip tone="neutral">{t("data.readingRounds.vita")}</Chip> : null}
+    </span>
   );
 }
 

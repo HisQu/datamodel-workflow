@@ -1,15 +1,13 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { listProjectPeople } from "../../../api/access/accessApi";
+import type { AccessPerson } from "../../../api/access/accessModel";
 import { changeRoundPeople, type ReadingRound } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSignedInUserId } from "../../../session/sessionContext";
-import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
@@ -20,6 +18,9 @@ import { roundPeopleChange, type PeopleEdit } from "./peopleEdit";
 
 interface RoundPeopleProps {
   readonly round: ReadingRound;
+  /** The project's people, to choose from. */
+  readonly people: readonly AccessPerson[];
+  readonly nameOf: (userId: string) => string;
   /** A document's name, by its index in the round, as the documents list names it. */
   readonly documentName: (index: number) => ReactNode;
   readonly onChanged: () => void;
@@ -31,18 +32,13 @@ interface RoundPeopleProps {
  * change is saved at once. Readers stay as they are once the round is closed; leads can still change. A lead who
  * removes themselves hands the round over and leaves its page, as after deleting it.
  */
-export default function RoundPeople({ round, documentName, onChanged }: RoundPeopleProps) {
+export default function RoundPeople({ round, people, nameOf, documentName, onChanged }: RoundPeopleProps) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listProjectPeople(round.projectId, signal), [round.projectId]);
-  const { state, reload } = useLoad(load);
   const submission = useSubmission();
   const me = useSignedInUserId() ?? "";
   const navigate = useNavigate();
   const [unfolded, setUnfolded] = useState<string | null>(null);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  const names = new Map(state.value.map((person) => [person.userId, person.displayName]));
-  const nameOf = (userId: string) => names.get(userId) ?? t("data.readingRounds.formerMember");
-  const free = state.value.filter((person) => person.active && !round.leads.includes(person.userId) && !round.annotators.includes(person.userId));
+  const free = people.filter((person) => person.active && !round.leads.includes(person.userId) && !round.annotators.includes(person.userId));
   const change = (edit: PeopleEdit) => {
     const { leads, readers } = roundPeopleChange(round, edit);
     submission.submit(async () => {
