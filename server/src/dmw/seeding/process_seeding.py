@@ -6,7 +6,8 @@ Every step looks before it writes, so running it again only adds what is missing
 `items/` layer leaves an existing item as it is, even if the team has changed it since (the
 guideline, for example, is rebuilt by a Workflow). A library seed replays its history
 first, and its `items/` then replace the definitions the history left; a project seed pins
-its libraries after its items (process-governance.md PG-5). The `prepared/` layer is what the demo
+its libraries at their latest before its items, which pin them so, and again after its saved
+runs, whose replays pin older states (process-governance.md PG-5). The `prepared/` layer is what the demo
 makes live: it gives a definition the project holds at another version the prepared
 version, as a new version of the same item, so steps that name the item read it at once.
 """
@@ -183,6 +184,9 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         replay_history(api, project_id, past, pins, retired=retired, recorded=recorded)
         for past in seed.history
     )
+    # The items pin each library as its seed loads it now; the replays pinned older states (#286).
+    if pins is not None and api.item_reference(project_id, pins.item_id) is not None:
+        pin_libraries(api, project_id, seed, pins)
     # The items the seed retired, and the binding of pins a reload adds (`pins_binding`), go in
     # its first layer's change set, so that layer's checks read the head the load leaves (PS-2
     # on a retired root, 3 Nov). They are read once that layer's pending change sets are merged:

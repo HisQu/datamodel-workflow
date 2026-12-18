@@ -47,6 +47,10 @@ SEED_TESTS: Final = (
     ("server/seed/library/", "tests/e2e/test_library_authoring_runs.py"),
     ("server/seed/library/", "tests/e2e/test_library_knowledge_runs.py"),
     ("server/seed/library/", "tests/e2e/test_library_corpus_and_memory_runs.py"),
+    # The RG seed loads on the shipped library as `just seed-rg` loads it (#286: it stopped
+    # loading and nothing noticed); a change to either seed runs it.
+    ("server/seed/rg/", "tests/seeding/test_rg_seed_loads.py"),
+    ("server/seed/library/", "tests/seeding/test_rg_seed_loads.py"),
 )
 # A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
 GATE_WORDS: Final = re.compile(
