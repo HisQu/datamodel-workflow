@@ -87,7 +87,7 @@
         "kind": "subject_text",
         "render": "numbered_segments",
         "scope": "selection",
-        "version": 1
+        "version": 2
       },
       "source": "selector"
     },
