@@ -8,9 +8,7 @@
     }
   ],
   "description": "OWL 2 process ontology (2.0.0) and companion provenance vocabulary (1.1.0) specialising PROV-O and P-Plan for LLM-assisted ontology engineering and knowledge graph construction. Workflows, steps, prompts and tools are versioned items, each step pins the exact versions of the items it uses, and change sets, check reports and curator decisions are recorded as linked data. Every term has a label, definition and usage example in English and German. Persistent IRIs: https://w3id.org/hisqu/dmw/process (release https://w3id.org/hisqu/dmw/process/2.0.0) and https://w3id.org/hisqu/dmw/terms (release https://w3id.org/hisqu/dmw/terms/1.1.0).",
-  "files": [
-    "dmw-ontology-2.0.0.zip"
-  ],
+  "files": ["dmw-ontology-2.0.0.zip"],
   "keywords": [
     "ontology",
     "OWL",
