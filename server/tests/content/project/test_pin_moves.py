@@ -100,3 +100,35 @@ def test_nothing_moves_when_every_pin_names_the_version_the_item_has() -> None:
     current = {REFERENCE: items[REFERENCE].blob}
 
     assert moved_dependents(items, current, _fingerprint, types=core_types()) == {}
+
+
+def test_a_dependent_ends_on_the_final_version_of_an_item_the_move_moves_again() -> None:
+    """The review's case (#282, round 1): a change set gives the reference file and the skill
+    that bundles it new versions, but the skill's still pins the old reference. The move gives
+    the skill one more version, and the steps that pinned an older skill end on that one, not on
+    the version the change set gave it."""
+    items = dict(_library())
+    skill_in_change = GitObjectId.parse("0" * 39 + "2")
+    items[REFERENCE] = HeldVersion(NEW_REFERENCE_VERSION, items[REFERENCE].content)
+    items[SKILL] = HeldVersion(skill_in_change, items[SKILL].content)
+    changed = {REFERENCE: NEW_REFERENCE_VERSION, SKILL: skill_in_change}
+
+    moved = moved_dependents(items, changed, _fingerprint, types=core_types())
+
+    final_skill = VersionRef(SKILL, moved[SKILL].blob)
+    pinning_skill = [
+        version
+        for item_id, version in moved.items()
+        if item_id != SKILL
+        and any(
+            pin.item_id == SKILL for pin in _pins(version.content, purpose=ReferencePurpose.RUN)
+        )
+    ]
+    assert pinning_skill
+    for version in pinning_skill:
+        skill_pins = {
+            pin
+            for pin in _pins(version.content, purpose=ReferencePurpose.RUN)
+            if pin.item_id == SKILL
+        }
+        assert skill_pins == {final_skill}

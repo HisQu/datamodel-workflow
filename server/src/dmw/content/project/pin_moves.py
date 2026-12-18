@@ -73,8 +73,15 @@ def repin_to_fixpoint(
                 moved[item_id] = current
             if current.blob != held.blob:
                 own = f"{item_id}@{held.blob}"
-                if pins.get(own) != f"{item_id}@{current.blob}":
-                    pins[own] = f"{item_id}@{current.blob}"
+                successor = f"{item_id}@{current.blob}"
+                earlier = pins.get(own)
+                if earlier != successor:
+                    # A move that ended on the held version, or on its earlier successor, ends
+                    # on this one now, so no dependent keeps a version the move passed through.
+                    for source, target in list(pins.items()):
+                        if target in (own, earlier):
+                            pins[source] = successor
+                    pins[own] = successor
                     changed = True
         if not changed:
             return moved
