@@ -5,9 +5,8 @@ Workflow version, bindings and settings, and the values it gives the Workflow's 
 as module B resolved them, by destination (ADR-0032 D7; built provisionally, awaiting
 acceptance). A fork at entry `n` refers to its parent instead of copying it: its own
 numbers continue at `n + 1`, its host is the forker, it starts saved, and nothing runs at
-a fork. Both are idempotent by the client's key. Both decide their first step within the
-call, and a built-in tool it requests (an import, a check) runs after the answer, woken
-(`RunnerWakes`, F162 D2; #281 F1): a start answers however long that tool runs.
+a fork. Both are idempotent by the client's key. Both decide their first step in the call; a
+built-in tool it requests runs after the answer, woken (`RunnerWakes`; F162 D2, #281 F1).
 
 The record and entry 1 are two writes. A start's record keeps what entry 1 is to say (its
 start intent), so this owner alone decides whether a keyed start is complete and completes

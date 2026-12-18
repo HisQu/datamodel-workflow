@@ -365,33 +365,25 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         """Check the data model, then the conflicts, at the change set's head (`head_checks`)."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
-        again = start is checks.CheckStart.REQUESTED
-        check = partial(self._check_at, record, collection, again=again)
+
+        async def check(head: GitObjectId) -> CheckRun:
+            def read_change() -> ChangeScope:
+                store = self._context.open_store(collection.collection_id)
+                base = diff_base(store, record, head, self._context.main_branch)
+                return ChangeScope(collection.project_id, base, touched_items(store, base, head))
+
+            run = await run_checks_at(
+                self._context,
+                change_set_id=record.change_set_id,
+                collection_id=collection.collection_id,
+                commit=head,
+                change=await in_worker_thread(read_change),
+                again=start is checks.CheckStart.REQUESTED,
+            )
+            await self._run_conflict_check(record, collection, head, run)
+            return run
+
         return await checks.check_head(self._context, record, head, check, start)
-
-    async def _check_at(
-        self,
-        record: ChangeSetRecord,
-        collection: CollectionRecord,
-        head: GitObjectId,
-        *,
-        again: bool = False,
-    ) -> CheckRun:
-        def read_change() -> ChangeScope:
-            store = self._context.open_store(collection.collection_id)
-            base = diff_base(store, record, head, self._context.main_branch)
-            return ChangeScope(collection.project_id, base, touched_items(store, base, head))
-
-        run = await run_checks_at(
-            self._context,
-            change_set_id=record.change_set_id,
-            collection_id=collection.collection_id,
-            commit=head,
-            change=await in_worker_thread(read_change),
-            again=again,
-        )
-        await self._run_conflict_check(record, collection, head, run)
-        return run
 
     async def model_version_checks(self, version: CollectionVersionRef) -> VersionChecks:
         """The checks of a merged version outside any change set (FR-MODEL-4): the model's
