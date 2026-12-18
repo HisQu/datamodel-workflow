@@ -183,6 +183,27 @@ def prospective_merge(
     )
 
 
+def prospective_commit(
+    store: VersionStore,
+    *,
+    parent: GitObjectId,
+    changes: Sequence[TreeChange],
+    description: CommitDescription,
+) -> GitObjectId:
+    """The commit `changes` on `parent` would make, written but named by no ref, so what it
+    would change can be read before anyone proposes it (an import's dry run, #289). The same
+    changes give the same commit, as `prospective_merge`'s do."""
+    return store.write_commit(
+        NewCommit(
+            parents=(parent,),
+            tree_base=parent,
+            changes=tuple(changes),
+            description=description,
+            committed_at=PROSPECTIVE_MERGE_TIME,
+        )
+    )
+
+
 def merge_change_set_branch(  # noqa: PLR0913 - one merge and the heads it was checked at
     store: VersionStore,
     *,

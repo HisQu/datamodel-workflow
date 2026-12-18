@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.reference_vocabularies import ReferenceVocabularyService
     from dmw.content.services.project.term_alignments import TermAlignmentService
     from dmw.content.services.project.upstream_imports import UpstreamImports
+    from dmw.content.services.project.upstream_previews import UpstreamPreviews
     from dmw.content.services.project.upstream_proposals import UpstreamProposals
     from dmw.content.services.reviews.bulk_decisions import BulkDecisionService
     from dmw.content.services.reviews.candidates import CandidateService
@@ -164,6 +165,8 @@ class ContentModule:
     """Exact reads of a hosted source at one commit, for `source_version` tool inputs."""
     upstream_imports: UpstreamImports
     """A newer upstream version of the pinned modules, read without a clone (E3)."""
+    upstream_previews: UpstreamPreviews
+    """What an import would do, before it starts: its changes, breaks and refusals (#289)."""
     upstream_proposals: UpstreamProposals
     """A reviewed change to pinned modules, prepared as a draft pull request upstream (M6)."""
     workspaces: WorkspaceService

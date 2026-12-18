@@ -91,7 +91,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       needsAcknowledgement: true,
     },
     maximumCommentCharacters: 10000,
-    mergeBlocks: { blocked: false, unchecked: false, inconsistencyCheckIds: [], contradictingItems: [], shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null, documentView: [] },
+    mergeBlocks: { blocked: false, unchecked: false, inconsistencyCheckIds: [], contradictingItems: [], shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null, documentView: [], documentViewUpdate: null },
     actions: servedActions(),
     moduleUpdates: [],
     upstreamChanges: [],
@@ -122,5 +122,6 @@ export function fictionalBlockedReview(): Review {
     maintainedCycle: [],
     maintainedRebuild: null,
     documentView: [],
+    documentViewUpdate: null,
   } });
 }

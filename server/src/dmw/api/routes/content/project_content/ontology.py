@@ -19,8 +19,11 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     TermDetailsBody,
     TermSearchResultBody,
     UpstreamPinBody,
-    UpstreamVersionBody,
     UpstreamVersionLineBody,
+)
+from dmw.api.routes.content.project_content.upstream_preview_bodies import (
+    UpstreamPreviewBody,
+    UpstreamVersionReadBody,
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.services import ClosureView
@@ -74,7 +77,11 @@ async def list_ontology_terms(
     description="Any usual form of a repository address or link (`version_references`), "
     "completed from the pins at the model version. `repository_reference_unreadable` names "
     "the part it can't read; `invalid_value` says what the pins leave open. A read: the line "
-    "goes in the body, since a pasted address may hold a credential.",
+    "goes in the body, since a pasted address may hold a credential. With `preview`, also "
+    "what importing it would do, a dry run (#289): the version is read as the import Run "
+    "would, through the caller's own grants, and the change set it would propose is read as "
+    "its review would read it, without proposing or storing anything; that needs "
+    "`propose_change`, as starting the import does, and is refused as the import would be.",
     responses=CONTENT_READ_RESPONSES,
 )
 async def read_upstream_version(
@@ -82,13 +89,22 @@ async def read_upstream_version(
     caller: Caller,
     body: UpstreamVersionLineBody,
     version: ModelVersion = None,
-) -> UpstreamVersionBody:
+    *,
+    preview: Annotated[
+        bool, Query(description="Also say what importing it would do (a dry run).")
+    ] = False,
+) -> UpstreamVersionReadBody:
     project = ProjectId.parse(project_id)
-    await caller.require(Action.READ_PROJECT, project)
-    understood = await caller.content.upstream_imports.requested(
-        await caller.model_version(project, version), body.named
+    await caller.require(Action.PROPOSE_CHANGE if preview else Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    understood = await caller.content.upstream_imports.requested(model_version, body.named)
+    read = UpstreamVersionReadBody.of(understood)
+    if not preview:
+        return read
+    dry_run = await caller.content.upstream_previews.preview(
+        project, model_version, body.named, person=caller.principal.user_id
     )
-    return UpstreamVersionBody.of(understood)
+    return read.model_copy(update={"preview": UpstreamPreviewBody.of(dry_run)})
 
 
 @ontology_router.get(

@@ -690,6 +690,8 @@
       "property": "die Eigenschaft {{term}} in"
     },
     "documentViewUnbound": "Das Element, das das Projekt als Dokumentansicht bindet, ist keine Dokumentansicht:",
+    "documentViewUpdate": "Dokumentansicht in dieser Änderung anpassen",
+    "documentViewUpdateExplained": "Umbenannte Begriffe erhalten ihre neuen Namen, entfernte verlassen ihre Listen; diese Version wird dann erneut geprüft.",
     "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell, seine Shapes oder seine Testdaten. Senden Sie diese Version mit den folgenden Befunden zurück.",
     "inconsistent": "Widersprüchliche Prüfungen:",
     "introduced": "Neue Shapes-Verletzungen und Testdaten, die die Änderung bricht:",

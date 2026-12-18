@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readUpstreamVersion, type UpstreamRepository, type UpstreamVersion } from "../../../api/content/ontologyApi";
+import { previewUpstreamImport } from "../../../api/content/upstreamPreviewApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
@@ -11,6 +12,7 @@ import ReferenceDisplay from "../../../ui/content/ReferenceDisplay";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { upstreamLink } from "../../sources";
+import UpstreamPreviewResult from "./UpstreamPreviewResult";
 import WaitingImports from "./WaitingImports";
 import { useHerePath, useShippedWorkflow, useThreadPreparation } from "../../threads";
 
@@ -35,7 +37,9 @@ interface UpstreamImportProps {
  * the line as read; its step proposes the newer version for review, the same change set the hourly check opens
  * (design: Daniel's ontology loop; ADR-0026 D6: work starts as a Run). Empty, it reads the branch or tag the pins
  * follow. Where the project's pinned DMW library predates that purpose, the button is unavailable and says that the
- * library update brings the import Workflow, as a release preparation says it (Sol review, 3 Dec).
+ * library update brings the import Workflow, as a release preparation says it (Sol review, 3 Dec). "What would it do?"
+ * reads the same version as that Run would and shows what the import would change, break and be refused for, before
+ * anything starts (#289); it proposes nothing, so it is asked for, never read while typing.
  */
 export default function UpstreamImport({ projectId, commit, contentVersion, repositories }: UpstreamImportProps) {
   const { t } = useTranslation();
@@ -49,6 +53,9 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
   // What is shown is always of the line as it reads now: an earlier read waits until typing pauses.
   const current = named === text.trim();
   const understood = current && state.status === "loaded" ? state.value : null;
+  const [asked, setAsked] = useState<string | null>(null);
+  const preview = useLoad(useCallback((signal: AbortSignal) => (asked === null ? Promise.resolve(null) : previewUpstreamImport(projectId, commit, asked, signal)), [projectId, commit, asked]));
+  const previewShown = asked === named && current ? preview.state : null;
   const workflow = shipped.state.status === "loaded" ? (shipped.state.value.workflow?.reference ?? null) : undefined;
   const prepare = () => {
     if (workflow == null) return;
@@ -62,7 +69,11 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
           {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("ontologyViewer.upstream.versionExample")} value={text} onChange={(event) => { setText(event.target.value); }} />}
         </Field>
         <AppButton size="sm" requires={starting} disabled={understood === null || workflow == null} onClick={prepare}>{t("ontologyViewer.upstream.check")}</AppButton>
+        <AppButton size="sm" requires={starting} disabled={understood === null || previewShown?.status === "loading"} onClick={() => { if (asked === named) preview.reload(); else setAsked(named); }}>{t("ontologyViewer.upstream.preview.ask")}</AppButton>
       </div>
+      {previewShown?.status === "loading" ? <p className="app-text-muted text-xs">{t("ontologyViewer.upstream.preview.reading")}</p> : null}
+      {previewShown?.status === "failed" ? <ErrorNotice error={previewShown.error} compact={true} onRetry={preview.reload} className="max-w-prose text-xs" /> : null}
+      {previewShown?.status === "loaded" && previewShown.value !== null ? <UpstreamPreviewResult preview={previewShown.value} /> : null}
       {current && state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="max-w-prose text-xs" /> : null}
       {shipped.state.status === "failed" ? <ErrorNotice error={shipped.state.error} compact={true} onRetry={shipped.reload} className="max-w-prose text-xs" /> : null}
       {workflow === null ? (

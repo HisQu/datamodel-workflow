@@ -8,12 +8,14 @@ import { recordedProblemError } from "../../threads";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { iriLocalName } from "../../../shared/references/shortReferences";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import { checkNames } from "../state/mergeBlockReport";
 import CheckFindingView from "../checks/CheckFindingView";
 import { withItemNames } from "../checks/checkFindings";
 import ContradictingItems from "./ContradictingItems";
+import DocumentViewTerms from "./DocumentViewTerms";
+import { commitItemEdits } from "../../../api/content/changeSetsApi";
+import { allows } from "../state/decisionRules";
 
 /**
  * R-3: what blocks the merge, each reason with its fix, and baseline violations apart. What to do now, an unchecked
@@ -44,7 +46,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
       {listed ? (
         <div className="space-y-2">
           <MaintainedBlocks review={review} onChanged={onChanged} />
-          <DocumentViewBlocks review={review} />
+          <DocumentViewBlocks review={review} onChanged={onChanged} />
           {checks.length > 0 ? (
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.inconsistent")}</h3>
@@ -75,33 +77,35 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
 /**
  * DV-3: terms the project's document view names that this version would no longer have in that role, so the merge
  * refuses them; shown here before anyone presses Merge (16 Dec: an import removed a class the view named, and the
- * refusal came only at the click). Each by its name, the field that names it, and its new name where the import renamed it.
+ * refusal came only at the click). Where renaming and leaving out removed terms covers them all, one button makes that
+ * update of the view in this change set (#283): its new head is checked again as every write's is.
  */
-function DocumentViewBlocks({ review }: { review: Review }) {
+function DocumentViewBlocks({ review, onChanged }: { review: Review; onChanged: () => void }) {
   const { t } = useTranslation();
   const names = useReviewTermNames(review);
+  const action = useSubmission();
   const blocks = review.mergeBlocks.documentView;
   if (blocks.length === 0) return null;
   const renamed = new Map((review.conflictCheck?.findings ?? []).flatMap((finding) => finding.term !== null && finding.renamedTo !== null ? [[finding.term, finding.renamedTo] as const] : []));
-  const name = (iri: string) => names[iri] ?? iriLocalName(iri);
+  const update = allows(review, "edit") ? review.mergeBlocks.documentViewUpdate : null;
+  const apply = () => {
+    if (update === null) return;
+    action.submit(async () => {
+      await commitItemEdits(review.changeSet.changeSetId, review.head, [{ operation: "replace", item_id: update.itemId, based_on: update.basedOn, content: update.content }]);
+      onChanged();
+    });
+  };
   return (
-    <div>
+    <div className="space-y-1">
       <h3 className="font-semibold">{t("reviews.mergeBlocks.documentView")}</h3>
-      <ul className="list-disc pl-5">
-        {blocks.map((block) => {
-          const to = block.term === null ? undefined : renamed.get(block.term);
-          return (
-            <li key={`${block.field}:${block.term ?? ""}`}>
-              {block.term === null || block.role === null
-                ? t("reviews.mergeBlocks.documentViewUnbound")
-                : t(`reviews.mergeBlocks.documentViewTerm.${block.role}`, { term: name(block.term) })}
-              {" "}<code className="break-all font-mono text-xs">{block.field}</code>
-              {to === undefined ? null : <> {t("reviews.mergeBlocks.documentViewRenamed", { term: name(to) })}</>}
-            </li>
-          );
-        })}
-      </ul>
-      <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.documentViewFix")}</p>
+      <DocumentViewTerms blocks={blocks} names={names} renamed={renamed} />
+      {update === null ? <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.documentViewFix")}</p> : (
+        <>
+          <AppButton size="xs" disabled={action.state.status === "submitting"} onClick={apply}>{t("reviews.mergeBlocks.documentViewUpdate")}</AppButton>
+          <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.documentViewUpdateExplained")}</p>
+        </>
+      )}
+      {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>
   );
 }

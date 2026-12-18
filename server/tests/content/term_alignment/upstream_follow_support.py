@@ -27,6 +27,8 @@ from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
     from dmw.content.term_alignment.upstream_imports import RequestedVersion
@@ -96,13 +98,18 @@ async def _pinned_project(
     text: str = HEAD,
     held: str | None = None,
     name: str = "Fictional core",
+    beside: Sequence[CreateItem] = (),
+    roles: Mapping[str, str] | None = None,
 ) -> tuple[ProjectId, ItemId]:
     """A project holding the upstream's file `text` as a module, pinned to its first commit;
     or holding `held` instead, which the pin's item hash then names, though the pinned
-    commit's file is `text`."""
+    commit's file is `text`. `beside` are created with the module, and `roles` bound with the
+    pins."""
     first = upstream.commit("main", {PATH: text.encode()})
     project, module, pins = ProjectId.generate(), ItemId.generate(), ItemId.generate()
-    view = await merged(content, project, [CreateItem(_module(held or text, name), item_id=module)])
+    view = await merged(
+        content, project, [CreateItem(_module(held or text, name), item_id=module), *beside]
+    )
     stored = await content.project_content.item_file(
         VersionRef.parse(new_reference(view, ProjectItemKind.ONTOLOGY_MODULE, name))
     )
@@ -112,8 +119,8 @@ async def _pinned_project(
         project,
         [CreateItem(_pins(_pin(module, upstream, str(first), item_sha256, text)), item_id=pins)],
     )
-    roles = {UPSTREAM_MODULES_ROLE: str(pins)}
-    await merged(content, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=roles))])
+    bound = {UPSTREAM_MODULES_ROLE: str(pins), **(roles or {})}
+    await merged(content, project, [CreateItem(bindings_artifact(ModuleKind.PROJECT, roles=bound))])
     return project, module
 
 

@@ -51,6 +51,16 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
+@dataclass(frozen=True, slots=True)
+class ImportEdits:
+    """What one import read and would write: the version and commit read, and the edits
+    its change set holds."""
+
+    version: RequestedVersion
+    commit: str
+    edits: Sequence[CreateItemBody | ReplaceItemBody | RemoveItemBody]
+
+
 def retired_item(
     context: ContentContext, version: CollectionVersionRef, item_id: ItemId
 ) -> tuple[ProjectItemKind, VersionRef]:

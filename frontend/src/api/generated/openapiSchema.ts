@@ -3660,7 +3660,7 @@ export interface paths {
         put?: never;
         /**
          * The repository and branch, tag or commit a line names, as the import of the pinned modules reads it
-         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential.
+         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential. With `preview`, also what importing it would do, a dry run (#289): the version is read as the import Run would, through the caller's own grants, and the change set it would propose is read as its review would read it, without proposing or storing anything; that needs `propose_change`, as starting the import does, and is refused as the import would be.
          */
         post: operations["read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post"];
         delete?: never;
@@ -7427,6 +7427,23 @@ export interface components {
             version: string | null;
         };
         /**
+         * BrokenItemBody
+         * @description An item the import leaves as it is that names terms the import removes or renames.
+         */
+        BrokenItemBody: {
+            item: components["schemas"]["FindingItemBody"];
+            /**
+             * Renamed To
+             * @description Per term, its new IRI where the import renames it; null where it is gone.
+             */
+            renamed_to: (string | null)[];
+            /**
+             * Terms
+             * @description The removed terms it names, by IRI.
+             */
+            terms: string[];
+        };
+        /**
          * BuiltRecord
          * @description What built a maintained item (ADR-0044): the declared step version, and the digest of
          *     the declaration and every item version it read (`maintained_items.build_digest`).
@@ -10673,6 +10690,23 @@ export interface components {
              * @description The term's IRI; null where the bound item is no document view at all.
              */
             term: string | null;
+        };
+        /**
+         * DocumentViewUpdateBody
+         * @description The update of the bound document view that clears its blocks in the same change set
+         *     (#283): renamed terms under their new names, removed terms left out of their lists. The
+         *     web app commits it as a `replace` edit of `item_id` based on `based_on`.
+         */
+        DocumentViewUpdateBody: {
+            /**
+             * Based On
+             * @description The view's version at the head: the edit's `based_on`.
+             */
+            based_on: string;
+            /** @description The view's new definition, as an edit carries it. */
+            content: components["schemas"]["JsonValue"];
+            /** Item Id */
+            item_id: string;
         };
         /** DocumentsScope */
         DocumentsScope: {
@@ -14337,6 +14371,8 @@ export interface components {
              * @description Terms the bound document view names that the merge would leave the data model without (DV-3).
              */
             document_view?: components["schemas"]["DocumentViewBlockBody"][];
+            /** @description The update of the document view that clears `document_view` in this change set; null where a person must revise the view. */
+            document_view_update?: components["schemas"]["DocumentViewUpdateBody"] | null;
             /**
              * Inconsistency Check Ids
              * @description Failing consistency checks of the model at the head.
@@ -22822,6 +22858,40 @@ export interface components {
              */
             shareable: boolean;
         };
+        /**
+         * UpstreamPreviewBody
+         * @description What importing a version would do, read as its review would read it; nothing is
+         *     proposed or stored. `current` when the pins name that version already.
+         */
+        UpstreamPreviewBody: {
+            /**
+             * Broken
+             * @description Items the import leaves as they are that name a term it removes.
+             */
+            broken?: components["schemas"]["BrokenItemBody"][];
+            /**
+             * Commit
+             * @description The upstream commit read; null with `current`.
+             */
+            commit: string | null;
+            /** Current */
+            current: boolean;
+            /**
+             * Document View
+             * @description What its merge would refuse in the document view the project binds.
+             */
+            document_view?: components["schemas"]["DocumentViewBlockBody"][];
+            /** Module Updates */
+            module_updates?: components["schemas"]["ModuleUpdateBody"][];
+            /**
+             * Other Uses
+             * @description Items the import leaves as they are that use a term whose meaning it changes otherwise; its review lists them.
+             * @default 0
+             */
+            other_uses: number;
+            /** Term Changes */
+            term_changes?: components["schemas"]["TermChangeBody"][];
+        };
         /** UpstreamRepositoryBody */
         UpstreamRepositoryBody: {
             /**
@@ -22829,22 +22899,6 @@ export interface components {
              * @description The branch or tag its pins follow, or the branch, tag or commit a line names; none for none.
              */
             ref: string | null;
-            /** Repository */
-            repository: string;
-        };
-        /**
-         * UpstreamVersionBody
-         * @description What a line names, as the import reads it.
-         */
-        UpstreamVersionBody: {
-            /** Ref */
-            ref: string;
-            /**
-             * Ref Kind
-             * @description `commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.
-             * @enum {string}
-             */
-            ref_kind: "commit" | "branch_or_tag";
             /** Repository */
             repository: string;
         };
@@ -22859,6 +22913,24 @@ export interface components {
              * @default
              */
             named: string;
+        };
+        /**
+         * UpstreamVersionReadBody
+         * @description What a line names, as the import reads it, and, when asked, what importing it would do.
+         */
+        UpstreamVersionReadBody: {
+            /** @description What importing it would do; null unless asked (`preview`). */
+            preview?: components["schemas"]["UpstreamPreviewBody"] | null;
+            /** Ref */
+            ref: string;
+            /**
+             * Ref Kind
+             * @description `commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.
+             * @enum {string}
+             */
+            ref_kind: "commit" | "branch_or_tag";
+            /** Repository */
+            repository: string;
         };
         /** UsageBody */
         UsageBody: {
@@ -42061,6 +42133,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
+                /** @description Also say what importing it would do (a dry run). */
+                preview?: boolean;
             };
             header?: never;
             path: {
@@ -42080,7 +42154,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UpstreamVersionBody"];
+                    "application/json": components["schemas"]["UpstreamVersionReadBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

@@ -186,7 +186,12 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   for a change set that touches no artifact and no ontology module. The review shows what the merge would refuse with
   the other merge blocks, before anyone presses Merge (`merge_blocks.document_view`: field, term and role, from
   `DocumentViewAdmission.brought_now`), with the term's new name where the conflict check found it renamed (16 Dec:
-  an import removed a class the bound view named, and the refusal came only at the click).
+  an import removed a class the bound view named, and the refusal came only at the click). Where giving each
+  renamed term its new name and leaving each removed term out of its list clears every such problem and leaves a valid
+  view, the review offers that update of the view in the same change set, one button
+  (`merge_blocks.document_view_update`, `document_view_updates.view_update`; #283, built provisionally 18 Dec,
+  awaiting acceptance); otherwise it says to revise the view. An import's dry run shows the same problems before the
+  import starts (checks.md, "Dry run").
 - **DV-4.** The reader asks for the view at each result's own content version (`GET …/content/roles/abox_view?version=`),
   once per version (`aboxViewProfile.ts`). Each statement is laid out, numbered and drawn as a card by its release's
   view, with the individuals and types of its own release's results only. Showing each result's release on a mixed

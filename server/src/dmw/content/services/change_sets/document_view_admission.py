@@ -27,6 +27,7 @@ from dmw.content.process.selectors import OntologyTermKind
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.change_sets.change_set_heads import touched_items
+from dmw.content.services.change_sets.document_view_updates import view_update
 from dmw.content.services.change_sets.shape_term_references import (
     ShapeTermRole,
     unresolved_terms,
@@ -39,11 +40,16 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.conflicts.model import TermChange
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.ontology.model_graph import ModelGraph
+    from dmw.content.services.change_sets.document_view_updates import ViewUpdate
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.project.ontology import OntologyService
+    from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import GitObjectId
 
 _VIEW_INPUTS: Final = frozenset({ProjectItemKind.ARTIFACT, ProjectItemKind.ONTOLOGY_MODULE})
@@ -128,14 +134,43 @@ class DocumentViewAdmission:
         after = await in_worker_thread(merged)
         if after is None:
             return ()
-        collection = record.collection_id
-        before = await self.problems(CollectionVersionRef(collection, target_head))
+        return await self.brought_between(record.collection_id, target_head, after)
+
+    async def brought_between(
+        self, collection: CollectionId, before: GitObjectId, after: GitObjectId
+    ) -> tuple[ViewBlock, ...]:
+        """The view problems `after` has that `before` lacks: what a merge that makes
+        `after` from `before` would be refused for, as an import's dry run shows it (#289)."""
+        before_problems = await self.problems(CollectionVersionRef(collection, before))
         after_problems = await self.problems(CollectionVersionRef(collection, after))
         return tuple(
             ViewBlock.of(key, problem)
             for key, problem in after_problems.items()
-            if key not in before
+            if key not in before_problems
         )
+
+    async def update_offer(
+        self,
+        record: ChangeSetRecord,
+        head: GitObjectId,
+        blocks: Sequence[ViewBlock],
+        changes: Sequence[TermChange],
+    ) -> ViewUpdate | None:
+        """The update of the view bound at `head` that clears `blocks` in the same change set,
+        given the change's term `changes` (`view_update`, #283); `None` where it cannot."""
+        if not blocks:
+            return None
+        version = CollectionVersionRef(record.collection_id, head)
+        try:
+            reference = await self._items.item_reference(
+                version, RoleItemSelector(role=ABOX_VIEW_ROLE)
+            )
+            artifact = await self._items.open_artifact(reference)
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            return None
+        return view_update(reference, artifact, blocks, changes)
 
     async def problems(
         self, version: CollectionVersionRef

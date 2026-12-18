@@ -303,6 +303,13 @@ async def _review_body(
         if view.merge_blocks is not None
         else ()
     )
+    view_update = (
+        await caller.content.document_views.update_offer(
+            view.change_set.record, head, document_view, view.conflict_check.outcome.term_changes
+        )
+        if document_view and view.conflict_check is not None
+        else None
+    )
     rebuild = (
         MaintainedRebuildBody.of(
             change_set, head, await threads.maintained_rebuilds.at_head(change_set, head)
@@ -319,6 +326,7 @@ async def _review_body(
         maintained=maintained,
         rebuild=rebuild,
         document_view=document_view,
+        view_update=view_update,
         dependents=(
             await caller.content.impact.term_dependents(view.change_set.project_id, check)
             if check is not None

@@ -7,6 +7,7 @@ from dmw.content.services.change_sets.collection_versions import (
     ItemChange,
 )
 from dmw.content.services.change_sets.document_view_admission import ViewBlock
+from dmw.content.services.change_sets.document_view_updates import ViewUpdate
 from dmw.content.services.change_sets.edit_planning import (
     NO_LIBRARY_PINS,
     KindAdmission,
@@ -127,6 +128,7 @@ from dmw.content.services.project.reference_vocabularies import (
     ReferenceVocabularyService,
 )
 from dmw.content.services.project.term_alignments import ChangeSetAlignments, TermAlignmentService
+from dmw.content.services.project.upstream_previews import BrokenItem, UpstreamPreview
 from dmw.content.services.reviews.candidates import (
     CandidateListing,
     CandidateService,
@@ -156,6 +158,7 @@ __all__ = [
     "AnnotationSetState",
     "BoundVocabularies",
     "BoundVocabularySummary",
+    "BrokenItem",
     "CandidateListing",
     "CandidateService",
     "CandidateView",
@@ -257,8 +260,10 @@ __all__ = [
     "TypeStatus",
     "TypeUse",
     "UnitsAndMarks",
+    "UpstreamPreview",
     "VersionChecks",
     "ViewBlock",
+    "ViewUpdate",
     "WorkflowListing",
     "WorkflowListingEntry",
     "build_project_content_counter",

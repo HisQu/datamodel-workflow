@@ -76,6 +76,16 @@ export interface MergeBlocks {
   readonly maintainedCycle: readonly string[];
   readonly maintainedRebuild: MaintainedRebuildStatus | null;
   readonly documentView: readonly DocumentViewBlock[];
+  /** The update of the view that clears `documentView` in this change set; null where a person must revise the view (#283). */
+  readonly documentViewUpdate: DocumentViewUpdate | null;
+}
+/** The bound document view's new version that drops the terms the change removes and names renamed ones anew (#283). */
+export interface DocumentViewUpdate {
+  readonly itemId: string;
+  /** The view's version at the head, which the replace edit is based on. */
+  readonly basedOn: string;
+  /** The view's new definition, as the replace edit carries it: the server's own, sent back unchanged. */
+  readonly content: ApiSchema<"ItemContent">;
 }
 
 export type FindingSeverity = ApiSchema<"FindingSeverity">;
@@ -127,10 +137,16 @@ export function readShapeViolations(value: unknown): ShapeViolations {
 }
 const MAINTAINED_FIXES = ["rebuild", "update_from_main", "change_declaration"] as const;
 const VIEW_TERM_ROLES = ["class", "property"] as const;
-function readDocumentViewBlock(value: unknown): DocumentViewBlock {
+export function readDocumentViewBlock(value: unknown): DocumentViewBlock {
   const block = readObject(value, "document view block");
   const role = block["role"] === null ? null : readOneOf(block, "role", VIEW_TERM_ROLES);
   return { field: readString(block, "field"), term: readNullableString(block, "term"), role };
+}
+
+function readDocumentViewUpdate(value: unknown): DocumentViewUpdate | null {
+  if (value === undefined || value === null) return null;
+  const update = readObject(value, "document view update");
+  return { itemId: readString(update, "item_id"), basedOn: readString(update, "based_on"), content: readObject(update["content"], "view definition") as ApiSchema<"ItemContent"> };
 }
 
 function readMaintainedBlock(value: unknown): MaintainedBlock {
@@ -167,5 +183,6 @@ export function readMergeBlocks(value: unknown): MergeBlocks {
     maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),
     maintainedRebuild: readMaintainedRebuild(blocks["maintained_rebuild"]),
     documentView: blocks["document_view"] === undefined ? [] : readArray(blocks["document_view"], "document view blocks", readDocumentViewBlock),
+    documentViewUpdate: readDocumentViewUpdate(blocks["document_view_update"]),
   };
 }

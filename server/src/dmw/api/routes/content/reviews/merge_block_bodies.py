@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckFindingBody
@@ -20,7 +20,12 @@ if TYPE_CHECKING:
         ShapeViolation,
         ShapeViolations,
     )
-    from dmw.content.public.services import MaintainedBlock, MaintainedBlocks, ViewBlock
+    from dmw.content.public.services import (
+        MaintainedBlock,
+        MaintainedBlocks,
+        ViewBlock,
+        ViewUpdate,
+    )
 
 
 class _Body(BaseModel):
@@ -130,6 +135,24 @@ class DocumentViewBlockBody(_Body):
         )
 
 
+class DocumentViewUpdateBody(_Body):
+    """The update of the bound document view that clears its blocks in the same change set
+    (#283): renamed terms under their new names, removed terms left out of their lists. The
+    web app commits it as a `replace` edit of `item_id` based on `based_on`."""
+
+    item_id: str
+    based_on: str = Field(description="The view's version at the head: the edit's `based_on`.")
+    content: JsonValue = Field(description="The view's new definition, as an edit carries it.")
+
+    @classmethod
+    def of(cls, update: ViewUpdate) -> Self:
+        return cls(
+            item_id=str(update.reference.item_id),
+            based_on=str(update.reference.version),
+            content=update.artifact.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
+
 class ContradictingItemBody(_Body):
     """An item the change set leaves as it is that states what a failing consistency check
     is about: an individual in contradiction with the head's data model."""
@@ -183,6 +206,11 @@ class MergeBlocksBody(_Body):
         description="Terms the bound document view names that the merge would leave the data "
         "model without (DV-3).",
     )
+    document_view_update: DocumentViewUpdateBody | None = Field(
+        default=None,
+        description="The update of the document view that clears `document_view` in this "
+        "change set; null where a person must revise the view.",
+    )
     maintained_rebuild: MaintainedRebuildBody | None = Field(
         default=None,
         description="Module C's rebuild of those items at the reviewed head: its state, its "
@@ -196,6 +224,7 @@ class MergeBlocksBody(_Body):
         maintained: MaintainedBlocks,
         rebuild: MaintainedRebuildBody | None = None,
         document_view: Sequence[ViewBlock] = (),
+        view_update: ViewUpdate | None = None,
     ) -> Self:
         return cls(
             blocked=blocks.any or maintained.any or bool(document_view),
@@ -209,4 +238,7 @@ class MergeBlocksBody(_Body):
             maintained_cycle=[str(item) for item in maintained.cycle],
             maintained_rebuild=rebuild,
             document_view=[DocumentViewBlockBody.of(block) for block in document_view],
+            document_view_update=(
+                DocumentViewUpdateBody.of(view_update) if view_update is not None else None
+            ),
         )

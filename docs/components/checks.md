@@ -399,6 +399,18 @@ can't tell an edit apart, so only a new file that gives the stored item exactly 
 An import's change set is checked like every change set: the whole model at its head, with the
 project's few-shot examples without expected violations as data, so a new file that makes a
 worked example contradictory fails the consistency check and blocks the merge (Q-40).
+**Dry run** (#289; built provisionally 2026-12-18, awaiting acceptance). "What would it do?"
+beside "Check for a new version" asks the same read with `preview`
+(`POST …/content/ontology/upstream-version?preview=true`, `propose_change`). Module B reads the
+version through the caller's grants and makes the import's edits as the Run would
+(`UpstreamImports.planned_edits`, refused as the import is), writes them as a commit no ref
+names (`prospective_commit`), and reads it as the review reads a head
+(`services/project/upstream_previews.py`): each module's release before and after, the term
+changes, the items the import leaves as they are that name a term it removes (from the
+conflict check's own `outcome`), how many others use a term whose meaning changes, and what
+the merge would refuse in the document view (`DocumentViewAdmission.brought_between`, DV-3).
+Nothing is proposed or stored. The reasoning and shape checks stay with the change set the
+import opens: they cost minutes, and the review shows them.
 
 **Licences of pinned files** (built provisionally 2026-12-09, awaiting acceptance; the
 orchestrator's contract and its reading of the CC ND 4.0 legal code, §2(a)(1)(B), that day).
