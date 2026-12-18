@@ -9,9 +9,9 @@ the next job. Jobs and the last outcome are kept in memory until it is decided w
 how, they are stored: a restart forgets them, and the connection then shows no fetch.
 
 A failing mirror backs off: after `n` failures in a row with the same settings, its interval
-waits `interval * 2^n`, at most `MAXIMUM_BACK_OFF_SECONDS`. One whose repository is gone or
-whose access was withdrawn waits for a person: an ask or a settings change. An ask always
-runs; a success, or settings that changed, start the count again.
+waits `interval * 2^n`, at most `MAXIMUM_BACK_OFF_SECONDS`, whatever the failure: a
+repository that looks gone may be a host's passing 404, so even that is tried once a day.
+An ask always runs; a success, or settings that changed, start the count again.
 """
 
 from __future__ import annotations
@@ -56,8 +56,6 @@ _FAILURES_BY_CODE: Final = {
     ErrorCode.CONTENT_VERSION_CONFLICT: FetchFailure.HISTORY_REWRITTEN,
 }
 MAXIMUM_BACK_OFF_SECONDS: Final = 24 * 3600
-_WAITS_FOR_A_PERSON: Final = frozenset({FetchFailure.NOT_FOUND, FetchFailure.ACCESS_WITHDRAWN})
-"""Failures no later fetch of the same settings mends: fetched again only when asked."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,8 +203,6 @@ class MirrorJobs:
             return False
         failing = self._failed.get(source_id)
         if failing is not None and failing.mirror == mirror:
-            if failing.failure in _WAITS_FOR_A_PERSON:
-                return False
             doubled = mirror.interval_seconds << min(failing.times, 32)
             wait = min(doubled, MAXIMUM_BACK_OFF_SECONDS)
             return (self._now() - failing.at).total_seconds() >= wait

@@ -19,7 +19,7 @@ Callers see the kernel's `CheckEngine` port as before.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
+import pickle
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.data.checks.check_worker import (
@@ -34,15 +34,11 @@ from dmw.data.checks.check_worker import (
     frame_length,
     unpickled,
 )
-from dmw.data.checks.outcomes import cannot_run_result
+from dmw.data.checks.outcomes import cannot_run_results
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
 from dmw.kernel.checks import (
-    CONSISTENCY_CHECK_ID,
-    UNSATISFIABLE_CLASSES_CHECK_ID,
     CannotRunReason,
-    CheckKind,
     CheckReport,
-    CheckResult,
     DerivedGraph,
     MaterialisedGraph,
 )
@@ -64,6 +60,10 @@ WORKER_OVERRAN: Final = (
     "The run went past its time limit by more than one step, so its worker was ended "
     "(data.checks.maximum_run_seconds)."
 )
+_LOST: Final = {
+    CannotRunReason.ENGINE_FAILED: WORKER_STOPPED,
+    CannotRunReason.TIME_LIMIT_EXCEEDED: WORKER_OVERRAN,
+}
 
 
 class _WorkerLostError(Exception):
@@ -141,7 +141,12 @@ class ProcessCheckEngine:
         try:
             outcome = await self._exchange(RunChecks(request))
         except _WorkerLostError as lost:
-            return CheckReport(self._description, 0, None, _not_run(request, lost.reason))
+            return CheckReport(
+                self._description,
+                0,
+                None,
+                cannot_run_results(request, lost.reason, _LOST[lost.reason]),
+            )
         return _expected(outcome, CheckReport)
 
     async def materialise(self, source: RdfGraphSource) -> MaterialisedGraph:
@@ -187,7 +192,7 @@ class ProcessCheckEngine:
         except TimeoutError:
             await worker.restart("a run went past its deadline")
             raise _WorkerLostError(CannotRunReason.TIME_LIMIT_EXCEEDED) from None
-        except (OSError, asyncio.IncompleteReadError, EOFError):
+        except (OSError, asyncio.IncompleteReadError, EOFError, pickle.UnpicklingError):
             await worker.restart("it stopped during a run")
             raise _WorkerLostError(CannotRunReason.ENGINE_FAILED) from None
         if isinstance(outcome, Refused):
@@ -210,23 +215,3 @@ def _expected[ResultT](outcome: object, kind: type[ResultT]) -> ResultT:
     if not isinstance(outcome, kind):
         raise DmwError(ErrorCode.INTERNAL_ERROR, "A check worker answered out of turn.")
     return outcome
-
-
-def _not_run(request: CheckRequest, reason: CannotRunReason) -> tuple[CheckResult, ...]:
-    """Every check the request names, as not run because its worker was lost."""
-    message = WORKER_OVERRAN if reason is CannotRunReason.TIME_LIMIT_EXCEEDED else WORKER_STOPPED
-    named: list[tuple[str, CheckKind, str | None]] = []
-    if request.run_consistency_checks:
-        named.append((CONSISTENCY_CHECK_ID, CheckKind.CONSISTENCY, None))
-        named.append((UNSATISFIABLE_CLASSES_CHECK_ID, CheckKind.UNSATISFIABLE_CLASSES, None))
-    named.extend((c.check_id, CheckKind.SHAPES, c.title) for c in request.shapes_checks)
-    named.extend((c.check_id, CheckKind.TEST_DATA, c.title) for c in request.test_data_checks)
-    named.extend(
-        (c.check_id, CheckKind.COMPETENCY_QUESTION, c.title)
-        for c in request.competency_question_checks
-    )
-    results: list[CheckResult] = []
-    for check_id, kind, title in named:
-        result = cannot_run_result(check_id, kind, reason, message)
-        results.append(result if title is None else replace(result, title=title))
-    return tuple(results)

@@ -51,4 +51,4 @@ class StandInWork:
 
 
 if __name__ == "__main__":
-    serve(StandInWork())
+    serve(StandInWork)

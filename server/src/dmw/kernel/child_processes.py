@@ -135,18 +135,29 @@ class ChildProcess:
 
     async def streams(self) -> ChildStreams:
         """The running child's streams; starts it first if needed. `DEPENDENCY_UNAVAILABLE`
-        when it is stopped or cannot start."""
+        when it is stopped or cannot start. The back-off is waited outside the lock, so a
+        stop never waits for it."""
         async with self._lock:
-            process = self._process
-            if process is not None and process.returncode is None:
-                return _streams_of(process)
-            if process is not None:
-                self._exited(f"it exited with code {process.returncode}")
-            if self._state is ChildState.STOPPED:
-                stopped = self._unavailable("it is stopped")
-                raise stopped
-            await asyncio.sleep(self._back_off())
+            if (running := self._running_streams()) is not None:
+                return running
+            back_off = self._back_off()
+        await asyncio.sleep(back_off)
+        async with self._lock:
+            if (running := self._running_streams()) is not None:
+                return running  # another use started it meanwhile
             return await self._start()
+
+    def _running_streams(self) -> ChildStreams | None:
+        """Under the lock: the running child's streams; `None` when it must start."""
+        process = self._process
+        if process is not None and process.returncode is None:
+            return _streams_of(process)
+        if process is not None:
+            self._exited(f"it exited with code {process.returncode}")
+        if self._state is ChildState.STOPPED:
+            stopped = self._unavailable("it is stopped")
+            raise stopped
+        return None
 
     async def restart(self, reason: str) -> None:
         """Kill a child the caller can no longer trust; the next use starts a fresh one."""
@@ -194,7 +205,7 @@ class ChildProcess:
         if self._ready is not None:
             try:
                 await asyncio.wait_for(self._ready(streams), self._timing.start_deadline_seconds)
-            except (TimeoutError, OSError, asyncio.IncompleteReadError, DmwError) as error:
+            except Exception as error:  # any broken start: the child is never used half-ready
                 await _kill(process)
                 self._exited("its start did not finish")
                 unready = self._unavailable("its start did not finish")

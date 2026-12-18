@@ -27,6 +27,8 @@ from typing import IO, TYPE_CHECKING, Final, Protocol, cast
 from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from pydantic import JsonValue
 
     from dmw.kernel.checks import (
@@ -119,12 +121,15 @@ def unpickled(payload: bytes) -> object:
     return pickle.loads(payload)  # noqa: S301 - both ends are this server's own code
 
 
-def serve(work: CheckWork) -> None:
-    """Answer frames on standard input until it closes, one at a time, on this thread."""
+def serve(build: Callable[[], CheckWork]) -> None:
+    """Build the work, then answer frames on standard input until it closes, one at a time,
+    on this thread. Standard output is set aside for frames first, so nothing the build or
+    the work prints can reach the server as a frame."""
     frames_out = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())  # stray output goes to the log
     sys.stdout = sys.stderr
     frames_in = sys.stdin.buffer
+    work = build()
     _write(frames_out, READY)
     while (payload := _read(frames_in)) is not None:
         _write(frames_out, _answer(work, cast("WorkUnit", unpickled(payload))))
@@ -157,7 +162,7 @@ def main() -> None:
     from dmw.kernel.config import CheckSettings  # noqa: PLC0415
 
     logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
-    serve(build_check_engine(CheckSettings.model_validate_json(sys.argv[1])))
+    serve(lambda: build_check_engine(CheckSettings.model_validate_json(sys.argv[1])))
 
 
 if __name__ == "__main__":

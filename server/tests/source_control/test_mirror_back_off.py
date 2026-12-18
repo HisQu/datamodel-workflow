@@ -1,7 +1,7 @@
 """Spec (SC-23; issue #281, F6): a mirror whose fetch fails is not fetched again at every
-pass of the mirror loop. After `n` failures in a row its interval waits `interval * 2^n`; a
-repository that is gone waits for a person's ask or a settings change; "Update now" always
-fetches at once; a success starts the count again. The clock is injected, nothing sleeps.
+pass of the mirror loop. After `n` failures in a row its interval waits `interval * 2^n`,
+at most a day; "Update now" always fetches at once; a success or changed settings start the
+count again. The clock is injected, nothing sleeps.
 All data is fictional; the upstreams are local repositories."""
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import pytest
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host import upstream_fetch, upstream_git
-from dmw.content.git_host.mirror_jobs import MirrorJobs
+from dmw.content.git_host.mirror_jobs import MAXIMUM_BACK_OFF_SECONDS, MirrorJobs
 from dmw.content.git_host.model import FetchFailure
 from dmw.content.public.git_host import MirrorIn
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -158,18 +158,19 @@ async def test_update_now_fetches_a_backed_off_mirror_at_once(
 
 
 @pytest.mark.parametrize("failure", [FetchFailure.NOT_FOUND, FetchFailure.ACCESS_WITHDRAWN])
-async def test_a_gone_repository_is_fetched_again_only_when_asked_or_changed(
+async def test_a_repository_that_looks_gone_backs_off_and_heals_itself(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: FetchFailure
 ) -> None:
+    # A host's passing 404 or 403 reads as gone: it backs off like any failure, at most a
+    # day apart, and is never left alone for good (review P2).
     setup = _Setup(tmp_path, monkeypatch)
     await setup.prepare()
     setup.fetches.failure = failure
-    await setup.fetches_after(0)
+    for _ in range(20):  # far past the cap: 60 s * 2^20
+        await setup.fetches_after(MAXIMUM_BACK_OFF_SECONDS)
 
-    assert await setup.fetches_after(7 * 24 * 3600) == 0
-    await setup.jobs.ask(setup.source)
-    assert await setup.fetches_after(0) == 1
-    assert await setup.fetches_after(7 * 24 * 3600) == 0
+    assert await setup.fetches_after(MAXIMUM_BACK_OFF_SECONDS - 1) == 0
+    assert await setup.fetches_after(1) == 1
 
     await setup.configure(2 * INTERVAL)  # its settings changed: due by its interval again
     assert await setup.fetches_after(0) == 1

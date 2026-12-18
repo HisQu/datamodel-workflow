@@ -35,7 +35,12 @@ from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
 from dmw.data.checks.held_graphs import HeldVocabularyCache
-from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
+from dmw.data.checks.outcomes import (
+    CheckCannotRun,
+    RunBudget,
+    cannot_run_result,
+    cannot_run_results,
+)
 from dmw.data.checks.shacl.validators import library_versions, shacl_validator
 from dmw.data.checks.shapes import run_shapes_check
 from dmw.data.checks.test_data import run_test_data_check
@@ -172,18 +177,7 @@ class EmbeddedCheckEngine:
                 self.description,
                 0,
                 None,
-                tuple(
-                    _titled(
-                        cannot_run_result(
-                            check.check_id,
-                            check.kind,
-                            CannotRunReason.PROFILE_UNAVAILABLE,
-                            message,
-                        ),
-                        check,
-                    )
-                    for check in planned
-                ),
+                cannot_run_results(request, CannotRunReason.PROFILE_UNAVAILABLE, message),
             )
         try:
             held = self._held_vocabularies.of(
@@ -198,13 +192,7 @@ class EmbeddedCheckEngine:
                 held=held,
             )
         except CheckCannotRun as failure:
-            results = tuple(
-                _titled(
-                    cannot_run_result(check.check_id, check.kind, failure.reason, failure.message),
-                    check,
-                )
-                for check in planned
-            )
+            results = cannot_run_results(request, failure.reason, failure.message)
             return CheckReport(self.description, 0, None, results)
         with graphs, _TestDataGraphs(request, self._limits, budget, held) as test_graphs:
             results = tuple(_run_one(check, graphs, test_graphs, budget) for check in planned)
