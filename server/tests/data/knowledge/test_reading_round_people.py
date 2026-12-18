@@ -212,6 +212,11 @@ async def _former_round_upgrades(
     assert [item.readers for item in read.items] == [(ADA_READER, BO_READER)] * 2
     rounds = knowledge.records.reading_rounds
     assert (await rounds.upgrade_stored(), await rounds.upgrade_stored()) == (1, 0)
+    upgraded = await collection.find_one({"_id": opened.round_id})
+    assert upgraded is not None
+    stored_round = at(upgraded, "round")
+    assert isinstance(stored_round, dict)
+    assert (stored_round["leads"], "lead" in stored_round) == ([LEAD], False)
 
     # A people change that reaches a round before the start's upgrade replaces the former shape.
     await collection.update_one({"_id": opened.round_id}, {"$set": {"round": former}})
@@ -224,8 +229,3 @@ async def _former_round_upgrades(
         (LEAD, CO_LEAD),
         [(ADA_READER,), (BO_READER,)],
     )
-    upgraded = await collection.find_one({"_id": opened.round_id})
-    assert upgraded is not None
-    stored_round = at(upgraded, "round")
-    assert isinstance(stored_round, dict)
-    assert (stored_round["leads"], "lead" in stored_round) == ([LEAD], False)
