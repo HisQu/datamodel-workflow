@@ -74,6 +74,38 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
   });
 }
 
+/** The items that still run an older version of what a change set changes, read on its `head` (#282), and the edits
+ * that move them, with the Workflows that run them; the review commits those on that head (`commitItemEdits`). */
+export interface ChangeSetDependents {
+  readonly head: string;
+  readonly names: readonly string[];
+  readonly edits: readonly ItemEdit[];
+}
+
+/** What moving the dependents would move on the change set's head. */
+export function readChangeSetDependents(changeSetId: string, signal?: AbortSignal): Promise<ChangeSetDependents> {
+  return requestJson({
+    method: "GET",
+    path: `/content/change-sets/${encodeURIComponent(changeSetId)}/dependents`,
+    signal,
+    decodeResponse: (body) => {
+      const read = readObject(body, "change set dependents");
+      return {
+        head: readString(read, "head"),
+        names: readArray(read["moves"], "dependent moves", (move) => readString(readObject(move, "dependent move"), "name")),
+        edits: readArray(read["edits"], "dependent edits", readReplaceEdit),
+      };
+    },
+  });
+}
+
+/** A whole-item replacement the server planned, passed back to it unchanged: its content is not read here. */
+function readReplaceEdit(value: unknown): ItemEdit {
+  const edit = readObject(value, "dependent edit");
+  const content = readObject(edit["content"], "dependent edit content") as ApiSchema<"ReplaceItemBody">["content"];
+  return { operation: "replace", item_id: readString(edit, "item_id"), based_on: readNullableString(edit, "based_on"), content };
+}
+
 /** The commit a change set's edits apply to now. */
 export function readChangeSetHead(changeSetId: string, signal?: AbortSignal): Promise<string> {
   return requestJson({

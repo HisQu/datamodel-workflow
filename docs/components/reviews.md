@@ -748,3 +748,27 @@ reverse; the transport is option B of the same day.
   crop uses too), refuses in place one it cannot read or one past 5, and sends them after the
   report; sending again sends only those that did not arrive. An issue shows its pictures as
   small previews that open at full size (`ui/content/ImageStrip.tsx`, in the dialog frame).
+
+## As built: moving dependents' pins (#282, 2026-12-18)
+
+When a change set gives an item a new version, items that pin an older version of it keep that
+pin: on 18 Dec RG's extract step still ran the extraction skill's old version after the skill
+changed. The review now lists them under "What depends on it", by name, for every open change
+set, and whoever may edit the change set moves them with one click ("Move them to the new
+versions"). Each gets its next version in the same change set, and each Workflow that runs one
+of them moves with it, until nothing changes.
+
+- **One owner for pin moves.** `content/project/pin_moves.py` holds the cascade
+  (`repin_to_fixpoint`); the DMW process ontology's upgrade preflight uses it too, and its own
+  copy went. What moves is what a run executes (`ReferencePurpose.RUN`) and a bindings
+  artifact's library versions; lineage (`derived_from`, `kind_of`) stays.
+- **Every older pin moves**, two versions behind as one behind. A skill's exact pin of its
+  reference file is a run pin, so a new reference version moves the skill, its steps and their
+  Workflows.
+- **Routes.** `GET /api/content/change-sets/{id}/dependents` lists the moves on the head the
+  change set shows (`read_project`); `POST …/dependents` with `expected_head` commits them
+  through the change set's ordinary commit (`propose_change`), refused with
+  `content_version_conflict` if the head moved.
+- **Built provisionally, awaiting acceptance** (#282's open questions): the move is offered,
+  never applied by default, and no pin can be marked to keep. Not built: the same action on an
+  item page outside a change set.

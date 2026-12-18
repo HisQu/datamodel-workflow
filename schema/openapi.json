@@ -6950,6 +6950,52 @@
         "title": "DependentFindingBody",
         "type": "object"
       },
+      "DependentMoveBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
+          "moved_from": {
+            "description": "The version the change set's head holds.",
+            "title": "Moved From",
+            "type": "string"
+          },
+          "moved_to": {
+            "description": "The version the move gives it.",
+            "title": "Moved To",
+            "type": "string"
+          },
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["item_id", "kind", "name", "moved_from", "moved_to"],
+        "title": "DependentMoveBody",
+        "type": "object"
+      },
+      "DependentMovesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "edits": {
+            "description": "The edits that make the moves, for `POST …/commits` on `head`.",
+            "items": {"$ref": "#/components/schemas/ReplaceItemBody"},
+            "title": "Edits",
+            "type": "array"
+          },
+          "head": {
+            "description": "The head the moves were read on; commit the edits on it.",
+            "title": "Head",
+            "type": "string"
+          },
+          "moves": {
+            "description": "Each item that gets a new version, by item ID; empty if nothing pins an older version of what the change set changes.",
+            "items": {"$ref": "#/components/schemas/DependentMoveBody"},
+            "title": "Moves",
+            "type": "array"
+          }
+        },
+        "required": ["head", "moves", "edits"],
+        "title": "DependentMovesBody",
+        "type": "object"
+      },
       "DerivationRuleContent": {
         "additionalProperties": false,
         "description": "A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check\n(checks.md DR-1): the derived graph is rebuilt from it, never stored.",
@@ -37311,6 +37357,84 @@
         },
         "summary": "Approve, request changes on, or scrap exactly the reviewed head",
         "tags": ["reviews"]
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/dependents": {
+      "get": {
+        "operationId": "read_dependents_api_content_change_sets__change_set_id__dependents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DependentMovesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The items that still pin an older version of what the change set changes, and the edits that move them, with the Workflows that run them, for `…/commits` (#282)",
+        "tags": ["change sets"]
       }
     },
     "/api/content/change-sets/{change_set_id}/discussion": {
