@@ -58,9 +58,8 @@ def _verdicts(world: ApiWorld, path: str, headers: dict[str, str]) -> list[tuple
     )
 
 
-def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
-    api_world: ApiWorld,
-) -> None:
+def _opening(api_world: ApiWorld, *annotators: str) -> dict[str, JsonValue]:
+    """A round over one fictional result, with two label lists the lead merged."""
     client, lead, project = api_world.client, api_world.headers, api_world.project_id
     lead_id = str(at(ok(client.get("/api/accounts/sessions/current", headers=lead)), "user", "id"))
     errors, slots = (
@@ -72,17 +71,27 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     facts = _two_statements().model_copy(update={"project_id": project})
     assert client.portal is not None
     client.portal.call(partial(resources.knowledge.extractions.record, facts))
-    ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
-    bo, bo_id = member(api_world, "bo.reader@example.invalid", SystemGroup.READERS)
-    cy, _ = member(api_world, "cy.reader@example.invalid", SystemGroup.READERS)
-    _, outsider_id = member(api_world, "di.outsider@example.invalid", None)
-    opening = {
+    return {
         "title": "Fictional round",
-        "annotators": [ada_id, bo_id],
+        "annotators": list(annotators),
         "documents": [{"sources": [str(facts.key)]}],
         "error_types": errors,
         "slot_types": slots,
     }
+
+
+def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
+    api_world: ApiWorld,
+) -> None:
+    client, lead, project = api_world.client, api_world.headers, api_world.project_id
+    lead_id = str(at(ok(client.get("/api/accounts/sessions/current", headers=lead)), "user", "id"))
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
+    bo, bo_id = member(api_world, "bo.reader@example.invalid", SystemGroup.READERS)
+    cy, _ = member(api_world, "cy.reader@example.invalid", SystemGroup.READERS)
+    _, outsider_id = member(api_world, "di.outsider@example.invalid", None)
+    opening = _opening(api_world, ada_id, bo_id)
     rounds = f"/api/projects/{project}/knowledge-data/reading-rounds"
     # A Reader may judge in a round, not open one; the listing says so, so the web app offers
     # "Open a reading round" only to who may.
@@ -92,9 +101,6 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     assert at(ok(client.get(rounds, headers=lead)), "may_open") is True
     statement_class = resources.knowledge.extractions.statement_class(project)
     assert at(ok(client.get(rounds, headers=lead)), "statement_class") == statement_class
-    # The lead reads every verdict, so the lead is no blind annotator: refused with why.
-    leading = {**opening, "annotators": [ada_id, lead_id]}
-    assert client.post(rounds, headers=lead, json=leading).status_code == 422
     # Someone who may not judge in the project is no annotator: refused, naming the account.
     outside = client.post(rounds, headers=lead, json={**opening, "annotators": [outsider_id]})
     assert outside.status_code == 422, outside.text
@@ -136,6 +142,58 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     csv = client.get(f"{path}/export", headers=lead, params={"table": "statements"})
     assert csv.status_code == 200, csv.text
     assert len(csv.text.strip().splitlines()) == 1 + 2 * 2, "a header, then statement by annotator"
+
+
+def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(
+    api_world: ApiWorld,
+) -> None:
+    """Issues #288 and #292 (Johannes, 18 Dec): readers per document and after opening, more
+    than one lead, and deleting an empty round. Who is added needs the part's permission; who
+    holds the right to run reading rounds manages every round (19 Dec)."""
+    client, lead, project = api_world.client, api_world.headers, api_world.project_id
+    lead_id = str(at(ok(client.get("/api/accounts/sessions/current", headers=lead)), "user", "id"))
+    ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
+    cy, cy_id = member(api_world, "cy.reader@example.invalid", SystemGroup.READERS)
+    curate_kind(client, lead, project, lead_id, KNOWLEDGE_DATA_CURATION_KIND)
+    rounds = f"/api/projects/{project}/knowledge-data/reading-rounds"
+    opened = ok(client.post(rounds, headers=lead, json=_opening(api_world, ada_id)), 201)
+    path = f"/api/knowledge-data/reading-rounds/{at(opened, 'round_id')}"
+    assert at(opened, "may_delete") is True
+    assert client.get(path, headers=cy).status_code == 404
+
+    added = {"leads": [lead_id], "readers": [[ada_id, cy_id]]}
+    assert client.put(f"{path}/people", headers=ada, json=added).status_code == 403, "a reader"
+    assert client.put(f"{path}/people", headers=lead, json=added).status_code == 204
+    assert at(ok(client.get(path, headers=cy)), "documents", 0, "readers") == [ada_id, cy_id]
+    # Anyone who may take part may lead (19 Dec); someone outside the project may not.
+    _, outsider_id = member(api_world, "eve.outsider@example.invalid", None)
+    outside = {"leads": [lead_id, outsider_id], "readers": [[ada_id]]}
+    refused = client.put(f"{path}/people", headers=lead, json=outside)
+    assert refused.status_code == 422, refused.text
+    assert at(refused.json(), "details") == {
+        "annotator": outsider_id,
+        "reason": "round_person_not_allowed",
+    }, "the web app says why"
+    co_lead = {"leads": [lead_id, cy_id], "readers": [[ada_id, cy_id]]}
+    assert client.put(f"{path}/people", headers=lead, json=co_lead).status_code == 204
+    assert client.put(f"{path}/people", headers=cy, json=co_lead).status_code == 403, (
+        "a lead without the right reads every verdict but does not change who takes part"
+    )
+    assert client.delete(path, headers=cy).status_code == 403, "nor deletes the round"
+    # Johannes, 19 Dec: who holds the right to run reading rounds assigns, with no limits: a
+    # curator outside the round takes it over and reads in it too; the opener, no longer named
+    # a lead, still manages it by that right.
+    di, di_id = member(api_world, "di.curator@example.invalid", SystemGroup.READERS)
+    curate_kind(client, lead, project, di_id, KNOWLEDGE_DATA_CURATION_KIND)
+    assert at(ok(client.get(path, headers=di)), "holds_right") is True
+    taken_over = {"leads": [di_id], "readers": [[ada_id, di_id]]}
+    assert client.put(f"{path}/people", headers=di, json=taken_over).status_code == 204
+    assert at(ok(client.get(path, headers=lead)), "leads") == [di_id]
+
+    assert client.delete(path, headers=ada).status_code == 403
+    assert client.delete(path, headers=lead).status_code == 204
+    assert client.get(path, headers=lead).status_code == 404
+    assert each(ok(client.get(rounds, headers=lead)), "items") == []
 
 
 def test_the_runs_a_round_is_opened_from_list_only_their_results(api_world: ApiWorld) -> None:

@@ -11,6 +11,7 @@ from dmw.accounts.domain.preferences import (
     AutoSettleAfter,
     PersonalMemoryPolicy,
     PreferredReasoningLevel,
+    ReadingWidth,
     RunsOrder,
     SettleWaiting,
     StarredLlm,
@@ -55,6 +56,10 @@ class PreferencesDocument(StoredDocument):
         default=SettleWaiting.END, exclude_if=lambda choice: choice is SettleWaiting.END
     )
     """Stored only once a person chooses another, as `reasoning_levels`."""
+    reading_width: ReadingWidth = Field(
+        default=ReadingWidth.STANDARD, exclude_if=lambda width: width is ReadingWidth.STANDARD
+    )
+    """Stored only once a person chooses another, as `reasoning_levels`."""
     favourite_workflows: list[str] = Field(default_factory=list)
     starred_llms: list[_StarredLlmDocument] = Field(default_factory=list)
     reasoning_levels: dict[str, str] = Field(
@@ -74,6 +79,7 @@ class PreferencesDocument(StoredDocument):
             runs_order=self.runs_order,
             auto_settle_after=self.auto_settle_after,
             settle_waiting=self.settle_waiting,
+            reading_width=self.reading_width,
             favourite_workflows=frozenset(self.favourite_workflows),
             starred_llms=tuple(
                 StarredLlm(route_kind=star.route_kind, route=star.route, model_id=star.model_id)

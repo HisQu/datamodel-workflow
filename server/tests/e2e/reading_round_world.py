@@ -24,7 +24,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from rdflib import Graph, Literal, Namespace, URIRef
-from rdflib.namespace import RDF
+from rdflib.namespace import RDF, RDFS
 
 from dmw.accounts import ProjectRole
 from dmw.api.resources import ApplicationResources
@@ -88,6 +88,7 @@ ex:Petition a owl:Class ; rdfs:label "Petition"@en , "Supplik"@de ; rdfs:subClas
 ex:Dispensation a owl:Class ; rdfs:label "Dispensation"@en , "Dispens"@de ;
     rdfs:subClassOf ex:Act .
 ex:Benefice a owl:Class ; rdfs:label "Benefice"@en , "Pfründe"@de ; rdfs:subClassOf ex:Entity .
+ex:Diocese a owl:Class ; rdfs:label "Diocese"@en , "Diözese"@de ; rdfs:subClassOf ex:Entity .
 ex:Payment a owl:Class ; rdfs:label "Payment"@en , "Zahlung"@de ; rdfs:subClassOf ex:Act .
 ex:name a owl:DatatypeProperty ; rdfs:label "name"@en , "Name"@de ; rdfs:domain ex:Person .
 ex:office a owl:DatatypeProperty ; rdfs:label "office"@en , "Amt"@de ; rdfs:domain ex:Person .
@@ -96,6 +97,7 @@ ex:petitioner a owl:ObjectProperty ; rdfs:label "petitioner"@en , "Bittsteller"@
 ex:benefice a owl:ObjectProperty ; rdfs:label "benefice"@en , "Pfründe"@de ;
     rdfs:range ex:Benefice .
 ex:place a owl:DatatypeProperty ; rdfs:label "place"@en , "Ort"@de .
+ex:diocese a owl:ObjectProperty ; rdfs:label "diocese"@en , "Diözese"@de ; rdfs:range ex:Diocese .
 ex:date a owl:DatatypeProperty ; rdfs:label "date"@en , "Datum"@de .
 ex:payer a owl:ObjectProperty ; rdfs:label "payer"@en , "Zahler"@de ; rdfs:range ex:Person .
 ex:amount a owl:DatatypeProperty ; rdfs:label "amount"@en , "Betrag"@de ;
@@ -116,7 +118,11 @@ def _person(local: str, name: str, *more: Triple) -> tuple[Triple, ...]:
 
 
 ORTWIN_FIRST: Final[tuple[Said, ...]] = (
-    ("head", "Ortwin Fabelmann", _person("ortwin", "Ortwin Fabelmann")),
+    (
+        "head",
+        "Ortwin Fabelmann",
+        _person("ortwin", "Ortwin Fabelmann", (ENTITY.ortwin, EX.diocese, ENTITY.nirgendwo)),
+    ),
     (
         "subentry.1",
         "Asks for",
@@ -141,6 +147,16 @@ ORTWIN_FIRST: Final[tuple[Said, ...]] = (
     ),
     # Planted: the text gives 12 May (C5).
     ("subentry.1", "12 May 1468", ((ENTITY.petition, EX.date, Literal("1468-05-21")),)),
+    # Only types and names the diocese Ortwin's card gives as a value: the regest view shows it on
+    # that card, with no card of its own, and the round still counts it (C-B29).
+    (
+        "head",
+        "Nirgendwo",
+        (
+            (ENTITY.nirgendwo, RDF.type, EX.Diocese),
+            (ENTITY.nirgendwo, RDFS.label, Literal("Nirgendwo")),
+        ),
+    ),
 )
 """Planted above: Konrad's office (C7, the text gives none) and the date (C5)."""
 ORTWIN_SECOND: Final[tuple[Said, ...]] = (
@@ -437,6 +453,7 @@ def stage(client: TestClient) -> Seed:
     round_id = text_at(opened, "round_id")
     pages = {"documents": "/documents", "round": f"/documents/reading-rounds/{round_id}"}
     pages |= {f"document-{n}": f"{pages['round']}/{n}" for n in (1, 2, 3)}
+    pages["run"] = f"/threads/{world.thread_id}"
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the round
     return Seed({"administrator": ready.administrator, **readers}, pages)
 

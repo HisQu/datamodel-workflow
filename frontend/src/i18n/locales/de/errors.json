@@ -193,6 +193,10 @@
         "reading_round_closed": {
           "message": "Die Leitung hat diese Leserunde abgeschlossen; Urteile lassen sich nicht mehr speichern. Laden Sie die Seite neu, um die Urteile aller zu sehen.",
           "title": "Die Runde ist abgeschlossen"
+        },
+        "reading_round_judged": {
+          "message": "Inzwischen hat jemand in dieser Runde geurteilt oder kommentiert, daher bleibt sie erhalten. Schließen Sie sie stattdessen.",
+          "title": "In der Runde wurde geurteilt"
         }
       },
       "title": "Dieser Schritt ist gerade nicht möglich"
@@ -223,6 +227,10 @@
         "error_type_not_applicable": {
           "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",
           "title": "Keine Fehlerart für diese Aussage"
+        },
+        "round_person_not_allowed": {
+          "message": "Eine Runde zu leiten verlangt das Recht, die Wissensdaten des Projekts zu kuratieren; zu lesen verlangt das Recht zu kommentieren. Wählen Sie jemand anderen oder geben Sie der Person das Recht in den Zugriffseinstellungen des Projekts.",
+          "title": "Diese Person kann diese Rolle nicht übernehmen"
         },
         "scope": {
           "message": "Zu den gewählten Dokumenten passt nichts. Wählen Sie andere.",

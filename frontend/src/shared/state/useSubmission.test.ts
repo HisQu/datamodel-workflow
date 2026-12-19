@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { transitionSubmission, type SubmissionState } from "./useSubmission";
 
-const failure: SubmissionState = { status: "failed", error: { kind: "network" } as never };
+const failure: SubmissionState = { status: "failed", error: { kind: "serverUnreachable" } };
 
 // Spec: SubmissionHandle.reset: "Forget a failure once what was sent has changed". A caller resets on every edit, as the
 // project name field does on each key; with no failure to forget, nothing changes. 19 Dec: renaming a project crashed

@@ -145,7 +145,7 @@ function OpeningForm({ projectId, rounds, statementClass, terms, people, labelLi
       </Section>
       <Section title={t("data.readingRounds.opening.readers")} hint={t("data.readingRounds.opening.readersHint")}>
         <FieldGroup legend={t("data.readingRounds.opening.readers")} legendHidden>
-          {people.filter((person) => person.active && person.userId !== me).map((person) => (
+          {people.filter((person) => person.active).map((person) => (
             <OptionLabel key={person.userId}>
               <input type="checkbox" checked={readers.has(person.userId)} onChange={(event) => { setReaders(toggle(readers, person.userId, event.target.checked)); }} />
               <span>{person.displayName}</span>
@@ -153,7 +153,6 @@ function OpeningForm({ projectId, rounds, statementClass, terms, people, labelLi
           ))}
         </FieldGroup>
         <WorkspaceLink route={appPaths.projectSettingsAccess()} className="app-link text-xs">{t("data.readingRounds.opening.addMembers")}</WorkspaceLink>
-        {said("readers")}
       </Section>
       <Section title={t("data.readingRounds.opening.lists")} hint={t("data.readingRounds.opening.listsHint")}>
         {listChoice(t("data.readingRounds.opening.errorList"), errorTypes, (reference) => { setErrorTypes(reference); if (itemIdOf(reference) !== last?.errorItem) setCommentRequiredFor(new Set()); })}

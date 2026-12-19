@@ -152,9 +152,9 @@ class Deadlines:
     run_minutes: int
     start_minutes: int
 
-    def waiter_deadline(self, now: float) -> float:
-        minutes = self.start_minutes + self.run_minutes + WAIT_MARGIN_MINUTES
-        return now + minutes * 60
+    @property
+    def waiter_minutes(self) -> int:
+        return self.start_minutes + self.run_minutes + WAIT_MARGIN_MINUTES
 
 
 def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int:
@@ -169,29 +169,30 @@ def job_stem(unit: GateUnit) -> str:
     return f"dmw-gate-{unit.label}-{unit.revision[:8]}"
 
 
-def job(
+def job(  # noqa: PLR0913 - a unit, its checkout, input, ref, bounds and declaration
     unit: GateUnit,
     checkout: Path,
     *,
     shipped: str | None = None,
     tracks: str = GATE_REF,
     deadlines: Deadlines | None = None,
+    declare: bool = True,
 ) -> dict[str, object]:
     """The fleet job that runs `unit` on its lane's host: its one git input (the fleet's F150)
     pinned to the commit its set `shipped` (fleet_set.shipped_commit), else to the unit's own,
     with the ref it `tracks` for the fleet's stale mark; the unit in its environment (plan.py);
     what the lane asks; and its `deadlines`. Its id names its lane and commit; the set it joins
     adds its own suffix (fleet_set.py). Without a worker count, the gate uses as many workers as
-    the job asks cores."""
+    the job asks cores. Without `declare`, it declares no containers (confirm.py)."""
     lane = LANES[unit.lane]
     needs, ask = lane.needs, SHARD_ASKS.get(unit.shard, lane.ask)
     kind = KINDS[needs]
     if unit.purpose is Purpose.MERGE:
         kind = MERGE_TWINS.get(kind, kind)
-    ram_gb = ask.ram_gb
-    if containers := declared_containers(unit):
+    held = declared_containers(unit)  # undeclared too, its containers run beside the step
+    ram_gb = holding(ask.ram_gb, held) if held else ask.ram_gb
+    if containers := (held if declare else None):
         kind = DECLARED_KIND
-        ram_gb = holding(ram_gb, containers)
     unit = replace(unit, workers=unit.workers or ask.cores)
     source = {"git": checkout.as_posix(), "rev": shipped or unit.revision, "tracks": tracks}
     argv = ["scripts/gate.py", "--fleet-job"]

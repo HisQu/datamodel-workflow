@@ -48,6 +48,7 @@ GATE_HEAD: Final = ".gate-head"
 _STARTED_WITHIN_SECONDS: Final = 180.0
 _STOPPED_WITHIN_SECONDS: Final = 120.0
 _LOADED_WITHIN_SECONDS: Final = 600.0
+_GIT_WITHIN_SECONDS: Final = 120.0
 _LOG_LINES_SHOWN: Final = 40
 
 
@@ -107,12 +108,12 @@ def previous_server(directory: Path) -> Path:
     no earlier state of this one proves no upgrade (each deploy moves `PREVIOUS_RELEASE`)."""
     repository = os.environ.get(REPOSITORY_VARIABLE) or _THIS_CHECKOUT
     tested = _tested_commit()
-    ancestor = _git(repository, "merge-base", "--is-ancestor", PREVIOUS_RELEASE, tested)
+    ancestor = git_in(repository, "merge-base", "--is-ancestor", PREVIOUS_RELEASE, tested)
     assert ancestor.returncode == 0, (
         f"The previous release {PREVIOUS_RELEASE} is no ancestor of {tested}: move "
         f"PREVIOUS_RELEASE to the commit live runs. {ancestor.stderr.decode(errors='replace')}"
     )
-    archive = _git(repository, "archive", "--format=tar", PREVIOUS_RELEASE, "server")
+    archive = git_in(repository, "archive", "--format=tar", PREVIOUS_RELEASE, "server")
     assert archive.returncode == 0, (
         f"This checkout cannot read the previous release {PREVIOUS_RELEASE}: "
         f"{archive.stderr.decode(errors='replace')}"
@@ -128,11 +129,14 @@ def _tested_commit() -> str:
     return named.read_text(encoding="utf-8").strip() if named.is_file() else "HEAD"
 
 
-def _git(repository: Path | str, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+def git_in(repository: Path | str, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    """Git on this repository, ended past `_GIT_WITHIN_SECONDS` (an archive of server/ takes
+    seconds)."""
     return subprocess.run(  # noqa: S603 - git, on this repository
         ["git", *arguments],  # noqa: S607
         cwd=repository,
         capture_output=True,
+        timeout=_GIT_WITHIN_SECONDS,
         check=False,
     )
 

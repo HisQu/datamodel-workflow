@@ -15,6 +15,8 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from .outcomes import NEAR_LIMIT_PREFIX, near_limit
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
@@ -24,6 +26,7 @@ if TYPE_CHECKING:
 PHASES_FILE: Final = "gate-phases.json"
 OUTCOMES_FILE: Final = "gate-outcomes.xml"
 LOG_FORMAT: Final = "dmw-gate-phases/2"
+NEAR_LIMIT_FIELD: Final = "near_limit"  # the tests that passed near their limit (outcomes.py)
 """2: one lane a run, so a phase no longer names the branch it ran on."""
 
 
@@ -139,23 +142,30 @@ class PhaseLog:
                 phase.cpu_seconds = round(phase.cpu_seconds, 3)
 
     def write(self, results: Path, outcomes: Path | None, failure: str | None) -> None:
-        """The log as JSON, and the JUnit report beside it if the server tests wrote one."""
+        """The log as JSON, and the JUnit report beside it if the server tests wrote one; each
+        test that passed near its limit is named in the log (NEAR_LIMIT_FIELD, which the waiter
+        reads) and in the gate's output."""
         results.mkdir(parents=True, exist_ok=True)
+        host = platform.node()
+        near = near_limit(outcomes, host) if outcomes is not None else []
         log = {
             "format": LOG_FORMAT,
             "run_id": self.run_id,
             "commit": self.commit,
             "scope": self.scope.value,
-            "host": platform.node(),
+            "host": host,
             "started_at": self.started_at,
             "ended_at": now(),
             "outcome": "failed" if failure else "passed",
             "failure": failure,
             "phases": [phase.record() for phase in self.phases],
             "containers": self.containers,
+            NEAR_LIMIT_FIELD: near,
         }
         # The gate runs on bare Python, without the server's dmw.kernel.json_forms (Q-133).
         text = json.dumps(log, indent=2)  # noqa: TID251
         (results / PHASES_FILE).write_text(text + "\n", encoding="utf-8")
         if outcomes is not None and outcomes.is_file():
             shutil.copyfile(outcomes, results / OUTCOMES_FILE)
+        for line in near:
+            print(f"{NEAR_LIMIT_PREFIX}{line}", flush=True)  # noqa: T201 - the gate's output

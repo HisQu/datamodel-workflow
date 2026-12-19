@@ -7,8 +7,9 @@ from the import-linter contracts in `server/pyproject.toml` and the `layers.json
 and the connector; owners and the list of areas come from `scripts/code_map.toml`.
 
 `python scripts/code_map.py` writes the map; `--check` (part of `just check`) fails when a package
-lacks its statement, an owner is not a building block of docs/architecture.md, or the map is
-stale. It also writes the catalogue of shared UI parts in frontend/docs/ui-primitives.md
+lacks its statement, an owner is not a building block of docs/architecture.md, the owner map
+(scripts/owner_map.py, from `scripts/owner_map.toml`) finds a problem, or the map is stale. It
+also writes the catalogue of shared UI parts in frontend/docs/ui-primitives.md
 (scripts/ui_catalogue.py), which the check holds current the same way. `--root` reads another
 folder, which the check's own test uses. Standard library only.
 
@@ -28,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Literal, NotRequired, TypedDict, cast
 
+import owner_map
 import ui_catalogue
 
 INPUT_FILE: Final = Path("scripts/code_map.toml")
@@ -116,6 +118,7 @@ class CodeMap:
     groups: tuple[AreaGroup, ...]
     rule_sets: tuple[RuleSet, ...]
     owners: dict[str, str]
+    owner_lines: tuple[str, ...]
     problems: tuple[str, ...]
 
 
@@ -253,11 +256,15 @@ def build(repository: Path) -> CodeMap:
     ]
     pyproject = tomllib.loads((repository / CONTRACTS_FILE).read_text(encoding="utf-8"))
     contracts = cast("list[Contract]", pyproject["tool"]["importlinter"]["contracts"])
+    concerns = owner_map.build(repository)
+    problems += [f"owner map: {problem}" for problem in concerns.problems]
     rule_sets = [contract_rules(contracts)] + [
         layer_rules(title, source, cast("LayerDeclaration", json.loads(_text(repository / source))))
         for title, source in LAYER_FILES
     ]
-    return CodeMap(groups, tuple(rule_sets), owners, tuple(problems))
+    return CodeMap(
+        groups, tuple(rule_sets), owners, tuple(owner_map.render(concerns)), tuple(problems)
+    )
 
 
 def _tree_lines(group: AreaGroup, root_owner: str | None) -> list[str]:
@@ -284,6 +291,7 @@ def render(code_map: CodeMap) -> str:
         "or the first paragraph of a folder's README.md. Owners are",
         "building blocks of [architecture.md §4](architecture.md#4-building-blocks), assigned in",
         "`scripts/code_map.toml`; an entry names its owner where it differs from the section's.",
+        "The owner of each concern is under Who owns what (`scripts/owner_map.toml`).",
         "",
         "## Where things live",
     ]
@@ -297,6 +305,7 @@ def render(code_map: CodeMap) -> str:
             "",
         ]
         lines += _tree_lines(group, root_owner)
+    lines += code_map.owner_lines
     lines += ["", "## What may depend on what"]
     for rule_set in code_map.rule_sets:
         lines += [
@@ -322,7 +331,10 @@ def main(argv: list[str] | None = None) -> int:
     repository: Path = arguments.root
     code_map = build(repository)
     if code_map.problems:
-        print("Code map: state each package's purpose where it lives.", file=sys.stderr)
+        print(
+            "Code map: state each package's purpose where it lives, and own each concern once.",
+            file=sys.stderr,
+        )
         for problem in code_map.problems:
             print(f"  {problem}", file=sys.stderr)
         return 1
