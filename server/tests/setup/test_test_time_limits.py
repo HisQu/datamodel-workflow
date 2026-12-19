@@ -1,7 +1,8 @@
-"""Spec (tests/time_limits.py): a test's bound covers its fixtures' setup as well as its call. A
-test that installs the library, or names a longer `time_limit`, outlasts the run's
-`faulthandler_timeout` in setup; any other test is still ended at that bound. A test past its
-bound, its own or the run's, is ended with the hang guard's traceback on stderr."""
+"""Spec (tests/time_limits.py): a test's longer bound covers its fixtures' setup, where the
+shared library install runs. A test that installs the library, or names a longer `time_limit`,
+outlasts the run's `faulthandler_timeout` in setup; any other test is still ended at that bound.
+A setup past its bound, its own or the run's, is ended with the hang guard's traceback on
+stderr. Every test that uses the shared install is a `library_install` test, marked or not."""
 
 from __future__ import annotations
 
@@ -37,7 +38,8 @@ def run_case(directory: Path, mark: str) -> subprocess.CompletedProcess[str]:
     (directory / "test_case.py").write_text(CASE.format(mark=mark), encoding="utf-8")
     (directory / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     environment = {
-        **os.environ,
+        # The child is this file's own run: no pytest options or plugins from the environment.
+        **{name: value for name, value in os.environ.items() if not name.startswith("PYTEST_")},
         "PYTHONPATH": os.pathsep.join(filter(None, [str(SERVER), os.environ.get("PYTHONPATH")])),
         "SLOW_SETUP_SECONDS": SETUP_SECONDS,
     }
@@ -86,3 +88,31 @@ def test_a_setup_past_its_bound_is_ended_with_the_hang_guards_traceback(
     assert ended.returncode != 0, ended.stdout + ended.stderr
     assert dumped in ended.stderr
     assert "slow_setup" in ended.stderr
+
+
+def test_a_test_using_the_shared_install_is_a_library_install_test_without_its_own_mark() -> None:
+    """tests/seed/test_dmw_process_ontology_pins.py uses the shared install and marks only
+    `mongo_integration` and its xdist group."""
+    collected = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "--collect-only",
+            "-p",
+            "no:cacheprovider",
+            "-m",
+            "library_install",
+            "tests/seed/test_dmw_process_ontology_pins.py",
+        ],
+        cwd=SERVER,
+        env={name: value for name, value in os.environ.items() if not name.startswith("PYTEST_")},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert collected.returncode == 0, collected.stdout + collected.stderr
+    assert "test_dmw_process_ontology_pins.py::" in collected.stdout
+    assert "deselected" not in collected.stdout

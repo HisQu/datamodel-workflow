@@ -65,6 +65,10 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    # Imported here: pytest_plugins loads it after this module, for assertion rewriting.
+    from tests.api.shipped_library import mark_install_users  # noqa: PLC0415
+
+    mark_install_users(items)
     _library_installs_first(items)
     if TEST_MONGO_CONFIGURED:
         return
