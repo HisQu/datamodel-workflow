@@ -83,7 +83,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
           ))}
         </ol>
       </ListCard>
-      {lead && people.status === "loaded" ? <RoundPeople round={round} people={people.value} nameOf={nameOf} documentName={(index) => <DocumentName round={round} index={index} />} onChanged={onChanged} /> : null}
+      {round.holdsRight && people.status === "loaded" ? <RoundPeople round={round} people={people.value} nameOf={nameOf} documentName={(index) => <DocumentName round={round} index={index} />} onChanged={onChanged} /> : null}
       {lead ? <LeadActions round={round} onChanged={onChanged} /> : null}
     </div>
   );

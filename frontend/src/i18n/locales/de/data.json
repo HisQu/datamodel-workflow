@@ -249,7 +249,7 @@
       "addReader": "Lesende Person hinzufügen",
       "choosePerson": "Person wählen",
       "leads": "Leitung",
-      "leadsHint": "Wer die Runde leitet, sieht alle Urteile, ändert, wer teilnimmt, schließt, exportiert und löscht die Runde.",
+      "leadsHint": "Wer die Runde leitet, sieht alle Urteile, schließt und exportiert sie. Wer im Projekt Leserunden durchführen darf, ändert außerdem, wer teilnimmt, und löscht sie.",
       "noLead": "Niemand ist genannt. Alle, die im Projekt Leserunden durchführen dürfen, leiten sie.",
       "readersHint": "Öffnen Sie die Zeile einer lesenden Person, um ihre Dokumente zu wählen; wer hinzukommt, liest jedes Dokument. Wer entfernt wird, behält die eigenen Urteile im Protokoll der Runde.",
       "reads_one": "liest {{count}} von {{total}} Dokument",

@@ -124,10 +124,9 @@ class ReadingRound(KnowledgeModel):
     project_id: ProjectIdText
     title: ShortText
     leads: Annotated[tuple[UserIdText, ...], Field(max_length=MAXIMUM_LEADS)]
-    """Who opened it, and whom someone added: each reads every verdict, changes who takes part,
-    closes, exports and deletes it, as everyone may who holds the project's right to run
-    reading rounds (`by_right`). A lead may also read (the owner, 19 Dec: "we want to be able
-    to flexibly assign leaders and readers mid round multiple and no restrictions")."""
+    """Who opened it, and whom someone added: each reads every verdict, closes and exports it,
+    as all who hold the right to run reading rounds may (`by_right`), who also change who takes
+    part and delete it. A lead may read too (the owner, 19 Dec: "no restrictions")."""
     items: Annotated[tuple[RoundItem, ...], Field(min_length=1, max_length=MAXIMUM_ROUND_ITEMS)]
     """Numbered from 1 in this order."""
     error_types: LabelChoice
@@ -413,6 +412,12 @@ def check_lead(reading_round: ReadingRound, person: str, *, by_right: bool = Fal
         raise DmwError(ErrorCode.PERMISSION_DENIED, "Only a lead of the round does this.")
 
 
+def check_right(*, by_right: bool) -> None:
+    """Changing who takes part and deleting are the right's (module A), not a named lead's."""
+    if not by_right:
+        raise DmwError(ErrorCode.PERMISSION_DENIED, "Only who may run reading rounds does this.")
+
+
 def closed(
     reading_round: ReadingRound, person: str, at: datetime, *, by_right: bool = False
 ) -> ReadingRound:
@@ -428,9 +433,9 @@ ROUND_JUDGED: Final = "reading_round_judged"
 def deleted(
     reading_round: ReadingRound, person: str, at: datetime, *, judged: bool, by_right: bool = False
 ) -> ReadingRound:
-    """The round deleted by a lead, if it holds no verdict and no comment (the owner, 18 Dec:
-    "Can we just completely delete the closed failed rounds"); judgements are never lost."""
-    check_lead(reading_round, person, by_right=by_right)
+    """The round deleted, if it holds no verdict and no comment (the owner, 18 Dec: "Can we
+    just completely delete the closed failed rounds"); judgements are never lost."""
+    check_right(by_right=by_right)
     if judged:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
@@ -445,17 +450,17 @@ def deleted(
 
 def with_people(
     reading_round: ReadingRound,
-    person: str,
     leads: Sequence[str],
     readers: Sequence[Sequence[str]],
     *,
     by_right: bool = False,
 ) -> ReadingRound:
-    """The round with these leads and, by item in order, these readers, as a lead sets them,
+    """The round with these leads and, by item in order, these readers, as who may run reading
+    rounds sets them,
     at any time while it exists: several or none of each, a person lead and reader at once
     (the owner, 19 Dec: "Its not useful to havearbitrary limitations forthese"). A rule broken
     is `invalid_value`, with why."""
-    check_lead(reading_round, person, by_right=by_right)
+    check_right(by_right=by_right)
     if reading_round.state is RoundState.DELETED:
         raise round_not_found(reading_round.round_id)
     if len(readers) != len(reading_round.items):

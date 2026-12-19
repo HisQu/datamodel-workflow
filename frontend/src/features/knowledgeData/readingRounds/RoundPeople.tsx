@@ -1,12 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import type { AccessPerson } from "../../../api/access/accessModel";
 import { changeRoundPeople, type ReadingRound } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import { useSignedInUserId } from "../../../session/sessionContext";
-import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
@@ -31,25 +28,19 @@ interface RoundPeopleProps {
  * Who takes part, for a lead (the owner, 18 Dec: "Add also the flexibility features"; issue #288; 19 Dec: "multiple and
  * no restrictions"): the leads, and each
  * reader with the documents they read. A person added as a reader reads every document; their fold narrows it. Each
- * change is saved at once, open or closed; a person may lead and read. A lead without the project's right who
- * removes themselves hands the round over and leaves its page, as after deleting it.
+ * change is saved at once, open or closed; a person may lead and read. Shown to who holds the project's right to run
+ * reading rounds, who alone changes them and keeps the round after removing themselves.
  */
 export default function RoundPeople({ round, people, nameOf, documentName, onChanged }: RoundPeopleProps) {
   const { t } = useTranslation();
   const submission = useSubmission();
-  const me = useSignedInUserId() ?? "";
-  const navigate = useNavigate();
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const active = people.filter((person) => person.active);
   const notLeading = active.filter((person) => !round.leads.includes(person.userId));
   const notReading = active.filter((person) => !round.annotators.includes(person.userId));
   const change = (edit: PeopleEdit) => {
     const { leads, readers } = roundPeopleChange(round, edit);
-    submission.submit(async () => {
-      await changeRoundPeople(round.roundId, leads, readers);
-      if (leads.includes(me) || round.holdsRight) onChanged();
-      else void navigate(appPaths.sources(), { replace: true });
-    });
+    submission.submit(async () => { await changeRoundPeople(round.roundId, leads, readers); onChanged(); });
   };
   const busy = submission.state.status === "submitting";
   const adding = (label: string, free: typeof active, onPick: (userId: string) => void) => free.length === 0 ? null : (

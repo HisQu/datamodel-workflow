@@ -165,14 +165,20 @@ def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(
     assert client.put(f"{path}/people", headers=ada, json=added).status_code == 403, "a reader"
     assert client.put(f"{path}/people", headers=lead, json=added).status_code == 204
     assert at(ok(client.get(path, headers=cy)), "documents", 0, "readers") == [ada_id, cy_id]
-    # A Reader may not lead: leading asks what opening asks.
-    co_lead = {"leads": [lead_id, cy_id], "readers": [[ada_id]]}
-    refused = client.put(f"{path}/people", headers=lead, json=co_lead)
+    # Anyone who may take part may lead (19 Dec); someone outside the project may not.
+    _, outsider_id = member(api_world, "eve.outsider@example.invalid", None)
+    outside = {"leads": [lead_id, outsider_id], "readers": [[ada_id]]}
+    refused = client.put(f"{path}/people", headers=lead, json=outside)
     assert refused.status_code == 422, refused.text
     assert at(refused.json(), "details") == {
-        "annotator": cy_id,
+        "annotator": outsider_id,
         "reason": "round_person_not_allowed",
     }, "the web app says why"
+    co_lead = {"leads": [lead_id, cy_id], "readers": [[ada_id, cy_id]]}
+    assert client.put(f"{path}/people", headers=lead, json=co_lead).status_code == 204
+    assert client.put(f"{path}/people", headers=cy, json=co_lead).status_code == 403, (
+        "a lead without the right reads every verdict but does not change who takes part"
+    )
     # Johannes, 19 Dec: who holds the right to run reading rounds assigns, with no limits: a
     # curator outside the round takes it over and reads in it too; the opener, no longer named
     # a lead, still manages it by that right.

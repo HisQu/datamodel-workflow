@@ -231,9 +231,10 @@ async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller)
     reading_round = view.reading_round
     project = ProjectId.parse(reading_round.project_id)
     await caller.accounts.access.require(caller.principal, *_opening(project))
-    # Only who is added is checked: a lead or reader already there stays without it.
-    await _check_may(caller, project, set(body.leads) - set(reading_round.leads), _opening(project))
+    # Only who is added is checked: a lead or reader already there stays without it. Any member
+    # who may take part may lead (19 Dec: "no restrictions"); people and delete stay the right's.
     added = {r for readers in body.readers for r in readers} - set(reading_round.annotators)
+    added |= set(body.leads) - set(reading_round.leads)
     await _check_may(caller, project, added, (Action.COMMENT, ProjectResource(project)))
     await caller.knowledge.reading_rounds.change_people(
         round_id, str(caller.principal.user_id), body.leads, body.readers, by_right=True

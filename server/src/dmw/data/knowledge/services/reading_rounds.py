@@ -34,7 +34,6 @@ from dmw.data.knowledge.domain.reading_rounds import (
     current_verdicts,
     deleted,
     invalid_round,
-    leads_it,
     readable_item,
     round_not_found,
     statement_digest,
@@ -142,7 +141,6 @@ class ReadingRounds:
             if classes is not None and index not in erased
         }
         current = current_verdicts(verdicts, digests, erased)
-        lead = leads_it(reading_round, person, by_right=by_right)
         return RoundView(
             reading_round=reading_round,
             visibility=seen,
@@ -150,7 +148,7 @@ class ReadingRounds:
             units={index: unit_counts(each) for index, each in found.items()},
             parts={i: _part(item, sources) for i, item in enumerate(reading_round.items, start=1)},
             erased=erased,
-            may_delete=lead and not await self._judged(round_id, verdicts),
+            may_delete=by_right and not await self._judged(round_id, verdicts),
             by_right=by_right,
         )
 
@@ -265,12 +263,12 @@ class ReadingRounds:
         """A lead sets the round's leads and each document's readers. A reader taken off keeps
         their verdicts and comments in the round's record; they no longer read it there."""
         reading_round, _ = await self._seen(round_id, person, by_right=by_right)
-        changed = with_people(reading_round, person, leads, readers, by_right=by_right)
+        changed = with_people(reading_round, leads, readers, by_right=by_right)
         records = self._context.records.reading_rounds
         if not await records.set_people(changed, reading_round.state):
             # Changed meanwhile: the rules again on the round as it is now, then once more.
             now = await self._round(round_id)
-            changed = with_people(now, person, leads, readers, by_right=by_right)
+            changed = with_people(now, leads, readers, by_right=by_right)
             if not await records.set_people(changed, now.state):
                 raise _changed_meanwhile()
         return changed

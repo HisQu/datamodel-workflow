@@ -249,7 +249,7 @@
       "addReader": "Add a reader",
       "choosePerson": "Choose a person",
       "leads": "Leads",
-      "leadsHint": "Each lead sees every verdict, changes who takes part, closes, exports and deletes the round.",
+      "leadsHint": "Each lead sees every verdict, closes and exports the round. Everyone who may run reading rounds in the project also changes who takes part and deletes it.",
       "noLead": "No one is named. Everyone who may run reading rounds in the project manages it.",
       "readersHint": "Open a reader's row to choose their documents; someone added reads every document. A reader taken off keeps their verdicts in the round's record.",
       "reads_one": "reads {{count}} of {{total}} document",
