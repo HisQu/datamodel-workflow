@@ -200,10 +200,6 @@ class EngineRun(Protocol):
         """`graph` as Turtle, with the prefixes the sources loaded into `prefixes_of` bound."""
         ...
 
-    def n_triples(self, graph: GraphName) -> tuple[str, ...]:
-        """`graph` as this engine writes N-Triples, one line per triple, each ending ` .`."""
-        ...
-
     def term(self, text: str) -> str | None:
         """An N-Triples term in the one form this engine's answers print it in (a blank node
         as `_:label`); `None` if `text` does not parse as one term."""

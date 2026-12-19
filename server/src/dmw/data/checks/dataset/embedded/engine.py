@@ -205,10 +205,6 @@ class EmbeddedRun:
             written.bind(prefix, namespace, override=True)
         return written.serialize(format="turtle", encoding="utf-8")
 
-    def n_triples(self, graph: GraphName) -> tuple[str, ...]:
-        written = self._graph(graph).serialize(format="nt", encoding="utf-8")
-        return tuple(line for line in written.decode("utf-8").splitlines() if line.strip())
-
     def term(self, text: str) -> str | None:
         try:
             (quad,) = pyoxigraph.parse(

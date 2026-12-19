@@ -178,9 +178,10 @@ class CheckGraphs:
     def derived_n_triples(self, data: Sequence[RdfGraphSource]) -> bytes:
         """The derived graph of `data` (DR-2): the closure's triples that are not asserted,
         about an IRI that `data` describes or only a rule names, never about a term the data
-        model describes; as sorted N-Triples, so equal inputs give equal bytes. A triple with
-        a blank node is left out: its label changes with every parse, and outside this run
-        nothing names it (extraction data has none, K-9; the data model's restrictions do)."""
+        model describes; as sorted canonical N-Triples (the port's one printing), so equal
+        inputs give equal bytes. A triple with a blank node is left out: its label changes with
+        every parse, and outside this run nothing names it (extraction data has none, K-9; the
+        data model's restrictions do)."""
         described = self.scratch_graph()
         for source in data:
             load(self._run, described, source)
@@ -188,21 +189,15 @@ class CheckGraphs:
         self._run.materialise(described, ())
         asserted = self.asserted_lines()
         modelled = {subject_of(line) for line in asserted} - described_subjects
-        derived = self.scratch_graph()
-        self._run.materialise(
-            derived,
-            (
-                line
-                for line in self.closure()
-                if is_iri(subject_of(line))
-                and not is_blank(terms(line)[2])
-                and subject_of(line) not in modelled
-                and line not in asserted
-            ),
+        derived = sorted(
+            line
+            for line in self.closure()
+            if is_iri(subject_of(line))
+            and not is_blank(terms(line)[2])
+            and subject_of(line) not in modelled
+            and line not in asserted
         )
-        written = sorted(self._run.n_triples(derived))
-        self._run.materialise(derived, ())
-        return "".join(f"{line}\n" for line in written).encode()
+        return "".join(f"{line} .\n" for line in derived).encode()
 
     def described_iris(self, source: RdfGraphSource) -> frozenset[str]:
         """Every IRI `source` names as subject or object, in N-Triples form."""
