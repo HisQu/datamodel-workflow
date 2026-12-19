@@ -106,10 +106,12 @@ def imported_item(item_id: str, content: AnyItemContent, text: str) -> AnyItemCo
 
 
 _VERSION_NUMBER: Final = re.compile(
-    r"\s*[(\[]?(?<![0-9A-Za-z./])v?[0-9]+(?:\.[0-9]+)+(?![0-9A-Za-z/])[)\]]?"
+    r"\s*[(\[]?(?<![0-9A-Za-z./])v?[0-9]+(?:\.[0-9]+)+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?"
+    r"(?![0-9A-Za-z/])[)\]]?"
 )
 """A version number a text says, with the space before it and brackets around it: digits with
-at least one dot, optionally after a `v`; never part of a word or of a path in a link."""
+at least one dot, optionally after a `v` and with a pre-release suffix (`2.2.0-dev`); never
+part of a word or of a path in a link."""
 
 
 def unversioned(text: str) -> str:

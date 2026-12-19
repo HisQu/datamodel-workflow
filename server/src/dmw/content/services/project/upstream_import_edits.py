@@ -19,7 +19,7 @@ from dmw.content.project.item_contents import OntologyModuleContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.term_alignment.upstream_changes import ADDED_INPUT, RETIRED_INPUT, RETIRED_KINDS
-from dmw.content.term_alignment.upstream_imports import RequestedVersion
+from dmw.content.term_alignment.upstream_imports import ModuleSource, RequestedVersion
 from dmw.content.term_alignment.upstream_items import (
     EntryInput,
     derived_item_sha256,
@@ -102,8 +102,9 @@ async def entry_inputs(
 class ImportedFiles:
     """How an import's changed items take their new files: what each stores
     (`imported_item`, a module's name without a version number), the stored file's hash its
-    pin names, and the licence a module's file declares (`declared_licence`; built
-    provisionally 2026-12-09, awaiting acceptance). `items` are the pinned items by module,
+    pin names, the stored item as the new file gives it (`given`), and the licence a
+    module's file declares (`declared_licence`; built provisionally 2026-12-09, awaiting
+    acceptance). `items` are the pinned items by module,
     with their stored content. Each Turtle text is parsed once. Synchronous."""
 
     __slots__ = ("_item_files", "_items", "_triples")
@@ -124,6 +125,12 @@ class ImportedFiles:
         return hashlib.sha256(
             self._item_files.serialise(item_id, self.imported(pin.module, text))
         ).hexdigest()
+
+    def given(self, source: ModuleSource) -> str:
+        """The stored file's hash with only the file part from `source` (`derived_item_sha256`),
+        the measure of an edit made in DMW that the new file lacks (`lost_local_edits`)."""
+        item_id, content = self._items[source.pin.module]
+        return derived_item_sha256(self._item_files, item_id, content, source.text)
 
     def licence_of(self, pin: UpstreamModule, text: str) -> str | None:
         if not isinstance(self._items[pin.module][1], OntologyModuleContent):

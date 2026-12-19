@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.item_values import fitted_name
@@ -268,11 +269,17 @@ class UpstreamImports:
         async def keep(read: UpstreamFiles) -> KeptT | None:
             if not changes and is_current(pinned.pins, wanted, read.commit):
                 return None
-            plan, edits = await in_worker_thread(
-                lambda: self._planned(pinned, wanted, read, changes, entries)
+            files = ImportedFiles(
+                self._context.item_files,
+                {m: (item.reference.item_id, item.content) for m, item in pinned.modules.items()},
             )
-            stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
-            lost = lost_local_edits(pinned.pins, plan, stored, beside.kept)
+            plan, edits = await in_worker_thread(
+                lambda: self._planned(pinned, files, wanted, read, changes=changes, entries=entries)
+            )
+            stored = {m: item.stored_sha256 for m, item in pinned.modules.items()}
+            lost = await in_worker_thread(
+                partial(lost_local_edits, pinned.pins, plan, stored, beside.kept, given=files.given)
+            )
             if lost:
                 modules: list[JsonValue] = [*lost]
                 pinned_commits: list[JsonValue] = [
@@ -389,24 +396,18 @@ class UpstreamImports:
             admit_pins=NO_LIBRARY_PINS,
         )
 
-    def _planned(
+    def _planned(  # noqa: PLR0913 - one import's plan, its parts named
         self,
         pinned: _Pinned,
+        files: ImportedFiles,
         wanted: RequestedVersion,
         read: UpstreamFiles,
+        *,
         changes: PinChanges,
         entries: Mapping[str, EntryInput],
     ) -> tuple[PlannedImport, list[CreateItemBody | ReplaceItemBody | RemoveItemBody]]:
-        """What the read changes, and the edits that store it: the changed items, the new
-        ones, the removed ones and the pins. Synchronous."""
-
-        files = ImportedFiles(
-            self._context.item_files,
-            {
-                module: (item.reference.item_id, item.content)
-                for module, item in pinned.modules.items()
-            },
-        )
+        """What the read changes, and the edits that store it: the changed items (`files`),
+        the new ones, the removed ones and the pins. Synchronous."""
         plan = planned_import(
             pinned.pins,
             version=wanted,
