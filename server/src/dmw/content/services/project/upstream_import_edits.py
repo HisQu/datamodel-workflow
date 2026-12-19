@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, final
 
 from pydantic import ValidationError
 
-from dmw.content.ontology.model_graph import declared_release
 from dmw.content.project.edit_bodies import CreateItemBody, RemoveItemBody, ReplaceItemBody
 from dmw.content.project.item_contents import OntologyModuleContent
 from dmw.content.services.context import in_worker_thread
@@ -50,6 +49,16 @@ if TYPE_CHECKING:
     from dmw.content.term_alignment.upstream_modules import UpstreamModules
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class ImportEdits:
+    """What one import read and would write: the version and commit read, and the edits
+    its change set holds."""
+
+    version: RequestedVersion
+    commit: str
+    edits: Sequence[CreateItemBody | ReplaceItemBody | RemoveItemBody]
 
 
 def retired_item(
@@ -92,7 +101,7 @@ async def entry_inputs(
 @final
 class ImportedFiles:
     """How an import's changed items take their new files: what each stores
-    (`imported_item`, a module renamed to its new file's release), the stored file's hash its
+    (`imported_item`, a module's name without a version number), the stored file's hash its
     pin names, and the licence a module's file declares (`declared_licence`; built
     provisionally 2026-12-09, awaiting acceptance). `items` are the pinned items by module,
     with their stored content. Each Turtle text is parsed once. Synchronous."""
@@ -108,9 +117,7 @@ class ImportedFiles:
 
     def imported(self, module: str, text: str) -> AnyItemContent:
         content = self._items[module][1]
-        return imported_item(
-            module, content, text, lambda turtle: declared_release(self._triples(turtle))
-        )
+        return imported_item(module, content, text)
 
     def item_sha256(self, pin: UpstreamModule, text: str) -> str:
         item_id = self._items[pin.module][0]

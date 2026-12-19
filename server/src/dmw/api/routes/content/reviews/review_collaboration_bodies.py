@@ -174,6 +174,11 @@ class PresenceBody(_Body):
 class BulkMarkBody(_Body):
     head: str = Field(description="The head the reviewer saw.")
     unit_keys: list[str] = Field(min_length=1, max_length=MAXIMUM_BULK_SELECTION)
+    with_findings: bool = Field(
+        default=False,
+        description="The reviewer confirmed what is open about the chosen units: findings, "
+        "open proposals and failing checks, which a mark settles none of (CU-9).",
+    )
 
 
 class BulkKeepBody(_Body):

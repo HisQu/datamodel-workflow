@@ -275,7 +275,7 @@ function readMergeFacts(value: unknown): ChangeSetSummary["merge"] {
   return { changeSetHead: readString(merge, "change_set_head"), mergeCommit: readString(merge, "merge_commit") };
 }
 
-function readModuleUpdate(value: unknown): ModuleUpdate {
+export function readModuleUpdate(value: unknown): ModuleUpdate {
   const update = readObject(value, "module update");
   return {
     module: readString(update, "module"),

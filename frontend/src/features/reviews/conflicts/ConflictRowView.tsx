@@ -1,10 +1,11 @@
 import { WorkspaceLink } from "../../../shell/workspace";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { FindingItem, TermChangeKind } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { ConflictRow } from "./conflictRows";
 import Chip from "../../../ui/feedback/Chip";
+import AppButton from "../../../ui/buttons/AppButton";
 import { regressedText } from "./regressedText";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 import { parseContentAddress } from "../../../shared/references/contentReferences";
@@ -12,6 +13,9 @@ import { useDocumentLabel } from "../../sources";
 import { proposalPath } from "../../knowledgeData";
 
 type TermLabels = Readonly<Record<string, string>>;
+
+/** The most terms a row names in its line; more are counted there and shown on demand. */
+const LISTED_TERMS = 3;
 
 /** One row of the conflicts list: an item or a result and the changed terms it relies on, or a single finding; terms by the review's names (`labels`). */
 export default function ConflictRowView({
@@ -29,6 +33,7 @@ export default function ConflictRowView({
   action?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
+  const [termsShown, setTermsShown] = useState(false);
   const changes = (kinds: readonly TermChangeKind[]) => kinds.map((kind) => t(`reviews.termChanges.${kind}`)).join("; ");
   // The review's names, as the outline gives them: a label, or that the term has none, never its IRI's end (P-F).
   const termName = (iri: string) => labels[iri] ?? t("reviews.unnamedTerm");
@@ -37,6 +42,12 @@ export default function ConflictRowView({
   if (row.kind !== "single") {
     const renamed = row.terms.filter((term) => term.renamedTo !== null);
     const via = row.kind === "item_relies_on" ? row.via : [];
+    // An item that relies on many terms reads as one line with their count, its terms on demand (16 Dec, P-C).
+    const counted = row.terms.length > LISTED_TERMS;
+    const terms = joinedList(
+      row.terms.map((term) => <span key={term.iri} className="font-medium">{termName(term.iri)}</span>),
+      i18n.resolvedLanguage,
+    );
     return (
       <li className="app-surface space-y-0.5 rounded border px-3 py-2 text-sm">
         <p>
@@ -52,12 +63,14 @@ export default function ConflictRowView({
             </>
           )}{" "}
           {t("reviews.conflicts.reliesOn")}{" "}
-          {joinedList(
-            row.terms.map((term) => <span key={term.iri} className="font-medium">{termName(term.iri)}</span>),
-            i18n.resolvedLanguage,
-          )}
-          .
+          {counted ? t("reviews.conflicts.reliedOnCount", { count: row.terms.length }) : terms}.
+          {counted ? (
+            <AppButton size="xs" variant="ghost" className="ml-1" aria-expanded={termsShown} onClick={() => { setTermsShown(!termsShown); }}>
+              {t(termsShown ? "reviews.conflicts.hideTerms" : "reviews.conflicts.showTerms")}
+            </AppButton>
+          ) : null}
         </p>
+        {counted && termsShown ? <p>{terms}</p> : null}
         <p className="app-text-muted text-xs first-letter:uppercase">
           {changes(row.changeKinds)}
           {renamed.map((term) => (

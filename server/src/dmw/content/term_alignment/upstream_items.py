@@ -41,7 +41,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Mapping
 
     from pydantic import JsonValue
 
@@ -96,44 +96,30 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
             )
 
 
-def imported_item(
-    item_id: str, content: AnyItemContent, text: str, release_of: Callable[[str], str | None]
-) -> AnyItemContent:
+def imported_item(item_id: str, content: AnyItemContent, text: str) -> AnyItemContent:
     """What an import stores: `content` holding the upstream file `text`
-    (`with_upstream_file`), a module renamed to the release its new file names
-    (`refreshed_name`); `release_of` reads a module's Turtle's release (built provisionally
-    2026-12-09, awaiting acceptance)."""
+    (`with_upstream_file`), a module's name without a version number (`unversioned`)."""
     taken = with_upstream_file(item_id, content, text)
     if not isinstance(content, OntologyModuleContent):
         return taken
-    name = refreshed_name(content.name, release_of(content.turtle), release_of(text))
-    return taken.model_copy(update={"name": name})
+    return taken.model_copy(update={"name": unversioned(content.name)})
 
 
-def refreshed_name(name: str, old_release: str | None, new_release: str | None) -> str:
-    """An imported item's name for its new file: the release the name says, as a whole word,
-    replaced by the one the new file names (`owl:versionInfo`), so "Core 0.8.1" holding
-    release 0.12.1 becomes "Core 0.12.1". The word replaced is the old file's release where
-    the name says it, else the name's only release word, so a name that had already fallen
-    behind its file ("Core 0.11.0" holding 0.17.1) catches up too. A name that says no
-    release, or several none of which is the old file's, and a new file that names none, keep
-    the name."""
-    if new_release is None:
-        return name
-    old = None if old_release is None else re.search(_whole_word(re.escape(old_release)), name)
-    words = list(_RELEASE_WORD.finditer(name))
-    stale = old or (words[0] if len(words) == 1 else None)
-    if stale is None:
-        return name
-    return f"{name[: stale.start()]}{new_release}{name[stale.end() :]}"
+_VERSION_NUMBER: Final = re.compile(
+    r"\s*[(\[]?(?<![0-9A-Za-z./])v?[0-9]+(?:\.[0-9]+)+(?![0-9A-Za-z/])[)\]]?"
+)
+"""A version number a text says, with the space before it and brackets around it: digits with
+at least one dot, optionally after a `v`; never part of a word or of a path in a link."""
 
 
-def _whole_word(pattern: str) -> str:
-    return rf"(?<![0-9A-Za-z.]){pattern}(?![0-9A-Za-z])"
-
-
-_RELEASE_WORD: Final = re.compile(_whole_word(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?"))
-"""A SemVer release as a word of a name, such as 0.12.1 or 2.1.0-dev."""
+def unversioned(text: str) -> str:
+    """`text` without the version numbers it says: "RGO 0.11.0: core" becomes "RGO: core",
+    "Core 0.8.1" becomes "Core". A module's name and the pins' description say no release:
+    each file declares its own (`owl:versionInfo`), shown beside the module's name wherever
+    it is listed, so neither goes stale (Johannes, 16 Dec: "the version is not in the
+    filename but in the file itself"). A text that would be left empty keeps its words."""
+    stripped = _VERSION_NUMBER.sub("", text).strip(" -\u2013:")
+    return stripped or text
 
 
 @dataclass(frozen=True, slots=True)

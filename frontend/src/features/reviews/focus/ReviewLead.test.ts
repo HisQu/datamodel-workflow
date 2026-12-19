@@ -62,3 +62,24 @@ it("shows the marks at once where the viewer's mark exists or an approval is due
   show(fictionalReview({ openDecisions: { nextStep: "approvals", approvalItems: [] } }));
   expect(labels()).toContain("Reviewed");
 });
+
+// Spec: CU-9 as changed on 16 Dec ("He would have to click like 200 times or so on gesichtet"): every changed term is
+// marked in one step, those with something open after one confirmation that names their count; marks are said to be
+// the reader's own aid where they show.
+it("marks every term at once, after one confirmation that names how many have something open", () => {
+  const abbey: OutlineRow = { ...row(null), key: `term:${EX}Abbey`, name: "Abbey", unit: { ...unit, key: `term:${EX}Abbey`, term: `${EX}Abbey`, bulkRefusal: "finding" } };
+  const marked: (readonly string[])[] = [];
+  act(() => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReviewLead, {
+      review: fictionalReview({ openDecisions: { nextStep: "approvals", approvalItems: [] } }), rows: [row(null), abbey], canMark: true,
+      onMarkUnit: () => undefined, onMarkAll: (keys: readonly string[]) => { marked.push(keys); }, onOpenUnit: () => undefined,
+    }))));
+  });
+  expect(container.textContent).toContain("no approval or merge needs them");
+  const markAll = () => [...container.querySelectorAll("button")].filter((button) => button.textContent.trim() === "Mark all 2 as reviewed");
+  act(() => { markAll()[0]?.click(); });
+  expect(marked).toEqual([]);
+  expect(container.textContent).toContain("1 of the 2 have something open");
+  act(() => { markAll()[0]?.click(); });
+  expect(marked).toEqual([[key, `term:${EX}Abbey`]]);
+});

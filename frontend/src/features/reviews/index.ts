@@ -10,3 +10,6 @@ export { default as ReviewedChangeSet } from "./page/ReviewedChangeSet";
 export { MergedChangeSet } from "./page/MergedVersion";
 export { default as CheckResultList } from "./checks/CheckResultList";
 export { default as CheckReportChip } from "./checks/CheckReportChip";
+export { ModuleReleases } from "./page/ReviewFirstLines";
+export { default as DocumentViewTerms } from "./page/DocumentViewTerms";
+export { labelIn } from "./conflicts/conflictTermNames";

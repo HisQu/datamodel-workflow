@@ -27,19 +27,7 @@ export default function ReviewFirstLines({ review, onChanged }: { review: Review
           <Source update={source} />
         </p>
       ))}
-      {review.moduleUpdates.length === 0 ? null : (
-        <ul className="space-y-0.5">
-          {review.moduleUpdates.map((update) => (
-            <li key={update.module} className="[overflow-wrap:anywhere]">
-              <span className="font-medium">{update.name}</span>: {release(update.oldRelease, update.oldCommit, t("reviews.firstLines.none"))} →{" "}
-              {release(update.newRelease, update.newCommit, "")}
-              {update.licence === null || update.licence === update.oldLicence ? null : (
-                <span> · {t("reviews.firstLines.licence", { licences: update.oldLicence === null ? update.licence : `${update.oldLicence} → ${update.licence}` })}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {review.moduleUpdates.length === 0 ? null : <ModuleReleases updates={review.moduleUpdates} />}
       {unpublishable.length === 0 ? null : (
         <ul className="space-y-0.5">
           {unpublishable.map((change) => (
@@ -52,6 +40,24 @@ export default function ReviewFirstLines({ review, onChanged }: { review: Review
       {review.moduleUpdates.length === 0 ? null : <ChangeDependents review={review} />}
       {olderPins}
     </section>
+  );
+}
+
+/** Each module an import moves, with its release before and after as its file names it, and a licence its files now declare otherwise; the review's first lines and an import's dry run (#289) list them alike. */
+export function ModuleReleases({ updates }: { updates: readonly ModuleUpdate[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="space-y-0.5">
+      {updates.map((update) => (
+        <li key={update.module} className="[overflow-wrap:anywhere]">
+          <span className="font-medium">{update.name}</span>: {release(update.oldRelease, update.oldCommit, t("reviews.firstLines.none"))} →{" "}
+          {release(update.newRelease, update.newCommit, "")}
+          {update.licence === null || update.licence === update.oldLicence ? null : (
+            <span> · {t("reviews.firstLines.licence", { licences: update.oldLicence === null ? update.licence : `${update.oldLicence} → ${update.licence}` })}</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

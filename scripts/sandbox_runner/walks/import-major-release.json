@@ -1,0 +1,62 @@
+{
+  "seed": "staged:tests.e2e.import_major_release_world",
+  "segments": [
+    {
+      "actions": [
+        {"full": true, "goto": "@blocked", "shot": "de-360-1-blocked", "wait": 8000},
+        {"click": "Begriffe einzeln markieren", "optional": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "de-360-2-marks-optional", "wait": 500}
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "/data-model", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-2-data-model-waiting",
+          "until": "Imports waiting for review",
+          "within": 60000
+        },
+        {"click": "Upstream files from", "role": "link", "wait": 8000},
+        {"full": true, "shot": "en-1280-3-blocked", "wait": 1000},
+        {"click": "Retire “Gerold of Sonstwo” in this change", "role": "button", "wait": 3000},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "en-1280-4-retired-and-checked",
+          "until": "so the data model contradicts itself",
+          "within": 120000
+        },
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 1500},
+        {"click": "Merge this version", "nth": 1, "optional": true, "role": "button", "wait": 1500},
+        {
+          "full": true,
+          "shot": "en-1280-5-merged",
+          "until": "/content is now version/",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@blocked", "shot": "de-1280-6-merged", "wait": 8000},
+        {
+          "full": true,
+          "goto": "/data-model",
+          "shot": "de-1280-7-data-model-nothing-waits",
+          "wait": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    }
+  ]
+}

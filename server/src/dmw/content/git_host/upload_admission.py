@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content.git_host.uploads import UploadManifest
+    from dmw.kernel.config import HostingSettings
 
 _ALLOCATION_PER_FILE: Final = 8192
 """A file's loose object, rounded up to file-system blocks, and its tree entry."""
@@ -43,6 +44,19 @@ class UploadLimits:
     """Folders the upload's files lie in, which become Git trees."""
     maximum_path_segments: int
     """All path components of all files together; bounds the tree writes as well."""
+
+    @classmethod
+    def of(cls, hosting: HostingSettings) -> UploadLimits:
+        """The limits the `content.hosting` settings name."""
+        return cls(
+            maximum_bytes=hosting.maximum_upload_bytes,
+            staging_bytes=hosting.upload_staging_bytes,
+            maximum_active=hosting.maximum_active_uploads,
+            receive_deadline_seconds=hosting.upload_receive_deadline_seconds,
+            minimum_free_disk_bytes=hosting.minimum_free_disk_bytes,
+            maximum_folders=hosting.maximum_upload_folders,
+            maximum_path_segments=hosting.maximum_upload_path_segments,
+        )
 
 
 class DiskHeadroom:

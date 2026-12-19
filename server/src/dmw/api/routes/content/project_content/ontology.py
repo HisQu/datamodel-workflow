@@ -18,8 +18,7 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     OntologyTermListingBody,
     TermDetailsBody,
     TermSearchResultBody,
-    UpstreamVersionBody,
-    UpstreamVersionLineBody,
+    UpstreamFileBody,
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.services import ClosureView
@@ -66,28 +65,37 @@ async def list_ontology_terms(
     return OntologyTermListingBody.of(listing, pins, modified)
 
 
-@ontology_router.post(
-    "/projects/{project_id}/content/ontology/upstream-version",
-    summary="The repository and branch, tag or commit a line names, as the import of the "
-    "pinned modules reads it",
-    description="Any usual form of a repository address or link (`version_references`), "
-    "completed from the pins at the model version. `repository_reference_unreadable` names "
-    "the part it can't read; `invalid_value` says what the pins leave open. A read: the line "
-    "goes in the body, since a pasted address may hold a credential.",
+@ontology_router.get(
+    "/projects/{project_id}/content/upstream-file",
+    summary="The upstream file a pinned item was imported from, at a model version",
+    description="The pin that names the item: repository, path, commit and a link to the "
+    "original file, and the release the file names for itself, as the module list reads it "
+    "(a module's name says none). null for an item no pin names. The item is stored in DMW's "
+    "canonical form (content.md D-9), so the page says where its original is.",
     responses=CONTENT_READ_RESPONSES,
 )
-async def read_upstream_version(
+async def read_upstream_file(
     project_id: str,
     caller: Caller,
-    body: UpstreamVersionLineBody,
+    item: Annotated[str, Query(description="The item's ID.")],
     version: ModelVersion = None,
-) -> UpstreamVersionBody:
+) -> UpstreamFileBody | None:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    understood = await caller.content.upstream_imports.requested(
-        await caller.model_version(project, version), body.named
+    model_version = await caller.model_version(project, version)
+    item_id = str(ItemId.parse(item))
+    pins = await caller.content.term_alignments.upstream_pins(model_version)
+    pin = None if pins is None else pins.pin_of(item_id)
+    if pin is None:
+        return None
+    modified = item_id in await caller.content.term_alignments.modified_upstream(model_version)
+    # The module list's own reader (`terms`), asked for no terms; a pinned guide or example
+    # is no module and has no release.
+    listed = await caller.content.ontology.terms(
+        model_version, term_kinds=frozenset(), modules=None, view=ClosureView.WHOLE
     )
-    return UpstreamVersionBody.of(understood)
+    release = next((m.release for m in listed.modules if str(m.reference.item_id) == item_id), None)
+    return UpstreamFileBody.of(pin, modified=modified).model_copy(update={"release": release})
 
 
 @ontology_router.get(
