@@ -437,6 +437,7 @@ def stage(client: TestClient) -> Seed:
     round_id = text_at(opened, "round_id")
     pages = {"documents": "/documents", "round": f"/documents/reading-rounds/{round_id}"}
     pages |= {f"document-{n}": f"{pages['round']}/{n}" for n in (1, 2, 3)}
+    pages["run"] = f"/threads/{world.thread_id}"
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the round
     return Seed({"administrator": ready.administrator, **readers}, pages)
 
