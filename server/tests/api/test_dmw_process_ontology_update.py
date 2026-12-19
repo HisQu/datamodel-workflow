@@ -346,19 +346,6 @@ def _verify_repeatability_and_local_edit_refusal(
 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
-@pytest.mark.time_limit(3000)
-# PROVISIONAL (orchestrator, 19 Dec 2026): a stopgap, not the fix. Exit: this mark goes when the
-# test runs under 1000 s on the slowest host, after package proposal-cost (each change set's
-# checks run over the whole version) and the staging-snapshot test package (two thirds of this
-# test is staging through three old releases).
-# Why above the gate's 1500 s: its passes took 1008 to 1490 s on khaleesi-wsl and 572
-# to 915 s on Phuoc-Yu and sus-ai (api lanes, 14 to 18 Dec). It was ended at 1500 s and passed on
-# rerun in 1263 s on khaleesi-wsl (dmw-gate-server-api-bf9e662e-4681d3b4, 15 Dec) and in 1297 s
-# on Phuoc-Yu (-b918216b-ae76e9f8, 16 Dec); on 19 Dec two lanes that overlapped on khaleesi-wsl
-# were ended in xdist and again in their reruns, which had reached the fifth of six loader runs
-# (-efb5d248-7b22dd9e, -ebbeb40f-9de5ad27). About twice the longest pass. Profiled on khaleesi-wsl
-# (19 Dec, 1719 s): 1130 s staging, most of the rest the change sets' checks (SHACL 281 s); no
-# call waits without a bound.
 def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
