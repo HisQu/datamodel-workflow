@@ -20,7 +20,9 @@ from dmw.content.public.project import (
     ShapesContent,
     SolutionsExpectedResult,
 )
-from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
+from dmw.data import EmbeddedCheckEngine
+from dmw.data.checks.outcomes import lost_run_results
+from dmw.kernel.checks import CannotRunReason, CheckKind, CheckReport, CheckStatus, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.released_ontologies import released_ontology
@@ -29,6 +31,7 @@ from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.kernel.checks import CheckRequest
 
 AUTHOR: Final = UserId.generate()
 CORE: Final = PREFIXES + 'ex:Monk a owl:Class ; rdfs:label "Monk"@en .\n'
@@ -93,14 +96,37 @@ async def test_a_merged_model_version_is_checked_as_a_whole_and_named_exactly(
     assert again.process.results == checks.process.results
 
 
+class EngineRuns:
+    """The real check engine, its runs counted; while `timing_out`, every run it is given
+    reads as stopped at the time limit, a complete report under its own cache identity."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.count = 0
+        self.timing_out = False
+        original = EmbeddedCheckEngine.run_checks
+        runs = self
+
+        async def run_checks(engine: EmbeddedCheckEngine, request: CheckRequest) -> CheckReport:
+            runs.count += 1
+            if runs.timing_out:
+                results = lost_run_results(
+                    request, CannotRunReason.TIME_LIMIT_EXCEEDED, "The run used its seconds."
+                )
+                return CheckReport(engine.description, 0, None, results)
+            return await original(engine, request)
+
+        monkeypatch.setattr(EmbeddedCheckEngine, "run_checks", run_checks)
+
+
 @pytest.mark.asyncio
 async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
-    content_module: ContentModule,
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Spec (#281, F2): a version whose check inputs equal another's reads that version's
     # reports and runs nothing again: the merge commit of a change set's head, which the Data
     # model page checked before the merge, holds the same model and process graph.
     content = content_module
+    runs = EngineRuns(monkeypatch)
     project = ProjectId.generate()
     first = await content.project_change_sets.propose_change_set(
         project_id=project,
@@ -122,16 +148,54 @@ async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
     collection = (await content.project_content.latest_version(project)).collection_id
     head = CollectionVersionRef(collection_id=collection, commit=view.diff.head)
     at_head = await content.project_change_sets.model_version_checks(head)
-
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Asked."
     )
     merged = await content.project_content.latest_version(project)
     assert merged.commit != head.commit  # a commit of its own, with the head's content
+    before = runs.count
+
     at_merge = await content.project_change_sets.model_version_checks(merged)
 
-    assert at_merge.model is at_head.model
+    assert runs.count == before  # the model's and the process graph's reports were read
+    assert at_merge.model.results == at_head.model.results
     assert at_merge.process.results == at_head.process.results
+
+
+@pytest.mark.asyncio
+async def test_a_version_that_met_the_time_limit_is_kept_for_views_and_rerun_by_others(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec (#281, F5 and its review): the Data model page's view reads a version's report
+    # that met the time limit instead of meeting the limit again; a gate, the check tool or
+    # any other caller (`view` false) runs the version again, and gets its real verdict.
+    content = content_module
+    runs = EngineRuns(monkeypatch)
+    project = ProjectId.generate()
+    proposed = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A fictional model",
+        edits=[CreateItem(OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE))],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        proposed.record.change_set_id, reviewed_head=proposed.diff.head, actor=AUTHOR, reason="."
+    )
+    version = await content.project_content.latest_version(project)
+    runs.timing_out = True
+    timed_out = await content.project_change_sets.model_version_checks(version, view=True)
+    assert timed_out.model.status is CheckStatus.CANNOT_RUN
+    runs.timing_out = False
+    before = runs.count
+
+    viewed = await content.project_change_sets.model_version_checks(version, view=True)
+    assert runs.count == before
+    assert viewed.model.results == timed_out.model.results
+    checked = await content.project_change_sets.model_version_checks(version)
+
+    assert runs.count > before
+    assert checked.model.status is CheckStatus.PASSED
 
 
 @pytest.mark.asyncio

@@ -94,7 +94,7 @@ Owner: DMW server.
       - **`researchspace/`** The installation's one ResearchSpace, published to per project (K-13, F5).
       - **`services/`** Use cases of knowledge data: recording and curating extraction results, datasets and their versions, exports, and read-only SPARQL queries (knowledge-data.md).
       - **`store/`** The knowledge store (K-6): the `KnowledgeGraphStore` port for extraction results' named graphs, and its adapter on pyoxigraph's on-disk store.
-  - **`kernel/`** Shared kernel: configuration, the error model, identifiers and version references, state machines, structured logging and the persistence port. *Owner: Shared kernel.*
+  - **`kernel/`** Shared kernel: configuration, the error model, identifiers and version references, state machines, structured logging, the persistence port and the one owner of the child processes the server keeps alive (`child_processes.py`). *Owner: Shared kernel.*
     - **`config/`** The one configuration of the DMW server (NFR-13, NFR-14, architecture §7).
     - **`json_forms/`** The JSON forms DMW writes (Q-133), the only code that calls `json.dumps`:
     - **`persistence/`** The persistence port: the app-record database connection, behind a small interface.

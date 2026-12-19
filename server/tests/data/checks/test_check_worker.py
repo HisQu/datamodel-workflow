@@ -19,6 +19,7 @@ from dmw.data.checks.worker_engine import ProcessCheckEngine
 from dmw.data.module import CHECK_WORKER_MODULE
 from dmw.kernel.checks import (
     CannotRunReason,
+    CheckKind,
     CheckRequest,
     CheckStatus,
     RdfGraphSource,
@@ -138,10 +139,16 @@ async def test_a_lost_worker_fails_its_run_and_the_next_run_gets_a_new_one(
     first = await engine.run_checks(_request("first"))
 
     lost = await engine.run_checks(_request(name, consistency=True))
+    lost_naming_none = await engine.run_checks(_request(name))
 
     assert [(r.status, r.cannot_run_reason) for r in lost.results] == [
         (CheckStatus.CANNOT_RUN, reason)
     ] * 2
+    # A run that names no check is lost as a whole: its own result says so, never a pass.
+    assert lost_naming_none.status is CheckStatus.CANNOT_RUN
+    assert [(r.kind, r.cannot_run_reason) for r in lost_naming_none.results] == [
+        (CheckKind.RUN, reason)
+    ]
     following = await engine.run_checks(_request("next"))
     assert following.asserted_triple_count != first.asserted_triple_count  # another worker
 

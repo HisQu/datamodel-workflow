@@ -378,20 +378,21 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 collection_id=collection.collection_id,
                 commit=head,
                 change=await in_worker_thread(read_change),
-                again=start is checks.CheckStart.REQUESTED,
+                view=start is checks.CheckStart.REVIEW_OPEN,
             )
             await self._run_conflict_check(record, collection, head, run)
             return run
 
         return await checks.check_head(self._context, record, head, check, start)
 
-    async def model_version_checks(self, version: CollectionVersionRef) -> VersionChecks:
-        """The checks of a merged version outside any change set (FR-MODEL-4): the model's
-        and its process graph's."""
+    async def model_version_checks(
+        self, version: CollectionVersionRef, *, view: bool = False
+    ) -> VersionChecks:
+        """A merged version's model and process checks (FR-MODEL-4); `view`: a page's look."""
         record = await self._context.collection(
             version.collection_id, CollectionKind.PROJECT_CONTENT
         )
-        return await check_model_version(self._context, version, record.project_id)
+        return await check_model_version(self._context, version, record.project_id, view=view)
 
     async def open_keyed_change_set(
         self, project_id: ProjectId, client_key: str

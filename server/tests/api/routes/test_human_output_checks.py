@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import AdmissionState, CurationState, EmbeddedCheckEngine, ResultKey
+from dmw.data.checks.outcomes import lost_run_results
 from dmw.data.checks.worker_engine import ProcessCheckEngine
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.kernel.checks import (
@@ -190,6 +191,19 @@ def _engine_stopped(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
         patch.setattr(engine, "cache_identity", f"fictional engine stopped: {reason}")
 
 
+def _engine_stops(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
+    """The check engine at its port, with every check a run names not run for `reason`, as
+    the real engine reports a run it stopped: a complete report under the engine's own cache
+    identity, which the result cache keeps as it keeps any such report."""
+
+    async def run_checks(_self: object, request: CheckRequest) -> CheckReport:
+        message = f"The fictional engine stopped: {reason}."
+        return CheckReport("fictional", 0, None, lost_run_results(request, reason, message))
+
+    for engine in (EmbeddedCheckEngine, ProcessCheckEngine):
+        patch.setattr(engine, "run_checks", run_checks)
+
+
 @pytest.mark.parametrize(
     "reason", [CannotRunReason.TIME_LIMIT_EXCEEDED, CannotRunReason.ENGINE_FAILED]
 )
@@ -197,12 +211,14 @@ def test_checks_stopped_by_the_engine_ask_to_try_again_instead_of_refusing(
     world: CaptureWorld, monkeypatch: pytest.MonkeyPatch, reason: CannotRunReason
 ) -> None:
     """Spec: human-checks: a transient engine stop gives no verdict on the answer, so the
-    web answer is `dependency_unavailable` and the companion delivery stays pending."""
+    web answer is `dependency_unavailable` and the companion delivery stays pending. The
+    answer sent again, unchanged, to the same engine, is checked again (#281, F5): a kept
+    report that met the time limit answers a page's view, never a retry."""
     thread, request, result = _review(world)
     answer = {"answers_entry": request, "result": result, "client_request_id": "engine-down"}
     edit = world.edit("Adela Fictional")
     with monkeypatch.context() as patch:
-        _engine_stopped(patch, reason)
+        _engine_stops(patch, reason)
         response = world.api.client.post(
             f"/api/threads/{thread}/human-inputs", headers=world.api.headers, json=answer
         )

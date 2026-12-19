@@ -36,6 +36,7 @@ from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
 from dmw.data.checks.held_graphs import HeldVocabularyCache
 from dmw.data.checks.outcomes import (
+    RUN_CHECK_ID,
     CheckCannotRun,
     RunBudget,
     cannot_run_result,
@@ -71,8 +72,6 @@ if TYPE_CHECKING:
 ENGINE_FORMAT: Final = "dmw-embedded-checks/2"
 """`/2`: titles, test data, and questions that are not checked (H-01, X-05); a stored
 report of `/1` is never reused for a `/2` request (`cache_identity`)."""
-RUN_CHECK_ID: Final = "run"
-"""The ID of the one result of a run refused before any check ran."""
 CHECK_ENGINE_COMPONENT: Final = "check-engine"
 _logger: Final = logging.getLogger(__name__)
 

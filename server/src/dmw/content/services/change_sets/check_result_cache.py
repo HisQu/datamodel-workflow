@@ -8,9 +8,10 @@ head, a base another change set was compared with, a version the Data model page
 (#281, F2). No commit, base or pin is part of the key.
 Failed checks are reusable; incomplete reports (a requested check unanswered,
 `CheckRequest.requested_check_ids`), cannot-run ones and exceptions are retried. A report
-whose checks could not run only for the run's time limit is kept too, so the next view
-reads it instead of running the same input into the same limit again; only a person's
-explicit re-check (`again`) or a changed input runs it again (#281, F5).
+whose checks could not run only for the run's time limit is kept too, but only a passive
+view (`view`: a page showing what a head or version gives) reads it instead of running the
+same input into the same limit again. Every other call runs it again: a write, a person's or
+an agent's check, a retried submission, a gate or a base comparison (#281, F5).
 Each caller still persists its own CheckRun and provenance in check_runs.py.
 """
 
@@ -50,10 +51,10 @@ class CheckResultCache:
         self._engine: CheckEngine | None = None
 
     async def run(
-        self, engine: CheckEngine, request: CheckRequest, *, again: bool = False
+        self, engine: CheckEngine, request: CheckRequest, *, view: bool = False
     ) -> CheckReport:
-        """The report for `request`, kept or run once for all callers. `again`: a person's
-        explicit re-check, which runs a kept report that met the time limit again."""
+        """The report for `request`, kept or run once for all callers. A kept report that met
+        the time limit answers only a `view`; any other call runs it again."""
         if self._engine is not engine:
             self._reports.clear()
             self._bytes = 0
@@ -67,7 +68,7 @@ class CheckResultCache:
         except _UnhashableInputError:
             return await engine.run_checks(request)  # a new input type: correct, uncached
         key = digest.digest()
-        if again and key in self._reports and _timed_out(self._reports[key][0]):
+        if not view and key in self._reports and _timed_out(self._reports[key][0]):
             self._forget(key)
         if key in self._reports:
             self._reports.move_to_end(key)

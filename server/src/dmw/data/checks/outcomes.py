@@ -8,7 +8,7 @@ the end.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
@@ -24,6 +24,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.kernel.checks import CheckFinding, CheckRequest
+
+
+RUN_CHECK_ID: Final = "run"
+"""The ID of the one result of a run refused before any check ran, or lost as a whole."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +102,17 @@ def cannot_run_results(
     )
     return tuple(
         result if title is None else replace(result, title=title) for result, title in results
+    )
+
+
+def lost_run_results(
+    request: CheckRequest, reason: CannotRunReason, message: str
+) -> tuple[CheckResult, ...]:
+    """As `cannot_run_results`, for a run that was lost as a whole (its worker died or
+    overran); a request that names no check gets the run's own result, so a lost run never
+    reads as a pass."""
+    return cannot_run_results(request, reason, message) or (
+        cannot_run_result(RUN_CHECK_ID, CheckKind.RUN, reason, message),
     )
 
 

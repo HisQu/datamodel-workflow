@@ -133,7 +133,12 @@ def serve(build: Callable[[], CheckWork]) -> None:
     work = build()
     _write(frames_out, READY)
     while (payload := _read(frames_in)) is not None:
-        _write(frames_out, _answer(work, unpickled(payload)))
+        unit = unpickled(payload)
+        del payload  # nothing of one run is held while the worker waits for the next
+        answer = _answer(work, unit)
+        del unit
+        _write(frames_out, answer)
+        del answer
 
 
 def _answer(work: CheckWork, unit: object) -> object:
@@ -156,7 +161,11 @@ def _write(out: IO[bytes], value: object) -> None:
 
 
 def _read(frames_in: IO[bytes]) -> bytes | None:
+    """The next frame's payload; `None` once the input closed, also within a frame: a
+    truncated frame is never unpickled."""
     header = frames_in.read(FRAME_HEADER_BYTES)
     if len(header) < FRAME_HEADER_BYTES:
         return None
-    return frames_in.read(frame_length(header))
+    length = frame_length(header)
+    payload = frames_in.read(length)
+    return payload if len(payload) == length else None

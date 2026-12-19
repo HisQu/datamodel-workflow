@@ -16,6 +16,9 @@ the streams a `use` holds.
   no memory while unused; the next use starts it again, with no back-off.
 - `restart` kills a child its caller can no longer trust (a call past its deadline, a
   broken frame), so the next use starts a fresh one; it counts as an exit of its own.
+- A child is the running child only once its handshake finished. A cancelled caller never
+  leaves one half-started or unowned: a cancelled start, stop or restart still ends its
+  child (`finish_despite_cancellation`) before the cancellation goes on.
 - Its state is an explicit state machine; `process_id` names the running child for
   diagnostics and memory measurement.
 """
@@ -31,6 +34,7 @@ from dataclasses import dataclass
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import StateMachine, Transition
 from dmw.kernel.structured_logging import log_fields
@@ -172,7 +176,7 @@ class ChildProcess:
             self._process = None
             self._exits = 0  # a planned stop, not a failure: the next use starts at once
             self._state = CHILD_STATE_MACHINE.apply(self._state, ChildEvent.EXITED)
-            await self._end(process)
+            await finish_despite_cancellation(self._end(process))
         _logger.info("An idle child process was stopped", extra=log_fields(child=self._name))
 
     async def streams(self) -> ChildStreams:
@@ -207,7 +211,7 @@ class ChildProcess:
             process = self._process
             if process is None:
                 return
-            await _kill(process)
+            await finish_despite_cancellation(_kill(process))
             self._exited(reason)
 
     async def stop(self) -> None:
@@ -220,7 +224,7 @@ class ChildProcess:
                 self._state = CHILD_STATE_MACHINE.apply(self._state, ChildEvent.STOP)
             process, self._process = self._process, None
             if process is not None:
-                await self._end(process)
+                await finish_despite_cancellation(self._end(process))
 
     async def _end(self, process: asyncio.subprocess.Process) -> None:
         """Close the child's input, wait the grace for it to end, then kill it."""
@@ -248,18 +252,22 @@ class ChildProcess:
             self._stopped_at = time.monotonic()
             unstarted = self._unavailable("it could not be started")
             raise unstarted from error
-        self._process = process
-        self._started_at = time.monotonic()
-        self._state = CHILD_STATE_MACHINE.apply(self._state, ChildEvent.STARTED)
         streams = _streams_of(process)
         if self._ready is not None:
             try:
                 await asyncio.wait_for(self._ready(streams), self._timing.start_deadline_seconds)
-            except Exception as error:  # any broken start: the child is never used half-ready
-                await _kill(process)
-                self._exited("its start did not finish")
+            except (Exception, asyncio.CancelledError) as error:
+                # A broken or cancelled start: the child is ended, never kept half-ready.
+                await finish_despite_cancellation(_kill(process))
+                self._exits += 1
+                self._stopped_at = time.monotonic()
+                if isinstance(error, asyncio.CancelledError):
+                    raise
                 unready = self._unavailable("its start did not finish")
                 raise unready from error
+        self._process = process
+        self._started_at = time.monotonic()
+        self._state = CHILD_STATE_MACHINE.apply(self._state, ChildEvent.STARTED)
         _logger.info(
             "A child process started", extra=log_fields(child=self._name, process_id=process.pid)
         )

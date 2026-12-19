@@ -11,9 +11,9 @@ Callers see the kernel's `CheckEngine` port as before.
 - A worker starts with the first unit of work, not with the server, so a server or test
   that never checks starts none.
 - A worker that dies fails only the work it held: a run's checks each read
-  `engine_failed`, never a pass. A run past `deadline_seconds` (a step overshot the run's
-  own budget) ends its worker; its checks read `time_limit_exceeded`. Either way the next
-  unit of work starts a fresh worker.
+  `engine_failed` (a run that names none: the run's own result), never a pass. A run past
+  `deadline_seconds` (a step overshot the run's own budget) ends its worker; its checks
+  read `time_limit_exceeded`. Either way the next unit of work starts a fresh worker.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from dmw.data.checks.check_worker import (
     frame_length,
     unpickled,
 )
-from dmw.data.checks.outcomes import cannot_run_results
+from dmw.data.checks.outcomes import lost_run_results
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -153,7 +153,7 @@ class ProcessCheckEngine:
                 self._description,
                 0,
                 None,
-                cannot_run_results(request, lost.reason, _LOST[lost.reason]),
+                lost_run_results(request, lost.reason, _LOST[lost.reason]),
             )
         return _expected(outcome, CheckReport)
 

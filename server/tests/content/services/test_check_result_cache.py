@@ -182,33 +182,42 @@ async def test_a_report_that_leaves_out_a_requested_check_is_retried() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_report_that_met_the_time_limit_runs_again_only_when_asked_again() -> None:
-    """#281, F5: a run that used its time budget is not run again by the next look, which
-    would only meet the same limit again; a person's explicit re-check (`again`) runs it,
-    and so does a changed input."""
+async def test_a_report_that_met_the_time_limit_answers_only_a_view() -> None:
+    """#281, F5: a run that used its time budget is not run again by the next page view,
+    which would only meet the same limit again. Every other call runs it again: a write, a
+    person's or an agent's check, a retried submission, a gate (`view` is false). Once a
+    later run passes, its report answers views too."""
     engine, cache = Engine(), CheckResultCache()
-    engine.report = replace(
+    passed = replace(
         REPORT,
         results=tuple(
-            CheckResult(
-                check_id,
-                CheckKind.CONSISTENCY,
-                CheckStatus.CANNOT_RUN,
-                "The run used its seconds.",
-                CannotRunReason.TIME_LIMIT_EXCEEDED,
-                (),
-                0,
-                None,
-            )
+            CheckResult(check_id, CheckKind.CONSISTENCY, CheckStatus.PASSED, "", None, (), 0, None)
             for check_id in ("consistency", "unsatisfiable_classes")
+        ),
+    )
+    engine.report = replace(
+        passed,
+        results=tuple(
+            replace(
+                result,
+                status=CheckStatus.CANNOT_RUN,
+                summary="The run used its seconds.",
+                cannot_run_reason=CannotRunReason.TIME_LIMIT_EXCEEDED,
+            )
+            for result in passed.results
         ),
     )
     consistency = replace(REQUEST, run_consistency_checks=True)
 
+    timed_out = await cache.run(engine, consistency)
+    assert timed_out == engine.report
     for _ in range(2):
-        assert await cache.run(engine, consistency) == engine.report
+        assert await cache.run(engine, consistency, view=True) == timed_out
     assert engine.calls == 1
-    await cache.run(engine, consistency, again=True)
+
+    engine.report = passed  # the retry has the time it needs
+    assert await cache.run(engine, consistency) == passed
     assert engine.calls == 2
-    await cache.run(engine, replace(consistency, model=(RdfGraphSource("changed", b""),)))
-    assert engine.calls == 3
+    assert await cache.run(engine, consistency, view=True) == passed
+    assert await cache.run(engine, consistency) == passed
+    assert engine.calls == 2

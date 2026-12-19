@@ -86,11 +86,11 @@ async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
     collection_id: CollectionId,
     commit: GitObjectId,
     change: ChangeScope | None,
-    again: bool = False,
+    view: bool = False,
 ) -> CheckRun:
     """`change` is `None` where only the model's checks matter (a base the conflict check
-    compares with, `base_check_run`): no change context, no process checks. `again`: a
-    person's explicit re-check (`CheckResultCache.run`)."""
+    compares with, `base_check_run`): no change context, no process checks. `view`: a page's
+    own look, which may read a kept report that met the time limit (`CheckResultCache.run`)."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
     wants_process_checks = change is not None and await in_worker_thread(
         lambda: touches_process_checks(context.open_store(collection_id), commit, change)
@@ -133,10 +133,10 @@ async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
         return model_request, process_check_request(checks, model, graph, context_graph)
 
     model_request, process_request = await in_worker_thread(build_requests)
-    report = await context.check_results.run(context.check_engine, model_request, again=again)
+    report = await context.check_results.run(context.check_engine, model_request, view=view)
     process = (
         process_report(
-            await context.check_results.run(context.check_engine, process_request, again=again)
+            await context.check_results.run(context.check_engine, process_request, view=view)
         )
         if process_request is not None
         else None
@@ -267,14 +267,18 @@ async def compared_base_check_run(
 
 
 async def check_model_version(
-    context: ContentContext, version: CollectionVersionRef, project_id: ProjectId
+    context: ContentContext,
+    version: CollectionVersionRef,
+    project_id: ProjectId,
+    *,
+    view: bool = False,
 ) -> VersionChecks:
     """The checks of one merged version without a change: the model's, as `run_checks_at`
     checks a base, sharing that run's cached report; and the process graph's, with no change
     context, the project's and its libraries' process checks after the consistency checks
     (F72). Nothing is stored, since a version never changes. Another version with the same
     inputs, such as the merge of a change set's checked head, reads the same cached reports
-    (`CheckResultCache`)."""
+    (`CheckResultCache`). `view`: as `run_checks_at`'s."""
     curators = await module_curators(context, version, project_id)
 
     def build_requests() -> tuple[CheckRequest, CheckRequest]:
@@ -293,8 +297,10 @@ async def check_model_version(
 
     request, process = await in_worker_thread(build_requests)
     return VersionChecks(
-        model=await context.check_results.run(context.check_engine, request),
-        process=process_report(await context.check_results.run(context.check_engine, process)),
+        model=await context.check_results.run(context.check_engine, request, view=view),
+        process=process_report(
+            await context.check_results.run(context.check_engine, process, view=view)
+        ),
     )
 
 

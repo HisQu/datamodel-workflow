@@ -101,7 +101,7 @@ flowchart TB
 | **C Threads** | Threads, the ordered entry log, runs, hosts, forks, usage, search index | Start a Thread from a Workflow version; append a message; hand a step to the host's connector; record a result; fork; hand off; search. |
 | **D Knowledge data** | Extracted graphs with provenance, check reports, exports | Store a step's extracted data; run SHACL and competency-question checks; export a dataset. |
 | **Composition** | No data | Wires the modules, adapts each module's ports to the others, and holds the use cases that span modules. Doors (HTTP, MCP, WebSocket) call it; it uses no web framework. (Accepted 29 Oct, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`.) |
-| **Shared kernel** | No data | Configuration, the error model, IDs and version refs, the internal event bus, and the ports for external libraries. |
+| **Shared kernel** | No data | Configuration, the error model, IDs and version refs, the internal event bus, the ports for external libraries, and the one owner of a child process the server keeps alive (`kernel/child_processes.py`: start, handshake, restart with back-off, idle stop, stop; the check worker today, GTA's and NRESE's children later). |
 
 **MCP endpoint.** A second door into the same module functions, scoped to one Thread
 and one user's rights. Tools: read a document or segment, search the corpus, read an
