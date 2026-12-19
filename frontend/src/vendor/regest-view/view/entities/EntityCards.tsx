@@ -4,7 +4,7 @@ import { StatementChip, type StatementLinking } from "../StatementLinks";
 import TextFocusButton from "../TextFocusButton";
 import { entityKey, type EntityCard, type EntityGroup, type EntityMention } from "./regestEntities";
 import { useRegestActions } from "../../actions";
-import TermLink from "../../TermLink";
+import TermLink, { KindLink } from "../../TermLink";
 import { classNames, type EvidenceFocus, orderedLabels, type TermCards, termName } from "../../host";
 import { DescriptionRows } from "../../statements/StatementSummary";
 import { type EntityGroupShape, type NestedDescription } from "../../statements/statementModel";
@@ -86,7 +86,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
     <li data-entity={card.individual.iri} className={classNames("app-statement-card space-y-1", focus.selected.has(entityKey(card.individual.iri)) && "app-evidence-focused")} style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="app-title font-semibold">{card.name ?? t("sources.document.regest.unnamed")}</span>
-        {kind === undefined ? null : <span className="app-mark-chip"><TermLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}
+        {kind === undefined ? null : <span className="app-mark-chip"><KindLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}
         {button}
       </p>
       <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-1">

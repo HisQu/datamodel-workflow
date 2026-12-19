@@ -6,6 +6,7 @@ import PartStatements from "./PartStatements";
 import { nameInDocument, partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
 import RegestHeader, { PartEntityBox, RegestOpening, TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
+import StatementsSection from "./StatementsSection";
 import type { EntityExtra } from "./entities/EntityCards";
 import { documentEntities, entityKey, entityOfKey } from "./entities/regestEntities";
 import { clauseLinks, clauseReadings } from "./clauseReadings";
@@ -382,12 +383,18 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   // A text the view names with no statement says so, as Daniel's page does ("Keine Aussagen.").
   const asides = new Map(document.segments.filter((segment) => profile?.texts != null && segment.text.trim() !== "").map((segment) => [displayKeyOf(segment), <p key="none" className="app-text-muted text-sm">{t("sources.document.regest.noStatements")}</p>] as const));
   for (const [segmentPath, items] of partLines) if (items.some(isStatement) || !asides.has(segmentPath)) asides.set(segmentPath, statementsOf(segmentPath, items));
-  const jumps = [...textNames].map(([segmentPath, name]) => ({ target: `segment-${segmentPath}`, name: nameInDocument(name, documentName) }));
-  if (conclusions.length > 0) jumps.push({ target: "regest-conclusions", name: t("sources.document.conclusions.title") });
-  const entityTitles = entityGroupsShown.map(({ shape }) => (shape === null ? t("sources.document.entities.other") : orderedLabels(shape.title, language)[0]?.value ?? nameOf(shape.classes[0] ?? "")));
-  if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: [...new Set(entityTitles)].join(", ") });
   // Annotations: the set alone on the text, without statement marks, cards or their header (document-view.md §1).
   const withStatements = representation === "statements";
+  // A reading round's statements, after the entities (`StatementsSection`).
+  const statementParts = entitiesFirst && withStatements ? [...partLines].filter(([, items]) => items.some(isStatement)).map(([key]) => key) : [];
+  // The jump line names the page's parts in the page's order.
+  const jumps = [...textNames].map(([segmentPath, name]) => ({ target: `segment-${segmentPath}`, name: nameInDocument(name, documentName) }));
+  const conclusionsJump = conclusions.length === 0 ? [] : [{ target: "regest-conclusions", name: t("sources.document.conclusions.title") }];
+  if (!entitiesFirst) jumps.push(...conclusionsJump);
+  const entityTitles = entityGroupsShown.map(({ shape }) => (shape === null ? t("sources.document.entities.other") : orderedLabels(shape.title, language)[0]?.value ?? nameOf(shape.classes[0] ?? "")));
+  if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: [...new Set(entityTitles)].join(", ") });
+  if (statementParts.length > 0) jumps.push({ target: "regest-statements", name: t("sources.document.added.statements") });
+  if (entitiesFirst) jumps.push(...conclusionsJump);
   // Each part with entity words has its own entity box in its head (#265: "per subentry"); the row's box is the master.
   const entityLayer = orderedLabels(profile?.entityLayer ?? [], language)[0]?.value;
   const { entityParts, onEntityParts } = readability;
@@ -455,12 +462,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
         }}
       />
       {entitiesFirst ? sections("entities") : null}
-      {entitiesFirst && withStatements ? [...partLines].filter(([, items]) => items.some(isStatement)).map(([key, items]) => (
-        <section key={key} className="space-y-1 py-3">
-          <h4 className="app-label text-xs">{textNames.get(placement.sourcePaths.get(key) ?? key)}</h4>
-          {statementsOf(key, items)}
-        </section>
-      )) : null}
+      <StatementsSection parts={statementParts} nameOf={(key) => textNames.get(placement.sourcePaths.get(key) ?? key)} statementsOf={(key) => statementsOf(key, partLines.get(key) ?? [])} />
       {unplacedLines.length === 0 || !withStatements ? null : (
         <section className="space-y-1 py-3">
           <h4 className="app-label text-xs">{t("sources.document.regest.unplaced")}</h4>
