@@ -96,6 +96,16 @@ rests on fixed data, not on whichever examples the version holds.
 the same check may pass when run again. The others depend on the input or the data model
 version and give the same result every time.
 
+**Reuse of a report** (module B's `CheckResultCache`, #281 F2 and F5). A report is kept
+in memory under the engine's identity and the whole request, and every caller with an
+equal request reads it. A report with a check that could not run is not kept, except one
+whose only reason is `time_limit_exceeded`. That one answers only a page's own look (the
+review page opening a change set, the Data model page reading a version's checks), so
+looking again does not run into the same limit again; the page shows that the checks did
+not finish in time. Every other caller runs the checks again: a write, a person's or an
+agent's "Check this version", a retried submission or delivery, a release or step gate,
+and a base comparison.
+
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
 focus term, the rule or constraint that found it, and the triples involved, each in
 N-Triples syntax and marked asserted or inferred. FR-MODEL-5 asks for "the axioms
