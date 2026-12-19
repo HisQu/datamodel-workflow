@@ -160,9 +160,8 @@ class CheckGraphs:
 
     def is_asserted(self, triple: str) -> bool:
         """`triple`: one N-Triples triple without its final ` .`, its blank nodes labelled as
-        the run's answers label them. A triple with a blank node reads as not asserted: today's
-        behaviour, as the embedded store relabelled them (fixed in its own commit)."""
-        return not any(is_blank(term) for term in terms(triple)) and triple in self.asserted_lines()
+        the run's answers label them (one label space per run, `ports.py`)."""
+        return triple in self.asserted_lines()
 
     def validate(
         self, shapes: RdfGraphSource, inference: InferenceMode, recorded_shapes: tuple[str, ...]
