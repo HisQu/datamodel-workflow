@@ -1412,7 +1412,8 @@ statements, each blind to the others until the study's lead closes the round.
   a reader's documents, or for a lead every document with each reader's progress, the leads
   and readers to change, Close, the two downloads and, while nobody judged, Delete; a document opens in the regest
   view with the verdict control in each statement's card (`statementParts`) and a box for what
-  no statement covers.
+  no statement covers. A statement the view shows by a value on another card, with no card of
+  its own, gets its control on that card under its name: every counted unit has one (C-B29).
 
 **Opening a round (the lead, a curator of the project's knowledge data).** There is no form; a
 study opens two or three rounds. Sign in for a token, then post the round:

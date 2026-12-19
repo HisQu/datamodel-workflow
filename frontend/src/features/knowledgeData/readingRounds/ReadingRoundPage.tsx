@@ -72,12 +72,15 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
                 {document.assembled ? <Chip tone="neutral">{t("data.readingRounds.vita")}</Chip> : null}
               </span>
               <span className="app-text-muted flex flex-col items-end">
-                {shown(index).map((annotator) => (
-                  <span key={annotator} className="flex items-center gap-1">
-                    {lead ? `${nameOf(annotator)}: ${progress(index, annotator)}` : progress(index, annotator)}
-                    {done(index, annotator) ? <Chip tone="success">{t("data.readingRounds.done")}</Chip> : null}
-                  </span>
-                ))}
+                {shown(index).map((annotator) => {
+                  const judged = progress(index, annotator);
+                  return judged === null ? null : (
+                    <span key={annotator} className="flex items-center gap-1">
+                      {lead ? `${nameOf(annotator)}: ${judged}` : judged}
+                      {done(index, annotator) ? <Chip tone="success">{t("data.readingRounds.done")}</Chip> : null}
+                    </span>
+                  );
+                })}
               </span>
             </li>
           ))}

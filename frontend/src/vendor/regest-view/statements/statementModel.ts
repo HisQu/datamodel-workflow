@@ -343,6 +343,25 @@ export function absorbNamedIndividuals<T extends { readonly statement: Pick<Serv
     .map(({ item, layout }) => ({ shown: item, layout, absorbed: items.filter((other) => absorber.get(other) === item) }));
 }
 
+/**
+ * A line without the rows `isDropped` names, and without what only those rows reach (a conclusion's premises, a clause
+ * its card names elsewhere): another card shows it, so nothing shows twice. Everything else it says stays.
+ */
+export function withoutRows<T>(line: ShownStatement<T>, isDropped: (row: StatementDescription["rows"][number]) => boolean): ShownStatement<T> {
+  const individualsIn = (rows: StatementDescription["rows"]) => rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : [])));
+  const dropped = new Set(individualsIn(line.layout.said.flatMap((description) => description.rows.filter(isDropped))));
+  // What a dropped description names goes with it, unless a description kept names it too.
+  for (let grown = true; grown;) {
+    grown = false;
+    const stillNamed = new Set(line.layout.said.filter((description) => !dropped.has(description.individual.iri)).flatMap((description) => individualsIn(description.rows.filter((row) => !isDropped(row)))));
+    for (const description of line.layout.said.filter((each) => dropped.has(each.individual.iri))) {
+      for (const iri of individualsIn(description.rows)) if (!dropped.has(iri) && !stillNamed.has(iri)) { dropped.add(iri); grown = true; }
+    }
+  }
+  const said = line.layout.said.filter((description) => !dropped.has(description.individual.iri)).map((description) => ({ ...description, rows: description.rows.filter((row) => !isDropped(row)) }));
+  return { ...line, layout: { ...line.layout, said } };
+}
+
 /** A description with what the same statement says about its values drawn under them. */
 export interface NestedDescription {
   readonly individual: Individual;

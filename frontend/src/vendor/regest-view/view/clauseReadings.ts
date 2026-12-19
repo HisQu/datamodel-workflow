@@ -1,5 +1,5 @@
-import type { PlacedStatement } from "./regestParts";
-import { type Individual, nestSaid, type ShownStatement } from "../statements/statementModel";
+import { type PlacedStatement, wordsOf } from "./regestParts";
+import { type Individual, nestSaid, type ShownStatement, withoutRows } from "../statements/statementModel";
 
 type Line = ShownStatement<PlacedStatement>;
 
@@ -51,6 +51,8 @@ export interface LinkRow {
   readonly targets: readonly string[];
   /** The targets read as a list, a comma after each but the last (a clause's statements, as Daniel's); else side by side. */
   readonly listed?: boolean;
+  /** The words the row stands on, in text order: a clause's own, under its statements (Daniel's clause row). */
+  readonly words?: readonly string[];
 }
 
 /**
@@ -62,8 +64,20 @@ export function clauseLinks(readings: readonly ClauseReading[], kindOf: (clause:
   const add = (key: string, row: LinkRow) => { rows.set(key, [...(rows.get(key) ?? []), row]); };
   for (const reading of readings) {
     const kind = kindOf(reading.clause);
-    for (const owner of reading.owners) if (reading.members.length > 0) add(owner, { label: kind, lead: "", targets: reading.members, listed: true });
+    const quoted = wordsOf(reading.line.shown.statement).sort((a, b) => a.start - b.start).map((span) => span.quote);
+    for (const owner of reading.owners) if (reading.members.length > 0) add(owner, { label: kind, lead: "", targets: reading.members, listed: true, words: quoted });
     for (const member of reading.members) if (reading.owners.length > 0) add(member, { label: words.partOf, lead: `${kind} ${words.of}`, targets: reading.owners, listed: true });
   }
   return rows;
+}
+
+/**
+ * A line as its card shows it beside its clause link rows: a clause its row names again (`clauseLinks`, whose passage
+ * reads statements) leaves the card's rows, with what only it reaches, so the clause shows once (Daniel's S2); any other
+ * clause stays a row.
+ */
+export function withoutReadClauses(line: Line, readings: readonly ClauseReading[], clause: string | null): Line {
+  const linked = new Set(readings.filter((reading) => reading.members.length > 0 && reading.owners.includes(line.shown.key)).map((reading) => reading.clause.iri));
+  if (clause === null || linked.size === 0) return line;
+  return withoutRows(line, (row) => row.property === clause && row.values.every((value) => value.kind === "individual" && linked.has(value.individual.iri)));
 }
