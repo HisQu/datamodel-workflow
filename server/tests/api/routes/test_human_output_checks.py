@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import AdmissionState, CurationState, EmbeddedCheckEngine, ResultKey
+from dmw.data.checks.worker_engine import ProcessCheckEngine
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -159,11 +160,13 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
 
 
 def _engine_stopped(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
-    """The check engine, replaced at its port by one whose shapes could not run for `reason`.
-    A replaced engine gives other reports, so it has its own cache identity: no report the
-    real engine gave for the same request answers in its place."""
+    """The check engine, replaced at its port by one whose shapes could not run for `reason`,
+    whether the server checks in its own process or in check workers
+    (`data.checks.worker_processes`). A replaced engine gives other reports, so it has its
+    own cache identity: no report the real engine gave for the same request answers in its
+    place."""
 
-    async def run_checks(_self: EmbeddedCheckEngine, _request: CheckRequest) -> CheckReport:
+    async def run_checks(_self: object, _request: CheckRequest) -> CheckReport:
         return CheckReport(
             engine="fictional",
             asserted_triple_count=0,
@@ -182,8 +185,9 @@ def _engine_stopped(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
             ),
         )
 
-    patch.setattr(EmbeddedCheckEngine, "run_checks", run_checks)
-    patch.setattr(EmbeddedCheckEngine, "cache_identity", f"fictional engine stopped: {reason}")
+    for engine in (EmbeddedCheckEngine, ProcessCheckEngine):
+        patch.setattr(engine, "run_checks", run_checks)
+        patch.setattr(engine, "cache_identity", f"fictional engine stopped: {reason}")
 
 
 @pytest.mark.parametrize(
