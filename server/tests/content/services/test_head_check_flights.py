@@ -1,6 +1,7 @@
 """One run of a change set's head at a time (`head_checks`, reviews.md R-3; the orchestrator's
 decision of 8 Dec): the review page's start on a head whose commit is still being checked
-joins that check instead of running a second. Pure; fictional IDs."""
+joins that check instead of running a second. A request for a run never takes the stored
+run a page's start found (#281, review round 3). Pure; fictional IDs."""
 
 from __future__ import annotations
 
@@ -68,3 +69,24 @@ async def test_the_pages_start_joins_the_check_its_commit_started() -> None:
 
     assert checks.runs == 1
     assert on_open is after_commit
+
+
+@pytest.mark.asyncio
+async def test_a_request_for_a_run_never_takes_the_stored_run_a_pages_start_found() -> None:
+    flights, checks = HeadCheckFlights(), Checks()
+    stored_run, found = _run(), asyncio.Event()
+
+    async def lookup() -> CheckRun | None:
+        await found.wait()  # the page's start is still reading the stored run
+        return stored_run
+
+    on_open = asyncio.ensure_future(flights.join(CHANGE_SET, HEAD, checks.run, lookup))
+    await asyncio.sleep(0)
+    requested = asyncio.ensure_future(flights.join(CHANGE_SET, HEAD, checks.run, None))
+    await asyncio.sleep(0)
+    found.set()
+    await checks.release()
+
+    assert await on_open is stored_run
+    assert await requested is not stored_run
+    assert checks.runs == 1

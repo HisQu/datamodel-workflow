@@ -16,6 +16,7 @@ content module and event loop, as `CheckResultCache` is.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING
@@ -72,10 +73,12 @@ async def check_head(
 
 
 class HeadCheckFlights:
-    """The checks of change set heads in progress, by change set and head."""
+    """The checks of change set heads in progress, by change set and head. A caller that
+    asks for a run (no `stored`) shares a flight that runs the checks, never one that
+    answered with a stored run: a page's start that found one leaves it to run anew."""
 
     def __init__(self) -> None:
-        self._pending: dict[tuple[ChangeSetId, GitObjectId], asyncio.Task[CheckRun]] = {}
+        self._pending: dict[tuple[ChangeSetId, GitObjectId], asyncio.Task[_Flown]] = {}
 
     async def join(
         self,
@@ -87,14 +90,34 @@ class HeadCheckFlights:
         """The run of the head in progress, else `stored`'s run, else a new one. `stored` is
         asked inside the flight, so a start that arrives just after a run ended finds it."""
         key = (change_set_id, head)
-        pending = self._pending.get(key)
-        if pending is None:
+        while True:
+            pending = self._pending.get(key)
+            if pending is None or pending.done():
+                pending = asyncio.create_task(_flight(run, stored))
+                self._pending[key] = pending
+                pending.add_done_callback(partial(self._landed, key))
+            # One closed page must not cancel the check another reviewer waits for.
+            flown = await asyncio.shield(pending)
+            if flown.ran or stored is not None:
+                return flown.run
+            # A page's start answered with the stored run; this caller asked for a run.
 
-            async def check() -> CheckRun:
-                return (await stored() if stored is not None else None) or await run()
+    def _landed(self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[_Flown]) -> None:
+        if self._pending.get(key) is task:
+            del self._pending[key]
 
-            pending = asyncio.create_task(check())
-            self._pending[key] = pending
-            pending.add_done_callback(lambda _: self._pending.pop(key, None))
-        # One closed page must not cancel the check another reviewer waits for.
-        return await asyncio.shield(pending)
+
+@dataclass(frozen=True, slots=True)
+class _Flown:
+    run: CheckRun
+    ran: bool
+    """Whether the flight ran the checks, not only read the stored run."""
+
+
+async def _flight(
+    run: Callable[[], Awaitable[CheckRun]],
+    stored: Callable[[], Awaitable[CheckRun | None]] | None,
+) -> _Flown:
+    if stored is not None and (found := await stored()) is not None:
+        return _Flown(found, ran=False)
+    return _Flown(await run(), ran=True)
