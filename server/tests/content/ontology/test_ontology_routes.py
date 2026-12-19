@@ -262,5 +262,5 @@ def test_checks_that_did_not_finish_in_time_run_again_when_a_reader_asks(
     )
     looks = client.get(checks, params={"version": commit}, headers=outsider)
     asks = client.get(checks, params={"version": commit, "again": "true"}, headers=outsider)
-    assert looks.status_code in {403, 404}, looks.text  # a member of another project
-    assert (asks.status_code, asks.json()) == (looks.status_code, looks.json())
+    for refused in (looks, asks):  # a member of another project, as plain reading refuses
+        _assert_problem(refused, 403, "permission_denied")

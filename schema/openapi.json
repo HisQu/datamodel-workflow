@@ -27968,6 +27968,11 @@
             ],
             "title": "Inferred Triple Count"
           },
+          "may_run_again": {
+            "description": "Whether the engine stopped a check of the model or the process graph, so running them again (`again=true`) may get further (checks.md, reuse of a report).",
+            "title": "May Run Again",
+            "type": "boolean"
+          },
           "process": {
             "$ref": "#/components/schemas/ProcessCheckReportBody",
             "description": "The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions."
@@ -27997,7 +28002,8 @@
           "inferred_triple_count",
           "results",
           "process",
-          "readiness"
+          "readiness",
+          "may_run_again"
         ],
         "title": "VersionChecksBody",
         "type": "object"
