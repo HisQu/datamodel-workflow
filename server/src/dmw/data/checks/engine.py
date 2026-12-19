@@ -1,9 +1,11 @@
-"""The embedded check engine: the kernel's `CheckEngine` on rdflib, pyoxigraph, `reasonable`
-and the configured SHACL engine (docs/components/checks.md). No Java; native libraries only
+"""The embedded check engine: the kernel's `CheckEngine`, its checks run over the run dataset
+port (`dataset/ports.py`), today on its embedded adapter: rdflib, pyoxigraph, `reasonable` and
+the configured SHACL engine (docs/components/checks.md). No Java; native libraries only
 (Q-4, C-2).
 
 A run executes on one of the engine's own threads, from start to end, because pyoxigraph and
-`reasonable` objects may not change threads (`native_threads.py`). The threads run between
+`reasonable` objects may not change threads (`native_threads.py`); its datasets are opened
+and closed there. The threads run between
 `start` and `stop`, in the app's lifespan. At most `maximum_concurrent_runs` run at once, so
 memory is bounded by that many runs; the others wait their turn. Before each check the time
 budget is checked; a check that has started cannot be stopped inside the process (Q-39).
@@ -12,7 +14,7 @@ A run that asks for another profile than the engine's runs nothing: each check i
 `cannot_run` (R8). Today the engine reasons in OWL 2 RL only.
 
 A run is one pipeline (F72): the closure in the configured `ReasoningProfile` is built on
-first use (`CheckGraphs.closure`), then the consistency checks read it, then the shapes, then
+first use (`RdfDataset`), then the consistency checks read it, then the shapes, then
 the test data, then the competency questions, each on the closure or the asserted graph as it
 asks. Each test data has graphs of its own, the model and that data only (X-05), built when
 its first check needs them; a question asked over test data reads those.
@@ -28,14 +30,12 @@ import logging
 import time
 from dataclasses import dataclass, replace
 from functools import partial
-from importlib.metadata import version
 from typing import TYPE_CHECKING, Final, Self, final
 
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
-from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
-from dmw.data.checks.dataset.embedded.held_graphs import HeldVocabularyCache
-from dmw.data.checks.dataset.embedded.shacl.validators import library_versions, shacl_validator
+from dmw.data.checks.dataset.embedded.datasets import EmbeddedDatasets
+from dmw.data.checks.dataset.ports import DatasetSpec
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
 from dmw.data.checks.shapes import run_shapes_check
 from dmw.data.checks.test_data import run_test_data_check
@@ -56,8 +56,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from dmw.data.checks.dataset.embedded.check_graphs import HeldVocabularies
-    from dmw.data.checks.dataset.embedded.shacl.validators import ShaclValidator
+    from dmw.data.checks.dataset.ports import RdfDataset, RdfDatasets
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.native_workers import NativeThreadsState
     from dmw.kernel.checks import CheckRequest, CheckResult, DerivationRule, RdfGraphSource
@@ -76,7 +75,7 @@ _logger: Final = logging.getLogger(__name__)
 class _PlannedCheck:
     check_id: str
     kind: CheckKind
-    run: Callable[[CheckGraphs], CheckResult]
+    run: Callable[[RdfDataset], CheckResult]
     title: str | None = None
     test_data: str | None = None
     """The test data whose graphs it reads; `None`: the request's model and data."""
@@ -86,11 +85,10 @@ class _PlannedCheck:
 class EmbeddedCheckEngine:
     __slots__ = (
         "_clock",
-        "_held_vocabularies",
+        "_datasets",
         "_limits",
         "_reasoning_profile",
         "_threads",
-        "_validator",
     )
 
     def __init__(
@@ -109,8 +107,7 @@ class EmbeddedCheckEngine:
                 " (data.checks.reasoning_profile).",
             )
         self._limits = limits
-        self._validator = shacl_validator(shacl_engine)
-        self._held_vocabularies = HeldVocabularyCache()
+        self._datasets: RdfDatasets = EmbeddedDatasets(shacl_engine)
         self._reasoning_profile = reasoning_profile
         self._clock = clock
         self._threads = NativeThreads(maximum_concurrent_runs, component=CHECK_ENGINE_COMPONENT)
@@ -119,7 +116,7 @@ class EmbeddedCheckEngine:
     def description(self) -> str:
         """The engine, its reasoning profile, its SHACL engine and library versions: the
         report's `engine`."""
-        return engine_description(self._reasoning_profile, self._validator)
+        return engine_description(self._reasoning_profile, self._datasets)
 
     @property
     def cache_identity(self) -> str:
@@ -159,7 +156,7 @@ class EmbeddedCheckEngine:
             clock=self._clock,
             maximum_run_seconds=self._limits.maximum_run_seconds,
         )
-        planned = _planned_checks(request, self._limits, self._validator)
+        planned = _planned_checks(request, self._limits)
         wanted = request.reasoning_profile
         if wanted is not None and wanted is not self._reasoning_profile:
             message = (
@@ -184,16 +181,15 @@ class EmbeddedCheckEngine:
                 ),
             )
         try:
-            held = self._held_vocabularies.of(
-                request.held, request.derivation_rules, self._limits, budget
-            )
-            graphs = CheckGraphs(
-                (*request.model, *request.data),
+            dataset = self._datasets.open(
+                DatasetSpec(
+                    (*request.model, *request.data),
+                    request.context_graphs,
+                    request.derivation_rules,
+                    request.held,
+                ),
                 self._limits,
                 budget,
-                request.context_graphs,
-                request.derivation_rules,
-                held=held,
             )
         except CheckCannotRun as failure:
             results = tuple(
@@ -204,12 +200,15 @@ class EmbeddedCheckEngine:
                 for check in planned
             )
             return CheckReport(self.description, 0, None, results)
-        with graphs, _TestDataGraphs(request, self._limits, budget, held) as test_graphs:
-            results = tuple(_run_one(check, graphs, test_graphs, budget) for check in planned)
+        with (
+            dataset,
+            _TestDataDatasets(request, self._datasets, self._limits, budget) as test_datasets,
+        ):
+            results = tuple(_run_one(check, dataset, test_datasets, budget) for check in planned)
             return CheckReport(
                 engine=self.description,
-                asserted_triple_count=len(graphs.asserted),
-                inferred_triple_count=graphs.closure_triple_count,
+                asserted_triple_count=dataset.asserted_triple_count,
+                inferred_triple_count=dataset.closure_triple_count,
                 results=results,
             )
 
@@ -224,13 +223,13 @@ class EmbeddedCheckEngine:
             maximum_run_seconds=self._limits.maximum_run_seconds,
         )
         try:
-            with CheckGraphs((source,), self._limits, budget) as graphs:
-                turtle = graphs.closure_turtle()
+            with self._datasets.open(DatasetSpec((source,)), self._limits, budget) as dataset:
+                turtle = dataset.closure_turtle()
                 return MaterialisedGraph(
                     turtle=turtle,
                     engine=self.description,
-                    asserted_triple_count=len(graphs.asserted),
-                    inferred_triple_count=graphs.closure_triple_count or 0,
+                    asserted_triple_count=dataset.asserted_triple_count,
+                    inferred_triple_count=dataset.closure_triple_count or 0,
                 )
         except CheckCannotRun as failure:
             raise DmwError(
@@ -262,8 +261,10 @@ class EmbeddedCheckEngine:
             maximum_run_seconds=self._limits.maximum_run_seconds,
         )
         try:
-            with CheckGraphs((*model, *data), self._limits, budget, (), rules) as graphs:
-                return DerivedGraph(n_triples=graphs.derived_n_triples(data))
+            with self._datasets.open(
+                DatasetSpec((*model, *data), (), rules), self._limits, budget
+            ) as dataset:
+                return DerivedGraph(n_triples=dataset.derived_n_triples(data))
         except CheckCannotRun as failure:
             return DerivedGraph(n_triples=b"", problem=failure.message)
 
@@ -279,20 +280,11 @@ class EmbeddedCheckEngine:
         )
 
 
-def engine_description(profile: ReasoningProfile, validator: ShaclValidator) -> str:
-    versions = (
-        *library_versions(validator),
-        *(f"{name} {version(name)}" for name in ("reasonable", "pyoxigraph", "rdflib")),
-    )
-    return (
-        f"{ENGINE_FORMAT} (reasoning {profile}; SHACL engine {validator.engine}; "
-        f"{', '.join(versions)})"
-    )
+def engine_description(profile: ReasoningProfile, datasets: RdfDatasets) -> str:
+    return f"{ENGINE_FORMAT} (reasoning {profile}; {datasets.description})"
 
 
-def _planned_checks(
-    request: CheckRequest, limits: CheckLimits, validator: ShaclValidator
-) -> list[_PlannedCheck]:
+def _planned_checks(request: CheckRequest, limits: CheckLimits) -> list[_PlannedCheck]:
     """The pipeline's order (F72): consistency on the closure, shapes, test data, questions."""
     planned: list[_PlannedCheck] = []
     if request.run_consistency_checks:
@@ -314,7 +306,7 @@ def _planned_checks(
         _PlannedCheck(
             check.check_id,
             CheckKind.SHAPES,
-            partial(run_shapes_check, check, limits=limits, validator=validator),
+            partial(run_shapes_check, check, limits=limits),
             title=check.title,
         )
         for check in request.shapes_checks
@@ -328,7 +320,6 @@ def _planned_checks(
                 check,
                 shapes_checks=request.shapes_checks,
                 limits=limits,
-                validator=validator,
             ),
             title=check.title,
             test_data=check.check_id,
@@ -349,35 +340,35 @@ def _planned_checks(
 
 
 @final
-class _TestDataGraphs:
-    """The graphs of each test data, the model plus that data, built on first use and closed
+class _TestDataDatasets:
+    """The dataset of each test data, the model plus that data, opened on first use and closed
     with the run."""
 
-    __slots__ = ("_budget", "_built", "_held", "_limits", "_request", "_sources")
+    __slots__ = ("_budget", "_built", "_datasets", "_limits", "_request", "_sources")
 
     def __init__(
         self,
         request: CheckRequest,
+        datasets: RdfDatasets,
         limits: CheckLimits,
         budget: RunBudget,
-        held: HeldVocabularies | None,
     ) -> None:
         self._request = request
+        self._datasets = datasets
         self._limits = limits
         self._budget = budget
-        self._held = held
         self._sources = {check.check_id: check.data for check in request.test_data_checks}
-        self._built: dict[str, CheckGraphs] = {}
+        self._built: dict[str, RdfDataset] = {}
 
     def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:
-        for graphs in self._built.values():
-            graphs.close()
+        for dataset in self._built.values():
+            dataset.close()
         self._built.clear()
 
-    def of(self, check_id: str) -> CheckGraphs:
+    def of(self, check_id: str) -> RdfDataset:
         built = self._built.get(check_id)
         if built is not None:
             return built
@@ -387,13 +378,15 @@ class _TestDataGraphs:
                 CannotRunReason.INVALID_INPUT,
                 f"The check is asked over test data {check_id}, which the request lacks.",
             )
-        built = CheckGraphs(
-            (*self._request.model, source),
+        built = self._datasets.open(
+            DatasetSpec(
+                (*self._request.model, source),
+                self._request.context_graphs,
+                self._request.derivation_rules,
+                self._request.held,
+            ),
             self._limits,
             self._budget,
-            self._request.context_graphs,
-            self._request.derivation_rules,
-            held=self._held,
         )
         self._built[check_id] = built
         return built
@@ -401,13 +394,13 @@ class _TestDataGraphs:
 
 def _run_one(
     check: _PlannedCheck,
-    graphs: CheckGraphs,
-    test_graphs: _TestDataGraphs,
+    dataset: RdfDataset,
+    test_datasets: _TestDataDatasets,
     budget: RunBudget,
 ) -> CheckResult:
     try:
         budget.require_time()
-        checked = graphs if check.test_data is None else test_graphs.of(check.test_data)
+        checked = dataset if check.test_data is None else test_datasets.of(check.test_data)
         return _titled(check.run(checked), check)
     except CheckCannotRun as failure:
         return _titled(

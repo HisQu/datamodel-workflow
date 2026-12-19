@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
 
     from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.ports import RdfDataset
     from dmw.kernel.checks import CheckReport, CheckResult
 
 pytestmark = pytest.mark.asyncio
@@ -235,7 +236,7 @@ async def test_every_run_executes_on_the_one_engine_thread(
     threads: list[threading.Thread] = []
 
     def recording_check(
-        check: CompetencyQuestionCheck, graphs: CheckGraphs, limits: CheckLimits
+        check: CompetencyQuestionCheck, graphs: RdfDataset, limits: CheckLimits
     ) -> CheckResult:
         threads.append(threading.current_thread())
         return run_competency_question_check(check, graphs, limits)

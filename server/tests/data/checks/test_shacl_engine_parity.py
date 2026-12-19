@@ -13,7 +13,7 @@ examples; "RG core shapes" from the RG history on the old RG core and its exampl
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache, partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -30,6 +30,7 @@ from dmw.content.process.graph.process_graph import (
     process_graph,
 )
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.data.checks.dataset.ports import ShaclResult
 from dmw.kernel.checks import ContextGraph, InferenceMode, RdfGraphSource
 from dmw.kernel.config import ShaclEngineName
 from dmw.kernel.dmw_terms import (
@@ -46,6 +47,7 @@ from tests.data.shacl_parity import (
     differences,
     engine_outcomes,
     finding_count,
+    outcome_of,
     parity_graphs,
     shapes_check,
     thinned,
@@ -295,3 +297,71 @@ def test_every_shacl_engine_gives_the_same_results(case_name: str) -> None:
     assert outcomes[ShaclEngineName.PYSHACL_RDFLIB].note == ""
     if "thinned" in case_name:
         assert finding_count(outcomes) > 0
+
+
+LABEL_MISSING: Final = ShaclResult(
+    focus="<https://fictional.example/item>",
+    path_iri="<https://fictional.example/label>",
+    path_text="<https://fictional.example/label>",
+    value=None,
+    component="http://www.w3.org/ns/shacl#MinCountConstraintComponent",
+    severity="http://www.w3.org/ns/shacl#Violation",
+    messages=("An item needs a label.",),
+    involved_asserted=None,
+    focus_is_held=False,
+)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        pytest.param(replace(LABEL_MISSING, focus="<https://fictional.example/other>"), id="focus"),
+        pytest.param(
+            replace(LABEL_MISSING, path_text="(<https://fictional.example/label>)"), id="path"
+        ),
+        pytest.param(replace(LABEL_MISSING, value='"x"'), id="value"),
+        pytest.param(
+            replace(LABEL_MISSING, severity="http://www.w3.org/ns/shacl#Warning"), id="severity"
+        ),
+        pytest.param(replace(LABEL_MISSING, messages=("Another message.",)), id="messages"),
+    ],
+)
+def test_a_result_that_differs_from_the_reference_is_a_difference(changed: ShaclResult) -> None:
+    """The differential test fails on any difference in one engine's results (checks.md, SHACL
+    engines): a row changed in one field is reported both ways."""
+    reference = outcome_of((LABEL_MISSING,), "")
+    outcomes = {
+        ShaclEngineName.PYSHACL_RDFLIB: reference,
+        ShaclEngineName.PYSHACL_OXIGRAPH: outcome_of((changed,), ""),
+        ShaclEngineName.RUDOF: reference,
+    }
+
+    found = differences(outcomes)
+
+    assert len(found) == 2
+    assert found[0].startswith(f"{ShaclEngineName.PYSHACL_OXIGRAPH} only: ")
+    assert found[1].startswith(f"{ShaclEngineName.PYSHACL_OXIGRAPH} lacks: ")
+
+
+def test_results_alike_but_findings_apart_are_a_difference() -> None:
+    """The rows compare as the reference's, but the finding DMW builds differs (here whether
+    its involved triple is asserted): reported, as checks.md's differential test asks."""
+    focus, path, value = (
+        "<https://fictional.example/item>",
+        "<https://fictional.example/label>",
+        '"x"',
+    )
+    asserted = replace(LABEL_MISSING, path_iri=path, value=value, involved_asserted=True)
+    inferred = replace(asserted, involved_asserted=False)
+    outcomes = {
+        ShaclEngineName.PYSHACL_RDFLIB: outcome_of((asserted,), ""),
+        ShaclEngineName.PYSHACL_OXIGRAPH: outcome_of((inferred,), ""),
+        ShaclEngineName.RUDOF: outcome_of((asserted,), ""),
+    }
+
+    assert differences(outcomes) == [
+        f"{ShaclEngineName.PYSHACL_OXIGRAPH}: same results, different findings"
+    ]
+    assert outcomes[ShaclEngineName.PYSHACL_RDFLIB].findings[0].involved_triples[0].n_triples == (
+        f"{focus} {path} {value} ."
+    )

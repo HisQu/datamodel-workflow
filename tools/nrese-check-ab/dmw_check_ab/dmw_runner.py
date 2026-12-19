@@ -16,7 +16,8 @@ import time
 from typing import TYPE_CHECKING, Final
 
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
-from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
+from dmw.data.checks.dataset.embedded.datasets import EmbeddedDatasets
+from dmw.data.checks.dataset.ports import DatasetSpec
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits, RunBudget
 from dmw.kernel.checks import (
@@ -135,7 +136,11 @@ def _run_phases(case: Case) -> tuple[Verdict, tuple[PhaseSeconds, ...]]:
         phases.append(PhaseSeconds(name=name, seconds=clock() - started))
         return done
 
-    graphs = timed("parse and merge (rdflib)", lambda: CheckGraphs(case.sources, LIMITS, budget))
+    datasets = EmbeddedDatasets(ShaclEngineName.PYSHACL_OXIGRAPH)
+    graphs = timed(
+        "parse and merge (rdflib)",
+        lambda: datasets.open(DatasetSpec(case.sources), LIMITS, budget),
+    )
     with graphs:
         timed("OWL 2 RL closure (reasonable, bookkeeping filtered)", graphs.closure)
         timed(

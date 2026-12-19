@@ -264,8 +264,8 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `pygit2-behind-versioning-and-hosting-adapters` | forbidden | pygit2 is used only by the content versioning store, the hosting mirror and checkpoint staging |
 | `sqlite-behind-corpus-search` | forbidden | sqlite3 is used only by corpus search and frozen source manifest adapters |
 | `re2-behind-boundary-patterns` | forbidden | google-re2 is used only by the segment boundary patterns and Threads' secret screening |
-| `pyoxigraph-behind-rdf-ports` | forbidden | pyoxigraph is used only by content's RDF syntax adapter, data's check engine and knowledge store |
-| `check-libraries-behind-check-engine` | forbidden | rdflib, pySHACL, rudof and reasonable are used only by data's check engine |
+| `pyoxigraph-behind-rdf-ports` | forbidden | pyoxigraph is used only by content's RDF syntax adapter, the check engine's embedded dataset adapter and the knowledge store; check code reaches RDF through RdfDataset (dmw.data.checks.dataset.ports) |
+| `check-libraries-behind-check-engine` | forbidden | rdflib, pySHACL, rudof and reasonable are used only by the check engine's embedded dataset adapter; check code reaches RDF through RdfDataset (dmw.data.checks.dataset.ports) |
 
 ### Web app
 

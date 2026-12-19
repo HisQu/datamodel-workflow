@@ -382,10 +382,13 @@ class CheckGraphs:
                 )
         return self._store
 
-    def is_asserted(self, triple: pyoxigraph.Triple) -> bool:
+    def is_asserted(self, triple: str) -> bool:
+        """`triple`: one N-Triples triple without its final ` .`, its blank nodes labelled as
+        the store's answers label them."""
+        (parsed,) = pyoxigraph.parse(f"{triple} .", pyoxigraph.RdfFormat.N_TRIPLES)
         asserted_graph = pyoxigraph.NamedNode(ASSERTED_GRAPH_IRI)
         return (
-            pyoxigraph.Quad(triple.subject, triple.predicate, triple.object, asserted_graph)
+            pyoxigraph.Quad(parsed.subject, parsed.predicate, parsed.object, asserted_graph)
             in self.sparql_store()
         )
 

@@ -1,9 +1,10 @@
-"""One shapes check through every SHACL engine, and what differs between their findings
-(checks.md, SHACL engines: the differential test).
+"""One shapes check through every SHACL engine of the embedded adapter, and what differs
+between their findings (checks.md, SHACL engines: the differential test).
 
-Compared per validation result: severity, focus node, path, value, constraint component
-and messages; then the findings DMW builds from them, with their involved triples. Any
-difference, including one engine not running where another did, is reported.
+Compared per validation result, as the port's plain rows (`ShaclResult`): severity, focus
+node, path, value, constraint component and messages; then the findings DMW builds from
+them, with their involved triples. Any difference, including one engine not running where
+another did, is reported.
 """
 
 from __future__ import annotations
@@ -12,11 +13,11 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from rdflib import RDF, SH, BNode, Graph
-from rdflib.collection import Collection
+from rdflib import BNode, Graph
 
 from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs, parse_turtle_graph
 from dmw.data.checks.dataset.embedded.shacl.validators import shacl_validator
+from dmw.data.checks.dataset.embedded.shapes_validation import results_of
 from dmw.data.checks.outcomes import CheckCannotRun, CheckLimits, RunBudget
 from dmw.data.checks.shapes import findings_of
 from dmw.kernel.checks import RdfGraphSource, ShapesCheck
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 
     from rdflib.term import Node
 
+    from dmw.data.checks.dataset.ports import ShaclResult
     from dmw.kernel.checks import CheckFinding, ContextGraph, InferenceMode
 
 PARITY_LIMITS: Final = CheckLimits(
@@ -113,46 +115,23 @@ def _outcome(check: ShapesCheck, graphs: CheckGraphs, engine: ShaclEngineName) -
         validation = shacl_validator(engine).validate(shapes, graphs, check.inference)
     except CheckCannotRun as failure:
         return EngineOutcome((), (), f"{failure.reason}: {failure.message}", "")
-    rows = sorted(
-        _row(results, result)
-        for results in validation.results
-        for result in results.subjects(RDF.type, SH.ValidationResult)
-    )
-    findings = findings_of(validation.results, graphs)
-    return EngineOutcome(tuple(rows), tuple(findings), None, validation.note)
+    return outcome_of(results_of(validation.results, graphs), validation.note)
 
 
-def _row(results: Graph, result: Node) -> ResultRow:
-    def term(predicate: Node) -> str:
-        value = results.value(result, predicate)
-        return value.n3() if value is not None else ""
+def outcome_of(results: Sequence[ShaclResult], note: str) -> EngineOutcome:
+    """What one engine that ran reports: its rows and the findings DMW builds from them."""
+    rows = sorted(_row(result) for result in results)
+    return EngineOutcome(tuple(rows), tuple(findings_of(results)), None, note)
 
-    messages = sorted(str(message) for message in results.objects(result, SH.resultMessage))
-    path = results.value(result, SH.resultPath)
+
+def _row(result: ShaclResult) -> ResultRow:
     return (
-        term(SH.resultSeverity),
-        term(SH.focusNode),
-        _path_text(results, path) if path is not None else "",
-        term(SH.value),
-        term(SH.sourceConstraintComponent),
-        " | ".join(messages),
-    )
-
-
-def _path_text(results: Graph, path: Node) -> str:
-    """A path by its structure: pySHACL copies a complex path into each report under a new
-    blank node, so its label says nothing."""
-    if not isinstance(path, BNode):
-        return path.n3()
-    if (path, RDF.first, None) in results:
-        return f"({' '.join(_path_text(results, item) for item in Collection(results, path))})"
-    return (
-        "["
-        + "; ".join(
-            f"{predicate.n3()} {_path_text(results, object_)}"
-            for predicate, object_ in sorted(results.predicate_objects(path))
-        )
-        + "]"
+        result.severity or "",
+        result.focus or "",
+        result.path_text or "",
+        result.value or "",
+        result.component or "",
+        " | ".join(result.messages),
     )
 
 

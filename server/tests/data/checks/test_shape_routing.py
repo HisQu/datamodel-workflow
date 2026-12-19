@@ -15,6 +15,7 @@ from dmw.data.checks.dataset.embedded.shacl.shape_routing import (
     shapes_subgraph,
     without_shapes,
 )
+from dmw.data.checks.dataset.embedded.shapes_validation import results_of
 from dmw.data.checks.shapes import findings_of
 from dmw.kernel.checks import CheckFinding, FindingSeverity, InferenceMode, RdfGraphSource
 from tests.data.shacl_parity import parity_graphs
@@ -101,7 +102,7 @@ def test_routed_findings_and_native_participation(
     message, warning = "A person has a name.", FindingSeverity.WARNING
     with parity_graphs((source,)) as graphs:
         validation = rudof_validation.RudofValidator().validate(shapes, graphs, InferenceMode.NONE)
-        assert findings_of(validation.results, graphs) == [
+        assert findings_of(results_of(validation.results, graphs)) == [
             CheckFinding(message, warning, f"<{EX}{focus}>", "sh:MinCountConstraintComponent", ())
             for focus in missing
         ]

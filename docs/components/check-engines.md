@@ -14,9 +14,11 @@ SPARQL parsing and rdflib's evaluation of about 950 SHACL-SPARQL queries per RG 
 
 ## SE-1 · One setting, one interface, the same findings
 
-`data.checks.shacl_engine` picks the engine; `shacl/validators.py` hides it behind
+`data.checks.shacl_engine` picks the engine inside the run dataset's embedded adapter
+(`data/checks/dataset/embedded/`); `shacl/validators.py` there hides it behind
 `ShaclValidator.validate(shapes, graphs, inference)`. Every engine returns pySHACL-shaped
-results graphs, so `shapes.py` builds findings one way. The report's `engine` names the
+results graphs, which `shapes_validation.py` reads into the port's plain `ShaclResult` rows
+(`dataset/ports.py`), so `shapes.py` builds findings one way. The report's `engine` names the
 choice and the library versions (`dmw-embedded-checks/2 (SHACL engine pyshacl_oxigraph;
 pyshacl 0.40.2, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
 callers that store reports.
@@ -117,8 +119,8 @@ fits the bounded worker of Q-39. The differential test decides, as for rudof.
   change context; the petitions and intangibles shapes on their ontologies and examples;
   RG core shapes from the history on the old RG core and its examples, with and without
   OWL 2 RL. Thinned copies drop every n-th triple so the shapes find something (7 to 115
-  findings per case). It compares severity, focus node, path (by structure), value,
-  component and messages, then the findings with their involved triples. It found two
+  findings per case). It compares the `ShaclResult` rows (severity, focus node, path by
+  structure, value, component and messages), then the findings with their involved triples. It found two
   differences, both fixed in the adapter, not excepted: `xsd:string` literal forms and
   prefix resolution (SE-1). No difference remains; no exception is needed. `python -m pytest -p tests.data.shacl_parity_plugin` does the same for every
   shapes check the whole suite runs.
