@@ -5,16 +5,19 @@ through `dmw.data.nrese.client`, one run at a time. It holds no check rule: thos
 - **Two repositories per run.** `store` (reasoning disabled) holds every graph of the run by its
   name and answers every query over what is asserted. `reasoner` (`owl2-rl`) holds the one input
   of the latest `reason`. Both are deleted when the run closes.
-- **Syntax and printing are pyoxigraph's** (`oxigraph_printing.py`), as in the embedded engine. A
-  source is parsed here, and NRESE's answers are read back and printed as Oxigraph prints them,
-  so a line reads the same from either engine.
+- **Printing is Oxigraph's** (`oxigraph_printing.py`), as in the embedded engine. A source is
+  parsed here with pyoxigraph, which keeps a literal's lexical form (the embedded engine parses
+  with rdflib, which rewrites some typed literals: finding of 19 Dec); NRESE's answers are read
+  back and printed as Oxigraph prints them.
 - **One label space, by translation.** A source's blank nodes get pyoxigraph's fresh random
   128-bit labels, so a label is this engine's own across runs and server restarts. NRESE gives
   every payload fresh labels of its own (G-4; `preserveNodeId` only on a transaction's removals),
   so each payload also says which run label each of its blank nodes has, in a graph of markers
   that is read once; every answer is printed with the run's labels. Temporary, until NRESE keeps
-  a payload's labels. On NRESE a blank node in two graphs is two nodes (as every engine had it
-  before slice 2b); one `reason` input is one payload, so reasoning is unaffected.
+  a payload's labels. One `reason` input is one payload, so reasoning is unaffected; but a blank
+  node two graphs of the store share is two nodes on NRESE, so a query joining them by `GRAPH`
+  finds nothing where the embedded engine finds it. That breaks the port's one label space:
+  open, until NRESE keeps a payload's labels or the store goes to NRESE as one payload.
 - **Reasoning.** NRESE's OWL 2 RL closure includes property chains (prp-spo2), so this engine
   adds no rules of its own. NRESE refuses to hold an inconsistent input (until G-24), so `reason`
   cannot run on one; the reason names NRESE's rule.
@@ -25,6 +28,7 @@ through `dmw.data.nrese.client`, one run at a time. It holds no check rule: thos
 from __future__ import annotations
 
 from contextlib import contextmanager
+from http import HTTPStatus
 from importlib.metadata import version
 from typing import TYPE_CHECKING, Final, final
 from uuid import uuid4
@@ -78,6 +82,7 @@ _EVERYTHING: Final = "CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }"
 _ANY_ANSWER: Final = f"{N_TRIPLES_MEDIA}, {SPARQL_RESULTS_JSON}"
 _MARKER: Final = f"{RUN_GRAPH_PREFIX}label"
 _MARKERS: Final = f"{RUN_GRAPH_PREFIX}labels:"
+_LEAST_CALL_SECONDS: Final = 1.0
 _CLOSE_SECONDS: Final = 30.0
 """How long `close` waits for NRESE to delete a run's repositories, also past the run's
 deadline."""
@@ -212,11 +217,11 @@ class NreseRun:
         return term_text(text)
 
     def _repository(self, repository: str, reasoning: NreseReasoning) -> None:
+        self._created.append(repository)  # before the call: a lost answer may have made it
         with self._answer() as seconds:
             self._client.create_repository(
                 repository, reasoning, query_timeout_ms=self._query_timeout_ms, seconds=seconds
             )
-        self._created.append(repository)
 
     def _put(
         self,
@@ -302,11 +307,12 @@ class NreseRun:
 
     @contextmanager
     def _answer(self) -> Iterator[float]:
-        """A call's bound, the run's whole time (the rules check the deadline between checks,
-        as for the embedded engine); NRESE's refusal or silence as the reason the step cannot
-        run."""
+        """A call's bound: what is left of the run's time, and at least a second (the rules
+        check the deadline between checks, as for the embedded engine); NRESE's refusal or
+        silence as the reason the step cannot run."""
+        left = self._budget.deadline - self._budget.clock()
         try:
-            yield self._budget.maximum_run_seconds
+            yield min(max(left, _LEAST_CALL_SECONDS), self._budget.maximum_run_seconds)
         except NreseUnreachable as failure:
             reason = (
                 CannotRunReason.TIME_LIMIT_EXCEEDED
@@ -325,7 +331,12 @@ def _cannot_run(refusal: NreseRefusal) -> CheckCannotRun:
             f"NRESE holds no inconsistent graph yet (G-24), and this one breaks OWL 2 RL rule "
             f"{refusal.rule or 'unnamed'}: {refusal.detail}",
         )
-    if refusal.problem in {"bad-request", "plain-text"}:
+    if refusal.problem == "timeout":
+        return CheckCannotRun(CannotRunReason.TIME_LIMIT_EXCEEDED, str(refusal))
+    if refusal.status == HTTPStatus.BAD_REQUEST and refusal.problem in {
+        "bad-request",
+        "plain-text",
+    }:
         return CheckCannotRun(CannotRunReason.INVALID_QUERY, refusal.detail)
     return CheckCannotRun(CannotRunReason.ENGINE_FAILED, str(refusal))
 

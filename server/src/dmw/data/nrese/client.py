@@ -4,8 +4,9 @@ repositories, the SPARQL Protocol's dataset parameters, `/readyz` and `/version`
 `docs/ops/http-api.md` at the pinned commit is the contract;
 `tests/data/nrese/test_nrese_contracts.py` holds DMW to it.
 
-Every call is bounded by the caller's seconds, and the repository's own query timeout makes
-NRESE stop the work on its side too (G-5). A refusal comes back as `NreseRefusal` with the
+Every call waits at most the caller's seconds for each read of the answer (urllib's socket
+timeout); a repository's query timeout stops a query on NRESE's side too (G-5), a write stops at
+the server's update timeout. A refusal comes back as `NreseRefusal` with the
 problem document's type and detail; no answer at all as `NreseUnreachable`. The bearer token
 goes only into the request header, never into an error or a log line.
 """
