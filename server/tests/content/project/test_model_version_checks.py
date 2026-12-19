@@ -21,7 +21,7 @@ from dmw.content.public.project import (
     SolutionsExpectedResult,
 )
 from dmw.data import EmbeddedCheckEngine
-from dmw.data.checks.outcomes import lost_run_results
+from dmw.data.checks.outcomes import cannot_run_results
 from dmw.kernel.checks import CannotRunReason, CheckKind, CheckReport, CheckStatus, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -109,7 +109,7 @@ class EngineRuns:
         async def run_checks(engine: EmbeddedCheckEngine, request: CheckRequest) -> CheckReport:
             runs.count += 1
             if runs.timing_out:
-                results = lost_run_results(
+                results = cannot_run_results(
                     request, CannotRunReason.TIME_LIMIT_EXCEEDED, "The run used its seconds."
                 )
                 return CheckReport(engine.description, 0, None, results)

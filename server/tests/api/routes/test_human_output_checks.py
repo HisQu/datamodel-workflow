@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import AdmissionState, CurationState, EmbeddedCheckEngine, ResultKey
-from dmw.data.checks.outcomes import lost_run_results
+from dmw.data.checks.outcomes import cannot_run_results
 from dmw.data.checks.worker_engine import ProcessCheckEngine
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.kernel.checks import (
@@ -198,7 +198,7 @@ def _engine_stops(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
 
     async def run_checks(_self: object, request: CheckRequest) -> CheckReport:
         message = f"The fictional engine stopped: {reason}."
-        return CheckReport("fictional", 0, None, lost_run_results(request, reason, message))
+        return CheckReport("fictional", 0, None, cannot_run_results(request, reason, message))
 
     for engine in (EmbeddedCheckEngine, ProcessCheckEngine):
         patch.setattr(engine, "run_checks", run_checks)
