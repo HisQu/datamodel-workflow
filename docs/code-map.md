@@ -499,6 +499,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `check-libraries-behind-check-engine` | forbidden | rdflib, pySHACL, rudof and reasonable are used only by the check engine's embedded dataset adapter; check code reaches RDF through CheckGraphs over the engine port (dmw.data.checks.dataset.ports) |
 | `nrese-behind-its-client` | forbidden | NRESE is called only through its client (dmw.data.nrese), and only the check engine's NRESE adapter uses that client (ADR-0049) |
 | `engine-adapters-independent` | independence | The engine port's adapters do not use each other; what they share is the port and its printing (dmw.data.checks.dataset.ports, oxigraph_printing) |
+| `nrese-engine-not-selectable` | forbidden | No product code reaches the NRESE engine until NRESE keeps a payload's blank-node labels (the port's one label space; orchestrator, 19 Dec): only tests build it |
 
 ### Web app
 

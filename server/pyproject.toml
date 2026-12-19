@@ -684,3 +684,11 @@ id = "engine-adapters-independent"
 name = "The engine port's adapters do not use each other; what they share is the port and its printing (dmw.data.checks.dataset.ports, oxigraph_printing)"
 type = "independence"
 modules = ["dmw.data.checks.dataset.embedded", "dmw.data.checks.dataset.nrese"]
+
+[[tool.importlinter.contracts]]
+id = "nrese-engine-not-selectable"
+name = "No product code reaches the NRESE engine until NRESE keeps a payload's blank-node labels (the port's one label space; orchestrator, 19 Dec): only tests build it"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+forbidden_modules = ["dmw.data.checks.dataset.nrese"]
+allow_indirect_imports = true

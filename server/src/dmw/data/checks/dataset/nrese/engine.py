@@ -248,7 +248,11 @@ class NreseRun:
             if replace and graph is not None:
                 self._client.remove_graph(repository, graph, seconds)
             self._client.send_statements(
-                repository, payload.encode(), replace=replace and graph is None, seconds=seconds
+                repository,
+                payload.encode(),
+                replace=replace and graph is None,
+                seconds=seconds,
+                preserve_labels=True,  # run-unique labels; NRESE keeps them from v1.5.2
             )
         if blanks:
             self._learn_labels(repository, markers)

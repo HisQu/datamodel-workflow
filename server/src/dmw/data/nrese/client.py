@@ -152,15 +152,24 @@ class NreseClient:
                 raise
 
     def send_statements(
-        self, repository: str, n_quads: bytes, *, replace: bool, seconds: float
+        self,
+        repository: str,
+        n_quads: bytes,
+        *,
+        replace: bool,
+        seconds: float,
+        preserve_labels: bool = False,
     ) -> None:
         """Adds the N-Quads, each to the graph it names (the default graph for none); with
-        `replace`, they become all the repository holds. Every payload's blank nodes are
-        fresh: NRESE keeps no payload's labels (RDF4J `preserveNodeId` only on a transaction's
-        removals, observation of 19 Dec)."""
+        `replace`, they become all the repository holds. A payload's blank nodes are fresh;
+        `preserve_labels` asks NRESE to keep them (RDF4J `preserveNodeId`), which NRESE
+        honours on adds from v1.5.2 (observation of 19 Dec). A kept label names whatever node
+        of that label the repository holds, so send only labels read from its answers or
+        unique to the run."""
+        query = "?preserveNodeId=true" if preserve_labels else ""
         self._send(
             "PUT" if replace else "POST",
-            f"/repositories/{quote(repository, safe='')}/statements",
+            f"/repositories/{quote(repository, safe='')}/statements{query}",
             seconds,
             body=n_quads,
             content_type=N_QUADS,

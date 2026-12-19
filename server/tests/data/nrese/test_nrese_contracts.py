@@ -72,10 +72,13 @@ def put(
     *lines: str,
     graph: str | None = None,
     replace: bool = False,
+    preserve_labels: bool = False,
 ) -> None:
     target = "" if graph is None else f" <{graph}>"
     payload = "".join(f"{line}{target} .\n" for line in lines).encode()
-    client.send_statements(repository, payload, replace=replace, seconds=SECONDS)
+    client.send_statements(
+        repository, payload, replace=replace, seconds=SECONDS, preserve_labels=preserve_labels
+    )
 
 
 def construct(client: NreseClient, repository: str, scope: DatasetScope) -> set[str]:
@@ -133,14 +136,18 @@ def test_one_payload_shares_its_blank_nodes_and_answers_keep_their_labels(
     ]
 
 
-def test_each_payload_gets_fresh_blank_node_labels(client: NreseClient, store: str) -> None:
-    """Spec: OWL-RS `statements.rs` and http-api "Formats" (payloads get fresh blank nodes;
-    `preserveNodeId` only on a transaction's removals): one label in two payloads names two
-    nodes, neither printed as sent. The NRESE engine translates labels because of this; when
-    this test fails, NRESE keeps a payload's labels and the translation can go (G-4)."""
+def test_each_payload_gets_fresh_blank_node_labels_even_when_asked_to_keep_them(
+    client: NreseClient, store: str
+) -> None:
+    """A known gap, not a contract: at the pin, NRESE gives every payload fresh blank nodes,
+    `preserveNodeId` notwithstanding (OWL-RS `rdf4j.rs`: read only for a transaction's
+    removals). One label in two payloads names two nodes, neither printed as sent. The NRESE
+    engine translates labels because of it and is not selectable (import contract
+    `nrese-engine-not-selectable`). This test fails the day NRESE keeps the labels (announced
+    for v1.5.2): then the engine sends them kept and the translation and that contract go."""
     label = f"_:dmw{uuid4().hex}"
-    put(client, store, f"{label} {ex('p')} {ex('one')}", graph=f"{EX}g1")
-    put(client, store, f"{label} {ex('p')} {ex('two')}", graph=f"{EX}g2")
+    put(client, store, f"{label} {ex('p')} {ex('one')}", graph=f"{EX}g1", preserve_labels=True)
+    put(client, store, f"{label} {ex('p')} {ex('two')}", graph=f"{EX}g2", preserve_labels=True)
     both = construct(
         client, store, DatasetScope(infer=False, default_graphs=(f"{EX}g1", f"{EX}g2"))
     )
