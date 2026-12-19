@@ -4,7 +4,7 @@ A question passes only when its query gives the expected answer (H-01). One with
 is `not_checked` and runs nothing; one without an expected answer runs, so a query that
 does not parse still shows, and is `not_checked` with its count.
 
-Queries run read-only on the run dataset (`RdfDataset.query`), up to the limit. A SPARQL
+Queries run read-only on the run dataset (`CheckGraphs.query`), up to the limit. A SPARQL
 engine may follow `SERVICE` to other servers over HTTP, so a query that names `SERVICE`, or
 hides keywords in `\\u` escapes, is refused before it runs: a check must never make the
 server call out.
@@ -35,7 +35,7 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from dmw.data.checks.dataset.ports import RdfDataset
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckResult, CompetencyQuestionCheck, ExpectedAnswer
 
@@ -45,7 +45,7 @@ _NO_EXPECTED_ANSWER: Final = "no expected answer, so nothing is checked."
 
 
 def run_competency_question_check(
-    check: CompetencyQuestionCheck, dataset: RdfDataset, limits: CheckLimits
+    check: CompetencyQuestionCheck, dataset: CheckGraphs, limits: CheckLimits
 ) -> CheckResult:
     if check.query is None:
         return not_checked_result(check.check_id, "No query yet, so nothing is checked.")
@@ -102,7 +102,7 @@ def _solutions_result(
     variables: tuple[str, ...],
     rows: list[_Row],
     limits: CheckLimits,
-    dataset: RdfDataset,
+    dataset: CheckGraphs,
 ) -> CheckResult:
     expected = check.expected
     if expected is None:  # a row that binds nothing answers nothing
@@ -183,7 +183,7 @@ def _mismatched(expected: ExpectedAnswer, query_kind: str) -> CheckCannotRun:
     )
 
 
-def _normalised_row(row: _Row, dataset: RdfDataset) -> _Row:
+def _normalised_row(row: _Row, dataset: CheckGraphs) -> _Row:
     """An expected row in the form the dataset prints, so equal terms compare equal however
     they were written."""
     return tuple(None if term is None else dataset.canonical_term(term) for term in row)

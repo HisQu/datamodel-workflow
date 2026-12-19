@@ -2,7 +2,7 @@
 
 OWL 2 RL detects inconsistency only through its rules whose head is *false*. `reasonable`
 materialises the closure but never reports them, so each rule runs here as a SPARQL query
-over the whole closure (`RdfDataset.select_reasoned`). Every solution is one finding that
+over the whole closure (`CheckGraphs.select_reasoned`). Every solution is one finding that
 lists the triples involved: for a disjointness violation, the disjointness axiom and both
 type assertions, each marked asserted or inferred. Full DL reasoning is out of RL's reach;
 NRESE fills it behind the same contract (Q-4).
@@ -28,7 +28,7 @@ from dmw.kernel.checks import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.data.checks.dataset.ports import RdfDataset
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckResult
 
@@ -181,7 +181,7 @@ UNSATISFIABLE_CLASS_RULE_SET: Final = RuleSet(
 )
 
 
-def run_consistency_check(dataset: RdfDataset, limits: CheckLimits) -> CheckResult:
+def run_consistency_check(dataset: CheckGraphs, limits: CheckLimits) -> CheckResult:
     findings = _findings_of(CONSISTENCY_RULES, dataset)
     ran = _ran(CONSISTENCY_RULE_SET)
     summary = (
@@ -199,7 +199,7 @@ def run_consistency_check(dataset: RdfDataset, limits: CheckLimits) -> CheckResu
     return replace(result, rule_set=CONSISTENCY_RULE_SET)
 
 
-def run_unsatisfiable_classes_check(dataset: RdfDataset, limits: CheckLimits) -> CheckResult:
+def run_unsatisfiable_classes_check(dataset: CheckGraphs, limits: CheckLimits) -> CheckResult:
     findings = _findings_of(UNSATISFIABLE_CLASS_RULES, dataset)
     classes = {finding.focus for finding in findings}
     ran = _ran(UNSATISFIABLE_CLASS_RULE_SET)
@@ -223,7 +223,7 @@ def _ran(rule_set: RuleSet) -> str:
     return f"the {rule_set.name} ({plural(len(rule_set.rules), 'rule')})"
 
 
-def _findings_of(rules: tuple[_FalseRule, ...], dataset: RdfDataset) -> list[CheckFinding]:
+def _findings_of(rules: tuple[_FalseRule, ...], dataset: CheckGraphs) -> list[CheckFinding]:
     findings: list[CheckFinding] = []
     for rule in rules:
         table = dataset.select_reasoned(f"{_PREFIXES}SELECT DISTINCT * WHERE {{ {rule.where} }}")
@@ -237,7 +237,7 @@ def _findings_of(rules: tuple[_FalseRule, ...], dataset: RdfDataset) -> list[Che
 
 
 def _finding(
-    rule: _FalseRule, solution: Mapping[str, str | None], dataset: RdfDataset
+    rule: _FalseRule, solution: Mapping[str, str | None], dataset: CheckGraphs
 ) -> CheckFinding:
     """`solution`: each variable's term in N-Triples form, `None` if unbound."""
 

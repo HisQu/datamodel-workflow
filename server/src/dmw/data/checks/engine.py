@@ -14,7 +14,7 @@ A run that asks for another profile than the engine's runs nothing: each check i
 `cannot_run` (R8). Today the engine reasons in OWL 2 RL only.
 
 A run is one pipeline (F72): the closure in the configured `ReasoningProfile` is built on
-first use (`RdfDataset`), then the consistency checks read it, then the shapes, then
+first use (`CheckGraphs`), then the consistency checks read it, then the shapes, then
 the test data, then the competency questions, each on the closure or the asserted graph as it
 asks. Each test data has graphs of its own, the model and that data only (X-05), built when
 its first check needs them; a question asked over test data reads those.
@@ -34,7 +34,8 @@ from typing import TYPE_CHECKING, Final, Self, final
 
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
-from dmw.data.checks.dataset.embedded.datasets import EmbeddedDatasets
+from dmw.data.checks.dataset.check_datasets import CheckDatasets
+from dmw.data.checks.dataset.embedded.engine import EmbeddedEngine
 from dmw.data.checks.dataset.ports import DatasetSpec
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
 from dmw.data.checks.shapes import run_shapes_check
@@ -56,7 +57,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from dmw.data.checks.dataset.ports import RdfDataset, RdfDatasets
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.native_workers import NativeThreadsState
     from dmw.kernel.checks import CheckRequest, CheckResult, DerivationRule, RdfGraphSource
@@ -75,7 +76,7 @@ _logger: Final = logging.getLogger(__name__)
 class _PlannedCheck:
     check_id: str
     kind: CheckKind
-    run: Callable[[RdfDataset], CheckResult]
+    run: Callable[[CheckGraphs], CheckResult]
     title: str | None = None
     test_data: str | None = None
     """The test data whose graphs it reads; `None`: the request's model and data."""
@@ -107,7 +108,7 @@ class EmbeddedCheckEngine:
                 " (data.checks.reasoning_profile).",
             )
         self._limits = limits
-        self._datasets: RdfDatasets = EmbeddedDatasets(shacl_engine)
+        self._datasets = CheckDatasets(EmbeddedEngine(shacl_engine))
         self._reasoning_profile = reasoning_profile
         self._clock = clock
         self._threads = NativeThreads(maximum_concurrent_runs, component=CHECK_ENGINE_COMPONENT)
@@ -280,7 +281,7 @@ class EmbeddedCheckEngine:
         )
 
 
-def engine_description(profile: ReasoningProfile, datasets: RdfDatasets) -> str:
+def engine_description(profile: ReasoningProfile, datasets: CheckDatasets) -> str:
     return f"{ENGINE_FORMAT} (reasoning {profile}; {datasets.description})"
 
 
@@ -349,7 +350,7 @@ class _TestDataDatasets:
     def __init__(
         self,
         request: CheckRequest,
-        datasets: RdfDatasets,
+        datasets: CheckDatasets,
         limits: CheckLimits,
         budget: RunBudget,
     ) -> None:
@@ -358,7 +359,7 @@ class _TestDataDatasets:
         self._limits = limits
         self._budget = budget
         self._sources = {check.check_id: check.data for check in request.test_data_checks}
-        self._built: dict[str, RdfDataset] = {}
+        self._built: dict[str, CheckGraphs] = {}
 
     def __enter__(self) -> Self:
         return self
@@ -368,7 +369,7 @@ class _TestDataDatasets:
             dataset.close()
         self._built.clear()
 
-    def of(self, check_id: str) -> RdfDataset:
+    def of(self, check_id: str) -> CheckGraphs:
         built = self._built.get(check_id)
         if built is not None:
             return built
@@ -394,7 +395,7 @@ class _TestDataDatasets:
 
 def _run_one(
     check: _PlannedCheck,
-    dataset: RdfDataset,
+    dataset: CheckGraphs,
     test_datasets: _TestDataDatasets,
     budget: RunBudget,
 ) -> CheckResult:

@@ -13,7 +13,8 @@ from typing import Final
 import pytest
 
 from dmw.data import CheckLimits, EmbeddedCheckEngine
-from dmw.data.checks.dataset.embedded.held_graphs import HeldVocabularyCache
+from dmw.data.checks.dataset.embedded.engine import EmbeddedEngine
+from dmw.data.checks.dataset.held_graphs import HeldVocabularyCache
 from dmw.data.checks.outcomes import RunBudget
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
@@ -253,20 +254,24 @@ async def test_the_consistency_checks_read_the_held_axioms() -> None:
 
 async def test_a_held_vocabulary_is_reasoned_on_once_for_the_same_bytes() -> None:
     cache = HeldVocabularyCache()
+    engine = EmbeddedEngine(ENGINE_UNDER_TEST.engine)
     budget = RunBudget(deadline=time.monotonic() + 60, clock=time.monotonic, maximum_run_seconds=60)
 
-    first = cache.of((HELD,), (), LIMITS, budget)
-    again = cache.of((RdfGraphSource(name="renamed", turtle=HELD.turtle),), (), LIMITS, budget)
+    first = cache.of(engine, (HELD,), (), LIMITS, budget)
+    again = cache.of(
+        engine, (RdfGraphSource(name="renamed", turtle=HELD.turtle),), (), LIMITS, budget
+    )
     changed = cache.of(
+        engine,
         (RdfGraphSource(name="held", turtle=HELD.turtle + b"ref:Idle a owl:Class .\n"),),
         (),
         LIMITS,
         budget,
     )
-    with_rules = cache.of((HELD,), (TAG_WORK,), LIMITS, budget)
+    with_rules = cache.of(engine, (HELD,), (TAG_WORK,), LIMITS, budget)
 
     assert first is not None
     assert again is first
     assert changed is not first
     assert with_rules is not first
-    assert cache.of((), (), LIMITS, budget) is None
+    assert cache.of(engine, (), (), LIMITS, budget) is None

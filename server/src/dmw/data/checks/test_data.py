@@ -24,14 +24,14 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from dmw.data.checks.dataset.ports import RdfDataset
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckResult, ShapesCheck, TestDataCheck
 
 
 def run_test_data_check(
     check: TestDataCheck,
-    dataset: RdfDataset,
+    dataset: CheckGraphs,
     *,
     shapes_checks: tuple[ShapesCheck, ...],
     limits: CheckLimits,

@@ -1,4 +1,4 @@
-"""SHACL checks (FR-MODEL-2), validated by the run dataset (`RdfDataset.validate`).
+"""SHACL checks (FR-MODEL-2), validated by the run dataset (`CheckGraphs.validate`).
 
 Only `sh:Violation` fails a check; warnings and infos are listed as findings of a passing
 check. Every adapter and SHACL engine reports the same plain rows (`ShaclResult`), so
@@ -21,7 +21,8 @@ from dmw.kernel.checks import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from dmw.data.checks.dataset.ports import RdfDataset, ShaclResult
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.ports import ShaclResult
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckResult, ShapesCheck
 
@@ -34,7 +35,7 @@ _SEVERITIES: Final = {
 _SEVERITY_ORDER: Final = (FindingSeverity.VIOLATION, FindingSeverity.WARNING, FindingSeverity.INFO)
 
 
-def run_shapes_check(check: ShapesCheck, dataset: RdfDataset, limits: CheckLimits) -> CheckResult:
+def run_shapes_check(check: ShapesCheck, dataset: CheckGraphs, limits: CheckLimits) -> CheckResult:
     findings, note = shapes_findings(check, dataset)
     return finished_result(
         check.check_id,
@@ -66,7 +67,7 @@ def shapes_summary(findings: Sequence[CheckFinding]) -> str:
     return f"{summary} Not blocking: {', '.join(others)}." if others else summary
 
 
-def shapes_findings(check: ShapesCheck, dataset: RdfDataset) -> tuple[list[CheckFinding], str]:
+def shapes_findings(check: ShapesCheck, dataset: CheckGraphs) -> tuple[list[CheckFinding], str]:
     """Every finding in a stable order, and the note on which engine ran what."""
     validation = dataset.validate(check.shapes, check.inference, check.recorded_shapes)
     return findings_of(validation.results), validation.note

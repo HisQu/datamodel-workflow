@@ -1,14 +1,11 @@
-"""Held vocabularies, parsed and reasoned on once (package held-imports, built provisionally,
+"""Held vocabularies, loaded and reasoned on once (package held-imports, built provisionally,
 awaiting acceptance).
 
 A vocabulary a model holds because one of its modules imports it (`CheckRequest.held`) is the
-same pinned file in run after run, so its parsed graph and its OWL 2 RL closure are kept, by
-the SHA-256 of its sources' bytes and of the run's derivation rules, which it is reasoned on
-with, for the few most recent sets. Each run reasons on the kept
-graph itself (`CheckGraphs`), so what it entails alone is told apart from what the checked
-graphs add, blank nodes included. Only rdflib's pure-Python objects are kept: the native
-objects that build them are released when each is built, on the engine thread
-(`native_threads.py`).
+same pinned file in run after run, so its triples and its closure are kept, by the SHA-256 of its
+sources' bytes and of the run's derivation rules, which it is reasoned on with, for the few most
+recent sets. Each run's store holds the kept lines with their labels (`EngineRun.materialise`),
+so what they entail alone is told apart from what the checked graphs add, blank nodes included.
 """
 
 from __future__ import annotations
@@ -16,18 +13,33 @@ from __future__ import annotations
 import hashlib
 import threading
 from collections import OrderedDict
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs, HeldVocabularies
+from dmw.data.checks.dataset.check_graphs import CheckGraphs
+from dmw.data.checks.dataset.ports import DatasetSpec
+from dmw.data.checks.dataset.triple_lines import subject_of
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.data.checks.dataset.ports import RdfEngine, TripleLine
     from dmw.data.checks.outcomes import CheckLimits, RunBudget
     from dmw.kernel.checks import DerivationRule, RdfGraphSource
 
 KEPT_SETS: Final = 4
 """Sets of held vocabularies kept: a project's few versions and its libraries'."""
+
+
+@dataclass(frozen=True, slots=True)
+class HeldVocabularies:
+    """Held vocabularies as their lines and what they hold and entail alone, in the labels of
+    the run that read them; every run that holds them keeps those labels."""
+
+    lines: tuple[TripleLine, ...]
+    closure: frozenset[TripleLine]
+    subjects: frozenset[str]
+    """The nodes they state something about."""
 
 
 class HeldVocabularyCache:
@@ -40,6 +52,7 @@ class HeldVocabularyCache:
 
     def of(
         self,
+        engine: RdfEngine,
         sources: Sequence[RdfGraphSource],
         rules: Sequence[DerivationRule],
         limits: CheckLimits,
@@ -61,11 +74,13 @@ class HeldVocabularyCache:
             if kept is not None:
                 self._kept.move_to_end(key)
                 return kept
-        with CheckGraphs(sources, limits, budget, derivation_rules=rules) as graphs:
+        spec = DatasetSpec(tuple(sources), derivation_rules=tuple(rules))
+        with CheckGraphs(engine.open_run(budget), spec, limits, budget, held=None) as graphs:
+            lines = tuple(graphs.asserted_lines())
             held = HeldVocabularies(
-                graph=graphs.asserted,
+                lines=lines,
                 closure=frozenset(graphs.closure()),
-                subjects=frozenset(graphs.asserted.subjects(unique=True)),
+                subjects=frozenset(subject_of(line) for line in lines),
             )
         with self._lock:
             self._kept[key] = held

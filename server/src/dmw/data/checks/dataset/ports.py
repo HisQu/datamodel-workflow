@@ -1,24 +1,40 @@
-"""The run dataset port: one check run's graphs, which the check semantics (`engine.py`,
-`consistency.py`, `competency_questions.py`, `shapes.py`, `test_data.py`) reach through DMW's
-plain values only (nrese-backbone design §2). No library object crosses it: terms are
-N-Triples text, graphs are RDF bytes, answers are the value types below.
+"""The RDF engine port: what a check run asks of an RDF engine, and nothing of DMW's check rules
+(ADR-0049 decision 3). The rules are written once, above it, in `check_graphs.py`,
+`derivation.py`, `held_graphs.py` and `shapes_rules.py`; an adapter (`embedded/`) only stores,
+parses, reasons, queries, validates and writes.
 
-An adapter (`embedded/`) builds a run's graphs from a `DatasetSpec`, reasons, queries and
-validates. A step that cannot finish raises `CheckCannotRun` with the reason the check reports.
+No library object crosses it. A run's store holds named graphs; triples cross as N-Triples lines
+(`TripleLine`: a triple's text without its final ` .`).
+
+- **One printing:** an engine prints every line and every answer term in one form, so two lines
+  are equal exactly when their triples are.
+- **One label space:** a blank-node label names the same node in every graph, every answer and
+  every `materialise` of a run; and a label an engine gives is its own across all its runs, so
+  lines kept from one run (held vocabularies) join another run only where they are the same node.
+- **Graph names** under `RUN_GRAPH_PREFIX` are the rules' own; no context graph has one.
+
+A step that cannot finish raises `CheckCannotRun` with the reason the check reports.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, Self
+from typing import TYPE_CHECKING, Final, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from types import TracebackType
+    from collections.abc import Iterable, Sequence
 
-    from dmw.data.checks.outcomes import CheckLimits, RunBudget
+    from dmw.data.checks.outcomes import RunBudget
     from dmw.data.rdf_answers import SolutionTable
-    from dmw.kernel.checks import ContextGraph, DerivationRule, InferenceMode, RdfGraphSource
+    from dmw.kernel.checks import ContextGraph, DerivationRule, RdfGraphSource
+
+RUN_GRAPH_PREFIX: Final = "urn:dmw:check-run:"
+"""The prefix of the graph names the rules give a run's own graphs."""
+
+type GraphName = str
+"""An IRI naming one graph of a run's store."""
+type TripleLine = str
+"""One triple in N-Triples form, without its final ` .`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,9 +83,10 @@ class ShaclResult:
     """Sorted."""
     involved_asserted: bool | None
     """Whether the focus-path-value triple is asserted; `None` unless the result has a
-    focus, a one-IRI path and a value."""
+    focus, a one-IRI path and a value. An engine leaves it `None`: it is the rules'."""
     focus_is_held: bool
-    """The focus is a node only the held vocabularies state something about."""
+    """The focus is a node only the held vocabularies state something about. An engine
+    leaves it `False`: it is the rules'."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,79 +96,126 @@ class ShaclReport:
     """Empty when one engine ran every shape; otherwise which engine ran what, and why."""
 
 
-class RdfDataset(Protocol):
-    """One run's graphs, opened by `RdfDatasets.open` and released by `close` (or by leaving
-    it as a context manager) on the thread that opened it. Each graph is built when first
-    needed; the closure is reasoned on once and fails every later caller the same way."""
+@dataclass(frozen=True, slots=True)
+class ShapeSelection:
+    """Which node shapes of a shapes graph run: all but `without`, or `only` these. A node
+    shape runs with the property shapes it names; a property shape named by a shape left out
+    stays where another kept shape names it (DR-3)."""
 
-    def __enter__(self) -> Self: ...
+    only: tuple[str, ...] | None = None
+    without: tuple[str, ...] = ()
 
-    def __exit__(
-        self,
-        exception_type: type[BaseException] | None,
-        exception: BaseException | None,
-        exception_traceback: TracebackType | None,
-    ) -> None: ...
+
+@dataclass(frozen=True, slots=True)
+class ShaclRow:
+    """One raw result of an engine, and the involved triple (focus, a one-IRI path, value) as
+    a line in the run's label space, `None` unless the result has all three."""
+
+    result: ShaclResult
+    involved: TripleLine | None
+
+
+@dataclass(frozen=True, slots=True)
+class ShapesRun:
+    rows: tuple[ShaclRow, ...]
+    note: str
+    """Empty when one engine ran every shape; otherwise which engine ran what, and why."""
+
+
+class NotParsed(Exception):  # noqa: N818 - an answer about the source, not an error
+    """The source does not parse; `syntax` is the parser's message."""
+
+    def __init__(self, syntax: str) -> None:
+        super().__init__(syntax)
+        self.syntax = syntax
+
+
+class NotConstruct(Exception):  # noqa: N818 - an answer about the query, not an error
+    """The query is no CONSTRUCT: `syntax` is the parser's message when it does not parse,
+    `None` when it parses as another form."""
+
+    def __init__(self, syntax: str | None) -> None:
+        super().__init__(syntax or "not a CONSTRUCT query")
+        self.syntax = syntax
+
+
+class EngineRun(Protocol):
+    """One run's store. Used and closed on the thread that opened it."""
 
     def close(self) -> None: ...
 
-    @property
-    def asserted_triple_count(self) -> int: ...
-
-    @property
-    def closure_triple_count(self) -> int | None:
-        """`None` until the closure is built."""
+    def load(self, graph: GraphName, source: RdfGraphSource) -> int:
+        """`source` parsed into `graph`, beside what it holds, and how many triples `graph`
+        holds now; each source's blank nodes its own, its prefixes kept with `graph`.
+        `NotParsed` if it does not parse."""
         ...
 
-    def query(self, query: str, inference: InferenceMode, maximum: int) -> QueryAnswer:
-        """A read-only query on the asserted graph or the closure, by `inference`; the context
-        graphs are its named graphs. `INVALID_QUERY` if it does not parse. An answer with more
-        than `maximum` solutions or triples is truncated there."""
+    def materialise(self, graph: GraphName, lines: Iterable[TripleLine]) -> None:
+        """`graph` holds exactly `lines` from now on, their labels kept."""
         ...
 
-    def select_reasoned(self, query: str) -> SolutionTable:
-        """A SELECT query on the whole closure, the held vocabularies' axioms included."""
+    def add(self, graph: GraphName, lines: Iterable[TripleLine]) -> None:
+        """`graph` holds `lines` too, their labels kept."""
         ...
 
-    def is_asserted(self, triple: str) -> bool:
-        """Whether `triple` (one N-Triples triple without its final ` .`, with the blank node
-        labels this dataset's answers use) is in the asserted graph."""
+    def lines(self, graphs: Sequence[GraphName]) -> tuple[TripleLine, ...]:
+        """What the graphs hold together, each triple once."""
+        ...
+
+    def reason(self, graphs: Sequence[GraphName]) -> tuple[TripleLine, ...]:
+        """The OWL 2 RL closure of what the graphs hold together, that input included, each
+        triple once. (A run from a kept base would return the change instead: slice-2b.md.)"""
+        ...
+
+    def engine_rules(self, graph: GraphName) -> tuple[DerivationRule, ...]:
+        """CONSTRUCT rules for what this engine's reasoner leaves out of OWL 2 RL, as `graph`
+        declares it (the embedded engine: property chains, prp-spo2); none for a full one."""
+        ...
+
+    def construct(self, query: str, graphs: Sequence[GraphName]) -> tuple[TripleLine, ...]:
+        """A CONSTRUCT query's triples over what the graphs hold together. `NotConstruct`
+        when it does not parse or is another form."""
+        ...
+
+    def query(
+        self, query: str, default: Sequence[GraphName], named: Sequence[GraphName], maximum: int
+    ) -> QueryAnswer:
+        """A read-only query whose default graph is the merge of `default` and whose named
+        graphs are `named`. `INVALID_QUERY` if it does not parse. An answer with more than
+        `maximum` solutions or triples is truncated there."""
         ...
 
     def validate(
-        self, shapes: RdfGraphSource, inference: InferenceMode, recorded_shapes: tuple[str, ...]
-    ) -> ShaclReport:
-        """The shapes' results: the `recorded_shapes` (DR-3) on the asserted graph, the rest
-        in `inference`. `INVALID_SHAPES` if the shapes do not parse, name `SERVICE` in a
-        SHACL-SPARQL query, or lack a recorded shape."""
+        self,
+        shapes: GraphName,
+        data: GraphName,
+        named: Sequence[GraphName],
+        selection: ShapeSelection,
+    ) -> ShapesRun:
+        """The results of the selected node shapes of `shapes` on `data`, whose queries may
+        read `named` by `GRAPH`. Raw rows: `involved_asserted` and `focus_is_held` unset."""
         ...
 
-    def closure_turtle(self) -> bytes:
-        """The closure as Turtle with the asserted graph's prefixes."""
+    def turtle(self, graph: GraphName, prefixes_of: GraphName) -> bytes:
+        """`graph` as Turtle, with the prefixes the sources loaded into `prefixes_of` bound."""
         ...
 
-    def derived_n_triples(self, data: Sequence[RdfGraphSource]) -> bytes:
-        """The derived graph of `data` (DR-2), as sorted N-Triples."""
+    def n_triples(self, graph: GraphName) -> tuple[str, ...]:
+        """`graph` as this engine writes N-Triples, one line per triple, each ending ` .`."""
         ...
 
-    def described_iris(self, source: RdfGraphSource) -> frozenset[str]:
-        """Every IRI `source` names as subject or object, in N-Triples form."""
-        ...
-
-    def canonical_term(self, text: str) -> str:
-        """An expected answer's term in the form `query` prints it; `INVALID_EXPECTED_RESULT`
-        if it is no IRI or literal."""
+    def term(self, text: str) -> str | None:
+        """An N-Triples term in the one form this engine's answers print it in (a blank node
+        as `_:label`); `None` if `text` does not parse as one term."""
         ...
 
 
-class RdfDatasets(Protocol):
-    """One per check engine; it keeps what runs share (the held vocabularies)."""
+class RdfEngine(Protocol):
+    """One per check engine: opens a store per run. Thread-safe."""
 
     @property
     def description(self) -> str:
         """The engines and library versions it runs on, for the report's `engine`."""
         ...
 
-    def open(self, spec: DatasetSpec, limits: CheckLimits, budget: RunBudget) -> RdfDataset:
-        """The run's graphs; `CheckCannotRun` if a source does not parse or passes `limits`."""
-        ...
+    def open_run(self, budget: RunBudget) -> EngineRun: ...
