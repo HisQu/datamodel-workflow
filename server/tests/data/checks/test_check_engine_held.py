@@ -212,6 +212,7 @@ async def test_a_context_graph_may_not_take_the_held_graphs_name() -> None:
     (result,) = report.results
     assert result.status is CheckStatus.CANNOT_RUN
     assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
+    assert "the held vocabularies'" in result.summary
 
 
 async def test_the_closure_reasons_on_the_held_axioms_and_checks_only_the_model() -> None:

@@ -321,16 +321,16 @@ def load(run: EngineRun, graph: GraphName, source: RdfGraphSource) -> int:
 
 
 def _require_usable(context_graph: ContextGraph) -> None:
+    if context_graph.iri == HELD_GRAPH_IRI:
+        raise CheckCannotRun(
+            CannotRunReason.INVALID_INPUT,
+            f"The context graph name {HELD_GRAPH_IRI} is the held vocabularies'.",
+        )
     if context_graph.iri.startswith(RUN_GRAPH_PREFIX):
         raise CheckCannotRun(
             CannotRunReason.INVALID_INPUT,
             f"The context graph name {context_graph.iri} is a check run's own "
             f"({RUN_GRAPH_PREFIX}…).",
-        )
-    if context_graph.iri == HELD_GRAPH_IRI:
-        raise CheckCannotRun(
-            CannotRunReason.INVALID_INPUT,
-            f"The context graph name {HELD_GRAPH_IRI} is the held vocabularies'.",
         )
     if context_graph.problem is not None:
         raise CheckCannotRun(
