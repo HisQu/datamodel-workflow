@@ -23366,6 +23366,11 @@ export interface components {
             engine: string;
             /** Inferred Triple Count */
             inferred_triple_count: number | null;
+            /**
+             * May Run Again
+             * @description Whether the engine stopped a check of the model or the process graph, so running them again (`again=true`) may get further (checks.md, reuse of a report).
+             */
+            may_run_again: boolean;
             /** @description The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions. */
             process: components["schemas"]["ProcessCheckReportBody"];
             readiness: components["schemas"]["DataModelReadinessBody"];
@@ -42343,6 +42348,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
+                /** @description Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report). */
+                again?: boolean;
             };
             header?: never;
             path: {

@@ -21,7 +21,7 @@ from dmw.data import (
     ShapesOutcome,
     open_data_module,
 )
-from dmw.data.checks.engine import RUN_CHECK_ID
+from dmw.data.checks.outcomes import RUN_CHECK_ID
 from dmw.kernel.checks import CannotRunReason, CheckKind, CheckResult, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId

@@ -34,7 +34,9 @@ a loaded path and wait on the same database."""
 class Advancing(Protocol):
     """The runner's `advance`, looked up at each call."""
 
-    async def advance(self, thread_id: ThreadId) -> None: ...
+    async def advance(self, thread_id: ThreadId, *, run_builtins: bool = True) -> None: ...
+
+    async def builtin_waiting(self, thread_id: ThreadId) -> bool: ...
 
 
 @final
@@ -64,6 +66,13 @@ class RunnerWakes:
             return
         self._waiting.add(thread_id)
         self._tasks.start(self._advance(thread_id))
+
+    async def advance_in_request(self, thread_id: ThreadId) -> None:
+        """Advance within a request: decide, record and dispatch now; a built-in tool that
+        became due runs right after, woken, so the request never waits for it (#281, F1)."""
+        await self._runner.advance(thread_id, run_builtins=False)
+        if await self._runner.builtin_waiting(thread_id):
+            self.wake(thread_id)
 
     def close(self) -> None:
         """Take no more wakes, for shutdown; those already woken still run or wait."""

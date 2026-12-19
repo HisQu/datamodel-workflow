@@ -9,6 +9,7 @@ const checksBody = (readiness: Record<string, unknown>) => ({
   results: [],
   process: { status: "pass", results: [] },
   readiness,
+  may_run_again: false,
 });
 
 const listing = (extra: Record<string, unknown>) => ({ version: "content@" + "c".repeat(40), modules: [], terms: [], ...extra });
@@ -66,5 +67,14 @@ describe("readModelVersionChecksBody", () => {
     // Its problems are its findings, which the one list shows by their terms' names (P-F).
     expect(read.readiness.cases[1]?.findings).toEqual([{ message: "<https://example.invalid/fictional#source> (sh:path, no property of the data model)", severity: null }]);
     expect(read.readiness.cases[1]?.findingCount).toBe(3);
+  });
+});
+
+// Spec: checks.md, reuse of a report: whether running a version's checks again may help is the server's to say, so the
+// Data model page offers "Check this version" only where it says so.
+describe("readModelVersionChecksBody's way out", () => {
+  it("reads whether running the checks again may get further", () => {
+    expect(readModelVersionChecksBody({ ...checksBody({ status: "not_checked", summary: "", cases: [] }), may_run_again: true }).mayRunAgain).toBe(true);
+    expect(readModelVersionChecksBody(checksBody({ status: "not_checked", summary: "", cases: [] })).mayRunAgain).toBe(false);
   });
 });

@@ -26,6 +26,7 @@ const checks = (model: readonly CheckResult[], process: readonly CheckResult[]):
   processResults: process,
   failingFocuses: new Set(),
   readiness: { status: "not_checked", summary: "Not exercised.", cases: [] },
+  mayRunAgain: false,
 });
 
 describe("the version's check chip (design pass section 9)", () => {

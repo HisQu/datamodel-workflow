@@ -96,6 +96,21 @@ rests on fixed data, not on whichever examples the version holds.
 the same check may pass when run again. The others depend on the input or the data model
 version and give the same result every time.
 
+**Reuse of a report** (module B's `CheckResultCache`, #281 F2 and F5). A report is kept
+in memory under the engine's identity and the whole request, and every caller with an
+equal request reads it. A report with a check that could not run is not kept, except one
+whose only reason is `time_limit_exceeded`. That one answers only a page's own look (the
+review page opening a change set, the Data model page reading a version's checks), so
+looking again does not run into the same limit again; the page shows that the checks did
+not finish in time and offers "Check this version", which runs them again (the review
+page's for a change set, the Data model page's for a version: `again=true` on
+`GET /projects/{project_id}/content/ontology/checks`). Every other caller runs the checks
+again: a write, a person's or an agent's "Check this version", a retried submission or
+delivery, a release or step gate, and a base comparison. A request for a run never takes
+what a page's start answered, its stored run or its look (`HeadCheckFlights`). Whether a
+fresh run may help is the server's to say (`VersionChecks.may_run_again`: a check stopped by
+the engine, `CannotRunReason.is_transient`); the page offers the button only then.
+
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
 focus term, the rule or constraint that found it, and the triples involved, each in
 N-Triples syntax and marked asserted or inferred. FR-MODEL-5 asks for "the axioms
@@ -176,17 +191,29 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_findings_per_check` | 100 | findings listed per check |
 | `maximum_checks_per_run` | 1000 | checks one run may hold; a run asking for more runs none and answers with one `run` result, `cannot_run` (`too_many_checks`), naming the requested and omitted counts (D4; Sol review round 3: 64,000 passing shapes made a 16.9 MB report) |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
+| `worker_processes` | `true` | run checks in worker processes the server starts (one per concurrent run), so a run never stalls the API's answers (#281, F4); `false` runs them on threads of the server's own process |
+| `worker_idle_stop_seconds` | 600 | a check worker no run used for this long stops and frees its memory (about 90 MB); the next run starts it again, a few seconds later |
 | `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](check-engines.md)) |
 | `reasoning_profile` | `owl_2_rl` | the OWL 2 profile of the closure (F72); full OWL 2 DL joins with NRESE |
 
-- A run executes on an engine thread, so the server stays responsive. The engine owns
-  `maximum_concurrent_runs` threads, so at most that many runs execute at once and memory
-  is bounded by that many runs; the others wait their turn.
+- A run executes in a check worker (`check_worker.py`), a child process the server starts
+  with its first run and keeps alive through the kernel's one owner of that job,
+  `dmw.kernel.child_processes` (start, ready handshake, restart with back-off, stop;
+  Johannes, 18 Dec: "Child process"). One frame goes in (a `CheckRequest`) and one comes out
+  (a `CheckReport`), so any engine can serve behind it. A run is pure Python that holds
+  the GIL from start to end; on a thread of the server it stalled every API answer for
+  its length (#281). There are `maximum_concurrent_runs` workers, each running one run
+  at a time on its own main thread, so memory is bounded by that many runs and the others
+  wait their turn. A worker that dies fails only the run it held, each of its checks
+  `cannot_run` (`engine_failed`), never a pass; the next run starts a new worker. With
+  `worker_processes = false` (tests, tools) the runs execute on as many engine threads of
+  the server's own process instead.
 - The time budget starts when the run starts. Before each step the engine checks it;
   checks not started in time are `cannot_run` (`time_limit_exceeded`). A step that has
   started (one shapes validation, one query, the closure) cannot be interrupted inside
   the process, so a run can overshoot by that step. The triple limits keep each step
-  bounded in practice; a hard bound needs a separate worker process (Q-39).
+  bounded in practice. The check worker gives the hard bound (Q-39): a run still going at
+  twice its budget plus 30 s ends its worker, and its checks read `time_limit_exceeded`.
 - Memory: rdflib holds roughly 1 KB per triple, so the defaults keep a run in the
   hundreds of megabytes. The limits are settings, so a small server can lower them.
 

@@ -222,11 +222,21 @@ async def read_model_version_checks(
     version: Annotated[
         str | None, Query(description="Commit ID of the model version; the latest if none.")
     ] = None,
+    *,
+    again: Annotated[
+        bool,
+        Query(
+            description="Run again the checks that did not finish in time, instead of "
+            "showing their kept report (checks.md, reuse of a report)."
+        ),
+    ] = False,
 ) -> VersionChecksBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
-    checks = await caller.content.project_change_sets.model_version_checks(model_version)
+    checks = await caller.content.project_change_sets.model_version_checks(
+        model_version, view=not again
+    )
     readiness = await caller.content.data_model_readiness.readiness(model_version, checks.model)
     return VersionChecksBody.of(model_version, checks, readiness)
 
