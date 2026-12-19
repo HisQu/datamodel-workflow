@@ -266,7 +266,12 @@
     "edit": "Bearbeiten (neue Version)",
     "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zum Review vor.",
     "editing": "Das Bearbeiten dieses Elements",
+    "importUpstreamHint": "Seine Datei stammt aus {{repository}}: Der Import liest die neueren Dateien dieses Repositorys und schlägt sie zur Prüfung vor.",
     "kindOf": "Eine Art von",
+    "quotedName": "„{{name}}“",
+    "takeOver": "Neue Versionen übernehmen",
+    "takeOverHint": "Bringt {{names}} auf die Versionen, die dieses Projekt hält. Die Änderung wird zur Prüfung vorgeschlagen.",
+    "thisItem": "dieses Element",
     "version": "Version {{version}}"
   },
   "labelList": {

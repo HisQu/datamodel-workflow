@@ -25,8 +25,8 @@ from dmw.content.process.tool_parameters import parameter_value_problem
 from dmw.content.process.tools import ToolContent, parse_tool
 from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.kernel.digests import sha256_digest
+from dmw.seeding.library_pins import seed_bindings
 from dmw.seeding.process_seed import read_process_seed
-from dmw.seeding.process_seeding import seed_bindings
 from dmw.threads.frozen_scopes.models import FrozenUnit
 
 if TYPE_CHECKING:

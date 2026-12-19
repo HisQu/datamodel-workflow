@@ -262,7 +262,12 @@
     "edit": "Edit",
     "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",
     "editing": "Editing this item",
+    "importUpstreamHint": "Its file comes from {{repository}}: the import reads that repository's newer files and proposes them for review.",
     "kindOf": "Kind of",
+    "quotedName": "“{{name}}”",
+    "takeOver": "Take over new versions",
+    "takeOverHint": "Moves {{names}} to the versions this project holds. The change is proposed for review.",
+    "thisItem": "this item",
     "version": "Version {{version}}"
   },
   "labelList": {

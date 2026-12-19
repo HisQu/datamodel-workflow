@@ -30,12 +30,12 @@ from dmw.seeding.loader_change_sets import (
 from dmw.seeding.replay_titles import replayed_change_set_id
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import DmwApiClient
-    from dmw.seeding.process_seed import ProcessSeed
+    from dmw.seeding.process_seed import ProcessSeed, SeedItem
 
 _CHANGE_SETS_PAGE: Final = 500
 """The change-set listing's page limit; a library with more is refused, not truncated."""
@@ -70,6 +70,14 @@ class ProjectPins:
     bindings: ArtifactContent
     """The seed's bindings, from which the artifact is made if a replay needs it first."""
 
+    @classmethod
+    def of(cls, seed: ProcessSeed) -> ProjectPins | None:
+        """Where a project seed that pins libraries restores their recorded states (PG-5)."""
+        item = seed_bindings(seed)
+        if not seed.libraries or item is None or not isinstance(item.file.content, ArtifactContent):
+            return None
+        return cls(seed_name=seed.name, item_id=str(item.file.item_id), bindings=item.file.content)
+
     def restore(self, api: DmwApiClient, project_id: str, pins: tuple[LibraryPin, ...]) -> None:
         """Pin the libraries as `pins` name them before a replay; a loader change set, so
         no export takes it for history."""
@@ -82,9 +90,22 @@ class ProjectPins:
         self, api: DmwApiClient, project_id: str, versions: Mapping[str, str], *, title: str
     ) -> bool:
         """Pin exactly `versions` in the project's bindings artifact, as one merged change
-        set, keeping its roles; make the artifact from the seed's if the project lacks it,
-        binding the seed's roles whose items the project holds by now (a binding names an
-        existing item). False if it already pins so."""
+        set (`edit`). False if it already pins so."""
+        edit = self.edit(api, project_id, versions)
+        if edit is None:
+            return False
+        proposed = api.propose_change_set(project_id, title, [edit], exact_items=True)
+        reason = f"{title}, by dmw-seed-processes."
+        merge_loader_change_set(api, proposed.change_set.change_set_id, reason)
+        return True
+
+    def edit(
+        self, api: DmwApiClient, project_id: str, versions: Mapping[str, str]
+    ) -> dict[str, JsonValue] | None:
+        """The edit pinning exactly `versions` in the project's bindings artifact, keeping its
+        roles; making the artifact from the seed's if the project lacks it, binding the seed's
+        roles whose items the project holds by now (a binding names an existing item). None if
+        it already pins so."""
         reference = api.item_reference(project_id, self.item_id)
         current = (
             self.bindings if reference is None else read_item_file(api.item_file(reference)).content
@@ -102,7 +123,7 @@ class ProjectPins:
             }
         wanted = bindings.model_copy(update=update)
         if reference is not None and wanted == bindings:
-            return False
+            return None
         content = wanted.model_dump(mode="json")
         edit: dict[str, JsonValue] = {
             "operation": "create" if reference is None else "replace",
@@ -113,10 +134,49 @@ class ProjectPins:
         }
         if reference is not None:
             edit["based_on"] = str(VersionRef.parse(reference).version)
-        proposed = api.propose_change_set(project_id, title, [edit], exact_items=True)
-        reason = f"{title}, by dmw-seed-processes."
-        merge_loader_change_set(api, proposed.change_set.change_set_id, reason)
-        return True
+        return edit
+
+
+def at_latest_libraries(
+    api: DmwApiClient,
+    project_id: str,
+    seed: ProcessSeed,
+    target: ProjectPins | None,
+    edits: Sequence[JsonValue],
+) -> list[JsonValue]:
+    """A project seed's first layer with each library it names pinned at its latest version in
+    the same change set as its items, which pin the libraries so: the history's replays left
+    older library states, and the layer's checks must read the head the load leaves (#286).
+    The layer's own edit of the bindings carries the versions, or an edit is added; a project
+    the layer gives its bindings first gets them so already (`bindings_for_create`)."""
+    if not seed.libraries or target is None:
+        return list(edits)
+    versions, _ = seed_library_versions(api, seed)
+    for edit in edits:
+        if isinstance(edit, dict) and edit.get("item_id") == target.item_id:
+            artifact = edit.get("content")
+            bindings = artifact.get("content") if isinstance(artifact, dict) else None
+            if isinstance(bindings, dict):
+                held = bindings.get("libraries")
+                bindings["libraries"] = {**(held if isinstance(held, dict) else {}), **versions}
+            return list(edits)
+    if api.item_reference(project_id, target.item_id) is None:
+        return list(edits)
+    held = target.edit(api, project_id, versions)
+    return [*edits] if held is None else [*edits, held]
+
+
+def seed_bindings(seed: ProcessSeed) -> SeedItem | None:
+    """The seed's bindings artifact (PG-5), if it has one."""
+    return next(
+        (
+            item
+            for item in seed.items
+            if isinstance(item.file.content, ArtifactContent)
+            and item.file.content.schema_name == BINDINGS_SCHEMA
+        ),
+        None,
+    )
 
 
 def seed_library_versions(
