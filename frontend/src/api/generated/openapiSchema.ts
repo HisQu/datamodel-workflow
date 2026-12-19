@@ -41613,6 +41613,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
+                /** @description Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report). */
+                again?: boolean;
             };
             header?: never;
             path: {

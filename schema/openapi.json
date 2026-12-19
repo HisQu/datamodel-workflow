@@ -47246,6 +47246,18 @@
               "description": "Commit ID of the model version; the latest if none.",
               "title": "Version"
             }
+          },
+          {
+            "description": "Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report).",
+            "in": "query",
+            "name": "again",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report).",
+              "title": "Again",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
