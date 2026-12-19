@@ -161,7 +161,14 @@ def test_files_that_declare_no_one_licence_leave_the_pins_as_they_are() -> None:
         ("Fictional v0.8: core", "Fictional: core"),
         ("Fictional core (1.2.0)", "Fictional core"),
         ("Fictional process 2.2.0-dev", "Fictional process"),  # a pre-release goes with it
+        ("Fictional 1.0.0-rc.1", "Fictional"),
+        ("Fictional 2.1.0+179d14eb", "Fictional"),  # build metadata goes with it too
+        ("Fictional (v2.1.0+build.5)", "Fictional"),
         ("Fictional 1.0 - extended", "Fictional - extended"),
+        # A number glued to a word is part of that word, not a release
+        ("Fictional 2.0-compatible profile", "Fictional 2.0-compatible profile"),
+        ("Fictional 0.11.0-core", "Fictional 0.11.0-core"),
+        ("fictional-0.5.0-py3-none-any.whl", "fictional-0.5.0-py3-none-any.whl"),
         ("Fictional core", "Fictional core"),
         ("OWL-Time (W3C)", "OWL-Time (W3C)"),
         ("Fictional10.8.1", "Fictional10.8.1"),  # only a number of its own
