@@ -1,0 +1,14 @@
+import type { ReadingWidth } from "../../../api/userPreferencesApi";
+import { useUserPreferences } from "./userPreferences";
+
+/** Wider than any page's own width: about the width of a list page, and the whole width beside the sidebars. */
+const WIDER: Readonly<Record<Exclude<ReadingWidth, "standard">, string>> = { wide: "max-w-7xl", full: "max-w-none" };
+
+/**
+ * The width class of a page a person reads at length, the Run page and a reading round's document (#262): the page's
+ * own unless the person chose a wider one in their preferences.
+ */
+export function useReadingWidth(standard: string): string {
+  const width = useUserPreferences().preferences.readingWidth;
+  return width === "standard" ? standard : WIDER[width];
+}

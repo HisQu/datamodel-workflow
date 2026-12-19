@@ -89,6 +89,9 @@
     "condensed": "Kompakt",
     "detailed": "Ausführlich",
     "hidden": "Ausgeblendet",
+    "readingWidth": "Breite von Durchläufen",
+    "readingWidthChoices": {"full": "Volle Breite", "standard": "Standard", "wide": "Breit"},
+    "readingWidthHint": "Die Seite eines Durchlaufs und die Dokumente einer Leserunde. Standard behält die eigene Breite jeder Seite.",
     "settleWaiting": "Archivieren eines Durchlaufs, der auf Sie wartet",
     "settleWaitingChoices": {"end": "Beendet ihn", "keep_waiting": "Lässt ihn warten"},
     "toolCalls": "Werkzeugaufrufe in Durchläufen"

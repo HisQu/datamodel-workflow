@@ -9,6 +9,7 @@ import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 import { labelMeaning, useLabelListNames, type LabelListNames } from "../../annotation";
+import { useReadingWidth } from "../../profile";
 import ABoxView from "../abox/ABoxView";
 import MissingEntries from "./MissingEntries";
 import { takenBy } from "./rerunMessage";
@@ -65,6 +66,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
   const { t } = useTranslation();
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
+  const width = useReadingWidth("max-w-5xl");
   const document = round.documents[item - 1];
   const errors = useLabelListNames(round.errorTypes);
   const slots = useLabelListNames(round.slotTypes);
@@ -121,7 +123,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
   const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
   const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
   return (
-    <div className="app-reading-round mx-auto max-w-5xl space-y-4 py-4">
+    <div className={`app-reading-round mx-auto ${width} space-y-4 py-4`}>
       <nav className="flex flex-wrap items-center gap-3 text-sm">
         <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">{round.title}</WorkspaceLink>
         <span className="app-text-muted">{t("data.readingRounds.position", { item, count: round.documents.length })}</span>

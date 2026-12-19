@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from enum import Enum
 from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
@@ -45,6 +46,18 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 USERS_COLLECTION_NAME: Final = "accounts_users"
+
+_ONE_FIELD_SETTINGS: Final = (
+    "workflow_graph_density",
+    "workflow_graph_layout",
+    "open_help_in_new_tab",
+    "open_content_in_new_tab",
+    "runs_order",
+    "auto_settle_after",
+    "settle_waiting",
+    "reading_width",
+)
+"""The settings a change sets as one stored field under `preferences`, by their own name."""
 
 USER_INDEXES: Final = (
     IndexDefinition(name="email_unique", keys=(("email", SortDirection.ASCENDING),), unique=True),
@@ -391,23 +404,13 @@ class UserRepository:
         different settings never undo each other; a star is added or removed by itself. None
         if there is no such user."""
         fields: dict[str, object] = {}
-        if change.workflow_graph_density is not None:
-            fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
+        for setting in _ONE_FIELD_SETTINGS:
+            value = getattr(change, setting)
+            if value is not None:
+                fields[f"preferences.{setting}"] = value.value if isinstance(value, Enum) else value
         if change.personal_memory_policy is not None:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
             fields["personal_memory_policy_reset"] = True
-        if change.runs_order is not None:
-            fields["preferences.runs_order"] = change.runs_order.value
-        if change.workflow_graph_layout is not None:
-            fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
-        if change.open_help_in_new_tab is not None:
-            fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
-        if change.open_content_in_new_tab is not None:
-            fields["preferences.open_content_in_new_tab"] = change.open_content_in_new_tab
-        if change.auto_settle_after is not None:
-            fields["preferences.auto_settle_after"] = change.auto_settle_after.value
-        if change.settle_waiting is not None:
-            fields["preferences.settle_waiting"] = change.settle_waiting.value
         added: dict[str, object] = {}
         pulled: dict[str, object] = {}
         if change.favourite_workflow is not None:
