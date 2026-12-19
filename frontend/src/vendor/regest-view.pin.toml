@@ -1,7 +1,7 @@
 # The shared regest view's pin (scripts/regest_view_pin.py): never edit the vendored folder by hand.
 repository = "https://github.com/HisQu/fco-viewer.git"
-commit = "842041f0bfe2e6fe843aa33a097b214239cba27e"
-tree = "b98952b9279f5b3cd3ae99e68debd4e7a03b4b97"
+commit = "7960316fa043c23af1d1c6e8973b8a076f579fab"
+tree = "e493e2d5e142e086c6f24d4012189d32f1702a33"
 
 [files]
 "TermLink.tsx" = "f447b3d56dbe4d0d80856ae92523f7ee35c8d1d2"
@@ -36,7 +36,7 @@ tree = "b98952b9279f5b3cd3ae99e68debd4e7a03b4b97"
 "view/conclusions/regestConclusions.test.ts" = "b4f4afeb8ac9cd9d1f8a246d814fd3d89a3e4110"
 "view/conclusions/regestConclusions.ts" = "3ff47b12b95a1ce2d6ba73e9fc57098ca0cf7332"
 "view/entities/EntityCards.tsx" = "aca646ac9d97d53c846467e80d9520e7e4232b7d"
-"view/entities/regestEntities.test.ts" = "80c9514cd9fc4ab26378129cc25cf6062fbee082"
+"view/entities/regestEntities.test.ts" = "460c746930197532081aab56346c5e92a9175e34"
 "view/entities/regestEntities.ts" = "207c0fccc03ee96e5c9b945e70a4fb861ca75f46"
 "view/regestFacts.test.ts" = "4335f1f68046f2f3270bb72d245a6596035fdd64"
 "view/regestFacts.ts" = "eea90a0a09607445c4949df1b29ccbe0b7169df0"

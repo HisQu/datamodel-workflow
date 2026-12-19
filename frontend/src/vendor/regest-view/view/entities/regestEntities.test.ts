@@ -193,8 +193,8 @@ it("lists a claim on the cards of its own participants alone, where the view say
 it("lists a claim on its participant's card when the claim also names a part of the text, and gives a text's own line no words", () => {
   // Spec: Daniel's `involved` (contract of 25 Nov) lists every live claim about an entity on its card. The conformance
   // diff of 19 Dec (viewer derivation M1) found five claims on no card at all: each also names the part of the text it is
-  // stated in, as his RG IX 01338/4 states its lawsuit "in the head's addition", a part of the text (rgo:HeadAddition
-  // under rgo:RGStructuralElement). A line that only describes a text still gives no entity its words (usability round
+  // stated in, as his mockup vita IX 01338/4 states its lawsuit "in the head's addition", a part of the text (a
+  // class under the view's text classes). A line that only describes a text still gives no entity its words (usability round
   // 5). Fictional names.
   const text = "Fabel actor litig. contra Elsa";
   const at = (quote: string) => ({ start: text.indexOf(quote), end: text.indexOf(quote) + quote.length, quote });
