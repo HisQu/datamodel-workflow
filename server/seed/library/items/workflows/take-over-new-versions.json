@@ -31,7 +31,7 @@
       "key": "take_over",
       "role": "main",
       "start": "automatic",
-      "step": "01a28e1e-cdbd-7202-b62b-6e0acd94b669@ef71bfd7884664e455975fa37e6760fe53d5b80b"
+      "step": "01a28e1e-cdbd-7202-b62b-6e0acd94b669@b79d580fa4a5115d648389452e3e725187b71b3c"
     },
     {
       "input_bindings": {
@@ -56,8 +56,8 @@
   "theme": "process",
   "translations": {
     "de": {
-      "description": "Die neuen Versionen eines Eintrags übernehmen: Was eine ältere Version von ihm pinnt, und seine eigenen Pins auf ältere Versionen gehen auf die Versionen, die das Projekt hält, zur Prüfung durch Kuratierende.",
-      "input_labels": {"item": "Eintrag"},
+      "description": "Die neuen Versionen eines Elements übernehmen: Was eine ältere Version von ihm pinnt, und seine eigenen Pins auf ältere Versionen gehen auf die Versionen, die das Projekt hält, zur Prüfung durch Kuratierende.",
+      "input_labels": {"item": "Element"},
       "name": "Neue Versionen übernehmen"
     }
   }

@@ -71,6 +71,10 @@ class ItemTakeOverBody(_Body):
         description="Each item that taking over would give a new version, the item itself "
         "included; empty if it and what pins it already use the versions the project holds."
     )
+    upstream: str | None = Field(
+        description="The repository the project's upstream pins follow for the item's file, "
+        "whose import Workflow takes its newer versions over; null if they name none."
+    )
 
     @classmethod
     def of(cls, taken: TakenOver) -> Self:
@@ -78,4 +82,5 @@ class ItemTakeOverBody(_Body):
             version=str(taken.moves.head),
             name=taken.name,
             moves=[DependentMoveBody.of(move) for move in taken.moves.moves],
+            upstream=taken.upstream,
         )

@@ -802,7 +802,7 @@ dmwp:TakeOverVersionsWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "version take-over Workflow"@en , "Workflow zur Übernahme neuer Versionen"@de ;
     obo:IAO_0000115 "A Workflow that moves the pins around one item to the versions its project holds: the item's own pins to older versions of other items, and every pin to an older version of the item, with the items that pin those, as one change set for review."@en ,
-        "Ein Workflow, der die Pins um einen Eintrag auf die Versionen bringt, die sein Projekt hält: die Pins des Eintrags auf ältere Versionen anderer Einträge und jeden Pin auf eine ältere Version des Eintrags, samt der Einträge, die diese pinnen, als einen Änderungssatz zur Prüfung."@de ;
+        "Ein Workflow, der die Pins um ein Element auf die Versionen bringt, die sein Projekt hält: die Pins des Elements auf ältere Versionen anderer Elemente und jeden Pin auf eine ältere Version des Elements, samt der Elemente, die diese pinnen, als einen Änderungssatz zur Prüfung."@de ;
     obo:IAO_0000112 "ex:items/wf-take-over/v1 a dmwp:TakeOverVersionsWorkflow . Take over new versions."@en ,
         "ex:items/wf-take-over/v1 a dmwp:TakeOverVersionsWorkflow . Neue Versionen übernehmen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process/platform> .

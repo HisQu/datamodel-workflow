@@ -13240,6 +13240,11 @@ export interface components {
              */
             name: string;
             /**
+             * Upstream
+             * @description The repository the project's upstream pins follow for the item's file, whose import Workflow takes its newer versions over; null if they name none.
+             */
+            upstream: string | null;
+            /**
              * Version
              * @description Commit ID of the model version the moves were read at.
              */

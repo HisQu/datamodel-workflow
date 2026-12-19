@@ -20,8 +20,8 @@
   "tool": "builtin:take_over_versions@1",
   "translations": {
     "de": {
-      "description": "Bringt die Pins um einen Eintrag auf die Versionen, die das Projekt hält: die Pins des Eintrags auf ältere Versionen anderer Einträge und jeden Pin auf eine ältere Version des Eintrags, samt der Einträge, die diese pinnen, vorgeschlagen als ein Änderungssatz.",
-      "input_labels": {"item": "Eintrag"},
+      "description": "Bringt die Pins um ein Element auf die Versionen, die das Projekt hält: die Pins des Elements auf ältere Versionen anderer Elemente und jeden Pin auf eine ältere Version des Elements, samt der Elemente, die diese pinnen, vorgeschlagen als ein Änderungssatz.",
+      "input_labels": {"item": "Element"},
       "name": "Die neuen Versionen übernehmen"
     },
     "en": {

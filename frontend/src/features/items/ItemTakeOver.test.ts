@@ -7,10 +7,11 @@ import { useNewThread, useShippedWorkflow } from "../threads";
 import ItemTakeOver from "./ItemTakeOver";
 
 /** His 19 Dec 12:20 word, "runs also started on the items we want to take over": an item whose pins, or the pins to
- * it, are behind offers the take-over Run with the item filled in, and says nothing otherwise. Fictional data only. */
+ * it, are behind offers the take-over Run with the item filled in; an item whose file follows an upstream repository
+ * offers that repository's import Run; otherwise the page says nothing. Fictional data only. */
 
 const prepare = vi.fn();
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { names?: string }) => `${key}${values?.names === undefined ? "" : ` ${values.names}`}`, i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { names?: string; repository?: string }) => [key, values?.names, values?.repository].filter((part) => part !== undefined).join(" "), i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../api/content/authoring/itemUsageApi", () => ({ readItemTakeOver: vi.fn() }));
 vi.mock("../threads", () => ({
   useHerePath: () => "/items/step@new",
@@ -36,8 +37,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function show(names: readonly string[], { workflow = "take-over@v1", status = "may" }: { workflow?: string | null; status?: string } = {}) {
-  vi.mocked(readItemTakeOver).mockResolvedValue(names);
+async function show(names: readonly string[], { workflow = "shipped@v1", status = "may", upstream = null }: { workflow?: string | null; status?: string; upstream?: string | null } = {}) {
+  vi.mocked(readItemTakeOver).mockResolvedValue({ names, upstream });
   vi.mocked(useShippedWorkflow).mockReturnValue({ state: { status: "loaded", value: { workflow: workflow === null ? null : { reference: workflow }, contentVersion: "content@head" } }, reload: vi.fn() } as never);
   vi.mocked(useNewThread).mockReturnValue({ status, decision: MAY } as never);
   await act(async () => {
@@ -53,7 +54,20 @@ it("names what would move and prepares the take-over Run with the item filled in
   const button = [...host.querySelectorAll("button")].find((element) => element.textContent === "authoring.item.takeOver");
   act(() => { button?.click(); });
 
-  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", workflow: "take-over@v1", inputValues: { item: "step@new" } }), { placement: "newTab" });
+  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", workflow: "shipped@v1", inputValues: { item: "step@new" } }), { placement: "newTab" });
+  expect(useShippedWorkflow).toHaveBeenCalledWith("project", "take_over_versions");
+});
+
+it("offers the import Run, reading the branch the pins follow, where the item's file follows an upstream repository", async () => {
+  await show([], { upstream: "https://github.com/fictional-team/register-ontology" });
+
+  expect(host.textContent).toContain("authoring.item.importUpstreamHint");
+  expect(host.textContent).not.toContain("authoring.item.takeOver");
+  const button = [...host.querySelectorAll("button")].find((element) => element.textContent === "ontologyViewer.upstream.check");
+  act(() => { button?.click(); });
+
+  expect(useShippedWorkflow).toHaveBeenCalledWith("project", "import_upstream");
+  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", workflow: "shipped@v1", inputValues: {} }), { placement: "newTab" });
 });
 
 // Spec: F145 ("Empty sections go"): nothing to take over says nothing.

@@ -266,6 +266,7 @@
     "edit": "Bearbeiten (neue Version)",
     "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zum Review vor.",
     "editing": "Das Bearbeiten dieses Elements",
+    "importUpstreamHint": "Seine Datei folgt {{repository}}: Der Import liest dort die neuere Version und schlägt sie zur Prüfung vor.",
     "kindOf": "Eine Art von",
     "takeOver": "Neue Versionen übernehmen",
     "takeOverHint_one": "{{names}} geht auf die Versionen, die dieses Projekt hält, zur Prüfung vorgeschlagen.",

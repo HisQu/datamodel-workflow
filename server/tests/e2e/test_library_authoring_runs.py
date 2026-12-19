@@ -237,8 +237,8 @@ def test_edit_an_item_merges_the_persons_edit(
 def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_moved_pins(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """The person names the branch on the start form: the Run reads it straight from the
-    repository. Only the module whose file changed is replaced; the pins name the new commit
+    """The module's page offers the import, since the pins follow its file (19 Dec). The person
+    names the branch on the start form: the Run reads it straight from the repository. Only the module whose file changed is replaced; the pins name the new commit
     for both modules, in one change set the import proposed itself (E3)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
@@ -258,6 +258,10 @@ def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_move
     }
     pin_upstream_modules(project, PINS, pinned, {UPSTREAM: older, OTHER: _CELL})
     unchanged = demo.reference(OTHER)
+    offered = demo.get(f"/projects/{demo.project_id}/content/items/by-id/{UPSTREAM}/take-over")
+    assert str(at(offered, "upstream")).rstrip("/").endswith("/upstream"), (
+        "its page offers the import"
+    )
     with current_connector(library_world):
         thread = project.start(IMPORT, "Import the upstream modules", version="main")
         go_live(demo, thread)

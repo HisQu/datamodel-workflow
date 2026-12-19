@@ -1,6 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { readItemTakeOver } from "../../api/content/authoring/itemUsageApi";
+import type { WorkflowPurpose } from "../../api/content/workflowsApi";
+import { upstreamLink } from "../sources";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
 import { useHerePath, useNewThread, useShippedWorkflow, useThreadPreparation } from "../threads";
@@ -9,40 +11,59 @@ import { useHerePath, useNewThread, useShippedWorkflow, useThreadPreparation } f
 const ITEM_INPUT = "item";
 
 /**
- * "Take over new versions" on an item's page (his 19 Dec 12:20 word: "runs also started on the items we want to take
- * over"): offered only where module B's planner finds pins to move at the newest model version, the item's own pins
- * to older versions or another item's pins to an older version of it. It prepares a Run of the project's take-over
- * Workflow (purpose `take_over_versions`) with this item filled in; the Run proposes the moves as one change set and
- * its review step decides, so nothing changes without a person. Starting a Run follows the tab's decision on one.
+ * Taking an item's new versions over from its page (his 19 Dec 12:20 word: "runs also started on the items we want to
+ * take over"), each offered only where it applies, at the newest model version:
+ * - "Take over new versions" where module B's planner finds pins to move: the item's own pins to older versions, or
+ *   another item's pins to an older version of it. It prepares a Run of the project's take-over Workflow (purpose
+ *   `take_over_versions`) with this item filled in.
+ * - "Check for a new version" where the project's upstream pins follow the item's file: a Run of the project's import
+ *   Workflow (purpose `import_upstream`), reading the branch or tag the pins follow, as the Data model page starts it.
+ * Each Run proposes one change set and its review step decides, so nothing changes without a person; starting one
+ * follows the tab's decision on a new Run.
  */
 export default function ItemTakeOver({ projectId, itemId, reference }: { readonly projectId: string; readonly itemId: string; readonly reference: string }) {
+  const { t, i18n } = useTranslation();
   const { state } = useLoad(useCallback((signal: AbortSignal) => readItemTakeOver(projectId, itemId, signal), [projectId, itemId]));
-  if (state.status !== "loaded" || state.value.length === 0) return null;
-  return <TakeOverOffer projectId={projectId} reference={reference} names={state.value} />;
+  if (state.status !== "loaded") return null;
+  const { names, upstream } = state.value;
+  const listed = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(names);
+  return (
+    <>
+      {names.length === 0 ? null : (
+        <ShippedRunOffer projectId={projectId} purpose="take_over_versions" inputValues={{ [ITEM_INPUT]: reference }} label={t("authoring.item.takeOver")}>
+          {t("authoring.item.takeOverHint", { count: names.length, names: listed })}
+        </ShippedRunOffer>
+      )}
+      {upstream === null ? null : (
+        <ShippedRunOffer projectId={projectId} purpose="import_upstream" inputValues={{}} label={t("ontologyViewer.upstream.check")}>
+          {t("authoring.item.importUpstreamHint", { repository: upstreamLink(upstream)?.label ?? upstream })}
+        </ShippedRunOffer>
+      )}
+    </>
+  );
 }
 
-function TakeOverOffer({ projectId, reference, names }: { readonly projectId: string; readonly reference: string; readonly names: readonly string[] }) {
-  const { t, i18n } = useTranslation();
-  const shipped = useShippedWorkflow(projectId, "take_over_versions");
+/** One shipped job's Run, prepared in a new tab with `inputValues`; nothing where the project has no Workflow for it (its
+ * library predates it) or in DMW's own read-only project. */
+function ShippedRunOffer({ projectId, purpose, inputValues, label, children }: { readonly projectId: string; readonly purpose: WorkflowPurpose; readonly inputValues: Readonly<Record<string, string>>; readonly label: string; readonly children: ReactNode }) {
+  const shipped = useShippedWorkflow(projectId, purpose);
   const preparation = useThreadPreparation();
   const newThread = useNewThread(projectId);
   const here = useHerePath();
   const workflow = shipped.state.status === "loaded" ? (shipped.state.value.workflow?.reference ?? null) : null;
-  // DMW's own project is read-only, and a project whose library predates the Workflow has nothing to start.
   if (newThread.status === "coreReadOnly" || workflow === null) return null;
-  const listed = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(names);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <AppButton
         size="sm"
         requires={newThread.decision}
         onClick={() => {
-          preparation.prepare({ kind: "run", projectId, returnTo: here, workflow, entries: [], corpusVersion: null, inputValues: { [ITEM_INPUT]: reference } }, { placement: "newTab" });
+          preparation.prepare({ kind: "run", projectId, returnTo: here, workflow, entries: [], corpusVersion: null, inputValues }, { placement: "newTab" });
         }}
       >
-        {t("authoring.item.takeOver")}
+        {label}
       </AppButton>
-      <span className="app-text-muted text-xs">{t("authoring.item.takeOverHint", { count: names.length, names: listed })}</span>
+      <span className="app-text-muted text-xs">{children}</span>
     </div>
   );
 }

@@ -11907,13 +11907,21 @@
             "type": "array"
           },
           "name": {"description": "The item's name.", "title": "Name", "type": "string"},
+          "upstream": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The repository the project's upstream pins follow for the item's file, whose import Workflow takes its newer versions over; null if they name none.",
+            "title": "Upstream"
+          },
           "version": {
             "description": "Commit ID of the model version the moves were read at.",
             "title": "Version",
             "type": "string"
           }
         },
-        "required": ["version", "name", "moves"],
+        "required": ["version", "name", "moves", "upstream"],
         "title": "ItemTakeOverBody",
         "type": "object"
       },

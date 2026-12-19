@@ -18,6 +18,7 @@ from dmw.content.project.pin_moves import HeldVersion, moved_dependents, taken_o
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.process.model_closure import version_types
+from dmw.content.services.project.upstream_pins import pinned_repositories
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -58,10 +59,12 @@ class DependentMoves:
 
 @dataclass(frozen=True, slots=True)
 class TakenOver:
-    """What taking over the versions around one item does: its name, and the moves."""
+    """What taking over the versions around one item does: its name, the moves, and the
+    repository its file is pinned to, whose import takes the item's newer versions over."""
 
     name: str
     moves: DependentMoves
+    upstream: str | None
 
 
 def dependent_moves_at(context: ContentContext, compared: ComparedVersions) -> DependentMoves:
@@ -79,7 +82,8 @@ def taken_over_at(
     context: ContentContext, version: CollectionVersionRef, item_id: ItemId
 ) -> TakenOver:
     """What taking over the versions around `item_id` does at `version` (`taken_over`): its
-    own pins to older versions of the items there, and every pin to an older version of it.
+    own pins to older versions of the items there, and every pin to an older version of it;
+    and the repository the upstream pins follow for its file, if they name it.
     `RESOURCE_NOT_FOUND` if the version holds no such item."""
     held = _HeldItems.at(context, version, also=item_id)
     if item_id not in held.items:
@@ -89,6 +93,7 @@ def taken_over_at(
     return TakenOver(
         name=display_name(entry.location.kind, content, None),
         moves=held.moves(taken_over(held.items, item_id, held.fingerprint, types=held.types)),
+        upstream=pinned_repositories(context, version).get(str(item_id)),
     )
 
 
