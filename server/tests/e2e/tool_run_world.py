@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import sys
 import time
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Final
 
 from dmw.accounts import ProjectRole
@@ -55,9 +55,6 @@ if TYPE_CHECKING:
 
 ANSWER_WAIT_SECONDS: Final = 180
 """How long staging waits for `run_tool` to answer; the server answers after its own wait."""
-HEARTBEAT_SECONDS: Final = 10.0
-"""How often the fake connector says it is there while the call waits: the hub takes a PC
-silent for three heartbeat intervals (3 x 15 s) as gone, which is less than `run_tool`'s wait."""
 CALL_SETTLES_SECONDS: Final = 2.0
 """How long the call gets to be refused before staging waits for its run."""
 FEATURES: Final = (TOOL_RUNS_V2_FEATURE, TOOL_RUNS_IN_TURN_FEATURE)
@@ -84,28 +81,6 @@ def _receive_until(
         seen.append(str(received["type"]))
         if received["type"] == message_type:
             return received
-
-
-def _beating_until_answered(
-    connector: WebSocketTestSession,
-    call: Future[dict[str, JsonValue]],
-    running: list[JsonValue],
-    seen: list[str],
-) -> dict[str, JsonValue]:
-    """`call`'s answer, the fake connector heartbeating meanwhile with `running` on, as a PC's
-    connector does every heartbeat interval."""
-    waited = 0.0
-    while not call.done():
-        if waited > ANSWER_WAIT_SECONDS:
-            unanswered = f"run_tool did not answer within {ANSWER_WAIT_SECONDS} s"
-            raise AssertionError(unanswered)
-        connector.send_text(
-            message("heartbeat", {"running_turn_ids": running, "free_turn_slots": 0})
-        )
-        _receive_until(connector, "heartbeat.ack", seen)
-        time.sleep(HEARTBEAT_SECONDS)
-        waited += HEARTBEAT_SECONDS
-    return call.result()
 
 
 def _view(value: JsonValue) -> dict[str, JsonValue]:
@@ -215,8 +190,8 @@ def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld, author: Dmw
             started = _receive_until(connector, "turn.start", seen)["payload"]
             assert isinstance(started, dict)
             accept_turn(connector, started)
-            running: list[JsonValue] = [str(agent["turn_id"]), str(started["turn_id"])]
-            answer = _beating_until_answered(connector, call, running, seen)
+            # The connector's heartbeat keeps it there meanwhile (tests.api.connector_heartbeat).
+            answer = call.result(timeout=ANSWER_WAIT_SECONDS)
         assert at(answer, "structuredContent", "problem", "code") == "tool_timed_out", answer
         connector.send_text(
             message(

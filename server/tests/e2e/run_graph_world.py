@@ -31,6 +31,7 @@ from tests.api.threads_setup import (
     accept_turn,
     build_api_world,
     connected_connector,
+    heard,
     message,
     receive_until,
 )
@@ -303,8 +304,7 @@ def _waiting_for_a_slot(
             },
         )
     )
-    connector.send_text(message("heartbeat", {"running_turn_ids": [], "free_turn_slots": 0}))
-    receive_until(connector, "heartbeat.ack")
+    heard(connector)
     return run
 
 
