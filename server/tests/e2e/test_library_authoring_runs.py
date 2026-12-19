@@ -238,8 +238,9 @@ def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_move
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
     """The module's page offers the import, since the pins follow its file (19 Dec). The person
-    names the branch on the start form: the Run reads it straight from the repository. Only the module whose file changed is replaced; the pins name the new commit
-    for both modules, in one change set the import proposed itself (E3)."""
+    names the branch on the start form: the Run reads it straight from the repository. Only
+    the module whose file changed is replaced; the pins name the new commit for both modules,
+    in one change set the import proposed itself (E3)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     repository = GitUpstream(tmp_path / "upstream")
