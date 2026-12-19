@@ -13,3 +13,12 @@ export function unitProgress(t: TFunction, judged: UnitCounts, units: UnitCounts
 /** Whether every unit of a document with any is judged. */
 export const allJudged = (judged: UnitCounts, units: UnitCounts): boolean => READING_UNITS.some((unit) => (units[unit] ?? 0) > 0)
   && READING_UNITS.every((unit) => (judged[unit] ?? 0) >= (units[unit] ?? 0));
+
+/** A unit a reader judges: a statement as a whole, or one mention its entity's statement holds (`part`). */
+export interface UnitPlace {
+  readonly number: number;
+  readonly part: string | null;
+}
+
+/** The key a unit's control carries on the page (`data-reading-unit`), and its verdict in the reader's own. */
+export const placeOf = (number: number, part: string | null): string => (part === null ? String(number) : `${String(number)} ${part}`);

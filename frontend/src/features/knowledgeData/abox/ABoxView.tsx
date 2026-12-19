@@ -29,9 +29,10 @@ type ABoxTab = (typeof TABS)[number];
  * vita show it alike, before and after acceptance. Where it is decided is its review step's job.
  * `statementParts` shows under a claim's card, by its statement's number, and for a statement the card shows by a value
  * (no card of its own) on that card under its name; `entityParts` on an entity's card, with
- * the entities placed before the texts (a reading round's order); `comments`, a reader's comments on the text.
+ * the entities placed before the texts (a reading round's order); `comments`, a reader's comments on the text; `after`,
+ * what a caller draws after the statements, from the served body.
  */
-export default function ABoxView({ subject, recorded = null, statementParts, entityParts, comments }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; entityParts?: EntityParts; comments?: TextComments }) {
+export default function ABoxView({ subject, recorded = null, statementParts, entityParts, comments, after }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; entityParts?: EntityParts; comments?: TextComments; after?: (body: ServedRegestView) => ReactNode }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
   const { project, document, assembled = false } = subject;
@@ -45,7 +46,7 @@ export default function ABoxView({ subject, recorded = null, statementParts, ent
   const body = state.value;
   const statements = body.results.flatMap((result) => result.statements);
   // Each tab has its own Technical details: the Turtle here, the recorded IDs with the provenance.
-  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} entityParts={entityParts} comments={comments} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
+  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} entityParts={entityParts} comments={comments} />{after?.(body)}<ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
       {/* A reading round counts its units in its own progress, one number per kind (the orchestrator, 15 Dec). */}
