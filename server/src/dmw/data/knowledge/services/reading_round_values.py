@@ -72,6 +72,8 @@ class RoundView:
     """The items a result of which was erased since the round opened."""
     may_delete: bool
     """A lead, and the round holds no verdict and no comment yet."""
+    by_right: bool
+    """The person holds the project's right to run reading rounds, so acts as a lead."""
 
 
 @dataclass(frozen=True, slots=True)

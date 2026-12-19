@@ -101,9 +101,6 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     assert at(ok(client.get(rounds, headers=lead)), "may_open") is True
     statement_class = resources.knowledge.extractions.statement_class(project)
     assert at(ok(client.get(rounds, headers=lead)), "statement_class") == statement_class
-    # The lead reads every verdict, so the lead is no blind annotator: refused with why.
-    leading = {**opening, "annotators": [ada_id, lead_id]}
-    assert client.post(rounds, headers=lead, json=leading).status_code == 422
     # Someone who may not judge in the project is no annotator: refused, naming the account.
     outside = client.post(rounds, headers=lead, json={**opening, "annotators": [outsider_id]})
     assert outside.status_code == 422, outside.text
@@ -151,7 +148,8 @@ def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(
     api_world: ApiWorld,
 ) -> None:
     """Issues #288 and #292 (Johannes, 18 Dec): readers per document and after opening, more
-    than one lead, and deleting an empty round. Who is added needs the part's permission."""
+    than one lead, and deleting an empty round. Who is added needs the part's permission; who
+    holds the right to run reading rounds manages every round (19 Dec)."""
     client, lead, project = api_world.client, api_world.headers, api_world.project_id
     lead_id = str(at(ok(client.get("/api/accounts/sessions/current", headers=lead)), "user", "id"))
     ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
@@ -175,6 +173,15 @@ def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(
         "annotator": cy_id,
         "reason": "round_person_not_allowed",
     }, "the web app says why"
+    # Johannes, 19 Dec: who holds the right to run reading rounds assigns, with no limits: a
+    # curator outside the round takes it over and reads in it too; the opener, no longer named
+    # a lead, still manages it by that right.
+    di, di_id = member(api_world, "di.curator@example.invalid", SystemGroup.READERS)
+    curate_kind(client, lead, project, di_id, KNOWLEDGE_DATA_CURATION_KIND)
+    assert at(ok(client.get(path, headers=di)), "holds_right") is True
+    taken_over = {"leads": [di_id], "readers": [[ada_id, di_id]]}
+    assert client.put(f"{path}/people", headers=di, json=taken_over).status_code == 204
+    assert at(ok(client.get(path, headers=lead)), "leads") == [di_id]
 
     assert client.delete(path, headers=ada).status_code == 403
     assert client.delete(path, headers=lead).status_code == 204

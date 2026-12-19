@@ -14450,10 +14450,10 @@
         "additionalProperties": false,
         "properties": {
           "annotators": {
-            "description": "Account IDs: the readers of every document that names none.",
+            "default": [],
+            "description": "Account IDs: the readers of every document that names none; none yet is fine, readers are added at any time.",
             "items": {"type": "string"},
             "maxItems": 100,
-            "minItems": 1,
             "title": "Annotators",
             "type": "array"
           },
@@ -14489,7 +14489,7 @@
           },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
         },
-        "required": ["title", "annotators", "documents", "error_types", "slot_types"],
+        "required": ["title", "documents", "error_types", "slot_types"],
         "title": "OpenRoundBody",
         "type": "object"
       },
@@ -20090,6 +20090,7 @@
             "type": "array"
           },
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
+          "holds_right": {"title": "Holds Right", "type": "boolean"},
           "judged": {
             "items": {
               "additionalProperties": {
@@ -20149,7 +20150,8 @@
           "units",
           "parts",
           "erased",
-          "may_delete"
+          "may_delete",
+          "holds_right"
         ],
         "title": "RoundBody",
         "type": "object"
@@ -20275,10 +20277,9 @@
         "additionalProperties": false,
         "properties": {
           "leads": {
-            "description": "Account IDs.",
+            "description": "Account IDs; a lead may also read, and none is fine.",
             "items": {"type": "string"},
             "maxItems": 20,
-            "minItems": 1,
             "title": "Leads",
             "type": "array"
           },
@@ -44504,7 +44505,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Set the round's leads and who reads each document (a lead); readers only while it is open. A lead who hands the round over no longer reads it, so nothing is returned",
+        "summary": "Set the round's leads and who reads each document, at any time (who holds the right to run reading rounds); a person may be both. Nothing is returned: who hands the round over may no longer read it",
         "tags": ["knowledge data"]
       }
     },
@@ -51232,7 +51233,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The project's reading rounds the caller leads or reads in, newest first",
+        "summary": "The project's reading rounds the caller leads or reads in, newest first; every round of the project for who holds the right to run them",
         "tags": ["knowledge data"]
       },
       "post": {

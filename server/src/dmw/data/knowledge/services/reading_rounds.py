@@ -11,7 +11,12 @@ from pydantic import ValidationError
 
 from dmw.content.public.project import ancestors
 from dmw.data.knowledge.domain.facts import AgentGeneration
-from dmw.data.knowledge.domain.reading_round_export import RoundExport, RoundStatement, round_export
+from dmw.data.knowledge.domain.reading_round_export import (
+    RoundExport,
+    RoundStatement,
+    round_export,
+    round_statement,
+)
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     ReadingRound,
@@ -29,6 +34,7 @@ from dmw.data.knowledge.domain.reading_rounds import (
     current_verdicts,
     deleted,
     invalid_round,
+    leads_it,
     readable_item,
     round_not_found,
     statement_digest,
@@ -40,17 +46,15 @@ from dmw.data.knowledge.domain.reading_units import (
     ReadingUnit,
     judged_units,
     offers,
+    statement_triples,
     unit_counts,
 )
-from dmw.data.knowledge.graphs.ntriples import read_ntriples
 from dmw.data.knowledge.services.reading_round_values import (
     ItemRequest,
     ItemView,
     RoundView,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import Iri
-from dmw.kernel.rdf_vocabularies import RDF_TYPE
 from dmw.kernel.refs import SEGMENT_SEPARATOR, ResultKey, VersionRef
 
 if TYPE_CHECKING:
@@ -62,7 +66,6 @@ if TYPE_CHECKING:
         RecordedStatement,
     )
     from dmw.data.knowledge.domain.reading_rounds import MissingItem
-    from dmw.data.knowledge.domain.reading_units import Triple
     from dmw.data.knowledge.services.accepted_data import AcceptedData
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.data.knowledge.services.reading_round_values import RoundOpening, UnitClasses
@@ -104,13 +107,30 @@ class ReadingRounds:
         await self._context.records.reading_rounds.insert(reading_round)
         return reading_round
 
-    async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
-        return await self._context.records.reading_rounds.of_person(project_id, person)
+    async def of_person(
+        self, project_id: str, person: str, *, by_right: bool = False
+    ) -> list[ReadingRound]:
+        """The rounds `person` leads or reads in; every round of the project `by_right`."""
+        records = self._context.records.reading_rounds
+        return await records.of_person(project_id, None if by_right else person)
+
+    async def project_of(self, round_id: str) -> str:
+        """The project a round belongs to, for module A's checks; a deleted one is not found."""
+        reading_round = await self._round(round_id)
+        if reading_round.state is RoundState.DELETED:
+            raise round_not_found(round_id)
+        return reading_round.project_id
 
     async def view(
-        self, round_id: str, person: str, classes: UnitClasses | None = None
+        self,
+        round_id: str,
+        person: str,
+        classes: UnitClasses | None = None,
+        *,
+        by_right: bool = False,
     ) -> RoundView:
-        reading_round, seen = await self._seen(round_id, person)
+        """The round as `person` reads it; `by_right`, as a lead (module A's answer)."""
+        reading_round, seen = await self._seen(round_id, person, by_right=by_right)
         verdicts = await self._context.records.reading_verdicts.list_for(
             round_id, None if seen is Visibility.ALL else person
         )
@@ -122,7 +142,7 @@ class ReadingRounds:
             if classes is not None and index not in erased
         }
         current = current_verdicts(verdicts, digests, erased)
-        lead = person in reading_round.leads
+        lead = leads_it(reading_round, person, by_right=by_right)
         return RoundView(
             reading_round=reading_round,
             visibility=seen,
@@ -131,11 +151,14 @@ class ReadingRounds:
             parts={i: _part(item, sources) for i, item in enumerate(reading_round.items, start=1)},
             erased=erased,
             may_delete=lead and not await self._judged(round_id, verdicts),
+            by_right=by_right,
         )
 
-    async def item(self, round_id: str, person: str, item: int, classes: UnitClasses) -> ItemView:
-        reading_round, seen = await self._seen(round_id, person)
-        selected = readable_item(reading_round, person, item)
+    async def item(
+        self, round_id: str, person: str, item: int, classes: UnitClasses, *, by_right: bool = False
+    ) -> ItemView:
+        reading_round, seen = await self._seen(round_id, person, by_right=by_right)
+        selected = readable_item(reading_round, person, item, by_right=by_right)
         sources = await self._sources([selected])
         digests = self._digests(reading_round.project_id, selected, sources)
         only = None if seen is Visibility.ALL else person
@@ -222,42 +245,49 @@ class ReadingRounds:
         await readings.store(reading)
         return reading
 
-    async def close(self, round_id: str, person: str) -> ReadingRound:
-        reading_round, _ = await self._seen(round_id, person)
-        done = closed(reading_round, person, self._context.now())
+    async def close(self, round_id: str, person: str, *, by_right: bool = False) -> ReadingRound:
+        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
+        done = closed(reading_round, person, self._context.now(), by_right=by_right)
         if not await self._context.records.reading_rounds.close(done):
             # Closed meanwhile: the state machine refuses it as it is now.
-            closed(await self._round(round_id), person, done.opened_at)
+            closed(await self._round(round_id), person, done.opened_at, by_right=by_right)
         return done
 
     async def change_people(
-        self, round_id: str, person: str, leads: Sequence[str], readers: Sequence[Sequence[str]]
+        self,
+        round_id: str,
+        person: str,
+        leads: Sequence[str],
+        readers: Sequence[Sequence[str]],
+        *,
+        by_right: bool = False,
     ) -> ReadingRound:
         """A lead sets the round's leads and each document's readers. A reader taken off keeps
         their verdicts and comments in the round's record; they no longer read it there."""
-        reading_round, _ = await self._seen(round_id, person)
-        changed = with_people(reading_round, person, leads, readers)
+        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
+        changed = with_people(reading_round, person, leads, readers, by_right=by_right)
         records = self._context.records.reading_rounds
         if not await records.set_people(changed, reading_round.state):
             # Changed meanwhile: the rules again on the round as it is now, then once more.
             now = await self._round(round_id)
-            changed = with_people(now, person, leads, readers)
+            changed = with_people(now, person, leads, readers, by_right=by_right)
             if not await records.set_people(changed, now.state):
                 raise _changed_meanwhile()
         return changed
 
-    async def delete(self, round_id: str, person: str) -> None:
+    async def delete(self, round_id: str, person: str, *, by_right: bool = False) -> None:
         """A lead deletes a round that holds no verdict and no comment; the record of who did
         and when stays, and the round is gone for everyone."""
-        reading_round, _ = await self._seen(round_id, person)
+        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
         verdicts = await self._context.records.reading_verdicts.list_for(round_id, None)
         judged = await self._judged(round_id, verdicts)
-        gone = deleted(reading_round, person, self._context.now(), judged=judged)
+        now_at = self._context.now()
+        gone = deleted(reading_round, person, now_at, judged=judged, by_right=by_right)
         records = self._context.records.reading_rounds
         if not await records.delete(gone, reading_round.state):
             # Changed meanwhile: the rules again on the round as it is now, then once more.
             now = await self._round(round_id)
-            gone = deleted(now, person, self._context.now(), judged=judged)
+            gone = deleted(now, person, now_at, judged=judged, by_right=by_right)
             if not await records.delete(gone, now.state):
                 raise _changed_meanwhile()
 
@@ -269,9 +299,11 @@ class ReadingRounds:
         readings = await self._context.records.readings.list_for(round_id, None)
         return any(reading.missing for reading in readings)
 
-    async def export(self, round_id: str, person: str, classes: UnitClasses) -> RoundExport:
-        reading_round, _ = await self._seen(round_id, person)
-        check_lead(reading_round, person)
+    async def export(
+        self, round_id: str, person: str, classes: UnitClasses, *, by_right: bool = False
+    ) -> RoundExport:
+        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
+        check_lead(reading_round, person, by_right=by_right)
         sources = await self._sources(reading_round.items)
         erased = _erased(reading_round, sources)
         statements = {
@@ -300,9 +332,11 @@ class ReadingRounds:
             raise round_not_found(round_id)
         return reading_round
 
-    async def _seen(self, round_id: str, person: str) -> tuple[ReadingRound, Visibility]:
+    async def _seen(
+        self, round_id: str, person: str, *, by_right: bool = False
+    ) -> tuple[ReadingRound, Visibility]:
         reading_round = await self._round(round_id)
-        seen = visibility(reading_round, person)
+        seen = visibility(reading_round, person, by_right=by_right)
         if seen is Visibility.NONE:
             raise round_not_found(round_id)
         return reading_round, seen
@@ -413,7 +447,7 @@ class ReadingRounds:
         digests = self._digests(project_id, item, sources)
         document = VersionRef.parse(item.document)
         return {
-            number: _round_statement(statement, digests[number], document, units.get(number, ""))
+            number: round_statement(statement, digests[number], document, units.get(number, ""))
             for number, statement in numbered.items()
         }
 
@@ -428,7 +462,7 @@ class ReadingRounds:
         terms = await classes.label_terms(reading_round.error_types.label_list)
         parents = await classes.class_parents(instance.model) if any(terms.values()) else {}
         return offers(
-            {number: _triples(statement) for number, statement in numbered.items()},
+            {number: statement_triples(statement) for number, statement in numbered.items()},
             terms,
             lambda kind: ancestors(kind, parents),
             await classes.unit_shapes(instance.model),
@@ -454,13 +488,6 @@ def _part(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> str:
     return item.document
 
 
-def _triples(statement: RecordedStatement) -> list[Triple]:
-    return [
-        (subject.value, predicate.value, value.value if isinstance(value, Iri) else None)
-        for subject, predicate, value in map(read_ntriples, statement.triples)
-    ]
-
-
 def _erased(
     reading_round: ReadingRound, sources: Mapping[ResultKey, ExtractionFacts]
 ) -> frozenset[int]:
@@ -469,26 +496,4 @@ def _erased(
         index
         for index, item in enumerate(reading_round.items, start=1)
         if any(ResultKey.parse(source) not in sources for source in item.sources)
-    )
-
-
-def _round_statement(
-    statement: RecordedStatement, digest: str, document: VersionRef, unit: str
-) -> RoundStatement:
-    names: set[str] = set()
-    kinds: dict[str, set[str]] = {}
-    for line in statement.triples:
-        subject, predicate, value = read_ntriples(line)
-        names.add(subject.value)
-        if predicate == RDF_TYPE and isinstance(value, Iri):
-            kinds.setdefault(subject.value, set()).add(value.value)
-        elif isinstance(value, Iri):
-            names.add(value.value)
-    return RoundStatement(
-        digest,
-        frozenset(names),
-        frozenset(kinds),
-        len(statement.evidence_on(document)),
-        {individual: frozenset(classes) for individual, classes in kinds.items()},
-        unit,
     )

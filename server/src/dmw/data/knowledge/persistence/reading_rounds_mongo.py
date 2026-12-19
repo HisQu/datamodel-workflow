@@ -96,9 +96,12 @@ class MongoReadingRoundRecords:
         document = await self._collection.find_one({"_id": round_id})
         return None if document is None else _round(document)
 
-    async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
+    async def of_person(self, project_id: str, person: str | None) -> list[ReadingRound]:
+        query: Document = {"project_id": project_id, "state": {"$ne": RoundState.DELETED}}
+        if person is not None:
+            query["people"] = person
         documents = await self._collection.find_many(
-            {"project_id": project_id, "people": person, "state": {"$ne": RoundState.DELETED}},
+            query,
             sort=[("round.opened_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],
             limit=None,
         )
@@ -222,7 +225,7 @@ def _round_document(reading_round: ReadingRound) -> _RoundDocument:
     return _RoundDocument(
         id=reading_round.round_id,
         project_id=reading_round.project_id,
-        people=(*reading_round.leads, *reading_round.annotators),
+        people=tuple(dict.fromkeys((*reading_round.leads, *reading_round.annotators))),
         state=reading_round.state,
         round=reading_round.model_dump(mode="json"),
     )

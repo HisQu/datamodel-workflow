@@ -244,8 +244,9 @@ class ReadingRoundRecords(Protocol):
 
     async def find(self, round_id: str) -> ReadingRound | None: ...
 
-    async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
-        """The project's rounds `person` leads or reads in, newest first; none deleted."""
+    async def of_person(self, project_id: str, person: str | None) -> list[ReadingRound]:
+        """The project's rounds `person` leads or reads in, or all with `None`, newest first;
+        none deleted."""
         ...
 
     async def close(self, reading_round: ReadingRound) -> bool:
