@@ -5,8 +5,8 @@ import { useCardMore } from "./useCardMore";
 import { statementCard, statementStatus, type StatementCard } from "./statementCard";
 import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
 import StatementRow from "./StatementRow";
-import TermLink, { KindLink } from "../TermLink";
-import { classNames, kindName, orderedLabels, type TermCards } from "../host";
+import TermLink from "../TermLink";
+import { classNames, orderedLabels, type TermCards, termName } from "../host";
 import { Chip } from "../parts";
 import { classesAbove, type Individual, mostSpecificClasses, type NestedDescription, type NestedValue, nestSaid, type ParticipationShape, type RoleWordShape, type StatementCardShape, type StatementLayout, type StatementValue } from "./statementModel";
 
@@ -161,7 +161,7 @@ function Card({ card, number, participation, cards, commit, colour, inferred, na
   const level = useContext(DetailLevelContext);
   // Its kind chip carries its mark's colour (contract of 25 Nov); what it is about is named from Details on, the
   // Essentials keeping to the kind and the short rows (Daniel's summary sits at his level 2).
-  const kinds = kindsOf(card.about.individual, cards).map((iri) => <KindLink key={iri} iri={iri} commit={commit} cards={cards} />);
+  const kinds = kindsOf(card.about.individual, cards).map((iri) => <TermLink key={iri} iri={iri} commit={commit} cards={cards} />);
   return (
     <>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -214,7 +214,7 @@ function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role:
   const worded = roleWords.find((each) => events.has(each.event) && roles.has(each.roleClass));
   const words = worded === undefined ? undefined : orderedLabels(worded.words, language)[0]?.value;
   if (words !== undefined) return <><span className="app-text-muted"> {asRole} {words} </span><NameOf individual={individual} /><MentionWords value={role} /></>;
-  const kind = kindsOf(individual, cards).map((iri) => kindName(iri, cards, language)).join(", ");
+  const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, language)).join(", ");
   // A role that is an entity with its own card, such as a benefice, is named by its kind on a line of its own under the
   // person (Daniel's "Pfründe: …", S3); a role only named reads "as <its name>".
   // Without the page's entity cards, a role the data types is taken for one.
@@ -236,7 +236,7 @@ function Described({ description, cards, commit, number = null }: Named & { desc
     <>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         {number}
-        {kindsOf(individual, cards).map((iri) => <Chip key={iri}><KindLink iri={iri} commit={commit} cards={cards} /></Chip>)}
+        {kindsOf(individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
         {named ? <EntityName individual={individual} className="app-title font-semibold" /> : null}
       </p>
       {rows.length === 0 ? null : (
@@ -304,7 +304,7 @@ function NestedValue({ description, cards, commit, number = null, top = false }:
       {top ? (
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           {number}
-          {kindsOf(description.individual, cards).map((iri) => <Chip key={iri}><KindLink iri={iri} commit={commit} cards={cards} /></Chip>)}
+          {kindsOf(description.individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
           {reading}
         </p>
       ) : reading}
@@ -364,7 +364,7 @@ function Value({ value, cards, commit }: Named & { value: StatementValue | { rea
       if (reference !== undefined) {
         return <button type="button" className="app-link font-medium" onClick={() => { references.onChoose(individual.iri); }}>{reference}</button>;
       }
-      const kind = kindsOf(individual, cards).map((iri) => kindName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
+      const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
       if (individual.name === null && individual.words === null) return <>{kind === "" ? t("sources.document.regest.unnamed") : kind}</>;
       // An entity with its own card reads as a link to its words in the text (#267).
       return <><EntityName individual={individual} />{kind === "" ? null : <span className="app-text-muted text-xs"> {kind}</span>}<MentionWords value={value} /></>;
