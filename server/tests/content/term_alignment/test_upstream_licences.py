@@ -157,9 +157,14 @@ def test_files_that_declare_no_one_licence_leave_the_pins_as_they_are() -> None:
         ("Fictional 0.8.1", "0.8.1", "0.12.1", "Fictional 0.12.1"),
         ("Fictional 0.11.0: core", "0.11.0", "0.17.1", "Fictional 0.17.1: core"),
         ("Fictional core", "0.11.0", "0.17.1", "Fictional core"),  # the name says no release
-        ("Fictional 10.8.1", "0.8.1", "0.9.0", "Fictional 10.8.1"),  # only as a whole word
+        # A name already behind its file catches up (the owner's 18 Dec report: "RGO 0.11.0:
+        # core" beside file version 0.17.1).
+        ("Fictional 0.11.0: core", "0.17.1", "0.19.0", "Fictional 0.19.0: core"),
+        ("Fictional 0.8.1", None, "0.9.0", "Fictional 0.9.0"),  # the old file named none
+        # The old release only as a whole word; the name's other release word stays.
+        ("Fictional 10.8.1 on 0.8.1", "0.8.1", "0.9.0", "Fictional 10.8.1 on 0.9.0"),
+        ("Fictional 1.0.0 on 2.0.0", "0.8.1", "0.9.0", "Fictional 1.0.0 on 2.0.0"),  # ambiguous
         ("Fictional 0.8.1", "0.8.1", None, "Fictional 0.8.1"),  # the new file names none
-        ("Fictional 0.8.1", None, "0.9.0", "Fictional 0.8.1"),  # the old file named none
     ],
 )
 def test_an_imported_modules_name_follows_its_files_release(
