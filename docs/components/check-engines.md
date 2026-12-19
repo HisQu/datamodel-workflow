@@ -14,12 +14,13 @@ SPARQL parsing and rdflib's evaluation of about 950 SHACL-SPARQL queries per RG 
 
 ## SE-1 · One setting, one interface, the same findings
 
-`data.checks.shacl_engine` picks the engine inside the run dataset's embedded adapter
+`data.checks.shacl_engine` picks the engine inside the embedded RDF engine
 (`data/checks/dataset/embedded/`); `shacl/validators.py` there hides it behind
-`ShaclValidator.validate(shapes, graphs, inference)`. Every engine returns pySHACL-shaped
-results graphs, which `shapes_validation.py` reads into the port's plain `ShaclResult` rows
-(`dataset/ports.py`), so `shapes.py` builds findings one way. The report's `engine` names the
-choice and the library versions (`dmw-embedded-checks/2 (SHACL engine pyshacl_oxigraph;
+`ShaclValidator.validate(shapes, data)`. Every engine returns pySHACL-shaped results graphs,
+which `embedded/shapes_data.py` reads into the engine port's plain `ShaclResult` rows
+(`dataset/ports.py`); the shapes rules (DR-3, refusals, held focus, involved triple) are
+`dataset/shapes_rules.py`'s, once for every engine, so `shapes.py` builds findings one way.
+The report's `engine` names the choice and the library versions (`dmw-embedded-checks/2 (SHACL engine pyshacl_oxigraph;
 pyshacl 0.40.2, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
 callers that store reports.
 

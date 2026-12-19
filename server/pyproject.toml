@@ -641,7 +641,7 @@ ignore_imports = [
 
 [[tool.importlinter.contracts]]
 id = "pyoxigraph-behind-rdf-ports"
-name = "pyoxigraph is used only by content's RDF syntax adapter, the check engine's embedded dataset adapter and the knowledge store; check code reaches RDF through RdfDataset (dmw.data.checks.dataset.ports)"
+name = "pyoxigraph is used only by content's RDF syntax adapter, the check engine's embedded dataset adapter and the knowledge store; check code reaches RDF through CheckGraphs over the engine port (dmw.data.checks.dataset.ports)"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["pyoxigraph"]
@@ -654,7 +654,7 @@ ignore_imports = [
 
 [[tool.importlinter.contracts]]
 id = "check-libraries-behind-check-engine"
-name = "rdflib, pySHACL, rudof and reasonable are used only by the check engine's embedded dataset adapter; check code reaches RDF through RdfDataset (dmw.data.checks.dataset.ports)"
+name = "rdflib, pySHACL, rudof and reasonable are used only by the check engine's embedded dataset adapter; check code reaches RDF through CheckGraphs over the engine port (dmw.data.checks.dataset.ports)"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["rdflib", "pyshacl", "pyrudof", "reasonable"]
