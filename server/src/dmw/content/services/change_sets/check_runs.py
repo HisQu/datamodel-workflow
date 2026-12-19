@@ -277,8 +277,9 @@ async def check_model_version(
     checks a base, sharing that run's cached report; and the process graph's, with no change
     context, the project's and its libraries' process checks after the consistency checks
     (F72). Nothing is stored, since a version never changes. Another version with the same
-    inputs, such as the merge of a change set's checked head, reads the same cached reports
-    (`CheckResultCache`). `view`: as `run_checks_at`'s."""
+    data model, such as the merge of a change set's checked head, reads the model's cached
+    report (`CheckResultCache`); the process graph's names its version in its change
+    context, so it runs for each version. `view`: as `run_checks_at`'s."""
     curators = await module_curators(context, version, project_id)
 
     def build_requests() -> tuple[CheckRequest, CheckRequest]:

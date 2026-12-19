@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.project.check_requests import CHANGE_CONTEXT_SOURCE
 from dmw.content.public.project import (
     BooleanExpectedResult,
     CheckedGraph,
@@ -102,12 +103,14 @@ class EngineRuns:
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.count = 0
+        self.requests: list[CheckRequest] = []
         self.timing_out = False
         original = EmbeddedCheckEngine.run_checks
         runs = self
 
         async def run_checks(engine: EmbeddedCheckEngine, request: CheckRequest) -> CheckReport:
             runs.count += 1
+            runs.requests.append(request)
             if runs.timing_out:
                 results = cannot_run_results(
                     request, CannotRunReason.TIME_LIMIT_EXCEEDED, "The run used its seconds."
@@ -122,9 +125,11 @@ class EngineRuns:
 async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
     content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Spec (#281, F2): a version whose check inputs equal another's reads that version's
-    # reports and runs nothing again: the merge commit of a change set's head, which the Data
-    # model page checked before the merge, holds the same model and process graph.
+    # Spec (#281, F2): a version whose data model's check inputs equal another's reads that
+    # report and does not run it again: the merge commit of a change set's head, which the
+    # Data model page checked before the merge. The process graph's check runs again: its
+    # change context names the version it checks (`change_context`), so no two commits
+    # share it.
     content = content_module
     runs = EngineRuns(monkeypatch)
     project = ProjectId.generate()
@@ -157,7 +162,8 @@ async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
 
     at_merge = await content.project_change_sets.model_version_checks(merged)
 
-    assert runs.count == before  # the model's and the process graph's reports were read
+    (ran_again,) = runs.requests[before:]  # one run: the process graph's
+    assert CHANGE_CONTEXT_SOURCE in {source.name for source in ran_again.data}
     assert at_merge.model.results == at_head.model.results
     assert at_merge.process.results == at_head.process.results
 

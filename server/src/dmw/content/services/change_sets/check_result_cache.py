@@ -3,9 +3,11 @@
 No parsed graphs, engine working sets or request bodies survive a completed call.
 The key is the engine's identity and the whole request: source bytes/names, checks,
 inference, expected answers and context graphs. The engine reads nothing else, so a report
-is reused for every version, base or caller whose request is equal: a merge of a checked
-head, a base another change set was compared with, a version the Data model page showed
-(#281, F2). No commit, base or pin is part of the key.
+is reused for every version, base or caller whose request is equal: the data model's of a
+merge of a checked head, a base another change set was compared with, a version the Data
+model page showed (#281, F2). No commit, base or pin is part of the key; a request that
+names its version, as a process graph's change context does, is equal only for that
+version.
 Failed checks are reusable; incomplete reports (a requested check unanswered,
 `CheckRequest.requested_check_ids`), cannot-run ones and exceptions are retried. A report
 whose checks could not run only for the run's time limit is kept too, but only a passive
