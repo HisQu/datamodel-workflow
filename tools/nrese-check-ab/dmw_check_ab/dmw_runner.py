@@ -16,7 +16,8 @@ import time
 from typing import TYPE_CHECKING, Final
 
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
-from dmw.data.checks.dataset.embedded.datasets import EmbeddedDatasets
+from dmw.data.checks.dataset.check_datasets import CheckDatasets
+from dmw.data.checks.dataset.embedded.engine import EmbeddedEngine
 from dmw.data.checks.dataset.ports import DatasetSpec
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits, RunBudget
@@ -136,7 +137,7 @@ def _run_phases(case: Case) -> tuple[Verdict, tuple[PhaseSeconds, ...]]:
         phases.append(PhaseSeconds(name=name, seconds=clock() - started))
         return done
 
-    datasets = EmbeddedDatasets(ShaclEngineName.PYSHACL_OXIGRAPH)
+    datasets = CheckDatasets(EmbeddedEngine(ShaclEngineName.PYSHACL_OXIGRAPH))
     graphs = timed(
         "parse and merge (rdflib)",
         lambda: datasets.open(DatasetSpec(case.sources), LIMITS, budget),
@@ -144,8 +145,8 @@ def _run_phases(case: Case) -> tuple[Verdict, tuple[PhaseSeconds, ...]]:
     with graphs:
         timed("OWL 2 RL closure (reasonable, bookkeeping filtered)", graphs.closure)
         timed(
-            "SPARQL store load (asserted and closure)",
-            lambda: graphs.sparql_graphs(InferenceMode.OWL_2_RL),
+            "closure staged for queries",
+            lambda: graphs.graph_for(InferenceMode.OWL_2_RL),
         )
         consistency = timed(
             "consistency: 8 false-headed rules", lambda: run_consistency_check(graphs, LIMITS)
@@ -157,7 +158,7 @@ def _run_phases(case: Case) -> tuple[Verdict, tuple[PhaseSeconds, ...]]:
         verdict = verdict_of(
             consistency,
             unsatisfiable,
-            asserted=len(graphs.asserted),
+            asserted=graphs.asserted_triple_count,
             closure=graphs.closure_triple_count,
         )
     return verdict, tuple(phases)

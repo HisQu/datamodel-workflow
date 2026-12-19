@@ -327,9 +327,10 @@ async def test_an_asserted_triple_about_a_blank_node_is_marked_asserted() -> Non
         for triple in finding.involved_triples
         if triple.n_triples.startswith(f"{finding.focus} ")
     }
+    rdf_type = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
     assert about_it == {
-        f"<http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <{FICTIONAL_NAMESPACE}Monastery> .": True,
-        f"<http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <{FICTIONAL_NAMESPACE}Person> .": False,
+        f"{rdf_type} <{FICTIONAL_NAMESPACE}Monastery> .": True,
+        f"{rdf_type} <{FICTIONAL_NAMESPACE}Person> .": False,
     }
 
 
