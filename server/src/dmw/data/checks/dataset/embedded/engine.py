@@ -114,9 +114,16 @@ class EmbeddedRun:
         self._lines[graph] = tuple(dict.fromkeys(lines))
 
     def add(self, graph: GraphName, lines: Iterable[TripleLine]) -> None:
-        added = tuple(lines)
-        if added:
-            self.materialise(graph, (*self.lines((graph,)), *added))
+        present = self._lines_of(graph)
+        known = set(present)
+        added = tuple(line for line in dict.fromkeys(lines) if line not in known)
+        if not added:
+            return
+        store = self._store if graph in self._in_store else None
+        self._changed(graph, keep_graph=False, keep_store=store is not None)
+        self._lines[graph] = (*present, *added)
+        if store is not None:
+            self._store_lines(store, graph, added)
 
     def lines(self, graphs: Sequence[GraphName]) -> tuple[TripleLine, ...]:
         if len(graphs) == 1:
@@ -223,7 +230,8 @@ class EmbeddedRun:
     def _lines_of(self, graph: GraphName) -> tuple[TripleLine, ...]:
         lines = self._lines.get(graph)
         if lines is None:
-            lines = tuple(self._line(triple) for triple in self._graphs.get(graph, ()))
+            triples = self._graphs.get(graph, ())
+            lines = tuple(dict.fromkeys(self._line(triple) for triple in triples))
             self._lines[graph] = lines
         return lines
 
@@ -238,13 +246,14 @@ class EmbeddedRun:
         self._triples[line] = triple
         return triple
 
-    def _changed(self, graph: GraphName, *, keep_graph: bool) -> None:
-        """`graph`'s content changed: its other forms and what was built from it go."""
+    def _changed(self, graph: GraphName, *, keep_graph: bool, keep_store: bool = False) -> None:
+        """`graph`'s content changed: its other forms and what was built from it go; with
+        `keep_store`, the caller brings the store's copy up to date itself."""
         if keep_graph:
             self._lines.pop(graph, None)
         else:
             self._graphs.pop(graph, None)
-        if graph in self._in_store and self._store is not None:
+        if not keep_store and graph in self._in_store and self._store is not None:
             self._store.clear_graph(pyoxigraph.NamedNode(graph))
             self._in_store.discard(graph)
         for key in [key for key in self._shapes_data if graph == key[0] or graph in key[1]]:
@@ -255,14 +264,20 @@ class EmbeddedRun:
             self._store = pyoxigraph.Store()
         for graph in graphs:
             if graph not in self._in_store:
-                name = pyoxigraph.NamedNode(graph)
-                text = "".join(f"{line} .\n" for line in self._lines_of(graph))
-                self._store.extend(
-                    pyoxigraph.Quad(quad.subject, quad.predicate, quad.object, name)
-                    for quad in pyoxigraph.parse(text, _N_TRIPLES)
-                )
+                self._store_lines(self._store, graph, self._lines_of(graph))
                 self._in_store.add(graph)
         return self._store
+
+    @staticmethod
+    def _store_lines(
+        store: pyoxigraph.Store, graph: GraphName, lines: Iterable[TripleLine]
+    ) -> None:
+        name = pyoxigraph.NamedNode(graph)
+        text = "".join(f"{line} .\n" for line in lines)
+        store.extend(
+            pyoxigraph.Quad(quad.subject, quad.predicate, quad.object, name)
+            for quad in pyoxigraph.parse(text, _N_TRIPLES)
+        )
 
 
 def _oxigraph_term(term: Node) -> pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.Literal:

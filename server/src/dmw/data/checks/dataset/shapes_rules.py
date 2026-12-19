@@ -45,24 +45,27 @@ def validate_shapes(
     """Every result, and the engine's note on which engine ran what."""
     shapes_graph = graphs.scratch_graph()
     try:
-        run.load(shapes_graph, shapes)
-    except NotParsed as failure:
-        raise CheckCannotRun(
-            CannotRunReason.INVALID_SHAPES,
-            f"The graph {shapes.name} does not parse: {failure.syntax}",
-        ) from None
-    _refuse_federated_queries(run, shapes_graph)
-    _require_recorded_shapes(run, shapes_graph, recorded_shapes)
-    if not recorded_shapes:
-        validation = _validate(graphs, run, shapes_graph, inference, ShapeSelection())
-        return ShaclReport(_results(graphs, validation.rows), validation.note)
-    recorded = tuple(recorded_shapes)
-    on_recorded = _validate(
-        graphs, run, shapes_graph, InferenceMode.NONE, ShapeSelection(only=recorded)
-    )
-    rest = _validate(graphs, run, shapes_graph, inference, ShapeSelection(without=recorded))
-    notes = " ".join(note for note in (rest.note, on_recorded.note) if note)
-    return ShaclReport(_results(graphs, (*rest.rows, *on_recorded.rows)), notes)
+        try:
+            run.load(shapes_graph, shapes)
+        except NotParsed as failure:
+            raise CheckCannotRun(
+                CannotRunReason.INVALID_SHAPES,
+                f"The graph {shapes.name} does not parse: {failure.syntax}",
+            ) from None
+        _refuse_federated_queries(run, shapes_graph)
+        _require_recorded_shapes(run, shapes_graph, recorded_shapes)
+        if not recorded_shapes:
+            validation = _validate(graphs, run, shapes_graph, inference, ShapeSelection())
+            return ShaclReport(_results(graphs, validation.rows), validation.note)
+        recorded = tuple(recorded_shapes)
+        on_recorded = _validate(
+            graphs, run, shapes_graph, InferenceMode.NONE, ShapeSelection(only=recorded)
+        )
+        rest = _validate(graphs, run, shapes_graph, inference, ShapeSelection(without=recorded))
+        notes = " ".join(note for note in (rest.note, on_recorded.note) if note)
+        return ShaclReport(_results(graphs, (*rest.rows, *on_recorded.rows)), notes)
+    finally:
+        run.materialise(shapes_graph, ())
 
 
 def _validate(

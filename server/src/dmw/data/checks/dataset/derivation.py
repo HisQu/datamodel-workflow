@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.data.checks.dataset.ports import NotConstruct
+from dmw.data.checks.dataset.ports import RUN_GRAPH_PREFIX, NotConstruct
 from dmw.data.checks.dataset.triple_lines import (
     deskolemised,
     is_blank,
@@ -43,8 +43,8 @@ if TYPE_CHECKING:
 
 MAXIMUM_DERIVATION_ROUNDS: Final = 8
 """Reasoning and rules again, until nothing new: FCX's rules settle in two rounds."""
-_ROUND_GRAPH: Final = "urn:dmw:check-run:derivation-input"
-_RULES_GRAPH: Final = "urn:dmw:check-run:derivation-rules"
+_ROUND_GRAPH: Final = f"{RUN_GRAPH_PREFIX}derivation-input"
+_RULES_GRAPH: Final = f"{RUN_GRAPH_PREFIX}derivation-rules"
 
 
 def closure_lines(
@@ -66,29 +66,33 @@ def closure_lines(
                 "triples (data.checks.maximum_inferred_triples).",
             )
 
-    given = frozenset(run.lines(inputs))
-    reasoned_from = inputs
-    for _ in range(MAXIMUM_DERIVATION_ROUNDS):
-        triples = run.reason(reasoned_from)
-        require_within_limit(len(triples))
-        closure = tuple(
-            triple for triple in triples if triple in given or not is_bookkeeping(triple)
-        )
-        run.materialise(_RULES_GRAPH, closure)
-        added: set[TripleLine] = set()
-        if engine_rules := run.engine_rules(_RULES_GRAPH):
-            added = _rule_lines(run, closure, engine_rules, budget, settle=require_within_limit)
-        if rules:
-            added |= _rule_lines(run, (*closure, *added), rules, budget)
-        added -= set(closure)
-        if not added:
-            return closure
-        require_within_limit(len(closure) + len(added))
-        budget.require_time()
-        given = frozenset((*closure, *added))
-        run.materialise(_ROUND_GRAPH, given)
-        reasoned_from = (_ROUND_GRAPH,)
-    raise no_fixpoint(MAXIMUM_DERIVATION_ROUNDS)
+    try:
+        given = frozenset(run.lines(inputs))
+        reasoned_from = inputs
+        for _ in range(MAXIMUM_DERIVATION_ROUNDS):
+            triples = run.reason(reasoned_from)
+            require_within_limit(len(triples))
+            closure = tuple(
+                triple for triple in triples if triple in given or not is_bookkeeping(triple)
+            )
+            run.materialise(_RULES_GRAPH, closure)
+            added: set[TripleLine] = set()
+            if engine_rules := run.engine_rules(_RULES_GRAPH):
+                added = _rule_lines(run, closure, engine_rules, budget, settle=require_within_limit)
+            if rules:
+                added |= _rule_lines(run, (*closure, *added), rules, budget)
+            added -= set(closure)
+            if not added:
+                return closure
+            require_within_limit(len(closure) + len(added))
+            budget.require_time()
+            given = frozenset((*closure, *added))
+            run.materialise(_ROUND_GRAPH, given)
+            reasoned_from = (_ROUND_GRAPH,)
+        raise no_fixpoint(MAXIMUM_DERIVATION_ROUNDS)
+    finally:
+        run.materialise(_RULES_GRAPH, ())
+        run.materialise(_ROUND_GRAPH, ())
 
 
 def no_fixpoint(rounds: int) -> CheckCannotRun:
