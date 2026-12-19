@@ -32,13 +32,15 @@ export default function ItemTakeOver({ projectId, itemId, reference }: { readonl
     return notHeld ? null : <ErrorNotice error={state.error} compact={true} className="max-w-prose text-xs" />;
   }
   if (state.status !== "loaded") return null;
-  const { names, upstream } = state.value;
-  const listed = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(names);
+  const { moves, upstream } = state.value;
+  // What moves, named as the sentence reads it: this item itself, or another by its name in quotes.
+  const named = moves.map((move) => (move.itemId === itemId ? t("authoring.item.thisItem") : t("authoring.item.quotedName", { name: move.name })));
+  const listed = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(named);
   return (
     <>
-      {names.length === 0 ? null : (
+      {moves.length === 0 ? null : (
         <ShippedRunOffer projectId={projectId} purpose="take_over_versions" inputValues={{ [ITEM_INPUT]: reference }} label={t("authoring.item.takeOver")}>
-          {t("authoring.item.takeOverHint", { count: names.length, names: listed })}
+          {t("authoring.item.takeOverHint", { names: listed })}
         </ShippedRunOffer>
       )}
       {upstream === null ? null : (

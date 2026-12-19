@@ -268,9 +268,10 @@
     "editing": "Das Bearbeiten dieses Elements",
     "importUpstreamHint": "Seine Datei stammt aus {{repository}}: Der Import liest die neueren Dateien dieses Repositorys und schlägt sie zur Prüfung vor.",
     "kindOf": "Eine Art von",
+    "quotedName": "„{{name}}“",
     "takeOver": "Neue Versionen übernehmen",
-    "takeOverHint_one": "{{names}} nutzt dann die Versionen, die dieses Projekt hält. Die Änderung wird zur Prüfung vorgeschlagen.",
-    "takeOverHint_other": "{{names}} nutzen dann die Versionen, die dieses Projekt hält. Die Änderung wird zur Prüfung vorgeschlagen.",
+    "takeOverHint": "Bringt {{names}} auf die Versionen, die dieses Projekt hält. Die Änderung wird zur Prüfung vorgeschlagen.",
+    "thisItem": "dieses Element",
     "version": "Version {{version}}"
   },
   "labelList": {

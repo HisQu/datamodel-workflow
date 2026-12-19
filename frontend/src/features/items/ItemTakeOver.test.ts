@@ -12,7 +12,7 @@ import ItemTakeOver from "./ItemTakeOver";
  * offers that repository's import Run; otherwise the page says nothing. Fictional data only. */
 
 const prepare = vi.fn();
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { names?: string; repository?: string }) => [key, values?.names, values?.repository].filter((part) => part !== undefined).join(" "), i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { name?: string; names?: string; repository?: string }) => [key, values?.name, values?.names, values?.repository].filter((part) => part !== undefined).join(" "), i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../api/content/authoring/itemUsageApi", () => ({ readItemTakeOver: vi.fn() }));
 vi.mock("../threads", () => ({
   useHerePath: () => "/items/step@new",
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 async function show(names: readonly string[], { workflow = "shipped@v1", status = "may", upstream = null }: { workflow?: string | null; status?: string; upstream?: string | null } = {}) {
-  vi.mocked(readItemTakeOver).mockResolvedValue({ names, upstream });
+  vi.mocked(readItemTakeOver).mockResolvedValue({ moves: names.map((name) => ({ itemId: name === "this step" ? "step" : `id of ${name}`, name })), upstream });
   vi.mocked(useShippedWorkflow).mockReturnValue({ state: { status: "loaded", value: { workflow: workflow === null ? null : { reference: workflow }, contentVersion: "content@head" } }, reload: vi.fn() } as never);
   vi.mocked(useNewThread).mockReturnValue({ status, decision: MAY } as never);
   await act(async () => {
@@ -51,7 +51,7 @@ async function show(names: readonly string[], { workflow = "shipped@v1", status 
 it("names what would move and prepares the take-over Run with the item filled in", async () => {
   await show(["Check a fictional draft"]);
 
-  expect(host.textContent).toContain("authoring.item.takeOverHint Check a fictional draft");
+  expect(host.textContent).toContain("authoring.item.takeOverHint authoring.item.quotedName Check a fictional draft");
   const button = [...host.querySelectorAll("button")].find((element) => element.textContent === "authoring.item.takeOver");
   act(() => { button?.click(); });
 
@@ -69,6 +69,12 @@ it("offers the import Run, reading the branch the pins follow, where the item's 
 
   expect(useShippedWorkflow).toHaveBeenCalledWith("project", "import_upstream");
   expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", workflow: "shipped@v1", inputValues: {} }), { placement: "newTab" });
+});
+
+it("calls the item itself this item, and the others by their names", async () => {
+  await show(["this step", "Check a fictional draft"]);
+
+  expect(host.textContent).toContain("authoring.item.takeOverHint authoring.item.thisItem and authoring.item.quotedName Check a fictional draft");
 });
 
 // Spec: F145 ("Empty sections go"): nothing to take over says nothing.

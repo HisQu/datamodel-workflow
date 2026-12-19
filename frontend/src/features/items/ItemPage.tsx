@@ -52,8 +52,13 @@ export default function ItemPage() {
         {projectId === null ? null : <ItemOriginLine projectId={projectId} item={item} />}
         <KindOfLine definition={item.definition} />
         <ItemLifecycleBadge projectId={projectId} lifecycle={itemLifecycle(item.definition)} />
-        {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
-        {projectId === null ? null : <ItemTakeOver projectId={projectId} itemId={item.itemId} reference={item.reference} />}
+        {projectId === null ? null : (
+          // Edit and the take-over offers share one row; each says nothing where it doesn't apply.
+          <div className="flex flex-wrap items-center gap-2">
+            <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />
+            <ItemTakeOver projectId={projectId} itemId={item.itemId} reference={item.reference} />
+          </div>
+        )}
       </header>
       {item.kind === "artifact" && projectId !== null ? (
         <>

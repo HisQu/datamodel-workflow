@@ -264,9 +264,10 @@
     "editing": "Editing this item",
     "importUpstreamHint": "Its file comes from {{repository}}: the import reads that repository's newer files and proposes them for review.",
     "kindOf": "Kind of",
+    "quotedName": "“{{name}}”",
     "takeOver": "Take over new versions",
-    "takeOverHint_one": "{{names}} then uses the versions this project holds. The change is proposed for review.",
-    "takeOverHint_other": "{{names}} then use the versions this project holds. The change is proposed for review.",
+    "takeOverHint": "Moves {{names}} to the versions this project holds. The change is proposed for review.",
+    "thisItem": "this item",
     "version": "Version {{version}}"
   },
   "labelList": {
