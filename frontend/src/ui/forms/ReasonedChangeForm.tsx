@@ -44,8 +44,8 @@ export default function ReasonedChangeForm<T>({ value, requires, children, onSav
   };
   const cancel = () => {
     close();
-    // A failure is forgotten with the draft; only a failed submission can be reset.
-    if (state.status === "failed") reset();
+    // A failure is forgotten with the draft.
+    reset();
   };
   return (
     <form
