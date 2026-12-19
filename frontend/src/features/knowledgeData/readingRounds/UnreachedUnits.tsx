@@ -7,9 +7,10 @@ import { placeOf, type UnitPlace } from "./unitProgress";
 
 /**
  * Every unit D counts on a round document has a control the reader reaches (C-B29): the regest view draws them on its
- * cards; a unit it draws on none, or only in a fold that is closed or not drawn at all, stands here, with the same
- * control (`judge`, given the unit's words). D owns what counts, the view where it draws; this list is what the page
- * owes the reader, at every level.
+ * cards (a closed fold is one click away); a unit it draws on none, as one in a fold the level leaves out, stands
+ * here, with the same control (`judge`, given the unit's words). One control per unit at a time: the card's, once the
+ * view draws it, reads the saved verdict as it mounts. D owns what counts, the view where it draws; this list is what
+ * the page owes the reader, at every level.
  */
 export default function UnreachedUnits({ body, places, judge }: { body: ServedRegestView; places: readonly UnitPlace[]; judge: (place: UnitPlace, words: string) => ReactNode }) {
   const { t } = useTranslation();
@@ -18,16 +19,16 @@ export default function UnreachedUnits({ body, places, judge }: { body: ServedRe
   useLayoutEffect(() => {
     const page = own.current?.closest("section");
     if (page == null) return undefined;
-    // The controls in view or one click away: on the page, outside this list and outside a closed fold.
+    // The controls the view drew on the page, outside this list.
     const read = () => {
       const found = [...page.querySelectorAll<HTMLElement>("[data-reading-unit]")]
-        .filter((control) => own.current?.contains(control) !== true && control.closest("details:not([open])") === null)
+        .filter((control) => own.current?.contains(control) !== true)
         .map((control) => control.dataset["readingUnit"] ?? "");
       setReached((now) => (now !== null && now.size === new Set(found).size && found.every((key) => now.has(key)) ? now : new Set(found)));
     };
     read();
     const observer = new MutationObserver(read);
-    observer.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+    observer.observe(page, { childList: true, subtree: true });
     return () => { observer.disconnect(); };
   }, []);
   const missing = reached === null ? [] : places.filter((place) => !reached.has(placeOf(place.number, place.part)));

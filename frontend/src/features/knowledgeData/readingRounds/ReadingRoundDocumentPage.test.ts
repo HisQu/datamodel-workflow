@@ -16,6 +16,7 @@ import { placeOf } from "./unitProgress";
 const { readRole } = vi.hoisted(() => ({ readRole: vi.fn() }));
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
 vi.mock("../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
+vi.mock("../../../api/knowledgeData/readingRoundsApi", async (original) => ({ ...await original(), putVerdict: vi.fn((_round: string, _item: number, verdict: object) => Promise.resolve({ annotator: "reader-1", ...verdict })) }));
 vi.mock("../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "reader-1" } } } }) }));
@@ -90,10 +91,10 @@ async function open(project: string, units: ReadonlyMap<number, ReadingUnit>, pa
   for (let round = 0; round < 4; round += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
 }
 
-/** The units the reader can give a verdict on: each control on the page, not in a closed fold. */
-const reachable = () => new Set([...container.querySelectorAll<HTMLElement>("[data-reading-unit]")]
-  .filter((unit) => unit.closest("details:not([open])") === null && unit.querySelector("[role=group] button") !== null)
-  .map((unit) => unit.dataset["readingUnit"]));
+/** The controls on the page, each a unit the reader can give a verdict on, on a card (a closed fold is one click away) or in the list. */
+const controls = () => [...container.querySelectorAll<HTMLElement>("[data-reading-unit]")].filter((unit) => unit.querySelector("button") !== null);
+const reachable = () => new Set(controls().map((unit) => unit.dataset["readingUnit"]));
+const listed = () => [...container.querySelectorAll("section")].find((section) => section.querySelector("h2, h3, h4")?.textContent === i18n.t("data.readingRounds.notOnCard"));
 
 describe("a reader can always give a verdict on every unit the round counts (C-B29)", () => {
   it("offers a control for every unit D counts, where the view draws it on no card", async () => {
@@ -102,9 +103,18 @@ describe("a reader can always give a verdict on every unit the round counts (C-B
     // two mentions of the same words (P1-b). Each control saves the reader's verdict, so judging them all reaches done.
     readRole.mockImplementation(bound);
     const units = new Map<number, ReadingUnit>([[1, "claim"], [3, "entity"], [4, "entity"], [5, "mention"], [6, "mention"]]);
-    await open("project-bound", units);
-    expect(reachable()).toEqual(new Set([...units.keys()].map((number) => placeOf(number, null))));
-    expect(container.textContent).toContain(i18n.t("data.readingRounds.notOnCard"));
+    // Ada's statement 3 holds a mention of its own, judged on its own (a held mention).
+    const held = new Map([[3, new Map([[`${ENTITY}a6`, []]])]]);
+    await open("project-bound", units, held);
+    const counted = new Set([...[...units.keys()].map((number) => placeOf(number, null)), placeOf(3, `${ENTITY}a6`)]);
+    expect(reachable()).toEqual(counted);
+    // A unit in the list reads by its kind and its words, in view, not only to a screen reader.
+    expect([...(listed()?.querySelectorAll("li > [role=group] > p") ?? [])].map((label) => label.textContent)).toContain(i18n.t("data.readingRounds.claimOf", { words: "petitions" }));
+    // Judging every control the page offers judges every unit D counts: done is reached, and no control is lost on the way.
+    for (const unit of controls()) await act(async () => { unit.querySelector("button")?.click(); await new Promise((resolve) => setTimeout(resolve, 20)); });
+    for (let round = 0; round < 3; round += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(reachable()).toEqual(counted);
+    expect(container.textContent).toContain(i18n.t("data.readingRounds.judgedUnits", { entities: 2, entityCount: 2, mentions: 3, mentionCount: 3, claims: 1, claimCount: 1 }));
   });
 
   it("does so for a result whose release binds no view, read with the project's current one", async () => {

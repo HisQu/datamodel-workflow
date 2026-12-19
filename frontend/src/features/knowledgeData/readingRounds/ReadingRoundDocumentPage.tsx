@@ -118,9 +118,16 @@ export function RoundDocument({ round, item, verdicts, readings, applying, parts
   // Every unit D counts, each statement's and each mention an entity's statement holds; one the view draws on no card
   // the reader reaches is judged in the list after the statements, with the same control (`UnreachedUnits`).
   const places: UnitPlace[] = [...[...units.keys()].map((number) => ({ number, part: null })), ...[...held].flatMap(([number, parts]) => [...parts.keys()].map((part) => ({ number, part })))];
-  const elsewhere = (place: UnitPlace, words: string) => (place.part !== null
-    ? judged(place.number, { part: place.part, verdicts: RIGHT_OR_WRONG, label: t("data.readingRounds.mentionOf", { words }) }, held.get(place.number)?.get(place.part) ?? [])
-    : judged(place.number, { ...(units.get(place.number) === "mention" ? { verdicts: RIGHT_OR_WRONG } : {}), label: t(UNIT_LABELS[units.get(place.number) ?? "claim"], { words }) }));
+  const elsewhere = (place: UnitPlace, words: string) => {
+    const label = place.part === null ? t(UNIT_LABELS[units.get(place.number) ?? "claim"], { words }) : t("data.readingRounds.mentionOf", { words });
+    const kind = place.part !== null || units.get(place.number) === "mention" ? { verdicts: RIGHT_OR_WRONG } : {};
+    return (
+      <div role="group" aria-label={label} className="space-y-1">
+        <p className="text-sm font-medium">{label}</p>
+        {judged(place.number, { ...kind, ...(place.part === null ? {} : { part: place.part }) }, place.part === null ? undefined : held.get(place.number)?.get(place.part) ?? [])}
+      </div>
+    );
+  };
   const counted = (each: (unit: ReadingUnit) => number) => Object.fromEntries(READING_UNITS.map((unit) => [unit, each(unit)]));
   const count = counted((unit) => [...units.values()].filter((each) => each === unit).length + (unit === "mention" ? [...held.values()].reduce((sum, parts) => sum + parts.size, 0) : 0));
   const done = counted((unit) => [...own.values()].filter((verdict) => (verdict.part === null ? units.get(verdict.number) === unit : unit === "mention")).length);
