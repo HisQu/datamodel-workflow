@@ -8,12 +8,27 @@
 # opens no window, touches no real installation or %APPDATA%\DMW, and stops only processes it
 # started, by PID with their trees. The uninstall hook, as in a real uninstall, tells the open
 # windows of this session that the environment changed (WM_SETTINGCHANGE); nothing changed.
-# NSIS is downloaded once into this user's cache (%LOCALAPPDATA%\dmw\nsis) and checked by its
-# SHA-1 at every run. Exit 0 when every case passed, else 1.
+# NSIS is downloaded once into %LOCALAPPDATA%\installer-check-nsis and checked by its SHA-1 at
+# every run. That folder is not under DMW: %LOCALAPPDATA%\DMW and %APPDATA%\DMW are the installed
+# connector's own (connector/src/config/paths.ts), Windows spells DMW and dmw alike, and an
+# uninstall or a `forget` that removes or reads them must never meet a test's files. So the check
+# refuses to run when its work or cache folder lies in one of the app's folders.
+# Exit 0 when every case passed, else 1.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $tray = Split-Path $PSScriptRoot -Parent
 $work = Join-Path ([IO.Path]::GetTempPath()) "dmw-installer-hooks-$PID-$(Get-Random)"
+$cache = Join-Path $env:LOCALAPPDATA 'installer-check-nsis'
+$appFolders = @((Join-Path $env:LOCALAPPDATA 'DMW'), (Join-Path $env:APPDATA 'DMW'), $env:DMW_CONNECTOR_DATA_DIRECTORY) | Where-Object { $_ }
+function Test-Inside([string]$path, [string]$folder) {
+    $full = [IO.Path]::GetFullPath($path).TrimEnd('\') + '\'
+    $full.StartsWith([IO.Path]::GetFullPath($folder).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
+}
+foreach ($own in $work, $cache) {
+    foreach ($app in $appFolders) {
+        if (Test-Inside $own $app) { Write-Host "FAIL: $own lies in the connector's folder $app; the check writes nothing there"; exit 1 }
+    }
+}
 New-Item -ItemType Directory -Path $work | Out-Null
 $started = New-Object System.Collections.Generic.List[object]
 $failures = New-Object System.Collections.Generic.List[string]
@@ -83,7 +98,6 @@ try {
     $makensis = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'tauri\NSIS') -Filter makensis.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -ne $makensis -and (& $makensis.FullName /VERSION) -ne "v$($nsis.Version)") { $makensis = $null }
     if ($null -eq $makensis) {
-        $cache = Join-Path $env:LOCALAPPDATA 'dmw\nsis'
         $zip = Join-Path $cache "nsis-$($nsis.Version).zip"
         if (-not (Test-Path -LiteralPath $zip) -or (Get-FileHash -LiteralPath $zip -Algorithm SHA1).Hash -ne $nsis.Sha1) {
             New-Item -ItemType Directory -Path $cache -Force | Out-Null
