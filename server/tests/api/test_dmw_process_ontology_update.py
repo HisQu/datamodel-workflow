@@ -347,8 +347,12 @@ def _verify_repeatability_and_local_edit_refusal(
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
 @pytest.mark.time_limit(3000)
-# Above the gate's 1500 s: its passes took 1008 to 1490 s on khaleesi-wsl and 572 to 915 s on
-# Phuoc-Yu and sus-ai (api lanes, 14 to 18 Dec 2026). It was ended at 1500 s and passed on rerun in
+# PROVISIONAL (orchestrator, 19 Dec 2026): a stopgap, not the fix. Exit: this mark goes when the
+# conflict check's cost is fixed (package conflict-check-own-model: `own_model` in
+# conflict_checker.py rebuilt uncached for every change set) and this test runs under 600 s on the
+# slowest host. Why above the gate's 1500 s: its passes took 1008 to 1490 s on khaleesi-wsl and 572
+# to 915 s on Phuoc-Yu and sus-ai (api lanes, 14 to 18 Dec). It was ended at 1500 s and passed on
+# rerun in
 # 1263 s on khaleesi-wsl (dmw-gate-server-api-bf9e662e-4681d3b4, 15 Dec) and in 1297 s on Phuoc-Yu
 # (-b918216b-ae76e9f8, 16 Dec); on 19 Dec two lanes that overlapped on khaleesi-wsl were ended in
 # xdist and again in their reruns, which had reached the fifth of six loader runs (-efb5d248-
