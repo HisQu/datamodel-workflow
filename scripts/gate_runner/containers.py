@@ -297,6 +297,7 @@ def start_databases(
             "DMW_TEST_QLEVER_URL": qlever_url,
             "DMW_TEST_QLEVER_TOKEN": exchange.token,
             "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
+            "DMW_TEST_NRESE_ROOT": nrese_url,
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }
     stack = gate_run.search_stack

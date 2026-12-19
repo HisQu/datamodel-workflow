@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 import mongo_search
 
-from .common import EXCHANGE_TEST, GateError
+from .common import EXCHANGE_TESTS, GateError
 from .phases import Scope
 from .selection import held_modules, nested, reaches, shard_holding
 from .shards import OWN_CONTAINER_TESTS, SHARDS, WEB_PACKAGE_TESTS
@@ -438,9 +438,9 @@ def units_for(
         )
 
     def stage_lane(name: str) -> GateUnit:
-        """A lane of STAGE_LANES: the exchange lane runs its one test."""
+        """A lane of STAGE_LANES: the exchange lane runs the tests its stack serves."""
         stages = {Stage.STATIC} if name == "static" else set(LANES[name].stages)
-        return unit(name, stages, (EXCHANGE_TEST,) if name == "exchange" else ())
+        return unit(name, stages, EXCHANGE_TESTS if name == "exchange" else ())
 
     if request.tests or request.stages:
         named = [unit("focused", {Stage.SERVER_TESTS}, request.tests)] if request.tests else []
@@ -468,12 +468,13 @@ def units_for(
         if found is None or found.tray_in_full_gate:
             units.append(stage_lane("tray"))
         return tuple(units)
-    # The exchange test runs beside its stack, in the exchange lane: pytest collects a file named
-    # on its line despite an --ignore, so a lane without the stack would skip it and fail.
-    named_exchange = {"exchange"} if EXCHANGE_TEST in found.focused_tests else set()
+    # The exchange tests run beside their stack, in the exchange lane: pytest collects a file
+    # named on its line despite an --ignore, so a lane without the stack would skip it and fail.
+    exchange_tests = [test for test in found.focused_tests if test.startswith(EXCHANGE_TESTS)]
+    named_exchange = {"exchange"} if exchange_tests else set()
     at_tip = {str(tag) for tag in found.stages_at_tip} | named_exchange
     units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
-    focused = tuple(test for test in found.focused_tests if test != EXCHANGE_TEST)
+    focused = tuple(test for test in found.focused_tests if test not in exchange_tests)
     if held_modules(focused, found.server_tests) > FOCUSED_MODULES:
         # As the merge gate's shards run: each selected path in the job of the shard holding it,
         # and another shard's path inside a selected folder in that shard's job, not the folder's.

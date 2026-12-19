@@ -62,6 +62,11 @@ OPT_IN_EXCLUSIONS: Final = {
     "tests/mvp3/test_round_trip.py": "requires the stack `just rs-up` starts (MVP 3 round trip)",
 }
 EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
+NRESE_TESTS: Final = "tests/data/nrese"
+"""NRESE's contract tests and the NRESE engine's known-gap test (ADR-0049): against the exchange
+stack's NRESE, so they run whenever the pin moves (#303)."""
+EXCHANGE_TESTS: Final = (EXCHANGE_TEST, NRESE_TESTS)
+"""What only the exchange lane runs, beside its stack; a skip there fails the lane."""
 OUTCOME_REPORT: Final = ".gate-outcomes.xml"
 # Each test of the last server-test run with its outcome, one a line (outcomes.py).
 TEST_OUTCOMES: Final = ".gate-test-outcomes"
