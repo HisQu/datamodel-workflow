@@ -18,7 +18,7 @@ from datetime import datetime
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Annotated, Final, Self, final
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, ValidationError, model_validator
 
 from dmw.data.knowledge.domain.values import KnowledgeModel, ShortText
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -57,17 +57,27 @@ ReadingRoundIdText = Annotated[str, parsed_by(ReadingRoundId.parse)]
 class RoundState(StrEnum):
     OPEN = "open"
     CLOSED = "closed"
+    DELETED = "deleted"
+    """Gone for everyone; the record stays as the deletion's provenance (who, when)."""
 
 
 @unique
 class RoundEvent(StrEnum):
     CLOSE = "close"
+    DELETE = "delete"
 
 
 ROUND_STATE_MACHINE: Final = StateMachine(
     name="reading_round",
-    transitions=[Transition(RoundState.OPEN, RoundEvent.CLOSE, RoundState.CLOSED)],
+    transitions=[
+        Transition(RoundState.OPEN, RoundEvent.CLOSE, RoundState.CLOSED),
+        Transition(RoundState.OPEN, RoundEvent.DELETE, RoundState.DELETED),
+        Transition(RoundState.CLOSED, RoundEvent.DELETE, RoundState.DELETED),
+    ],
 )
+MAXIMUM_LEADS: Final = 20
+MAXIMUM_READERS: Final = 100
+People = Annotated[tuple[UserIdText, ...], Field(min_length=1, max_length=MAXIMUM_READERS)]
 
 
 @unique
@@ -93,11 +103,18 @@ class RoundItem(KnowledgeModel):
     document: VersionRefText
     sources: Annotated[tuple[ResultKeyText, ...], Field(min_length=1, max_length=100)]
     assembled: bool = False
+    readers: People
+    """Who reads it (the owner, 18 Dec: "Add also the flexibility features"): several readers
+    of one document give its agreement. A reader taken off it keeps their verdicts in the
+    round's record; they then read it no more."""
 
     @model_validator(mode="after")
     def _one_source_unless_assembled(self) -> Self:
         if not self.assembled and len(self.sources) != 1:
             message = "a document that is not an assembled vita reads one result"
+            raise ValueError(message)
+        if len(set(self.readers)) != len(self.readers):
+            message = "a reader is named once for a document"
             raise ValueError(message)
         return self
 
@@ -106,9 +123,9 @@ class ReadingRound(KnowledgeModel):
     round_id: ReadingRoundIdText
     project_id: ProjectIdText
     title: ShortText
-    lead: UserIdText
-    """Who opened it: reads every verdict, closes it and exports it."""
-    annotators: Annotated[tuple[UserIdText, ...], Field(min_length=1, max_length=100)]
+    leads: Annotated[tuple[UserIdText, ...], Field(min_length=1, max_length=MAXIMUM_LEADS)]
+    """Who opened it, and whom a lead added: each reads every verdict, changes who reads,
+    closes, exports and deletes it."""
     items: Annotated[tuple[RoundItem, ...], Field(min_length=1, max_length=MAXIMUM_ROUND_ITEMS)]
     """Numbered from 1 in this order."""
     error_types: LabelChoice
@@ -121,24 +138,37 @@ class ReadingRound(KnowledgeModel):
     state: RoundState
     opened_at: datetime
     closed_at: datetime | None = None
+    deleted: RoundDeletion | None = Field(default=None, exclude_if=lambda value: value is None)
     reruns: tuple[RoundRerun, ...] = Field(default=(), exclude_if=lambda value: not value)
-    """The lead's reruns, in the order started."""
+    """The leads' reruns, in the order started."""
+
+    @property
+    def annotators(self) -> tuple[str, ...]:
+        """Everyone who reads a document of it now, in the order first named."""
+        return tuple(dict.fromkeys(reader for item in self.items for reader in item.readers))
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        if len(set(self.annotators)) != len(self.annotators):
-            message = "an annotator is named once"
+        if len(set(self.leads)) != len(self.leads):
+            message = "a lead is named once"
             raise ValueError(message)
-        if self.lead in self.annotators:
-            message = "the lead reads every verdict, so the lead is no blind annotator"
+        if set(self.leads) & set(self.annotators):
+            message = "a lead reads every verdict, so a lead is no blind reader"
             raise ValueError(message)
         if not set(self.comment_required_for) <= set(self.error_types.keys):
             message = "only the round's error types can ask for a comment"
             raise ValueError(message)
-        if any(r.reader not in self.annotators or r.item > len(self.items) for r in self.reruns):
-            message = "a rerun takes one of the round's readers' items"
+        if any(r.item > len(self.items) for r in self.reruns):
+            message = "a rerun takes one of the round's items"
             raise ValueError(message)
         return self
+
+
+class RoundDeletion(KnowledgeModel):
+    """Who deleted the round, and when: the record of it that stays."""
+
+    by: UserIdText
+    at: datetime
 
 
 class StatementVerdict(KnowledgeModel):
@@ -265,15 +295,28 @@ class Visibility(StrEnum):
 
 
 def visibility(reading_round: ReadingRound, person: str) -> Visibility:
-    """Whose verdicts `person` reads: the lead every annotator's; an annotator their own
-    while a blind round is open, then everyone's; anyone else none (the round is unknown)."""
-    if person == reading_round.lead:
+    """Whose verdicts `person` reads: a lead every annotator's; an annotator their own
+    while a blind round is open, then everyone's; anyone else none (the round is unknown),
+    and no one once it is deleted."""
+    if reading_round.state is RoundState.DELETED:
+        return Visibility.NONE
+    if person in reading_round.leads:
         return Visibility.ALL
     if person not in reading_round.annotators:
         return Visibility.NONE
     if reading_round.blind and reading_round.state is RoundState.OPEN:
         return Visibility.OWN
     return Visibility.ALL
+
+
+def readable_item(reading_round: ReadingRound, person: str, item: int) -> RoundItem:
+    """The item `person` opens: a lead any, a reader one they read; else it is not found."""
+    if not 1 <= item <= len(reading_round.items):
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
+    selected = reading_round.items[item - 1]
+    if person not in reading_round.leads and person not in selected.readers:
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
+    return selected
 
 
 def round_not_found(round_id: str) -> DmwError:
@@ -285,11 +328,11 @@ def round_not_found(round_id: str) -> DmwError:
 
 
 def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> RoundItem:
-    """The item an annotator writes about, if the round is open and theirs to read in."""
-    if annotator not in reading_round.annotators:
-        if annotator == reading_round.lead:
-            raise DmwError(ErrorCode.PERMISSION_DENIED, "The lead does not judge in the round.")
+    """The item an annotator writes about, if the round is open and it is theirs to read."""
+    if visibility(reading_round, annotator) is Visibility.NONE:
         raise round_not_found(reading_round.round_id)
+    if annotator in reading_round.leads:
+        raise DmwError(ErrorCode.PERMISSION_DENIED, "A lead does not judge in the round.")
     if reading_round.state is not RoundState.OPEN:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
@@ -300,9 +343,7 @@ def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> Ro
                 "reason": "reading_round_closed",
             },
         )
-    if not 1 <= item <= len(reading_round.items):
-        raise DmwError(ErrorCode.INVALID_VALUE, "The round has no such document.")
-    return reading_round.items[item - 1]
+    return readable_item(reading_round, annotator, item)
 
 
 ERROR_TYPE_NOT_APPLICABLE: Final = "error_type_not_applicable"
@@ -358,11 +399,85 @@ def check_missing(reading_round: ReadingRound, missing: Sequence[MissingItem]) -
         raise DmwError(ErrorCode.INVALID_VALUE, "A missing item names one of the slot types.")
 
 
+def check_lead(reading_round: ReadingRound, person: str) -> None:
+    if person not in reading_round.leads:
+        raise DmwError(ErrorCode.PERMISSION_DENIED, "Only a lead of the round does this.")
+
+
 def closed(reading_round: ReadingRound, person: str, at: datetime) -> ReadingRound:
-    if person != reading_round.lead:
-        raise DmwError(ErrorCode.PERMISSION_DENIED, "Only the round's lead closes it.")
+    check_lead(reading_round, person)
     state = ROUND_STATE_MACHINE.apply(reading_round.state, RoundEvent.CLOSE)
     return reading_round.model_copy(update={"state": state, "closed_at": at})
+
+
+DOCUMENT_WITHOUT_READER: Final = "document_without_reader"
+"""The reason a change is refused that leaves a document of the round with no reader."""
+ROUND_JUDGED: Final = "reading_round_judged"
+"""The reason a round holding a verdict or a comment is not deleted: it is closed instead."""
+
+
+def deleted(
+    reading_round: ReadingRound, person: str, at: datetime, *, judged: bool
+) -> ReadingRound:
+    """The round deleted by a lead, if it holds no verdict and no comment (the owner, 18 Dec:
+    "Can we just completely delete the closed failed rounds"); judgements are never lost."""
+    check_lead(reading_round, person)
+    if judged:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "The round holds verdicts or comments: close it instead.",
+            details={"state_machine": ROUND_STATE_MACHINE.name, "reason": ROUND_JUDGED},
+        )
+    state = ROUND_STATE_MACHINE.apply(reading_round.state, RoundEvent.DELETE)
+    return reading_round.model_copy(
+        update={"state": state, "deleted": RoundDeletion(by=person, at=at)}
+    )
+
+
+def with_people(
+    reading_round: ReadingRound,
+    person: str,
+    leads: Sequence[str],
+    readers: Sequence[Sequence[str]],
+) -> ReadingRound:
+    """The round with these leads and, by item in order, these readers, as a lead sets them.
+    Readers change only while it is open; leads also after, so a closed round can change
+    hands. A rule broken is `invalid_value`, with why."""
+    check_lead(reading_round, person)
+    if reading_round.state is RoundState.DELETED:
+        raise round_not_found(reading_round.round_id)
+    if len(readers) != len(reading_round.items):
+        raise DmwError(ErrorCode.INVALID_VALUE, "Name the readers of every document, in order.")
+    if not all(readers):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Each document keeps at least one reader.",
+            details={"reason": DOCUMENT_WITHOUT_READER},
+        )
+    changed = [
+        tuple(names) != item.readers
+        for names, item in zip(readers, reading_round.items, strict=True)
+    ]
+    if reading_round.state is not RoundState.OPEN and any(changed):
+        raise DmwError(ErrorCode.INVALID_VALUE, "A closed round's readers stay as they were.")
+    try:
+        return ReadingRound.model_validate(
+            {
+                **reading_round.model_dump(),
+                "leads": tuple(leads),
+                "items": [
+                    {**item.model_dump(), "readers": tuple(names)}
+                    for names, item in zip(readers, reading_round.items, strict=True)
+                ],
+            }
+        )
+    except ValidationError as refused:
+        raise invalid_round(refused) from refused
+
+
+def invalid_round(refused: ValidationError) -> DmwError:
+    problems = "; ".join(str(problem["msg"]) for problem in refused.errors())
+    return DmwError(ErrorCode.INVALID_VALUE, f"The round is not valid: {problems}")
 
 
 def current_verdicts(

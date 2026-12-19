@@ -1371,25 +1371,40 @@ statements, each blind to the others until the study's lead closes the round.
   new item, unjudged.
 - **A round** names exact results, or a vita assembled from its parts' results (as the regest
   view assembles it), two project label lists (error types, slot types), the error types whose
-  refusal needs a comment, its annotators and whether it is blind (default yes; the round's own
-  choice, not a project rule). It moves open → closed once (`reading_round` state machine), by
-  its lead.
-- **Who reads what.** The lead reads every verdict and alone closes and exports. An annotator
-  reads only their own while a blind round is open, everyone's after. Anyone else: not found.
-  Opening needs `review_change` on the project's knowledge data; judging needs `comment`
-  (Readers have it). Opening refuses an annotator without `comment` on the project
-  (`invalid_value` naming the account ID), through A's `AccessLists.people_who_may`.
-- **Stored data (new):** `data_reading_rounds`, `data_reading_verdicts` (one per round,
+  refusal needs a comment, each document's readers and whether it is blind (default yes; the
+  round's own choice, not a project rule). It moves open → closed once, and open or closed →
+  deleted (`reading_round` state machine), by a lead.
+- **Who takes part (issue #288, Johannes, 18 Dec).** A round has one or more leads, the one who
+  opened it first. Each document names its own readers (by default every annotator named at
+  opening), so several readers of one document give its agreement. A lead adds and removes
+  leads at any time and readers while the round is open (`PUT …/people`); a lead is no reader.
+  A reader taken off a document keeps what they gave in the round's record; they no longer
+  open that document, and in the export their rows carry `reader_state` = `removed` and they
+  have no empty cells, so each document's grid holds only its readers now.
+- **Who reads what.** A lead reads every verdict and closes and exports. A reader opens only
+  their documents, and reads only their own verdicts while a blind round is open, everyone's
+  after. Anyone else: not found. Opening, and being added as a lead, need `review_change` on
+  the project's knowledge data; judging, and being added as a reader, need `comment` (Readers
+  have it); A's `AccessLists.people_who_may` refuses others (`invalid_value` naming the account
+  ID).
+- **Deleting (issue #292, Johannes, 18 Dec).** A lead deletes a round that holds no verdict and
+  no comment (`DELETE …/reading-rounds/{id}`); one that does is refused
+  (`reading_round_judged`) and is closed instead. A deleted round is gone from every list and
+  read; its record stays with who deleted it and when.
+- **Stored data:** rounds stored before 18 Dec named one `lead` and the round's `annotators`;
+  they read as today's shape, and module D's start rewrites them (`upgrade_stored`, logged
+  "Reading rounds: nothing to upgrade" once done; then the upcast can go). `data_reading_rounds`, `data_reading_verdicts` (one per round,
   annotator, document and statement) and `data_document_readings` (missing items and seconds
   shown, per round, annotator and document). Annotators are stored by account ID only.
 - **Export:** CSV, one table per request (`?table=statements|missing_items`): a row per
-  statement and annotator (an unjudged statement has an empty verdict) or per missing item,
+  statement and reader of its document (an unjudged statement has an empty verdict) or per missing item,
   each with the seconds the document was shown. Agreement is computed outside DMW.
 - **Erased results.** Erasure stays the owner's right and a round never blocks it. A document
   whose result was erased shows "result erased" on the round page and no longer opens; its
   stored verdicts stay in the export with `document_state` = `result erased`.
 - **Web app:** the person's rounds are listed on the Documents start page; a round's page lists
-  its documents and gives the lead Close and the two downloads; a document opens in the regest
+  a reader's documents, or for a lead every document with each reader's progress, the leads
+  and readers to change, Close, the two downloads and, while nobody judged, Delete; a document opens in the regest
   view with the verdict control in each statement's card (`statementParts`) and a box for what
   no statement covers.
 
@@ -1407,8 +1422,8 @@ curl -s "$DMW/projects/<project id>/knowledge-data/reading-rounds" \
 ```
 
 `round.json` names the annotators by account ID, each document by its result key (a vita by
-its document and its parts' result keys, `"assembled": true`), and the two label lists by
-version:
+its document and its parts' result keys, `"assembled": true`) with its own `"readers"` if they
+differ from the annotators, and the two label lists by version:
 
 ```json
 {

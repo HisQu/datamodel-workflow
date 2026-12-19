@@ -56,8 +56,8 @@ describe("opening the round", () => {
 
 describe("what a new round starts with", () => {
   const round = (lead: string, errorTypes: string): ReadingRound => ({
-    roundId: lead, projectId: "p", title: "", lead, annotators: [], documents: [], errorTypes, commentRequiredFor: ["c7"], slotTypes: "slots@v1",
-    open: true, blind: true, seesAll: true, judged: [], units: [], parts: [], erased: [],
+    roundId: lead, projectId: "p", title: "", leads: [lead], annotators: [], documents: [], errorTypes, commentRequiredFor: ["c7"], slotTypes: "slots@v1",
+    open: true, blind: true, seesAll: true, judged: [], units: [], parts: [], erased: [], mayDelete: false,
   });
 
   it("takes the lists and the comment rule of the newest round the person led", () => {
