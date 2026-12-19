@@ -1,13 +1,14 @@
 import type { TFunction } from "i18next";
 import { READING_UNITS, type UnitCounts } from "../../../api/knowledgeData/readingRoundsApi";
 
-/** How many entities, mentions and claims of a document a reader judged (the orchestrator, 15 Dec: not "x of 45"). */
+/**
+ * How many entities, mentions and statements of a document a reader judged (the orchestrator, 15 Dec: not "x of 45"):
+ * only the kinds the document has, so no "0 of 0 mentions" stands beside cards that show none to judge.
+ */
 export function unitProgress(t: TFunction, judged: UnitCounts, units: UnitCounts): string {
-  return t("data.readingRounds.judgedUnits", {
-    entities: judged.entity ?? 0, entityCount: units.entity ?? 0,
-    mentions: judged.mention ?? 0, mentionCount: units.mention ?? 0,
-    claims: judged.claim ?? 0, claimCount: units.claim ?? 0,
-  });
+  const counted = READING_UNITS.filter((unit) => (units[unit] ?? 0) > 0)
+    .map((unit) => t(`data.readingRounds.judgedUnit.${unit}`, { judged: judged[unit] ?? 0, count: units[unit] ?? 0 }));
+  return t("data.readingRounds.judgedUnits", { units: counted.join(", ") });
 }
 
 /** Whether every unit of a document with any is judged. */
