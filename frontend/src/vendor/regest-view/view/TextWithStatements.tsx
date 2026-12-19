@@ -2,7 +2,7 @@ import { Fragment, memo, startTransition, useCallback, useEffect, useMemo, useRe
 import { useTranslation } from "react-i18next";
 import AnchorWarning, { RecordedWords } from "./AnchorWarning";
 import { conclusionsOf } from "./conclusions/regestConclusions";
-import PartStatements from "./PartStatements";
+import PartStatements, { type StatementExtra } from "./PartStatements";
 import { nameInDocument, partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
 import RegestHeader, { PartEntityBox, RegestOpening, TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
@@ -39,8 +39,8 @@ interface TextWithStatementsProps {
    * set and asking about a selection.
    */
   readonly text: (props: MarkedTextProps) => ReactNode;
-  /** What a statement's line also shows, such as the parts of a vita it came from. */
-  readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
+  /** What a statement's line also shows, such as the parts of a vita it came from, with those it shows by a value (`StatementExtra`). */
+  readonly statementExtra?: StatementExtra;
   /** What each entity's card also shows, and under each of its mentions (`EntityExtra`). */
   readonly entityExtra?: EntityExtra;
   /**
@@ -409,7 +409,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     return () => { observer.disconnect(); };
   }, [pinned]);
   // A card whose words have no place in the text shows the words its anchors recorded (S1).
-  const unplacedExtra = (statement: PlacedStatement) => <><RecordedWords anchors={statement.statement.anchors} />{statementExtra?.(statement)}</>;
+  const unplacedExtra: StatementExtra = (statement, absorbed) => <><RecordedWords anchors={statement.statement.anchors} />{statementExtra?.(statement, absorbed)}</>;
   const anchors = useMemo(() => new Map(results.flatMap((result) => result.statements.map((statement) => [`${result.source}#${String(statement.number)}`, statement.anchors] as const))), [results]);
   // The conclusions and the entities after the texts (Daniel's order), or between the texts and the statements.
   const sections = (only?: "conclusions" | "entities") => (profile === null || !withStatements ? null : (

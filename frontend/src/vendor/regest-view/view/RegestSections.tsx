@@ -1,9 +1,10 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import ConclusionsSection from "./conclusions/ConclusionsSection";
 import type { Conclusion } from "./conclusions/regestConclusions";
 import EntityCards, { type EntityExtra } from "./entities/EntityCards";
 import type { EntityGroup } from "./entities/regestEntities";
+import type { StatementExtra } from "./PartStatements";
 import type { PlacedStatement } from "./regestParts";
 import type { StatementLinking } from "./StatementLinks";
 import { type EvidenceFocus, type TermCards, termName } from "../host";
@@ -23,7 +24,7 @@ export interface RegestSectionsProps {
   readonly cards: ReadonlyMap<string, TermCards | null>;
   /** The document's entity groups (`documentEntities`), the same its entity marks follow. */
   readonly groups: readonly EntityGroup<EntityGroupShape>[];
-  readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
+  readonly extra: StatementExtra | undefined;
   /** How dates and amounts read, the same as beside the text (`TextWithStatements`' memo). */
   readonly readings: ValueReadings | undefined;
   /** The regest's statements by what each is about, the same as beside the text, so a conclusion names them too. */
