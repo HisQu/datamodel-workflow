@@ -62,20 +62,6 @@
       "height": 900,
       "locale": "en-GB",
       "width": 360
-    },
-    {
-      "actions": [
-        {"goto": "@round", "wait": 6000},
-        {"click": "Delete the round", "exact": true, "role": "button", "wait": 1500},
-        {
-          "click": true,
-          "selector": "[role=dialog] button:has-text(\"Delete the round\")",
-          "wait": 4000
-        },
-        {"dump": true, "full": true, "shot": "en-08-after-delete-documents", "wait": 500}
-      ],
-      "as": "administrator",
-      "locale": "en-GB"
     }
   ]
 }
