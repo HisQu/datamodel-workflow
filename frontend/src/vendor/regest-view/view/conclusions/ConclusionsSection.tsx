@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import PartStatements, { type StatementExtra } from "../PartStatements";
 import type { StatementLinking } from "../StatementLinks";
-import { withoutPremiseRows, type Conclusion, type ConclusionShape } from "./regestConclusions";
+import { type Conclusion, type ConclusionShape } from "./regestConclusions";
 import { type EvidenceFocus, type TermCards } from "../../host";
 import { type StatementReferences, type ValueReadings } from "../../statements/StatementSummary";
-import { type StatementCardShape } from "../../statements/statementModel";
+import { type StatementCardShape, withoutRows } from "../../statements/statementModel";
 
 interface ConclusionsSectionProps {
   readonly conclusions: readonly Conclusion[];
@@ -45,7 +45,7 @@ export default function ConclusionsSection({ conclusions, shape, labelOf, number
     <section id="regest-conclusions" aria-labelledby="regest-conclusions-title" className="space-y-1 py-3">
       <h3 id="regest-conclusions-title" className="app-title text-base font-semibold">{t("sources.document.conclusions.title")}</h3>
       <PartStatements
-        items={conclusions.map((conclusion) => withoutPremiseRows(conclusion.line, shape))}
+        items={conclusions.map((conclusion) => withoutRows(conclusion.line, (row) => row.property === shape.premises))}
         cards={cards}
         focus={focus}
         extra={extra}

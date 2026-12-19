@@ -8,7 +8,7 @@ import RegestHeader, { PartEntityBox, RegestOpening, TextHead } from "./RegestHe
 import RegestSections from "./RegestSections";
 import type { EntityExtra } from "./entities/EntityCards";
 import { documentEntities, entityKey, entityOfKey } from "./entities/regestEntities";
-import { clauseLinks, clauseReadings } from "./clauseReadings";
+import { clauseLinks, clauseReadings, withoutReadClauses } from "./clauseReadings";
 import { entityPartsShown, useRegestReadability } from "./useRegestReadability";
 import { useAddressedKey, useRegestJumps } from "./regestJumps";
 import { isLaidOut, itemKeys, modelCommits, regestParts, wordsOf, type PlacedStatement, type RegestResult } from "./regestParts";
@@ -168,11 +168,12 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   ]), [allLines, clauses]);
   const { partLines, unplacedLines, sectionLines } = useMemo(() => {
     const apart = new Set([...conclusions, ...clauses].map((each) => each.line));
-    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !apart.has(item));
+    // A clause its owner's link row names reads there once, not again as a row of the owner's card.
+    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !apart.has(item)).map((item) => withoutReadClauses(item, clauses, profile?.statements?.clause ?? null));
     const parts = new Map([...byPart].map(([segmentPath, items]) => [segmentPath, kept(items)] as const));
     const rest = kept(unplaced);
     return { partLines: parts, unplacedLines: rest, sectionLines: [...parts.values(), rest].flat() };
-  }, [byPart, unplaced, conclusions, clauses]);
+  }, [byPart, unplaced, conclusions, clauses, profile]);
   // Reading order determines card positions. During review the numbers remain those of the result.
   const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter(isStatement), [sectionLines, conclusions, isStatement]);
   // A class's parents from the first model version shown that knows it.

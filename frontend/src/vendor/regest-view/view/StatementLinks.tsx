@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+import { useContext, type CSSProperties } from "react";
 import type { LinkRow } from "./clauseReadings";
 import TextFocusButton from "./TextFocusButton";
 import { chipClassName, type EvidenceFocus } from "../host";
+import { DetailLevelContext } from "../statements/detailLevel";
 
 /** How a card names other statements: each one's "#n kind" and its family's colour, as its mark has them. */
 export interface StatementLinking {
@@ -19,6 +20,8 @@ export interface StatementLinking {
  * its words and card as its own line does, its chip coloured as its mark (document-view.md, contract of 25 Nov).
  */
 export default function StatementLinks({ rows, links, focus }: { rows: readonly LinkRow[]; links: StatementLinking; focus: EvidenceFocus }) {
+  // A row's own words show from the details on, as Daniel's clause words do (his level 2).
+  const level = useContext(DetailLevelContext);
   if (rows.length === 0) return null;
   return (
     <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
@@ -33,6 +36,9 @@ export default function StatementLinks({ rows, links, focus }: { rows: readonly 
                 {row.listed === true && index < row.targets.length - 1 ? "," : null}
               </span>
             ))}
+            {row.words === undefined || row.words.length === 0 || level === "essentials" ? null : (
+              <blockquote className="app-statement-quote basis-full">{row.words.map((words, index) => <span key={index}>{index === 0 ? null : " "}<q>{words}</q></span>)}</blockquote>
+            )}
           </dd>
         </div>
       ))}
