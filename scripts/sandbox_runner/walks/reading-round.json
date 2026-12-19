@@ -96,7 +96,7 @@
           "wait": 1500
         },
         {"full": true, "shot": "en-07a-folded-statement-judged", "wait": 500},
-        {"mark": "diocese of Nirgendwo", "wait": 300},
+        {"mark": "cleric", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
         {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},
         {"click": "Add", "exact": true, "role": "button", "wait": 1500},
@@ -433,7 +433,7 @@
           "wait": 1500
         },
         {"full": true, "shot": "en-16a-entity-claim-mixed", "wait": 500},
-        {"mark": "diocese of Nirgendwo", "wait": 300},
+        {"mark": "cleric", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
         {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},
         {"click": "Add", "exact": true, "role": "button", "wait": 1500},
