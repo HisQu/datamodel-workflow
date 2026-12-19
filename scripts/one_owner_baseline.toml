@@ -356,8 +356,8 @@ reason = "C-07/X-09: ESTIMATED_CHARACTERS_PER_TOKEN repeats threads.preparation.
 [[sites]]
 rule = "check-admission"
 path = "server/src/dmw/content/services/change_sets/check_runs.py"
-count = 2
-reason = "B's base_check_run cache refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5), and VersionChecks.may_run_again tells the Data model page a fresh run may get further (checks.md, reuse of a report). Both read CannotRunReason.is_transient for B's own check reports, not Thread output admission; distinct jobs, stay."
+count = 1
+reason = "B's _stopped_by_engine: base_check_run refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5), and VersionChecks.may_run_again tells the Data model page a fresh run may get further (checks.md, reuse of a report). It reads CannotRunReason.is_transient for B's own check reports, not Thread output admission; distinct job, stays."
 
 # value-kind-fit (ADR-0043, its Consequences): counted at 1cedc9a3f on 3 Nov 2026. The Workflow
 # wiring's kind-overlap check this rule was written against is gone (ADR-0043 E6).

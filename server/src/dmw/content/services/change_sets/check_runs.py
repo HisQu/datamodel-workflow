@@ -43,13 +43,13 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.checks import CheckReport, CheckRequest
+    from dmw.kernel.checks import CheckReport, CheckRequest, CheckResult
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
 
@@ -72,10 +72,17 @@ class VersionChecks:
     def may_run_again(self) -> bool:
         """Whether the engine stopped a check, so running them again may get further: the
         Data model page then offers "Check this version" (checks.md, reuse of a report)."""
-        return any(
-            result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
-            for result in (*self.model.results, *self.process.results)
-        )
+        return _stopped_by_engine((*self.model.results, *self.process.results))
+
+
+def _stopped_by_engine(results: Iterable[CheckResult]) -> bool:
+    """Whether the engine stopped a check (`CannotRunReason.is_transient`): a fresh run of
+    the same checks may get further. B's own reports: a stored base run is checked again,
+    and a version's page offers to run them again."""
+    return any(
+        result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
+        for result in results
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,10 +230,7 @@ async def base_check_run(
     if (
         stored is not None
         and (project_id is None or stored.process_report is not None)
-        and not any(
-            result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
-            for result in stored.results
-        )
+        and not _stopped_by_engine(stored.results)
     ):
         return stored
     if project_id is None:
