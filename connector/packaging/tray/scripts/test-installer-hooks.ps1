@@ -6,8 +6,12 @@
 # left-over connector end; another installation's connector runs on; a folder with a space and an
 # apostrophe, and one that does not exist yet, work. It writes no registry key and no shortcut,
 # opens no window, touches no real installation or %APPDATA%\DMW, and stops only processes it
-# started, by PID with their trees. Exit 0 when every case passed, else 1.
+# started, by PID with their trees. The uninstall hook, as in a real uninstall, tells the open
+# windows of this session that the environment changed (WM_SETTINGCHANGE); nothing changed.
+# NSIS is downloaded once into this user's cache (%LOCALAPPDATA%\dmw\nsis) and checked by its
+# SHA-1 at every run. Exit 0 when every case passed, else 1.
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $tray = Split-Path $PSScriptRoot -Parent
 $work = Join-Path ([IO.Path]::GetTempPath()) "dmw-installer-hooks-$PID-$(Get-Random)"
 New-Item -ItemType Directory -Path $work | Out-Null
@@ -45,7 +49,10 @@ function Start-Installation([string]$folder) {
     $leftOver = Start-Hidden $connector '-n 120 127.0.0.1'
     $children = { @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($trayProcess.Id) AND Name = 'dmw-connector.exe'") }
     $traysConnector = $null
-    if (Wait-For 10 { @(& $children).Count -gt 0 }) { $traysConnector = Get-Process -Id @(& $children)[0].ProcessId }
+    if (Wait-For 10 { @(& $children).Count -gt 0 }) {
+        $traysConnector = Get-Process -Id @(& $children)[0].ProcessId
+        $started.Add($traysConnector)
+    }
     else { Fail "the stand-in tray in $folder started no connector" }
     $installation = @{ tray = $trayProcess; leftOver = $leftOver; traysConnector = $traysConnector }
     # Each stand-in runs before the hook is asked to end it.
@@ -54,11 +61,13 @@ function Start-Installation([string]$folder) {
     }
     $installation
 }
+# Called as the installer exits: the hook returns only once the processes have ended, since the
+# installer then replaces their files. Half a second covers the exit reaching this process.
 function Assert-Ended($installation, [string]$case) {
     foreach ($name in 'tray', 'leftOver', 'traysConnector') {
         $process = $installation[$name]
         if ($null -eq $process) { continue }
-        if (Wait-For 10 { -not (Test-Running $process) }) { Pass "$case`: this installation's $name ended" }
+        if ($process.WaitForExit(500)) { Pass "$case`: this installation's $name ended" }
         else { Fail "$case`: this installation's $name ($($process.Id)) still runs" }
     }
 }
@@ -74,11 +83,17 @@ try {
     $makensis = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'tauri\NSIS') -Filter makensis.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -ne $makensis -and (& $makensis.FullName /VERSION) -ne "v$($nsis.Version)") { $makensis = $null }
     if ($null -eq $makensis) {
-        $zip = Join-Path $work 'nsis.zip'
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 180 -OutFile $zip -Uri "https://github.com/tauri-apps/binary-releases/releases/download/nsis-$($nsis.Version)/nsis-$($nsis.Version).zip"
-        $sha1 = (Get-FileHash -LiteralPath $zip -Algorithm SHA1).Hash
-        if ($sha1 -ne $nsis.Sha1) { throw "nsis-$($nsis.Version).zip has SHA-1 $sha1, not the one Tauri pins" }
+        $cache = Join-Path $env:LOCALAPPDATA 'dmw\nsis'
+        $zip = Join-Path $cache "nsis-$($nsis.Version).zip"
+        if (-not (Test-Path -LiteralPath $zip) -or (Get-FileHash -LiteralPath $zip -Algorithm SHA1).Hash -ne $nsis.Sha1) {
+            New-Item -ItemType Directory -Path $cache -Force | Out-Null
+            $download = Join-Path $work 'nsis.zip'
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -UseBasicParsing -TimeoutSec 180 -OutFile $download -Uri "https://github.com/tauri-apps/binary-releases/releases/download/nsis-$($nsis.Version)/nsis-$($nsis.Version).zip"
+            $sha1 = (Get-FileHash -LiteralPath $download -Algorithm SHA1).Hash
+            if ($sha1 -ne $nsis.Sha1) { throw "nsis-$($nsis.Version).zip has SHA-1 $sha1, not the one Tauri pins" }
+            Move-Item -LiteralPath $download -Destination $zip -Force
+        }
         Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $work 'nsis')
         $makensis = Get-ChildItem -Path (Join-Path $work 'nsis') -Filter makensis.exe -Recurse | Select-Object -First 1
     }
