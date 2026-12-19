@@ -339,15 +339,6 @@ class CheckReport:
         return overall_status(result.status for result in self.results)
 
 
-def stopped_by_engine(results: Iterable[CheckResult]) -> bool:
-    """Whether the engine stopped a check (`CannotRunReason.is_transient`): running the same
-    checks again may get further."""
-    return any(
-        result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
-        for result in results
-    )
-
-
 def overall_status(statuses: Iterable[CheckStatus]) -> CheckStatus:
     """`FAILED` if any check failed, else `CANNOT_RUN` if any could not, else `PASSED` if
     any passed or none was asked, else `NOT_CHECKED`: questions alone never make a pass."""

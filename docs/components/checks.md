@@ -108,8 +108,8 @@ page's for a change set, the Data model page's for a version: `again=true` on
 again: a write, a person's or an agent's "Check this version", a retried submission or
 delivery, a release or step gate, and a base comparison. A request for a run never takes
 what a page's start answered, its stored run or its look (`HeadCheckFlights`). Whether a
-fresh run may help is the server's to say (`may_run_again`: a check stopped by the engine,
-`CannotRunReason.is_transient`); the page offers the button only then.
+fresh run may help is the server's to say (`VersionChecks.may_run_again`: a check stopped by
+the engine, `CannotRunReason.is_transient`); the page offers the button only then.
 
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
 focus term, the rule or constraint that found it, and the triples involved, each in

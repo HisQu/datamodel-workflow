@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.checks import ClaimKind, stopped_by_engine
+from dmw.kernel.checks import ClaimKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 from dmw.threads.services.output_checks.span_anchoring import anchor_span
@@ -111,7 +111,10 @@ def model_problems(checked: CheckedInstanceData) -> list[JsonValue]:
     """The data model's findings on submitted statements, a person's or an agent's. A
     transient engine stop says nothing about them: nothing is recorded, and the submitter
     tries again (S-03). Any other reason a check could not run is one of B's problems."""
-    if checked.report is not None and stopped_by_engine(checked.report.results):
+    if checked.report is not None and any(
+        check.cannot_run_reason is not None and check.cannot_run_reason.is_transient
+        for check in checked.report.results
+    ):
         raise DmwError(
             ErrorCode.DEPENDENCY_UNAVAILABLE,
             "The data model checks could not run; nothing was recorded. Try again.",

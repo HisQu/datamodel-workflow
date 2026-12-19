@@ -17,7 +17,6 @@ from dmw.kernel.checks import (
     CheckKind,
     CheckStatus,
     FindingSeverity,
-    stopped_by_engine,
 )
 
 if TYPE_CHECKING:
@@ -432,7 +431,7 @@ class VersionChecksBody(CheckReportBody):
             **dict(CheckReportBody.of_report(version, checks.model)),
             process=ProcessCheckReportBody.of(checks.process),
             readiness=DataModelReadinessBody.of(readiness),
-            may_run_again=stopped_by_engine((*checks.model.results, *checks.process.results)),
+            may_run_again=checks.may_run_again,
         )
 
 
