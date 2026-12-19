@@ -6,7 +6,13 @@
         {"goto": "@step"},
         {"shot": "01-step-en", "until": "Take over new versions", "wait": 2500, "within": 90000},
         {"click": "Take over new versions", "wait": 4000},
-        {"full": true, "shot": "02-prepared-run-en", "until": "Item", "wait": 2500, "within": 60000},
+        {
+          "full": true,
+          "shot": "02-prepared-run-en",
+          "until": "Item",
+          "wait": 2500,
+          "within": 60000
+        },
         {"goto": "@workflow"},
         {"shot": "03-workflow-en", "until": "Take over new versions", "wait": 2500, "within": 90000}
       ],
@@ -24,7 +30,12 @@
     {
       "actions": [
         {"goto": "@step"},
-        {"shot": "05-step-de-narrow", "until": "Neue Versionen übernehmen", "wait": 2500, "within": 90000}
+        {
+          "shot": "05-step-de-narrow",
+          "until": "Neue Versionen übernehmen",
+          "wait": 2500,
+          "within": 90000
+        }
       ],
       "as": "contributor",
       "locale": "de-DE",
