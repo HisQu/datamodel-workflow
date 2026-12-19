@@ -792,5 +792,14 @@ merges.
   after a stop finds the same change set.
 - **Offered only where it applies.** With nothing to move, or in a project whose library predates
   the Workflow, the page shows nothing. Starting the Run follows the tab's decision on starting
-  one (`propose_change`).
+  one (`propose_change`). The read is kept per model version and item, so a page visited again
+  reads nothing.
+- **The import, where the upstream pins follow the item's file.** The same read names that
+  repository, and the page offers "Check for a new version": the project's import Run, as the
+  Data model page starts it. The Run imports every file the pins follow from that repository.
+- **Not offered: items held only in a pinned library.** The planner counts the project's own
+  items as current, so a project item's pin to an older library version stays; a library's
+  new versions come in through the library update.
+- **A pin cycle is refused.** Where items pin each other's versions in a cycle, the cascade
+  cannot settle; the read refuses with that reason, and the page shows it.
 - **Built provisionally, awaiting acceptance.**

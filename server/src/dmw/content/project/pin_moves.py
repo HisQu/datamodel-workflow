@@ -3,10 +3,12 @@ replaced version the new one, until nothing changes. Pure but for the fingerprin
 
 A move maps an exact version (`<item id>@<blob>`) to the one that takes its place. An item
 whose pins move gets a new version, whose fingerprint is a move of its own, so the cascade runs
-step → Workflow → Workflow until no fingerprint changes; pins name exact blobs, so the versions
-form a DAG and it settles. What moves is what a run executes (`ReferencePurpose.RUN`) and a
-bindings artifact's library versions; prose, code, an artifact's own content and the lineage an
-item records (`derived_from`, `kind_of`: the exact versions it comes from, FR-WF-7) stay.
+step → Workflow → Workflow until no fingerprint changes. Pins name exact blobs, so it settles
+unless items pin each other's versions in a cycle (A at one version pins B, B at another pins
+that A), which is refused with a plain reason. What moves is what a run executes
+(`ReferencePurpose.RUN`) and a bindings artifact's library versions; prose, code, an
+artifact's own content and the lineage an item records (`derived_from`, `kind_of`: the exact
+versions it comes from, FR-WF-7) stay.
 
 The DMW process ontology's upgrade moves the pins of the items it rewrote this way; "Move
 dependents" moves those of the items that pin older versions of what a change set changes.
@@ -25,6 +27,7 @@ from dmw.content.process.definition_references import (
     structured_references,
 )
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -85,8 +88,13 @@ def repin_to_fixpoint(
                     changed = True
         if not changed:
             return moved
-    message = "The pins of a project's items do not settle; a pin cycle is impossible."
-    raise AssertionError(message)
+    message = (
+        "These items pin each other's versions in a cycle, so their pins cannot be moved "
+        "together; move one of those pins by hand first."
+    )
+    raise DmwError(
+        ErrorCode.INVALID_VALUE, message, details={"items": ", ".join(sorted(map(str, items)))}
+    )
 
 
 def moved_dependents(

@@ -5,7 +5,7 @@
         {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
-      "description": "The item whose versions to take over: its ID, or an exact version (`<item id>@<version>`). Its own pins move to the versions the project holds, and so does every pin to an older version of it.",
+      "description": "The item whose versions to take over: its ID, or any of its versions (`<item id>@<version>`). Its own pins move to the versions the project holds, and so does every pin to an older version of it, whichever version is named.",
       "destination": "take_over.item",
       "label": "Item",
       "name": "item",

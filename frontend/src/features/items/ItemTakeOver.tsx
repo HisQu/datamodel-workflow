@@ -1,6 +1,7 @@
 import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { readItemTakeOver } from "../../api/content/authoring/itemUsageApi";
+import ErrorNotice from "../../errors/ErrorNotice";
 import type { WorkflowPurpose } from "../../api/content/workflowsApi";
 import { upstreamLink } from "../sources";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -24,6 +25,12 @@ const ITEM_INPUT = "item";
 export default function ItemTakeOver({ projectId, itemId, reference }: { readonly projectId: string; readonly itemId: string; readonly reference: string }) {
   const { t, i18n } = useTranslation();
   const { state } = useLoad(useCallback((signal: AbortSignal) => readItemTakeOver(projectId, itemId, signal), [projectId, itemId]));
+  // A read refused with a reason (items that pin each other in a cycle) says it. An item the project doesn't hold (a
+  // pinned library's) has nothing to take over here: its new versions come with the library update.
+  if (state.status === "failed") {
+    const notHeld = state.error.kind === "problem" && state.error.problem.code === "resource_not_found";
+    return notHeld ? null : <ErrorNotice error={state.error} compact={true} className="max-w-prose text-xs" />;
+  }
   if (state.status !== "loaded") return null;
   const { names, upstream } = state.value;
   const listed = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(names);

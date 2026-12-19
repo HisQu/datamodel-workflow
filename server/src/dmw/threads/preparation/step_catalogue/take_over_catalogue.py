@@ -23,8 +23,9 @@ TAKE_OVER_TOOLS: Final = MappingProxyType(
                     ITEM_INPUT: ToolInput(
                         accepts=(ValueKind.TEXT,),
                         required=True,
-                        description="The item whose versions to take over: its ID, or an exact "
-                        "version (`<item id>@<version>`), read at the Run's model version.",
+                        description="The item whose versions to take over: its ID, or any of its "
+                        "versions (`<item id>@<version>`); the pins move to the versions the "
+                        "Run's model version holds, whichever version is named.",
                     )
                 }
             ),

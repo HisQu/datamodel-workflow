@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readItemTakeOver } from "../../api/content/authoring/itemUsageApi";
+import { UiErrorException } from "../../errors/uiError";
 import { useNewThread, useShippedWorkflow } from "../threads";
 import ItemTakeOver from "./ItemTakeOver";
 
@@ -82,5 +83,26 @@ it("offers nothing where the project's library has no take-over process schema, 
   expect(host.textContent).toBe("");
 
   await show(["Check a fictional draft"], { status: "coreReadOnly" });
+  expect(host.textContent).toBe("");
+});
+
+it("says why where the take-over cannot be read", async () => {
+  vi.mocked(readItemTakeOver).mockRejectedValue(new Error("These items pin each other's versions in a cycle."));
+  await act(async () => {
+    root.render(createElement(ItemTakeOver, { projectId: "project", itemId: "step", reference: "step@new" }));
+    await Promise.resolve();
+  });
+
+  expect(host.textContent).not.toBe("");
+  expect(host.querySelector("button")).toBeNull();
+});
+
+it("says nothing on a pinned library item's page, which the project doesn't hold", async () => {
+  vi.mocked(readItemTakeOver).mockRejectedValue(new UiErrorException({ kind: "problem", problem: { type: "urn:dmw:error:resource_not_found", title: "", status: 404, detail: "", instance: "", code: "resource_not_found", requestId: "", details: {} } }));
+  await act(async () => {
+    root.render(createElement(ItemTakeOver, { projectId: "project", itemId: "library-step", reference: "library-step@v1" }));
+    await Promise.resolve();
+  });
+
   expect(host.textContent).toBe("");
 });
