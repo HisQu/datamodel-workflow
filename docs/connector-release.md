@@ -103,13 +103,16 @@ longer guarantees. 0.1.16's `status_by_setup` (connector.md TA-5b) is the first 
 
 **A release without a platform's files** (macOS comes from its own build) breaks no platform
 for a client that names its own: such a tray (0.1.17 or newer; `platform=<os>-<arch>` in its
-update request) is offered the newest release up to `current` that has an update for its
-platform, so it keeps its version until one does; such an install script (0.1.17 or newer)
-asks `/api/connectors/releases/packages/<os>-<arch>` and installs the newest release that has
-its package, or says that none exists. Trays and scripts of 0.1.16 and older name no platform:
-they get the offered release, so offer one that lacks macOS only once no macOS PC runs them.
+update request) gets "no update" and keeps its version; the install script (served from the
+offered release, so 0.1.17 or newer whenever one lacks a platform) asks
+`/api/connectors/releases/packages/<os>-<arch>` and installs the newest release up to
+`current` that has its package, or says that none exists. Trays of 0.1.16 and older name no
+platform: they get the offered release and their update check fails, so offer one that lacks
+macOS only once no macOS PC runs such a tray.
 
-To withdraw a release, write the previous version into `current`. The release channel
+To withdraw a release, write the previous version into `current`, and rename the withdrawn
+release's folder (`0.1.16-withdrawn`): the install script's newest-with-its-package and the
+recovery route then never take it. The release channel
 (`/api/connectors/releases/…`) is public: trays ask before anyone signs in.
 
 **Server first for 0.1.16.** Connector 0.1.16 applies each Run's permission mode (feature

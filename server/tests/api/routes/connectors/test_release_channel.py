@@ -129,19 +129,14 @@ def test_a_release_that_lacks_a_platform_keeps_that_platforms_tray_on_its_versio
     client = _release_without_macos(tmp_path)
     latest = "/api/connectors/releases/latest.json"
 
-    # A macOS tray that names its platform is offered the newest release that has it, never 0.2.0.
-    assert (
-        client.get(latest, params={"current": "0.1.0", "platform": "darwin-aarch64"}).status_code
-        == 204
-    )
-    earlier = client.get(latest, params={"current": "0.0.9", "platform": "darwin-aarch64"})
-    assert earlier.status_code == 200
-    assert earlier.json()["version"] == "0.1.0"
-    # A platform no offered release has gets "no update"; the one above `current` stays unoffered.
-    assert (
-        client.get(latest, params={"current": "0.1.0", "platform": "linux-arm64"}).status_code
-        == 204
-    )
+    # A macOS tray that names its platform gets "no update" and keeps its version: never 0.2.0,
+    # which lacks it, and never an older release, whose folder may be a withdrawn one.
+    for asking in (
+        {"current": "0.1.0", "platform": "darwin-aarch64"},
+        {"current": "0.0.9", "platform": "darwin-aarch64"},
+        {"current": "0.0.9", "platform": "linux-arm64"},
+    ):
+        assert client.get(latest, params=asking).status_code == 204, asking
     # A platform the offered release has gets it, as a tray from before 0.1.17 that names none does.
     for asking in ({"current": "0.1.0", "platform": "windows-x86_64"}, {"current": "0.1.0"}):
         offered = client.get(latest, params=asking)

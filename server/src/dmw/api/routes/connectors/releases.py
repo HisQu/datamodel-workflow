@@ -48,15 +48,16 @@ def connector_releases_router(hub: ConnectorHubSettings) -> APIRouter:
         staged: str | None = None,
         platform: str | None = None,
     ) -> Response:
-        # A tray that names its platform (`<os>-<arch>`) gets the newest offered release that
-        # has it, so a release that lacks it keeps that tray on its version; one that names
-        # none, from before 0.1.17, gets the offered release.
-        if channel is None:
+        version = channel.current_version() if channel is not None else None
+        # A tray that names its platform (`<os>-<arch>`) and the offered release lacks it keeps
+        # its version; one that names none, from before 0.1.17, gets the offered release.
+        if (
+            channel is not None
+            and version is not None
+            and platform is not None
+            and not channel.has_update_for(version, platform)
+        ):
             version = None
-        elif platform is None:
-            version = channel.current_version()
-        else:
-            version = channel.newest_update_for(platform)
         # No release, or none newer than what the tray runs or has downloaded: "no update".
         if channel is None or version is None or nothing_newer(version, current, staged):
             return Response(status_code=204)

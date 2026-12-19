@@ -12,9 +12,9 @@ offered in `current`:
     <release folder>/0.2.0/dmw-connector-0.2.0-install.sh   the Linux and macOS install script
 
 Older version folders stay: the tray's recovery route installs the last version that ran.
-A release may lack a platform's files (macOS comes from another build): a tray or an install
-script that names its platform gets the newest offered release that has that platform's files,
-never one that lacks them.
+A release may lack a platform's files (macOS comes from another build): a tray that names its
+platform then gets "no update" and keeps its version, and the install script, which names its
+platform, gets the newest offered release that has that platform's package.
 The server only serves what the release job signed; it can withhold an update, never forge one.
 The one thing it writes into a release file is its own address and the release's version, into
 the install script (`curl -fsSL <origin>/connector/install.sh | sh`), so the script installs that
@@ -76,14 +76,12 @@ class ReleaseChannel:
             return None
         return version if is_release_version(version) and (self.folder / version).is_dir() else None
 
-    def newest_update_for(self, platform: str) -> str | None:
-        """The newest offered version whose updater manifest has an entry for `platform`."""
-        for version in self._offered_versions():
-            document = self._read_json(version, "latest.json")
-            platforms = document.get("platforms") if document is not None else None
-            if isinstance(platforms, dict) and isinstance(platforms.get(platform), dict):
-                return version
-        return None
+    def has_update_for(self, version: str, platform: str) -> bool:
+        """Whether a version's updater manifest has an entry for `platform`. A tray is offered
+        only the current release, never an older one: an older folder may be a withdrawn one."""
+        document = self._read_json(version, "latest.json")
+        platforms = document.get("platforms") if document is not None else None
+        return isinstance(platforms, dict) and isinstance(platforms.get(platform), dict)
 
     def newest_package_for(self, platform: str) -> str | None:
         """The newest offered version with the package the install script installs on
