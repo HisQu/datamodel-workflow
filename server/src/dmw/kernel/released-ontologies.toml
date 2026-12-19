@@ -12,9 +12,9 @@
 [dmw-process]
 file = "content/process/graph/dmw-process.ttl"
 name = "DMW process ontology"
-version = "2.0.0"
-sha256 = "734fc2b0c7c424e6a3f28cd694c8b6e6c789fb75db4ec8b4fe5df81d559de190"
-released_from = "2.0.0, ESWC 2027 release (redefinition of dmwp:Role, unifying relation layer, C1 review chain, renames), prepared on b271 830276b9a."
+version = "2.1.0"
+sha256 = "179d14eba0f90ec95371976dee5cba78e40feacfbc923316a763972fc9b7a1af"
+released_from = "2.1.0, published on 18 Dec 2026 (w3id.org/hisqu/dmw/process/2.1.0, Zenodo 10.5281/zenodo.25372657): the import-of-document-records Workflow kind, PG-6a's scope note and 24 scope notes on easily confused terms, on 2.0.0."
 
 [dmw-terms]
 file = "kernel/dmw-terms.ttl"

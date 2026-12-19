@@ -254,7 +254,7 @@
         "versionOf"
       ]
     },
-    "version": {"const": "2.1.0-dev"}
+    "version": {"const": "2.1.0"}
   },
   "required": ["version", "namespace", "terms", "literalTypes"],
   "title": "ProcessVocabulary",
