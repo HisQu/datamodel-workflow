@@ -160,6 +160,8 @@ def test_files_that_declare_no_one_licence_leave_the_pins_as_they_are() -> None:
         ("Fictional 0.11.0: core", "Fictional: core"),
         ("Fictional v0.8: core", "Fictional: core"),
         ("Fictional core (1.2.0)", "Fictional core"),
+        ("Fictional process 2.2.0-dev", "Fictional process"),  # a pre-release goes with it
+        ("Fictional 1.0 - extended", "Fictional - extended"),
         ("Fictional core", "Fictional core"),
         ("OWL-Time (W3C)", "OWL-Time (W3C)"),
         ("Fictional10.8.1", "Fictional10.8.1"),  # only a number of its own

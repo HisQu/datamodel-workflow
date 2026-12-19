@@ -260,13 +260,18 @@ def lost_local_edits(
     plan: PlannedImport,
     stored_sha256: Mapping[str, str],
     kept_beside_file: Collection[str] = (),
+    *,
+    given: Callable[[ModuleSource], str],
 ) -> tuple[str, ...]:
     """The modules, by item ID, whose stored item holds an edit made in DMW that the new
     upstream file lacks, so taking the file would drop it: a three-way check of the item
-    as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as
-    derived from the new file (the planned pin's `item_sha256`). A pin without
-    `item_sha256` tells no edit apart, so its module counts as edited unless the new file
-    gives the stored item exactly: nothing made in DMW is lost on a guess.
+    as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as the
+    new file gives the stored item (`given`: its file part replaced, nothing else). The
+    planned pin's `item_sha256` is no measure here: it hashes what the import stores, with
+    the import's own change beside the file (a module's name loses its version number,
+    `unversioned`), which no stored item holds before it. A pin without `item_sha256` tells
+    no edit apart, so its module counts as edited unless the new file gives the stored item
+    exactly: nothing made in DMW is lost on a guess.
     A module in `kept_beside_file` loses nothing, whatever else a curator changed: its
     stored item is still the old file as an import writes it, and the import replaces that
     part only, keeping the rest, such as a shapes graph's header or an example's tags."""
@@ -274,10 +279,9 @@ def lost_local_edits(
     for source in plan.changed:
         module = source.pin.module
         base = None if (old := pins.pin_of(module)) is None else old.item_sha256
-        theirs = None if (new := plan.pins.pin_of(module)) is None else new.item_sha256
         ours = stored_sha256.get(module)
-        edited = ours != theirs and (base is None or ours != base)
-        if edited and module not in kept_beside_file:
+        edited = (base is None or ours != base) and module not in kept_beside_file
+        if edited and ours != given(source):
             lost.append(module)
     return tuple(lost)
 

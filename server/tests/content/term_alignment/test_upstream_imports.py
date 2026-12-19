@@ -311,13 +311,17 @@ def test_nothing_is_new_only_at_the_pinned_commit_on_the_branch_the_pins_follow(
 BASE = "1" * 64
 OURS = "2" * 64
 THEIRS = "3" * 64
+STORED_BY_IMPORT = "4" * 64
+"""What the import stores: the new file and its own change beside it (a name without a number)."""
 
 
 @pytest.mark.parametrize(
     ("last_imported", "stored", "lost"),
     [
         (BASE, BASE, False),  # no edit in DMW: the new file is taken
-        (BASE, THEIRS, False),  # DMW's edit is in the new file already
+        # DMW's edit is in the new file already; the import's own change beside it (a module's
+        # name losing its number) is no edit of DMW's
+        (BASE, THEIRS, False),
         (BASE, OURS, True),  # DMW's edit is not in the new file: taking it would drop it
         (None, OURS, True),  # a pin without an item hash can't tell: nothing is lost on a guess
         (None, THEIRS, False),  # ... unless the new file gives the stored item exactly
@@ -327,12 +331,14 @@ def test_a_new_file_is_never_taken_over_an_edit_made_in_dmw_it_lacks(
     last_imported: str | None, stored: str, *, lost: bool
 ) -> None:
     old = PINS.modules[0].model_copy(update={"item_sha256": last_imported})
-    new = old.model_copy(update={"commit": NEW, "item_sha256": THEIRS})
+    new = old.model_copy(update={"commit": NEW, "item_sha256": STORED_BY_IMPORT})
     plan = PlannedImport(
         pins=UpstreamModules(modules=(new,)), changed=(ModuleSource(pin=new, text="new\n"),)
     )
 
-    found = lost_local_edits(UpstreamModules(modules=(old,)), plan, {old.module: stored})
+    found = lost_local_edits(
+        UpstreamModules(modules=(old,)), plan, {old.module: stored}, given=lambda _: THEIRS
+    )
 
     assert found == ((old.module,) if lost else ())
 
@@ -346,13 +352,17 @@ def test_a_new_file_is_never_taken_over_an_edit_made_in_dmw_it_lacks(
 )
 def test_an_edit_beside_the_file_never_blocks_the_next_import(*, kept: bool, lost: bool) -> None:
     old = PINS.modules[0].model_copy(update={"item_sha256": BASE})
-    new = old.model_copy(update={"commit": NEW, "item_sha256": THEIRS})
+    new = old.model_copy(update={"commit": NEW, "item_sha256": STORED_BY_IMPORT})
     plan = PlannedImport(
         pins=UpstreamModules(modules=(new,)), changed=(ModuleSource(pin=new, text="new\n"),)
     )
 
     found = lost_local_edits(
-        UpstreamModules(modules=(old,)), plan, {old.module: OURS}, {old.module} if kept else ()
+        UpstreamModules(modules=(old,)),
+        plan,
+        {old.module: OURS},
+        {old.module} if kept else (),
+        given=lambda _: THEIRS,
     )
 
     assert found == ((old.module,) if lost else ())
