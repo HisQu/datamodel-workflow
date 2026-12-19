@@ -1,6 +1,7 @@
 import { type PlacedStatement, type RegestPlacement, wordsOf } from "../regestParts";
 import type { ServedStatement } from "../../servedView";
-import { type AboxViewProfile, classesAbove, type EntityGroupShape, type Individual, isEvidenceIndividual, type ShownStatement } from "../../statements/statementModel";
+import { statementCard } from "../../statements/statementCard";
+import { type AboxViewProfile, classesAbove, type EntityGroupShape, type Individual, isEvidenceIndividual, nestSaid, type ShownStatement } from "../../statements/statementModel";
 
 /** The focus key of an entity's card and of all its marks, so each mention leads to its one card. */
 export const entityKey = (iri: string): string => `entity:${iri}`;
@@ -11,7 +12,7 @@ export const entityOfKey = (key: string): string | null => (key.startsWith("enti
  * A document's entity groups by its view (Daniel's `render_entities`), from every line shown: as `entityGroups`, but a
  * text's archive reference stands in its head, so no card names it again (usability round 5: "keep each archive
  * reference once"), and a line that describes a text (an individual of the view's text classes, such as a part or
- * the vita) names the entities in it, never mentions them.
+ * the vita) and is no claim names the entities in it, never mentions them.
  */
 export function documentEntities({ lines, individuals, placement, profile, parentsOf, entityOf }: {
   readonly lines: readonly ShownStatement<PlacedStatement>[];
@@ -31,7 +32,10 @@ export function documentEntities({ lines, individuals, placement, profile, paren
   const mentionClasses = profile.mentions;
   const card = profile.statements;
   const isOfAny = (individual: Individual, classes: readonly string[]) => [...individual.classes, ...above(individual.classes)].some((iri) => classes.includes(iri));
-  const isText = (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, textClasses));
+  // A claim that also names a part of the text it is stated in (a head's addition) stays a claim: only a line no card
+  // reads as a statement can describe a text (conformance diff of 19 Dec).
+  const isClaim = (line: ShownStatement<PlacedStatement>) => card !== null && statementCard(nestSaid(line.layout.said)[0], card) !== null;
+  const isText = (line: ShownStatement<PlacedStatement>) => !isClaim(line) && [...line.layout.said, ...line.layout.evidence].some(({ individual }) => isOfAny(individual, textClasses));
   return entityGroups({
     lines: lines.filter((line) => !isText(line)),
     individuals: individuals.filter((individual) => !archived.has(individual.iri)),

@@ -189,3 +189,30 @@ it("lists a claim on the cards of its own participants alone, where the view say
   expect(listed(sourceOf([...STATEMENTS, claim]))).toEqual([iri("elsewho"), iri("sonstwo")]);
   expect(listed({ ...sourceOf([...STATEMENTS, claim]), involvement })).toEqual([iri("elsewho")]);
 });
+
+it("lists a claim on its participant's card when the claim also names a part of the text, and gives a text's own line no words", () => {
+  // Spec: Daniel's `involved` (contract of 25 Nov) lists every live claim about an entity on its card. The conformance
+  // diff of 19 Dec (viewer derivation M1) found five claims on no card at all: each also names the part of the text it is
+  // stated in, as his RG IX 01338/4 states its lawsuit "in the head's addition", a part of the text (rgo:HeadAddition
+  // under rgo:RGStructuralElement). A line that only describes a text still gives no entity its words (usability round
+  // 5). Fictional names.
+  const text = "Fabel actor litig. contra Elsa";
+  const at = (quote: string) => ({ start: text.indexOf(quote), end: text.indexOf(quote) + quote.length, quote });
+  const statements = [
+    statement(1, [triple("fabel", TYPE, "Person")], [at("Fabel")]),
+    statement(2, [triple("f2", TYPE, "Factoid"), triple("f2", "assertsState", "st2"), triple("st2", TYPE, "Lawsuit"), triple("st2", "participation", "p2"),
+      triple("p2", "actor", "fabel"), triple("f2", "statedIn", "addition"), triple("addition", TYPE, "Addition")], [at(text)]),
+    statement(3, [triple("part", TYPE, "Fragment"), triple("part", "names", "fabel")], [at("actor")]),
+  ];
+  const profile = viewProfileOf({ schema: "dmw-abox-view/1", content: {
+    evidence: { classes: [`${EX}Fragment`] },
+    entities: [{ classes: [`${EX}Person`] }],
+    texts: { classes: [`${EX}Fragment`] },
+    statements: { content: [`${EX}assertsState`], participation: { property: `${EX}participation`, actor: `${EX}actor`, role: `${EX}role` } },
+  } }) ?? NO_VIEW_PROFILE;
+  const parentsOf = (iri: string) => (iri === `${EX}Addition` ? [`${EX}Fragment`] : []);
+  const { placement, pool, individuals } = served(statements, [{ segmentPath: "subentry.1", segmentType: "subentry", text, start: 0, end: text.length }]);
+  const lines = absorbNamedIndividuals([...placement.parts.values(), placement.unplaced].flat(), (item) => layOutStatement(describeStatement(item.statement, pool), profile, parentsOf));
+  const [fabel] = documentEntities({ lines, individuals, placement, profile, parentsOf }).flatMap((group) => group.cards);
+  expect([fabel?.statements, fabel?.spans.map(({ start, end }) => text.slice(start, end))]).toEqual([["r1#2"], ["Fabel"]]);
+});
