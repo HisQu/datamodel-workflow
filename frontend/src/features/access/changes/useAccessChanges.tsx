@@ -52,13 +52,12 @@ export function useAccessChanges(onChanged: () => void, shown: object): AccessCh
     setUndoable(change.inverse === null ? null : change);
   }, [onChanged, shown]);
 
-  const failed = state.status === "failed";
   const run = useCallback((change: AccessChange) => {
     if (busy) return;
     setUndoable(null);
     if (change.needsReason) {
       // The dialog shows its own failure; an earlier one beside the list no longer applies.
-      if (failed) reset();
+      reset();
       setAsking(change);
       return;
     }
@@ -77,7 +76,7 @@ export function useAccessChanges(onChanged: () => void, shown: object): AccessCh
       }
       applied(change);
     });
-  }, [applied, busy, failed, onChanged, reset, submit]);
+  }, [applied, busy, onChanged, reset, submit]);
 
   const dismiss = useCallback(() => { setUndoable(null); }, []);
   const runInverse = (inverse: AccessChange) => () => { run(inverse); };
