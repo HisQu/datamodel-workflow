@@ -623,8 +623,8 @@ check-visible-ids *flags: check-browser
 check-connector:
     npm --prefix connector run check
 
-# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place. The release signatures' checks run with Tauri's own signer (docs/connector-release.md RE-5).
-check-tray $CARGO_TARGET_DIR=cargo_target:
+# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place. The release signatures' checks run with Tauri's own signer (docs/connector-release.md RE-5); on Windows, the installer's stop hook runs first (test-tray-installer-hooks).
+check-tray $CARGO_TARGET_DIR=cargo_target: test-tray-installer-hooks
     node connector/packaging/tray/scripts/stand-in-connector.mjs
     npm --prefix connector/packaging/tray ci --no-audit --no-fund
     node --test connector/packaging/tray/scripts/release-signatures.test.mjs
@@ -634,6 +634,16 @@ check-tray $CARGO_TARGET_DIR=cargo_target:
 # The release signing, end to end: a throwaway key in a temporary folder, deleted on exit, signs a stand-in installer that is checked as the tray's updater checks it (O-5).
 test-tray-update-signing:
     bash connector/packaging/tray/scripts/test-update-signing.sh
+
+# The installer's stop hook, end to end (#294): windows/hooks.nsh, compiled by the NSIS the pinned Tauri CLI uses, ends this installation's stand-in tray and connectors at install and uninstall, and no other installation's; a folder with a space or not there yet works. No registry, no shortcut, no window; it stops only what it started.
+[windows]
+test-tray-installer-hooks:
+    powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File connector/packaging/tray/scripts/test-installer-hooks.ps1
+
+# The installer exists only on Windows.
+[unix]
+test-tray-installer-hooks:
+    @echo "test-tray-installer-hooks: the installer is Windows-only; nothing to check here."
 
 # The Linux packaged connector end to end (RE-7): build HEAD's release in a limited container (or use `folder`), install and pair on a clean PC, run a real library Python tool through its own runtime, upgrade and remove it. Needs Docker; owned resources go on exit; time and cgroup memory peaks are printed.
 test-connector-install-linux folder="":

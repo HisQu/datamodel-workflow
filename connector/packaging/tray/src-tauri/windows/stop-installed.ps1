@@ -14,9 +14,11 @@ $ErrorActionPreference = 'Stop'
 
 function Get-InstalledProcess([string]$FileName) {
     $program = Join-Path $InstallDir $FileName
-    @(Get-CimInstance Win32_Process -Filter "Name = '$FileName'" |
-        Where-Object { $_.ExecutablePath -and [string]::Equals($_.ExecutablePath, $program, [StringComparison]::OrdinalIgnoreCase) })
+    Get-CimInstance Win32_Process -Filter "Name = '$FileName'" |
+        Where-Object { $_.ExecutablePath -and [string]::Equals($_.ExecutablePath, $program, [StringComparison]::OrdinalIgnoreCase) }
 }
+# Counted as @(...): Windows PowerShell 5.1 gives one CIM object no Count.
+function Get-InstalledCount([string]$FileName) { @(Get-InstalledProcess $FileName).Count }
 
 function Wait-Until([int]$Seconds, [scriptblock]$Done) {
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -26,10 +28,10 @@ function Wait-Until([int]$Seconds, [scriptblock]$Done) {
 foreach ($tray in Get-InstalledProcess 'dmw-connector-tray.exe') {
     Stop-Process -Id $tray.ProcessId -Force -ErrorAction SilentlyContinue
 }
-Wait-Until $GraceSeconds { (Get-InstalledProcess 'dmw-connector.exe').Count -eq 0 }
+Wait-Until $GraceSeconds { (Get-InstalledCount 'dmw-connector.exe') -eq 0 }
 $taskkill = Join-Path $env:SystemRoot 'System32\taskkill.exe'
 foreach ($connector in Get-InstalledProcess 'dmw-connector.exe') {
     & $taskkill /PID $connector.ProcessId /T /F | Out-Null
 }
 # Their files are free once they have ended.
-Wait-Until 5 { (Get-InstalledProcess 'dmw-connector.exe').Count -eq 0 -and (Get-InstalledProcess 'dmw-connector-tray.exe').Count -eq 0 }
+Wait-Until 5 { (Get-InstalledCount 'dmw-connector.exe') -eq 0 -and (Get-InstalledCount 'dmw-connector-tray.exe') -eq 0 }
