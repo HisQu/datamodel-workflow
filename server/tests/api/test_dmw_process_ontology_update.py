@@ -346,6 +346,14 @@ def _verify_repeatability_and_local_edit_refusal(
 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
+@pytest.mark.time_limit(3000)
+# Above the gate's 1500 s: on khaleesi-wsl it took 1008 to 1490 s in every api lane from 14 to 18
+# Dec, and it was ended at 1500 s in two lanes running at once there (dmw-gate-server-api-efb5d248-
+# 7b22dd9e and -ebbeb40f-9de5ad27, 19 Dec 2026), the second time at its fifth of six loader runs.
+# 570 to 915 s on Phuoc-Yu and sus-ai. About twice the longest time it finished in. Nothing in it waits
+# without a bound (its HTTP client 60 s, loaders 300 to 600 s, waits 300 s); the time is CPU in
+# the conflict checks of its change sets (conflict_checker -> own_model -> model_graph), a cost
+# not fixed here.
 def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
