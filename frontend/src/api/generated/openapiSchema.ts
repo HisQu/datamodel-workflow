@@ -16955,6 +16955,14 @@ export interface components {
          * @enum {string}
          */
         ReadingUnit: "entity" | "mention" | "claim";
+        /**
+         * ReadingWidth
+         * @description How wide the Run page and a reading round's document read (Johannes, 18 Dec 15:54: "the
+         *     viewports width default is still a personal preference to be chosen"). Fixed choices; the
+         *     web app maps each to a width.
+         * @enum {string}
+         */
+        ReadingWidth: "standard" | "wide" | "full";
         /** ReasoningLevelBody */
         ReasoningLevelBody: {
             /**
@@ -22933,6 +22941,8 @@ export interface components {
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
+            /** @description How wide the Run page and a reading round's document read. */
+            reading_width: components["schemas"]["ReadingWidth"];
             /**
              * Reasoning Levels
              * @description Your reasoning level per agent, for Runs left at Standard; one per agent.
@@ -22963,6 +22973,7 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
+            reading_width?: components["schemas"]["ReadingWidth"] | null;
             /** @description Set one agent's level; the others stay as they are. */
             reasoning_level?: components["schemas"]["ReasoningLevelChangeBody"] | null;
             runs_order?: components["schemas"]["RunsOrder"] | null;

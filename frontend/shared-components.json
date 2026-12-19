@@ -232,11 +232,6 @@
     },
     {
       "check": "page-width",
-      "file": "features/threads/page/ThreadPage.tsx",
-      "reason": "The Thread view sits in a centred max-w-4xl wrapper with local padding. CP-09's PageFrame in ui/layout owns the Thread content category and replaces this page-level width."
-    },
-    {
-      "check": "page-width",
       "file": "features/threads/prepare/ThreadPreparationPage.tsx",
       "reason": "Thread preparation centres its heading, cancel action and preparation form inside max-w-3xl. CP-09's PageFrame in ui/layout replaces this form-page width and outer padding."
     },
