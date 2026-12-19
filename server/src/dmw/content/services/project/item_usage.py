@@ -112,9 +112,7 @@ class ItemUsageService:
             readers=tuple(readers),
         )
 
-    async def take_over(
-        self, model_version: CollectionVersionRef, item_id: ItemId
-    ) -> TakenOver:
+    async def take_over(self, model_version: CollectionVersionRef, item_id: ItemId) -> TakenOver:
         """The moves that take over, at the model version, the versions around the item: its
         own pins to older versions move to the versions there, and so does every pin to an older
         version of it, with the cascade; the "Take over new versions" Run proposes them.
