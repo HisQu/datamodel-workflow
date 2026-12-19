@@ -1,8 +1,12 @@
 """The fleet hosts DMW's jobs never take, kept off each job when it is submitted.
 
-The fleet has no job field that avoids a host. So a job that an avoided host could take names
-the hosts it may take instead (`requires.hosts`, with a `pin_reason`), as a confirming run does
-(confirm.py). Which hosts can take a job is the fleet's answer when it is submitted (`fleet check
+The fleet has no job field that avoids a host (`fleet check` refuses `exclude_hosts`, 19 Dec
+2026). So a job that an avoided host could take names the hosts it may take instead
+(`requires.hosts`, with a `pin_reason`): every host the fleet names but the avoided ones, also
+those that can't take it at submit, so one closed for a while (phuoc-yu for DMW's Docker kinds,
+19 Dec 2026) takes it once it reopens; the fleet keeps it off the hosts that can never take it.
+A job pinned already (a confirming run, confirm.py) keeps its own hosts but the avoided ones.
+Which hosts exist and can take a job is the fleet's answer when it is submitted (`fleet check
 --json`), never a list kept here. A job that only avoided hosts can take fails before anything
 is submitted. The gate's sets (fleet_set.py) and every single job (fleet.submit, so the sandbox
 and the deploy rehearsal too) pass through here."""
@@ -38,8 +42,9 @@ def kept_off(
     avoided: Mapping[str, str],
 ) -> list[dict[str, object]]:
     """Each job of `specs` kept off the `avoided` hosts, by `fleet check --json`'s `answer` for
-    them. A job no avoided host can take stays as it is. Another names the hosts that can take it
-    but the avoided ones, and a `pin_reason` that quotes why, after any reason it had. A job
+    them. A job no avoided host can take stays as it is. Another names every host but the avoided
+    ones (its own hosts, if it names some), and a `pin_reason` that quotes why, after any reason it
+    had. A job
     the answer is silent on, or that only avoided hosts can take, is refused. A check the fleet
     refused changes nothing: its submit is refused the same way, with nothing queued."""
     if answer.get("refused"):
@@ -60,16 +65,17 @@ def kept_off(
         fits = sorted(
             {str(each["host"]) for each in verdicts[job_id] if each.get("verdict") != NEVER}
         )
-        hosts = [host for host in fits if host not in avoided]
-        if hosts == fits:
+        if not any(host in avoided for host in fits):
             kept.append(dict(spec))
             continue
         why = "; ".join(f"DMW avoids {host} ({avoided[host]})" for host in fits if host in avoided)
-        if not hosts:
+        if all(host in avoided for host in fits):
             message = f"only {', '.join(fits)} can take {job_id}: {why}; nothing was submitted"
             raise OnlyAvoidedHostsError(message)
         requires = spec["requires"]
         assert isinstance(requires, dict)  # noqa: S101 - every DMW job builder sets it
+        named = requires.get("hosts") or [str(each["host"]) for each in verdicts[job_id]]
+        hosts = sorted({str(host) for host in named} - set(avoided))
         earlier = spec.get("pin_reason")
         kept.append(
             {
