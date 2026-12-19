@@ -14580,10 +14580,10 @@
         "additionalProperties": false,
         "properties": {
           "annotators": {
-            "description": "Account IDs.",
+            "default": [],
+            "description": "Account IDs: the readers of every document that names none; none yet is fine, readers are added at any time.",
             "items": {"type": "string"},
             "maxItems": 100,
-            "minItems": 1,
             "title": "Annotators",
             "type": "array"
           },
@@ -14619,7 +14619,7 @@
           },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
         },
-        "required": ["title", "annotators", "documents", "error_types", "slot_types"],
+        "required": ["title", "documents", "error_types", "slot_types"],
         "title": "OpenRoundBody",
         "type": "object"
       },
@@ -17873,6 +17873,12 @@
         "title": "ReadingUnit",
         "type": "string"
       },
+      "ReadingWidth": {
+        "description": "How wide the Run page and a reading round's document read (Johannes, 18 Dec 15:54: \"the\nviewports width default is still a personal preference to be chosen\"). Fixed choices; the\nweb app maps each to a width.",
+        "enum": ["standard", "wide", "full"],
+        "title": "ReadingWidth",
+        "type": "string"
+      },
       "ReasoningLevelBody": {
         "additionalProperties": false,
         "properties": {
@@ -20220,6 +20226,7 @@
             "type": "array"
           },
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
+          "holds_right": {"title": "Holds Right", "type": "boolean"},
           "judged": {
             "items": {
               "additionalProperties": {
@@ -20232,7 +20239,12 @@
             "title": "Judged",
             "type": "array"
           },
-          "lead": {"title": "Lead", "type": "string"},
+          "leads": {
+            "items": {"type": "string"},
+            "title": "Leads",
+            "type": "array"
+          },
+          "may_delete": {"title": "May Delete", "type": "boolean"},
           "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
           "parts": {
             "items": {"type": "string"},
@@ -20259,7 +20271,7 @@
           "round_id",
           "project_id",
           "title",
-          "lead",
+          "leads",
           "annotators",
           "documents",
           "error_types",
@@ -20273,7 +20285,9 @@
           "judged",
           "units",
           "parts",
-          "erased"
+          "erased",
+          "may_delete",
+          "holds_right"
         ],
         "title": "RoundBody",
         "type": "object"
@@ -20294,6 +20308,18 @@
             ],
             "description": "The document read; a single result's own if left out.",
             "title": "Document"
+          },
+          "readers": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "maxItems": 100,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Who reads it, by account ID; on opening, the round's `annotators` if left out.",
+            "title": "Readers"
           },
           "sources": {
             "description": "Result keys.",
@@ -20383,8 +20409,34 @@
         "title": "RoundListBody",
         "type": "object"
       },
+      "RoundPeopleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "leads": {
+            "description": "Account IDs; a lead may also read, and none is fine.",
+            "items": {"type": "string"},
+            "maxItems": 20,
+            "title": "Leads",
+            "type": "array"
+          },
+          "readers": {
+            "description": "By document, in order: who reads it, by account ID. A reader taken off keeps their verdicts in the round's record.",
+            "items": {
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Readers",
+            "type": "array"
+          }
+        },
+        "required": ["leads", "readers"],
+        "title": "RoundPeopleBody",
+        "type": "object"
+      },
       "RoundState": {
-        "enum": ["open", "closed"],
+        "enum": ["open", "closed", "deleted"],
         "title": "RoundState",
         "type": "string"
       },
@@ -27856,6 +27908,10 @@
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
             "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
           },
+          "reading_width": {
+            "$ref": "#/components/schemas/ReadingWidth",
+            "description": "How wide the Run page and a reading round's document read."
+          },
           "reasoning_levels": {
             "description": "Your reasoning level per agent, for Runs left at Standard; one per agent.",
             "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
@@ -27888,6 +27944,7 @@
           "runs_order",
           "auto_settle_after",
           "settle_waiting",
+          "reading_width",
           "favourite_workflows",
           "starred_llms",
           "reasoning_levels",
@@ -27930,6 +27987,12 @@
           "personal_memory_policy": {
             "anyOf": [
               {"$ref": "#/components/schemas/PersonalMemoryPolicy"},
+              {"type": "null"}
+            ]
+          },
+          "reading_width": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReadingWidth"},
               {"type": "null"}
             ]
           },
@@ -43591,6 +43654,94 @@
       }
     },
     "/api/knowledge-data/reading-rounds/{round_id}": {
+      "delete": {
+        "operationId": "delete_round_api_knowledge_data_reading_rounds__round_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Delete a round that holds no verdict and no comment (who holds the right to run reading rounds); one that does is closed instead",
+        "tags": ["knowledge data"]
+      },
       "get": {
         "operationId": "read_round_api_knowledge_data_reading_rounds__round_id__get",
         "parameters": [
@@ -44465,6 +44616,104 @@
           }
         },
         "summary": "One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/people": {
+      "put": {
+        "operationId": "put_round_people_api_knowledge_data_reading_rounds__round_id__people_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RoundPeopleBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Set the round's leads and who reads each document, at any time (who holds the right to run reading rounds); a person may be both. Nothing is returned: who hands the round over may no longer read it",
         "tags": ["knowledge data"]
       }
     },
@@ -51393,7 +51642,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The project's reading rounds the caller leads or reads in, newest first",
+        "summary": "The project's reading rounds the caller leads or reads in, newest first; every round of the project for who holds the right to run them",
         "tags": ["knowledge data"]
       },
       "post": {

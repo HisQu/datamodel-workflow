@@ -26,6 +26,14 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 
+@pytest.fixture(autouse=True)
+def no_fetch_of_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test here fetches the real origin: the gate's fetch (gate_runner/origin.py) does
+    nothing, and the integration ref is what the test set. test_gate_origin.py fetches from a
+    fictional remote."""
+    monkeypatch.setattr(importlib.import_module("gate_runner.origin"), "fetch", lambda _root: None)
+
+
 @pytest.fixture
 def gate(request: pytest.FixtureRequest) -> ModuleType:
     """The gate runner module a test names in `indirect` parametrization."""

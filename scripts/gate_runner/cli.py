@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from docker_command import DockerUnanswered
 
-from . import confirm, fleet, fleet_set, levels, plan, proof
+from . import confirm, fleet, fleet_set, levels, origin, plan, proof
 from .common import (
     ROOT,
     GateError,
@@ -192,11 +192,11 @@ def routed(arguments: argparse.Namespace) -> int:
     request = requested(arguments)
     if arguments.proof:
         return proved(arguments)
+    integration = origin.fetched(ROOT)  # before any name is resolved: `--at origin/v2` too
     tip = commit_at(arguments.at) if arguments.at else head(short=False)
     if missing := unknown_tests(tip, request.tests):
         message = f"--tests names nothing under server/ at {tip[:9]}: {'; '.join(missing)}"
         raise GateError(message)
-    integration = levels.resolved(ROOT, levels.INTEGRATION_REF)
     # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
     if request.purpose is plan.Purpose.MERGE and not contains(tip, integration):
         message = f"merge {levels.INTEGRATION_REF} first: a merge gate's tip must contain it"
@@ -265,10 +265,8 @@ def proved(arguments: argparse.Namespace) -> int:
     checkout runs is refused first (Sol r1 S1), as a gate behind origin/v2 is."""
     confirm.refuse(arguments.confirm, "reruns a gate's lane, not a proof, whose commit is new")
     items = proof.proof_items(arguments.proof)
-    tip = head(short=False)
-    base = (
-        commit_at(arguments.at) if arguments.at else levels.resolved(ROOT, levels.INTEGRATION_REF)
-    )
+    integration, tip = origin.fetched(ROOT), head(short=False)  # fetched before --at is read
+    base = commit_at(arguments.at) if arguments.at else integration
     if base is None:
         message = f"no {levels.INTEGRATION_REF} to lay the proof on: `git fetch origin`, or --at"
         raise GateError(message)
@@ -434,6 +432,7 @@ def change_plan(arguments: argparse.Namespace) -> int:
         ):
             units = plan.units_for(request, found.change.head, found)
             print(f"{name} runs: {'; '.join(lane_text(unit) for unit in units)}.")
+        print(f"In each: {fleet_set.bounds_text(bounds(arguments))}")
     except GateError as error:
         print(f"\nPLAN FAILED: {error}", file=sys.stderr)
         return 1
@@ -450,7 +449,7 @@ def planned(arguments: argparse.Namespace) -> levels.Classification:
         message = "--raise and --reason go with --plan, and --reason only with --raise."
         raise GateError(message)
     requested(arguments)
-    if (found := levels.classified()) is None:
+    if (found := levels.classified(ROOT, None, origin.fetched(ROOT))) is None:
         message = f"no {levels.INTEGRATION_REF} to compare HEAD with: `git fetch origin`."
         raise GateError(message)
     if arguments.raise_to:
@@ -479,7 +478,7 @@ def gated_commit(purpose: plan.Purpose | None, tip: str, integration: str | None
         message = f"no {levels.INTEGRATION_REF} to merge HEAD onto: `git fetch origin`."
         raise GateError(message)
     if purpose is plan.Purpose.MERGE or contains(tip, integration):
-        print(f"Gating HEAD {tip[:8]}.")
+        print(f"Gating HEAD {tip[:8]}, which holds {levels.INTEGRATION_REF} {integration[:8]}.")
         return tip
     git = tool("git")
     merged = capture([git, "merge-tree", "--write-tree", integration, tip], cwd=ROOT)

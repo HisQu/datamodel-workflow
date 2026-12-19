@@ -1,7 +1,8 @@
 """Reading rounds (validation studies): a curator of the project's knowledge data opens one
 over exact results and names its annotators and two label lists; annotators (Readers will
-do) judge each statement, blind to the others while the round is open; the lead closes it
-and exports the verdicts for the agreement statistics, which are computed outside DMW.
+do) judge each statement, blind to the others while the round is open; a lead changes who
+reads which document and who else leads, closes the round and exports the verdicts for the
+agreement statistics, which are computed outside DMW, or deletes it while nobody judged.
 Module D keeps the round's own rules (who sees whose verdicts); these routes add module A's.
 Built provisionally, awaiting acceptance.
 
@@ -12,11 +13,9 @@ import csv
 import io
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
-from datetime import datetime
-from typing import Literal, Self
+from typing import Literal
 
 from fastapi import APIRouter, Response, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dmw.accounts import Action, ItemResource, ProjectResource
 from dmw.api.content_reads import ContentReads
@@ -28,24 +27,27 @@ from dmw.api.routes.data.dependencies import (
     DataCaller,
     knowledge_data_curation,
 )
+from dmw.api.routes.data.reading_round_bodies import (
+    OpenRoundBody,
+    PutReadingBody,
+    PutVerdictBody,
+    ReadingBody,
+    RoundBody,
+    RoundDocumentReadingBody,
+    RoundListBody,
+    RoundPeopleBody,
+    VerdictBody,
+)
 from dmw.content.public.project import ClassParents, class_parents
 from dmw.data import (
-    DocumentReading,
     ItemRequest,
-    ItemReruns,
-    ItemView,
     LabelChoice,
     MissingItem,
     MissingItemRow,
-    ReadingUnit,
     RoundOpening,
-    RoundState,
     RoundView,
     StatementRow,
-    StatementVerdict,
     UnitShapes,
-    Verdict,
-    Visibility,
     round_not_found,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,211 +57,11 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 reading_rounds_router = APIRouter(tags=["knowledge data"])
 
 
-class _Body(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class RoundDocumentBody(_Body):
-    sources: list[str] = Field(min_length=1, max_length=100, description="Result keys.")
-    document: str | None = Field(
-        default=None, description="The document read; a single result's own if left out."
-    )
-    assembled: bool = Field(default=False, description="Read `sources` as one assembled vita.")
-
-
-class OpenRoundBody(_Body):
-    title: str = Field(min_length=1, max_length=200)
-    annotators: list[str] = Field(min_length=1, max_length=100, description="Account IDs.")
-    documents: list[RoundDocumentBody] = Field(min_length=1, max_length=500)
-    error_types: str = Field(description="A label list version: a refusal names one of its labels.")
-    comment_required_for: list[str] = Field(
-        default=[], description="Error types that need a comment."
-    )
-    slot_types: str = Field(
-        description="A label list version: a missing item names one of its labels."
-    )
-    blind: bool = Field(default=True, description="Annotators see only their own until it closes.")
-
-
-class LabelChoiceBody(_Body):
-    label_list: str
-    keys: list[str]
-
-
-class RoundBody(_Body):
-    round_id: str
-    project_id: str
-    title: str
-    lead: str
-    annotators: list[str]
-    documents: list[RoundDocumentBody]
-    error_types: LabelChoiceBody
-    comment_required_for: list[str]
-    slot_types: LabelChoiceBody
-    blind: bool
-    state: RoundState
-    opened_at: datetime
-    closed_at: datetime | None
-    sees: Visibility
-    """Whose verdicts the caller reads: `all`, or `own` while a blind round is open."""
-    judged: list[dict[str, dict[ReadingUnit, int]]]
-    """By document, in order: the units of each kind each annotator judged, by account ID; while
-    a blind round is open, an annotator's own alone."""
-    units: list[dict[ReadingUnit, int]]
-    """By document, in order: its units of each kind now (none once a result it reads was
-    erased)."""
-    parts: list[str]
-    """By document, in order: what it reads, the segment a regest's Run was about, else the
-    document itself."""
-    erased: list[bool]
-    """By document, in order: whether a result it reads was erased; its verdicts are kept."""
-
-    @classmethod
-    def of(cls, view: RoundView) -> Self:
-        reading_round, numbers = view.reading_round, range(1, len(view.reading_round.items) + 1)
-        return cls(
-            **reading_round.model_dump(exclude={"items", "reruns"}),
-            documents=[RoundDocumentBody(**item.model_dump()) for item in reading_round.items],
-            sees=view.visibility,
-            judged=[view.judged.get(index, {}) for index in numbers],
-            units=[view.units.get(index, {}) for index in numbers],
-            parts=[view.parts[index] for index in numbers],
-            erased=[index in view.erased for index in numbers],
-        )
-
-
-class RoundListBody(_Body):
-    items: list[RoundBody]
-    may_open: bool = Field(
-        description="Whether the caller may open a round here: they curate the project's "
-        "knowledge data, as opening one asks."
-    )
-    statement_class: str = Field(
-        description="The project's statement class: an error type attached to it applies to "
-        "the marked words every statement has."
-    )
-
-
-class PutVerdictBody(_Body):
-    number: int = Field(ge=1, description="The statement's number in the document.")
-    verdict: Verdict
-    error_type: str | None = None
-    comment: str = Field(default="", max_length=4000)
-    part: str | None = Field(
-        default=None,
-        description="The part of the statement an error is reported on (its IRI), one of "
-        "`parts`; a refusal reports it, an acceptance withdraws it. None: the statement.",
-    )
-
-
-class VerdictBody(PutVerdictBody):
-    annotator: str
-    at: datetime
-
-    @classmethod
-    def of(cls, verdict: StatementVerdict) -> Self:
-        return cls(**verdict.model_dump(exclude={"round_id", "item", "statement_digest"}))
-
-
-class TextPlaceBody(_Body):
-    start: int = Field(ge=0, description="Code points of the document's whole text.")
-    end: int = Field(ge=1)
-
-
-class MissingItemBody(_Body):
-    description: str = Field(default="", max_length=2000, description="What the reader says.")
-    quote: str = Field(default="", max_length=2000, description="The words it is about.")
-    place: TextPlaceBody | None = Field(
-        default=None, description="Where the words lie; none for a general comment."
-    )
-    slot_type: str
-
-    @model_validator(mode="after")
-    def _said(self) -> Self:
-        MissingItem(**self.model_dump())  # the domain's rule: words, a description, or both
-        return self
-
-
-class PutReadingBody(_Body):
-    missing: list[MissingItemBody] = Field(max_length=200)
-    seconds_added: int = Field(ge=0, le=3600, description="Time shown since the last save.")
-
-
-class ReadingBody(_Body):
-    annotator: str
-    missing: list[MissingItemBody]
-    seconds: int
-    at: datetime
-
-    @classmethod
-    def of(cls, reading: DocumentReading) -> Self:
-        return cls(**reading.model_dump(exclude={"round_id", "item"}))
-
-
-class SentBody(_Body):
-    """A reader's missing items sent to the lead, waiting until a rerun takes them."""
-
-    annotator: str
-    staged_at: datetime
-
-
-class ReturnedRerunBody(_Body):
-    """The lead's rerun of a reader's sent items, and what it brought back."""
-
-    reader: str
-    staged_at: datetime
-    run: str
-    """The lead's fork; the reader reads its result here, not the Run."""
-    result: str | None
-    """The result the agent recorded there: read in the regest view as the item's own."""
-    working: bool
-    """No result yet, and the agent is at work."""
-
-
-class RoundDocumentReadingBody(_Body):
-    verdicts: list[VerdictBody]
-    readings: list[ReadingBody]
-    applying: dict[int, list[str]]
-    """By statement number: the error types that apply to it, the only ones a refusal of it
-    may name, in the list's order."""
-    sent: list[SentBody]
-    """Sent items: a reader's own, the lead every reader's."""
-    reruns: list[ReturnedRerunBody]
-    """The lead's reruns of them, in order: a reader's own, the lead every reader's."""
-    parts: dict[int, dict[str, list[str]]]
-    """By statement number: the mentions an entity's own statement holds, each judged on its
-    own, by IRI, with the error types that apply to it."""
-    units: dict[int, ReadingUnit]
-    """By statement number: what a reader judges it as, by the project's view; a statement
-    without one is not judged on its own."""
-
-    @classmethod
-    def of(cls, view: ItemView, reruns: ItemReruns, working: set[str]) -> Self:
-        return cls(
-            verdicts=[VerdictBody.of(verdict) for verdict in view.verdicts],
-            readings=[ReadingBody.of(reading) for reading in view.readings],
-            applying={number: list(keys) for number, keys in view.applying.items()},
-            sent=[SentBody(annotator=s.annotator, staged_at=s.staged_at) for s in reruns.staged],
-            reruns=[
-                ReturnedRerunBody(
-                    reader=r.rerun.reader,
-                    staged_at=r.rerun.staged_at,
-                    run=r.rerun.run,
-                    result=None if r.result is None else str(r.result),
-                    working=r.rerun.run in working,
-                )
-                for r in reruns.reruns
-            ],
-            parts={
-                number: {part: list(keys) for part, keys in offered.items()}
-                for number, offered in view.parts.items()
-            },
-            units=view.units,
-        )
-
-
 def _opening(project: ProjectId) -> tuple[Action, ItemResource]:
-    """What opening a round asks of its lead: curating the project's knowledge data."""
+    """The right to run reading rounds: curating the project's knowledge data. It opens rounds,
+    and whoever holds it acts as a lead of every round of the project (the owner, 19 Dec: "its
+    up to the ones who make those reading rounds and have rights to do reading riound to assign
+    users")."""
     return Action.REVIEW_CHANGE, knowledge_data_curation(project)
 
 
@@ -275,19 +77,16 @@ async def open_round(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     await caller.accounts.access.require(caller.principal, *_opening(project))
-    judges = await caller.accounts.access_lists.people_who_may(
-        caller.principal, project, Action.COMMENT, ProjectResource(project)
-    )
-    allowed = {str(person.id) for person in judges}
-    for annotator in body.annotators:
-        if annotator not in allowed:
-            message = f"Account {annotator} may not judge in this project (it needs comment)."
-            raise DmwError(ErrorCode.INVALID_VALUE, message, details={"annotator": annotator})
+    named = {*body.annotators, *(r for item in body.documents for r in item.readers or ())}
+    # Opening can name no reader yet: they are added once they have an account.
+    await _check_may(caller, project, named, (Action.COMMENT, ProjectResource(project)))
     opening = RoundOpening(
         title=body.title,
         annotators=tuple(body.annotators),
         items=tuple(
-            ItemRequest(tuple(item.sources), item.document, item.assembled)
+            ItemRequest(
+                tuple(item.sources), item.document, item.assembled, tuple(item.readers or ())
+            )
             for item in body.documents
         ),
         error_types=await _labels(body.error_types, caller, content),
@@ -298,12 +97,14 @@ async def open_round(
     lead = str(caller.principal.user_id)
     opened = await caller.knowledge.reading_rounds.open(project_id, lead, opening)
     classes = _ContentClasses(project_id, caller, content)
-    return RoundBody.of(await caller.knowledge.reading_rounds.view(opened.round_id, lead, classes))
+    view = await caller.knowledge.reading_rounds.view(opened.round_id, lead, classes, by_right=True)
+    return RoundBody.of(view)
 
 
 @reading_rounds_router.get(
     "/projects/{project_id}/knowledge-data/reading-rounds",
-    summary="The project's reading rounds the caller leads or reads in, newest first",
+    summary="The project's reading rounds the caller leads or reads in, newest first; every "
+    "round of the project for who holds the right to run them",
     responses=DATA_READ_RESPONSES,
 )
 async def list_rounds(project_id: str, caller: Caller, content: ContentReader) -> RoundListBody:
@@ -312,11 +113,11 @@ async def list_rounds(project_id: str, caller: Caller, content: ContentReader) -
     person = str(caller.principal.user_id)
     rounds = caller.knowledge.reading_rounds
     classes = _ContentClasses(project_id, caller, content)
-    views = [
-        await rounds.view(r.round_id, person, classes)
-        for r in await rounds.of_person(project_id, person)
-    ]
     may_open = await caller.accounts.access.can(caller.principal, *_opening(project))
+    views = [
+        await rounds.view(r.round_id, person, classes, by_right=may_open)
+        for r in await rounds.of_person(project_id, person, by_right=may_open)
+    ]
     return RoundListBody(
         items=[RoundBody.of(view) for view in views],
         may_open=may_open,
@@ -344,7 +145,8 @@ async def read_round_document(
     view = await round_view(round_id, caller, Action.READ_PROJECT)
     person = str(caller.principal.user_id)
     classes = _ContentClasses(view.reading_round.project_id, caller, content)
-    reruns = await caller.knowledge.round_reruns.of_item(round_id, person, item)
+    by_right = view.by_right
+    reruns = await caller.knowledge.round_reruns.of_item(round_id, person, item, by_right=by_right)
     # The round serves its reruns' state itself: a reader may not read the lead's Run.
     working = {
         r.rerun.run
@@ -353,7 +155,9 @@ async def read_round_document(
         and (await caller.threads.reads.record(ThreadId.parse(r.rerun.run))).open_turn_id
     }
     return RoundDocumentReadingBody.of(
-        await caller.knowledge.reading_rounds.item(round_id, person, item, classes),
+        await caller.knowledge.reading_rounds.item(
+            round_id, person, item, classes, by_right=by_right
+        ),
         reruns,
         working,
     )
@@ -407,9 +211,50 @@ async def put_reading(
     responses=DATA_WRITE_RESPONSES,
 )
 async def close_round(round_id: str, caller: Caller, content: ContentReader) -> RoundBody:
-    await round_view(round_id, caller, Action.READ_PROJECT)
-    await caller.knowledge.reading_rounds.close(round_id, str(caller.principal.user_id))
+    view = await round_view(round_id, caller, Action.READ_PROJECT)
+    await caller.knowledge.reading_rounds.close(
+        round_id, str(caller.principal.user_id), by_right=view.by_right
+    )
     return RoundBody.of(await round_view(round_id, caller, Action.READ_PROJECT, content))
+
+
+@reading_rounds_router.put(
+    "/knowledge-data/reading-rounds/{round_id}/people",
+    summary="Set the round's leads and who reads each document, at any time (who holds the right "
+    "to run reading rounds); a person may be both. Nothing is returned: who hands the round "
+    "over may no longer read it",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=DATA_WRITE_RESPONSES,
+)
+async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller) -> None:
+    view = await round_view(round_id, caller, Action.READ_PROJECT)
+    reading_round = view.reading_round
+    project = ProjectId.parse(reading_round.project_id)
+    await caller.accounts.access.require(caller.principal, *_opening(project))
+    # Only who is added is checked: a lead or reader already there stays without it. Any member
+    # who may take part may lead (19 Dec: "no restrictions"); people and delete stay the right's.
+    added = {r for readers in body.readers for r in readers} - set(reading_round.annotators)
+    added |= set(body.leads) - set(reading_round.leads)
+    await _check_may(caller, project, added, (Action.COMMENT, ProjectResource(project)))
+    await caller.knowledge.reading_rounds.change_people(
+        round_id, str(caller.principal.user_id), body.leads, body.readers, by_right=True
+    )
+
+
+@reading_rounds_router.delete(
+    "/knowledge-data/reading-rounds/{round_id}",
+    summary="Delete a round that holds no verdict and no comment (who holds the right to run "
+    "reading rounds); one that does is closed instead",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=DATA_WRITE_RESPONSES,
+)
+async def delete_round(round_id: str, caller: Caller) -> None:
+    view = await round_view(round_id, caller, Action.READ_PROJECT)
+    project = ProjectId.parse(view.reading_round.project_id)
+    await caller.accounts.access.require(caller.principal, *_opening(project))
+    await caller.knowledge.reading_rounds.delete(
+        round_id, str(caller.principal.user_id), by_right=True
+    )
 
 
 @reading_rounds_router.get(
@@ -429,6 +274,7 @@ async def export_round(
         round_id,
         str(caller.principal.user_id),
         _ContentClasses(view.reading_round.project_id, caller, content),
+        by_right=view.by_right,
     )
     kind = StatementRow if table == "statements" else MissingItemRow
     text = io.StringIO()
@@ -445,19 +291,40 @@ async def export_round(
 async def round_view(
     round_id: str, caller: DataCaller, action: Action, content: ContentReads | None = None
 ) -> RoundView:
-    """The round as the caller sees it, if they are in it and may still take `action` in its
-    project; else it is not found. With `content`, its progress by unit, read from the project."""
+    """The round as the caller sees it, if they are in it or hold the right to run reading
+    rounds, and may still take `action` in its project; else it is not found. With `content`,
+    its progress by unit, read from the project."""
     rounds, person = caller.knowledge.reading_rounds, str(caller.principal.user_id)
-    view = await rounds.view(round_id, person)
-    project = ProjectId.parse(view.reading_round.project_id)
+    project_id = await rounds.project_of(round_id)
+    project = ProjectId.parse(project_id)
     if not await caller.may(Action.READ_PROJECT, project):
         raise round_not_found(round_id)
+    by_right = await caller.accounts.access.can(caller.principal, *_opening(project))
+    classes = None if content is None else _ContentClasses(project_id, caller, content)
+    view = await rounds.view(round_id, person, classes, by_right=by_right)
     await caller.require(action, project)
-    if content is None:
-        return view
-    return await rounds.view(
-        round_id, person, _ContentClasses(view.reading_round.project_id, caller, content)
-    )
+    return view
+
+
+async def _check_may(
+    caller: DataCaller,
+    project: ProjectId,
+    people: set[str],
+    asked: tuple[Action, ProjectResource | ItemResource],
+) -> None:
+    """Refuse the first named account that may not take `asked` in the project, by ID."""
+    if not people:
+        return
+    allowed = {
+        str(person.id)
+        for person in await caller.accounts.access_lists.people_who_may(
+            caller.principal, project, *asked
+        )
+    }
+    for person in sorted(people - allowed):
+        message = f"Account {person} may not take this part in this project ({asked[0]})."
+        details = {"annotator": person, "reason": "round_person_not_allowed"}
+        raise DmwError(ErrorCode.INVALID_VALUE, message, details=details)
 
 
 async def _labels(reference: str, caller: DataCaller, content: ContentReader) -> LabelChoice:

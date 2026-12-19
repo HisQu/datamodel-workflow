@@ -12,6 +12,12 @@ import StatementSummary, { type StatementReferences, type ValueReadings } from "
 import { DetailLevelContext, foldAt } from "../statements/detailLevel";
 import { type AboxViewProfile, type ShownStatement, type StatementCardShape } from "../statements/statementModel";
 
+/**
+ * What a host shows on a statement's line, by the statement and those the line shows for by a value (`absorbNamedIndividuals`),
+ * which have no line of their own: a host that acts on each statement acts on these there too.
+ */
+export type StatementExtra = (statement: PlacedStatement, absorbed: readonly PlacedStatement[]) => ReactNode;
+
 interface PartStatementsProps {
   /** The part's statements, each laid out, with those it shows by a value (`absorbNamedIndividuals`). */
   readonly items: readonly ShownStatement<PlacedStatement>[];
@@ -20,8 +26,8 @@ interface PartStatementsProps {
   readonly focus: EvidenceFocus;
   /** The source control's action: choose the statement and move focus to its words; without, it chooses as a click. */
   readonly onRevealWords?: (keys: readonly string[]) => void;
-  /** What a statement's line also shows. */
-  readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
+  /** What a statement's line also shows (`StatementExtra`). */
+  readonly extra: StatementExtra | undefined;
   /** Each line's number in reading order, by its statement's key, which its words in the text also carry. */
   readonly numbers: ReadonlyMap<string, number>;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
@@ -108,7 +114,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ext
               {item.shown.accepted ? null : <span className="sr-only">{t("sources.document.regest.proposed")}</span>}
               {ask === undefined ? summary : ask.selectable(subject, summary)}
               {links === undefined ? null : <StatementLinks rows={links.rows(item.shown.key)} links={links} focus={focus} />}
-              {extra?.(item.shown)}
+              {extra?.(item.shown, item.absorbed)}
               {!kept ? null : correct !== undefined ? (
                 <AppButton variant="ghost" size="xs" onClick={() => { correct(correctionOpening(item.shown.statement, t)); }}>
                   <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />

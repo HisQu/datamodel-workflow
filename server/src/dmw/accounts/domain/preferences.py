@@ -90,6 +90,18 @@ class SettleWaiting(StrEnum):
     KEEP_WAITING = "keep_waiting"
 
 
+class ReadingWidth(StrEnum):
+    """How wide the Run page and a reading round's document read (Johannes, 18 Dec 15:54: "the
+    viewports width default is still a personal preference to be chosen"). Fixed choices; the
+    web app maps each to a width."""
+
+    STANDARD = "standard"
+    """Each page's own width, as before the setting."""
+    WIDE = "wide"
+    FULL = "full"
+    """The whole width beside the sidebars."""
+
+
 _INACTIVE_FOR: Final = {
     AutoSettleAfter.ONE_DAY: timedelta(days=1),
     AutoSettleAfter.THREE_DAYS: timedelta(days=3),
@@ -143,6 +155,7 @@ class UserPreferences:
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     """Off until the person chooses (provisional): nobody's list changes by itself on update."""
     settle_waiting: SettleWaiting = SettleWaiting.END
+    reading_width: ReadingWidth = ReadingWidth.STANDARD
     favourite_workflows: frozenset[str] = frozenset()
     """The Workflows the person starred, by item ID, so each newer version stays starred (F97)."""
     starred_llms: tuple[StarredLlm, ...] = ()
@@ -190,6 +203,7 @@ class UserPreferencesChange:
     runs_order: RunsOrder | None = None
     auto_settle_after: AutoSettleAfter | None = None
     settle_waiting: SettleWaiting | None = None
+    reading_width: ReadingWidth | None = None
     favourite_workflow: FavouriteWorkflowChange | None = None
     starred_llm: StarredLlmChange | None = None
     reasoning_level: ReasoningLevelChange | None = None

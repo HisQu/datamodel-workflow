@@ -27,6 +27,8 @@ from typing import TYPE_CHECKING, Final
 
 from . import avoided_hosts, fleet, gta_input, supersede
 from .common import COORDINATOR_UNREACHABLE, run, tool
+from .outcomes import NEAR_LIMIT_SHARE
+from .phases import NEAR_LIMIT_FIELD, PHASES_FILE
 from .plan import LANES, Purpose
 from .snapshot import held_lock
 
@@ -89,26 +91,38 @@ def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identitie
     `deadlines`. Its id and its members' share a suffix digested from the members themselves and
     `again`, so the same plan makes the same file and another plan, or `--again`, other ids (the
     fleet refuses an id it knows); SET_SLOT in `tracks` becomes that suffix. A lane in `confirms`
-    is its failed job's confirming run on another host (confirm.py). A merge gate's first failed
-    lane stops the rest."""
+    is its failed job's confirming run on another host (confirm.py); the hosts the fleet names for
+    it today are left out of the digest, so the same confirmation re-attaches. A merge gate's
+    first failed lane stops the rest."""
     owner = required_owner()
     shipped = shipped_commit(units, checkout)
 
     confirmed = confirms or {}
 
-    def jobs_tracking(ref: str) -> list[dict[str, object]]:
+    def jobs_tracking(ref: str, *, hosts: bool = True) -> list[dict[str, object]]:
         jobs = [
-            fleet.job(unit, checkout, shipped=shipped, tracks=ref, deadlines=deadlines)
+            fleet.job(
+                unit,
+                checkout,
+                shipped=shipped,
+                tracks=ref,
+                deadlines=deadlines,
+                declare=unit.label not in confirmed,
+            )
             for unit in units
         ]
-        return [
-            confirmed[unit.label].applied(spec) if unit.label in confirmed else spec
-            for unit, spec in zip(units, jobs, strict=True)
-        ]
+        made: list[dict[str, object]] = []
+        for unit, spec in zip(units, jobs, strict=True):
+            if (found := confirmed.get(unit.label)) is None:
+                made.append(spec)
+            else:
+                made.append(found.applied(spec) if hosts else found.failure.repaired(spec))
+        return made
 
     jobs = jobs_tracking(tracks)
+    identity = jobs_tracking(tracks, hosts=False)
     # The gate runs on bare Python, without the server's dmw.kernel.json_forms (Q-133).
-    text = json.dumps([jobs, again], sort_keys=True, separators=(",", ":"))  # noqa: TID251
+    text = json.dumps([identity, again], sort_keys=True, separators=(",", ":"))  # noqa: TID251
     suffix = hashlib.sha256(text.encode("utf-8")).hexdigest()[:SUFFIX_LENGTH]
     if SET_SLOT in tracks:
         jobs = jobs_tracking(tracks.replace(SET_SLOT, suffix))
@@ -343,13 +357,9 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identities
         if tracked == fleet.GATE_REF:
             supersede.cancel_superseded(cli, checkout, units[0].revision, shipped)
     told = reattach(submitted, asked_anew=bool(again))
-    print(
-        f"Waiting on {submitted.address}: each lane may wait {deadlines.start_minutes} min to "
-        f"start and run {deadlines.run_minutes} min. {told}",
-        flush=True,
-    )
+    print(f"Waiting on {submitted.address}: {bounds_text(deadlines)} {told}", flush=True)
     try:
-        fleet.wait(cli, submitted.address, deadlines.waiter_deadline(time.monotonic()))
+        fleet.wait(cli, submitted.address, time.monotonic() + deadlines.waiter_minutes * 60)
     except fleet.FleetError as error:
         sys.stdout.flush()
         print(
@@ -368,11 +378,41 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identities
     return verdict(units[0].revision, lanes, ended)
 
 
+def bounds_text(deadlines: fleet.Deadlines) -> str:
+    """A gate's deadlines as `just gate --plan` and the waiter say them: the one place an agent
+    reads how long to wait, so no rule or brief carries the number."""
+    return (
+        f"each lane may wait {deadlines.start_minutes} min to start (--start-deadline) and run "
+        f"{deadlines.run_minutes} min (--deadline); the waiter gives up after "
+        f"{deadlines.waiter_minutes} min and cancels nothing."
+    )
+
+
+def near_limits(lanes: dict[str, str], ended: dict[str, dict[str, str]]) -> list[str]:
+    """Each lane's tests that passed near their limit, as its phase log records them (phases.py);
+    a log that is missing or doesn't read names none."""
+    found: list[str] = []
+    for job_id, lane in lanes.items():
+        if not (results := ended[job_id].get("results")):
+            continue
+        try:
+            log = json.loads((Path(results) / PHASES_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        near = log.get(NEAR_LIMIT_FIELD) if isinstance(log, dict) else None
+        found += [f"  {lane}: {line}" for line in near or [] if isinstance(line, str)]
+    return found
+
+
 def verdict(revision: str, lanes: dict[str, str], ended: dict[str, dict[str, str]]) -> int:
-    """Each lane's log, then one line naming those that failed and those cancelled."""
+    """Each lane's log, the tests that passed near their limit (a warning that decides
+    nothing), then one line naming the lanes that failed and those cancelled."""
     not_passed = [job_id for job_id in lanes if fleet.report(job_id, ended[job_id]) != 0]
     cancelled = [lanes[job] for job in not_passed if ended[job].get("state") == fleet.CANCELLED]
     failed = [lanes[job] for job in not_passed if lanes[job] not in cancelled]
+    if near := near_limits(lanes, ended):
+        print(f"\nWarning, tests near their time limit (above {NEAR_LIMIT_SHARE:.0%}):")
+        print("\n".join(near))
     sys.stdout.flush()  # the verdict stays the last line, also when stderr is not stdout
     if not_passed:
         named = [f"lanes {', '.join(failed)} failed"] if failed else []

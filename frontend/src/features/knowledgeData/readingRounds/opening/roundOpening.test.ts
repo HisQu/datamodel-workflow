@@ -48,7 +48,7 @@ describe("opening the round", () => {
   it("names what keeps it from opening", () => {
     expect(openingBlocks(CHOICES)).toEqual([]);
     const empty: OpeningChoices = { ...CHOICES, title: " ", documents: new Map(), readers: new Set(), errorTypes: null, slotTypes: null };
-    expect(openingBlocks(empty)).toEqual(["title", "documents", "readers", "errorTypes", "slotTypes"]);
+    expect(openingBlocks(empty)).toEqual(["title", "documents", "errorTypes", "slotTypes"]);
     expect(openingBlocks({ ...CHOICES, documents: new Map([["ortwin", ticked([]), ]]) })).toEqual(["unread"]);
     expect(openingBlocks({ ...CHOICES, documents: new Map([["ortwin", { ...ticked([]), results: null }]]) })).toEqual(["loading"]);
   });
@@ -56,8 +56,8 @@ describe("opening the round", () => {
 
 describe("what a new round starts with", () => {
   const round = (lead: string, errorTypes: string): ReadingRound => ({
-    roundId: lead, projectId: "p", title: "", lead, annotators: [], documents: [], errorTypes, commentRequiredFor: ["c7"], slotTypes: "slots@v1",
-    open: true, blind: true, seesAll: true, judged: [], units: [], parts: [], erased: [],
+    roundId: lead, projectId: "p", title: "", leads: [lead], annotators: [], documents: [], errorTypes, commentRequiredFor: ["c7"], slotTypes: "slots@v1",
+    open: true, blind: true, seesAll: true, judged: [], units: [], parts: [], erased: [], mayDelete: false, holdsRight: false,
   });
 
   it("takes the lists and the comment rule of the newest round the person led", () => {

@@ -15,10 +15,14 @@ from dmw.data.knowledge.domain.reading_rounds import (
     applying_error_types,
     part_error_types,
 )
+from dmw.data.knowledge.graphs.ntriples import read_ntriples
+from dmw.kernel.rdf import Iri
 from dmw.kernel.rdf_vocabularies import RDF_TYPE
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
+
+    from dmw.data.knowledge.domain.facts import RecordedStatement
 
 Triple = tuple[str, str, str | None]
 """A statement's triple: its subject, its predicate and the IRI it gives, `None` for a literal."""
@@ -43,6 +47,14 @@ class UnitShapes:
     kinds: frozenset[str] = frozenset()
     """The view's `kind_properties`: where one gives an individual a term, that term is among its
     classes too, as the view reads it."""
+
+
+def statement_triples(statement: RecordedStatement) -> list[Triple]:
+    """A statement's triples as IRIs, the object `None` where it is a literal."""
+    return [
+        (subject.value, predicate.value, value.value if isinstance(value, Iri) else None)
+        for subject, predicate, value in map(read_ntriples, statement.triples)
+    ]
 
 
 def unit_kind(
