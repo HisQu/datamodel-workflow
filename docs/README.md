@@ -34,7 +34,8 @@ flowchart LR
 | [sources/](sources/) | An index, by date and subject, of the owner's statements that the design cites. Their recorded text is kept in the project's private record. |
 | [overview.md](overview.md) | Draft picture of how DMW v2 works, for discussion before the requirements. |
 | [requirements.md](requirements.md) | Requirements, agreed 2026-10-19, with the MVP target. |
-| [architecture.md](architecture.md) | Architecture for the MVP, approved 2026-10-19. |
+| [architecture.md](architecture.md) | The skeleton of the build: containers, modules, dependency rules, and the owner of each concern ([code-map.md](code-map.md#who-owns-what)). Read it before building. |
+| [archive/](archive/README.md) | Dated snapshots and documents the build has overtaken, kept for the record. |
 | [ux-review.md](ux-review.md) | UX review of the existing frontend (M0), with findings and carry-over candidates. |
 | [mvp2/](mvp2/scope.md) | MVP 2, proposed 2026-10-20: a second demo on annual reports (intangible disclosures): scope, ingestion, data model start, authoring UI with mockups, demo Workflows, build plan. |
 | [components/](components/) | One spec per component, filled in as each one is built. |

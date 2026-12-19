@@ -1,279 +1,258 @@
 # DMW v2 architecture
 
-**Status:** approved by Johannes on 2026-10-19 (ADR-0004 to ADR-0006). Built from the agreed
-[requirements](requirements.md) and the [overview](overview.md). Technology choices
-marked **proposed** become ADRs only when Johannes accepts them (§3). Structure follows
-[the outline](outlines/architecture.md), condensed. The target is the MVP
-([requirements §11](requirements.md#11-mvp-target)).
+**What this is.** The skeleton of DMW as built at origin/v2 `7d260639b` (18 Dec 2026): the
+containers, the modules and what each owns, the rules of dependence and where they are checked,
+and the one owner of each concern. Read it, then the generated
+[code map](code-map.md), before you build anything. "Target" marks a change the clean-up plan of
+19 Dec makes; everything else is checked against the code. The design Johannes approved on
+19 Oct 2026 (ADR-0004 to ADR-0006) is unchanged; its full text, with the MVP build order, is in
+[archive/architecture-2026-10-29.md](archive/architecture-2026-10-29.md).
 
-## 1. Architecture drivers
+**Before you build** (Johannes, 19 Dec: "Single sources of truth, every issue is elevated and
+fixed on the correct abstraction level"):
+
+1. Find the concern in [Who owns what](code-map.md#who-owns-what). Build at its owner.
+2. Never extend a place marked *to merge*; fold it into the owner. A *gap* has no owner yet:
+   raise it before you build one.
+3. A new top-level folder, route group, stored collection or settings section needs its row in
+   `scripts/owner_map.toml`; `just check-code-map` fails until it has one (§8).
+
+## 1. Drivers
 
 | Driver | From | Consequence |
 |---|---|---|
 | Easy to use, no corset | NFR-1, NFR-7, FR-WF-4 | Workflows guide but never lock; free chat is always possible in a Thread. |
-| FAIR, provenance, fixed versions, linkage | NFR-2 to 4, NFR-16 | Every item has a stable ID and immutable versions; every link names a version. |
+| FAIR, provenance, fixed versions | NFR-2 to 4, NFR-16 | Every item has a stable ID and immutable versions; every link names a version. |
 | Collaboration with review | FR-VERSION-3 to 5, FR-THREAD-3 to 7 | One versioning and review mechanism; one ordered log per Thread. |
-| Model calls only from users' PCs | C-3, FR-CONN-1 to 4 | The server never holds usable keys or calls providers; connectors do the work. |
-| Low memory, no Java, local or server | C-1, C-2, NFR-10 | Few processes, native libraries, no JVM, bounded work. |
-| Few components, swappable dependencies, central concerns | NFR-11 to 15 | One backend with four modules; every external library behind a port. |
-
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), driver "Model calls only
-> from users' PCs"** (28 Oct, spec consistency SC-08; with FR-CONN-3 and C-3). The row keeps its
-> text until he accepts. New row: "Model calls from users' PCs; server API keys only for approved
-> users | C-3, FR-CONN-1 to 4 | Connectors do the work with users' subscriptions and keys. The
-> server holds no user's key. It calls providers only with administrator-held API keys, for users
-> an administrator approved, within budgets (ADR-0023)."
+| LLM calls from users' PCs | C-3, FR-CONN-1 to 4, ADR-0023 | Connectors call providers with users' subscriptions and keys; the server only with administrator-held keys, for the people a project names. |
+| Low memory, no Java | C-1, C-2, NFR-10 | Few processes, native libraries, no JVM. |
+| Few components, central concerns | NFR-11 to 15 | One backend with four modules and a kernel; every external library behind a port. |
+| DMW, not its projects | Johannes, 7 Nov | DMW holds structure and mechanisms; a project's content and words live in the project. |
 
 ## 2. System context
 
 ```mermaid
 flowchart LR
-  U[Team members in the browser] --> DMW[DMW server]
-  CON[Connector on each user's PC] <-->|WebSocket: steps out, results back| DMW
-  CON --> AG[Agent CLIs: Claude Code, Codex, ...]
-  AG --> PR[Model providers]
-  CON -->|API-key route| PR
+  U[People in the browser] --> WEB[Web app]
+  WEB -->|HTTP, WebSocket| DMW[DMW server]
+  CON[Connector on each PC] <-->|WebSocket dmw-connector/1| DMW
+  CON --> AG[Agent CLIs over ACP]
+  CON --> GTA[GTA sidecar: API-key routes]
   AG -->|MCP tool calls| DMW
-  DMW -->|export| TG[QLever / NRESE, later ResearchSpace]
-  DMW -.->|backup push; two-way mirror after MVP| GH[GitHub or other Git host]
-  DMW -.->|OIDC, after MVP| IDP[Shared login provider]
+  DMW -->|server keys, ADR-0023| PR[LLM providers]
+  AG --> PR
+  GTA --> PR
+  DMW -->|export, publish| TG[QLever, ResearchSpace]
+  DMW <-->|Git host, mirrors| GH[Git hosts]
+  CA[Companion apps] -->|OIDC sign-in, captures| DMW
 ```
 
 ## 3. Solution strategy
 
-| # | Decision | Status | Why |
-|---|---|---|---|
-| 1 | One backend process with four modules; a connector per user; the existing web app. | proposed | Fewest moving parts (NFR-15). |
-| 2 | Versioned content lives in Git repositories driven by **pygit2** (libgit2, native). | accepted in principle ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md)); library proposed | Lazy storage and content hashes for free; readable by any Git tool. |
-| 3 | App records in **MongoDB**: users, projects, Threads, reviews, comments, usage. | proposed (Q-3) | Named by Johannes; v1 experience; good for logs and documents. |
-| 4 | Backend in **Python 3.13 with FastAPI**; Rust through PyO3 only where measured hot. | proposed (Q-1) | Team skills, v1 reuse; compiled code where it pays (NFR-11). |
-| 5 | RDF work: **rdflib** for parsing, **Oxigraph** (pyoxigraph) for SPARQL, **pySHACL** for shapes (its SPARQL on Oxigraph since 2026-10-21; rudof optional per shape), **reasonable** for OWL 2 RL, behind one check contract; NRESE later. | decided for now (Q-4) | Native, low memory, no Java. |
-| 6 | **Connector in TypeScript**, driving agents through the Agent Client Protocol (ACP), with an OpenAI-compatible client for the API-key route. | proposed (new ADR) | The ACP reference SDK and the Claude and Codex adapters are TypeScript or Node; T3 Code (MIT) shows the pattern. Python is the alternative, using the ACP Python SDK. |
-| 7 | Live updates over **WebSocket**; everything else over HTTP with an OpenAPI contract. | proposed | Shared Threads need push; a generated client keeps the frontend in step. |
-| 8 | Server-side runner is a small state machine over the Thread log, not a job engine. | proposed (Q-7) | The heavy work runs on connectors; the server only advances steps, waits for humans and records. |
-| 9 | Processes as data: agent, human and **tool** steps; tools, skills and artifacts are reviewed items; item tools run on the host's connector; derived data stays on the PC; model capabilities are discovered facts. | proposed ([ADR-0008](adr/0008-steps-and-workflows-as-pinned-definitions.md), [ADR-0015](adr/0015-tools-run-on-the-hosts-connector.md) to [ADR-0018](adr/0018-curated-artifacts-and-local-derived-data.md)) | The MVP acceptance criterion (Johannes, 2026-10-20); local-first; C-1 to C-3; no hardcoded provider facts. Detail: [processes.md](components/processes.md). |
+| Decision | Status |
+|---|---|
+| One Python 3.13 FastAPI backend with four modules and a kernel; MongoDB for app records; a small runner over the Thread log | accepted, [ADR-0004](adr/0004-backend-stack-and-runner.md) |
+| Versioned content in Git through pygit2; DMW is its own Git host | accepted, [ADR-0003](adr/0003-built-in-versioning-and-collaboration.md), [ADR-0022](adr/0022-hosted-workspaces-and-a-source-control-port.md) |
+| Connector in TypeScript over ACP; API-key calls through GTA; tray and installer in Rust/Tauri | accepted, [ADR-0005](adr/0005-connector-in-typescript-with-acp.md), [ADR-0020](adr/0020-llm-api-access-through-gta.md), [ADR-0036](adr/0036-connector-tray-and-installer-in-rust-with-tauri.md) |
+| Processes as data: Workflows, steps, tools, skills and artifacts are reviewed items; item tools run on the PC | accepted, [ADR-0008](adr/0008-steps-and-workflows-as-pinned-definitions.md), ADR-0015 to ADR-0018, [ADR-0032](adr/0032-typed-inputs-and-outputs.md) |
+| Work happens in Threads; every data-model change is a process step | accepted, [ADR-0031](adr/0031-work-happens-in-threads.md), [ADR-0026](adr/0026-reviews-and-server-actions-as-process-steps.md); D6 partly built (§5.2, P3) |
+| The DMW library is part of DMW and every project pins it; the process data model is its own project | accepted, [ADR-0037](adr/0037-the-dmw-library-is-part-of-dmw.md), [ADR-0029](adr/0029-the-process-data-model-is-its-own-project.md) |
+| One corpus search: MongoDB Search, SQLite FTS5 in light mode | accepted, [ADR-0034](adr/0034-one-search-mongodb-search-by-default.md) |
+| RDF on native libraries: pyoxigraph, pySHACL, reasonable | built ([checks.md](components/checks.md)); target: NRESE (its own package and ADR) |
 
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), rows 3, 4, 6, 8 and 9**
-> (28 Oct, spec consistency SC-25; the [ADR index](adr/README.md) lists these ADRs as accepted).
-> The rows keep their text until he accepts.
-> - Rows 3, 4 and 8, status: "accepted (ADR-0004)".
-> - Row 6, status: "accepted (ADR-0005; API-key calls through GTA under ADR-0020)"; "with an
->   OpenAI-compatible client for the API-key route" becomes "with the GTA API-key route"; the
->   sentence "Python is the alternative, using the ACP Python SDK." goes.
-> - Row 9, status: "accepted (ADR-0008, ADR-0015 to ADR-0018; later amendments apply)".
+The [ADR index](adr/README.md) holds every decision and its status.
 
 ## 4. Building blocks
 
 ### 4.1 Containers
 
-| Container | Runs where | Responsibility | Technology |
-|---|---|---|---|
-| **DMW server** | Server or local PC | The four modules, HTTP API, WebSocket hub, MCP endpoint | Python, FastAPI |
-| **MongoDB** | Next to the server | App records | MongoDB |
-| **Git repositories** | Server disk | One content repository per project, one corpus repository per corpus | Git (pygit2) |
-| **Data store** | Server disk | Extracted RDF and check graphs | Oxigraph (embedded, on disk) |
-| **Web app** | Browser | The existing frontend plus Thread and Workflow views | React (existing app) |
-| **Connector** | Each user's PC | Runs steps through the user's agents or API keys; runs reviewed tool steps in a restricted process; delivers skills; keeps keys, content-addressed caches and derived data (indexes); discovers model capabilities | TypeScript / Node |
+| Container | Runs where | Owns |
+|---|---|---|
+| **DMW server** | Server or local PC | The modules, the HTTP API, the WebSocket hubs, the MCP endpoint, the Git host. `server/src/dmw`. |
+| **MongoDB** | Beside the server | App records, one collection prefix per module (§4.2). MongoDB Search (`mongot`) for corpus search. |
+| **Git repositories** | Server disk | One content repository per project, one corpus repository per corpus, hosted sources. |
+| **Knowledge store** | Server disk | Extraction results' named graphs (pyoxigraph on disk). |
+| **Web app** | Browser | Every screen. `frontend/src`, served as static files (`frontend/nginx.conf`). |
+| **Connector** | Each person's PC | LLM turns through agents or GTA, reviewed tool runs in a sandbox, keys, caches, derived data. `connector/src`, tray in `connector/packaging/tray`. |
 
 ### 4.2 Server modules
 
 ```mermaid
 flowchart TB
-  subgraph Server[DMW server]
-    API[HTTP API · WebSocket hub · MCP endpoint]
-    A[A Accounts and projects]
-    B[B Project content]
-    C[C Threads]
-    D[D Knowledge data]
-    K[Shared kernel: config, errors, IDs and refs, events, ports]
-  end
+  EP[entry_point] --> API[api: composition root, HTTP, MCP]
   API --> A & B & C & D
-  C --> B
-  C --> D
+  C[C Threads] --> B[B Project content]
+  C --> D[D Knowledge data]
   D --> B
-  A & B & C & D --> K
+  A[A Accounts and projects] --> K[Shared kernel]
+  B --> K
+  C --> K
+  D --> K
+  SE[seeding] -->|HTTP only| API
 ```
 
-| Module | Owns | Main operations |
+| Module | Owns | Stores, settings, routes |
 |---|---|---|
-| **A Accounts and projects** | Users, sessions, projects, members, roles, curator assignments | Sign up by invitation, log in, check permission (`can(user, action, item)`). OIDC added after the MVP behind the same interface. |
-| **B Project content** | Everything versioned: corpus, ontology modules, shapes, competency questions, Workflow and step definitions, prompts, label lists, examples, tools, skills, artifacts, capability overrides. Reviews, issues, comments. | Read an item at a version; propose a change set (a branch); triple-level diff; run checks; run the conflict check; merge, send back, scrap. |
-| **C Threads** | Threads, the ordered entry log, runs, hosts, forks, usage, search index | Start a Thread from a Workflow version; append a message; hand a step to the host's connector; record a result; fork; hand off; search. |
-| **D Knowledge data** | Extracted graphs with provenance, check reports, exports | Store a step's extracted data; run SHACL and competency-question checks; export a dataset. |
-| **Composition** | No data | Wires the modules, adapts each module's ports to the others, and holds the use cases that span modules. Doors (HTTP, MCP, WebSocket) call it; it uses no web framework. (Accepted 29 Oct, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`.) |
-| **Shared kernel** | No data | Configuration, the error model, IDs and version refs, the internal event bus, and the ports for external libraries. |
+| **A Accounts and projects** | People, sessions, projects, groups and permissions, project and installation settings, person preferences, connector pairing, external connections, mail. | `accounts_*`; `[accounts]`; routes `accounts`, `connectors` |
+| **B Project content** | Everything versioned: corpora, ontology modules, shapes, questions, process definitions, tools, skills, artifacts. Change sets, review, conflicts, discussions, the Git host, corpus search. | `content_*`; `[content]`; routes `content`, `git`, `process_authoring` |
+| **C Threads** | Threads and Runs, the ordered entry log, the runner and turns, built-in tools, the connector hub, live updates, batches, memories, server keys, Run removal. | `threads_*`; `[threads]`; routes `threads`, `server_keys` |
+| **D Knowledge data** | Extraction results and their curation, the check engine, datasets, exports, ResearchSpace publishing, reading rounds, companion captures. | `data_*`; `[data]`; routes `data`, `companion_apps` |
+| **Shared kernel** | Configuration, the error model and codes, IDs and version references, the state machine, the persistence port, the secret vault, outward HTTP, JSON forms. No data. | `[server]`, `[mongo]`, `[logging]`, `[vault]` |
+| **Composition** (`api/`) | No data. Builds each module, fills its ports with the others (`api/*_ports.py`), holds the HTTP routes and the MCP endpoint, runs start-up work. | route `server_build` |
+| **Seeding** | Loads a seed into a project as an ordinary HTTP client; installs the DMW library at start through the composition root. | — |
+| **Usage counts** | Read-only counters for reporting; a composition root of its own. | — |
 
-**MCP endpoint.** A second door into the same module functions, scoped to one Thread
-and one user's rights. Tools: read a document or segment, search the corpus, read an
-ontology slice, term cards and term usage, search Threads, list and read skills, read
-process items, validate a definition, propose a change, run a check. No logic of its own.
-Built-in tool steps (the checks) run in the module that owns the data; item tools never
-run on the server ([processes.md P-3, P-4](components/processes.md#p-3--built-in-tools-and-item-tools)).
-
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), module C and the MCP
-> endpoint** (28 Oct, spec consistency SC-26). The text above stays until he accepts.
-> - Module C, *Owns*, adds: "memories (memory records and their Workflow coordination, ADR-0031
->   D5, [memory.md](components/memory.md))".
-> - The paragraph's last sentence becomes: "Built-in steps execute in the module that owns their
->   effect, including checks, merge, release and export (ADR-0026). Item tools normally execute on
->   the host's connector. Reviewed deterministic source converters may use the server host only
->   under ADR-0015 Amendment 1's guards."
+Each module states its parts in its packages' docstrings; the [code map](code-map.md) lists them.
+Its public surface is the package itself (A, D) or one module per area under `public/` (B, and C
+for batches; C's flat facade is target SRD-10).
 
 ### 4.3 Dependency rules
 
-- Modules call each other only through their public functions. No module reads
-  another's collections or repositories.
-- C may call B and D; D may call B; B and A call nobody but the kernel. No cycles.
-- Every external library (pygit2, pyoxigraph, pySHACL, reasonable, MongoDB driver)
-  sits behind a port in the kernel or its module, so it can be swapped (NFR-12).
-- Enforced in CI with import-linter contracts, as in v1.
+- C may import B and D; D may import B; A and B import only the kernel; the kernel imports no
+  module; only the entry point imports `api`; nothing imports seeding or usage counts.
+- Other code imports a module only through its public surface, never its internals.
+- Inside C, sub-packages and services are layered; inside `api`, route packages are independent.
+- Every external library sits behind a port in its module: MongoDB, pygit2, pyoxigraph, the check
+  libraries, argon2, cryptography, OAuth, SQLite, re2, FastAPI.
+
+All of these are import-linter contracts in `server/pyproject.toml`, listed with their ids in the
+code map ([What may depend on what](code-map.md#what-may-depend-on-what)); `just check` enforces
+them. A rule with no contract is the one above it: modules never read another's collections or
+repositories.
+
+### 4.4 Web app
+
+The server decides; the web app words and shows. Layers, highest first: `app/` (composition
+root) → `features/`, `projects/`, `shell/` → `api/`, `errors/`, `i18n/`, `session/`, `shared/`,
+`theme/`, `ui/`, `vendor/` and the rest. Code outside `features/X/` imports only its `index.ts`.
+Both rules are ESLint checks over `frontend/layers.json`, with baselines. Wire types are generated
+from `schema/openapi.json` into `api/generated/`. `vendor/` holds code another repository owns,
+pinned by tree ID. Design: the UI standard and the catalogue of shared parts in
+[frontend/docs/ui-primitives.md](../frontend/docs/ui-primitives.md); tokens in `theme/`; parts in
+`ui/`, their jobs in `frontend/shared-components.json`. Texts: `i18n/`, English and German.
+Where the web app decides a rule again today, the owner map marks it *to merge* (WEB-1, WEB-3,
+WEB-5, WEB-6).
+
+### 4.5 Connector
+
+One executable per PC. Layers, highest first: `cli/` → `runtime/` → `turns/`, `capabilities/`,
+`approvalPage/` → `agentAccounts/` → `routes/` (ACP agents, GTA API keys) → `gta/`, `hubClient/`,
+`pairing/`, `agentPrograms/` → `tools/` (the sandbox) → storage, protocol, config and helpers
+below; checked over `connector/layers.json`. Protocol types are generated from the server's
+schema; GTA's from `connector/schema/gta`. The server sends the tool SDK with every tool run
+(`threads/tool_runs`), so a new SDK helper needs no connector release.
+
+### 4.6 Seeds and the library
+
+`server/seed/` holds the DMW library (`library/`, installed at every start and pinned by every
+project), the project that develops DMW's own ontologies (`dmw-process-ontology/`) and fictional
+or public examples (`processes/`, the default; `text-corpus/`, which shows the target shape:
+pin the library, bind roles, carry only data; `annual-reports/`). `rg/` is a real project's
+content: target, its own home (P2, EDGES-1). Every seed loads through `dmw.seeding` over HTTP,
+with the same checks as any client. `scripts/distribution.toml` says what a release ships.
+
+### 4.7 Contracts between containers
+
+Each contract has one producer, and its copies are generated and checked (`just check-generated`):
+
+| Contract | Producer | Generated for |
+|---|---|---|
+| HTTP API, `schema/openapi.json` | `server/src/dmw/api` | `frontend/src/api/generated` |
+| Error codes | `kernel/error_codes.py` | the web app's problem codes |
+| Connector protocol `dmw-connector/1` | `threads/protocol` | `connector/src/protocol` |
+| Live messages | `threads/live` | the web app's validators |
+| Process vocabulary | `content/process/graph/dmw-process.ttl` | the web app's `processVocabulary.ts` |
+| GTA | `connector/schema/gta` | `connector/src/gta/generated` |
+
+A Python client of the HTTP API is a gap: eight hand-written ones stand in (EDGES-6).
+
+### 4.8 Tooling
+
+`justfile` is the one entry for every task (`just --list`). `scripts/` holds the checks and their
+ratchet baselines (`just check`), the gate (`scripts/gate_runner`, `just gate`; change levels and
+path risks in `scripts/code_map.toml`), deploy (`scripts/deploy_setup.py`), worktrees and the
+sandbox. `tools/` holds corpus converters and benchmarks, outside the release. Pins live in
+`versions.toml`.
 
 ## 5. Runtime views
 
-### 5.1 A step in a shared Thread
+### 5.1 A step in a Thread
 
-```mermaid
-sequenceDiagram
-  actor U as Team member
-  participant C as Threads (server)
-  participant B as Project content
-  participant H as Host's connector
-  participant AG as Host's agent
-  participant M as MCP endpoint
-  U->>C: message "@agent annotate this document"
-  C->>C: append entry #41 to the Thread log
-  C->>B: resolve step: Workflow version, prompt, selectors, versions used
-  C->>H: step #42 (prompt, allowed tools, model, Thread-scoped MCP token)
-  H->>AG: run via ACP (or API-key route)
-  AG->>M: tool calls (read document, read ontology slice)
-  AG-->>H: answer, usage
-  H-->>C: result for step #42
-  C->>C: append entry #43, with versions and usage
-  C-->>U: live update over WebSocket
-```
-
-Entries get their number from the server only, so all participants see one order
-(FR-THREAD-5). If the host is offline, the Thread is saved; it continues after an accepted
-hand-off, or as a fork ([FR-THREAD-4 and 6](requirements.md#65-threads-thread)).
+The server numbers every entry, so all participants see one order. C resolves the step against
+B (Workflow version, prompt, pinned versions), sends it to the host's connector, which runs it
+through an agent (ACP) or GTA; the agent reads through the MCP endpoint; the result comes back
+as an entry with versions and usage, and live updates go to every browser. A tool step sends
+references and small values; the connector fetches the blobs it lacks and runs the merged tool
+version in an empty folder with limits. Detail: [threads.md](components/threads.md),
+[processes.md](components/processes.md).
 
 ### 5.2 A change set through review
 
-1. A step or a person proposes changes: B creates a branch with the changed items.
-2. B diffs the branch against its base by triples, runs SHACL, competency-question and
-   consistency checks through D's check contract, and runs the conflict check on
-   connected items (requirements §6.10).
-3. Curators of the touched items see diff, check results and conflicts, and discuss.
-4. Merge creates new fixed versions of all items in the change set together, or none.
-   Send back keeps the branch open with feedback. Scrap closes it with a reason.
+A step or a person proposes; B diffs by triples, runs the checks through D's engine and the
+conflict check; curators decide; merge makes new versions of all items together, or none. Today
+decide and merge have two entry paths, the change set's review step or the route deciding
+directly (SC-1); 58 write routes wait on ADR-0026 D6 (`scripts/one_owner_baseline.toml`,
+`write-route`). Which path stays is decision P3. Who may decide is composed in the HTTP layer
+today; target, one composition object (SC-2). Detail: [reviews.md](components/reviews.md).
 
-### 5.2a A tool step
+## 6. Deployment
 
-The runner prepares a tool step like an agent step, but the frozen input is references
-and small values, and the route is a tool runtime. The host's connector checks that the
-PC owner allows reviewed tools, fetches only blobs it lacks, runs the tool in an empty
-folder with limits, answers its embedding calls through a loopback endpoint with the PC's
-key, and returns outputs or derived-data manifests. A tool version runs only if it is
-merged. Detail: [processes.md P-6](components/processes.md#p-6--the-tool-run).
+| How | What runs | Owner |
+|---|---|---|
+| Local, no Docker | `just server`, a local MongoDB; `--light` for SQLite search | `scripts/local_setup.py` |
+| Local, Docker | `compose.yaml`: web, server, MongoDB, mongot; `compose.light.yaml` | `just up` |
+| Server installation | `compose.yaml` + `compose.production.yml` + a front (`compose.caddy.yml` or `compose.host-proxy.yml`) | `scripts/deploy_setup.py`, [deploy.md](deploy.md) |
+| ResearchSpace, exchange targets | `compose.researchspace.yml`; `compose.exchange.yml` (disposable QLever, NRESE) | their compose files |
+| Connector | one executable per platform, released by `.github/workflows/connector-release.yml` | [connector-release.md](connector-release.md) |
 
-### 5.3 Fork
-
-A fork is a new Thread with `parent = (thread, entry)`. Its log starts empty and refers
-to the parent's entries up to the fork point. Continuing starts a fresh agent session
-with that history as context. Nothing reruns by itself.
-
-## 6. Deployment view
-
-- **Server or local:** one `docker compose` with the DMW server, MongoDB and the web app
-  (static files served by the server or a small web server). Git repositories and the
-  Oxigraph store are volumes. No GPU, no JVM.
-- **Without Docker:** the server runs from Python with a local MongoDB, for developers.
-- **Connector:** a small installable program per user (Windows, macOS, Linux). It
-  connects outward to the server's WebSocket, so the server needs no access to PCs.
+The update of a live installation (unpack beside, back up, switch, smoke-test, roll back) runs
+through a helper outside the repository: target, a command of `deploy_setup.py` (EDGES-5).
 
 ## 7. Cross-cutting concepts
 
-| Concept | Decision |
+| Concept | Owner and rule |
 |---|---|
-| **Identity and versions** | Every item has a stable ID; every version is a Git commit and blob. A reference is `item ID @ version`. Each version gets a resolvable IRI for FAIR access. |
-| **Provenance** | Built only from recorded facts (Thread entries, versions used, model and route, reviewer decisions), as PROV-O with the core ontology. Never generated by a model. |
-| **Error model** | One error type with a stable code, message, details and cause. HTTP returns it as RFC 9457 problem details; WebSocket and MCP use the same shape. Nothing is swallowed; unknown states stay unknown. |
-| **Configuration** | One configuration module, one section per module, loaded from files and environment. No defaults hidden in code paths. |
-| **Security** | Passwords hashed with Argon2. Keys the server holds follow [NFR-6](requirements.md#7-quality-requirements): the one vault seals them with a key-encryption key kept outside the database ([ADR-0023](adr/0023-server-side-api-key-routes.md), C3; for GitHub connections [ADR-0035](adr/0035-external-connections-and-a-github-app.md), D7, whose App key and secret are files named in the configuration); who may use server keys is ADR-0023's. Users' own keys stay on their PCs; the optional account keychain is after the MVP (§9). MCP tokens are scoped to one Thread and expire. (Accepted 29 Oct, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`.) |
-| **Memory bounds** | Checks and exports run with explicit size and time limits and stream large data. A bounded scheduler for heavy checks is designed in as a port and filled after the MVP (NFR-10). |
-| **Observability** | Structured logs with Thread, step and request IDs; no prompt bodies or secrets in logs. |
-| **Search** | MongoDB text index over Thread entries and item metadata for the MVP; behind a port so a better engine can follow. |
+| Identity and versions | A reference is `item ID @ version` (`kernel/refs.py`); versions are Git commits; IRIs from `data.identifiers`. |
+| Errors | One error type with a stable code (`kernel/errors.py`, `error_codes.py`), RFC 9457 over HTTP, the same shape on WebSocket and MCP. The web app words a refusal by its code, never by its text. |
+| Settings | Four kinds, each with one owner: server configuration (`kernel/config`, defaults in `configuration_defaults.toml`), installation settings and project rules (module A), a person's preferences (module A; device layout stays in the browser). "It depends" is a project setting with a performance-first default. |
+| States | Explicit state machines: `kernel/state_machine.py`, `frontend/src/shared/state`, `connector/src/stateMachine`. A status is never set directly. |
+| Texts | Everything a person reads exists in English and German through the owner's catalogue (`frontend/src/i18n`, `connector/src/locales`); one set of copy rules (`frontend/scripts/copyRules.mjs`). System terms: [glossary.md](glossary.md). |
+| Design | The UI standard ([ui-primitives.md](../frontend/docs/ui-primitives.md)): parts first, theme tokens only, no new look. |
+| Provenance | Built only from recorded facts (Thread entries, versions, routes, decisions), never by an LLM. |
+| Security | Argon2 passwords; one vault seals server-held secrets (`kernel/secret_vault`); users' keys stay on their PCs; MCP tokens are scoped to one Thread. Paths that enforce it carry the gate risk `security`. |
+| Stored data | The live database is permanent. Upgrades of stored data have no common owner today: target, one migration runner with a ledger in the kernel (SC-10, SRD-4). |
+| Provisional decisions | Marked "built provisionally" in code, with no register: target, a register with ids (SC-3). |
 
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), Search** (28 Oct, spec
-> consistency SC-26). The row keeps its text until he accepts. New text: "Corpus search uses
-> `CorpusSearch`: MongoDB Search by default, SQLite FTS5 in light mode (ADR-0034). Thread and
-> metadata search keep their separately documented indexes."
+## 8. The owner map and how it stays true
 
-## 8. Quality scenarios
+[Who owns what](code-map.md#who-owns-what) is generated by `just code-map` from
+`scripts/owner_map.toml`; `just check-code-map` (in `just check`) fails when
 
-| NFR | Mechanism |
-|---|---|
-| NFR-2, 4, 16 FAIR, fixed versions, linkage | Git versions, `ID @ version` references, resolvable IRIs, export packages with metadata. |
-| NFR-3 Provenance | PROV-O from the Thread log and review records. |
-| NFR-5 Error model | One error type, enforced by tests on every API surface. |
-| NFR-6 Security | The vault and the secret files of §7; scoped MCP tokens (accepted 29 Oct, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`). |
-| NFR-8 Cost | Capability filtering, usage per step, condensing skills; the orchestrator after the MVP. |
-| NFR-10 Memory | No JVM, embedded native stores, limits on checks and exports. |
-| NFR-11 to 15 Maintainability | Four modules, ports for libraries, import contracts in CI, one place per concern. |
+- a top-level folder, a route group under `api/routes`, the prefix of a stored collection or a
+  section of `configuration_defaults.toml` is claimed by no row, or by two;
+- a row names two owners (every other place is *to merge*, with its finding id);
+- a path a row names is gone, so a finished merge updates its row;
+- a ratchet baseline holds more or fewer entries than its ceiling in the same file.
 
-## 9. MVP build order
+What is generated: the package tree with each package's own statement, the dependency rules from
+the contracts and `layers.json`, the UI catalogue, and the owner map's tables. What is written by
+hand: this document, the rows of `scripts/owner_map.toml`, and the owners of areas in
+`scripts/code_map.toml`.
 
-Each milestone ends with something Johannes can try in the browser.
+## 9. Targets
 
-| # | Milestone | Done when |
-|---|---|---|
-| M0 | UX review of the existing frontend (FR-UI-5) and a working skeleton: server, MongoDB, web app wired to it, CI. | The review is written; the app starts and logs in. |
-| M1 | Accounts and projects; corpus import with user-defined segmenting into a corpus repository. | A fictional corpus imports and its documents open by `ID @ version`. |
-| M2 | Ontology, shapes and competency questions in the content repository; checks through the check contract. | A change is proposed, diffed by triples and checked with SHACL, SPARQL and OWL 2 RL. |
-| M3 | Connector (ACP and API-key routes) and Threads: one user, one Workflow, the generic step, MCP tools. | An annotation step runs on a document through Claude Code or an API key. |
-| M4 | Shared Threads with host, ordering, hand-off and forks; search. | Two users work in one live Thread; a fork continues with another ontology version. |
-| M5 | Review with conflict check and per-process curators; "save as Workflow". | A model change flags a dependent example; a curator merges the change set. |
-| M6 | Provenance and forward export to QLever and NRESE. | An extracted dataset loads in QLever with provenance. |
-| M7 | Processes as data: tool steps, tools, skills, artifacts, the Workflow view, and the v1 development workflow as seed data ([build plan](components/processes-build-plan.md)). | The acceptance script runs: the v1 workflow runs end to end with SHACL and consistency checks, and the agent changes the process as data. |
-
-The split stands. The optional end-to-end encrypted account keychain (FR-CONN-4) is after
-the MVP: Johannes postponed it (28 Oct, night; this text accepted 29 Oct,
-[his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening),
-`:1424`). M3 needs only keys on the PC. The order inside M3 is in
-[threads.md](components/threads.md#implementation-plan-for-m3).
-
-## 10. Risks
-
-| Risk | Mitigation |
-|---|---|
-| ACP adapters or agent CLIs change behaviour. | Keep the connector's agent layer thin and tested against recorded sessions; the API-key route always works. |
-| Triple-level diff and conflict rules are harder than expected. | Start with added/removed triples and used-term lookup; refine rules with use (requirements §6.10). |
-| Large corpora strain Git. | Separate corpus repositories; measure early with RG; Git LFS or packed formats if needed. |
-| The existing frontend resists new views. | UX review first (M0); wire new views as separate routes. |
-| Scope creep, as in v1. | Build only the MVP rows of requirements §11; everything else goes to open questions. |
-
-## 11. Decisions taken
-
-All three were approved on 2026-10-19 as ADR-0004, ADR-0005 and ADR-0006.
-
-### Previously open
-
-1. **Q-1/Q-3/Q-7:** Python + FastAPI backend, MongoDB, and the small server-side runner
-   (§3 rows 3, 4, 8).
-2. **New:** connector in TypeScript (ACP reference SDK, T3 Code pattern) or in Python.
-3. **Q-11:** one repository `v2` with `server/`, `connector/`, `frontend/` and later
-   `crates/` for Rust. The existing frontend is copied in from v1's `dev` branch through a
-   carry-over row.
-
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), item 2** (28 Oct, spec
-> consistency SC-25). The item keeps its text until he accepts. New text: "Connector in
-> TypeScript through ACP: accepted in ADR-0005; the tray and installer use Rust/Tauri under
-> ADR-0036."
+The plan of 19 Dec changes the skeleton in these places; each is a row in the owner map until it
+lands. RG out of DMW: generic document names, RG's content in its own home, fictional test
+fixtures (SRD-1, SRD-2, SC-6, SC-7, WEB-2, EDGES-1 to 3; after P2). One owner per decision on the
+server (SC-1, SC-2, WEB-1, WEB-3, WEB-6). A migration runner with a ledger (SC-10, SRD-4). A
+register of provisional decisions (SC-3). One generated Python client and a deploy update command
+(EDGES-5, EDGES-6). Splits by job and folders by concern (SC-8, SC-9, SRD-6, SRD-9 to 11,
+EDGES-8). One browser test harness (WEB-7).
 
 ## Change log
 
 | Date | Change | By |
 |---|---|---|
-| 2026-10-19 | First draft for the MVP | Claude |
-| 2026-10-19 | §9: account keychain placed in M4, pointer to the M3 plan (component specs for M3) | Claude |
-| 2026-10-20 | §3 row 9, §4.1 connector, §4.2 module B and MCP endpoint, §5.2a tool step, §9 M7: processes as data (proposed, ADR-0015 to ADR-0018) | Claude |
-| 2026-10-29 | §4.2 Composition row; §7 Security and §8 NFR-6 follow NFR-6 and ADR-0023 as accepted; §9 keychain after the MVP (AM-4 to AM-7, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`) | Johannes |
+| 2026-10-19 | First draft for the MVP; approved (ADR-0004 to ADR-0006) | Claude, Johannes |
+| 2026-10-29 | Composition row, security, keychain after the MVP | Johannes |
+| 2026-12-19 | Rewritten as the skeleton of the build at `7d260639b`, with the owner map (§8); the 29 Oct text archived | the architecture lead, for the orchestrator |
