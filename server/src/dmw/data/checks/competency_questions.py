@@ -38,7 +38,7 @@ from dmw.kernel.checks import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckResult, CompetencyQuestionCheck, ExpectedAnswer
 

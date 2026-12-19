@@ -15,9 +15,9 @@ from typing import TYPE_CHECKING, Final
 from rdflib import RDF, SH, BNode, Graph
 from rdflib.collection import Collection
 
-from dmw.data.checks.check_graphs import CheckGraphs, parse_turtle_graph
+from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs, parse_turtle_graph
+from dmw.data.checks.dataset.embedded.shacl.validators import shacl_validator
 from dmw.data.checks.outcomes import CheckCannotRun, CheckLimits, RunBudget
-from dmw.data.checks.shacl.validators import shacl_validator
 from dmw.data.checks.shapes import findings_of
 from dmw.kernel.checks import RdfGraphSource, ShapesCheck
 from dmw.kernel.config import ShaclEngineName

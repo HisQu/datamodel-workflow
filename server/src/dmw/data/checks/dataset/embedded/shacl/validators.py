@@ -10,15 +10,15 @@ from dataclasses import dataclass
 from importlib.metadata import version
 from typing import TYPE_CHECKING, Protocol, final
 
-from dmw.data.checks.shacl.literal_forms import with_checked_string_literals
-from dmw.data.checks.shacl.pyshacl_validation import pyshacl_results
+from dmw.data.checks.dataset.embedded.shacl.literal_forms import with_checked_string_literals
+from dmw.data.checks.dataset.embedded.shacl.pyshacl_validation import pyshacl_results
 from dmw.kernel.config import ShaclEngineName
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from rdflib import Graph
 
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
     from dmw.kernel.checks import InferenceMode
 
 
@@ -77,7 +77,7 @@ def shacl_validator(engine: ShaclEngineName) -> ShaclValidator:
     chosen; a missing `pyrudof` fails here, when the engine is built, not in a run."""
     if engine is ShaclEngineName.RUDOF:
         try:
-            from dmw.data.checks.shacl.rudof_validation import RudofValidator  # noqa: PLC0415
+            from dmw.data.checks.dataset.embedded.shacl.rudof_validation import RudofValidator  # noqa: PLC0415
         except ModuleNotFoundError as missing:
             raise DmwError(
                 ErrorCode.CONFIGURATION_INVALID,

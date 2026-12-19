@@ -84,7 +84,9 @@ Owner: DMW server.
     - **`versions/`** Versions people can read: semantic version labels and the bumps DMW proposes (ADR-0033).
   - **`data/`** Knowledge data (module D). Specs: docs/components/checks.md (M2) and docs/components/knowledge-data.md (M6). *Owner: D Knowledge data.*
     - **`checks/`** The embedded check engine: shapes, competency question and consistency checks on native libraries, behind the kernel's `CheckEngine` (checks.md).
-      - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
+      - **`dataset/`** The RDF work under the check engine's semantics: one run's graphs behind one port, and its adapters (nrese-backbone design §2).
+        - **`embedded/`** The embedded adapter: a run's graphs on rdflib, pyoxigraph, `reasonable` and the configured SHACL engine, in the server's own process.
+          - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
     - **`knowledge/`** Knowledge data's companion capture contracts.
       - **`companion_admissions/`** Companion captures and durable proposal admission (CP-2 to CP-5).
       - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Not the data model.

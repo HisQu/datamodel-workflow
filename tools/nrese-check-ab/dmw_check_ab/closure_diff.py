@@ -16,7 +16,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Final
 
 import reasonable
-from dmw.data.checks.check_graphs import _is_bookkeeping
+from dmw.data.checks.dataset.embedded.check_graphs import _is_bookkeeping
 from rdflib import BNode, Graph
 
 from dmw_check_ab.cases import build_case

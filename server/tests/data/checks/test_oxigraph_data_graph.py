@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.data import CheckLimits, EmbeddedCheckEngine
-from dmw.data.checks.shacl.oxigraph_dataset import CheckedDefaultGraph
+from dmw.data.checks.dataset.embedded.shacl.oxigraph_dataset import CheckedDefaultGraph
 from dmw.kernel.checks import (
     CheckRequest,
     CheckStatus,

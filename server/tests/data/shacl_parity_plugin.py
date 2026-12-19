@@ -15,8 +15,8 @@ if TYPE_CHECKING:
     import pytest
     from _pytest.terminal import TerminalReporter
 
-    from dmw.data.checks.check_graphs import CheckGraphs
-    from dmw.data.checks.shacl.validators import ShaclValidator
+    from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.embedded.shacl.validators import ShaclValidator
     from dmw.kernel.checks import CheckFinding, ShapesCheck
 
 _compared: list[str] = []

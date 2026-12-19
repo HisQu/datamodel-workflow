@@ -9,8 +9,12 @@ from typing import Final
 import pytest
 from rdflib import Graph, URIRef
 
-from dmw.data.checks.shacl import rudof_validation
-from dmw.data.checks.shacl.shape_routing import route_shapes, shapes_subgraph, without_shapes
+from dmw.data.checks.dataset.embedded.shacl import rudof_validation
+from dmw.data.checks.dataset.embedded.shacl.shape_routing import (
+    route_shapes,
+    shapes_subgraph,
+    without_shapes,
+)
 from dmw.data.checks.shapes import findings_of
 from dmw.kernel.checks import CheckFinding, FindingSeverity, InferenceMode, RdfGraphSource
 from tests.data.shacl_parity import parity_graphs

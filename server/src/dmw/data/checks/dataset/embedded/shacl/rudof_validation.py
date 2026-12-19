@@ -25,8 +25,12 @@ import pyoxigraph
 import pyrudof
 from rdflib import RDF, SH, BNode, Graph, URIRef
 
-from dmw.data.checks.shacl.shape_routing import route_shapes, shapes_subgraph, without_shapes
-from dmw.data.checks.shacl.validators import (
+from dmw.data.checks.dataset.embedded.shacl.shape_routing import (
+    route_shapes,
+    shapes_subgraph,
+    without_shapes,
+)
+from dmw.data.checks.dataset.embedded.shacl.validators import (
     ShapesValidation,
     native_pyshacl_results,
     with_native_literals,
@@ -36,7 +40,7 @@ from dmw.kernel.config import ShaclEngineName
 if TYPE_CHECKING:
     from rdflib.term import Node
 
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
     from dmw.kernel.checks import InferenceMode
 
 _BLANK_NODE_PREFIX: Final = "urn:dmw:check-run:{run}:blank-node:"

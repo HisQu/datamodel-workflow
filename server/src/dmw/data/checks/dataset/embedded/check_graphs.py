@@ -42,10 +42,14 @@ import reasonable
 from rdflib import OWL, RDF, BNode, Dataset, Graph, URIRef
 from rdflib.namespace import NamespaceManager
 
-from dmw.data.checks.derivation import MAXIMUM_DERIVATION_ROUNDS, no_fixpoint, rule_triples
+from dmw.data.checks.dataset.embedded.derivation import (
+    MAXIMUM_DERIVATION_ROUNDS,
+    no_fixpoint,
+    rule_triples,
+)
+from dmw.data.checks.dataset.embedded.property_chains import chain_rules
+from dmw.data.checks.dataset.embedded.shacl.oxigraph_dataset import checked_oxigraph_dataset
 from dmw.data.checks.outcomes import CheckCannotRun
-from dmw.data.checks.property_chains import chain_rules
-from dmw.data.checks.shacl.oxigraph_dataset import checked_oxigraph_dataset
 from dmw.kernel.checks import HELD_GRAPH_IRI, CannotRunReason, InferenceMode
 
 if TYPE_CHECKING:

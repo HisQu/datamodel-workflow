@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Final
 
 from rdflib import RDF, SH, Graph, URIRef
 
-from dmw.data.checks.check_graphs import parse_turtle_graph
+from dmw.data.checks.dataset.embedded.check_graphs import parse_turtle_graph
+from dmw.data.checks.dataset.embedded.shacl.shape_routing import shapes_subgraph, without_shapes
 from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
-from dmw.data.checks.shacl.shape_routing import shapes_subgraph, without_shapes
 from dmw.data.sparql_guard import federation_problem
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -30,9 +30,9 @@ if TYPE_CHECKING:
 
     from rdflib.term import Node
 
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.embedded.shacl.validators import ShaclValidator
     from dmw.data.checks.outcomes import CheckLimits
-    from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.kernel.checks import CheckResult, ShapesCheck
 
 _SEVERITIES: Final = {

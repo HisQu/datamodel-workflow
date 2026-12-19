@@ -48,7 +48,7 @@ from tests.fictional_ontologies import (
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
 
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
     from dmw.kernel.checks import CheckReport, CheckResult
 
 pytestmark = pytest.mark.asyncio

@@ -18,7 +18,7 @@ import threading
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Final
 
-from dmw.data.checks.check_graphs import CheckGraphs, HeldVocabularies
+from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs, HeldVocabularies
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

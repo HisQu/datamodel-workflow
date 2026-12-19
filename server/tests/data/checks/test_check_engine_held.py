@@ -13,7 +13,7 @@ from typing import Final
 import pytest
 
 from dmw.data import CheckLimits, EmbeddedCheckEngine
-from dmw.data.checks.held_graphs import HeldVocabularyCache
+from dmw.data.checks.dataset.embedded.held_graphs import HeldVocabularyCache
 from dmw.data.checks.outcomes import RunBudget
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,

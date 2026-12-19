@@ -31,12 +31,12 @@ from functools import partial
 from importlib.metadata import version
 from typing import TYPE_CHECKING, Final, Self, final
 
-from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
-from dmw.data.checks.held_graphs import HeldVocabularyCache
+from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
+from dmw.data.checks.dataset.embedded.held_graphs import HeldVocabularyCache
+from dmw.data.checks.dataset.embedded.shacl.validators import library_versions, shacl_validator
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
-from dmw.data.checks.shacl.validators import library_versions, shacl_validator
 from dmw.data.checks.shapes import run_shapes_check
 from dmw.data.checks.test_data import run_test_data_check
 from dmw.data.native_workers import NativeThreads, forget_frame_locals
@@ -56,9 +56,9 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from dmw.data.checks.check_graphs import HeldVocabularies
+    from dmw.data.checks.dataset.embedded.check_graphs import HeldVocabularies
+    from dmw.data.checks.dataset.embedded.shacl.validators import ShaclValidator
     from dmw.data.checks.outcomes import CheckLimits
-    from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.data.native_workers import NativeThreadsState
     from dmw.kernel.checks import CheckRequest, CheckResult, DerivationRule, RdfGraphSource
     from dmw.kernel.config import ShaclEngineName

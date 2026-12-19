@@ -15,8 +15,8 @@ import sys
 import time
 from typing import TYPE_CHECKING, Final
 
-from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
+from dmw.data.checks.dataset.embedded.check_graphs import CheckGraphs
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits, RunBudget
 from dmw.kernel.checks import (
