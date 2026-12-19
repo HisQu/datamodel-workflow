@@ -51,13 +51,15 @@ def download(opened: dict[str, str], session: ApiSession, out: Path) -> None:
     first = {
         row["statement"]: (row["builds_on"], row["passages"]) for row in rows if row["item"] == "1"
     }
-    # Ortwin's petition names him; the parish church and the date are said of the petition.
+    # Ortwin's petition names him; the parish church and the date are said of the petition; his
+    # card names the diocese that statement 6 types.
     assert first == {
-        "1": ("", "1"),
+        "1": ("6", "1"),
         "2": ("1", "1"),
         "3": ("2", "1"),
         "4": ("", "1"),
         "5": ("2", "1"),
+        "6": ("", "1"),
     }, first
     check = session.client.post(
         f"/api/projects/{reading_round['project_id']}/knowledge-data/reading-rounds",

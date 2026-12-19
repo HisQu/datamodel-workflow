@@ -7,16 +7,20 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.data.knowledge.domain.reading_rounds import current_verdicts, rerun_of
+from dmw.data.knowledge.domain.reading_units import statement_triples
+from dmw.kernel.rdf_vocabularies import RDF_TYPE
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from dmw.data.knowledge.domain.facts import RecordedStatement
     from dmw.data.knowledge.domain.reading_rounds import (
         DocumentReading,
         ReadingRound,
         StagedReading,
         StatementVerdict,
     )
+    from dmw.kernel.refs import VersionRef
 
 
 RESULT_ERASED: Final = "result erased"
@@ -72,6 +76,28 @@ class RoundStatement:
     """By individual it types, its classes there."""
     unit: str
     """What a reader judges it as (`ReadingUnit`); empty for a statement not judged on its own."""
+
+
+def round_statement(
+    statement: RecordedStatement, digest: str, document: VersionRef, unit: str
+) -> RoundStatement:
+    """A statement as the export reads it (`RoundStatement`), from its recorded triples."""
+    names: set[str] = set()
+    kinds: dict[str, set[str]] = {}
+    for subject, predicate, value in statement_triples(statement):
+        names.add(subject)
+        if predicate == RDF_TYPE.value and value is not None:
+            kinds.setdefault(subject, set()).add(value)
+        elif value is not None:
+            names.add(value)
+    return RoundStatement(
+        digest,
+        frozenset(names),
+        frozenset(kinds),
+        len(statement.evidence_on(document)),
+        {individual: frozenset(classes) for individual, classes in kinds.items()},
+        unit,
+    )
 
 
 def builds_on(units: Mapping[int, RoundStatement]) -> dict[int, tuple[int, ...]]:

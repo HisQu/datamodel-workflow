@@ -224,10 +224,6 @@
     "invalid_value": {
       "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
       "reasons": {
-        "document_without_reader": {
-          "message": "Jedes Dokument der Runde behält mindestens eine lesende Person. Geben Sie ihm zuerst eine andere, dann entfernen Sie diese.",
-          "title": "Ein Dokument hätte niemanden, der es liest"
-        },
         "error_type_not_applicable": {
           "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",
           "title": "Keine Fehlerart für diese Aussage"

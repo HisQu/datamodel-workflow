@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, RUNS_ORDERS, SETTLE_WAITING_CHOICES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
+import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, READING_WIDTHS, RUNS_ORDERS, SETTLE_WAITING_CHOICES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
@@ -46,6 +46,14 @@ export default function PersonalPreferences() {
           value={preferences.settleWaiting}
           options={SETTLE_WAITING_CHOICES.map((choice) => ({ value: choice, label: t(`profile.threadView.settleWaitingChoices.${choice}`) }))}
           onChange={(choice) => void changePreferences({ settleWaiting: choice })}
+          disabled={busy}
+        />
+        <OptionCard
+          label={t("profile.threadView.readingWidth")}
+          title={t("profile.threadView.readingWidthHint")}
+          value={preferences.readingWidth}
+          options={READING_WIDTHS.map((width) => ({ value: width, label: t(`profile.threadView.readingWidthChoices.${width}`) }))}
+          onChange={(width) => void changePreferences({ readingWidth: width })}
           disabled={busy}
         />
         <OptionCard

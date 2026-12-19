@@ -415,14 +415,14 @@ def classified(
 
 _CHECKS: Final = "static stage, focused tests, selected stages"
 _MERGE: Final = "the batch's merge gate"
+# The review budget is Lords rule.dmw-acceptance's, the same at every level; the plan points there.
+REVIEW_ROUNDS: Final = (
+    "one by default; more by the package's size, up to three; up to five for very important work "
+    "(Lords rule.dmw-acceptance)"
+)
 # What each level asks (§4.1): per aspect, the phrase for L0, L1, L2 and L3.
 DEPTHS: Final[Mapping[str, tuple[str, str, str, str]]] = {
-    "Sol rounds": (
-        "none",
-        "one, all three jobs; a finding above a nit gets its fix and one narrow round",
-        "three",
-        "three; five while a blocker or should is open",
-    ),
+    "Review rounds": (REVIEW_ROUNDS,) * 4,
     "Checks at the merged tip": ("the doc leaves", _CHECKS, _CHECKS, f"{_CHECKS}, the extras"),
     "Gate": ("rides the next gated push", _MERGE, _MERGE, f"{_MERGE}, or an extra's"),
     "Walk": ("none", "none", "targeted (web app, Workflows)", "targeted; full before a deploy"),
@@ -433,7 +433,7 @@ EXTRAS: Final[Mapping[Tag, str]] = {
     Tag.GATE_RUNTIME: "a full gate at the tip where it merges",
     Tag.STORED_DATA: "the upgrade proven on a disposable database",
     Tag.CONTRACT: "its consumers' tests; their owners told before the merge",
-    Tag.SECURITY: "the 5-round budget",
+    Tag.SECURITY: "very important work: up to five review rounds",
     Tag.CONCURRENCY: "the focused tests three times at 2 workers",
 }
 

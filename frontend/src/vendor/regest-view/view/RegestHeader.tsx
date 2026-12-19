@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { RegestSummary, TextFacts } from "./regestFacts";
 import type { EntityPartsShown } from "./useRegestReadability";
+import { sentenceCase } from "../host";
 import { AppButton, Chip, OptionLabel, SegmentedControl } from "../parts";
 import { DETAIL_LEVELS, type DetailLevel } from "../statements/detailLevel";
 
@@ -105,7 +106,7 @@ export function TextHead({ facts, nameOf }: { facts: TextFacts; nameOf: (iri: st
   const originals = [...new Set(dates.flat().flatMap((each) => (each.original === null ? [] : [each.original])))];
   return (
     <>
-      {kind === null ? null : <Chip>{nameOf(kind)}</Chip>}
+      {kind === null ? null : <Chip>{sentenceCase(nameOf(kind))}</Chip>}
       {/* Its date and archive on a line of their own under its name, the date tagged as the source's (Daniel's meta line). */}
       {date === null && archive === null ? null : <span className="app-text-muted order-last basis-full text-sm">
       {date === null ? null : <span className="app-source-tag mr-1">{t("sources.document.regest.sourceTag")}</span>}

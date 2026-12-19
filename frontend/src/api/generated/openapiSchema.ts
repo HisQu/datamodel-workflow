@@ -2974,7 +2974,7 @@ export interface paths {
         get: operations["read_round_api_knowledge_data_reading_rounds__round_id__get"];
         put?: never;
         post?: never;
-        /** Delete a round that holds no verdict and no comment (a lead); one that does is closed instead */
+        /** Delete a round that holds no verdict and no comment (who holds the right to run reading rounds); one that does is closed instead */
         delete: operations["delete_round_api_knowledge_data_reading_rounds__round_id__delete"];
         options?: never;
         head?: never;
@@ -3109,7 +3109,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the round's leads and who reads each document (a lead); readers only while it is open. A lead who hands the round over no longer reads it, so nothing is returned */
+        /** Set the round's leads and who reads each document, at any time (who holds the right to run reading rounds); a person may be both. Nothing is returned: who hands the round over may no longer read it */
         put: operations["put_round_people_api_knowledge_data_reading_rounds__round_id__people_put"];
         post?: never;
         delete?: never;
@@ -4271,7 +4271,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The project's reading rounds the caller leads or reads in, newest first */
+        /** The project's reading rounds the caller leads or reads in, newest first; every round of the project for who holds the right to run them */
         get: operations["list_rounds_api_projects__project_id__knowledge_data_reading_rounds_get"];
         put?: never;
         /** Open a reading round over exact results, for named annotators */
@@ -14972,7 +14972,8 @@ export interface components {
         OpenRoundBody: {
             /**
              * Annotators
-             * @description Account IDs: the readers of every document that names none.
+             * @description Account IDs: the readers of every document that names none; none yet is fine, readers are added at any time.
+             * @default []
              */
             annotators: string[];
             /**
@@ -17047,6 +17048,14 @@ export interface components {
          * @enum {string}
          */
         ReadingUnit: "entity" | "mention" | "claim";
+        /**
+         * ReadingWidth
+         * @description How wide the Run page and a reading round's document read (Johannes, 18 Dec 15:54: "the
+         *     viewports width default is still a personal preference to be chosen"). Fixed choices; the
+         *     web app maps each to a width.
+         * @enum {string}
+         */
+        ReadingWidth: "standard" | "wide" | "full";
         /** ReasoningLevelBody */
         ReasoningLevelBody: {
             /**
@@ -18520,6 +18529,8 @@ export interface components {
             /** Erased */
             erased: boolean[];
             error_types: components["schemas"]["LabelChoiceBody"];
+            /** Holds Right */
+            holds_right: boolean;
             /** Judged */
             judged: {
                 [key: string]: {
@@ -18619,7 +18630,7 @@ export interface components {
         RoundPeopleBody: {
             /**
              * Leads
-             * @description Account IDs.
+             * @description Account IDs; a lead may also read, and none is fine.
              */
             leads: string[];
             /**
@@ -23023,6 +23034,8 @@ export interface components {
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
+            /** @description How wide the Run page and a reading round's document read. */
+            reading_width: components["schemas"]["ReadingWidth"];
             /**
              * Reasoning Levels
              * @description Your reasoning level per agent, for Runs left at Standard; one per agent.
@@ -23053,6 +23066,7 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
+            reading_width?: components["schemas"]["ReadingWidth"] | null;
             /** @description Set one agent's level; the others stay as they are. */
             reasoning_level?: components["schemas"]["ReasoningLevelChangeBody"] | null;
             runs_order?: components["schemas"]["RunsOrder"] | null;

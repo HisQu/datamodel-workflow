@@ -7,7 +7,14 @@ repair (fleet-jobs SKILL.md, "After a failure"; TR-47, TR-187). The gate reads t
 result and host from the fleet, asks the fleet which other hosts could take the lane, and gives
 that lane's job `spec`, `repair`, those `hosts` and a `pin_reason`. Every other lane's job stays
 as it is, so the set runs again whole: a merge gate's first failure cancelled lanes, which must
-run too."""
+run too.
+
+The confirming job declares no containers. The fleet reads declared containers only at spec 9
+and a repair only from spec 12, and refuses each combination ("declared containers need spec =
+9, the spec of their watched steps, not 12"; "repair needs job spec 12"; `fleet check`, 19 Dec
+2026), so a lane that declares its MongoDB could never be confirmed. Undeclared, it runs on the
+hosts that take an undeclared Docker job, which `fleet check` names, until the fleet admits
+both together (a defect for its owner, gate-tool-1219)."""
 
 from __future__ import annotations
 
@@ -174,7 +181,7 @@ def confirmations(
         if unit.label in found:
             message = f"--confirm names lane {unit.label} twice"
             raise GateError(message)
-        probe = failed.repaired(fleet.job(unit, checkout, deadlines=deadlines))
+        probe = failed.repaired(fleet.job(unit, checkout, deadlines=deadlines, declare=False))
         hosts = other_hosts(checked(cli, probe), failed.host)
         found[unit.label] = Confirmation(failed, hosts)
         print(f"Lane {unit.label} confirms {failed.result} (failed on {failed.host}) on {hosts}.")

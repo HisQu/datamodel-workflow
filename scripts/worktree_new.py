@@ -4,16 +4,20 @@ beside it, installing nothing. Moved out of worktrees.py as it was (gate-tool-la
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from gate_runner.levels import INTEGRATION_REF
-from worktree_guards import BESIDE, Refused, git, succeeds, worktree_root
+from worktree_guards import BESIDE, Refused, git, is_link, succeeds, worktree_root
 from worktree_listing import today
 from worktree_marks import RETIRED_FOLDER, RETIRED_MARK
 
 if TYPE_CHECKING:
     import datetime
     from pathlib import Path
+
+
+# The folders beside a tree that may exist before it: retire moves them along with it.
+FOLDERS_FIRST: Final = (".scratch", ".logs")
 
 
 def toml_string(value: str) -> str:
@@ -24,8 +28,14 @@ def toml_string(value: str) -> str:
 def new(repository: Path, package: str, owner: str, expires: datetime.date) -> None:
     root = worktree_root(repository)
     tree, branch = root / package, f"wt/{package}"
-    if any(os.path.lexists(root / f"{package}{suffix}") for suffix in ("", *BESIDE)):
-        message = f"{tree}, or a file or folder beside it, exists already"
+    # A lead may make the notes and logs folders first; any other thing beside the tree refuses.
+    if occupied := [
+        path.name
+        for suffix in ("", *BESIDE)
+        if os.path.lexists(path := root / f"{package}{suffix}")
+        and not (suffix in FOLDERS_FIRST and path.is_dir() and not is_link(path))
+    ]:
+        message = f"{', '.join(occupied)} exists already in {root}"
         raise Refused(message)
     later = "choose another name, or wait for its purge (`just wt purge` says when)"
     if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):

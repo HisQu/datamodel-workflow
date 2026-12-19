@@ -194,8 +194,8 @@ export const REASONS_WITH_OWN_TEXT = {
   definition_invalid: ["process_ontology_upgrade", "workflow_name_held"],
   // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6);
   // a reading round's refusal naming an error type not attached to that kind of statement;
-  // a round's lead or reader without the project right that part asks, a document left without a reader (#288).
-  invalid_value: ["thread_settings_route", "scope", "error_type_not_applicable", "round_person_not_allowed", "document_without_reader"],
+  // a round's lead or reader without the project right that part asks (#288).
+  invalid_value: ["thread_settings_route", "scope", "error_type_not_applicable", "round_person_not_allowed"],
   // A service that did not answer in time, such as GitHub in a Cloud import's check (live, 30 Nov):
   // it took too long, so waiting a minute helps; the server's sentence names the service.
   dependency_unavailable: ["timeout"],

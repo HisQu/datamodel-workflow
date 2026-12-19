@@ -9,12 +9,14 @@ import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 import { labelMeaning, useLabelListNames, type LabelListNames } from "../../annotation";
+import { useReadingWidth } from "../../profile";
 import ABoxView from "../abox/ABoxView";
 import MissingEntries from "./MissingEntries";
 import { takenBy } from "./rerunMessage";
 import SentForRerun from "./SentForRerun";
-import { unitProgress } from "./unitProgress";
+import { placeOf, unitProgress, type UnitPlace } from "./unitProgress";
 import { useReaderComments } from "./useReaderComments";
+import UnreachedUnits from "./UnreachedUnits";
 import VerdictControl from "./VerdictControl";
 
 /**
@@ -57,20 +59,20 @@ interface RoundDocumentProps {
 }
 
 const RIGHT_OR_WRONG: readonly Verdict[] = ["accept", "refuse"];
+/** A unit judged away from its card, named by its kind and its words. */
+const UNIT_LABELS = { claim: "data.readingRounds.claimOf", entity: "data.readingRounds.entityOf", mention: "data.readingRounds.mentionOf" } as const;
 
-/** A verdict's place: its statement's number, and the mention it holds that was judged. */
-const placeOf = (number: number, part: string | null) => (part === null ? String(number) : `${String(number)} ${part}`);
-
-function RoundDocument({ round, item, verdicts, readings, applying, parts: held, units, sent, reruns, reload }: RoundDocumentProps) {
+export function RoundDocument({ round, item, verdicts, readings, applying, parts: held, units, sent, reruns, reload }: RoundDocumentProps) {
   const { t } = useTranslation();
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
+  const width = useReadingWidth("max-w-5xl");
   const document = round.documents[item - 1];
   const errors = useLabelListNames(round.errorTypes);
   const slots = useLabelListNames(round.slotTypes);
-  // A person judges a document they read while the round is open; a lead and a closed round only read.
+  // A person judges a document they read while the round is open, a lead too; a closed round is only read.
   const judges = round.open && document?.readers.includes(me) === true;
-  const lead = round.leads.includes(me);
+  const lead = round.leads.includes(me) || round.holdsRight;
   const [own, setOwn] = useState(() => new Map(verdicts.filter((verdict) => verdict.annotator === me).map((verdict) => [placeOf(verdict.number, verdict.part), verdict])));
   const saved = (verdict: StatementVerdict) => { setOwn((current) => new Map(current).set(placeOf(verdict.number, verdict.part), verdict)); };
   const annotatorName = (annotator: string) => {
@@ -84,7 +86,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
   const others = (number: number, part: string | null = null) => verdicts.filter((verdict) => verdict.number === number && verdict.part === part && !(judges && verdict.annotator === me));
   // One unit's verdict: the person's own control, and the others' they may see.
   const judged = (number: number, extra: { part?: string; verdicts?: readonly Verdict[]; label?: string; marks?: readonly string[] }, offered = applying.get(number) ?? []) => (
-    <div className="space-y-1">
+    <div className="space-y-1" data-reading-unit={placeOf(number, extra.part ?? null)}>
       {judges ? <VerdictControl round={round} item={item} number={number} own={own.get(placeOf(number, extra.part ?? null)) ?? null} errors={errors} offered={offered} onSaved={saved} {...extra} /> : null}
       <ul className="app-text-muted text-xs">
         {others(number, extra.part ?? null).map((verdict) => (
@@ -119,13 +121,26 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
       );
     },
   };
+  // Every unit D counts, each statement's and each mention an entity's statement holds; one the view draws on no card
+  // the reader reaches is judged in the list after the statements, with the same control (`UnreachedUnits`).
+  const places: UnitPlace[] = [...[...units.keys()].map((number) => ({ number, part: null })), ...[...held].flatMap(([number, parts]) => [...parts.keys()].map((part) => ({ number, part })))];
+  const elsewhere = (place: UnitPlace, words: string) => {
+    const label = place.part === null ? t(UNIT_LABELS[units.get(place.number) ?? "claim"], { words }) : t("data.readingRounds.mentionOf", { words });
+    const kind = place.part !== null || units.get(place.number) === "mention" ? { verdicts: RIGHT_OR_WRONG } : {};
+    return (
+      <div role="group" aria-label={label} className="space-y-1">
+        <p className="text-sm font-medium">{label}</p>
+        {judged(place.number, { ...kind, ...(place.part === null ? {} : { part: place.part }) }, place.part === null ? undefined : held.get(place.number)?.get(place.part) ?? [])}
+      </div>
+    );
+  };
   const counted = (each: (unit: ReadingUnit) => number) => Object.fromEntries(READING_UNITS.map((unit) => [unit, each(unit)]));
   const count = counted((unit) => [...units.values()].filter((each) => each === unit).length + (unit === "mention" ? [...held.values()].reduce((sum, parts) => sum + parts.size, 0) : 0));
   const done = counted((unit) => [...own.values()].filter((verdict) => (verdict.part === null ? units.get(verdict.number) === unit : unit === "mention")).length);
   const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
   const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
   return (
-    <div className="app-reading-round mx-auto max-w-5xl space-y-4 py-4">
+    <div className={`app-reading-round mx-auto ${width} space-y-4 py-4`}>
       <nav className="flex flex-wrap items-center gap-3 text-sm">
         <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">{round.title}</WorkspaceLink>
         <span className="app-text-muted">{t("data.readingRounds.position", { item, count: round.documents.length })}</span>
@@ -134,7 +149,7 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
         {next === null ? null : <WorkspaceLink route={next} placement="active" className="app-link">{t("data.readingRounds.next")}</WorkspaceLink>}
         {judges ? <span className="app-text-muted">{unitProgress(t, done, count)}</span> : null}
       </nav>
-      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={claim} entityParts={entity} comments={judges ? comments.layer : undefined} />
+      <ABoxView subject={{ project: round.projectId, document: document.document, sources: document.sources, assembled: document.assembled, accepted: false, askInProject: undefined, recordedAs: null }} statementParts={claim} entityParts={entity} comments={judges ? comments.layer : undefined} after={(body) => <UnreachedUnits body={body} places={places} judge={elsewhere} />} />
       {judges ? <MissingEntries round={round} item={item} slots={slots} comments={comments} onSent={reload} sent={sent.find((own) => own.annotator === me) ?? null} reruns={reruns} /> : null}
       {lead ? <SentForRerun round={round} item={item} slots={slots} readings={readings} sent={sent} reruns={reruns} annotatorName={annotatorName} /> : null}
       <OthersMissing slots={slots} annotatorName={annotatorName} readings={readings.filter((other) => !(judges && other.annotator === me) && !waiting.has(other.annotator))} />

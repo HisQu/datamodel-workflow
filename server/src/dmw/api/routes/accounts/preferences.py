@@ -15,6 +15,7 @@ from dmw.accounts import (
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
     PreferredReasoningLevel,
+    ReadingWidth,
     ReasoningLevelChange,
     RunsOrder,
     SettleWaiting,
@@ -88,6 +89,9 @@ class UserPreferencesBody(ResponseBody):
     settle_waiting: SettleWaiting = Field(
         description="What Settle does to a Run you host that waits for your input: end it or not."
     )
+    reading_width: ReadingWidth = Field(
+        description="How wide the Run page and a reading round's document read."
+    )
     favourite_workflows: list[str] = Field(
         description="The Workflows you starred, by item ID: every version of each (F97)."
     )
@@ -117,6 +121,7 @@ class UserPreferencesBody(ResponseBody):
             runs_order=preferences.runs_order,
             auto_settle_after=preferences.auto_settle_after,
             settle_waiting=preferences.settle_waiting,
+            reading_width=preferences.reading_width,
             favourite_workflows=sorted(preferences.favourite_workflows),
             starred_llms=[StarredLlmBody.of(star) for star in preferences.starred_llms],
             reasoning_levels=[
@@ -156,6 +161,7 @@ class UserPreferencesChangeBody(RequestBody):
     runs_order: RunsOrder | None = None
     auto_settle_after: AutoSettleAfter | None = None
     settle_waiting: SettleWaiting | None = None
+    reading_width: ReadingWidth | None = None
     favourite_workflow: FavouriteWorkflowChangeBody | None = Field(
         default=None, description="Star or unstar one Workflow; the others stay as they are."
     )
@@ -190,6 +196,7 @@ async def change_preferences(
         runs_order=body.runs_order,
         auto_settle_after=body.auto_settle_after,
         settle_waiting=body.settle_waiting,
+        reading_width=body.reading_width,
         favourite_workflow=(
             None
             if body.favourite_workflow is None

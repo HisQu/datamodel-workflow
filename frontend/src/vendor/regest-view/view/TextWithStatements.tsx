@@ -2,18 +2,19 @@ import { Fragment, memo, startTransition, useCallback, useEffect, useMemo, useRe
 import { useTranslation } from "react-i18next";
 import AnchorWarning, { RecordedWords } from "./AnchorWarning";
 import { conclusionsOf } from "./conclusions/regestConclusions";
-import PartStatements from "./PartStatements";
+import PartStatements, { type StatementExtra } from "./PartStatements";
 import { nameInDocument, partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
 import RegestHeader, { PartEntityBox, RegestOpening, TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
+import StatementsSection from "./StatementsSection";
 import type { EntityExtra } from "./entities/EntityCards";
-import { documentEntities, entityKey, entityOfKey } from "./entities/regestEntities";
-import { clauseLinks, clauseReadings } from "./clauseReadings";
+import { documentEntities, entityKey, entityOfKey, groupTitle } from "./entities/regestEntities";
+import { clauseLinks, clauseReadings, withoutReadClauses } from "./clauseReadings";
 import { entityPartsShown, useRegestReadability } from "./useRegestReadability";
 import { useAddressedKey, useRegestJumps } from "./regestJumps";
 import { isLaidOut, itemKeys, modelCommits, regestParts, wordsOf, type PlacedStatement, type RegestResult } from "./regestParts";
 import { RegestActionsContext, type RegestActions } from "../actions";
-import { type AboxViews, displayKeyOf, type EvidenceMark, type MarkedTextProps, orderedLabels, sentenceCase, termName, type ViewDocument } from "../host";
+import { type AboxViews, displayKeyOf, type EvidenceMark, kindName, type MarkedTextProps, orderedLabels, sentenceCase, termName, type ViewDocument } from "../host";
 import { commitOf, individualsByView, termCardsOf, type ServedRegestView } from "../servedView";
 import { DetailLevelContext } from "../statements/detailLevel";
 import { statementCard } from "../statements/statementCard";
@@ -39,8 +40,8 @@ interface TextWithStatementsProps {
    * set and asking about a selection.
    */
   readonly text: (props: MarkedTextProps) => ReactNode;
-  /** What a statement's line also shows, such as the parts of a vita it came from. */
-  readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
+  /** What a statement's line also shows, such as the parts of a vita it came from, with those it shows by a value (`StatementExtra`). */
+  readonly statementExtra?: StatementExtra;
   /** What each entity's card also shows, and under each of its mentions (`EntityExtra`). */
   readonly entityExtra?: EntityExtra;
   /**
@@ -168,11 +169,12 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   ]), [allLines, clauses]);
   const { partLines, unplacedLines, sectionLines } = useMemo(() => {
     const apart = new Set([...conclusions, ...clauses].map((each) => each.line));
-    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !apart.has(item));
+    // A clause its owner's link row names reads there once, not again as a row of the owner's card.
+    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !apart.has(item)).map((item) => withoutReadClauses(item, clauses, profile?.statements?.clause ?? null));
     const parts = new Map([...byPart].map(([segmentPath, items]) => [segmentPath, kept(items)] as const));
     const rest = kept(unplaced);
     return { partLines: parts, unplacedLines: rest, sectionLines: [...parts.values(), rest].flat() };
-  }, [byPart, unplaced, conclusions, clauses]);
+  }, [byPart, unplaced, conclusions, clauses, profile]);
   // Reading order determines card positions. During review the numbers remain those of the result.
   const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter(isStatement), [sectionLines, conclusions, isStatement]);
   // A class's parents from the first model version shown that knows it.
@@ -200,7 +202,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       // a bare "Statement 13" (reading rounds, 15 Dec); its colour stays the evidence's.
       const named = shown === undefined ? classesOf(item.layout.evidence[0]?.individual) : classes;
       // A kind is named with a capital, as Daniel's viewer names every kind (`cap`).
-      return { about, classes, kind: sentenceCase(named.map((iri) => termName(iri, terms, language)).join(" ")), colour: shown === undefined ? undefined : familyColour(shown.classes) };
+      return { about, classes, kind: named.map((iri) => kindName(iri, terms, language)).join(" "), colour: shown === undefined ? undefined : familyColour(shown.classes) };
     });
     // The number each line's card shows, by statement key.
     const numberOf = new Map<string, number>();
@@ -232,12 +234,12 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     return { numbers: numberOf, statementLabels: labelOf, statementKinds: kindOf, statementTones: toneOf, statementColours: colourOf, aboutIn };
   }, [lines, cards, viewAt, groupOf, language, t, familyColour]);
   // A clause's kind, as its passage's mark and its link rows name it ("Non-Obstanz").
-  const clauseKind = useCallback((clause: Individual) => sentenceCase(mostSpecificClasses(clause.classes, parentsOf).map((iri) => termName(iri, [...cards.values()].find((terms) => terms.has(iri)) ?? null, language)).join(" ")), [parentsOf, cards, language]);
+  const clauseKind = useCallback((clause: Individual) => mostSpecificClasses(clause.classes, parentsOf).map((iri) => kindName(iri, [...cards.values()].find((terms) => terms.has(iri)) ?? null, language)).join(" "), [parentsOf, cards, language]);
   // An entity's kind as its marks name it: the class its group gathers it by ("Pfründe"), as Daniel's marks do.
   const entityKind = useCallback((individual: Individual, shape: EntityGroupShape | null) => {
     const all = [...individual.classes, ...classesAbove(individual.classes, parentsOf)];
     const by = shape?.classes.find((iri) => all.includes(iri));
-    return by === undefined ? clauseKind(individual) : sentenceCase(termName(by, [...cards.values()].find((terms) => terms.has(by)) ?? null, language));
+    return by === undefined ? clauseKind(individual) : kindName(by, [...cards.values()].find((terms) => terms.has(by)) ?? null, language);
   }, [parentsOf, clauseKind, cards, language]);
   const links = useMemo(() => clauseLinks(clauses, clauseKind, { partOf: t("sources.document.regest.partOf"), of: t("sources.document.regest.of") }), [clauses, clauseKind, t]);
   const readability = useRegestReadability();
@@ -382,12 +384,18 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   // A text the view names with no statement says so, as Daniel's page does ("Keine Aussagen.").
   const asides = new Map(document.segments.filter((segment) => profile?.texts != null && segment.text.trim() !== "").map((segment) => [displayKeyOf(segment), <p key="none" className="app-text-muted text-sm">{t("sources.document.regest.noStatements")}</p>] as const));
   for (const [segmentPath, items] of partLines) if (items.some(isStatement) || !asides.has(segmentPath)) asides.set(segmentPath, statementsOf(segmentPath, items));
-  const jumps = [...textNames].map(([segmentPath, name]) => ({ target: `segment-${segmentPath}`, name: nameInDocument(name, documentName) }));
-  if (conclusions.length > 0) jumps.push({ target: "regest-conclusions", name: t("sources.document.conclusions.title") });
-  const entityTitles = entityGroupsShown.map(({ shape }) => (shape === null ? t("sources.document.entities.other") : orderedLabels(shape.title, language)[0]?.value ?? nameOf(shape.classes[0] ?? "")));
-  if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: [...new Set(entityTitles)].join(", ") });
   // Annotations: the set alone on the text, without statement marks, cards or their header (document-view.md §1).
   const withStatements = representation === "statements";
+  // A reading round's statements, after the entities (`StatementsSection`).
+  const statementParts = entitiesFirst && withStatements ? [...partLines].filter(([, items]) => items.some(isStatement)).map(([key]) => key) : [];
+  // The jump line names the page's parts in the page's order.
+  const jumps = [...textNames].map(([segmentPath, name]) => ({ target: `segment-${segmentPath}`, name: nameInDocument(name, documentName) }));
+  const conclusionsJump = conclusions.length === 0 ? [] : [{ target: "regest-conclusions", name: t("sources.document.conclusions.title") }];
+  if (!entitiesFirst) jumps.push(...conclusionsJump);
+  const entityTitles = entityGroupsShown.map(({ shape }) => groupTitle(shape, language, (iri) => sentenceCase(nameOf(iri))) ?? t("sources.document.entities.other"));
+  if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: [...new Set(entityTitles)].join(", ") });
+  if (statementParts.length > 0) jumps.push({ target: "regest-statements", name: t("sources.document.added.statements") });
+  if (entitiesFirst) jumps.push(...conclusionsJump);
   // Each part with entity words has its own entity box in its head (#265: "per subentry"); the row's box is the master.
   const entityLayer = orderedLabels(profile?.entityLayer ?? [], language)[0]?.value;
   const { entityParts, onEntityParts } = readability;
@@ -409,7 +417,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     return () => { observer.disconnect(); };
   }, [pinned]);
   // A card whose words have no place in the text shows the words its anchors recorded (S1).
-  const unplacedExtra = (statement: PlacedStatement) => <><RecordedWords anchors={statement.statement.anchors} />{statementExtra?.(statement)}</>;
+  const unplacedExtra: StatementExtra = (statement, absorbed) => <><RecordedWords anchors={statement.statement.anchors} />{statementExtra?.(statement, absorbed)}</>;
   const anchors = useMemo(() => new Map(results.flatMap((result) => result.statements.map((statement) => [`${result.source}#${String(statement.number)}`, statement.anchors] as const))), [results]);
   // The conclusions and the entities after the texts (Daniel's order), or between the texts and the statements.
   const sections = (only?: "conclusions" | "entities") => (profile === null || !withStatements ? null : (
@@ -455,12 +463,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
         }}
       />
       {entitiesFirst ? sections("entities") : null}
-      {entitiesFirst && withStatements ? [...partLines].filter(([, items]) => items.some(isStatement)).map(([key, items]) => (
-        <section key={key} className="space-y-1 py-3">
-          <h4 className="app-label text-xs">{textNames.get(placement.sourcePaths.get(key) ?? key)}</h4>
-          {statementsOf(key, items)}
-        </section>
-      )) : null}
+      <StatementsSection parts={statementParts} nameOf={(key) => textNames.get(placement.sourcePaths.get(key) ?? key)} statementsOf={(key) => statementsOf(key, partLines.get(key) ?? [])} />
       {unplacedLines.length === 0 || !withStatements ? null : (
         <section className="space-y-1 py-3">
           <h4 className="app-label text-xs">{t("sources.document.regest.unplaced")}</h4>

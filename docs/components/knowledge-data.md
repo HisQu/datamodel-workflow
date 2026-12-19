@@ -1374,19 +1374,25 @@ statements, each blind to the others until the study's lead closes the round.
   refusal needs a comment, each document's readers and whether it is blind (default yes; the
   round's own choice, not a project rule). It moves open → closed once, and open or closed →
   deleted (`reading_round` state machine), by a lead.
-- **Who takes part (issue #288, Johannes, 18 Dec).** A round has one or more leads, the one who
-  opened it first. Each document names its own readers (by default every annotator named at
-  opening), so several readers of one document give its agreement. A lead adds and removes
-  leads at any time and readers while the round is open (`PUT …/people`); a lead is no reader.
-  A reader taken off a document keeps what they gave in the round's record; they no longer
-  open that document, and in the export their rows carry `reader_state` = `removed` and they
-  have no empty cells, so each document's grid holds only its readers now.
-- **Who reads what.** A lead reads every verdict and closes and exports. A reader opens only
-  their documents, and reads only their own verdicts while a blind round is open, everyone's
-  after. Anyone else: not found. Opening, and being added as a lead, need `review_change` on
-  the project's knowledge data; judging, and being added as a reader, need `comment` (Readers
-  have it); A's `AccessLists.people_who_may` refuses others (`invalid_value` naming the account
-  ID).
+- **Who takes part (issue #288, Johannes, 18 Dec; 19 Dec: "we want to be able to flexibly
+  assign leaders and readers mid round multiple and no restrictions").** A round names its
+  leads, first the one who opened it, and each document names its own readers (by default
+  every annotator named at opening; none is fine), so several readers of one document give its
+  agreement. Leads and readers change at any time while the round exists, open or closed
+  (`PUT …/people`); a person may lead and read at once, in a blind round too, and then sees
+  every verdict while judging (the page says so). A reader taken off a document keeps what they
+  gave in the round's record; they no longer open that document, and in the export their rows
+  carry `reader_state` = `removed` and they have no empty cells, so each document's grid holds
+  only its readers now.
+- **Who reads and manages what.** Module A decides who manages: whoever holds the right to run
+  reading rounds (`review_change` on the project's knowledge data) opens rounds and acts as a
+  lead of every round of the project (`by_right`: listed, read in full, people, close, export,
+  delete, reruns), so a round whose leads left is never stuck. A named lead without that right
+  still reads every verdict, closes and exports. A reader opens only their documents, and reads
+  only their own verdicts while a blind round is open, everyone's after; a lead judges only the
+  documents they read. Anyone else: not found. A new lead needs the right, a new reader
+  `comment` (Readers have it); A's `AccessLists.people_who_may` refuses others
+  (`round_person_not_allowed`, naming the account ID).
 - **Deleting (issue #292, Johannes, 18 Dec).** A lead deletes a round that holds no verdict and
   no comment (`DELETE …/reading-rounds/{id}`); one that does is refused
   (`reading_round_judged`) and is closed instead. A deleted round is gone from every list and
@@ -1406,7 +1412,8 @@ statements, each blind to the others until the study's lead closes the round.
   a reader's documents, or for a lead every document with each reader's progress, the leads
   and readers to change, Close, the two downloads and, while nobody judged, Delete; a document opens in the regest
   view with the verdict control in each statement's card (`statementParts`) and a box for what
-  no statement covers.
+  no statement covers. A statement the view shows by a value on another card, with no card of
+  its own, gets its control on that card under its name: every counted unit has one (C-B29).
 
 **Opening a round (the lead, a curator of the project's knowledge data).** There is no form; a
 study opens two or three rounds. Sign in for a token, then post the round:

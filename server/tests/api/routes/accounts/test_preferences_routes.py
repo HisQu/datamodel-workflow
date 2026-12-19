@@ -36,6 +36,7 @@ DEFAULTS = {
     "open_content_in_new_tab": True,
     "auto_settle_after": "off",
     "settle_waiting": "end",
+    "reading_width": "standard",
     "runs_order": "started",
     "favourite_workflows": [],
     "starred_llms": [],

@@ -44,9 +44,10 @@ class RoundDocumentBody(_Body):
 class OpenRoundBody(_Body):
     title: str = Field(min_length=1, max_length=200)
     annotators: list[str] = Field(
-        min_length=1,
+        default=[],
         max_length=100,
-        description="Account IDs: the readers of every document that names none.",
+        description="Account IDs: the readers of every document that names none; none yet is "
+        "fine, readers are added at any time.",
     )
     documents: list[RoundDocumentBody] = Field(min_length=1, max_length=500)
     error_types: str = Field(description="A label list version: a refusal names one of its labels.")
@@ -93,7 +94,10 @@ class RoundBody(_Body):
     erased: list[bool]
     """By document, in order: whether a result it reads was erased; its verdicts are kept."""
     may_delete: bool
-    """The caller leads it and nobody judged or commented yet."""
+    """The caller holds the right to run reading rounds and nobody judged or commented yet."""
+    holds_right: bool
+    """The caller holds the project's right to run reading rounds: they act as a lead of every
+    round and change who takes part."""
 
     @classmethod
     def of(cls, view: RoundView) -> Self:
@@ -102,6 +106,7 @@ class RoundBody(_Body):
             **reading_round.model_dump(exclude={"items", "reruns", "deleted"}),
             annotators=list(reading_round.annotators),
             may_delete=view.may_delete,
+            holds_right=view.by_right,
             documents=[RoundDocumentBody(**item.model_dump()) for item in reading_round.items],
             sees=view.visibility,
             judged=[view.judged.get(index, {}) for index in numbers],
@@ -124,7 +129,9 @@ class RoundListBody(_Body):
 
 
 class RoundPeopleBody(_Body):
-    leads: list[str] = Field(min_length=1, max_length=20, description="Account IDs.")
+    leads: list[str] = Field(
+        max_length=20, description="Account IDs; a lead may also read, and none is fine."
+    )
     readers: list[list[str]] = Field(
         min_length=1,
         max_length=500,

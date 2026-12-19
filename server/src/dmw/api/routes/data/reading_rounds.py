@@ -58,7 +58,10 @@ reading_rounds_router = APIRouter(tags=["knowledge data"])
 
 
 def _opening(project: ProjectId) -> tuple[Action, ItemResource]:
-    """What opening a round asks of its lead: curating the project's knowledge data."""
+    """The right to run reading rounds: curating the project's knowledge data. It opens rounds,
+    and whoever holds it acts as a lead of every round of the project (the owner, 19 Dec: "its
+    up to the ones who make those reading rounds and have rights to do reading riound to assign
+    users")."""
     return Action.REVIEW_CHANGE, knowledge_data_curation(project)
 
 
@@ -75,6 +78,7 @@ async def open_round(
     await caller.require(Action.READ_PROJECT, project)
     await caller.accounts.access.require(caller.principal, *_opening(project))
     named = {*body.annotators, *(r for item in body.documents for r in item.readers or ())}
+    # Opening can name no reader yet: they are added once they have an account.
     await _check_may(caller, project, named, (Action.COMMENT, ProjectResource(project)))
     opening = RoundOpening(
         title=body.title,
@@ -93,12 +97,14 @@ async def open_round(
     lead = str(caller.principal.user_id)
     opened = await caller.knowledge.reading_rounds.open(project_id, lead, opening)
     classes = _ContentClasses(project_id, caller, content)
-    return RoundBody.of(await caller.knowledge.reading_rounds.view(opened.round_id, lead, classes))
+    view = await caller.knowledge.reading_rounds.view(opened.round_id, lead, classes, by_right=True)
+    return RoundBody.of(view)
 
 
 @reading_rounds_router.get(
     "/projects/{project_id}/knowledge-data/reading-rounds",
-    summary="The project's reading rounds the caller leads or reads in, newest first",
+    summary="The project's reading rounds the caller leads or reads in, newest first; every "
+    "round of the project for who holds the right to run them",
     responses=DATA_READ_RESPONSES,
 )
 async def list_rounds(project_id: str, caller: Caller, content: ContentReader) -> RoundListBody:
@@ -107,11 +113,11 @@ async def list_rounds(project_id: str, caller: Caller, content: ContentReader) -
     person = str(caller.principal.user_id)
     rounds = caller.knowledge.reading_rounds
     classes = _ContentClasses(project_id, caller, content)
-    views = [
-        await rounds.view(r.round_id, person, classes)
-        for r in await rounds.of_person(project_id, person)
-    ]
     may_open = await caller.accounts.access.can(caller.principal, *_opening(project))
+    views = [
+        await rounds.view(r.round_id, person, classes, by_right=may_open)
+        for r in await rounds.of_person(project_id, person, by_right=may_open)
+    ]
     return RoundListBody(
         items=[RoundBody.of(view) for view in views],
         may_open=may_open,
@@ -139,7 +145,8 @@ async def read_round_document(
     view = await round_view(round_id, caller, Action.READ_PROJECT)
     person = str(caller.principal.user_id)
     classes = _ContentClasses(view.reading_round.project_id, caller, content)
-    reruns = await caller.knowledge.round_reruns.of_item(round_id, person, item)
+    by_right = view.by_right
+    reruns = await caller.knowledge.round_reruns.of_item(round_id, person, item, by_right=by_right)
     # The round serves its reruns' state itself: a reader may not read the lead's Run.
     working = {
         r.rerun.run
@@ -148,7 +155,9 @@ async def read_round_document(
         and (await caller.threads.reads.record(ThreadId.parse(r.rerun.run))).open_turn_id
     }
     return RoundDocumentReadingBody.of(
-        await caller.knowledge.reading_rounds.item(round_id, person, item, classes),
+        await caller.knowledge.reading_rounds.item(
+            round_id, person, item, classes, by_right=by_right
+        ),
         reruns,
         working,
     )
@@ -202,15 +211,18 @@ async def put_reading(
     responses=DATA_WRITE_RESPONSES,
 )
 async def close_round(round_id: str, caller: Caller, content: ContentReader) -> RoundBody:
-    await round_view(round_id, caller, Action.READ_PROJECT)
-    await caller.knowledge.reading_rounds.close(round_id, str(caller.principal.user_id))
+    view = await round_view(round_id, caller, Action.READ_PROJECT)
+    await caller.knowledge.reading_rounds.close(
+        round_id, str(caller.principal.user_id), by_right=view.by_right
+    )
     return RoundBody.of(await round_view(round_id, caller, Action.READ_PROJECT, content))
 
 
 @reading_rounds_router.put(
     "/knowledge-data/reading-rounds/{round_id}/people",
-    summary="Set the round's leads and who reads each document (a lead); readers only while it "
-    "is open. A lead who hands the round over no longer reads it, so nothing is returned",
+    summary="Set the round's leads and who reads each document, at any time (who holds the right "
+    "to run reading rounds); a person may be both. Nothing is returned: who hands the round "
+    "over may no longer read it",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=DATA_WRITE_RESPONSES,
 )
@@ -219,19 +231,20 @@ async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller)
     reading_round = view.reading_round
     project = ProjectId.parse(reading_round.project_id)
     await caller.accounts.access.require(caller.principal, *_opening(project))
-    # Only who is added is checked: a lead or reader already there stays without it.
-    await _check_may(caller, project, set(body.leads) - set(reading_round.leads), _opening(project))
+    # Only who is added is checked: a lead or reader already there stays without it. Any member
+    # who may take part may lead (19 Dec: "no restrictions"); people and delete stay the right's.
     added = {r for readers in body.readers for r in readers} - set(reading_round.annotators)
+    added |= set(body.leads) - set(reading_round.leads)
     await _check_may(caller, project, added, (Action.COMMENT, ProjectResource(project)))
     await caller.knowledge.reading_rounds.change_people(
-        round_id, str(caller.principal.user_id), body.leads, body.readers
+        round_id, str(caller.principal.user_id), body.leads, body.readers, by_right=True
     )
 
 
 @reading_rounds_router.delete(
     "/knowledge-data/reading-rounds/{round_id}",
-    summary="Delete a round that holds no verdict and no comment (a lead); one that does is "
-    "closed instead",
+    summary="Delete a round that holds no verdict and no comment (who holds the right to run "
+    "reading rounds); one that does is closed instead",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=DATA_WRITE_RESPONSES,
 )
@@ -239,7 +252,9 @@ async def delete_round(round_id: str, caller: Caller) -> None:
     view = await round_view(round_id, caller, Action.READ_PROJECT)
     project = ProjectId.parse(view.reading_round.project_id)
     await caller.accounts.access.require(caller.principal, *_opening(project))
-    await caller.knowledge.reading_rounds.delete(round_id, str(caller.principal.user_id))
+    await caller.knowledge.reading_rounds.delete(
+        round_id, str(caller.principal.user_id), by_right=True
+    )
 
 
 @reading_rounds_router.get(
@@ -259,6 +274,7 @@ async def export_round(
         round_id,
         str(caller.principal.user_id),
         _ContentClasses(view.reading_round.project_id, caller, content),
+        by_right=view.by_right,
     )
     kind = StatementRow if table == "statements" else MissingItemRow
     text = io.StringIO()
@@ -275,19 +291,19 @@ async def export_round(
 async def round_view(
     round_id: str, caller: DataCaller, action: Action, content: ContentReads | None = None
 ) -> RoundView:
-    """The round as the caller sees it, if they are in it and may still take `action` in its
-    project; else it is not found. With `content`, its progress by unit, read from the project."""
+    """The round as the caller sees it, if they are in it or hold the right to run reading
+    rounds, and may still take `action` in its project; else it is not found. With `content`,
+    its progress by unit, read from the project."""
     rounds, person = caller.knowledge.reading_rounds, str(caller.principal.user_id)
-    view = await rounds.view(round_id, person)
-    project = ProjectId.parse(view.reading_round.project_id)
+    project_id = await rounds.project_of(round_id)
+    project = ProjectId.parse(project_id)
     if not await caller.may(Action.READ_PROJECT, project):
         raise round_not_found(round_id)
+    by_right = await caller.accounts.access.can(caller.principal, *_opening(project))
+    classes = None if content is None else _ContentClasses(project_id, caller, content)
+    view = await rounds.view(round_id, person, classes, by_right=by_right)
     await caller.require(action, project)
-    if content is None:
-        return view
-    return await rounds.view(
-        round_id, person, _ContentClasses(view.reading_round.project_id, caller, content)
-    )
+    return view
 
 
 async def _check_may(

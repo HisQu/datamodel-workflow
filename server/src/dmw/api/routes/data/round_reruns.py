@@ -82,10 +82,10 @@ async def withdraw_items(round_id: str, item: int, caller: Caller) -> Response:
 async def rerun_items(
     round_id: str, item: int, body: RerunRequestBody, caller: Caller
 ) -> RerunBody:
-    await round_view(round_id, caller, Action.PROPOSE_CHANGE)
+    by_right = (await round_view(round_id, caller, Action.PROPOSE_CHANGE)).by_right
     lead, threads = caller.principal.user_id, caller.threads
     reruns = caller.knowledge.round_reruns
-    start = await reruns.start(round_id, str(lead), item, body.reader)
+    start = await reruns.start(round_id, str(lead), item, body.reader, by_right=by_right)
     source = start.source
     run = await caller.run(source.thread_id)
     after = await threads.reads.entries(
@@ -115,7 +115,7 @@ async def rerun_items(
     fork = forked.thread.thread_id
     staged_at = start.staged.staged_at
     taken = RoundRerun(item=item, reader=body.reader, staged_at=staged_at, run=str(fork))
-    await reruns.record(round_id, str(lead), taken)
+    await reruns.record(round_id, str(lead), taken, by_right=by_right)
     try:
         await threads.hosting.attach(fork, host.connector_id, lead, settings=host.settings)
         await threads.conversation.request_turn(

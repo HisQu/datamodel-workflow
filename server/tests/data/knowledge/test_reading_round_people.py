@@ -15,7 +15,7 @@ import pytest
 
 from dmw.data import ItemRequest, MissingItem, RoundOpening, RoundState, Verdict
 from dmw.data.knowledge.domain.reading_round_export import READER_REMOVED
-from dmw.data.knowledge.domain.reading_rounds import DOCUMENT_WITHOUT_READER, ROUND_JUDGED
+from dmw.data.knowledge.domain.reading_rounds import ROUND_JUDGED
 from dmw.data.knowledge.persistence.reading_rounds_mongo import READING_ROUNDS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
@@ -99,7 +99,9 @@ async def test_a_removed_reader_keeps_their_verdicts_in_the_record_marked(
     missing = (MissingItem(quote="Ada", slot_type="person"),)
     await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=5)
 
-    await rounds.change_people(opened.round_id, LEAD, [LEAD], [[BO_READER], [BO_READER]])
+    await rounds.change_people(
+        opened.round_id, LEAD, [LEAD], [[BO_READER], [BO_READER]], by_right=True
+    )
 
     with pytest.raises(DmwError) as gone:
         await rounds.view(opened.round_id, ADA_READER)
@@ -122,33 +124,64 @@ async def test_a_removed_reader_keeps_their_verdicts_in_the_record_marked(
     ]
 
 
-async def test_a_second_lead_acts_and_readers_stay_once_the_round_is_closed(
+async def test_leads_and_readers_change_at_any_time_and_a_lead_may_read(
     knowledge: KnowledgeData,  # noqa: F811
 ) -> None:
+    """The owner, 19 Dec: "we want to be able to flexibly assign leaders and readers mid round
+    multiple and no restrictions"."""
     opened = await _two_documents(knowledge)
     rounds = knowledge.reading_rounds
-    readers = [[ADA_READER, BO_READER], [BO_READER]]
-    with pytest.raises(DmwError) as refused:
-        await rounds.change_people(opened.round_id, LEAD, [LEAD, ADA_READER], readers)
-    assert refused.value.code is ErrorCode.INVALID_VALUE, "a lead is no blind reader"
-    with pytest.raises(DmwError) as unread:
-        await rounds.change_people(opened.round_id, LEAD, [LEAD], [[ADA_READER], []])
-    assert unread.value.details["reason"] == DOCUMENT_WITHOUT_READER
     with pytest.raises(DmwError) as not_lead:
         await rounds.change_people(opened.round_id, BO_READER, [BO_READER], [[BO_READER]] * 2)
     assert not_lead.value.code is ErrorCode.PERMISSION_DENIED
 
-    await rounds.change_people(opened.round_id, LEAD, [LEAD, CO_LEAD], readers)
-    assert (await rounds.view(opened.round_id, CO_LEAD)).reading_round.leads == (LEAD, CO_LEAD)
-    await rounds.close(opened.round_id, CO_LEAD)
+    # The lead reads document 2 too, a second lead joins, document 1 has no reader for now.
+    both = [[], [BO_READER, LEAD]]
+    await rounds.change_people(opened.round_id, LEAD, [LEAD, CO_LEAD], both, by_right=True)
+    await _accept(knowledge, opened.round_id, LEAD, 2)
+    with pytest.raises(DmwError) as unread:
+        await _accept(knowledge, opened.round_id, LEAD, 1)
+    assert unread.value.code is ErrorCode.PERMISSION_DENIED, "a lead judges only where they read"
+    await _accept(knowledge, opened.round_id, BO_READER, 2)
+    seen = await rounds.item(opened.round_id, LEAD, 2, NO_TERMS)
+    assert {v.annotator for v in seen.verdicts} == {LEAD, BO_READER}, "a lead sees everyone's"
+    assert {
+        v.annotator for v in (await rounds.item(opened.round_id, BO_READER, 2, NO_TERMS)).verdicts
+    } == {BO_READER}, "the round stays blind to a reader who does not lead"
 
-    with pytest.raises(DmwError) as closed:
-        await rounds.change_people(opened.round_id, CO_LEAD, [CO_LEAD], [[BO_READER]] * 2)
-    assert closed.value.code is ErrorCode.INVALID_VALUE, "readers stay once it is closed"
-    handed = await rounds.change_people(opened.round_id, CO_LEAD, [CO_LEAD], readers)
-    assert handed.leads == (CO_LEAD,), "a closed round can change hands"
+    await rounds.close(opened.round_id, CO_LEAD)
+    with pytest.raises(DmwError) as named_only:
+        await rounds.change_people(opened.round_id, CO_LEAD, [CO_LEAD], [[ADA_READER], []])
+    assert named_only.value.code is ErrorCode.PERMISSION_DENIED, "people are the right's"
+    after = await rounds.change_people(
+        opened.round_id, CO_LEAD, [CO_LEAD], [[ADA_READER], []], by_right=True
+    )
+    assert (after.leads, [item.readers for item in after.items]) == (
+        (CO_LEAD,),
+        [(ADA_READER,), ()],
+    ), "a closed round still changes hands and readers"
+
+
+async def test_who_holds_the_right_manages_a_round_they_are_not_in(
+    knowledge: KnowledgeData,  # noqa: F811
+) -> None:
+    """A round whose lead left is never stuck: module A's right to run reading rounds acts as
+    a lead of every round of the project (`by_right`)."""
+    opened = await _two_documents(knowledge)
+    rounds = knowledge.reading_rounds
     with pytest.raises(DmwError):
-        await rounds.view(opened.round_id, LEAD)
+        await rounds.view(opened.round_id, CO_LEAD)
+    assert opened.round_id not in {
+        r.round_id for r in await rounds.of_person(fictional.PROJECT, CO_LEAD)
+    }
+
+    listed = await rounds.of_person(fictional.PROJECT, CO_LEAD, by_right=True)
+    assert opened.round_id in {r.round_id for r in listed}
+    assert (await rounds.view(opened.round_id, CO_LEAD, by_right=True)).may_delete
+    await rounds.change_people(
+        opened.round_id, CO_LEAD, [CO_LEAD], [[ADA_READER], [BO_READER]], by_right=True
+    )
+    await rounds.close(opened.round_id, CO_LEAD)
 
 
 async def test_a_lead_deletes_a_round_only_while_nobody_judged_or_commented(
@@ -162,18 +195,22 @@ async def test_a_lead_deletes_a_round_only_while_nobody_judged_or_commented(
     await rounds.save_reading(empty.round_id, ADA_READER, 1, missing=(), seconds_added=9)
 
     for kept in (judged, commented):
-        assert not (await rounds.view(kept.round_id, LEAD)).may_delete
+        assert not (await rounds.view(kept.round_id, LEAD, by_right=True)).may_delete
         with pytest.raises(DmwError) as refused:
-            await rounds.delete(kept.round_id, LEAD)
+            await rounds.delete(kept.round_id, LEAD, by_right=True)
         assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
         assert refused.value.details["reason"] == ROUND_JUDGED
-    assert (await rounds.view(empty.round_id, LEAD)).may_delete
+    assert (await rounds.view(empty.round_id, LEAD, by_right=True)).may_delete
+    assert not (await rounds.view(empty.round_id, LEAD)).may_delete, "a name alone does not delete"
     assert not (await rounds.view(empty.round_id, ADA_READER)).may_delete
     with pytest.raises(DmwError) as reader:
         await rounds.delete(empty.round_id, ADA_READER)
     assert reader.value.code is ErrorCode.PERMISSION_DENIED
+    with pytest.raises(DmwError) as named:
+        await rounds.delete(empty.round_id, LEAD)
+    assert named.value.code is ErrorCode.PERMISSION_DENIED, "a lead's name alone deletes nothing"
 
-    await rounds.delete(empty.round_id, LEAD)
+    await rounds.delete(empty.round_id, LEAD, by_right=True)
 
     listed = await rounds.of_person(fictional.PROJECT, LEAD)
     assert empty.round_id not in {each.round_id for each in listed}
@@ -221,7 +258,9 @@ async def _former_round_upgrades(
     # A people change that reaches a round before the start's upgrade replaces the former shape.
     await collection.update_one({"_id": opened.round_id}, {"$set": {"round": former}})
     readers = [[ADA_READER], [BO_READER]]
-    await knowledge.reading_rounds.change_people(opened.round_id, LEAD, [LEAD, CO_LEAD], readers)
+    await knowledge.reading_rounds.change_people(
+        opened.round_id, LEAD, [LEAD, CO_LEAD], readers, by_right=True
+    )
     assert await rounds.upgrade_stored() == 0
     changed = await rounds.find(opened.round_id)
     assert changed is not None
