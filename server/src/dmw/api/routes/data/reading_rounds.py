@@ -488,9 +488,7 @@ class _ContentClasses:
 
     async def unit_shapes(self, model: str) -> UnitShapes:
         statement_class = self.caller.knowledge.extractions.statement_class(self.project_id)
-        _, view = await self.content.bound_view(
-            ProjectId.parse(self.project_id), CollectionVersionRef.parse(model), statement_class
-        )
+        _, view = await self.content.bound_view(CollectionVersionRef.parse(model), statement_class)
         mentions = view.mentions or view.evidence.classes
         claims = () if view.statements is None else view.statements.content
         entities = (iri for group in view.entities for iri in group.classes)

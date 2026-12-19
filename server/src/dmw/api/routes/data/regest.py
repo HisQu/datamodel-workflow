@@ -213,9 +213,7 @@ async def _model(
     """The exact data-model version through the project's admission, its graph, and the view
     it binds."""
     graph = await content.result_model(project, model)
-    view, profile = await content.bound_view(
-        project, CollectionVersionRef.parse(model), assertion_class
-    )
+    view, profile = await content.bound_view(CollectionVersionRef.parse(model), assertion_class)
     return graph, view, profile
 
 
@@ -268,7 +266,7 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No example matches this reference.")
     model = await content.model_version(project, version)
     assertion_class = caller.knowledge.extractions.statement_class(project_id)
-    view, profile = await content.bound_view(project, model, assertion_class)
+    view, profile = await content.bound_view(model, assertion_class)
     regest = project_regest_turtle(
         reference,
         str(model),

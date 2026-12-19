@@ -116,35 +116,23 @@ class ContentReads:
         return await self.content.ontology.model_graph(version, ClosureView.WHOLE)
 
     async def bound_view(
-        self, project_id: ProjectId, version: CollectionVersionRef, assertion_class: str
+        self, version: CollectionVersionRef, assertion_class: str
     ) -> tuple[str | None, AboxView]:
-        """The document view a result of this data-model version reads with, by its item
-        version: the one the version binds; for a version that binds none, or whose binding
-        cannot be read, the project's current one, as results read before views had releases
-        (document-view.md, the recorded departure from DV-4, which the web view follows too);
-        where neither reads, the neutral view (DV-5): the text and statements still show."""
-        own = await self._view_at(version)
-        if own is not None:
-            return own
-        latest = await self.content.project_content.latest_version(project_id)
-        current = None if latest == version else await self._view_at(latest)
-        if current is not None:
-            return current
-        return None, AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
-
-    async def _view_at(self, version: CollectionVersionRef) -> tuple[str, AboxView] | None:
-        """The view a version binds to `abox_view`, by its item version; `None` where it binds
-        none, or none the project's items hold or that can be read."""
+        """The document view a data-model version binds, by its item version. None bound, one
+        that cannot be read, or a version the project's items do not hold gives the neutral view
+        (DV-5): the text and statements still show, and the web view reports the binding it
+        could not read."""
         items = self.content.process_items
+        neutral = AboxView.model_validate({"evidence": {"classes": [assertion_class]}})
         try:
             reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
-            return None
+            return None, neutral
         try:
             artifact = await items.open_artifact(reference)
             profile = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
         except DmwError:
-            return None
+            return None, neutral
         return str(reference), profile
