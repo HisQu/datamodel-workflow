@@ -11,7 +11,7 @@ import i18n from "../../../i18n";
 import { LABEL, servedRegest, text, TYPE, type FixtureStatement, type Said } from "../../../vendor/regest-view/testing/servedRegest";
 import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { RoundDocument } from "./ReadingRoundDocumentPage";
-import { placeOf } from "./unitProgress";
+import { placeOf, unitProgress } from "./unitProgress";
 
 const { readRole } = vi.hoisted(() => ({ readRole: vi.fn() }));
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
@@ -114,7 +114,7 @@ describe("a reader can always give a verdict on every unit the round counts (C-B
     for (const unit of controls()) await act(async () => { unit.querySelector("button")?.click(); await new Promise((resolve) => setTimeout(resolve, 20)); });
     for (let round = 0; round < 3; round += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
     expect(reachable()).toEqual(counted);
-    expect(container.textContent).toContain(i18n.t("data.readingRounds.judgedUnits", { entities: 2, entityCount: 2, mentions: 3, mentionCount: 3, claims: 1, claimCount: 1 }));
+    expect(container.textContent).toContain(unitProgress(i18n.t, { entity: 2, mention: 3, claim: 1 }, { entity: 2, mention: 3, claim: 1 }));
   });
 
   it("does so for a result whose release binds no view, read with the project's current one", async () => {
