@@ -260,9 +260,7 @@ def test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_move
     pin_upstream_modules(project, PINS, pinned, {UPSTREAM: older, OTHER: _CELL})
     unchanged = demo.reference(OTHER)
     offered = demo.get(f"/projects/{demo.project_id}/content/items/by-id/{UPSTREAM}/take-over")
-    assert str(at(offered, "upstream")).rstrip("/").endswith("/upstream"), (
-        "its page offers the import"
-    )
+    assert at(offered, "upstream") == remote, "its page offers the pinned repository's import"
     with current_connector(library_world):
         thread = project.start(IMPORT, "Import the upstream modules", version="main")
         go_live(demo, thread)

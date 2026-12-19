@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.content.public.services import TakenOver
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.domain.turn_record import TurnRecord
 
@@ -39,6 +40,17 @@ async def take_over_outputs(
             "to take over.",
             details={"field": ITEM_INPUT},
         )
+    value = staged_take_over(taken)
+    return {
+        TAKEN_OVER_CHANGE_SET: ToolValue(
+            kind=ValueKind.CHANGE_SET, value=value, digest=tool_value_digest(value)
+        )
+    }
+
+
+def staged_take_over(taken: TakenOver) -> JsonValue:
+    """The moves as a staged new change set, titled after the item, in the form a tool's
+    `change_set` output takes."""
     staged = StagedChangeSetValue(
         title=fitted_name(f"Take over new versions: {taken.name}"),
         edits=tuple(
@@ -51,12 +63,9 @@ async def take_over_outputs(
             for edit in taken.moves.edits
         ),
     )
-    value: JsonValue = staged.model_dump(mode="json", by_alias=True, exclude_none=True)
-    return {
-        TAKEN_OVER_CHANGE_SET: ToolValue(
-            kind=ValueKind.CHANGE_SET, value=value, digest=tool_value_digest(value)
-        )
-    }
+    # Only the change set it does not name is left out: an item's own nulls (a Workflow's
+    # `derived_from`) are part of its content.
+    return staged.model_dump(mode="json", by_alias=True, exclude={"change_set_id", "head"})
 
 
 def _item_id(request: ToolTurnRequestedPayload) -> ItemId:
