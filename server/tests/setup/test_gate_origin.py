@@ -48,12 +48,7 @@ def committed(repository: Path, text: str) -> str:
 def test_the_gate_fetches_origin_v2_before_it_reads_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    remote, local = tmp_path / "remote", tmp_path / "local"
-    remote.mkdir()
-    git(remote, "init", "-q", "--initial-branch", "v2")
-    committed(remote, "first\n")
-    git(tmp_path, "clone", "-q", str(remote), str(local))
-    newer = committed(remote, "second\n")
+    local, newer = cloned_behind(tmp_path)
     monkeypatch.setattr(origin, "fetch", REAL_FETCH)
 
     assert levels.resolved(local, levels.INTEGRATION_REF) != newer
@@ -79,6 +74,48 @@ def test_a_fetch_that_fails_or_hangs_refuses_the_gate(
     with pytest.raises(common.GateError, match="was stopped"):
         origin.fetch(tmp_path)
     assert time.monotonic() - started < 30
+
+
+def cloned_behind(tmp_path: Path) -> tuple[Path, str]:
+    """A clone whose origin/v2 is one commit behind its fictional remote, and that commit."""
+    remote, local = tmp_path / "remote", tmp_path / "local"
+    remote.mkdir()
+    git(remote, "init", "-q", "--initial-branch", "v2")
+    committed(remote, "first\n")
+    git(tmp_path, "clone", "-q", str(remote), str(local))
+    return local, committed(remote, "second\n")
+
+
+# Spec: item 3 and its review: a gate `--at origin/v2` gates origin's v2 as fetched now, never the
+# ref as it stood before the fetch; a proof's `--at` is read after the fetch too.
+def test_a_named_commit_is_read_after_the_fetch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    local, newer = cloned_behind(tmp_path)
+    monkeypatch.setattr(origin, "fetch", REAL_FETCH)
+    monkeypatch.setattr(cli, "ROOT", local)
+    gated: list[str] = []
+
+    def here(units: tuple[object, ...], *, dry_run: bool = False) -> int:
+        gated.extend(unit.revision for unit in units)  # type: ignore[attr-defined]
+        assert dry_run
+        return 0
+
+    monkeypatch.setattr(cli, "here", here)
+    assert cli.main(["--local", "--dry-run", "--at", "origin/v2"]) == 0
+    assert set(gated) == {newer}
+
+    fetched: list[bool] = []
+    monkeypatch.setattr(origin, "fetch", lambda _root: fetched.append(True))
+
+    def named_commit(name: str) -> str:
+        assert fetched, f"--at {name} was read before the fetch"
+        message = "fictional stop after reading --at"
+        raise common.GateError(message)
+
+    monkeypatch.setattr(cli, "commit_at", named_commit)
+    monkeypatch.setattr(cli, "head", lambda **_: FICTIONAL_COMMIT)
+    assert cli.main(["--proof", "server/tests/test_fix.py", "--at", "origin/v2"]) == 1
 
 
 # Spec: item 3: neither `just gate` nor its plan decides anything when origin/v2 can't be fetched;

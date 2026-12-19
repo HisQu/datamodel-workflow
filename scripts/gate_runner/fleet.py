@@ -189,10 +189,10 @@ def job(  # noqa: PLR0913 - a unit, its checkout, input, ref, bounds and declara
     kind = KINDS[needs]
     if unit.purpose is Purpose.MERGE:
         kind = MERGE_TWINS.get(kind, kind)
-    ram_gb = ask.ram_gb
-    if containers := (declared_containers(unit) if declare else None):
+    held = declared_containers(unit)  # undeclared too, its containers run beside the step
+    ram_gb = holding(ask.ram_gb, held) if held else ask.ram_gb
+    if containers := (held if declare else None):
         kind = DECLARED_KIND
-        ram_gb = holding(ram_gb, containers)
     unit = replace(unit, workers=unit.workers or ask.cores)
     source = {"git": checkout.as_posix(), "rev": shipped or unit.revision, "tracks": tracks}
     argv = ["scripts/gate.py", "--fleet-job"]

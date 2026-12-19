@@ -27,7 +27,8 @@ from typing import TYPE_CHECKING, Final
 
 from . import avoided_hosts, fleet, gta_input, supersede
 from .common import COORDINATOR_UNREACHABLE, run, tool
-from .outcomes import NEAR_LIMIT_PREFIX, NEAR_LIMIT_SHARE
+from .outcomes import NEAR_LIMIT_SHARE
+from .phases import NEAR_LIMIT_FIELD, PHASES_FILE
 from .plan import LANES, Purpose
 from .snapshot import held_lock
 
@@ -90,14 +91,15 @@ def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identitie
     `deadlines`. Its id and its members' share a suffix digested from the members themselves and
     `again`, so the same plan makes the same file and another plan, or `--again`, other ids (the
     fleet refuses an id it knows); SET_SLOT in `tracks` becomes that suffix. A lane in `confirms`
-    is its failed job's confirming run on another host (confirm.py). A merge gate's first failed
-    lane stops the rest."""
+    is its failed job's confirming run on another host (confirm.py); the hosts the fleet names for
+    it today are left out of the digest, so the same confirmation re-attaches. A merge gate's
+    first failed lane stops the rest."""
     owner = required_owner()
     shipped = shipped_commit(units, checkout)
 
     confirmed = confirms or {}
 
-    def jobs_tracking(ref: str) -> list[dict[str, object]]:
+    def jobs_tracking(ref: str, *, hosts: bool = True) -> list[dict[str, object]]:
         jobs = [
             fleet.job(
                 unit,
@@ -109,14 +111,18 @@ def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identitie
             )
             for unit in units
         ]
-        return [
-            confirmed[unit.label].applied(spec) if unit.label in confirmed else spec
-            for unit, spec in zip(units, jobs, strict=True)
-        ]
+        made: list[dict[str, object]] = []
+        for unit, spec in zip(units, jobs, strict=True):
+            if (found := confirmed.get(unit.label)) is None:
+                made.append(spec)
+            else:
+                made.append(found.applied(spec) if hosts else found.failure.repaired(spec))
+        return made
 
     jobs = jobs_tracking(tracks)
+    identity = jobs_tracking(tracks, hosts=False)
     # The gate runs on bare Python, without the server's dmw.kernel.json_forms (Q-133).
-    text = json.dumps([jobs, again], sort_keys=True, separators=(",", ":"))  # noqa: TID251
+    text = json.dumps([identity, again], sort_keys=True, separators=(",", ":"))  # noqa: TID251
     suffix = hashlib.sha256(text.encode("utf-8")).hexdigest()[:SUFFIX_LENGTH]
     if SET_SLOT in tracks:
         jobs = jobs_tracking(tracks.replace(SET_SLOT, suffix))
@@ -383,17 +389,18 @@ def bounds_text(deadlines: fleet.Deadlines) -> str:
 
 
 def near_limits(lanes: dict[str, str], ended: dict[str, dict[str, str]]) -> list[str]:
-    """Each lane's tests that passed near their limit, as its job's log names them (phases.py)."""
+    """Each lane's tests that passed near their limit, as its phase log records them (phases.py);
+    a log that is missing or doesn't read names none."""
     found: list[str] = []
     for job_id, lane in lanes.items():
-        results = ended[job_id].get("results")
-        log = Path(results) / fleet.LOG_NAME if results else None
-        text = log.read_text(encoding="utf-8") if log is not None and log.is_file() else ""
-        found += [
-            f"  {lane}: {line.removeprefix(NEAR_LIMIT_PREFIX)}"
-            for line in text.splitlines()
-            if line.startswith(NEAR_LIMIT_PREFIX)
-        ]
+        if not (results := ended[job_id].get("results")):
+            continue
+        try:
+            log = json.loads((Path(results) / PHASES_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        near = log.get(NEAR_LIMIT_FIELD) if isinstance(log, dict) else None
+        found += [f"  {lane}: {line}" for line in near or [] if isinstance(line, str)]
     return found
 
 

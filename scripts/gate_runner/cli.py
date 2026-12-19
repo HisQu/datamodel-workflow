@@ -192,11 +192,11 @@ def routed(arguments: argparse.Namespace) -> int:
     request = requested(arguments)
     if arguments.proof:
         return proved(arguments)
+    integration = origin.fetched(ROOT)  # before any name is resolved: `--at origin/v2` too
     tip = commit_at(arguments.at) if arguments.at else head(short=False)
     if missing := unknown_tests(tip, request.tests):
         message = f"--tests names nothing under server/ at {tip[:9]}: {'; '.join(missing)}"
         raise GateError(message)
-    integration = origin.fetched(ROOT)
     # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
     if request.purpose is plan.Purpose.MERGE and not contains(tip, integration):
         message = f"merge {levels.INTEGRATION_REF} first: a merge gate's tip must contain it"
@@ -265,8 +265,8 @@ def proved(arguments: argparse.Namespace) -> int:
     checkout runs is refused first (Sol r1 S1), as a gate behind origin/v2 is."""
     confirm.refuse(arguments.confirm, "reruns a gate's lane, not a proof, whose commit is new")
     items = proof.proof_items(arguments.proof)
-    tip = head(short=False)
-    base = commit_at(arguments.at) if arguments.at else origin.fetched(ROOT)
+    integration, tip = origin.fetched(ROOT), head(short=False)  # fetched before --at is read
+    base = commit_at(arguments.at) if arguments.at else integration
     if base is None:
         message = f"no {levels.INTEGRATION_REF} to lay the proof on: `git fetch origin`, or --at"
         raise GateError(message)

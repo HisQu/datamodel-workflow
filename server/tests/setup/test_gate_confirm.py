@@ -34,9 +34,14 @@ class FailedLaneFleet:
     refuses declared containers in any spec but 9 (its answer to `fleet check`, 19 Dec 2026)."""
 
     def __init__(
-        self, *, state: str = "failed", refused: str | None = None, result: str = RESULT
+        self,
+        *,
+        state: str = "failed",
+        refused: str | None = None,
+        result: str = RESULT,
+        later: tuple[str, ...] = ("host-b",),
     ) -> None:
-        self.state, self.refused, self.result = state, refused, result
+        self.state, self.refused, self.result, self.later = state, refused, result, later
         self.checked: list[dict[str, object]] = []
 
     def __call__(self, argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -53,7 +58,7 @@ class FailedLaneFleet:
                 self.refused = f"declared containers need spec = {DECLARED_SPEC}, not {job['spec']}"
             hosts = [
                 {"host": "host-a", "verdict": "now"},
-                {"host": "host-b", "verdict": "later"},
+                *({"host": host, "verdict": "later"} for host in self.later),
                 {"host": "host-c", "verdict": "never"},
                 {"host": "host-d", "verdict": "now"},
             ]
@@ -121,6 +126,7 @@ def test_a_confirming_run_the_fleet_would_refuse_is_refused_before_anything_is_q
 # 2026 ("declared containers need spec = 9, the spec of their watched steps, not 12"), so no lane
 # that declares its MongoDB could be confirmed. The confirming job, and the probe that asks the
 # fleet for its hosts, declare no containers and ask spec 12; the lane's plain job still declares.
+# Undeclared, its containers still run beside the step, so it asks the same memory (the review).
 def test_a_lane_that_declares_its_containers_can_be_confirmed(
     owned: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -138,7 +144,25 @@ def test_a_lane_that_declares_its_containers_can_be_confirmed(
         assert "containers" not in job
         assert job["kind"] != owned.DECLARED_KIND
         assert job["spec"] >= CONFIRM.REPAIR_SPEC
+        requires = job["requires"]
+        assert isinstance(requires, dict)
+        assert requires["ram_gb"] == plain["requires"]["ram_gb"]
     assert confirming["requires"]["hosts"] == ["host-b", "host-d"]
+
+
+# Spec: the same confirmation asked again re-attaches to the set it made: the hosts the fleet
+# names for it today are not part of the set's identity (gate-tool-1219's review: one host fewer
+# changed its suffix); a confirmation is still another question than the plain gate.
+def test_the_same_confirmation_names_the_same_set_whatever_hosts_the_fleet_names(
+    owned: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = json.loads(confirmed(owned, monkeypatch, FailedLaneFleet(), FAILED_JOB))
+    fewer = FailedLaneFleet(later=())
+    again = json.loads(confirmed(owned, monkeypatch, fewer, FAILED_JOB))
+
+    assert first["job"][1]["requires"]["hosts"] != again["job"][1]["requires"]["hosts"]
+    assert member_ids(first) == member_ids(again)
+    assert first["set"]["id"] == again["set"]["id"]
 
 
 # Spec: only a failed lane of this gate is confirmed: a job the fleet holds otherwise, a RUN that is

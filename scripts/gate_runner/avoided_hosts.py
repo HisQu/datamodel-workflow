@@ -42,11 +42,12 @@ def kept_off(
     avoided: Mapping[str, str],
 ) -> list[dict[str, object]]:
     """Each job of `specs` kept off the `avoided` hosts, by `fleet check --json`'s `answer` for
-    them. A job no avoided host can take stays as it is. Another names every host but the avoided
-    ones (its own hosts, if it names some), and a `pin_reason` that quotes why, after any reason it
-    had. A job
-    the answer is silent on, or that only avoided hosts can take, is refused. A check the fleet
-    refused changes nothing: its submit is refused the same way, with nothing queued."""
+    them. A job whose hosts (its own, else every host the answer names) hold no avoided one stays
+    as it is. Another names its hosts but the avoided ones, also an avoided host that can't take
+    it at submit, since it may reopen while the job waits (gate-tool-1219's review), and a
+    `pin_reason` that quotes why, after any reason it had. A job the answer is silent on, or that
+    only avoided hosts can take, is refused. A check the fleet refused changes nothing: its submit
+    is refused the same way, with nothing queued."""
     if answer.get("refused"):
         return [dict(spec) for spec in specs]
     jobs = answer.get("jobs")
@@ -62,20 +63,22 @@ def kept_off(
             message = f"`fleet check` named no hosts for {job_id}, so nothing keeps it off "
             message += f"{', '.join(sorted(avoided))}; nothing was submitted"
             raise GateError(message)
+        requires = spec["requires"]
+        assert isinstance(requires, dict)  # noqa: S101 - every DMW job builder sets it
+        pinned = requires.get("hosts") or [each["host"] for each in verdicts[job_id]]
+        named = sorted({str(host) for host in pinned})
+        if not any(host in avoided for host in named):
+            kept.append(dict(spec))
+            continue
+        why = "; ".join(f"DMW avoids {host} ({avoided[host]})" for host in named if host in avoided)
         fits = sorted(
             {str(each["host"]) for each in verdicts[job_id] if each.get("verdict") != NEVER}
         )
-        if not any(host in avoided for host in fits):
-            kept.append(dict(spec))
-            continue
-        why = "; ".join(f"DMW avoids {host} ({avoided[host]})" for host in fits if host in avoided)
-        if all(host in avoided for host in fits):
-            message = f"only {', '.join(fits)} can take {job_id}: {why}; nothing was submitted"
+        hosts = [host for host in named if host not in avoided]
+        if not hosts or (fits and all(host in avoided for host in fits)):
+            only = ", ".join(fits or named)
+            message = f"only {only} can take {job_id}: {why}; nothing was submitted"
             raise OnlyAvoidedHostsError(message)
-        requires = spec["requires"]
-        assert isinstance(requires, dict)  # noqa: S101 - every DMW job builder sets it
-        named = requires.get("hosts") or [str(each["host"]) for each in verdicts[job_id]]
-        hosts = sorted({str(host) for host in named} - set(avoided))
         earlier = spec.get("pin_reason")
         kept.append(
             {

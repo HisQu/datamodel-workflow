@@ -78,6 +78,20 @@ def test_an_avoided_host_never_appears_in_the_hosts_a_job_may_take() -> None:
     assert kept["pin_reason"] == f"DMW avoids host-avoided ({WORD})"
 
 
+# Spec: the avoided host is kept off whatever it can do at submit: one that can't take the job
+# now may reopen while it waits (gate-tool-1219's review). So an unpinned job is still pinned off
+# it, and a job pinned to it loses it.
+def test_an_avoided_host_that_cannot_take_the_job_now_is_still_kept_off() -> None:
+    answer = checked("dmw-job-1", {"host-a": "later", "host-avoided": "never"})
+    pinned = job()
+    pinned["requires"] = {**REQUIRES, "hosts": ["host-a", "host-avoided"]}
+
+    for spec in (job(), pinned):
+        (kept,) = AVOIDED.kept_off([spec], answer, FICTIONAL_AVOIDED)
+        assert kept["requires"]["hosts"] == ["host-a"]
+        assert kept["pin_reason"] == f"DMW avoids host-avoided ({WORD})"
+
+
 # Spec: a job pinned already (a confirming run, a sandbox --on) keeps its hosts but the avoided
 # one, never widened to others, and its own reason first.
 def test_a_pinned_job_keeps_its_reason_and_loses_only_the_avoided_host() -> None:
