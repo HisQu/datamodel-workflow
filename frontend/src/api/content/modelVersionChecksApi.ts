@@ -29,11 +29,18 @@ export interface DataModelReadiness {
 }
 
 /** The checks of the model version; `commit` `null` checks the latest. The server keeps the
- * report of the few most recent versions, so a second look does not run them again. */
-export function readModelVersionChecks(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ModelVersionChecks> {
+ * report of the few most recent versions, so a second look does not run them again; a report
+ * whose checks did not finish in time is kept for looks only, and `again` runs them again
+ * (checks.md, reuse of a report). */
+export function readModelVersionChecks(
+  projectId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+  again = false,
+): Promise<ModelVersionChecks> {
   return requestJson({
     method: "GET",
-    path: withQuery(ontologyPath(projectId, "checks"), { version: commit }),
+    path: withQuery(ontologyPath(projectId, "checks"), { version: commit, again: again ? "true" : null }),
     signal,
     decodeResponse: readModelVersionChecksBody,
   });

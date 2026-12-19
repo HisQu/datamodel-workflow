@@ -102,9 +102,12 @@ equal request reads it. A report with a check that could not run is not kept, ex
 whose only reason is `time_limit_exceeded`. That one answers only a page's own look (the
 review page opening a change set, the Data model page reading a version's checks), so
 looking again does not run into the same limit again; the page shows that the checks did
-not finish in time. Every other caller runs the checks again: a write, a person's or an
-agent's "Check this version", a retried submission or delivery, a release or step gate,
-and a base comparison.
+not finish in time and offers "Check this version", which runs them again (the review
+page's for a change set, the Data model page's for a version: `again=true` on
+`GET /projects/{project_id}/content/ontology/checks`). Every other caller runs the checks
+again: a write, a person's or an agent's "Check this version", a retried submission or
+delivery, a release or step gate, and a base comparison. A request for a run never takes
+the stored run a page's start found (`HeadCheckFlights`).
 
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
 focus term, the rule or constraint that found it, and the triples involved, each in
