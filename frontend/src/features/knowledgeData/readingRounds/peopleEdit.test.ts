@@ -5,7 +5,7 @@ import { roundPeopleChange } from "./peopleEdit";
 const document = (...readers: string[]): RoundDocument => ({ document: "d@v1", sources: ["run#1"], assembled: false, readers });
 const round: ReadingRound = {
   roundId: "r", projectId: "p", title: "", leads: ["lena"], annotators: ["ada", "bo"], documents: [document("ada", "bo"), document("bo")],
-  errorTypes: "e@v1", commentRequiredFor: [], slotTypes: "s@v1", open: true, blind: true, seesAll: true, judged: [], units: [], parts: [], erased: [], mayDelete: false,
+  errorTypes: "e@v1", commentRequiredFor: [], slotTypes: "s@v1", open: true, blind: true, seesAll: true, judged: [], units: [], parts: [], erased: [], mayDelete: false, holdsRight: false,
 };
 
 describe("a lead's change of who takes part (issue #288)", () => {

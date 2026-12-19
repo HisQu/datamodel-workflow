@@ -3092,7 +3092,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the round's leads and who reads each document (a lead); readers only while it is open. A lead who hands the round over no longer reads it, so nothing is returned */
+        /** Set the round's leads and who reads each document, at any time (who holds the right to run reading rounds); a person may be both. Nothing is returned: who hands the round over may no longer read it */
         put: operations["put_round_people_api_knowledge_data_reading_rounds__round_id__people_put"];
         post?: never;
         delete?: never;
@@ -4237,7 +4237,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The project's reading rounds the caller leads or reads in, newest first */
+        /** The project's reading rounds the caller leads or reads in, newest first; every round of the project for who holds the right to run them */
         get: operations["list_rounds_api_projects__project_id__knowledge_data_reading_rounds_get"];
         put?: never;
         /** Open a reading round over exact results, for named annotators */
@@ -14879,7 +14879,8 @@ export interface components {
         OpenRoundBody: {
             /**
              * Annotators
-             * @description Account IDs: the readers of every document that names none.
+             * @description Account IDs: the readers of every document that names none; none yet is fine, readers are added at any time.
+             * @default []
              */
             annotators: string[];
             /**
@@ -18427,6 +18428,8 @@ export interface components {
             /** Erased */
             erased: boolean[];
             error_types: components["schemas"]["LabelChoiceBody"];
+            /** Holds Right */
+            holds_right: boolean;
             /** Judged */
             judged: {
                 [key: string]: {
@@ -18526,7 +18529,7 @@ export interface components {
         RoundPeopleBody: {
             /**
              * Leads
-             * @description Account IDs.
+             * @description Account IDs; a lead may also read, and none is fine.
              */
             leads: string[];
             /**

@@ -58,6 +58,8 @@ export interface ReadingRound {
   readonly erased: readonly boolean[];
   /** The person leads it and nobody judged or commented yet. */
   readonly mayDelete: boolean;
+  /** The person holds the project's right to run reading rounds: they act as a lead of every round and change who takes part. */
+  readonly holdsRight: boolean;
 }
 
 export interface StatementVerdict {
@@ -149,6 +151,7 @@ function readRoundBody(value: unknown): ReadingRound {
     parts: strings(body["parts"], "parts"),
     erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
     mayDelete: readBoolean(body, "may_delete"),
+    holdsRight: readBoolean(body, "holds_right"),
   };
 }
 

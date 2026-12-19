@@ -68,9 +68,9 @@ function RoundDocument({ round, item, verdicts, readings, applying, parts: held,
   const document = round.documents[item - 1];
   const errors = useLabelListNames(round.errorTypes);
   const slots = useLabelListNames(round.slotTypes);
-  // A person judges a document they read while the round is open; a lead and a closed round only read.
+  // A person judges a document they read while the round is open, a lead too; a closed round is only read.
   const judges = round.open && document?.readers.includes(me) === true;
-  const lead = round.leads.includes(me);
+  const lead = round.leads.includes(me) || round.holdsRight;
   const [own, setOwn] = useState(() => new Map(verdicts.filter((verdict) => verdict.annotator === me).map((verdict) => [placeOf(verdict.number, verdict.part), verdict])));
   const saved = (verdict: StatementVerdict) => { setOwn((current) => new Map(current).set(placeOf(verdict.number, verdict.part), verdict)); };
   const annotatorName = (annotator: string) => {

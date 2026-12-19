@@ -62,7 +62,7 @@ export interface OpeningChoices {
 }
 
 /** What keeps the round from opening, each said at its field. */
-export type OpeningBlock = "title" | "documents" | "loading" | "unread" | "readers" | "errorTypes" | "slotTypes";
+export type OpeningBlock = "title" | "documents" | "loading" | "unread" | "errorTypes" | "slotTypes";
 
 export function openingBlocks(choices: OpeningChoices): readonly OpeningBlock[] {
   const documents = [...choices.documents.values()];
@@ -71,7 +71,6 @@ export function openingBlocks(choices: OpeningChoices): readonly OpeningBlock[] 
   if (documents.length === 0) blocks.push("documents");
   if (documents.some((document) => document.results === null)) blocks.push("loading");
   else if (documents.some((document) => readResults(document).length === 0)) blocks.push("unread");
-  if (choices.readers.size === 0) blocks.push("readers");
   if (choices.errorTypes === null) blocks.push("errorTypes");
   if (choices.slotTypes === null) blocks.push("slotTypes");
   return blocks;

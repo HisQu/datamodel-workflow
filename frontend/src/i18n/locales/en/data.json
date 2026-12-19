@@ -187,6 +187,7 @@
     "hideNewResult": "Hide the new result",
     "judgedUnits": "Judged: {{entities}} of {{entityCount}} entities, {{mentions}} of {{mentionCount}} mentions, {{claims}} of {{claimCount}} claims",
     "kindsExplained": "What the kinds mean",
+    "leadReads": "You lead this round and read in it, so you see everyone's verdicts while you judge; the other readers see only their own until it is closed.",
     "leadSeesAll": "You see everyone's verdicts; each reader sees only their own until the round is closed.",
     "mentionOf": "Mention “{{words}}”",
     "missingDescription": "What is wrong or missing",
@@ -208,7 +209,6 @@
         "documents": "Tick at least one document.",
         "errorTypes": "Choose the list of error types.",
         "loading": "Reading the ticked documents' results…",
-        "readers": "Tick at least one reader.",
         "slotTypes": "Choose the list of kinds of what is missing.",
         "title": "Give the round a title.",
         "unread": "A ticked document has no result left to read: tick one of its parts, or untick the document."
@@ -229,7 +229,7 @@
       "ofKind_other": "{{kind}}: {{count}} classes",
       "open": "Open the reading round",
       "readers": "Readers",
-      "readersHint": "The project's members. You lead the round, so you are not among its readers.",
+      "readersHint": "The project's members. You can add or remove readers, and read yourself, at any time after opening.",
       "readingResults": "reading its results…",
       "runsWithout_one": "{{count}} has none: {{titles}}.",
       "runsWithout_other": "{{count}} have none: {{titles}}.",
@@ -250,7 +250,7 @@
       "choosePerson": "Choose a person",
       "leads": "Leads",
       "leadsHint": "Each lead sees every verdict, changes who takes part, closes, exports and deletes the round.",
-      "readersClosed": "The round is closed, so its readers stay as they are.",
+      "noLead": "No one is named. Everyone who may run reading rounds in the project manages it.",
       "readersHint": "Open a reader's row to choose their documents; someone added reads every document. A reader taken off keeps their verdicts in the round's record.",
       "reads_one": "reads {{count}} of {{total}} document",
       "reads_other": "reads {{count}} of {{total}} documents"

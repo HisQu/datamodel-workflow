@@ -19,7 +19,8 @@ import { allJudged, unitProgress } from "./unitProgress";
 
 /**
  * A reading round: its documents, each named as the regest view names its part, with how far a reader is (done at
- * every statement judged) and where to continue; a reader sees the documents they read. A lead sees every document
+ * every statement judged) and where to continue; a reader sees the documents they read. A lead, named or holding the
+ * project's right to run reading rounds, sees every document
  * with each of its readers' progress, changes who reads and who leads, closes the round, downloads the two tables for
  * the agreement statistics, and deletes it while nobody judged. While a blind round is open a reader's counts are
  * their own.
@@ -39,7 +40,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
   const { t } = useTranslation();
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
-  const lead = round.leads.includes(me);
+  const lead = round.leads.includes(me) || round.holdsRight;
   // A lead reads the readers by name; a reader sees no one else.
   const loadPeople = useCallback((signal: AbortSignal) => (lead ? listProjectPeople(round.projectId, signal) : Promise.resolve([])), [lead, round.projectId]);
   const people = useLoad(loadPeople).state;
@@ -50,7 +51,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
   const shown = (index: number) => (lead ? round.documents[index]?.readers ?? [] : [me]);
   const judgedBy = (index: number, annotator: string) => round.judged[index]?.get(annotator) ?? {};
   const done = (index: number, annotator: string) => allJudged(judgedBy(index, annotator), round.units[index] ?? {});
-  const next = lead || !round.open ? -1 : round.documents.findIndex((_, index) => reads(index) && round.erased[index] !== true && !done(index, me));
+  const next = !round.open ? -1 : round.documents.findIndex((_, index) => reads(index) && round.erased[index] !== true && !done(index, me));
   const progress = (index: number, annotator: string) => unitProgress(t, judgedBy(index, annotator), round.units[index] ?? {});
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
@@ -58,7 +59,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
         <h2 className="app-title text-xl font-bold">{round.title}</h2>
         <Chip tone={round.open ? "info" : "neutral"}>{t(round.open ? "data.readingRounds.open" : "data.readingRounds.closed")}</Chip>
       </header>
-      <p className="app-text-muted text-sm">{t(!round.seesAll ? "data.readingRounds.seesOwn" : round.open && round.blind ? "data.readingRounds.leadSeesAll" : "data.readingRounds.seesAll")}</p>
+      <p className="app-text-muted text-sm">{t(!round.seesAll ? "data.readingRounds.seesOwn" : !(round.open && round.blind) ? "data.readingRounds.seesAll" : round.annotators.includes(me) ? "data.readingRounds.leadReads" : "data.readingRounds.leadSeesAll")}</p>
       {next < 0 ? null : <WorkspaceLink route={appPaths.readingRoundDocument(round.roundId, next + 1)} className="app-link underline">{t("data.readingRounds.continue", { position: next + 1 })}</WorkspaceLink>}
       <ListCard title={t("data.readingRounds.documents")}>
         <ol>

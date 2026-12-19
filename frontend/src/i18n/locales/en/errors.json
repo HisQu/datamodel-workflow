@@ -224,10 +224,6 @@
     "invalid_value": {
       "message": "One of the values does not meet the server's rules. Correct it and try again.",
       "reasons": {
-        "document_without_reader": {
-          "message": "Each document of the round keeps at least one reader. Give it another reader first, then take this one off.",
-          "title": "A document would have no reader"
-        },
         "error_type_not_applicable": {
           "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",
           "title": "Not an error type for this statement"
