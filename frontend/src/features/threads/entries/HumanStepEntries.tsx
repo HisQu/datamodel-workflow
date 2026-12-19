@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { sentenceCase, spaced } from "../../../api/content/processTermWords";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
@@ -239,12 +239,10 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const [clientRequestId] = useState(newClientKey);
   const { state, submit, reset } = useSubmission();
   const reviewed = reviewedInputOf(payload)?.value ?? null;
-  // An edit changes what would be sent: a refusal of the earlier set no longer applies.
-  const failed = state.status === "failed";
-  const forgetRefusal = useCallback(() => { if (failed) reset(); }, [failed, reset]);
-  // Annotations are edited in the span editor; instance data, change sets and a tool's value
+  // An edit changes what would be sent, so a refusal of the earlier set is forgotten (`reset`). Annotations are
+  // edited in the span editor; instance data, change sets and a tool's value
   // (such as a release request) are confirmed as they are.
-  const review = useAnnotationSetEditing(reviewed?.output_kind === "annotations" ? reviewed : null, forgetRefusal);
+  const review = useAnnotationSetEditing(reviewed?.output_kind === "annotations" ? reviewed : null, reset);
   const result = review?.edited ?? reviewed;
   const problems = useMemo(() => (state.status === "failed" ? answerProblems(state.error) : NO_ANSWER_PROBLEMS), [state]);
   // The step's declaration says whether its comment is needed (a free-text step is answered by it), not what is typed (#209 3.3).

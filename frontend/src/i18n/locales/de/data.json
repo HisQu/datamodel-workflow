@@ -183,7 +183,15 @@
     "exportStatements": "Urteile herunterladen (CSV)",
     "generalComment": "Allgemein",
     "hideNewResult": "Neues Ergebnis ausblenden",
-    "judgedUnits": "Beurteilt: {{entities}} von {{entityCount}} Entitäten, {{mentions}} von {{mentionCount}} Erwähnungen, {{claims}} von {{claimCount}} Aussagen",
+    "judgedUnit": {
+      "claim_one": "{{judged}} von {{count}} Aussage",
+      "claim_other": "{{judged}} von {{count}} Aussagen",
+      "entity_one": "{{judged}} von {{count}} Entität",
+      "entity_other": "{{judged}} von {{count}} Entitäten",
+      "mention_one": "{{judged}} von {{count}} Erwähnung",
+      "mention_other": "{{judged}} von {{count}} Erwähnungen"
+    },
+    "judgedUnits": "Beurteilt: {{units}}",
     "kindsExplained": "Was die Arten bedeuten",
     "leadSeesAll": "Sie sehen die Urteile aller; jede lesende Person sieht bis zum Abschluss der Runde nur ihre eigenen.",
     "mentionOf": "Erwähnung „{{words}}“",

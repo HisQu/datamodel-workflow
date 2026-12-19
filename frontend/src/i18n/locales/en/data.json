@@ -183,7 +183,15 @@
     "exportStatements": "Download verdicts (CSV)",
     "generalComment": "General",
     "hideNewResult": "Hide the new result",
-    "judgedUnits": "Judged: {{entities}} of {{entityCount}} entities, {{mentions}} of {{mentionCount}} mentions, {{claims}} of {{claimCount}} claims",
+    "judgedUnit": {
+      "claim_one": "{{judged}} of {{count}} statement",
+      "claim_other": "{{judged}} of {{count}} statements",
+      "entity_one": "{{judged}} of {{count}} entity",
+      "entity_other": "{{judged}} of {{count}} entities",
+      "mention_one": "{{judged}} of {{count}} mention",
+      "mention_other": "{{judged}} of {{count}} mentions"
+    },
+    "judgedUnits": "Judged: {{units}}",
     "kindsExplained": "What the kinds mean",
     "leadSeesAll": "You see everyone's verdicts; each reader sees only their own until the round is closed.",
     "mentionOf": "Mention “{{words}}”",

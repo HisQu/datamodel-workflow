@@ -16,14 +16,17 @@ type SubmissionEvent =
   | { readonly type: "reset" };
 
 const started = (): SubmissionState => ({ status: "submitting" });
+/** `reset` forgets a failure; with none to forget it keeps the state, so a caller resets on every edit without asking. */
+const kept = (state: SubmissionState): SubmissionState => state;
 
 export const transitionSubmission = defineStateMachine<SubmissionState, SubmissionEvent>("submission", {
-  idle: { started },
+  idle: { started, reset: kept },
   submitting: {
     succeeded: () => ({ status: "succeeded" }),
     failed: (_state, event) => ({ status: "failed", error: event.error }),
+    reset: kept,
   },
-  succeeded: { started },
+  succeeded: { started, reset: kept },
   failed: { started, reset: () => ({ status: "idle" }) },
 });
 
@@ -33,7 +36,7 @@ export interface SubmissionHandle {
   readonly submit: (action: () => Promise<void>) => void;
   /** `submit` for a caller that waits on the outcome: whether `action` ran and succeeded. */
   readonly run: (action: () => Promise<void>) => Promise<boolean>;
-  /** Forget a failure once what was sent has changed, so its error no longer shows. */
+  /** Forget a failure once what was sent has changed, so its error no longer shows; with no failure, nothing changes. */
   readonly reset: () => void;
 }
 
