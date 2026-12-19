@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import read_instance_data_draft
+from tests.api.connector_frames import heartbeat
 from tests.api.routes.threads.test_threads_routes import _tool
-from tests.api.threads_setup import message
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -80,16 +80,13 @@ def draft_tool(
     server answers without reading the draft ends with a heartbeat, so this never waits for
     a `draft.read` that does not come."""
     results: list[dict[str, JsonValue]] = []
-    answered = threading.Event()
+    last_heartbeat = str(generate_uuid7())
 
     def run() -> None:
         try:
             results.append(_tool(world, token, tool, arguments or {}))
         finally:
-            answered.set()
-            connector.send_text(
-                message("heartbeat", {"running_turn_ids": [], "free_turn_slots": 0})
-            )
+            connector.send_text(heartbeat(message_id=last_heartbeat))
 
     call = threading.Thread(target=run, daemon=True)
     call.start()
@@ -97,7 +94,7 @@ def draft_tool(
         received: dict[str, JsonValue] = connector.receive_json()
         if received["type"] == "draft.read":
             _answer(connector, received, text)
-        elif received["type"] == "heartbeat.ack" and answered.is_set():
+        elif received["type"] == "heartbeat.ack" and received["in_reply_to"] == last_heartbeat:
             break
     call.join(_CALL_SECONDS)
     assert results, f"{tool} did not answer"
