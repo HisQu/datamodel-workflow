@@ -1,6 +1,7 @@
 """The ontology read routes over MongoDB: a reader lists the terms of a merged model
 version, searches them and reads one term with its restrictions and the items that use
-it. Fictional people and ontologies only."""
+it, and reads the version's checks, running again those that did not finish in time.
+Fictional people and ontologies only."""
 
 from __future__ import annotations
 
@@ -10,6 +11,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.data import EmbeddedCheckEngine
+from dmw.data.checks.outcomes import cannot_run_results
+from dmw.data.checks.worker_engine import ProcessCheckEngine
+from dmw.kernel.checks import CannotRunReason, CheckReport
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.content.mongo_support import (
@@ -28,8 +33,10 @@ from tests.fictional_ontologies import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Awaitable, Callable, Iterator
     from pathlib import Path
+
+    from dmw.kernel.checks import CheckRequest
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -172,3 +179,64 @@ def test_unknown_terms_and_versions_are_not_found(client: TestClient) -> None:
     _assert_problem(unknown_term, 404, "resource_not_found")
     assert unknown_term.json()["details"]["resource_kind"] == "ontology_term"
     _assert_problem(unknown_version, 404, "resource_not_found")
+
+
+class EngineRuns:
+    """The server's check engine at its port, its runs counted; while `timing_out`, every
+    run reads as stopped at the time limit, as the real engine reports a run that used its
+    seconds. It has a cache identity of its own, so no report the engine gave before it
+    answers in its place; its later runs, which really check, keep that identity."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.count = 0
+        self.timing_out = True
+        for engine in (EmbeddedCheckEngine, ProcessCheckEngine):
+            monkeypatch.setattr(engine, "run_checks", self._counted(engine.run_checks))
+            monkeypatch.setattr(engine, "cache_identity", "fictional: the engine, counted")
+
+    def _counted[EngineT](
+        self, original: Callable[[EngineT, CheckRequest], Awaitable[CheckReport]]
+    ) -> Callable[[EngineT, CheckRequest], Awaitable[CheckReport]]:
+        runs = self
+
+        async def run_checks(engine: EngineT, request: CheckRequest) -> CheckReport:
+            runs.count += 1
+            if runs.timing_out:
+                results = cannot_run_results(
+                    request, CannotRunReason.TIME_LIMIT_EXCEEDED, "The run used its seconds."
+                )
+                return CheckReport("fictional", 0, None, results)
+            return await original(engine, request)
+
+        return run_checks
+
+
+def test_checks_that_did_not_finish_in_time_run_again_when_a_reader_asks(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec (checks.md, reuse of a report): a version's report whose checks met the time limit
+    answers a page's look; `again=true` runs them again and answers with the fresh report;
+    a report that ran to its end is reused even then. Reading the checks is all it takes."""
+    project_id, reader, commit = _merged_model(client)
+    checks = f"/api/projects/{project_id}/content/ontology/checks"
+    runs = EngineRuns(monkeypatch)
+
+    timed_out = client.get(checks, params={"version": commit}, headers=reader)
+    assert timed_out.status_code == 200, timed_out.text
+    assert timed_out.json()["status"] == "cannot_run"
+    runs.timing_out = False
+    ran = runs.count
+    looked = client.get(checks, params={"version": commit}, headers=reader)
+    assert (looked.json(), runs.count) == (timed_out.json(), ran)  # a look reads the kept report
+
+    again = client.get(checks, params={"version": commit, "again": "true"}, headers=reader)
+
+    assert again.status_code == 200, again.text
+    assert again.json()["status"] != "cannot_run"
+    assert runs.count > ran
+    ran = runs.count
+    reused = client.get(checks, params={"version": commit, "again": "true"}, headers=reader)
+    assert (reused.json(), runs.count) == (again.json(), ran)  # it ran to its end: kept
+    anonymous = client.get(checks, params={"version": commit, "again": "true"})
+    assert anonymous.status_code == client.get(checks, params={"version": commit}).status_code
+    assert anonymous.status_code == 401
