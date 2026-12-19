@@ -63,8 +63,8 @@ def kept_off(
             message = f"`fleet check` named no hosts for {job_id}, so nothing keeps it off "
             message += f"{', '.join(sorted(avoided))}; nothing was submitted"
             raise GateError(message)
-        requires = spec["requires"]
-        assert isinstance(requires, dict)  # noqa: S101 - every DMW job builder sets it
+        requires = spec.get("requires") or {}
+        assert isinstance(requires, dict)  # noqa: S101 - every DMW job builder sets a table
         pinned = requires.get("hosts") or [each["host"] for each in verdicts[job_id]]
         named = sorted({str(host) for host in pinned})
         if not any(host in avoided for host in named):
