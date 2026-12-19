@@ -6,6 +6,11 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
+from dmw.content.services.change_sets.dependent_moves import (
+    DependentMove,
+    DependentMoves,
+    TakenOver,
+)
 from dmw.content.services.change_sets.document_view_admission import ViewBlock
 from dmw.content.services.change_sets.document_view_updates import ViewUpdate
 from dmw.content.services.change_sets.edit_planning import (
@@ -180,6 +185,8 @@ __all__ = [
     "CoverageOf",
     "DataModelReadiness",
     "Dependent",
+    "DependentMove",
+    "DependentMoves",
     "DependentSource",
     "DiscussionService",
     "DocumentAnnotationSet",
@@ -251,6 +258,7 @@ __all__ = [
     "StepListingEntry",
     "StoredCapabilityOverrides",
     "SystemMergeStanding",
+    "TakenOver",
     "TermAlignmentService",
     "TermCardReads",
     "TermDependentSource",

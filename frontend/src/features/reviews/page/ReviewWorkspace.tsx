@@ -386,7 +386,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         onOpenUnit={(key) => { select(key); showFocus(); }}
       />
       <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
-      <ReviewFirstLines review={value} />
+      <ReviewFirstLines review={value} onChanged={reloadAll} />
       {evidence ?? null}
       {presence.newHead ? (
         <div role="status">

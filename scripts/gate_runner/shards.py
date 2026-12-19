@@ -47,6 +47,7 @@ SHIPPED_LIBRARY_TESTS: Final = (
     "tests/seed/test_dmw_process_ontology_seed.py",
     "tests/seed/test_dmw_process_ontology_self_walk.py",
     "tests/seeding/test_process_checks_gate.py",
+    "tests/seeding/test_rg_seed_loads.py",
 )
 # Declared paths under server/, balanced by measured test-minutes: their sums at merge gate
 # 65327ec84 (1 Dec 2026), the library's modules apart, beside each. `rest` holds every test outside

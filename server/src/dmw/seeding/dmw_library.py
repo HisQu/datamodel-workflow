@@ -14,8 +14,9 @@ from typing import TYPE_CHECKING, Self
 from dmw.kernel.ids import ItemId
 from dmw.seeding.api_client import DMW_LIBRARY_NAME, DmwApiClient
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.library_pins import seed_bindings
 from dmw.seeding.process_seed import read_process_seed
-from dmw.seeding.process_seeding import seed_bindings, seed_processes
+from dmw.seeding.process_seeding import seed_processes
 
 if TYPE_CHECKING:
     from pathlib import Path

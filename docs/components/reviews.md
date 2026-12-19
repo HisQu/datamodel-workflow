@@ -759,3 +759,58 @@ reverse; the transport is option B of the same day.
   crop uses too), refuses in place one it cannot read or one past 5, and sends them after the
   report; sending again sends only those that did not arrive. An issue shows its pictures as
   small previews that open at full size (`ui/content/ImageStrip.tsx`, in the dialog frame).
+
+## As built: moving dependents' pins (#282, 2026-12-18)
+
+When a change set gives an item a new version, items that pin an older version of it keep that
+pin: on 18 Dec RG's extract step still ran the extraction skill's old version after the skill
+changed. The review now lists them under "What depends on it", by name, for every open change
+set, and whoever may edit the change set moves them with one click ("Move them to the new
+versions"). Each gets its next version in the same change set, and each Workflow that runs one
+of them moves with it, until nothing changes.
+
+- **One owner for pin moves.** `content/project/pin_moves.py` holds the cascade
+  (`repin_to_fixpoint`); the DMW process ontology's upgrade preflight uses it too, and its own
+  copy went. What moves is what a run executes (`ReferencePurpose.RUN`) and a bindings
+  artifact's library versions; lineage (`derived_from`, `kind_of`) stays.
+- **Every older pin moves**, two versions behind as one behind. A skill's exact pin of its
+  reference file is a run pin, so a new reference version moves the skill, its steps and their
+  Workflows.
+- **Routes.** `GET /api/content/change-sets/{id}/dependents` lists the moves on the head the
+  change set shows, with the edits that make them (`read_project`); the web app commits those
+  edits through the change set's ordinary `POST …/commits` with `expected_head`, refused with
+  `content_version_conflict` if the head moved.
+- **Built provisionally, awaiting acceptance** (#282's open questions): the move is offered,
+  never applied by default, and no pin can be marked to keep.
+
+## As built: taking over new versions from an item's page (2026-12-19)
+
+Johannes, 19 Dec 12:20: "yes we need to be able to have runs also started on the items we want
+to take over". An item's page offers "Take over new versions" wherever the planner finds pins to
+move at the newest model version: the item's own pins to older versions of items the project
+holds, or another item's pin to an older version of it. It prepares a Run of the project's
+take-over process schema with the item filled in; nothing changes until the Run's review step
+merges.
+
+- **One planner.** `pin_moves.taken_over` plans it with the same cascade as moving dependents.
+  The item's own pins move in that item only: another item that pins the same older version
+  keeps it. The page reads `GET /api/projects/{p}/content/items/by-id/{item}/take-over`
+  (`read_project`); a Run reads the same plan through `ItemUsageService.take_over`.
+- **A Run, as making an item is** (F37). The library Workflow "Take over new versions"
+  (purpose `take_over_versions`, class `dmwp:TakeOverVersionsWorkflow`) runs the built-in tool
+  `take_over_versions@1`, then the review and merge steps "Edit an item" runs. The tool stages
+  the moves as a new change set, which `ToolProposals.revise` opens under the Run's key, so a run
+  after a stop finds the same change set.
+- **Offered only where it applies.** With nothing to move, or in a project whose library predates
+  the Workflow, the page shows nothing. Starting the Run follows the tab's decision on starting
+  one (`propose_change`). The read is kept per model version and item, so a page visited again
+  reads nothing.
+- **The import, where the upstream pins follow the item's file.** The same read names that
+  repository, and the page offers "Check for a new version": the project's import Run, as the
+  Data model page starts it. The Run imports every file the pins follow from that repository.
+- **Not offered: items held only in a pinned library.** The planner counts the project's own
+  items as current, so a project item's pin to an older library version stays; a library's
+  new versions come in through the library update.
+- **A pin cycle is refused.** Where items pin each other's versions in a cycle, the cascade
+  cannot settle; the read refuses with that reason, and the page shows it.
+- **Built provisionally, awaiting acceptance.**

@@ -1832,6 +1832,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/change-sets/{change_set_id}/dependents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The items that still pin an older version of what the change set changes, and the edits that move them, with the Workflows that run them, for `…/commits` (#282) */
+        get: operations["read_dependents_api_content_change_sets__change_set_id__dependents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}/discussion": {
         parameters: {
             query?: never;
@@ -3557,6 +3574,23 @@ export interface paths {
          * @description Resolves a floating `ItemSelector` (`{item: <id>}`) the way a Thread would.
          */
         get: operations["open_item_by_id_api_projects__project_id__content_items_by_id__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/items/by-id/{item_id}/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What taking over the versions around an item would move at a model version (the latest if none is named): its own pins to older versions, and every pin to an older version of it; a Run of the project's take-over Workflow proposes them */
+        get: operations["read_item_take_over_api_projects__project_id__content_items_by_id__item_id__take_over_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10192,6 +10226,42 @@ export interface components {
             /** Term Change Kinds */
             term_change_kinds: components["schemas"]["TermChangeKind"][];
         };
+        /** DependentMoveBody */
+        DependentMoveBody: {
+            /** Item Id */
+            item_id: string;
+            kind: components["schemas"]["ProjectItemKind"];
+            /**
+             * Moved From
+             * @description The version the head or model version holds.
+             */
+            moved_from: string;
+            /**
+             * Moved To
+             * @description The version the move gives it.
+             */
+            moved_to: string;
+            /** Name */
+            name: string;
+        };
+        /** DependentMovesBody */
+        DependentMovesBody: {
+            /**
+             * Edits
+             * @description The edits that make the moves, for `POST …/commits` on `head`.
+             */
+            edits: components["schemas"]["ReplaceItemBody"][];
+            /**
+             * Head
+             * @description The head the moves were read on; commit the edits on it.
+             */
+            head: string;
+            /**
+             * Moves
+             * @description Each item that gets a new version, by item ID; empty if nothing pins an older version of what the change set changes.
+             */
+            moves: components["schemas"]["DependentMoveBody"][];
+        };
         /**
          * DerivationRuleContent
          * @description A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check
@@ -13301,6 +13371,29 @@ export interface components {
             reference: string;
         };
         ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"] | components["schemas"]["RoleItemSelector"];
+        /** ItemTakeOverBody */
+        ItemTakeOverBody: {
+            /**
+             * Moves
+             * @description Each item that taking over would give a new version, the item itself included; empty if it and what pins it already use the versions the project holds.
+             */
+            moves: components["schemas"]["DependentMoveBody"][];
+            /**
+             * Name
+             * @description The item's name.
+             */
+            name: string;
+            /**
+             * Upstream
+             * @description The repository the project's upstream pins follow for the item's file, whose import Workflow takes its newer versions over; null if they name none.
+             */
+            upstream: string | null;
+            /**
+             * Version
+             * @description Commit ID of the model version the moves were read at.
+             */
+            version: string;
+        };
         /**
          * ItemToolsWorkspace
          * @description Whether reviewed item tools may use a profile's workspace (Q-81).
@@ -23733,7 +23826,7 @@ export interface components {
              * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
              */
             part_of?: components["schemas"]["ParentWorkflowBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results`, `present_documents` or `import_upstream` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3, built provisionally); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -23802,7 +23895,7 @@ export interface components {
          *     Workflows explicitly; built provisionally, awaiting acceptance).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "import_document_records" | "present_documents" | "import_upstream";
+        WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "import_document_records" | "present_documents" | "import_upstream" | "take_over_versions";
         /**
          * WorkflowRole
          * @enum {string}
@@ -32252,6 +32345,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_dependents_api_content_change_sets__change_set_id__dependents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DependentMovesBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -41807,6 +41981,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemVersionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_item_take_over_api_projects__project_id__content_items_by_id__item_id__take_over_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemTakeOverBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

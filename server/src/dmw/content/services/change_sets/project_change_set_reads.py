@@ -5,6 +5,7 @@ committing and checking are `ProjectChangeSetService`'s, which builds on this.""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.change_sets import ChangeSetState
@@ -24,6 +25,7 @@ from dmw.content.services.change_sets.change_set_reads import (
     diff_base,
     own_work_between,
 )
+from dmw.content.services.change_sets.dependent_moves import dependent_moves_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import library_blob_reader_at
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -38,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.model import ReviewDecision
     from dmw.content.services.change_sets.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.dependent_moves import DependentMoves
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import VersionStore
@@ -144,6 +147,12 @@ class ProjectChangeSetReads:
                 collection_id=record.collection_id, base=base, head=head
             ),
         )
+
+    async def dependent_moves(self, change_set_id: ChangeSetId) -> DependentMoves:
+        """The items of the change set's head that still pin an older version of what it
+        changes, and the edits that move them (#282)."""
+        compared = await self.compared_versions(change_set_id)
+        return await in_worker_thread(partial(dependent_moves_at, self._context, compared))
 
     async def changes_between(
         self, change_set_id: ChangeSetId, *, since: GitObjectId, until: GitObjectId

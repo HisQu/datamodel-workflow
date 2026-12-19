@@ -13,7 +13,7 @@ vi.mock("./ChangeDependents", () => ({ default: () => null }));
 const MODULE = "019a0000-0000-7000-8000-000000000001";
 
 function shown(review: Review): string {
-  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ReviewFirstLines, { review })));
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ReviewFirstLines, { review, onChanged: () => undefined })));
 }
 
 function imported(oldLicence: string | null, licence: string | null): ModuleUpdate {

@@ -71,3 +71,32 @@ export function readItemUsage(projectId: string, itemId: string, signal?: AbortS
     },
   });
 }
+
+/** What taking over the versions around an item would do, at the newest model version. */
+export interface ItemTakeOver {
+  /** The items that would get a new version, the item itself included, by ID and name; empty when it and what pins it
+   * already use the versions the project holds. */
+  readonly moves: readonly { readonly itemId: string; readonly name: string }[];
+  /** The repository the project's upstream pins follow for the item's file, whose import takes its newer versions over;
+   * `null` if they name none. */
+  readonly upstream: string | null;
+}
+
+/** `GET /projects/{project}/content/items/by-id/{item}/take-over`. */
+export function readItemTakeOver(projectId: string, itemId: string, signal?: AbortSignal): Promise<ItemTakeOver> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}/content/items/by-id/${encodeURIComponent(itemId)}/take-over`,
+    signal,
+    decodeResponse: (body) => {
+      const read = readObject(body, "item take-over");
+      return {
+        moves: readArray(read["moves"], "take-over moves", (value) => {
+          const move = readObject(value, "take-over move");
+          return { itemId: readString(move, "item_id"), name: readString(move, "name") };
+        }),
+        upstream: readNullableString(read, "upstream"),
+      };
+    },
+  });
+}

@@ -150,6 +150,7 @@
         "StepRole",
         "StepRoles",
         "SubjectTextSelector",
+        "TakeOverVersionsWorkflow",
         "TalkStepDefinition",
         "TermCard",
         "TextResponse",
@@ -254,7 +255,7 @@
         "versionOf"
       ]
     },
-    "version": {"const": "2.1.0"}
+    "version": {"const": "2.2.0-dev"}
   },
   "required": ["version", "namespace", "terms", "literalTypes"],
   "title": "ProcessVocabulary",

@@ -14,6 +14,7 @@ import KindOfLine from "./KindOfLine";
 import { ItemOriginLine } from "./home/ItemOrigin";
 import UpstreamFileLine from "./home/UpstreamFileLine";
 import ArtifactDetails from "./artifact/ArtifactDetails";
+import ItemTakeOver from "./ItemTakeOver";
 import ProcessItemActions from "./ProcessItemActions";
 import ToolDetails from "./tool/ToolDetails";
 import Chip from "../../ui/feedback/Chip";
@@ -25,7 +26,8 @@ import { itemKindText } from "../workflows";
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
  * comments and issues (FR-VERSION-6). Reviews link here for connected items. Process items
- * offer Edit and Ask the agent; an artifact shows its versions, who or what made each, what
+ * offer Edit and Ask the agent; any item whose pins, or the pins to it, are behind the project's versions offers
+ * "Take over new versions" (`ItemTakeOver`); an artifact shows its versions, who or what made each, what
  * it was made from and what reads it (authoring-ui.md AU-5, AU-7); a tool shows its
  * declaration and its code (`tool/ToolDetails`).
  */
@@ -52,7 +54,13 @@ export default function ItemPage() {
         {projectId === null ? null : <UpstreamFileLine projectId={projectId} itemId={item.itemId} />}
         <KindOfLine definition={item.definition} />
         <ItemLifecycleBadge projectId={projectId} lifecycle={itemLifecycle(item.definition)} />
-        {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
+        {projectId === null ? null : (
+          // Edit and the take-over offers share one row; each says nothing where it doesn't apply.
+          <div className="flex flex-wrap items-center gap-2">
+            <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />
+            <ItemTakeOver projectId={projectId} itemId={item.itemId} reference={item.reference} />
+          </div>
+        )}
       </header>
       {item.kind === "artifact" && projectId !== null ? (
         <>

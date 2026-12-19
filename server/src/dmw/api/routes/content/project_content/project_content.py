@@ -1,5 +1,6 @@
 """A project's content: its model versions, its items at exact versions, and an item's
-usage (its versions with who or what made each, and what reads it). Reading needs
+usage (its versions with who or what made each, and what reads it) and what taking over the
+versions around it would move. Reading needs
 `read_project` in the project; opening the content needs `propose_change`, as starting a
 Thread does.
 
@@ -26,6 +27,7 @@ from dmw.api.routes.content.project_content.document_annotation_bodies import (
     DocumentQuestionBody,
     DocumentQuestionListBody,
 )
+from dmw.api.routes.content.project_content.item_move_bodies import ItemTakeOverBody
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
     ItemHomeBody,
@@ -256,6 +258,26 @@ async def read_item_usage(
         for origin in report.versions
     ]
     return ItemUsageBody.of(report, made_by)
+
+
+@project_content_router.get(
+    "/projects/{project_id}/content/items/by-id/{item_id}/take-over",
+    summary="What taking over the versions around an item would move at a model version (the "
+    "latest if none is named): its own pins to older versions, and every pin to an older "
+    "version of it; a Run of the project's take-over Workflow proposes them",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_item_take_over(
+    project_id: str,
+    item_id: str,
+    caller: Caller,
+    version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
+) -> ItemTakeOverBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    taken = await caller.content.item_usage.take_over(model_version, ItemId.parse(item_id))
+    return ItemTakeOverBody.of(taken)
 
 
 @project_content_router.get(

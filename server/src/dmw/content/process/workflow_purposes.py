@@ -41,3 +41,7 @@ class WorkflowPurpose(StrEnum):
     """"Import pinned upstream files": a newer version of the files the project's ontology
     modules are pinned to, proposed for review; what "Check for a new version" on the Data
     model page starts (built provisionally 3 Dec, awaiting acceptance)."""
+    TAKE_OVER_VERSIONS = "take_over_versions"
+    """"Take over new versions": the pins around one item move to the versions its project
+    holds, proposed for review; what "Take over new versions" on an item's page starts (his
+    19 Dec 12:20 word; built provisionally, awaiting acceptance)."""
