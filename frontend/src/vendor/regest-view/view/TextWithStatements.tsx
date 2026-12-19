@@ -8,13 +8,13 @@ import RegestHeader, { PartEntityBox, RegestOpening, TextHead } from "./RegestHe
 import RegestSections from "./RegestSections";
 import StatementsSection from "./StatementsSection";
 import type { EntityExtra } from "./entities/EntityCards";
-import { documentEntities, entityKey, entityOfKey } from "./entities/regestEntities";
+import { documentEntities, entityKey, entityOfKey, groupTitle } from "./entities/regestEntities";
 import { clauseLinks, clauseReadings } from "./clauseReadings";
 import { entityPartsShown, useRegestReadability } from "./useRegestReadability";
 import { useAddressedKey, useRegestJumps } from "./regestJumps";
 import { isLaidOut, itemKeys, modelCommits, regestParts, wordsOf, type PlacedStatement, type RegestResult } from "./regestParts";
 import { RegestActionsContext, type RegestActions } from "../actions";
-import { type AboxViews, displayKeyOf, type EvidenceMark, type MarkedTextProps, orderedLabels, sentenceCase, termName, type ViewDocument } from "../host";
+import { type AboxViews, displayKeyOf, type EvidenceMark, kindName, type MarkedTextProps, orderedLabels, sentenceCase, termName, type ViewDocument } from "../host";
 import { commitOf, individualsByView, termCardsOf, type ServedRegestView } from "../servedView";
 import { DetailLevelContext } from "../statements/detailLevel";
 import { statementCard } from "../statements/statementCard";
@@ -201,7 +201,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
       // a bare "Statement 13" (reading rounds, 15 Dec); its colour stays the evidence's.
       const named = shown === undefined ? classesOf(item.layout.evidence[0]?.individual) : classes;
       // A kind is named with a capital, as Daniel's viewer names every kind (`cap`).
-      return { about, classes, kind: sentenceCase(named.map((iri) => termName(iri, terms, language)).join(" ")), colour: shown === undefined ? undefined : familyColour(shown.classes) };
+      return { about, classes, kind: named.map((iri) => kindName(iri, terms, language)).join(" "), colour: shown === undefined ? undefined : familyColour(shown.classes) };
     });
     // The number each line's card shows, by statement key.
     const numberOf = new Map<string, number>();
@@ -233,12 +233,12 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
     return { numbers: numberOf, statementLabels: labelOf, statementKinds: kindOf, statementTones: toneOf, statementColours: colourOf, aboutIn };
   }, [lines, cards, viewAt, groupOf, language, t, familyColour]);
   // A clause's kind, as its passage's mark and its link rows name it ("Non-Obstanz").
-  const clauseKind = useCallback((clause: Individual) => sentenceCase(mostSpecificClasses(clause.classes, parentsOf).map((iri) => termName(iri, [...cards.values()].find((terms) => terms.has(iri)) ?? null, language)).join(" ")), [parentsOf, cards, language]);
+  const clauseKind = useCallback((clause: Individual) => mostSpecificClasses(clause.classes, parentsOf).map((iri) => kindName(iri, [...cards.values()].find((terms) => terms.has(iri)) ?? null, language)).join(" "), [parentsOf, cards, language]);
   // An entity's kind as its marks name it: the class its group gathers it by ("Pfründe"), as Daniel's marks do.
   const entityKind = useCallback((individual: Individual, shape: EntityGroupShape | null) => {
     const all = [...individual.classes, ...classesAbove(individual.classes, parentsOf)];
     const by = shape?.classes.find((iri) => all.includes(iri));
-    return by === undefined ? clauseKind(individual) : sentenceCase(termName(by, [...cards.values()].find((terms) => terms.has(by)) ?? null, language));
+    return by === undefined ? clauseKind(individual) : kindName(by, [...cards.values()].find((terms) => terms.has(by)) ?? null, language);
   }, [parentsOf, clauseKind, cards, language]);
   const links = useMemo(() => clauseLinks(clauses, clauseKind, { partOf: t("sources.document.regest.partOf"), of: t("sources.document.regest.of") }), [clauses, clauseKind, t]);
   const readability = useRegestReadability();
@@ -391,7 +391,7 @@ function TextWithStatements({ document, regest, accepted, views: aboxViews, acti
   const jumps = [...textNames].map(([segmentPath, name]) => ({ target: `segment-${segmentPath}`, name: nameInDocument(name, documentName) }));
   const conclusionsJump = conclusions.length === 0 ? [] : [{ target: "regest-conclusions", name: t("sources.document.conclusions.title") }];
   if (!entitiesFirst) jumps.push(...conclusionsJump);
-  const entityTitles = entityGroupsShown.map(({ shape }) => (shape === null ? t("sources.document.entities.other") : orderedLabels(shape.title, language)[0]?.value ?? nameOf(shape.classes[0] ?? "")));
+  const entityTitles = entityGroupsShown.map(({ shape }) => groupTitle(shape, language, (iri) => sentenceCase(nameOf(iri))) ?? t("sources.document.entities.other"));
   if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: [...new Set(entityTitles)].join(", ") });
   if (statementParts.length > 0) jumps.push({ target: "regest-statements", name: t("sources.document.added.statements") });
   if (entitiesFirst) jumps.push(...conclusionsJump);

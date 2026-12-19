@@ -1,4 +1,5 @@
 import { type PlacedStatement, type RegestPlacement, wordsOf } from "../regestParts";
+import { orderedLabels } from "../../host";
 import type { ServedStatement } from "../../servedView";
 import { type AboxViewProfile, classesAbove, type EntityGroupShape, type Individual, isEvidenceIndividual, type ShownStatement } from "../../statements/statementModel";
 
@@ -240,3 +241,10 @@ function involved(links: readonly IndividualLink[], { content, participation, pa
   return [...objectsOf(objectsOf(contents, new Set([participation])), parties), ...mentioned];
 }
 
+/** A group's title as its section and the jump line name it: the view's own title, else its first class named as a kind
+ * (`kindOf`); `null` for the entities no group gathers, which the page names itself. */
+export function groupTitle(shape: EntityGroupShape | null, language: string, kindOf: (iri: string) => string): string | null {
+  if (shape === null) return null;
+  const first = shape.classes[0];
+  return orderedLabels(shape.title, language)[0]?.value ?? (first === undefined ? "" : kindOf(first));
+}

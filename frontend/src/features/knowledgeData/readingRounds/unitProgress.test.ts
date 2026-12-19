@@ -20,6 +20,11 @@ it.each([
   expect(progress({ entity: 1 }, { entity: 4, mention: 0, claim: 1 })).toBe(expected);
 });
 
+it("says nothing for a document with nothing to judge, such as an erased result", async () => {
+  const progress = await progressIn("en", en);
+  expect(progress({}, {})).toBeNull();
+});
+
 it("names every kind a document has, statements included", async () => {
   const progress = await progressIn("en", en);
   expect(progress({ entity: 2, mention: 3, claim: 1 }, { entity: 2, mention: 5, claim: 2 })).toBe("Judged: 2 of 2 entities, 3 of 5 mentions, 1 of 2 statements");
