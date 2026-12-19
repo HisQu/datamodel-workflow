@@ -9,7 +9,7 @@ import json
 from dmw_check_ab.cases import build_case
 from dmw_check_ab.nrese_draft import DraftReply, draft_request, n_triples
 
-BUILD = "nrese-server 0.1.0 nrese:draft-check/1"
+BUILD = "nrese-server 0.1.0 nrese:draft-check/2"
 
 
 def test_the_pinned_hashes_are_those_of_the_inputs() -> None:
@@ -17,7 +17,7 @@ def test_the_pinned_hashes_are_those_of_the_inputs() -> None:
         draft_request(BUILD, "reasoning", data="<a> <b> <c> .\n", schema="", scope="case")
     )
 
-    assert body["protocol"] == "dmw-store-check/1"
+    assert body["protocol"] == "store-check/1"
     assert body["input_hashes"]["@active_data"] == hashlib.sha256(b"<a> <b> <c> .\n").hexdigest()
     assert body["input_hashes"]["@active_schema"] == hashlib.sha256(b"").hexdigest()
     assert "query" not in body["inputs"]
