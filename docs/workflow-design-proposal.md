@@ -3,7 +3,7 @@
 Design proposal, 2 November 2026. For Johannes and the DMW orchestrator. **Agreed by Johannes on 2 Nov at about
 19:30**; section 0 is the version to build.
 
-Drafted by Astra (gpt-6-astra) from [workflow-intent.md](workflow-intent.md), [workflow-review.md](workflow-review.md)
+Drafted by Astra (gpt-6-astra) from [workflow-intent.md](workflow-intent.md), [workflow-review.md](archive/workflow-review.md)
 and [carry-over/v1-workflow-traced.md](carry-over/v1-workflow-traced.md). Checked against the intent by DMW Grilling.
 
 ## 0 · As agreed, with every ambiguity resolved (DMW Grilling, 2 Nov, 19:34)

@@ -6,6 +6,7 @@ Each entry is the package's own statement: a Python package's `__init__.py` docs
 or the first paragraph of a folder's README.md. Owners are
 building blocks of [architecture.md §4](architecture.md#4-building-blocks), assigned in
 `scripts/code_map.toml`; an entry names its owner where it differs from the section's.
+The owner of each concern is under Who owns what (`scripts/owner_map.toml`).
 
 ## Where things live
 
@@ -219,6 +220,234 @@ Owner: B Project content.
 - **`rg/dmw_rg/`** Prepare the Repertorium Germanicum (RG) for import into DMW v2 (see README.md).
 - **`text-corpus/dmw_text_corpus/`** dmw_text_corpus: a folder of text documents as DMW corpus import input (README.md).
   - **`reading/`** Reading one file into normalised text: plain text and Markdown as they are, HTML and DOCX as Markdown, PDF page by page. Each reader is an established library behind one function.
+
+## Who owns what
+
+Generated from `scripts/owner_map.toml` (owner_map.py); change a row there.
+Find what you want to do or change, then build at its owner. *To merge* names a second
+place doing the same job today: never extend it, fold it into the owner (its finding id
+says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
+raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
+
+101 concerns: 77 with one owner, 19 with one owner and places to merge into it, 5 with none (gaps).
+
+### Containers and modules
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| The DMW server: its modules and what may import what | `server/src/dmw`; also `server/pyproject.toml` | import-linter contracts in server/pyproject.toml (code map, What may depend on what) | — |
+| Accounts and projects (module A): people, sessions, projects, groups, permissions, connector pairing | `server/src/dmw/accounts`; also `docs/components/accounts.md` | contracts accounts-imports-only-kernel, accounts-internals-private | — |
+| Project content (module B): everything versioned, change sets, review, the Git host | `server/src/dmw/content`; also `docs/components/content.md` | contracts content-imports-only-kernel, content-internals-private, content-public-only-outside | open at the owner: SC-9 |
+| Threads (module C): Runs, turns, the connector hub, live updates, batches, memories, server keys | `server/src/dmw/threads`; also `docs/components/threads.md` | contracts threads-imports-content-data-and-kernel, threads-internals-private, threads-layers | open at the owner: SRD-10, SRD-11 |
+| Knowledge data (module D): extraction results, checks, datasets, exports, reading rounds, companion captures | `server/src/dmw/data`; also `docs/components/knowledge-data.md`, `docs/components/checks.md` | contracts data-imports-content-and-kernel, data-internals-private | — |
+| Shared kernel: configuration, errors, ids and version references, state machines, persistence port, vault, outward HTTP | `server/src/dmw/kernel` | contracts kernel-imports-no-module, kernel-layers | — |
+| Composition root and HTTP door: wiring the modules, filling their ports, the routes | `server/src/dmw/api`; also `server/src/dmw/entry_point.py` | contracts api-imported-only-by-entry-point, api-route-independence, http-framework-only-in-api | open at the owner: SC-9, SRD-9, SC-2 |
+| The MCP endpoint: a second door to the same module functions, scoped to one Thread | `server/src/dmw/api/mcp`; also `docs/components/mcp-endpoint.md` | gate risk `contract` (scripts/code_map.toml) | — |
+| The web app: its layers and what may import what | `frontend/src`; also `frontend/layers.json`, `docs/components/web-app.md` | ESLint dmw/layer-order and dmw/public-surface over frontend/layers.json | — |
+| The connector on each PC: routes, tool runtimes, pairing, its layers | `connector/src`; also `connector/layers.json`, `docs/components/connector.md` | ESLint dmw/layer-order over connector/layers.json | — |
+
+### Design
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| How a screen is designed: parts first, same thing same look, no new look (the DMW UI standard) | `frontend/docs/ui-primitives.md`; also `docs/intent-map.md` | a reviewer ticks its eight lines; the catalogue below it is generated (check-code-map) | — |
+| Visual language: colour, type, spacing tokens, the themes and the app-* classes | `frontend/src/theme` | UI standard line 3 | — |
+| Shared UI parts and the job each owns (card, fold, field, chip, button) | `frontend/src/ui`; also `frontend/shared-components.json` | ESLint dmw-ui/shared-components with its baseline; check:ui-boundary | open at the owner: WEB-8 |
+| Where a page is placed: the shell, the split view, layout state | `frontend/src/shell/workspace`; also `frontend/src/shell` | web-app.md WA-10 to WA-13; the workspace check | — |
+| Web routes and the paths to each item kind | `frontend/src/shared/routing`; also `frontend/src/app` | check:project-routes with its baseline | open at the owner: WEB-2 |
+
+### Language
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Every text a person reads in the web app, in English and German | `frontend/src/i18n` | i18n/locales.test.ts (same keys and placeholders); i18n:stale | — |
+| Every text a person reads in the connector (tray, PC page), in English and German | `connector/src/locales` | the same copy rules (check-screen-wording reads both catalogues) | — |
+| Wording rules for every text people read (same keys, German is German, no IDs, no bare #n) | `frontend/scripts/copyRules.mjs`; also `frontend/scripts/check-screen-wording.mjs` | check-web (check:screen-wording) with its baseline | — |
+| System terms and their one meaning; project vocabulary stays out | `docs/glossary.md` | review; RG words in core code are the genre-words row | — |
+| Keeping a project's words and libraries out of DMW's core | `scripts/core_boundary.toml`; also `scripts/check_core_boundary.py` | check-core-boundary | open at the owner: SRD-2, SC-6, WEB-2 |
+| Wording of the texts DMW's own seeds ship | `frontend/scripts/check-model-wording.mjs` | check-model-wording with its baseline | open at the owner: EDGES-1 |
+| Refusals and errors: the server sends a stable code, the web app words it | `server/src/dmw/kernel/error_codes.py`; also `frontend/src/errors`, `schema/error-codes.schema.json` | check-generated (problem codes); texts chosen by code, never by message | to merge: `frontend/src/features/reviews/checks/checkFindings.ts` (WEB-5): strips a project's shape codes from server text; the server serves code and text apart; `frontend/src/features/reviews/checks/CheckResultList.tsx` (WEB-5): strips question codes from titles; `frontend/src/features/ontology/modelVersions.ts` (WEB-5): reads a version's name out of a Git commit subject |
+| Texts of the mails the server sends | `server/src/dmw/accounts/email` | — | — |
+
+### Types and contracts
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| HTTP wire types: request and response bodies, and the OpenAPI schema made from them | `server/src/dmw/api`; also `schema/openapi.json`, `server/src/dmw/api/openapi_export.py` | check-generated (schema/openapi.json against the server) | — |
+| The web app's types for server answers | `frontend/src/api/generated`; also `frontend/src/api` | check-generated; frontend/README.md: wire types are never written by hand | to merge: `frontend/src/api/threads/batchesApi.ts` (WEB-4): one of 96 files of hand decoders and hand-written types; generate validators from the schema, resource by resource |
+| A Python client of DMW's HTTP API (seeding, sandbox, tools, live work) | **none: gap** (EDGES-6). Target: one client generated from schema/openapi.json, in its own package. | — | today: `server/src/dmw/seeding/api_client.py` (EDGES-6): seeding's own client; `scripts/sandbox_runner/accounts.py` (EDGES-6): the sandbox's own client; `tools/rg/dmw_rg/upload.py` (EDGES-6): a tool's own client; `tools/cq-manager/import_questions.py` (EDGES-6): a one-time script's own client; `scripts/demo/prepare.py` (EDGES-4): a demo kit's own client |
+| The connector protocol dmw-connector/1 | `server/src/dmw/threads/protocol`; also `schema/connector-protocol`, `connector/src/protocol`, `docs/components/connector-protocol.md` | check-generated; gate risk `contract` | — |
+| Live messages to the browser | `server/src/dmw/threads/live`; also `schema/thread-live` | generated Ajv validators (live:validators:check) | — |
+| The GTA contract (API-key LLM calls), as DMW pins it from the GTA repository | `connector/schema/gta`; also `connector/src/gta`, `versions.toml` | generated types in connector/src/gta/generated (not in check-generated: the export needs SSH to GTA); gate risk `contract` | to merge: `server/src/dmw/threads/server_keys/gta_client.py` (ARCH-1): the server's GTA client pins the contract version by hand; read it from contract.json; `connector/src/gta/gtaContract.ts` (ARCH-1): the connector's version constant repeats contract.json |
+| The DMW process ontology: the IRIs, classes and alignments every process item uses | `server/src/dmw/content/process/graph/dmw-process.ttl`; also `server/src/dmw/kernel/dmw-terms.ttl`, `schema/process-vocabulary.schema.json`, `server/seed/dmw-process-ontology` | check-one-owner process-vocabulary; check-process-model; generated processVocabulary.ts | — |
+| The JSON forms DMW writes (the only json.dumps) | `server/src/dmw/kernel/json_forms`; also `schema/readable-json` | check-json-layout; the golden file for the two TypeScript copies | open at the owner: WEB-14 |
+| Reading and writing a version reference <id>@<version> on the server | `server/src/dmw/kernel/refs.py`; also `server/src/dmw/kernel/reference_texts.py` | check-one-owner version-reference; its 10 baseline rows in scripts/one_owner_baseline.toml are the places still to merge, each with its reason | — |
+| Reading a version reference in the web app | `frontend/src/shared/references/contentReferences.ts` | none yet (WEB-10 proposes check-one-owner for the web) | to merge: `frontend/src/features/items/itemReferences.ts` (WEB-10): accepts other ids and lengths; `frontend/src/features/threads/prepare/author/editedItem.ts` (WEB-10): a stricter parse of its own; `frontend/src/shared/references/shortReferences.ts` (WEB-10): parses again |
+
+### Permissions
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Who may do what: every permission decision on the server | `server/src/dmw/accounts/services/access_control.py`; also `server/src/dmw/accounts/domain/assessment.py`, `server/src/dmw/accounts/services/permission_reader.py` | every service checks through AccessControl; gate risk `security` | — |
+| A project's rules for own work: merge alone, second reviewer, by kind of change and role | `server/src/dmw/accounts/domain/project_settings.py`; also `docs/adr/0028-who-may-merge-their-own-change.md` | pure functions over the project's settings | — |
+| Applying those rules to one review decision: which items a person covers, the refusal | `server/src/dmw/api/routes/content/dependencies.py`; also `server/src/dmw/api/threads_ports.py` | none | open at the owner: SC-2 |
+| Showing what a person may do: the web app words the server's decision, never decides | `frontend/src/api/access` | check:permission-gates with its baseline | — |
+
+### Settings and preferences
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Server configuration an operator sets, and its defaults | `server/src/dmw/kernel/config`; also `server/src/dmw/kernel/configuration_defaults.toml` | check-one-owner config-default-copy | open at the owner: SC-5 |
+| Installation settings an administrator sets in the app | `server/src/dmw/accounts/domain/installation_settings.py` | — | — |
+| A project's rules and defaults (merge rules, who may do what, strictness settings) | `server/src/dmw/accounts/domain/project_settings.py`; also `server/src/dmw/accounts/services/rules_in_force.py` | — | to merge: `server/src/dmw/threads/batches/services/step_runs.py` (SRD-3): a fixed batch limit and pilot rule; becomes a project setting, off by default; open at the owner: SC-5 |
+| A person's own choices, which follow the person | `server/src/dmw/accounts/domain/preferences.py`; also `server/src/dmw/accounts/services/user_preferences.py` | — | to merge: `frontend/src/shared/storage` (WEB-9): about 25 browser-stored keys; person choices among them move to the server, device layout stays |
+| The connector's own configuration on a PC (connector.toml) | `connector/src/config`; also `connector/schema/connector-config.schema.json` | check-generated (connector/src/config/generated) | — |
+
+### States and transitions
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Status changes on the server: one state machine engine, no status set directly | `server/src/dmw/kernel/state_machine.py` | — | to merge: `server/src/dmw/threads/run_erasure/operation.py` (SRD-13): its own transition table; `server/src/dmw/threads/batches/persistence/chunks.py` (SRD-13): chunk states set directly |
+| Status changes in the web app | `frontend/src/shared/state` | — | — |
+| Status changes in the connector | `connector/src/stateMachine` | — | — |
+| A Run's status as people see it, and where it is listed | `server/src/dmw/threads/domain/status_projection.py`; also `server/src/dmw/threads/domain/thread_status.py`, `frontend/src/features/threads/status/threadStatus.ts` | — | to merge: `frontend/src/features/threads/status/runStateLabels.ts` (WEB-1): overrides ready as waiting for me; `frontend/src/features/threads/data/useThreadPlacements.ts` (WEB-1): decides placement and settle-and-end in the browser; `frontend/src/features/reviews/inbox/inboxCounts.ts` (WEB-1): counts again with its own rule |
+| A change set's states (project and corpus change sets) | `server/src/dmw/content/domain/change_sets.py` | — | — |
+
+### Items, versions and pins
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Storing versioned content in Git: branches, merges, layout | `server/src/dmw/content/versioning`; also `server/src/dmw/content/git_host` | contract pygit2-behind-versioning-and-hosting-adapters | open at the owner: SC-9 |
+| Item kinds, their files, edits and diffs in a project's repository | `server/src/dmw/content/project` | — | — |
+| Versions people read: semantic labels and proposed bumps | `server/src/dmw/content/versions` | — | open at the owner: SC-9 |
+| Which library version a project pins, and its bindings | `server/src/dmw/content/services/process`; also `docs/adr/0037-the-dmw-library-is-part-of-dmw.md` | — | — |
+| Importing, patching and proposing back pinned upstream files | `server/src/dmw/content/term_alignment`; also `server/src/dmw/content/services/project`, `server/src/dmw/content/git_host`, `server/src/dmw/api/upstream_follows.py` | pure planners in term_alignment, their use cases in services/project; one job spread over four folders | open at the owner: SC-8 |
+| A project's provenance mapping: which project terms the recorded provenance uses | `server/src/dmw/data/knowledge/graphs/mapping.py`; also `server/src/dmw/data/knowledge/module.py` | bound by project id in server configuration today; target, a reviewed project item bound by role | open at the owner: SRD-8 |
+| Fetching a mirrored repository into DMW's Git host | `server/src/dmw/content/git_host/mirror_jobs.py` | jobs and their last outcome live in memory only | open at the owner: SC-12 |
+
+### Change sets and review
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| A change set's life: propose, check, send back, scrap, merge | `server/src/dmw/content/services/change_sets`; also `docs/components/reviews.md` | — | to merge: `server/src/dmw/seeding/loader_change_sets.py` (SRD-7): tells its own change sets apart by title; ChangeSetOrigin in content/domain/change_sets.py takes a seed origin |
+| Deciding and merging a review, and the send-back report a step reads | `server/src/dmw/content/services/reviews`; also `server/src/dmw/content/reviews` | — | to merge: `server/src/dmw/api/routes/content/reviews/reviews.py` (SC-1): a second path: tries the review step, then decides itself (which entry path stays is P3); `frontend/src/features/reviews/state/mergeBlockReport.ts` (WEB-6): the browser writes the send-back report the agent reads; open at the owner: P3 |
+| Which connected items a model change affects | `server/src/dmw/content/conflicts` | — | — |
+| Comments and issues on any item | `server/src/dmw/content/discussions` | — | — |
+
+### Runs, steps and tools
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Process definitions: prompts, label lists, steps, Workflows, typed inputs and outputs | `server/src/dmw/content/process`; also `docs/components/workflows.md`, `docs/components/processes.md` | — | open at the owner: SC-9 |
+| Facts of a Workflow version: flat keys, step numbers, input fills, placeholders, allowed bindings | `server/src/dmw/content/process/flattening`; also `server/src/dmw/content/process/prompts.py` | — | to merge: `frontend/src/features/workflows/model/workflowGraph.ts` (WEB-3): copies the key separator and decides input fills itself; `frontend/src/features/workflows/model/workflowPorts.ts` (WEB-3): repeats the server's binding rules; `frontend/src/features/processAuthoring/steps/stepDefinitions.ts` (WEB-3): copies the placeholder grammar; `frontend/src/features/workflows/context/stepContext.ts` (WEB-3): copies the token estimate |
+| Running a Run: the runner, turns, agent sessions, accepting a result | `server/src/dmw/threads/services/turns`; also `server/src/dmw/threads/domain` | — | — |
+| Built-in tools the server runs itself: interface, run, call line | `server/src/dmw/threads/services/tool_turns` | — | to merge: `server/src/dmw/threads/preparation/step_catalogue` (SRD-6): each tool's interface, apart from its run; `server/src/dmw/threads/services/tool_turns/builtin_call_lines.py` (SRD-6): call lines matched by string literals; open at the owner: SRD-6 |
+| Running reviewed item tools on the PC: sandbox, runtimes, consent, the tool SDK | `connector/src/tools`; also `server/src/dmw/threads/tool_runs` | check-tool-sdk; gate risk `security` | — |
+| A turn on a PC: admitting it, running it on its route, sending the result | `connector/src/turns`; also `connector/src/routes` | — | — |
+| What an LLM route can do: discovered on the PC, matched on the server | `connector/src/capabilities`; also `server/src/dmw/threads/capabilities` | rule discover-provider-facts: no provider facts as constants | — |
+| Batch Runs and batch planning (one Workflow over many documents) | `server/src/dmw/threads/batches`; also `server/src/dmw/threads/extraction_planning`, `server/src/dmw/content/process/batch_artifacts.py` | — | open at the owner: SRD-2, SC-6, SRD-3 |
+| Removing Runs: the one removal, and the policies that call it | `server/src/dmw/threads/run_removal`; also `server/src/dmw/threads/run_erasure`, `server/src/dmw/threads/import_retirements` | — | — |
+| Following a source update: starting the Workflows that depend on it | `server/src/dmw/threads/services/thread_actions/source_updates.py` | — | — |
+| Taking in a person's answer to a step, and the digest of what was answered | `server/src/dmw/threads/services/thread_actions/human_responses.py` | — | to merge: `frontend/src/features/knowledgeData/releases/releaseRequest.ts` (WEB-6): the browser computes a digest the server stores |
+| Memories: notes and Thread passages kept at hand | `server/src/dmw/threads/memories`; also `docs/components/memory.md` | — | — |
+
+### Checks
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Checking data: SHACL, competency questions, consistency | `server/src/dmw/data/checks` | contract check-libraries-behind-check-engine | open at the owner: SRD-14 |
+| The fixed ids of DMW's checks, as the web app shows them | `server/src/dmw/kernel/checks.py` | — | to merge: `frontend/src/features/reviews/checks/checkKinds.ts` (WEB-5): copied by hand; generate it as problemCodes.ts is |
+| Repository checks and their ratchet baselines | `scripts/ratchet_baseline.py`; also `justfile` | just check (_static-checks); the baseline ceilings below | open at the owner: EDGES-8 |
+| One job, one owner in code: rules that refuse a second copy | `scripts/check_one_owner.py`; also `scripts/one_owner_baseline.toml` | check-one-owner | — |
+| File size: split by job before the cap | `scripts/check_file_size.py` | check-file-size | open at the owner: SC-4, WEB-8, EDGES-9 |
+
+### Stored data and migrations
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| App records in MongoDB: each module owns the collections with its prefix | `server/src/dmw/kernel/persistence` | contracts mongodb-driver-behind-persistence-port, storage-behind-record-ports; the stores claims above | — |
+| The knowledge store: extraction results' named graphs on disk | `server/src/dmw/data/knowledge/store` | contract pyoxigraph-behind-rdf-ports | — |
+| Corpus search: its language, engines and index | `server/src/dmw/content/search`; also `docs/components/content-search.md` | contracts search-language-stands-alone, sqlite-behind-corpus-search | open at the owner: SC-11 |
+| Upgrading stored data to what a release reads, and knowing what ran where | **none: gap** (SC-10, SRD-4). Target: one migration runner in the kernel with a stored ledger; each module registers its steps. | — | today: `server/src/dmw/accounts/persistence/permission_groups.py` (SC-10): accounts' own marks; `server/src/dmw/content/upgrades` (SC-10): content's upgrades, state read from merge commits; `server/src/dmw/threads/memories/upgrades` (SRD-4): memories' upgrades at every start; `server/src/dmw/threads/batches/persistence/problems_kept_whole.py` (SRD-4): a rewrite at every start; `server/src/dmw/content/services/process/import_connections_repin.py` (SC-10): temporary until live's log shows it |
+
+### Seeds and library
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Loading a seed into a project, through the HTTP API like any client | `server/src/dmw/seeding` | contracts seeding-is-an-api-client, nothing-imports-seeding | — |
+| The DMW library: the generic Workflows, steps and tools every project pins | `server/seed/library`; also `server/src/dmw/api/dmw_library.py` | — | open at the owner: EDGES-2 |
+| DMW's fictional example projects (fixtures for tests and the first start) | `server/seed/processes`; also `server/seed/text-corpus`, `server/seed/annual-reports`, `server/seed/dmw-process-ontology` | — | to merge: `server/seed/processes/upcoming` (EDGES-3): copies of library items, not loaded; open at the owner: EDGES-12 |
+| A real project's own content (RG) | **none: gap** (P2, EDGES-1, SRD-1, SC-7). Target: the project's own home, changed by its people through change sets; DMW tests use fictional fixtures. | — | today: `server/seed/rg` (EDGES-1): RG's content and twelve one-off migration layers in DMW; `tools/rg` (EDGES-14): RG's converter |
+| Corpus converters and research tools developed beside DMW | `tools`; also `scripts/distribution.toml` | check-distribution leaves tools/ out of the release | open at the owner: EDGES-14 |
+
+### Deploy and release
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Setting up, updating, backing up and restoring an installation | `scripts/deploy_setup.py`; also `deploy`, `docs/deploy.md`, `compose.yaml`, `compose.production.yml` | deploy-rehearse; check-production-host | to merge: `.local/server-transition/update-v2.sh` (EDGES-5): every live update runs through this helper outside the repository |
+| What a DMW release ships, and the connector's release | `scripts/distribution.toml`; also `docs/distribution.md`, `docs/connector-release.md`, `.github/workflows/connector-release.yml` | check-distribution; just check-ci | — |
+| Pinned versions of runtimes, images and components | `versions.toml`; also `scripts/pinned_versions.py` | pinned_versions.py checks the copies compose and CI need | to merge: `justfile` (EDGES-10): four pins of its own |
+| Reading and changing live data as an operator | **none: gap** (EDGES-6). Target: an operator CLI on the generated client; every repeated need a product feature. | — | today: `.local/orch-live-read` (EDGES-6): 137 one-off scripts |
+| The schemas the server exports for other containers | `schema` | check-generated | — |
+
+### Tests and walks
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| Server tests and their fictional fixtures | `server/tests`; also `server/tests/content/fictional_corpora.py` | check-test-waits; the gate's server lanes | open at the owner: SC-7 |
+| The gate: change levels, lanes, fleet jobs | `scripts/gate_runner`; also `scripts/gate.py`, `scripts/code_map.toml` | gate risk `gate-runtime` | — |
+| Tests that drive a browser, and walks that assert behaviour | `scripts/sandbox_runner` | — | to merge: `frontend/scripts/check-tooltip-hoverable.mjs` (WEB-7): a Playwright one-off nothing runs; `frontend/scripts/check-tab-split.mjs` (WEB-7): a Playwright one-off nothing runs; `frontend/scripts/check-graph-ports.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/check-tab-frames.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/check-run-follow.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/reader-fixture` (WEB-7): referenced by nothing; defaults to RG content; `frontend/scripts/sandbox` (WEB-7): a second driver; open at the owner: EDGES-11 |
+| Developer and gate tooling: scripts, recipes, worktrees | `scripts`; also `justfile` | — | open at the owner: EDGES-8, EDGES-4 |
+
+### Documents and rules
+
+| Concern | Owner | Kept by | To merge or open |
+|---|---|---|---|
+| The architecture skeleton and this owner map | `docs/architecture.md`; also `docs/code-map.md`, `scripts/owner_map.toml`, `scripts/code_map.py` | check-code-map | — |
+| What DMW must do, and how well | `docs/requirements.md` | — | — |
+| One specification per component | `docs/components` | — | open at the owner: EDGES-13 |
+| Decisions that are hard to reverse | `docs/adr` | — | — |
+| Questions waiting for Johannes | `docs/open-questions.md` | — | — |
+| Decisions built provisionally: which are open, who closes them | **none: gap** (SC-3, SRD-12, WEB-12). Target: a register with an id, a date and an owner per decision; code cites the id. | — | — |
+| Johannes's recorded words and the intent map by screen | `docs/sources`; also `docs/intent-map.md` | — | open at the owner: P1, EDGES-7 |
+| Rules every agent follows | Lords: DMW's project entries, outside this repository | Lords delivers them into each role's start text | to merge: `scripts/check_agents_size.py` (EDGES-8): checks a file the repository ignores; moves to Lords |
+
+### What each row claims
+
+Every one of these is found in the tree and claimed by exactly one row.
+
+| Kind | Claimed by |
+|---|---|
+| top-level folders | deploy.release: `.github`; container.connector: `connector`; deploy.server: `deploy`; docs.architecture: `docs`; container.web: `frontend`; deploy.generated-schemas: `schema`; tests.repository-tooling: `scripts`; container.server: `server`; seeds.tools: `tools` |
+| route groups | module.accounts: `accounts`, `connectors`; module.data: `companion_apps.py`, `data`; module.content: `content`, `git`, `process_authoring`; module.composition: `server_build.py`; module.threads: `server_keys`, `threads` |
+| store prefixs | module.accounts: `accounts`; module.content: `content`; module.data: `data`; module.threads: `threads` |
+| settings sections | module.accounts: `accounts`; module.content: `content`; module.data: `data`; module.kernel: `logging`, `mongo`, `server`, `vault`; module.threads: `threads` |
+
+### Ratchet baselines
+
+Each holds exactly its ceiling in `[baselines]`: growth needs that line raised in review; a change that shrinks one lowers it.
+
+| Baseline | Entries |
+|---|---|
+| `connector/layers.json` | 1 |
+| `frontend/layers.json` | 378 |
+| `frontend/scripts/entry-cycles-baseline.json` | 2 |
+| `frontend/scripts/model-wording-baseline.json` | 104 |
+| `frontend/scripts/permission-gates-baseline.json` | 15 |
+| `frontend/scripts/project-routes-baseline.json` | 31 |
+| `frontend/scripts/screen-wording-baseline.json` | 31 |
+| `frontend/scripts/ui-boundary-baseline.json` | 3 |
+| `frontend/scripts/visible-ids-baseline.json` | 0 |
+| `frontend/shared-components.json` | 210 |
+| `scripts/file_size_baseline.toml` | 3 |
+| `scripts/one_owner_baseline.toml` | 142 |
+| `scripts/test_waits_baseline.toml` | 36 |
+| `scripts/typing_escapes_baseline.toml` | 26 |
+| `server/src/dmw/content/process/typed_wiring_baseline.toml` | 2 |
+| `server/tests/content/process/graph/format_fields_baseline.toml` | 16 |
+| `server/tests/content/process/graph/hand_listed_pins_baseline.toml` | 0 |
+| `server/tests/content/process/graph/process_model_terms_baseline.toml` | 16 |
+| `server/tests/seed/test_tool_fixtures_baseline.toml` | 4 |
 
 ## What may depend on what
 

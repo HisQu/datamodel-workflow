@@ -63,6 +63,51 @@ LAYERS: Final = {
     "layers": [["app"], ["ui"]],
     "baseline": [],
 }
+OWNER_MAP: Final = """
+[[concerns]]
+id = "container.server"
+group = "Containers and modules"
+concern = "The DMW server"
+owner = "server/src/dmw"
+claims = { folders = ["server", "scripts", "docs"] }
+
+[[concerns]]
+id = "module.content"
+group = "Containers and modules"
+concern = "Project content"
+owner = "server/src/dmw/content"
+claims = { stores = ["content"] }
+
+[[concerns]]
+id = "container.web"
+group = "Containers and modules"
+concern = "The web app"
+owner = "frontend/src"
+claims = { folders = ["frontend"] }
+
+[[concerns]]
+id = "container.connector"
+group = "Containers and modules"
+concern = "The connector"
+owner = "connector/layers.json"
+claims = { folders = ["connector"] }
+
+[[concerns]]
+id = "types.client"
+group = "Types and contracts"
+concern = "A Python client of the HTTP API"
+gap = ["EDGES-6"]
+target = "one generated client"
+to_merge = [
+  { path = "server/src/dmw/content/corpus/segmenter.py", finding = "EDGES-6", what = "x" },
+]
+
+[baselines]
+"frontend/layers.json" = 0
+"connector/layers.json" = 0
+"frontend/shared-components.json" = 0
+"frontend/scripts/gates-baseline.json" = 1
+"""
 CATALOGUE: Final = (
     "# UI\n\nThe standard.\n\n<!-- catalogue:begin -->\n<!-- catalogue:end -->\n\nTheme.\n"
 )
@@ -96,6 +141,9 @@ def _write(root: Path, relative: str, text: str) -> None:
 @pytest.fixture
 def repository(tmp_path: Path) -> Path:
     _write(tmp_path, "scripts/code_map.toml", INPUTS)
+    _write(tmp_path, "scripts/owner_map.toml", OWNER_MAP)
+    _write(tmp_path, "frontend/scripts/gates-baseline.json", compact_json_text(GATES))
+    _write(tmp_path, "server/src/dmw/content/records.py", 'COLLECTION_NAME = "content_records"\n')
     _write(tmp_path, "docs/architecture.md", ARCHITECTURE)
     _write(tmp_path, "server/pyproject.toml", CONTRACTS)
     for package in ("frontend", "connector"):
@@ -139,6 +187,9 @@ def test_the_map_lists_each_package_with_its_statement_nested_and_owned(
         "| `kernel-imports-no-module` | forbidden | The shared kernel imports no module |" in text
     )
     assert "| 2 | `app/` |" in text
+    assert "5 concerns: 4 with one owner, 0 with one owner and places to merge" in text
+    assert "| Project content | `server/src/dmw/content` | — | — |" in text
+    assert "**none: gap** (EDGES-6). Target: one generated client." in text
     assert code_map.main(["--root", str(repository), "--check"]) == 0
 
 
@@ -210,3 +261,112 @@ def test_a_package_without_its_statement_fails(
     assert code_map.main(["--root", str(repository), "--check"]) == 1
     errors = capsys.readouterr().err
     assert all(message in errors for message in named)
+
+
+GATES: Final = {"features/a/A.tsx": {"count": 1, "reason": "r"}}
+LAYERS_WITH_A_NESTED_EXCEPTION: Final = {
+    **LAYERS,
+    "selfContained": [{"folder": "vendor/v", "baseline": [{"file": "vendor/v/a.ts"}]}],
+}
+
+
+@pytest.mark.parametrize(
+    ("files", "named"),
+    [
+        (
+            {"server/src/dmw/api/routes/billing/__init__.py": ""},
+            "route group 'billing' has no row",
+        ),
+        (
+            {"server/src/dmw/kernel/configuration_defaults.toml": "[billing]\nlimit = 1\n"},
+            "settings section 'billing' has no row",
+        ),
+        ({"tools/x.py": ""}, "top-level folder 'tools' has no row"),
+        (
+            {"server/src/dmw/accounts/store.py": 'COLLECTION_NAME = "content_people"\n'},
+            "server/src/dmw/accounts/store.py: a content_ collection outside its owner"
+            " module.content",
+        ),
+        (
+            {
+                "scripts/owner_map.toml": OWNER_MAP
+                + '[[concerns]]\nid = "x"\ngroup = "g"\nconcern = "c"\nowner = "frontend/src"\n'
+                'claims = { folders = ["frontend"] }\n'
+            },
+            "top-level folder 'frontend' is claimed by two rows: container.web and x",
+        ),
+        (
+            {
+                "scripts/owner_map.toml": OWNER_MAP.replace(
+                    'finding = "EDGES-6"', 'finding = "soon"'
+                )
+            },
+            "'soon' is not a finding id",
+        ),
+        (
+            {"scripts/owner_map.toml": OWNER_MAP.replace("corpus/segmenter.py", "corpus/gone.py")},
+            "types.client: server/src/dmw/content/corpus/gone.py does not exist",
+        ),
+        (
+            {"frontend/layers.json": compact_json_text(LAYERS_WITH_A_NESTED_EXCEPTION)},
+            "baseline frontend/layers.json grew: 1 entries, ceiling 0",
+        ),
+        (
+            {
+                "frontend/scripts/gates-baseline.json": compact_json_text(
+                    {"features/a/A.tsx": {"count": 2, "reason": "r"}}
+                )
+            },
+            "baseline frontend/scripts/gates-baseline.json grew: 2 entries, ceiling 1",
+        ),
+        (
+            {"frontend/scripts/gates-baseline.json": "{}"},
+            "baseline frontend/scripts/gates-baseline.json shrank to 0: lower its ceiling to 0",
+        ),
+        (
+            {
+                "server/src/dmw/accounts/store.py": (
+                    'due = connection.document_collection("billing_due")\n'
+                )
+            },
+            "store prefix 'billing' has no row",
+        ),
+        (
+            {
+                "scripts/owner_map.toml": OWNER_MAP.replace(
+                    'owner = "server/src/dmw"\n', 'owner = "server/src/dmw"\nowner2 = "x"\n'
+                )
+            },
+            "container.server: unknown field 'owner2'",
+        ),
+    ],
+    ids=[
+        "a new route group",
+        "a new settings section",
+        "a new top-level folder",
+        "a collection outside the module that owns its prefix",
+        "two rows claiming one folder",
+        "a place to merge without a finding id",
+        "a place to merge that is gone",
+        "a nested baseline that grew",
+        "an allowance count that grew",
+        "a baseline that shrank under its ceiling",
+        "a collection opened by name that no row claims",
+        "a field the map does not know",
+    ],
+)
+def test_the_owner_map_fails_on_an_unowned_or_twice_owned_concern(
+    code_map: ModuleType,
+    repository: Path,
+    capsys: pytest.CaptureFixture[str],
+    files: dict[str, str],
+    named: str,
+) -> None:
+    # Spec: the architecture brief of 19 Dec 2026, job 4: the check fails when a new top-level
+    # folder, route group, store or settings group has no row, when a baseline grows, and when
+    # two modules claim one concern; and a row never lists two owners as valid.
+    assert code_map.main(["--root", str(repository)]) == 0
+    for relative, text in files.items():
+        _write(repository, relative, text)
+    assert code_map.main(["--root", str(repository), "--check"]) == 1
+    assert named in capsys.readouterr().err
