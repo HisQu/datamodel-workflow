@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
-import type { CannotRunReason, CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
-import { readinessVerdict, stoppedBeforeTheEnd, versionCheckSummary } from "./versionCheckSummary";
+import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
+import { readinessVerdict, versionCheckSummary } from "./versionCheckSummary";
 import i18n from "../../../i18n";
 
 const result = (checkId: string, status: CheckStatus): CheckResult => ({
@@ -26,6 +26,7 @@ const checks = (model: readonly CheckResult[], process: readonly CheckResult[]):
   processResults: process,
   failingFocuses: new Set(),
   readiness: { status: "not_checked", summary: "Not exercised.", cases: [] },
+  mayRunAgain: false,
 });
 
 describe("the version's check chip (design pass section 9)", () => {
@@ -112,21 +113,5 @@ describe("the readiness verdict", () => {
 
   it("counts every case for a version that is ready", () => {
     expect(readinessVerdict(readiness("pass", 0))).toEqual({ key: "ready", count: 8, total: 8 });
-  });
-});
-
-describe("running a version's checks again from its panel (checks.md, reuse of a report)", () => {
-  const stopped = (reason: CannotRunReason): CheckResult => ({ ...result("s", "cannot_run"), cannotRunReason: reason });
-
-  // Spec: a report whose checks did not finish in time stays on the page until someone runs them again, so the page
-  // offers that wherever a check stopped for a reason that may pass when run again, and nowhere else.
-  it("is offered where a check of the model or the process graph ran out of time or lost its engine", () => {
-    expect(stoppedBeforeTheEnd(checks([stopped("time_limit_exceeded")], []))).toBe(true);
-    expect(stoppedBeforeTheEnd(checks([result("a", "pass")], [stopped("engine_failed")]))).toBe(true);
-  });
-
-  it("is not offered for checks that ran to their end or that stop the same way every time", () => {
-    expect(stoppedBeforeTheEnd(checks([result("a", "fail")], [result("b", "pass")]))).toBe(false);
-    expect(stoppedBeforeTheEnd(checks([stopped("invalid_shapes")], []))).toBe(false);
   });
 });

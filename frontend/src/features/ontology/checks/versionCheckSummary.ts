@@ -1,5 +1,5 @@
 import type { DataModelReadiness, ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
-import type { CannotRunReason, CheckStatus } from "../../../api/content/reviewDecoders";
+import type { CheckStatus } from "../../../api/content/reviewDecoders";
 import { CHECK_STATUS_TONE } from "../../reviews/checks/checkStatusTone";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 
@@ -40,15 +40,4 @@ export function readinessVerdict(readiness: DataModelReadiness): ReadinessVerdic
   const total = readiness.cases.length;
   const count = readiness.status === "pass" ? total : readiness.cases.filter((c) => c.status === readiness.status).length;
   return { key: VERDICT_KEY[readiness.status], count, total };
-}
-
-/** The reasons a check stops that may pass when it runs again (`CannotRunReason.is_transient` on the server). */
-const MAY_PASS_AGAIN: ReadonlySet<CannotRunReason> = new Set<CannotRunReason>(["time_limit_exceeded", "engine_failed"]);
-
-/** Whether a check of the version stopped before its end for a reason that may pass when it runs again: then the page
- * offers to run its checks again. */
-export function stoppedBeforeTheEnd(checks: ModelVersionChecks): boolean {
-  return [...checks.results, ...checks.readiness.cases, ...checks.processResults].some(
-    (result) => result.cannotRunReason !== null && MAY_PASS_AGAIN.has(result.cannotRunReason),
-  );
 }

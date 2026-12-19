@@ -1,21 +1,20 @@
-import { ArrowPathIcon } from "@heroicons/react/20/solid";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import type { ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
 import type { LoadState } from "../../../shared/loading/useLoad";
-import AppButton from "../../../ui/buttons/AppButton";
 import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import CheckAgainButton from "../../reviews/checks/CheckAgainButton";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { CHECK_STATUS_TONE } from "../../reviews/checks/checkStatusTone";
-import { readinessVerdict, stoppedBeforeTheEnd, type ReadinessVerdict } from "./versionCheckSummary";
+import { readinessVerdict, type ReadinessVerdict } from "./versionCheckSummary";
 
 /**
  * The results behind the version's check chip, in a panel beside the terms: the model's
  * reasoning, shapes and competency questions, then its readiness for its examples (ADR-0045),
- * then the process graph's, each in the one shared rendering of a check run (`CheckResultList`). Where a check stopped
- * for a reason that may pass when run again (out of time, the engine stopped), "Check this version" runs them again:
+ * then the process graph's, each in the one shared rendering of a check run (`CheckResultList`). Where the server says
+ * running them again may get further (`mayRunAgain`: the engine stopped a check), "Check this version" runs them again:
  * the server keeps such a report for looks only (checks.md, reuse of a report).
  */
 export default function VersionChecksPanel({
@@ -47,12 +46,7 @@ export default function VersionChecksPanel({
         <LoadStatus state={state} loadingLabel={t("ontologyViewer.checks.running")} onRetry={onRetry} compact />
       ) : (
         <>
-          {stoppedBeforeTheEnd(state.value) ? (
-            <AppButton size="xs" variant="ghost" className="self-start" onClick={onCheckAgain}>
-              <ArrowPathIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("reviews.checks.checkVersion")}
-            </AppButton>
-          ) : null}
+          {state.value.mayRunAgain ? <CheckAgainButton quiet className="self-start" onClick={onCheckAgain} /> : null}
           <CheckResultList results={state.value.results} />
           <section className="space-y-2" aria-label={t("ontologyViewer.checks.readiness")}>
             <h4 className="app-label text-xs">{t("ontologyViewer.checks.readiness")}</h4>
