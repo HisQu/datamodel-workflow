@@ -131,11 +131,6 @@ def test_the_process_ontology_project_upgrades_with_the_library(
 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
-@pytest.mark.time_limit(3000)
-# Above the gate's 1500 s: on sus-ai it passed alone in 1457 s and was ended at 1500 s beside a
-# second xdist worker (dmw-gate-focused-cbdfca08-dba85dd7, 17 Dec 2026; the same on 10 and 14
-# Dec). About twice the alone time. Its slowness is not fixed: the time goes into the two
-# releases' starts and the RG seed's load, not into this test's own steps.
 def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
