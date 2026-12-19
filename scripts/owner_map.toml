@@ -1,0 +1,942 @@
+# The owner map: for each concern, the one place that owns it (docs/architecture.md §8).
+# `just code-map` (scripts/owner_map.py, called by scripts/code_map.py) renders it into
+# docs/code-map.md, "Who owns what"; `just check-code-map` fails when:
+# - a top-level folder, an HTTP route group, a stored collection's prefix or a section of
+#   server/src/dmw/kernel/configuration_defaults.toml is claimed by no row, or by two;
+# - a row names two owners: one `owner`, every other place is `to_merge` with its finding id;
+# - an `owner`, `also` or `to_merge` path no longer exists (a merge done means the row changes);
+# - a ratchet baseline holds more or fewer entries than its ceiling in `[baselines]`.
+#
+# Fields of a row:
+#   id, group, concern  stable id, the map's section, and what you want to do or change.
+#   owner     the one path that owns it. A gap has none and says `gap` (finding ids) and `target`.
+#   also      further paths of the same owner: its doors, generated copies, its spec.
+#   kept_by   what keeps it so (a check, a contract), in words.
+#   to_merge  other places doing the same job today; each goes into the owner (finding id).
+#   debt      finding ids open at the owner itself (a rename, a split), not a second owner.
+#   claims    the discovered things this row owns: folders, routes, stores (prefixes), settings.
+# Finding ids are those of the ownership audits of 19 Dec 2026 (SC, SRD, WEB, EDGES), of the
+# architecture lead's review of this map (ARCH) and the plan's decisions (P1 to P3); a row cites
+# them until the work lands. The audits are in .local/relay2/ownership-1219/ on the owner's PC.
+
+# ---------------------------------------------------------------------------------------------
+# Containers and server modules: the rows that claim folders, route groups, stores and settings.
+
+[[concerns]]
+id = "container.server"
+group = "Containers and modules"
+concern = "The DMW server: its modules and what may import what"
+owner = "server/src/dmw"
+also = ["server/pyproject.toml"]
+kept_by = "import-linter contracts in server/pyproject.toml (code map, What may depend on what)"
+claims = { folders = ["server"] }
+
+[[concerns]]
+id = "module.accounts"
+group = "Containers and modules"
+concern = "Accounts and projects (module A): people, sessions, projects, groups, permissions, connector pairing"
+owner = "server/src/dmw/accounts"
+also = ["docs/components/accounts.md"]
+kept_by = "contracts accounts-imports-only-kernel, accounts-internals-private"
+claims = { routes = ["accounts", "connectors"], stores = ["accounts"], settings = ["accounts"] }
+
+[[concerns]]
+id = "module.content"
+group = "Containers and modules"
+concern = "Project content (module B): everything versioned, change sets, review, the Git host"
+owner = "server/src/dmw/content"
+also = ["docs/components/content.md"]
+kept_by = "contracts content-imports-only-kernel, content-internals-private, content-public-only-outside"
+debt = ["SC-9"]
+claims = { routes = ["content", "git", "process_authoring"], stores = ["content"], settings = ["content"] }
+
+[[concerns]]
+id = "module.threads"
+group = "Containers and modules"
+concern = "Threads (module C): Runs, turns, the connector hub, live updates, batches, memories, server keys"
+owner = "server/src/dmw/threads"
+also = ["docs/components/threads.md"]
+kept_by = "contracts threads-imports-content-data-and-kernel, threads-internals-private, threads-layers"
+debt = ["SRD-10", "SRD-11"]
+claims = { routes = ["threads", "server_keys"], stores = ["threads"], settings = ["threads"] }
+
+[[concerns]]
+id = "module.data"
+group = "Containers and modules"
+concern = "Knowledge data (module D): extraction results, checks, datasets, exports, reading rounds, companion captures"
+owner = "server/src/dmw/data"
+also = ["docs/components/knowledge-data.md", "docs/components/checks.md"]
+kept_by = "contracts data-imports-content-and-kernel, data-internals-private"
+claims = { routes = ["data", "companion_apps.py"], stores = ["data"], settings = ["data"] }
+
+[[concerns]]
+id = "module.kernel"
+group = "Containers and modules"
+concern = "Shared kernel: configuration, errors, ids and version references, state machines, persistence port, vault, outward HTTP"
+owner = "server/src/dmw/kernel"
+kept_by = "contracts kernel-imports-no-module, kernel-layers"
+claims = { settings = ["server", "mongo", "logging", "vault"] }
+
+[[concerns]]
+id = "module.composition"
+group = "Containers and modules"
+concern = "Composition root and HTTP door: wiring the modules, filling their ports, the routes"
+owner = "server/src/dmw/api"
+also = ["server/src/dmw/entry_point.py"]
+kept_by = "contracts api-imported-only-by-entry-point, api-route-independence, http-framework-only-in-api"
+debt = ["SC-9", "SRD-9", "SC-2"]
+claims = { routes = ["server_build.py"] }
+
+[[concerns]]
+id = "module.mcp"
+group = "Containers and modules"
+concern = "The MCP endpoint: a second door to the same module functions, scoped to one Thread"
+owner = "server/src/dmw/api/mcp"
+also = ["docs/components/mcp-endpoint.md"]
+kept_by = "gate risk `contract` (scripts/code_map.toml)"
+
+[[concerns]]
+id = "container.web"
+group = "Containers and modules"
+concern = "The web app: its layers and what may import what"
+owner = "frontend/src"
+also = ["frontend/layers.json", "docs/components/web-app.md"]
+kept_by = "ESLint dmw/layer-order and dmw/public-surface over frontend/layers.json"
+claims = { folders = ["frontend"] }
+
+[[concerns]]
+id = "container.connector"
+group = "Containers and modules"
+concern = "The connector on each PC: routes, tool runtimes, pairing, its layers"
+owner = "connector/src"
+also = ["connector/layers.json", "docs/components/connector.md"]
+kept_by = "ESLint dmw/layer-order over connector/layers.json"
+claims = { folders = ["connector"] }
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "design.standard"
+group = "Design"
+concern = "How a screen is designed: parts first, same thing same look, no new look (the DMW UI standard)"
+owner = "frontend/docs/ui-primitives.md"
+also = ["docs/intent-map.md"]
+kept_by = "a reviewer ticks its eight lines; the catalogue below it is generated (check-code-map)"
+
+[[concerns]]
+id = "design.tokens"
+group = "Design"
+concern = "Visual language: colour, type, spacing tokens, the themes and the app-* classes"
+owner = "frontend/src/theme"
+kept_by = "UI standard line 3"
+
+[[concerns]]
+id = "design.parts"
+group = "Design"
+concern = "Shared UI parts and the job each owns (card, fold, field, chip, button)"
+owner = "frontend/src/ui"
+also = ["frontend/shared-components.json"]
+kept_by = "ESLint dmw-ui/shared-components with its baseline; check:ui-boundary"
+debt = ["WEB-8"]
+
+[[concerns]]
+id = "design.layout"
+group = "Design"
+concern = "Where a page is placed: the shell, the split view, layout state"
+owner = "frontend/src/shell/workspace"
+also = ["frontend/src/shell"]
+kept_by = "web-app.md WA-10 to WA-13; the workspace check"
+
+[[concerns]]
+id = "design.routes"
+group = "Design"
+concern = "Web routes and the paths to each item kind"
+owner = "frontend/src/shared/routing"
+also = ["frontend/src/app"]
+kept_by = "check:project-routes with its baseline"
+debt = ["WEB-2"]
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "language.web-texts"
+group = "Language"
+concern = "Every text a person reads in the web app, in English and German"
+owner = "frontend/src/i18n"
+kept_by = "i18n/locales.test.ts (same keys and placeholders); i18n:stale"
+
+[[concerns]]
+id = "language.connector-texts"
+group = "Language"
+concern = "Every text a person reads in the connector (tray, PC page), in English and German"
+owner = "connector/src/locales"
+kept_by = "the same copy rules (check-screen-wording reads both catalogues)"
+
+[[concerns]]
+id = "language.copy-rules"
+group = "Language"
+concern = "Wording rules for every text people read (same keys, German is German, no IDs, no bare #n)"
+owner = "frontend/scripts/copyRules.mjs"
+also = ["frontend/scripts/check-screen-wording.mjs"]
+kept_by = "check-web (check:screen-wording) with its baseline"
+
+[[concerns]]
+id = "language.glossary"
+group = "Language"
+concern = "System terms and their one meaning; project vocabulary stays out"
+owner = "docs/glossary.md"
+kept_by = "review; RG words in core code are the genre-words row"
+
+[[concerns]]
+id = "language.genre-words"
+group = "Language"
+concern = "Keeping a project's words and libraries out of DMW's core"
+owner = "scripts/core_boundary.toml"
+also = ["scripts/check_core_boundary.py"]
+kept_by = "check-core-boundary"
+debt = ["SRD-2", "SC-6", "WEB-2"]
+
+[[concerns]]
+id = "language.library-wording"
+group = "Language"
+concern = "Wording of the texts DMW's own seeds ship"
+owner = "frontend/scripts/check-model-wording.mjs"
+kept_by = "check-model-wording with its baseline"
+debt = ["EDGES-1"]
+
+[[concerns]]
+id = "language.problems"
+group = "Language"
+concern = "Refusals and errors: the server sends a stable code, the web app words it"
+owner = "server/src/dmw/kernel/error_codes.py"
+also = ["frontend/src/errors", "schema/error-codes.schema.json"]
+kept_by = "check-generated (problem codes); texts chosen by code, never by message"
+to_merge = [
+  { path = "frontend/src/features/reviews/checks/checkFindings.ts", finding = "WEB-5", what = "strips a project's shape codes from server text; the server serves code and text apart" },
+  { path = "frontend/src/features/reviews/checks/CheckResultList.tsx", finding = "WEB-5", what = "strips question codes from titles" },
+  { path = "frontend/src/features/ontology/modelVersions.ts", finding = "WEB-5", what = "reads a version's name out of a Git commit subject" },
+]
+
+[[concerns]]
+id = "language.email"
+group = "Language"
+concern = "Texts of the mails the server sends"
+owner = "server/src/dmw/accounts/email"
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "types.http"
+group = "Types and contracts"
+concern = "HTTP wire types: request and response bodies, and the OpenAPI schema made from them"
+owner = "server/src/dmw/api"
+also = ["schema/openapi.json", "server/src/dmw/api/openapi_export.py"]
+kept_by = "check-generated (schema/openapi.json against the server)"
+
+[[concerns]]
+id = "types.web-wire"
+group = "Types and contracts"
+concern = "The web app's types for server answers"
+owner = "frontend/src/api/generated"
+also = ["frontend/src/api"]
+kept_by = "check-generated; frontend/README.md: wire types are never written by hand"
+to_merge = [
+  { path = "frontend/src/api/threads/batchesApi.ts", finding = "WEB-4", what = "one of 96 files of hand decoders and hand-written types; generate validators from the schema, resource by resource" },
+]
+
+[[concerns]]
+id = "types.python-client"
+group = "Types and contracts"
+concern = "A Python client of DMW's HTTP API (seeding, sandbox, tools, live work)"
+gap = ["EDGES-6"]
+target = "one client generated from schema/openapi.json, in its own package"
+to_merge = [
+  { path = "server/src/dmw/seeding/api_client.py", finding = "EDGES-6", what = "seeding's own client" },
+  { path = "scripts/sandbox_runner/accounts.py", finding = "EDGES-6", what = "the sandbox's own client" },
+  { path = "tools/rg/dmw_rg/upload.py", finding = "EDGES-6", what = "a tool's own client" },
+  { path = "tools/cq-manager/import_questions.py", finding = "EDGES-6", what = "a one-time script's own client" },
+  { path = "scripts/demo/prepare.py", finding = "EDGES-4", what = "a demo kit's own client" },
+]
+
+[[concerns]]
+id = "types.connector-protocol"
+group = "Types and contracts"
+concern = "The connector protocol dmw-connector/1"
+owner = "server/src/dmw/threads/protocol"
+also = ["schema/connector-protocol", "connector/src/protocol", "docs/components/connector-protocol.md"]
+kept_by = "check-generated; gate risk `contract`"
+
+[[concerns]]
+id = "types.live-messages"
+group = "Types and contracts"
+concern = "Live messages to the browser"
+owner = "server/src/dmw/threads/live"
+also = ["schema/thread-live"]
+kept_by = "generated Ajv validators (live:validators:check)"
+
+[[concerns]]
+id = "types.gta"
+group = "Types and contracts"
+concern = "The GTA contract (API-key LLM calls), as DMW pins it from the GTA repository"
+owner = "connector/schema/gta"
+also = ["connector/src/gta", "versions.toml"]
+kept_by = "generated types in connector/src/gta/generated (not in check-generated: the export needs SSH to GTA); gate risk `contract`"
+to_merge = [
+  { path = "server/src/dmw/threads/server_keys/gta_client.py", finding = "ARCH-1", what = "the server's GTA client pins the contract version by hand; read it from contract.json" },
+  { path = "connector/src/gta/gtaContract.ts", finding = "ARCH-1", what = "the connector's version constant repeats contract.json" },
+]
+
+[[concerns]]
+id = "types.process-vocabulary"
+group = "Types and contracts"
+concern = "The DMW process ontology: the IRIs, classes and alignments every process item uses"
+owner = "server/src/dmw/content/process/graph/dmw-process.ttl"
+also = ["server/src/dmw/kernel/dmw-terms.ttl", "schema/process-vocabulary.schema.json", "server/seed/dmw-process-ontology"]
+kept_by = "check-one-owner process-vocabulary; check-process-model; generated processVocabulary.ts"
+
+[[concerns]]
+id = "types.readable-json"
+group = "Types and contracts"
+concern = "The JSON forms DMW writes (the only json.dumps)"
+owner = "server/src/dmw/kernel/json_forms"
+also = ["schema/readable-json"]
+kept_by = "check-json-layout; the golden file for the two TypeScript copies"
+debt = ["WEB-14"]
+
+[[concerns]]
+id = "types.version-reference"
+group = "Types and contracts"
+concern = "Reading and writing a version reference <id>@<version> on the server"
+owner = "server/src/dmw/kernel/refs.py"
+also = ["server/src/dmw/kernel/reference_texts.py"]
+kept_by = "check-one-owner version-reference; its 10 baseline rows in scripts/one_owner_baseline.toml are the places still to merge, each with its reason"
+
+[[concerns]]
+id = "types.web-version-reference"
+group = "Types and contracts"
+concern = "Reading a version reference in the web app"
+owner = "frontend/src/shared/references/contentReferences.ts"
+kept_by = "none yet (WEB-10 proposes check-one-owner for the web)"
+to_merge = [
+  { path = "frontend/src/features/items/itemReferences.ts", finding = "WEB-10", what = "accepts other ids and lengths" },
+  { path = "frontend/src/features/threads/prepare/author/editedItem.ts", finding = "WEB-10", what = "a stricter parse of its own" },
+  { path = "frontend/src/shared/references/shortReferences.ts", finding = "WEB-10", what = "parses again" },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "permissions.decide"
+group = "Permissions"
+concern = "Who may do what: every permission decision on the server"
+owner = "server/src/dmw/accounts/services/access_control.py"
+also = ["server/src/dmw/accounts/domain/assessment.py", "server/src/dmw/accounts/services/permission_reader.py"]
+kept_by = "every service checks through AccessControl; gate risk `security`"
+
+[[concerns]]
+id = "permissions.merge-rules"
+group = "Permissions"
+concern = "A project's rules for own work: merge alone, second reviewer, by kind of change and role"
+owner = "server/src/dmw/accounts/domain/project_settings.py"
+also = ["docs/adr/0028-who-may-merge-their-own-change.md"]
+kept_by = "pure functions over the project's settings"
+
+[[concerns]]
+id = "permissions.review-authority"
+group = "Permissions"
+concern = "Applying those rules to one review decision: which items a person covers, the refusal"
+owner = "server/src/dmw/api/routes/content/dependencies.py"
+also = ["server/src/dmw/api/threads_ports.py"]
+kept_by = "none"
+debt = ["SC-2"]
+
+[[concerns]]
+id = "permissions.web"
+group = "Permissions"
+concern = "Showing what a person may do: the web app words the server's decision, never decides"
+owner = "frontend/src/api/access"
+kept_by = "check:permission-gates with its baseline"
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "settings.server"
+group = "Settings and preferences"
+concern = "Server configuration an operator sets, and its defaults"
+owner = "server/src/dmw/kernel/config"
+also = ["server/src/dmw/kernel/configuration_defaults.toml"]
+kept_by = "check-one-owner config-default-copy"
+debt = ["SC-5"]
+
+[[concerns]]
+id = "settings.installation"
+group = "Settings and preferences"
+concern = "Installation settings an administrator sets in the app"
+owner = "server/src/dmw/accounts/domain/installation_settings.py"
+
+[[concerns]]
+id = "settings.project"
+group = "Settings and preferences"
+concern = "A project's rules and defaults (merge rules, who may do what, strictness settings)"
+owner = "server/src/dmw/accounts/domain/project_settings.py"
+also = ["server/src/dmw/accounts/services/rules_in_force.py"]
+debt = ["SC-5"]
+to_merge = [
+  { path = "server/src/dmw/threads/batches/services/step_runs.py", finding = "SRD-3", what = "a fixed batch limit and pilot rule; becomes a project setting, off by default" },
+]
+
+[[concerns]]
+id = "settings.person"
+group = "Settings and preferences"
+concern = "A person's own choices, which follow the person"
+owner = "server/src/dmw/accounts/domain/preferences.py"
+also = ["server/src/dmw/accounts/services/user_preferences.py"]
+to_merge = [
+  { path = "frontend/src/shared/storage", finding = "WEB-9", what = "about 25 browser-stored keys; person choices among them move to the server, device layout stays" },
+]
+
+[[concerns]]
+id = "settings.connector"
+group = "Settings and preferences"
+concern = "The connector's own configuration on a PC (connector.toml)"
+owner = "connector/src/config"
+also = ["connector/schema/connector-config.schema.json"]
+kept_by = "check-generated (connector/src/config/generated)"
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "states.server"
+group = "States and transitions"
+concern = "Status changes on the server: one state machine engine, no status set directly"
+owner = "server/src/dmw/kernel/state_machine.py"
+to_merge = [
+  { path = "server/src/dmw/threads/run_erasure/operation.py", finding = "SRD-13", what = "its own transition table" },
+  { path = "server/src/dmw/threads/batches/persistence/chunks.py", finding = "SRD-13", what = "chunk states set directly" },
+]
+
+[[concerns]]
+id = "states.web"
+group = "States and transitions"
+concern = "Status changes in the web app"
+owner = "frontend/src/shared/state"
+
+[[concerns]]
+id = "states.connector"
+group = "States and transitions"
+concern = "Status changes in the connector"
+owner = "connector/src/stateMachine"
+
+[[concerns]]
+id = "states.run-status"
+group = "States and transitions"
+concern = "A Run's status as people see it, and where it is listed"
+owner = "server/src/dmw/threads/domain/status_projection.py"
+also = ["server/src/dmw/threads/domain/thread_status.py", "frontend/src/features/threads/status/threadStatus.ts"]
+to_merge = [
+  { path = "frontend/src/features/threads/status/runStateLabels.ts", finding = "WEB-1", what = "overrides ready as waiting for me" },
+  { path = "frontend/src/features/threads/data/useThreadPlacements.ts", finding = "WEB-1", what = "decides placement and settle-and-end in the browser" },
+  { path = "frontend/src/features/reviews/inbox/inboxCounts.ts", finding = "WEB-1", what = "counts again with its own rule" },
+]
+
+[[concerns]]
+id = "states.change-set"
+group = "States and transitions"
+concern = "A change set's states (project and corpus change sets)"
+owner = "server/src/dmw/content/domain/change_sets.py"
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "items.store"
+group = "Items, versions and pins"
+concern = "Storing versioned content in Git: branches, merges, layout"
+owner = "server/src/dmw/content/versioning"
+also = ["server/src/dmw/content/git_host"]
+kept_by = "contract pygit2-behind-versioning-and-hosting-adapters"
+debt = ["SC-9"]
+
+[[concerns]]
+id = "items.kinds"
+group = "Items, versions and pins"
+concern = "Item kinds, their files, edits and diffs in a project's repository"
+owner = "server/src/dmw/content/project"
+
+[[concerns]]
+id = "items.version-labels"
+group = "Items, versions and pins"
+concern = "Versions people read: semantic labels and proposed bumps"
+owner = "server/src/dmw/content/versions"
+debt = ["SC-9"]
+
+[[concerns]]
+id = "items.library-pins"
+group = "Items, versions and pins"
+concern = "Which library version a project pins, and its bindings"
+owner = "server/src/dmw/content/services/process"
+also = ["docs/adr/0037-the-dmw-library-is-part-of-dmw.md"]
+
+[[concerns]]
+id = "items.upstream"
+group = "Items, versions and pins"
+concern = "Importing, patching and proposing back pinned upstream files"
+owner = "server/src/dmw/content/term_alignment"
+also = ["server/src/dmw/content/services/project", "server/src/dmw/content/git_host", "server/src/dmw/api/upstream_follows.py"]
+kept_by = "pure planners in term_alignment, their use cases in services/project; one job spread over four folders"
+debt = ["SC-8"]
+
+[[concerns]]
+id = "items.provenance-mapping"
+group = "Items, versions and pins"
+concern = "A project's provenance mapping: which project terms the recorded provenance uses"
+owner = "server/src/dmw/data/knowledge/graphs/mapping.py"
+also = ["server/src/dmw/data/knowledge/module.py"]
+kept_by = "bound by project id in server configuration today; target, a reviewed project item bound by role"
+debt = ["SRD-8"]
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "review.change-sets"
+group = "Change sets and review"
+concern = "A change set's life: propose, check, send back, scrap, merge"
+owner = "server/src/dmw/content/services/change_sets"
+also = ["docs/components/reviews.md"]
+to_merge = [
+  { path = "server/src/dmw/seeding/loader_change_sets.py", finding = "SRD-7", what = "tells its own change sets apart by title; ChangeSetOrigin in content/domain/change_sets.py takes a seed origin" },
+]
+
+[[concerns]]
+id = "review.decide"
+group = "Change sets and review"
+concern = "Deciding and merging a review, and the send-back report a step reads"
+owner = "server/src/dmw/content/services/reviews"
+also = ["server/src/dmw/content/reviews"]
+debt = ["P3"]
+to_merge = [
+  { path = "server/src/dmw/api/routes/content/reviews/reviews.py", finding = "SC-1", what = "a second path: tries the review step, then decides itself (which entry path stays is P3)" },
+  { path = "frontend/src/features/reviews/state/mergeBlockReport.ts", finding = "WEB-6", what = "the browser writes the send-back report the agent reads" },
+]
+
+[[concerns]]
+id = "review.conflicts"
+group = "Change sets and review"
+concern = "Which connected items a model change affects"
+owner = "server/src/dmw/content/conflicts"
+
+[[concerns]]
+id = "review.discussions"
+group = "Change sets and review"
+concern = "Comments and issues on any item"
+owner = "server/src/dmw/content/discussions"
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "runs.definitions"
+group = "Runs, steps and tools"
+concern = "Process definitions: prompts, label lists, steps, Workflows, typed inputs and outputs"
+owner = "server/src/dmw/content/process"
+also = ["docs/components/workflows.md", "docs/components/processes.md"]
+debt = ["SC-9"]
+
+[[concerns]]
+id = "runs.workflow-graph"
+group = "Runs, steps and tools"
+concern = "Facts of a Workflow version: flat keys, step numbers, input fills, placeholders, allowed bindings"
+owner = "server/src/dmw/content/process/flattening"
+also = ["server/src/dmw/content/process/prompts.py"]
+to_merge = [
+  { path = "frontend/src/features/workflows/model/workflowGraph.ts", finding = "WEB-3", what = "copies the key separator and decides input fills itself" },
+  { path = "frontend/src/features/workflows/model/workflowPorts.ts", finding = "WEB-3", what = "repeats the server's binding rules" },
+  { path = "frontend/src/features/processAuthoring/steps/stepDefinitions.ts", finding = "WEB-3", what = "copies the placeholder grammar" },
+  { path = "frontend/src/features/workflows/context/stepContext.ts", finding = "WEB-3", what = "copies the token estimate" },
+]
+
+[[concerns]]
+id = "runs.runner"
+group = "Runs, steps and tools"
+concern = "Running a Run: the runner, turns, agent sessions, accepting a result"
+owner = "server/src/dmw/threads/services/turns"
+also = ["server/src/dmw/threads/domain"]
+
+[[concerns]]
+id = "runs.builtin-tools"
+group = "Runs, steps and tools"
+concern = "Built-in tools the server runs itself: interface, run, call line"
+owner = "server/src/dmw/threads/services/tool_turns"
+debt = ["SRD-6"]
+to_merge = [
+  { path = "server/src/dmw/threads/preparation/step_catalogue", finding = "SRD-6", what = "each tool's interface, apart from its run" },
+  { path = "server/src/dmw/threads/services/tool_turns/builtin_call_lines.py", finding = "SRD-6", what = "call lines matched by string literals" },
+]
+
+[[concerns]]
+id = "runs.item-tools"
+group = "Runs, steps and tools"
+concern = "Running reviewed item tools on the PC: sandbox, runtimes, consent, the tool SDK"
+owner = "connector/src/tools"
+also = ["server/src/dmw/threads/tool_runs"]
+kept_by = "check-tool-sdk; gate risk `security`"
+
+[[concerns]]
+id = "runs.connector-turns"
+group = "Runs, steps and tools"
+concern = "A turn on a PC: admitting it, running it on its route, sending the result"
+owner = "connector/src/turns"
+also = ["connector/src/routes"]
+
+[[concerns]]
+id = "runs.capabilities"
+group = "Runs, steps and tools"
+concern = "What an LLM route can do: discovered on the PC, matched on the server"
+owner = "connector/src/capabilities"
+also = ["server/src/dmw/threads/capabilities"]
+kept_by = "rule discover-provider-facts: no provider facts as constants"
+
+[[concerns]]
+id = "runs.batches"
+group = "Runs, steps and tools"
+concern = "Batch Runs and batch planning (one Workflow over many documents)"
+owner = "server/src/dmw/threads/batches"
+also = ["server/src/dmw/threads/extraction_planning", "server/src/dmw/content/process/batch_artifacts.py"]
+debt = ["SRD-2", "SC-6", "SRD-3"]
+
+[[concerns]]
+id = "runs.removal"
+group = "Runs, steps and tools"
+concern = "Removing Runs: the one removal, and the policies that call it"
+owner = "server/src/dmw/threads/run_removal"
+also = ["server/src/dmw/threads/run_erasure", "server/src/dmw/threads/import_retirements"]
+
+[[concerns]]
+id = "items.mirrors"
+group = "Items, versions and pins"
+concern = "Fetching a mirrored repository into DMW's Git host"
+owner = "server/src/dmw/content/git_host/mirror_jobs.py"
+kept_by = "jobs and their last outcome live in memory only"
+debt = ["SC-12"]
+
+[[concerns]]
+id = "runs.source-updates"
+group = "Runs, steps and tools"
+concern = "Following a source update: starting the Workflows that depend on it"
+owner = "server/src/dmw/threads/services/thread_actions/source_updates.py"
+
+[[concerns]]
+id = "runs.answers"
+group = "Runs, steps and tools"
+concern = "Taking in a person's answer to a step, and the digest of what was answered"
+owner = "server/src/dmw/threads/services/thread_actions/human_responses.py"
+to_merge = [
+  { path = "frontend/src/features/knowledgeData/releases/releaseRequest.ts", finding = "WEB-6", what = "the browser computes a digest the server stores" },
+]
+
+[[concerns]]
+id = "runs.memories"
+group = "Runs, steps and tools"
+concern = "Memories: notes and Thread passages kept at hand"
+owner = "server/src/dmw/threads/memories"
+also = ["docs/components/memory.md"]
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "checks.engine"
+group = "Checks"
+concern = "Checking data: SHACL, competency questions, consistency"
+owner = "server/src/dmw/data/checks"
+kept_by = "contract check-libraries-behind-check-engine"
+debt = ["SRD-14"]
+
+[[concerns]]
+id = "checks.check-ids"
+group = "Checks"
+concern = "The fixed ids of DMW's checks, as the web app shows them"
+owner = "server/src/dmw/kernel/checks.py"
+to_merge = [
+  { path = "frontend/src/features/reviews/checks/checkKinds.ts", finding = "WEB-5", what = "copied by hand; generate it as problemCodes.ts is" },
+]
+
+[[concerns]]
+id = "checks.repository"
+group = "Checks"
+concern = "Repository checks and their ratchet baselines"
+owner = "scripts/ratchet_baseline.py"
+also = ["justfile"]
+kept_by = "just check (_static-checks); the baseline ceilings below"
+debt = ["EDGES-8"]
+
+[[concerns]]
+id = "checks.one-owner"
+group = "Checks"
+concern = "One job, one owner in code: rules that refuse a second copy"
+owner = "scripts/check_one_owner.py"
+also = ["scripts/one_owner_baseline.toml"]
+kept_by = "check-one-owner"
+
+[[concerns]]
+id = "checks.file-size"
+group = "Checks"
+concern = "File size: split by job before the cap"
+owner = "scripts/check_file_size.py"
+kept_by = "check-file-size"
+debt = ["SC-4", "WEB-8", "EDGES-9"]
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "data.app-records"
+group = "Stored data and migrations"
+concern = "App records in MongoDB: each module owns the collections with its prefix"
+owner = "server/src/dmw/kernel/persistence"
+kept_by = "contracts mongodb-driver-behind-persistence-port, storage-behind-record-ports; the stores claims above"
+
+[[concerns]]
+id = "data.knowledge-store"
+group = "Stored data and migrations"
+concern = "The knowledge store: extraction results' named graphs on disk"
+owner = "server/src/dmw/data/knowledge/store"
+kept_by = "contract pyoxigraph-behind-rdf-ports"
+
+[[concerns]]
+id = "data.search-index"
+group = "Stored data and migrations"
+concern = "Corpus search: its language, engines and index"
+owner = "server/src/dmw/content/search"
+also = ["docs/components/content-search.md"]
+kept_by = "contracts search-language-stands-alone, sqlite-behind-corpus-search"
+debt = ["SC-11"]
+
+[[concerns]]
+id = "data.migrations"
+group = "Stored data and migrations"
+concern = "Upgrading stored data to what a release reads, and knowing what ran where"
+gap = ["SC-10", "SRD-4"]
+target = "one migration runner in the kernel with a stored ledger; each module registers its steps"
+to_merge = [
+  { path = "server/src/dmw/accounts/persistence/permission_groups.py", finding = "SC-10", what = "accounts' own marks" },
+  { path = "server/src/dmw/content/upgrades", finding = "SC-10", what = "content's upgrades, state read from merge commits" },
+  { path = "server/src/dmw/threads/memories/upgrades", finding = "SRD-4", what = "memories' upgrades at every start" },
+  { path = "server/src/dmw/threads/batches/persistence/problems_kept_whole.py", finding = "SRD-4", what = "a rewrite at every start" },
+  { path = "server/src/dmw/content/services/process/import_connections_repin.py", finding = "SC-10", what = "temporary until live's log shows it" },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "seeds.mechanism"
+group = "Seeds and library"
+concern = "Loading a seed into a project, through the HTTP API like any client"
+owner = "server/src/dmw/seeding"
+kept_by = "contracts seeding-is-an-api-client, nothing-imports-seeding"
+
+[[concerns]]
+id = "seeds.library"
+group = "Seeds and library"
+concern = "The DMW library: the generic Workflows, steps and tools every project pins"
+owner = "server/seed/library"
+also = ["server/src/dmw/api/dmw_library.py"]
+debt = ["EDGES-2"]
+
+[[concerns]]
+id = "seeds.example"
+group = "Seeds and library"
+concern = "DMW's fictional example projects (fixtures for tests and the first start)"
+owner = "server/seed/processes"
+also = ["server/seed/text-corpus", "server/seed/annual-reports", "server/seed/dmw-process-ontology"]
+debt = ["EDGES-12"]
+to_merge = [
+  { path = "server/seed/processes/upcoming", finding = "EDGES-3", what = "copies of library items, not loaded" },
+]
+
+[[concerns]]
+id = "seeds.project-content"
+group = "Seeds and library"
+concern = "A real project's own content (RG)"
+gap = ["P2", "EDGES-1", "SRD-1", "SC-7"]
+target = "the project's own home, changed by its people through change sets; DMW tests use fictional fixtures"
+to_merge = [
+  { path = "server/seed/rg", finding = "EDGES-1", what = "RG's content and twelve one-off migration layers in DMW" },
+  { path = "tools/rg", finding = "EDGES-14", what = "RG's converter" },
+]
+
+[[concerns]]
+id = "seeds.tools"
+group = "Seeds and library"
+concern = "Corpus converters and research tools developed beside DMW"
+owner = "tools"
+also = ["scripts/distribution.toml"]
+kept_by = "check-distribution leaves tools/ out of the release"
+debt = ["EDGES-14"]
+claims = { folders = ["tools"] }
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "deploy.server"
+group = "Deploy and release"
+concern = "Setting up, updating, backing up and restoring an installation"
+owner = "scripts/deploy_setup.py"
+also = ["deploy", "docs/deploy.md", "compose.yaml", "compose.production.yml"]
+kept_by = "deploy-rehearse; check-production-host"
+claims = { folders = ["deploy"] }
+to_merge = [
+  { path = ".local/server-transition/update-v2.sh", finding = "EDGES-5", what = "every live update runs through this helper outside the repository", outside = true },
+]
+
+[[concerns]]
+id = "deploy.release"
+group = "Deploy and release"
+concern = "What a DMW release ships, and the connector's release"
+owner = "scripts/distribution.toml"
+also = ["docs/distribution.md", "docs/connector-release.md", ".github/workflows/connector-release.yml"]
+kept_by = "check-distribution; just check-ci"
+claims = { folders = [".github"] }
+
+[[concerns]]
+id = "deploy.pins"
+group = "Deploy and release"
+concern = "Pinned versions of runtimes, images and components"
+owner = "versions.toml"
+also = ["scripts/pinned_versions.py"]
+kept_by = "pinned_versions.py checks the copies compose and CI need"
+to_merge = [
+  { path = "justfile", finding = "EDGES-10", what = "four pins of its own" },
+]
+
+[[concerns]]
+id = "deploy.live-operations"
+group = "Deploy and release"
+concern = "Reading and changing live data as an operator"
+gap = ["EDGES-6"]
+target = "an operator CLI on the generated client; every repeated need a product feature"
+to_merge = [
+  { path = ".local/orch-live-read", finding = "EDGES-6", what = "137 one-off scripts", outside = true },
+]
+
+[[concerns]]
+id = "deploy.generated-schemas"
+group = "Deploy and release"
+concern = "The schemas the server exports for other containers"
+owner = "schema"
+kept_by = "check-generated"
+claims = { folders = ["schema"] }
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "tests.server"
+group = "Tests and walks"
+concern = "Server tests and their fictional fixtures"
+owner = "server/tests"
+also = ["server/tests/content/fictional_corpora.py"]
+kept_by = "check-test-waits; the gate's server lanes"
+debt = ["SC-7"]
+
+[[concerns]]
+id = "tests.gate"
+group = "Tests and walks"
+concern = "The gate: change levels, lanes, fleet jobs"
+owner = "scripts/gate_runner"
+also = ["scripts/gate.py", "scripts/code_map.toml"]
+kept_by = "gate risk `gate-runtime`"
+
+[[concerns]]
+id = "tests.browser"
+group = "Tests and walks"
+concern = "Tests that drive a browser, and walks that assert behaviour"
+owner = "scripts/sandbox_runner"
+debt = ["EDGES-11"]
+to_merge = [
+  { path = "frontend/scripts/check-tooltip-hoverable.mjs", finding = "WEB-7", what = "a Playwright one-off nothing runs" },
+  { path = "frontend/scripts/check-tab-split.mjs", finding = "WEB-7", what = "a Playwright one-off nothing runs" },
+  { path = "frontend/scripts/check-graph-ports.mjs", finding = "WEB-7", what = "its own esbuild and Chromium set-up" },
+  { path = "frontend/scripts/check-tab-frames.mjs", finding = "WEB-7", what = "its own esbuild and Chromium set-up" },
+  { path = "frontend/scripts/check-run-follow.mjs", finding = "WEB-7", what = "its own esbuild and Chromium set-up" },
+  { path = "frontend/scripts/reader-fixture", finding = "WEB-7", what = "referenced by nothing; defaults to RG content" },
+  { path = "frontend/scripts/sandbox", finding = "WEB-7", what = "a second driver" },
+]
+
+[[concerns]]
+id = "tests.repository-tooling"
+group = "Tests and walks"
+concern = "Developer and gate tooling: scripts, recipes, worktrees"
+owner = "scripts"
+also = ["justfile"]
+debt = ["EDGES-8", "EDGES-4"]
+claims = { folders = ["scripts"] }
+
+# ---------------------------------------------------------------------------------------------
+[[concerns]]
+id = "docs.architecture"
+group = "Documents and rules"
+concern = "The architecture skeleton and this owner map"
+owner = "docs/architecture.md"
+also = ["docs/code-map.md", "scripts/owner_map.toml", "scripts/code_map.py"]
+kept_by = "check-code-map"
+claims = { folders = ["docs"] }
+
+[[concerns]]
+id = "docs.requirements"
+group = "Documents and rules"
+concern = "What DMW must do, and how well"
+owner = "docs/requirements.md"
+
+[[concerns]]
+id = "docs.components"
+group = "Documents and rules"
+concern = "One specification per component"
+owner = "docs/components"
+debt = ["EDGES-13"]
+
+[[concerns]]
+id = "docs.decisions"
+group = "Documents and rules"
+concern = "Decisions that are hard to reverse"
+owner = "docs/adr"
+
+[[concerns]]
+id = "docs.open-questions"
+group = "Documents and rules"
+concern = "Questions waiting for Johannes"
+owner = "docs/open-questions.md"
+
+[[concerns]]
+id = "docs.provisional"
+group = "Documents and rules"
+concern = "Decisions built provisionally: which are open, who closes them"
+gap = ["SC-3", "SRD-12", "WEB-12"]
+target = "a register with an id, a date and an owner per decision; code cites the id"
+
+[[concerns]]
+id = "docs.intent"
+group = "Documents and rules"
+concern = "Johannes's recorded words and the intent map by screen"
+owner = "docs/sources"
+also = ["docs/intent-map.md"]
+debt = ["P1", "EDGES-7"]
+
+[[concerns]]
+id = "docs.agent-rules"
+group = "Documents and rules"
+concern = "Rules every agent follows"
+owner = "Lords: DMW's project entries, outside this repository"
+outside = true
+kept_by = "Lords delivers them into each role's start text"
+to_merge = [
+  { path = "scripts/check_agents_size.py", finding = "EDGES-8", what = "checks a file the repository ignores; moves to Lords" },
+]
+
+# ---------------------------------------------------------------------------------------------
+# Ratchet baselines: entries today. The check fails when one holds more (growth needs this line
+# raised, in review) or fewer (lower the ceiling with the change that shrank it). An entry is a
+# table (its `count` where it has one), a JSON key or item, or a declaration's `baseline` item;
+# `table` counts only that table where the file also keeps records that may grow.
+
+[baselines]
+"scripts/file_size_baseline.toml" = 3
+"scripts/one_owner_baseline.toml" = 142
+"scripts/test_waits_baseline.toml" = 36
+"scripts/typing_escapes_baseline.toml" = 26
+"server/src/dmw/content/process/typed_wiring_baseline.toml" = 2
+"server/tests/content/process/graph/format_fields_baseline.toml" = { entries = 16, table = "unprojected" }
+"server/tests/content/process/graph/hand_listed_pins_baseline.toml" = 0
+"server/tests/content/process/graph/process_model_terms_baseline.toml" = 16
+"server/tests/seed/test_tool_fixtures_baseline.toml" = 4
+"frontend/scripts/entry-cycles-baseline.json" = 2
+"frontend/scripts/model-wording-baseline.json" = 104
+"frontend/scripts/permission-gates-baseline.json" = 15
+"frontend/scripts/project-routes-baseline.json" = 31
+"frontend/scripts/screen-wording-baseline.json" = 31
+"frontend/scripts/ui-boundary-baseline.json" = 3
+"frontend/scripts/visible-ids-baseline.json" = 0
+"frontend/layers.json" = 378
+"connector/layers.json" = 1
+"frontend/shared-components.json" = 210

@@ -1,12 +1,13 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { browserApiUrl } from "../http/apiConfiguration";
-import { jsonBody, requestJson, withQuery } from "../http/httpClient";
+import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 
 /**
- * Reading rounds (a validation study, module D): a lead opens one over exact results; its
- * annotators judge each statement, blind to the others while it is open; the lead closes and
- * exports it. The server decides whose verdicts a person reads (`sees`).
+ * Reading rounds (a validation study, module D): a lead opens one over exact results; each
+ * document's readers judge its statements, blind to the others while it is open; a lead changes
+ * who reads and who leads, closes and exports it, or deletes it while nobody judged. The server
+ * decides whose verdicts a person reads (`sees`).
  */
 
 export type Verdict = ApiSchema<"Verdict">;
@@ -25,13 +26,17 @@ export interface RoundDocument {
   readonly document: string;
   readonly sources: readonly string[];
   readonly assembled: boolean;
+  /** Who reads it, by account ID. */
+  readonly readers: readonly string[];
 }
 
 export interface ReadingRound {
   readonly roundId: string;
   readonly projectId: string;
   readonly title: string;
-  readonly lead: string;
+  /** Who leads it: each sees every verdict, changes who reads, closes, exports and deletes it. */
+  readonly leads: readonly string[];
+  /** Everyone who reads a document of it. */
   readonly annotators: readonly string[];
   readonly documents: readonly RoundDocument[];
   /** Label list versions (`<item id>@<version>`). */
@@ -51,6 +56,8 @@ export interface ReadingRound {
   readonly parts: readonly string[];
   /** By document: whether a result it reads was erased; its verdicts stay in the export. */
   readonly erased: readonly boolean[];
+  /** The person leads it and nobody judged or commented yet. */
+  readonly mayDelete: boolean;
 }
 
 export interface StatementVerdict {
@@ -122,11 +129,11 @@ function readRoundBody(value: unknown): ReadingRound {
     roundId: readString(body, "round_id"),
     projectId: readString(body, "project_id"),
     title: readString(body, "title"),
-    lead: readString(body, "lead"),
+    leads: strings(body["leads"], "leads"),
     annotators: strings(body["annotators"], "annotators"),
     documents: readArray(body["documents"], "documents", (item) => {
       const document = readObject(item, "document");
-      return { document: readNullableString(document, "document") ?? "", sources: strings(document["sources"], "sources"), assembled: readBoolean(document, "assembled") };
+      return { document: readNullableString(document, "document") ?? "", sources: strings(document["sources"], "sources"), assembled: readBoolean(document, "assembled"), readers: strings(document["readers"], "readers") };
     }),
     errorTypes: list("error_types"),
     commentRequiredFor: strings(body["comment_required_for"], "comment_required_for"),
@@ -141,6 +148,7 @@ function readRoundBody(value: unknown): ReadingRound {
     units: readArray(body["units"], "units", (item) => readCounts(item, "units")),
     parts: strings(body["parts"], "parts"),
     erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
+    mayDelete: readBoolean(body, "may_delete"),
   };
 }
 
@@ -253,6 +261,16 @@ export function putReading(roundId: string, item: number, missing: readonly Miss
 
 export function closeReadingRound(roundId: string): Promise<ReadingRound> {
   return requestJson({ method: "POST", path: `${rounds}/${encodeURIComponent(roundId)}/close`, decodeResponse: readRoundBody });
+}
+
+/** A lead sets who leads and, by document in order, who reads; a reader taken off keeps their verdicts in the round's record. */
+export function changeRoundPeople(roundId: string, leads: readonly string[], readers: readonly (readonly string[])[]): Promise<void> {
+  return requestWithoutContent({ method: "PUT", path: `${rounds}/${encodeURIComponent(roundId)}/people`, body: jsonBody({ leads, readers }) });
+}
+
+/** A lead deletes a round nobody judged or commented in yet. */
+export function deleteReadingRound(roundId: string): Promise<void> {
+  return requestWithoutContent({ method: "DELETE", path: `${rounds}/${encodeURIComponent(roundId)}` });
 }
 
 /** The CSV download of one table (a row per statement and annotator, or per missing item), with the tab's session. */

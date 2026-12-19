@@ -57,7 +57,7 @@ def test_the_round_reads_the_result_of_a_run_waiting_at_its_review(tmp_path: Pat
     }
     waiting = at(run, "facts", "projection", "open_human_step")
     assert at(waiting, "step_key") == "review", "the Run waits at its review"
-    assert at(opened, "lead") == ada.user_id, "Ada leads the round"
+    assert each(opened, "leads") == [ada.user_id], "Ada leads the round"
     readers = {seed.accounts[name].user_id for name in ("rita", "clara", "theo")}
     assert set(each(opened, "annotators")) == readers
     (document,) = each(opened, "documents")

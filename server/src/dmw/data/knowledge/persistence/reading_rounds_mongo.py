@@ -2,10 +2,16 @@
 `data_reading_verdicts` (one per round, annotator, item and statement; the newest replaces
 it), `data_document_readings` and `data_staged_readings` (each one per round, annotator and
 item). Each stores its
-domain value whole; the top-level fields are what the queries and indexes use."""
+domain value whole; the top-level fields are what the queries and indexes use.
+
+Rounds stored before 18 Dec name one `lead` and the round's `annotators`; reads take them as
+`leads` and each document's `readers` (`_current_round`), and `upgrade_stored`, run at every
+start, rewrites them so. Temporary: once a deploy's log reads "Reading rounds: nothing to
+upgrade", delete `_current_round` and `upgrade_stored`."""
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
@@ -21,6 +27,7 @@ from dmw.data.knowledge.domain.reading_rounds import (
 from dmw.data.knowledge.persistence.stored_values import stored_value
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -29,6 +36,9 @@ if TYPE_CHECKING:
 
 type PersonalValue = StatementVerdict | DocumentReading | StagedReading
 
+_logger: Final = logging.getLogger(__name__)
+_FORMER: Final[Document] = {"round.lead": {"$exists": True}}
+"""A round stored before 18 Dec: one lead, and the round's annotators."""
 READING_ROUNDS_COLLECTION_NAME: Final = "data_reading_rounds"
 READING_VERDICTS_COLLECTION_NAME: Final = "data_reading_verdicts"
 DOCUMENT_READINGS_COLLECTION_NAME: Final = "data_document_readings"
@@ -39,7 +49,7 @@ class _RoundDocument(StoredDocument):
     id: str = Field(alias="_id")
     project_id: str
     people: tuple[str, ...]
-    """The lead and the annotators: whose rounds a person is listed."""
+    """The leads and the readers: whose rounds a person is listed."""
     state: RoundState
     round: dict[str, JsonValue]
 
@@ -88,7 +98,7 @@ class MongoReadingRoundRecords:
 
     async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
         documents = await self._collection.find_many(
-            {"project_id": project_id, "people": person},
+            {"project_id": project_id, "people": person, "state": {"$ne": RoundState.DELETED}},
             sort=[("round.opened_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],
             limit=None,
         )
@@ -103,11 +113,52 @@ class MongoReadingRoundRecords:
         )
 
     async def close(self, reading_round: ReadingRound) -> bool:
+        return await self._set(reading_round, RoundState.OPEN, ("state", "closed_at"))
+
+    async def delete(self, reading_round: ReadingRound, was: RoundState) -> bool:
+        return await self._set(reading_round, was, ("state", "deleted"))
+
+    async def set_people(self, reading_round: ReadingRound, was: RoundState) -> bool:
+        """The leads and each document's readers, if the round is still `was`; its reruns,
+        which a lead adds meanwhile, stay."""
+        return await self._set(reading_round, was, ("leads", "items"), former=True)
+
+    async def _set(
+        self,
+        reading_round: ReadingRound,
+        was: RoundState,
+        keys: tuple[str, ...],
+        *,
+        former: bool = False,
+    ) -> bool:
+        """Set these fields of the round if it is still `was`; `former`, with the fields of the
+        shape before 18 Dec dropped, as the new leads and readers replace them."""
         stored = _round_document(reading_round)
-        return await self._collection.update_one(
-            {"_id": stored.id, "state": RoundState.OPEN.value},
-            {"$set": {"state": stored.state.value, "round": stored.round}},
+        changes: Document = {f"round.{key}": stored.round[key] for key in keys}
+        update: Document = {
+            "$set": {"state": stored.state.value, "people": list(stored.people), **changes}
+        }
+        if former:
+            update["$unset"] = {"round.lead": "", "round.annotators": ""}
+        return await self._collection.update_one({"_id": stored.id, "state": was.value}, update)
+
+    async def upgrade_stored(self) -> int:
+        """Rewrite each round stored before 18 Dec in today's shape; how many it rewrote."""
+        documents = await self._collection.find_many(
+            _FORMER, sort=[("_id", SortDirection.ASCENDING)], limit=None
         )
+        former = [_RoundDocument.from_document(document) for document in documents]
+        _logger.info(
+            "Reading rounds: %s",
+            f"{len(former)} to upgrade" if former else "nothing to upgrade",
+            extra=log_fields(event="reading_rounds_upgrade", rounds=len(former)),
+        )
+        for stored in former:
+            # Conditional on the former shape: a second start, or a people change first, finds none.
+            await self._collection.update_one(
+                {"_id": stored.id, **_FORMER}, {"$set": {"round": _current_round(stored.round)}}
+            )
+        return len(former)
 
 
 @final
@@ -171,14 +222,30 @@ def _round_document(reading_round: ReadingRound) -> _RoundDocument:
     return _RoundDocument(
         id=reading_round.round_id,
         project_id=reading_round.project_id,
-        people=(reading_round.lead, *reading_round.annotators),
+        people=(*reading_round.leads, *reading_round.annotators),
         state=reading_round.state,
         round=reading_round.model_dump(mode="json"),
     )
 
 
 def _round(document: Document) -> ReadingRound:
-    return stored_value(ReadingRound, _RoundDocument.from_document(document).round)
+    return stored_value(ReadingRound, _current_round(_RoundDocument.from_document(document).round))
+
+
+def _current_round(stored: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """A round as stored before 18 Dec, one `lead` and the round's `annotators`, as today's:
+    its lead the one lead, and every annotator a reader of every document. Others as they are."""
+    if "lead" not in stored:
+        return stored
+    rest = {key: value for key, value in stored.items() if key not in {"lead", "annotators"}}
+    items = stored["items"] if isinstance(stored["items"], list) else []
+    return {
+        **rest,
+        "leads": [stored["lead"]],
+        "items": [
+            {**item, "readers": stored["annotators"]} for item in items if isinstance(item, dict)
+        ],
+    }
 
 
 def _verdict_key(verdict: StatementVerdict) -> str:
