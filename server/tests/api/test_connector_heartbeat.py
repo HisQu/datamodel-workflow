@@ -7,6 +7,8 @@ what origin/v2's `threads_setup` has too, so its red proof runs on that code."""
 
 from __future__ import annotations
 
+import json
+import threading
 import time
 from typing import TYPE_CHECKING, Final
 
@@ -27,6 +29,8 @@ from tests.content.mongo_support import mongo_test_settings, release_test_databa
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
+
+    from starlette.testclient import WebSocketTestSession
 
     from tests.api.threads_setup import ApiWorld
 
@@ -60,19 +64,35 @@ def short_silence_world(tmp_path: Path) -> Iterator[ApiWorld]:
 def test_a_test_connector_kept_busy_past_the_hubs_silence_limit_is_still_connected(
     short_silence_world: ApiWorld,
 ) -> None:
+    """Past two silence limits, so one heartbeat alone would not keep it; the answer awaited is
+    the one to the test's own heartbeat, not an earlier one queued."""
     with connected_connector(short_silence_world) as connector:
-        time.sleep(SILENCE_SECONDS + INTERVAL_SECONDS / 2)  # the test works elsewhere, as over HTTP
-        connector.send_text(message("heartbeat", {"running_turn_ids": [], "free_turn_slots": 0}))
-        assert receive_until(connector, "heartbeat.ack")["type"] == "heartbeat.ack"
+        time.sleep(2 * SILENCE_SECONDS + INTERVAL_SECONDS / 2)  # the test works elsewhere
+        sent = message("heartbeat", {"running_turn_ids": [], "free_turn_slots": 0})
+        connector.send_text(sent)
+        own = json.loads(sent)["message_id"]
+        while receive_until(connector, "heartbeat.ack")["in_reply_to"] != own:
+            pass
 
 
 def test_a_test_connector_waiting_for_a_frame_that_never_comes_is_closed_at_the_hubs_limit(
     short_silence_world: ApiWorld,
 ) -> None:
+    """The wait has a deadline of its own, so a connector kept alive fails here, never hangs."""
+    ended: list[WebSocketDisconnect] = []
+
+    def wait_for_a_turn(connector: WebSocketTestSession) -> None:
+        try:
+            receive_until(connector, "turn.start")
+        except WebSocketDisconnect as closed:
+            ended.append(closed)
+
     with connected_connector(short_silence_world) as connector:
         started = time.monotonic()
-        with pytest.raises(WebSocketDisconnect) as closed:
-            receive_until(connector, "turn.start")
+        waiter = threading.Thread(target=wait_for_a_turn, args=(connector,), daemon=True)
+        waiter.start()
+        waiter.join(3 * SILENCE_SECONDS)
         waited = time.monotonic() - started
-    assert closed.value.code == GOING_AWAY
+        assert ended, f"still connected after {waited:.0f} s of waiting on the socket"
+    assert ended[0].code == GOING_AWAY
     assert waited >= SILENCE_SECONDS - INTERVAL_SECONDS, "closed at the hub's limit, not before"

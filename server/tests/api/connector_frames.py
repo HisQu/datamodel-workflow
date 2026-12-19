@@ -18,6 +18,7 @@ import time
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Final, Self, override
 
+import anyio
 from starlette.testclient import WebSocketTestSession
 
 from dmw.kernel.ids import generate_uuid7
@@ -124,7 +125,10 @@ def beating(
     def beat() -> None:
         while not stopped.wait(POLL_SECONDS):
             if socket.due(interval_seconds):
-                socket.send_text(heartbeat())
+                try:
+                    socket.send_text(heartbeat())
+                except (anyio.ClosedResourceError, anyio.BrokenResourceError):
+                    return  # the server's app ended, and with it the socket's streams
 
     beater = threading.Thread(target=beat, name="test-connector-heartbeat", daemon=True)
     beater.start()
