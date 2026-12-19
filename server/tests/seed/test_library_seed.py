@@ -75,11 +75,13 @@ ENTRY_POINTS: Final = {
     "change_process": "Improve this process",
     "import_upstream": "Import pinned upstream files",
     "import_document_records": "Update the corpus from document records",
+    "take_over_versions": "Take over new versions",
 }
 """Every Workflow the web app finds by its purpose: the basics, the one a modelling Thread
 forks into at its reviewed annotations (D-05), the one "Ask the agent" starts (F37), the
-one "Check for a new version" on the Data model page starts (3 Dec), and the import of a
-document records file (D-7, D-18)."""
+one "Check for a new version" on the Data model page starts (3 Dec), the import of a
+document records file (D-7, D-18), and the one "Take over new versions" on an item's page
+starts (19 Dec)."""
 SHAPES: Final = (
     LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl",
     LIBRARY / "items" / "shapes" / "dmw-process-cardinalities.ttl",

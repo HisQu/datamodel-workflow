@@ -10134,7 +10134,7 @@ export interface components {
             kind: components["schemas"]["ProjectItemKind"];
             /**
              * Moved From
-             * @description The version the change set's head holds.
+             * @description The version the head or model version holds.
              */
             moved_from: string;
             /**

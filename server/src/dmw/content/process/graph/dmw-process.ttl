@@ -122,7 +122,9 @@
     dcterms:bibliographicCitation "Mitschunas, J. (2026). DMW process ontology (Version 2.1.0). HisQu project, Friedrich Schiller University Jena. https://w3id.org/hisqu/dmw/process/2.1.0" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "2.1.0: new kind of Workflow dmwp:ImportDocumentRecordsWorkflow, the import of an uploaded file of document records (purpose import_document_records)."@en ,
+    skos:changeNote "2.2.0: new kind of Workflow dmwp:TakeOverVersionsWorkflow, the take-over of the versions around one item (purpose take_over_versions)."@en ,
+        "2.2.0: neue Workflow-Art dmwp:TakeOverVersionsWorkflow, die Übernahme der Versionen um ein Element (Zweck take_over_versions)."@de ,
+        "2.1.0: new kind of Workflow dmwp:ImportDocumentRecordsWorkflow, the import of an uploaded file of document records (purpose import_document_records)."@en ,
         "2.1.0: neue Workflow-Art dmwp:ImportDocumentRecordsWorkflow, der Import einer hochgeladenen Datei mit Dokumentdatensätzen (Zweck import_document_records)."@de ,
         "2.1.0: a project does not offer a library Workflow that its own active Workflow was derived from (scope note of dmwp:Workflow)."@en ,
         "2.1.0: Ein Projekt bietet keinen Bibliotheks-Workflow an, von dem sein eigener aktiver Workflow abgeleitet wurde (Hinweis zu dmwp:Workflow)."@de ,

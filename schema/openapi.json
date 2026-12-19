@@ -6956,7 +6956,7 @@
           "item_id": {"title": "Item Id", "type": "string"},
           "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
           "moved_from": {
-            "description": "The version the change set's head holds.",
+            "description": "The version the head or model version holds.",
             "title": "Moved From",
             "type": "string"
           },

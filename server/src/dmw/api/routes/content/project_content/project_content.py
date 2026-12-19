@@ -15,7 +15,6 @@ from pydantic import ValidationError
 from dmw.accounts import Action
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.bodies import CollectionVersionBody
-from dmw.api.routes.content.change_sets.dependent_move_bodies import ItemTakeOverBody
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -28,6 +27,7 @@ from dmw.api.routes.content.project_content.document_annotation_bodies import (
     DocumentQuestionBody,
     DocumentQuestionListBody,
 )
+from dmw.api.routes.content.project_content.item_move_bodies import ItemTakeOverBody
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
     ItemHomeBody,

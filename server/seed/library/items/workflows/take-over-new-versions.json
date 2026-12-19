@@ -22,6 +22,7 @@
   "item_id": "01a28e1e-cdbd-7a8c-b152-850072566b51",
   "name": "Take over new versions",
   "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
   ],
   "purpose": "take_over_versions",
@@ -31,7 +32,16 @@
       "key": "take_over",
       "role": "main",
       "start": "automatic",
-      "step": "01a28e1e-cdbd-7202-b62b-6e0acd94b669@b79d580fa4a5115d648389452e3e725187b71b3c"
+      "step": "01a28e1e-cdbd-7202-b62b-6e0acd94b669@0c0f5c5d81119887dd22343cc363aa82c66e5a64"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "take_over", "part": "change_set"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
     },
     {
       "input_bindings": {
@@ -56,7 +66,7 @@
   "theme": "process",
   "translations": {
     "de": {
-      "description": "Die neuen Versionen eines Elements übernehmen: Was eine ältere Version von ihm pinnt, und seine eigenen Pins auf ältere Versionen gehen auf die Versionen, die das Projekt hält, zur Prüfung durch Kuratierende.",
+      "description": "Übernimmt die neuen Versionen eines Elements: Seine Pins und die Pins auf ältere Versionen von ihm gehen auf die Versionen des Projekts, zur Prüfung durch Kuratierende.",
       "input_labels": {"item": "Element"},
       "name": "Neue Versionen übernehmen"
     }

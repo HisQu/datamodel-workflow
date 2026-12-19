@@ -333,8 +333,8 @@ def test_take_over_new_versions_moves_the_workflow_onto_the_steps_new_version(
 ) -> None:
     """His 19 Dec 12:20 word, "runs also started on the items we want to take over": the
     project's step has a new version while its Workflow still runs the older one. The step's
-    page offers the take-over, the Run proposes the Workflow on the new version, and the
-    curator's merge in the review step merges it."""
+    page offers the take-over, the Run proposes the Workflow on the new version, checks it, and
+    the curator's merge in the review step merges it."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     merge_reviewed(
@@ -362,6 +362,7 @@ def test_take_over_new_versions_moves_the_workflow_onto_the_steps_new_version(
     with current_connector(library_world):
         thread = project.start(TAKE_OVER, "Take over the clearer check", item=newer)
         go_live(demo, thread)
+        report_value = check_report(demo, thread)
         proposed = proposed_change_set(demo, thread)
         merge_in_review(demo, thread, proposed, "The Workflow runs the clearer check.")
         done = completed(demo, thread)
@@ -372,6 +373,7 @@ def test_take_over_new_versions_moves_the_workflow_onto_the_steps_new_version(
     moved = at(demo.get(f"/content/items/{demo.reference(CHECKING)}"), "definition")
     assert [at(step, "step") for step in each(moved, "steps")] == [newer]
     assert each(demo.get(page), "moves") == [], "nothing is left to take over"
+    assert at(report_value, "change_set_id") == proposed, "the checks ran on the proposal"
     taken = step_outputs(demo, thread, "take_over")
     assert recorded_kinds(taken) == declared_outputs(TAKE_OVER, "take_over")
     assert at(done, "workflow") == project.library_reference(TAKE_OVER)

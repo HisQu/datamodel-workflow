@@ -1,5 +1,5 @@
 {
-  "description": "Move the pins around one item to the versions the project holds: the item's own pins to older versions of other items, and every pin to an older version of the item, with the items that pin those, proposed as one change set.",
+  "description": "Move the pins around one item to the versions the project holds, its own pins and the pins to it, with the items that pin those, and propose them as one change set.",
   "format": "dmw-step/2",
   "input_slots": {
     "item": {
@@ -20,12 +20,12 @@
   "tool": "builtin:take_over_versions@1",
   "translations": {
     "de": {
-      "description": "Bringt die Pins um ein Element auf die Versionen, die das Projekt hält: die Pins des Elements auf ältere Versionen anderer Elemente und jeden Pin auf eine ältere Version des Elements, samt der Elemente, die diese pinnen, vorgeschlagen als ein Änderungssatz.",
+      "description": "Bringt die Pins um ein Element auf die Versionen, die das Projekt hält, seine eigenen und die auf es, samt der Elemente, die diese pinnen, als einen Änderungssatz.",
       "input_labels": {"item": "Element"},
       "name": "Die neuen Versionen übernehmen"
     },
     "en": {
-      "description": "Move the pins around one item to the versions the project holds: the item's own pins to older versions of other items, and every pin to an older version of the item, with the items that pin those, proposed as one change set.",
+      "description": "Move the pins around one item to the versions the project holds, its own pins and the pins to it, with the items that pin those, and propose them as one change set.",
       "input_labels": {"item": "Item"},
       "name": "Take over the new versions"
     }
