@@ -2957,7 +2957,7 @@ export interface paths {
         get: operations["read_round_api_knowledge_data_reading_rounds__round_id__get"];
         put?: never;
         post?: never;
-        /** Delete a round that holds no verdict and no comment (a lead); one that does is closed instead */
+        /** Delete a round that holds no verdict and no comment (who holds the right to run reading rounds); one that does is closed instead */
         delete: operations["delete_round_api_knowledge_data_reading_rounds__round_id__delete"];
         options?: never;
         head?: never;

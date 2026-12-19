@@ -43531,7 +43531,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Delete a round that holds no verdict and no comment (a lead); one that does is closed instead",
+        "summary": "Delete a round that holds no verdict and no comment (who holds the right to run reading rounds); one that does is closed instead",
         "tags": ["knowledge data"]
       },
       "get": {
