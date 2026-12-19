@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
+from tests.api.connector_frames import heard
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
     _new,
@@ -218,8 +219,7 @@ def _busy(client: TestClient, world: ApiWorld, connector: WebSocketTestSession) 
             },
         )
     )
-    connector.send_text(message("heartbeat", {"running_turn_ids": [], "free_turn_slots": 0}))
-    receive_until(connector, "heartbeat.ack")
+    heard(connector)
     return thread_id
 
 

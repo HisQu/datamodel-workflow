@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING, Final
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from dmw.content.public.process import PromptContent, StepContent, WorkflowContent
-from dmw.kernel.ids import generate_uuid7
-from dmw.kernel.json_forms import compact_json_text
+from tests.api.connector_frames import beating, heard
+from tests.api.connector_frames import message as message  # noqa: PLC0414 - imported from here
+from tests.api.connector_frames import receive_until as receive_until  # noqa: PLC0414 - likewise
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.support import at, each
 from tests.threads.batch_support import TALK_PROMPT, offering_talk, talk_step_content
@@ -93,35 +94,26 @@ def _new(view: dict[str, JsonValue], kind: str, *, besides: str | None = None) -
     return str(reference)
 
 
-def message(message_type: str, payload: dict[str, JsonValue]) -> str:
-    return compact_json_text(
-        {
-            "protocol": "dmw-connector/1",
-            "message_id": str(generate_uuid7()),
-            "type": message_type,
-            "sent_at": "2026-10-19T12:00:00.000Z",
-            "in_reply_to": None,
-            "payload": payload,
-        }
-    )
-
-
 @contextmanager
 def connected_connector(
     world: ApiWorld, features: Sequence[str] = ("run_boxes/1",), report: Report | None = None
 ) -> Iterator[WebSocketTestSession]:
     """The connector socket, authenticated and after its hello, until the block ends; by default
-    with run boxes (T-3b, `tests.api.draft_support`) and `capability_report()`."""
+    with run boxes (T-3b, `tests.api.draft_support`) and `capability_report()`. It sends a
+    heartbeat every interval the server's welcome names while the test works elsewhere, as a
+    PC's connector does, and none while the test waits on it (`connector_frames`)."""
     with world.client.websocket_connect(
         "/api/connectors/live", subprotocols=[SUBPROTOCOL]
     ) as session:
-        _authenticate(world, session, features, report or capability_report())
-        yield session
+        interval = _authenticate(world, session, features, report or capability_report())
+        with beating(session, interval) as socket:
+            yield socket
 
 
 def _authenticate(
     world: ApiWorld, session: WebSocketTestSession, features: Sequence[str], report: Report
-) -> None:
+) -> int:
+    """The heartbeat interval the server's welcome names, in seconds."""
     challenge = session.receive_json()
     assert challenge["type"] == "auth.challenge"
     nonce = challenge["payload"]["nonce"]
@@ -140,7 +132,8 @@ def _authenticate(
             },
         )
     )
-    assert session.receive_json()["type"] == "connection.welcome"
+    welcome = session.receive_json()
+    assert welcome["type"] == "connection.welcome"
     session.send_text(
         message(
             "connector.hello",
@@ -152,24 +145,17 @@ def _authenticate(
             },
         )
     )
-    assert session.receive_json()["type"] == "connector.hello.ack"
-
-
-def receive_until(session: WebSocketTestSession, message_type: str) -> dict[str, JsonValue]:
-    while True:
-        received: dict[str, JsonValue] = session.receive_json()
-        if received["type"] == message_type:
-            return received
+    # With `workspaces/1`, the server tells it of the host's workspaces first.
+    receive_until(session, "connector.hello.ack")
+    return int(welcome["payload"]["heartbeat_interval_seconds"])
 
 
 def accept_turn(session: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
     """Accept a started turn, and return once the server has stored the acceptance, so the
-    turn's agent may call DMW's tools. `turn.accepted` has no answer, but the hub handles a
-    connection's frames in order: the heartbeat sent after it is answered only then."""
+    turn's agent may call DMW's tools. `turn.accepted` has no answer (`heard`)."""
     turn_id = start["turn_id"]
     session.send_text(message("turn.accepted", {"turn_id": turn_id, "attempt": start["attempt"]}))
-    session.send_text(message("heartbeat", {"running_turn_ids": [turn_id], "free_turn_slots": 0}))
-    receive_until(session, "heartbeat.ack")
+    heard(session, [str(turn_id)])
 
 
 INSTANCE_DATA_CHECK: Final = tool_step(
