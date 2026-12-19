@@ -59,6 +59,14 @@ _ONE_FIELD_SETTINGS: Final = (
 )
 """The settings a change sets as one stored field under `preferences`, by their own name."""
 
+
+def _stored_only_once_chosen(setting: str, value: object) -> bool:
+    """Whether `value` is the default of a setting `PreferencesDocument` leaves out while at
+    its default, so a record keeps it only while a person has chosen another."""
+    field = PreferencesDocument.model_fields[setting]
+    return field.exclude_if is not None and value == field.default
+
+
 USER_INDEXES: Final = (
     IndexDefinition(name="email_unique", keys=(("email", SortDirection.ASCENDING),), unique=True),
     IndexDefinition(
@@ -404,10 +412,14 @@ class UserRepository:
         different settings never undo each other; a star is added or removed by itself. None
         if there is no such user."""
         fields: dict[str, object] = {}
+        cleared: dict[str, object] = {}
         for setting in _ONE_FIELD_SETTINGS:
             value = getattr(change, setting)
             if value is not None:
-                fields[f"preferences.{setting}"] = value.value if isinstance(value, Enum) else value
+                stored = value.value if isinstance(value, Enum) else value
+                # A setting stored only once chosen otherwise is removed again with its default.
+                target = cleared if _stored_only_once_chosen(setting, value) else fields
+                target[f"preferences.{setting}"] = stored
         if change.personal_memory_policy is not None:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
             fields["personal_memory_policy_reset"] = True
@@ -424,7 +436,6 @@ class UserRepository:
                 "route": star.route,
                 "model_id": star.model_id,
             }
-        cleared: dict[str, object] = {}
         if (level := change.reasoning_level) is not None:
             levels = cleared if level.effort_id is None else fields
             levels[reasoning_level_field(level.agent_id)] = level.effort_id or ""

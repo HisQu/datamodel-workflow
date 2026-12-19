@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -182,48 +182,65 @@ async def test_nothing_stores_a_reasoning_level_until_someone_sets_one(
     )
 
 
-# Each spec: its default for every account with no migration, and a change to another choice;
-# only a person who chooses another has the setting stored, so a rollback still reads the others.
+# Each spec: its default for every account with no migration, a change to another choice and the
+# word stored for it; only a person whose choice is not the default has the setting stored, so a
+# server from before the setting still reads every other record (rolling back past one that has it
+# is deploy.md D-9's restore).
+@dataclass(frozen=True, slots=True)
+class _StoredOnceChosen:
+    setting: str
+    default: StrEnum
+    chosen: UserPreferencesChange
+    word: str
+    """What the record stores for `chosen`."""
+
+
 _STORED_ONLY_ONCE_CHOSEN = [
     # Johannes, 30 Nov 13:33: "by default sorted by when a Run's first message was sent ... last
     # activity is a sorting option and a personal preference"; 15 Dec: "its a setting under
     # personal preferences".
     pytest.param(
-        "runs_order",
-        RunsOrder.STARTED,
-        UserPreferencesChange(runs_order=RunsOrder.LAST_ACTIVITY),
+        _StoredOnceChosen(
+            "runs_order",
+            RunsOrder.STARTED,
+            UserPreferencesChange(runs_order=RunsOrder.LAST_ACTIVITY),
+            "last_activity",
+        ),
         id="runs_order",
     ),
     # Johannes, 15 Dec: "can't i have some setting to autodecline them?"; the orchestrator,
     # 15 Dec: ending is the default, as Reopen undoes it.
     pytest.param(
-        "settle_waiting",
-        SettleWaiting.END,
-        UserPreferencesChange(settle_waiting=SettleWaiting.KEEP_WAITING),
+        _StoredOnceChosen(
+            "settle_waiting",
+            SettleWaiting.END,
+            UserPreferencesChange(settle_waiting=SettleWaiting.KEEP_WAITING),
+            "keep_waiting",
+        ),
         id="settle_waiting",
     ),
     # Johannes, 18 Dec 15:54: "the viewports width default is still a personal preference to be
     # chosen"; the page's own width stays the default (the orchestrator, 19 Dec).
     pytest.param(
-        "reading_width",
-        ReadingWidth.STANDARD,
-        UserPreferencesChange(reading_width=ReadingWidth.FULL),
+        _StoredOnceChosen(
+            "reading_width",
+            ReadingWidth.STANDARD,
+            UserPreferencesChange(reading_width=ReadingWidth.FULL),
+            "full",
+        ),
         id="reading_width",
     ),
 ]
 
 
-@pytest.mark.parametrize(("setting", "default", "chosen"), _STORED_ONLY_ONCE_CHOSEN)
+@pytest.mark.parametrize("spec", _STORED_ONLY_ONCE_CHOSEN)
 async def test_a_setting_reads_as_its_default_and_is_stored_only_once_chosen(
-    accounts: AccountsModule,
-    mongo_accounts_settings: DmwSettings,
-    setting: str,
-    default: StrEnum,
-    chosen: UserPreferencesChange,
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings, spec: _StoredOnceChosen
 ) -> None:
+    setting = spec.setting
     administrator = await set_up_administrator(accounts)
     principal = principal_of(administrator)
-    assert getattr(await accounts.preferences.read(principal), setting) is default
+    assert getattr(await accounts.preferences.read(principal), setting) is spec.default
 
     async def stored() -> object:
         async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
@@ -236,10 +253,14 @@ async def test_a_setting_reads_as_its_default_and_is_stored_only_once_chosen(
         return preferences.get(setting)
 
     assert await stored() is None
-    choice = getattr(chosen, setting)
-    assert getattr(await accounts.preferences.change(principal, chosen), setting) is choice
-    assert await stored() == choice.value
+    choice = getattr(spec.chosen, setting)
+    assert getattr(await accounts.preferences.change(principal, spec.chosen), setting) is choice
+    assert await stored() == spec.word
     assert getattr(await accounts.preferences.read(principal), setting) is choice
+    # Chosen back, the default is no longer stored.
+    back = replace(UserPreferencesChange(), **{setting: spec.default})
+    assert getattr(await accounts.preferences.change(principal, back), setting) is spec.default
+    assert await stored() is None
 
 
 async def test_each_setting_changes_on_its_own(accounts: AccountsModule) -> None:

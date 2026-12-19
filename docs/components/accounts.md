@@ -548,8 +548,11 @@ the default) or `vertical` (the main line top to bottom on the left, inputs to t
 phones and the split view). `open_help_in_new_tab`: whether the web app opens help in its
 own tab (`true`, the default) or in place of the page ([web-app.md](web-app.md) WA-6).
 `reading_width` (#262, 19 Dec): how wide the Run page and a reading round's document read,
-`standard` (each page's own width, the default), `wide` or `full`; stored only once a person
-chooses another, so a server from before the setting still reads the record.
+`standard` (each page's own width, the default), `wide` or `full`. Like `runs_order` and
+`settle_waiting`, it is stored only while a person's choice is not the default (choosing the
+default again removes it), so a server from before the setting reads every other record; rolling
+back past it with records that hold it is [deploy.md D-9](../deploy.md#d-9--backups-upgrades-and-rollback)'s
+restore, as for any change to stored data.
 Every setting has a default, so a record stored before a setting existed reads as the
 default; a new setting is one more typed field. Only the user reads and changes their own
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
