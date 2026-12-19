@@ -492,10 +492,8 @@ class _ContentClasses:
             ProjectId.parse(self.project_id), CollectionVersionRef.parse(model), statement_class
         )
         mentions = view.mentions or view.evidence.classes
-        claims = () if view.statements is None else view.statements.content
-        entities = (iri for group in view.entities for iri in group.classes)
+        claims = frozenset(() if view.statements is None else view.statements.content)
+        entities = frozenset(iri for group in view.entities for iri in group.classes)
         evidence = frozenset(view.evidence.classes)
         kinds = frozenset(view.kind_properties or ())
-        return UnitShapes(
-            frozenset(claims), frozenset(entities), frozenset(mentions), evidence, kinds
-        )
+        return UnitShapes(claims, entities, frozenset(mentions), evidence, kinds)
