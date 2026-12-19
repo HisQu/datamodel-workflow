@@ -1,7 +1,5 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import PartStatements from "../PartStatements";
-import type { PlacedStatement } from "../regestParts";
+import PartStatements, { type StatementExtra } from "../PartStatements";
 import type { StatementLinking } from "../StatementLinks";
 import { type Conclusion, type ConclusionShape } from "./regestConclusions";
 import { type EvidenceFocus, type TermCards } from "../../host";
@@ -16,7 +14,7 @@ interface ConclusionsSectionProps {
   readonly numbers: ReadonlyMap<string, number>;
   readonly cards: ReadonlyMap<string, TermCards | null>;
   readonly focus: EvidenceFocus;
-  readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
+  readonly extra: StatementExtra | undefined;
   /** How the project's profile reads one statement (Daniel's card). */
   readonly statementShape: StatementCardShape | null;
   /** How dates and amounts read, the same as beside the text. */

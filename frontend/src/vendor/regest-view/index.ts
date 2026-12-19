@@ -36,3 +36,4 @@ export { sharedProfile } from "./statements/viewReads";
 export { isLaidOut, modelCommits, wordsOf, type PlacedStatement, type RegestResult } from "./view/regestParts";
 export { regestDocument } from "./view/regestProjection";
 export { default as TextWithStatements } from "./view/TextWithStatements";
+export type { StatementExtra } from "./view/PartStatements";
