@@ -141,9 +141,8 @@ class WorkflowListingEntryBody(Body):
     purpose: WorkflowPurpose | None = Field(
         default=None,
         description="The job a shipped Workflow does, so the web app finds it without its "
-        "name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, "
-        "`draft_questions`, `accept_results`, `present_documents` or `import_upstream` "
-        "(ADR-0031 D3, built provisionally); none for every other Workflow.",
+        "name or ID, one of the enum's values (ADR-0031 D3, built provisionally); none for "
+        "every other Workflow.",
     )
     kind_class: str = Field(
         description="The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of "

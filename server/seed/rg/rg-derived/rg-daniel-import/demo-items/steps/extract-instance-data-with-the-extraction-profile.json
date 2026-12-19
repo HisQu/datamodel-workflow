@@ -52,7 +52,7 @@
       "required": false
     }
   ],
-  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@c3690f4dccba4dfb35b246fcce7ccc6f8a7e43f2"],
+  "derived_from": ["01a1a183-07d5-712c-83c5-d3fc2fb8093b@081452ca6b0dd6fa0c73f48f6b3915b684c1aa2e"],
   "description": "Write an entry's individuals and evidenced statements as the extraction profile says, with a mention for every entity and the two closest worked vitae as examples.",
   "format": "dmw-step/2",
   "inputs": {
@@ -88,7 +88,7 @@
         "kind": "subject_text",
         "render": "numbered_segments",
         "scope": "selection",
-        "version": 1
+        "version": 2
       },
       "source": "selector"
     },

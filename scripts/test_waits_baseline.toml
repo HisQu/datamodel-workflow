@@ -11,6 +11,14 @@ reason = "real: fake Python child must stay alive in sleep and wait_for_connecto
 
 [[entries]]
 language = "python"
+path = "server/tests/api/test_connector_heartbeat.py"
+symbol = "test_a_test_connector_kept_busy_past_the_hubs_silence_limit_is_still_connected"
+kind = "time.sleep"
+count = 1
+reason = "real: the spec of the test connector's heartbeat is that it stays connected while the test works elsewhere past the hub's silence limit, so the test must spend that time; the shortest limit the settings admit (2 x 5 s), slept twice and a half interval, about 22 s."
+
+[[entries]]
+language = "python"
 path = "server/tests/api/routes/data/test_instance_data_drafts.py"
 symbol = "written_entry"
 kind = "time.sleep"
@@ -88,14 +96,6 @@ symbol = "items_until"
 kind = "time.sleep"
 count = 1
 reason = "real: the staging worlds poll a batch's items over TestClient until its background round has moved them (a child's review passed over, every Run waiting at its acceptance); the test client exposes no notification; 0.5 s steps under SETTLE_SECONDS (#100, ADR-0047's walk)."
-
-[[entries]]
-language = "python"
-path = "server/tests/e2e/tool_run_world.py"
-symbol = "_beating_until_answered"
-kind = "time.sleep"
-count = 1
-reason = "real: the staging world's fake connector heartbeats every 10 s while run_tool waits for its run (run_tool_wait_seconds, 50 s), as a PC's connector does; the hub closes a connector silent for 3 x 15 s, and the call's future gives no other event; bounded by ANSWER_WAIT_SECONDS."
 
 [[entries]]
 language = "python"

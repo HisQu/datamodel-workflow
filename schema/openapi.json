@@ -6950,6 +6950,52 @@
         "title": "DependentFindingBody",
         "type": "object"
       },
+      "DependentMoveBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
+          "moved_from": {
+            "description": "The version the head or model version holds.",
+            "title": "Moved From",
+            "type": "string"
+          },
+          "moved_to": {
+            "description": "The version the move gives it.",
+            "title": "Moved To",
+            "type": "string"
+          },
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["item_id", "kind", "name", "moved_from", "moved_to"],
+        "title": "DependentMoveBody",
+        "type": "object"
+      },
+      "DependentMovesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "edits": {
+            "description": "The edits that make the moves, for `POST …/commits` on `head`.",
+            "items": {"$ref": "#/components/schemas/ReplaceItemBody"},
+            "title": "Edits",
+            "type": "array"
+          },
+          "head": {
+            "description": "The head the moves were read on; commit the edits on it.",
+            "title": "Head",
+            "type": "string"
+          },
+          "moves": {
+            "description": "Each item that gets a new version, by item ID; empty if nothing pins an older version of what the change set changes.",
+            "items": {"$ref": "#/components/schemas/DependentMoveBody"},
+            "title": "Moves",
+            "type": "array"
+          }
+        },
+        "required": ["head", "moves", "edits"],
+        "title": "DependentMovesBody",
+        "type": "object"
+      },
       "DerivationRuleContent": {
         "additionalProperties": false,
         "description": "A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check\n(checks.md DR-1): the derived graph is rebuilt from it, never stored.",
@@ -11850,6 +11896,34 @@
           {"$ref": "#/components/schemas/PinnedItemSelector"},
           {"$ref": "#/components/schemas/RoleItemSelector"}
         ]
+      },
+      "ItemTakeOverBody": {
+        "additionalProperties": false,
+        "properties": {
+          "moves": {
+            "description": "Each item that taking over would give a new version, the item itself included; empty if it and what pins it already use the versions the project holds.",
+            "items": {"$ref": "#/components/schemas/DependentMoveBody"},
+            "title": "Moves",
+            "type": "array"
+          },
+          "name": {"description": "The item's name.", "title": "Name", "type": "string"},
+          "upstream": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The repository the project's upstream pins follow for the item's file, whose import Workflow takes its newer versions over; null if they name none.",
+            "title": "Upstream"
+          },
+          "version": {
+            "description": "Commit ID of the model version the moves were read at.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": ["version", "name", "moves", "upstream"],
+        "title": "ItemTakeOverBody",
+        "type": "object"
       },
       "ItemToolsWorkspace": {
         "description": "Whether reviewed item tools may use a profile's workspace (Q-81).",
@@ -28851,7 +28925,7 @@
               {"$ref": "#/components/schemas/WorkflowPurpose"},
               {"type": "null"}
             ],
-            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results`, `present_documents` or `import_upstream` (ADR-0031 D3, built provisionally); none for every other Workflow."
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3, built provisionally); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "An upload can start it: a step reads the Thread's bound source version, and it declares no required input.",
@@ -28958,7 +29032,8 @@
           "accept_results",
           "import_document_records",
           "present_documents",
-          "import_upstream"
+          "import_upstream",
+          "take_over_versions"
         ],
         "title": "WorkflowPurpose",
         "type": "string"
@@ -37374,6 +37449,84 @@
         },
         "summary": "Approve, request changes on, or scrap exactly the reviewed head",
         "tags": ["reviews"]
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/dependents": {
+      "get": {
+        "operationId": "read_dependents_api_content_change_sets__change_set_id__dependents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DependentMovesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The items that still pin an older version of what the change set changes, and the edits that move them, with the Workflows that run them, for `…/commits` (#282)",
+        "tags": ["change sets"]
       }
     },
     "/api/content/change-sets/{change_set_id}/discussion": {
@@ -47237,6 +47390,104 @@
           }
         },
         "summary": "An item of any kind at a model version (the latest if none is named), by ID",
+        "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/items/by-id/{item_id}/take-over": {
+      "get": {
+        "operationId": "read_item_take_over_api_projects__project_id__content_items_by_id__item_id__take_over_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {"title": "Item Id", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ItemTakeOverBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What taking over the versions around an item would move at a model version (the latest if none is named): its own pins to older versions, and every pin to an older version of it; a Run of the project's take-over Workflow proposes them",
         "tags": ["project content"]
       }
     },

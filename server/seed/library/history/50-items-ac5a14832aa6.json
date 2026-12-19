@@ -1,0 +1,32 @@
+{
+  "change_sets": [
+    {
+      "acknowledged_conflicts": null,
+      "items": [
+        {
+          "file": "{\n  \"description\": \"Move the pins around one item to the versions the project holds, its own pins and the pins to it, with the items that pin those, and propose them as one change set.\",\n  \"format\": \"dmw-step/2\",\n  \"input_slots\": {\n    \"item\": {\n      \"accepts\": [\"text\"],\n      \"required\": true\n    }\n  },\n  \"inputs\": {\n    \"item\": {\"input\": \"item\", \"source\": \"input\"}\n  },\n  \"item_id\": \"01a28e1e-cdbd-7202-b62b-6e0acd94b669\",\n  \"kind\": \"tool\",\n  \"limits\": null,\n  \"name\": \"Take over the new versions\",\n  \"parameters\": {},\n  \"propose\": null,\n  \"requirements\": [],\n  \"tool\": \"builtin:take_over_versions@1\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Bringt die Pins um ein Element auf die Versionen, die das Projekt hält, seine eigenen und die auf es, samt der Elemente, die diese pinnen, als einen Änderungssatz.\",\n      \"input_labels\": {\"item\": \"Element\"},\n      \"name\": \"Die neuen Versionen übernehmen\"\n    },\n    \"en\": {\n      \"description\": \"Move the pins around one item to the versions the project holds, its own pins and the pins to it, with the items that pin those, and propose them as one change set.\",\n      \"input_labels\": {\"item\": \"Item\"},\n      \"name\": \"Take over the new versions\"\n    }\n  }\n}\n",
+          "item_id": "01a28e1e-cdbd-7202-b62b-6e0acd94b669",
+          "kind": "step",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"declared_inputs\": [\n    {\n      \"accepts\": [\n        {\"type\": \"http://www.w3.org/2001/XMLSchema#string\"}\n      ],\n      \"default\": null,\n      \"description\": \"The item whose versions to take over: its ID, or any of its versions (`<item id>@<version>`). Its own pins move to the versions the project holds, and so does every pin to an older version of it, whichever version is named.\",\n      \"destination\": \"take_over.item\",\n      \"label\": \"Item\",\n      \"name\": \"item\",\n      \"required\": true\n    }\n  ],\n  \"derived_from\": null,\n  \"description\": \"Take over an item's new versions: what pins an older version of it, and its own pins to older versions, move to the versions the project holds, for curator review.\",\n  \"exports\": {\n    \"change_set\": {\"from_step\": \"take_over\", \"part\": \"change_set\"},\n    \"merged\": {\"from_step\": \"merge\", \"part\": \"merged\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a28e1e-cdbd-7a8c-b152-850072566b51\",\n  \"name\": \"Take over new versions\",\n  \"outcome_conditions\": [\n    {\"kind\": \"check_passes\", \"part\": \"report\", \"step\": \"check\"},\n    {\"kind\": \"change_set_merged\", \"part\": \"result\", \"step\": \"review\"}\n  ],\n  \"purpose\": \"take_over_versions\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"take_over\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a28e1e-cdbd-7202-b62b-6e0acd94b669@0c0f5c5d81119887dd22343cc363aa82c66e5a64\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"take_over\", \"part\": \"change_set\"}\n      },\n      \"key\": \"check\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"take_over\", \"part\": \"change_set\"}\n      },\n      \"key\": \"review\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"review\", \"part\": \"result\"}\n      },\n      \"key\": \"merge\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"},\n  \"theme\": \"process\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Übernimmt die neuen Versionen eines Elements: Seine Pins und die Pins auf ältere Versionen von ihm gehen auf die Versionen des Projekts, zur Prüfung durch Kuratierende.\",\n      \"input_labels\": {\"item\": \"Element\"},\n      \"name\": \"Neue Versionen übernehmen\"\n    }\n  }\n}\n",
+          "item_id": "01a28e1e-cdbd-7a8c-b152-850072566b51",
+          "kind": "workflow",
+          "operation": "create"
+        }
+      ],
+      "library_pins": null,
+      "merge_reason": "The versions items/ held at the seed folder, recorded by dmw-seed-history.",
+      "merged": true,
+      "recorded_change_set_id": "ac5a1483-2aa6-54e6-9ff5-30953efa2b6d",
+      "review_history": null,
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "Seed library: items"
+    }
+  ],
+  "exported_from": {"model_version": "items-ac5a14832aa6", "project": "library"},
+  "format": "dmw-change-set-history/1"
+}
