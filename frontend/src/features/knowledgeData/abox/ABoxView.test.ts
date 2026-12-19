@@ -122,6 +122,8 @@ describe("instance data in its one view", () => {
     const capture = [...container.querySelectorAll("a")].filter((link) => link.textContent === i18n.t("data.abox.addIssue"));
     const cited = capture.map((link) => new URL(link.getAttribute("href") ?? "", "http://dmw.test").searchParams.get(ISSUE_STATEMENT_PARAMETER));
     expect(cited).toContain(`${recorded}/statements/2`);
+    // Bert's statement, shown on Ada's card, is cited from there.
+    expect(cited).toContain(`${recorded}/statements/1`);
     await render(proposal({ sources: [recorded], recordedAs: null }));
     expect(container.textContent).not.toContain(i18n.t("data.abox.addIssue"));
   });
