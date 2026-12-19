@@ -3,9 +3,10 @@ awaiting acceptance).
 
 A vocabulary a model holds because one of its modules imports it (`CheckRequest.held`) is the
 same pinned file in run after run, so its triples and its closure are kept, by the SHA-256 of its
-sources' bytes and of the run's derivation rules, which it is reasoned on with, for the few most
-recent sets. Each run's store holds the kept lines with their labels (`EngineRun.materialise`),
-so what they entail alone is told apart from what the checked graphs add, blank nodes included.
+sources' bytes, of the run's derivation rules, which it is reasoned on with, and of the limits its
+building was checked against, for the few most recent sets. Each run's store holds the kept
+lines with their labels (`EngineRun.materialise`), so what they entail alone is told apart from
+what the checked graphs add, blank nodes included.
 """
 
 from __future__ import annotations
@@ -68,6 +69,9 @@ class HeldVocabularyCache:
             *(hashlib.sha256(source.turtle).hexdigest() for source in sources),
             "rules",
             *(hashlib.sha256(rule.construct.encode()).hexdigest() for rule in rules),
+            "limits",
+            str(limits.maximum_input_triples),
+            str(limits.maximum_inferred_triples),
         )
         with self._lock:
             kept = self._kept.get(key)

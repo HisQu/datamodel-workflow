@@ -8,6 +8,7 @@ closure is kept by the digest of its bytes. Fictional vocabularies only."""
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from typing import Final
 
 import pytest
@@ -15,7 +16,7 @@ import pytest
 from dmw.data import CheckLimits, EmbeddedCheckEngine
 from dmw.data.checks.dataset.embedded.engine import EmbeddedEngine
 from dmw.data.checks.dataset.held_graphs import HeldVocabularyCache
-from dmw.data.checks.outcomes import RunBudget
+from dmw.data.checks.outcomes import CheckCannotRun, RunBudget
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
     HELD_GRAPH_IRI,
@@ -275,3 +276,19 @@ async def test_a_held_vocabulary_is_reasoned_on_once_for_the_same_bytes() -> Non
     assert changed is not first
     assert with_rules is not first
     assert cache.of(engine, (), (), LIMITS, budget) is None
+
+
+async def test_a_kept_held_vocabulary_is_checked_against_the_asking_runs_limits() -> None:
+    """Spec: `HeldVocabularyCache.of` raises `CheckCannotRun` "as a run would for ... a closure
+    beyond the limits": a set kept under generous limits still passes no run whose limits it
+    breaks."""
+    cache = HeldVocabularyCache()
+    engine = EmbeddedEngine(ENGINE_UNDER_TEST.engine)
+    budget = RunBudget(deadline=time.monotonic() + 60, clock=time.monotonic, maximum_run_seconds=60)
+    tight = replace(LIMITS, maximum_inferred_triples=1)
+
+    assert cache.of(engine, (HELD,), (), LIMITS, budget) is not None
+    with pytest.raises(CheckCannotRun) as refused:
+        cache.of(engine, (HELD,), (), tight, budget)
+
+    assert refused.value.reason is CannotRunReason.INFERENCE_TOO_LARGE
