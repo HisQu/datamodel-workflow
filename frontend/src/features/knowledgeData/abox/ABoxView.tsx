@@ -27,10 +27,12 @@ type ABoxTab = (typeof TABS)[number];
  * view), a proposal's statements drawn apart from accepted ones; the Turtle one click away; and,
  * for a recorded result, its provenance. The result's page, its review steps and an assembled
  * vita show it alike, before and after acceptance. Where it is decided is its review step's job.
- * `statementParts` shows under a claim's card, by its statement's number; `entityParts` on an entity's card, with
- * the entities placed before the texts (a reading round's order); `comments`, a reader's comments on the text.
+ * `statementParts` shows under a claim's card, by its statement's number, and for a statement the card shows by a value
+ * (no card of its own) on that card under its name; `entityParts` on an entity's card, with
+ * the entities placed before the texts (a reading round's order); `comments`, a reader's comments on the text; `after`,
+ * what a caller draws after the statements, from the served body.
  */
-export default function ABoxView({ subject, recorded = null, statementParts, entityParts, comments }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; entityParts?: EntityParts; comments?: TextComments }) {
+export default function ABoxView({ subject, recorded = null, statementParts, entityParts, comments, after }: { subject: ABoxSubject; recorded?: Extraction | null; statementParts?: (number: number) => ReactNode; entityParts?: EntityParts; comments?: TextComments; after?: (body: ServedRegestView) => ReactNode }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
   const { project, document, assembled = false } = subject;
@@ -44,7 +46,7 @@ export default function ABoxView({ subject, recorded = null, statementParts, ent
   const body = state.value;
   const statements = body.results.flatMap((result) => result.statements);
   // Each tab has its own Technical details: the Turtle here, the recorded IDs with the provenance.
-  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} entityParts={entityParts} comments={comments} /><ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
+  const regest = <><ABoxRegest subject={subject} body={body} statementParts={statementParts} entityParts={entityParts} comments={comments} />{after?.(body)}<ABoxTechnicalDetails statements={statements} recorded={recorded} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
       {/* A reading round counts its units in its own progress, one number per kind (the orchestrator, 15 Dec). */}
@@ -86,12 +88,32 @@ function ABoxRegest({ subject, body, statementParts, entityParts, comments }: { 
   const unpin = useCallback(() => { setPin(null); }, []);
   // Only statements D recorded as one result can be cited by a data model issue (J-XD1), by D's key: `<result>/statements/<n>`.
   const result = subject.recordedAs ?? null;
-  const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement) => (
-    <>
-      {statementParts?.(placed.statement.number)}
-      {result === null ? null : <AddIssueLink occurrence={statementOccurrence(result, placed.statement.number, [...placed.statement.evidence].sort((a, b) => (a.start ?? 0) - (b.start ?? 0)).flatMap((span) => (span.quote ? [span.quote] : [])))} />}
-    </>
-  )), [statementParts, result]);
+  // A statement the card shows by a value (the view's `absorbed`) has no card of its own: its parts stand on this one,
+  // under the name of what it names, so a reading round's reader judges every statement D counts (C-B29).
+  const extra = useMemo(() => {
+    if (statementParts === undefined && result === null) return undefined;
+    const issue = (placed: PlacedStatement) => (result === null ? null : <AddIssueLink occurrence={statementOccurrence(result, placed.statement.number, [...placed.statement.evidence].sort((a, b) => (a.start ?? 0) - (b.start ?? 0)).flatMap((span) => (span.quote ? [span.quote] : [])))} />);
+    const nameOf = (iri: string) => {
+      const individual = body.individuals.find((each) => each.key === iri);
+      return individual?.name ?? individual?.words ?? t("sources.document.regest.unnamed");
+    };
+    return (placed: PlacedStatement, absorbed: readonly PlacedStatement[]) => (
+      <>
+        {statementParts?.(placed.statement.number)}
+        {issue(placed)}
+        {absorbed.map((shown) => {
+          const parts = statementParts?.(shown.statement.number) ?? null;
+          return parts === null && result === null ? null : (
+            <div key={shown.key} className="space-y-1">
+              <p className="app-text-muted text-xs">{t("data.abox.shownByValue", { name: shown.statement.subjects.map(nameOf).join(", ") })}</p>
+              {parts}
+              {issue(shown)}
+            </div>
+          );
+        })}
+      </>
+    );
+  }, [statementParts, result, body, t]);
   const entity = useMemo(() => (entityParts === undefined ? undefined : {
     card: (card: EntityCard) => entityParts.card(card.individual.iri, body.results.flatMap((each) => each.statements).filter((statement) => statement.subjects.includes(card.individual.iri)).map((statement) => statement.number), card.mentions.map((mention) => mention.key)),
     mention: (_: EntityCard, mention: EntityMention) => {

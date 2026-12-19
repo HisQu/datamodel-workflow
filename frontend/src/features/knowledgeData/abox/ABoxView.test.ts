@@ -76,6 +76,18 @@ describe("instance data in its one view", () => {
     expect(lines().map((card) => card.querySelector("[data-judge]")?.getAttribute("data-judge"))).toEqual(["3"]);
   });
 
+  it("draws a statement's parts for every statement, also one a card shows by a value, on that card under its name", async () => {
+    // Spec: C-B29 (UI/UX analysis, 19 Dec): a reading round counts every statement D serves as a unit, so its reader
+    // judges each one; Bert, who statement 1 only names, shows by the value Ada's statement 2 gives (O-1) and has no
+    // card of his own, so his parts stand on her card, named.
+    await render(proposal(), (number) => createElement("button", { "data-judge": number }, "Judge"));
+    const judged = [...container.querySelectorAll("[data-judge]")].map((control) => control.getAttribute("data-judge"));
+    expect(judged.sort()).toEqual(["1", "2", "3"]);
+    const card = container.querySelector('[data-judge="1"]')?.closest("li[data-statements]");
+    expect(card?.querySelector('[data-judge="2"]')).not.toBeNull();
+    expect(card?.textContent).toContain(i18n.t("data.abox.shownByValue", { name: "Bert" }));
+  });
+
   it("draws the statements D serves beside the part of the text that says them, counted as claims, with the Turtle one click away", async () => {
     // Spec: F154 (decided 10:54): the review shows the statements in the regest component the Documents page
     // uses, with the Turtle one click away; F84 H-21: claims are counted, not triples; M4 P2: the web reads D's
@@ -110,6 +122,8 @@ describe("instance data in its one view", () => {
     const capture = [...container.querySelectorAll("a")].filter((link) => link.textContent === i18n.t("data.abox.addIssue"));
     const cited = capture.map((link) => new URL(link.getAttribute("href") ?? "", "http://dmw.test").searchParams.get(ISSUE_STATEMENT_PARAMETER));
     expect(cited).toContain(`${recorded}/statements/2`);
+    // Bert's statement, shown on Ada's card, is cited from there.
+    expect(cited).toContain(`${recorded}/statements/1`);
     await render(proposal({ sources: [recorded], recordedAs: null }));
     expect(container.textContent).not.toContain(i18n.t("data.abox.addIssue"));
   });

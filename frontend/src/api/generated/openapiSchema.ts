@@ -2957,7 +2957,8 @@ export interface paths {
         get: operations["read_round_api_knowledge_data_reading_rounds__round_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete a round that holds no verdict and no comment (who holds the right to run reading rounds); one that does is closed instead */
+        delete: operations["delete_round_api_knowledge_data_reading_rounds__round_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3076,6 +3077,23 @@ export interface paths {
         /** One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item */
         get: operations["export_round_api_knowledge_data_reading_rounds__round_id__export_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge-data/reading-rounds/{round_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the round's leads and who reads each document, at any time (who holds the right to run reading rounds); a person may be both. Nothing is returned: who hands the round over may no longer read it */
+        put: operations["put_round_people_api_knowledge_data_reading_rounds__round_id__people_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4219,7 +4237,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The project's reading rounds the caller leads or reads in, newest first */
+        /** The project's reading rounds the caller leads or reads in, newest first; every round of the project for who holds the right to run them */
         get: operations["list_rounds_api_projects__project_id__knowledge_data_reading_rounds_get"];
         put?: never;
         /** Open a reading round over exact results, for named annotators */
@@ -14861,7 +14879,8 @@ export interface components {
         OpenRoundBody: {
             /**
              * Annotators
-             * @description Account IDs.
+             * @description Account IDs: the readers of every document that names none; none yet is fine, readers are added at any time.
+             * @default []
              */
             annotators: string[];
             /**
@@ -16936,6 +16955,14 @@ export interface components {
          * @enum {string}
          */
         ReadingUnit: "entity" | "mention" | "claim";
+        /**
+         * ReadingWidth
+         * @description How wide the Run page and a reading round's document read (Johannes, 18 Dec 15:54: "the
+         *     viewports width default is still a personal preference to be chosen"). Fixed choices; the
+         *     web app maps each to a width.
+         * @enum {string}
+         */
+        ReadingWidth: "standard" | "wide" | "full";
         /** ReasoningLevelBody */
         ReasoningLevelBody: {
             /**
@@ -18409,14 +18436,18 @@ export interface components {
             /** Erased */
             erased: boolean[];
             error_types: components["schemas"]["LabelChoiceBody"];
+            /** Holds Right */
+            holds_right: boolean;
             /** Judged */
             judged: {
                 [key: string]: {
                     [key: string]: number;
                 };
             }[];
-            /** Lead */
-            lead: string;
+            /** Leads */
+            leads: string[];
+            /** May Delete */
+            may_delete: boolean;
             /**
              * Opened At
              * Format: date-time
@@ -18451,6 +18482,11 @@ export interface components {
              * @description The document read; a single result's own if left out.
              */
             document?: string | null;
+            /**
+             * Readers
+             * @description Who reads it, by account ID; on opening, the round's `annotators` if left out.
+             */
+            readers?: string[] | null;
             /**
              * Sources
              * @description Result keys.
@@ -18497,11 +18533,24 @@ export interface components {
              */
             statement_class: string;
         };
+        /** RoundPeopleBody */
+        RoundPeopleBody: {
+            /**
+             * Leads
+             * @description Account IDs; a lead may also read, and none is fine.
+             */
+            leads: string[];
+            /**
+             * Readers
+             * @description By document, in order: who reads it, by account ID. A reader taken off keeps their verdicts in the round's record.
+             */
+            readers: string[][];
+        };
         /**
          * RoundState
          * @enum {string}
          */
-        RoundState: "open" | "closed";
+        RoundState: "open" | "closed" | "deleted";
         /**
          * RouteAvailabilityBody
          * @description Whether one of the connector's agents or API-key routes can run turns now (CP-11).
@@ -22892,6 +22941,8 @@ export interface components {
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
+            /** @description How wide the Run page and a reading round's document read. */
+            reading_width: components["schemas"]["ReadingWidth"];
             /**
              * Reasoning Levels
              * @description Your reasoning level per agent, for Runs left at Standard; one per agent.
@@ -22922,6 +22973,7 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
+            reading_width?: components["schemas"]["ReadingWidth"] | null;
             /** @description Set one agent's level; the others stay as they are. */
             reasoning_level?: components["schemas"]["ReasoningLevelChangeBody"] | null;
             runs_order?: components["schemas"]["RunsOrder"] | null;
@@ -38002,6 +38054,106 @@ export interface operations {
             };
         };
     };
+    delete_round_api_knowledge_data_reading_rounds__round_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     close_round_api_knowledge_data_reading_rounds__round_id__close_post: {
         parameters: {
             query?: never;
@@ -38780,6 +38932,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    put_round_people_api_knowledge_data_reading_rounds__round_id__people_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundPeopleBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

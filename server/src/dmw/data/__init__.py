@@ -192,7 +192,7 @@ from dmw.data.knowledge.services.extractions import (
 )
 from dmw.data.knowledge.services.publications import NanopublicationExport
 from dmw.data.knowledge.services.reading_round_reruns import ItemReruns
-from dmw.data.knowledge.services.reading_rounds import (
+from dmw.data.knowledge.services.reading_round_values import (
     ItemRequest,
     ItemView,
     RoundOpening,

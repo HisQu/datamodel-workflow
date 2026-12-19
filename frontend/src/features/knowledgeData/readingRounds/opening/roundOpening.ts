@@ -62,7 +62,7 @@ export interface OpeningChoices {
 }
 
 /** What keeps the round from opening, each said at its field. */
-export type OpeningBlock = "title" | "documents" | "loading" | "unread" | "readers" | "errorTypes" | "slotTypes";
+export type OpeningBlock = "title" | "documents" | "loading" | "unread" | "errorTypes" | "slotTypes";
 
 export function openingBlocks(choices: OpeningChoices): readonly OpeningBlock[] {
   const documents = [...choices.documents.values()];
@@ -71,7 +71,6 @@ export function openingBlocks(choices: OpeningChoices): readonly OpeningBlock[] 
   if (documents.length === 0) blocks.push("documents");
   if (documents.some((document) => document.results === null)) blocks.push("loading");
   else if (documents.some((document) => readResults(document).length === 0)) blocks.push("unread");
-  if (choices.readers.size === 0) blocks.push("readers");
   if (choices.errorTypes === null) blocks.push("errorTypes");
   if (choices.slotTypes === null) blocks.push("slotTypes");
   return blocks;
@@ -98,7 +97,7 @@ export function roundOpening(choices: OpeningChoices): RoundOpening {
 
 /** What a new round starts with from the newest round the person leads: its two lists' items and the classes it asked a comment for. */
 export function lastRoundChoices(rounds: readonly ReadingRound[], me: string): { readonly errorItem: string; readonly slotItem: string; readonly commentRequiredFor: ReadonlySet<string> } | null {
-  const last = rounds.find((round) => round.lead === me);
+  const last = rounds.find((round) => round.leads.includes(me));
   if (last === undefined) return null;
   return { errorItem: itemIdOf(last.errorTypes), slotItem: itemIdOf(last.slotTypes), commentRequiredFor: new Set(last.commentRequiredFor) };
 }

@@ -1,5 +1,5 @@
 import type { PlacedStatement } from "../regestParts";
-import { nestSaid, type ShownStatement, type StatementLayout } from "../../statements/statementModel";
+import { nestSaid, type ShownStatement } from "../../statements/statementModel";
 
 /** A line concluded from others (Daniel's *erschlossen*), and the lines it rests on. */
 export interface Conclusion {
@@ -31,31 +31,4 @@ export function conclusionsOf(lines: readonly ShownStatement<PlacedStatement>[],
     const premises = statements.filter((other) => other !== line && other.layout.said.some((description) => description.rows.length > 0 && named.has(description.individual.iri)));
     return premises.length === 0 ? [] : [{ line, premises: premises.map((premise) => premise.shown.key) }];
   });
-}
-
-/**
- * A conclusion's line as its section shows it: its premises are named there as the statements they
- * are ("Based on #1 Provision"), so the row that names them by their own individuals is not shown
- * a second time. Everything else it says stays.
- */
-export function withoutPremiseRows(line: ShownStatement<PlacedStatement>, shape: ConclusionShape): ShownStatement<PlacedStatement> {
-  // What only a premise row reaches is another statement's, recorded here too (a conclusion resting on a conclusion):
-  // it goes with the row, so the card is this statement's alone and nothing shows twice.
-  const named = (description: ShownStatement<PlacedStatement>["layout"]["said"][number], skip: (property: string) => boolean) => description.rows
-    .filter((row) => !skip(row.property)).flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : [])));
-  const dropped = new Set(premiseRows(line.layout, shape).flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : []))));
-  for (let grown = true; grown;) {
-    grown = false;
-    const kept = line.layout.said.filter((description) => !dropped.has(description.individual.iri));
-    const stillNamed = new Set(kept.flatMap((description) => named(description, (property) => property === shape.premises)));
-    for (const description of line.layout.said.filter((each) => dropped.has(each.individual.iri))) {
-      for (const iri of named(description, () => false)) if (!dropped.has(iri) && !stillNamed.has(iri)) { dropped.add(iri); grown = true; }
-    }
-  }
-  const said = line.layout.said.filter((description) => !dropped.has(description.individual.iri)).map((description) => ({ ...description, rows: description.rows.filter((row) => row.property !== shape.premises) }));
-  return { ...line, layout: { ...line.layout, said } };
-}
-
-function premiseRows(layout: StatementLayout, shape: ConclusionShape) {
-  return layout.said.flatMap((description) => description.rows.filter((row) => row.property === shape.premises));
 }

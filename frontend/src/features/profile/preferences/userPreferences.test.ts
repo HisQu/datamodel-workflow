@@ -78,6 +78,7 @@ function settingsOf(overrides: Record<string, unknown> = {}) {
     runs_order: "started",
     auto_settle_after: "off",
     settle_waiting: "end",
+    reading_width: "standard",
     favourite_workflows: [],
     starred_llms: [],
     reasoning_levels: [],

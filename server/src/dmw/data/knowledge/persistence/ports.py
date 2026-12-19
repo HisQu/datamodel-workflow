@@ -29,6 +29,7 @@ if TYPE_CHECKING:
         DocumentReading,
         ReadingRound,
         RoundRerun,
+        RoundState,
         StagedReading,
         StatementVerdict,
     )
@@ -243,12 +244,25 @@ class ReadingRoundRecords(Protocol):
 
     async def find(self, round_id: str) -> ReadingRound | None: ...
 
-    async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
-        """The project's rounds `person` leads or reads in, newest first."""
+    async def of_person(self, project_id: str, person: str | None) -> list[ReadingRound]:
+        """The project's rounds `person` leads or reads in, or all with `None`, newest first;
+        none deleted."""
         ...
 
     async def close(self, reading_round: ReadingRound) -> bool:
         """Store the closed round if it was still open; false if it was closed already."""
+        ...
+
+    async def delete(self, reading_round: ReadingRound, was: RoundState) -> bool:
+        """Store the deleted round if it was still `was`; false if it changed meanwhile."""
+        ...
+
+    async def set_people(self, reading_round: ReadingRound, was: RoundState) -> bool:
+        """Store its leads and readers if it was still `was`; false if it changed meanwhile."""
+        ...
+
+    async def upgrade_stored(self) -> int:
+        """Rewrite the rounds stored in a former shape in today's, at start; how many."""
         ...
 
     async def add_rerun(self, round_id: str, rerun: RoundRerun) -> bool:

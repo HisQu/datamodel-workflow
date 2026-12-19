@@ -4,3 +4,4 @@
  */
 export { agentLevelsOf, levelChoices, STANDARD_LEVEL, type AgentLevels } from "./preferences/reasoningLevels";
 export { changePreferences, useUserPreferences } from "./preferences/userPreferences";
+export { useReadingWidth } from "./preferences/readingWidth";

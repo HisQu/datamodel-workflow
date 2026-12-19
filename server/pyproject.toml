@@ -200,8 +200,8 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
 markers = [
     "mongo_integration: needs the gate's service stage (a real MongoDB at DMW_TEST_MONGO_URL, or the Docker CLI); skipped when DMW_TEST_MONGO_URL is not set, required in the gate",
-    "library_install: installs the shipped library, for minutes; these tests run first (tests/conftest.py); the read-only ones share one install in one xdist group (tests/api/shipped_library.py)",
-    "time_limit(seconds): this test's own per-test bound, above the run's faulthandler_timeout (tests/conftest.py); each use names its reason and date",
+    "library_install: installs the shipped library, for minutes; these tests run first (tests/conftest.py) with a longer bound (tests/time_limits.py); the read-only ones share one install in one xdist group (tests/api/shipped_library.py)",
+    "time_limit(seconds): this test's own bound, setup included, above the run's faulthandler_timeout (tests/time_limits.py); each use names its reason and date",
 ]
 
 # ---------------------------------------------------------------- import-linter

@@ -1,0 +1,99 @@
+{
+  "seed": "staged:tests.e2e.reading_round_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@round",
+          "shot": "en-01-lead-round-people",
+          "wait": 6000
+        },
+        {"label": "Add a reader", "select": "Ada Fictional", "wait": 2500},
+        {"full": true, "shot": "en-02-lead-also-reads", "wait": 300},
+        {"click": true, "selector": "button:has-text(\"Theo Textkritik\")", "wait": 800},
+        {
+          "click": true,
+          "selector": ":nth-match(fieldset:visible input[type=checkbox], 3)",
+          "wait": 2500
+        },
+        {"full": true, "shot": "en-03-theo-reads-two", "wait": 300},
+        {"label": "Add a lead", "select": "Rita Lesefeld", "wait": 2500},
+        {"full": true, "shot": "en-04-reader-also-leads", "wait": 300},
+        {"click": "Delete the round", "exact": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "en-05-delete-confirm", "wait": 300},
+        {"click": "Cancel", "exact": true, "role": "button", "wait": 800}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@round",
+          "shot": "en-06-theo-sees-his-two",
+          "wait": 6000
+        }
+      ],
+      "as": "theo",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@round",
+          "shot": "de-01-lead-round-people",
+          "wait": 6000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@round", "shot": "en-07-lead-360", "wait": 6000}
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@document-1", "wait": 6000},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        }
+      ],
+      "as": "rita",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@round",
+          "shot": "en-08-delete-gone-judged",
+          "wait": 6000
+        },
+        {"click": "Close the round", "exact": true, "role": "button", "wait": 1500},
+        {
+          "click": true,
+          "selector": "[role=dialog] button:has-text(\"Close the round\")",
+          "wait": 4000
+        },
+        {"full": true, "shot": "en-09-closed-people", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

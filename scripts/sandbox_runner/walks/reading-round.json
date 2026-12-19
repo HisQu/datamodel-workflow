@@ -89,10 +89,20 @@
           "selector": ":nth-match(li.app-statement-card:visible, 5) button:has-text(\"Save\")",
           "wait": 1500
         },
-        {"mark": "diocese of Nirgendwo", "wait": 300},
-        {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},
-        {"click": "Add", "exact": true, "role": "button", "wait": 1500},
+        {
+          "click": true,
+          "nth": 1,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {"full": true, "shot": "en-07a-folded-statement-judged", "wait": 500},
+        {"mark": "cleric", "wait": 300},
+        {"label": "Kind", "select": "O1 entity", "wait": 300},
+        {
+          "fill": "Ortwin's office is missing: the text calls him a cleric.",
+          "label": "What is wrong or missing"
+        },
+        {"click": "Add the comment", "role": "button", "wait": 1500},
         {"full": true, "shot": "en-08-missing-box", "wait": 500},
         {"click": "Next document", "exact": true, "role": "link", "wait": 6000},
         {"full": true, "shot": "en-09-next-document", "wait": 500},
@@ -129,13 +139,9 @@
           "wait": 1500
         },
         {"mark": "nun of Irgendwo", "wait": 300},
-        {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {
-          "click": true,
-          "selector": "label:visible:has-text(\"O3 participant or object\")",
-          "wait": 300
-        },
-        {"click": "Add", "exact": true, "role": "button", "wait": 1500},
+        {"label": "Kind", "select": "O3 participant or object", "wait": 300},
+        {"fill": "Berta's state as a nun is not stated.", "label": "What is wrong or missing"},
+        {"click": "Add the comment", "role": "button", "wait": 1500},
         {
           "dump": true,
           "full": true,
@@ -251,10 +257,10 @@
         },
         {"full": true, "shot": "de-06a-entity-claim-mixed", "wait": 500},
         {"mark": "vacant by the death", "wait": 300},
-        {"click": "Markierte Wörter übernehmen", "exact": true, "role": "button", "wait": 300},
         {"full": true, "shot": "de-07-missing-marked", "wait": 500},
-        {"click": true, "selector": "label:visible:has-text(\"O4 Wert\")", "wait": 300},
-        {"click": "Hinzufügen", "exact": true, "role": "button", "wait": 1500},
+        {"label": "Art", "select": "O4 Wert", "wait": 300},
+        {"fill": "Die Vakanz durch Tod fehlt.", "label": "Was falsch ist oder fehlt"},
+        {"click": "Kommentar hinzufügen", "role": "button", "wait": 1500},
         {"full": true, "shot": "de-07-missing-box", "wait": 500},
         {
           "click": true,
@@ -304,9 +310,9 @@
         },
         {"full": true, "shot": "de-08-cannot-judge-saved", "wait": 500},
         {"mark": "monastery of Irgendwo", "wait": 300},
-        {"click": "Markierte Wörter übernehmen", "exact": true, "role": "button", "wait": 300},
-        {"click": true, "selector": "label:visible:has-text(\"O1 Ding\")", "wait": 300},
-        {"click": "Hinzufügen", "exact": true, "role": "button", "wait": 1500},
+        {"label": "Art", "select": "O1 Ding", "wait": 300},
+        {"fill": "Das Kloster Irgendwo fehlt.", "label": "Was falsch ist oder fehlt"},
+        {"click": "Kommentar hinzufügen", "role": "button", "wait": 1500},
         {"click": "Nächstes Dokument", "exact": true, "role": "link", "wait": 6000},
         {
           "click": true,
@@ -426,10 +432,13 @@
           "wait": 1500
         },
         {"full": true, "shot": "en-16a-entity-claim-mixed", "wait": 500},
-        {"mark": "diocese of Nirgendwo", "wait": 300},
-        {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},
-        {"click": "Add", "exact": true, "role": "button", "wait": 1500},
+        {"mark": "cleric", "wait": 300},
+        {"label": "Kind", "select": "O1 entity", "wait": 300},
+        {
+          "fill": "Ortwin's office is missing: the text calls him a cleric.",
+          "label": "What is wrong or missing"
+        },
+        {"click": "Add the comment", "role": "button", "wait": 1500},
         {"dump": true, "full": true, "goto": "@document-2", "wait": 6000},
         {
           "click": true,
@@ -447,13 +456,9 @@
           "wait": 1500
         },
         {"mark": "nun of Irgendwo", "wait": 300},
-        {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
-        {
-          "click": true,
-          "selector": "label:visible:has-text(\"O3 participant or object\")",
-          "wait": 300
-        },
-        {"click": "Add", "exact": true, "role": "button", "wait": 1500},
+        {"label": "Kind", "select": "O3 participant or object", "wait": 300},
+        {"fill": "Berta's state as a nun is not stated.", "label": "What is wrong or missing"},
+        {"click": "Add the comment", "role": "button", "wait": 1500},
         {"full": true, "shot": "en-17-third-reader-document-2", "wait": 500}
       ],
       "as": "theo",
