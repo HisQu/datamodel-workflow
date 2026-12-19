@@ -62,6 +62,38 @@
       "height": 900,
       "locale": "en-GB",
       "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@document-1", "wait": 6000},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        }
+      ],
+      "as": "rita",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@round",
+          "shot": "en-08-delete-gone-judged",
+          "wait": 6000
+        },
+        {"click": "Close the round", "exact": true, "role": "button", "wait": 1500},
+        {
+          "click": true,
+          "selector": "[role=dialog] button:has-text(\"Close the round\")",
+          "wait": 4000
+        },
+        {"full": true, "shot": "en-09-closed-people", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
     }
   ]
 }

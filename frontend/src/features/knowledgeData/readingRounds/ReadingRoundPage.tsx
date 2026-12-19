@@ -117,7 +117,8 @@ function LeadActions({ round, onChanged }: { round: ReadingRound; onChanged: () 
       {round.open ? <AppButton variant="primary" size="sm" onClick={() => { setConfirming("close"); }}>{t("data.readingRounds.close")}</AppButton> : null}
       <ButtonLink href={readingRoundExportUrl(round.roundId, "statements")} download>{t("data.readingRounds.exportStatements")}</ButtonLink>
       <ButtonLink href={readingRoundExportUrl(round.roundId, "missing_items")} download>{t("data.readingRounds.exportMissing")}</ButtonLink>
-      {round.mayDelete ? <AppButton variant="danger" size="sm" onClick={() => { setConfirming("delete"); }}>{t("data.readingRounds.delete")}</AppButton> : null}
+      {round.mayDelete ? <AppButton variant="danger" size="sm" onClick={() => { setConfirming("delete"); }}>{t("data.readingRounds.delete")}</AppButton>
+        : round.holdsRight ? <span className="app-text-muted text-xs">{t("data.readingRounds.deleteJudged")}</span> : null}
       {confirming === "close" ? (
         <ConfirmAction title={t("data.readingRounds.closeTitle")} confirmLabel={t("data.readingRounds.close")} tone="danger"
           onConfirm={async () => { await closeReadingRound(round.roundId); onChanged(); }} onClose={() => { setConfirming(null); }}>

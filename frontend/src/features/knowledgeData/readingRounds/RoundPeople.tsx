@@ -43,7 +43,8 @@ export default function RoundPeople({ round, people, nameOf, documentName, onCha
     submission.submit(async () => { await changeRoundPeople(round.roundId, leads, readers); onChanged(); });
   };
   const busy = submission.state.status === "submitting";
-  const adding = (label: string, free: typeof active, onPick: (userId: string) => void) => free.length === 0 ? null : (
+  // Where nobody is left to add, the picker's place says so (a lead is not left wondering where it went).
+  const adding = (label: string, free: typeof active, everyone: string, onPick: (userId: string) => void) => free.length === 0 ? <EmptyState size="small">{everyone}</EmptyState> : (
     <Field label={label}>
       {(control) => (
         <select {...control} className={FORM_CONTROL_CLASS} value="" disabled={busy} onChange={(event) => { onPick(event.target.value); }}>
@@ -55,6 +56,7 @@ export default function RoundPeople({ round, people, nameOf, documentName, onCha
   );
   return (
     <div className="space-y-4">
+      {round.open ? null : <p className="app-text-muted text-sm">{t("data.readingRounds.people.closed")}</p>}
       <Section title={t("data.readingRounds.people.leads")} hint={t("data.readingRounds.people.leadsHint")}>
         <ul className="space-y-1 text-sm">
           {round.leads.map((lead) => (
@@ -65,7 +67,7 @@ export default function RoundPeople({ round, people, nameOf, documentName, onCha
           ))}
         </ul>
         {round.leads.length === 0 ? <EmptyState size="small">{t("data.readingRounds.people.noLead")}</EmptyState> : null}
-        {adding(t("data.readingRounds.people.addLead"), notLeading, (userId) => { change({ kind: "addLead", userId }); })}
+        {adding(t("data.readingRounds.people.addLead"), notLeading, t("data.readingRounds.people.everyoneLeads"), (userId) => { change({ kind: "addLead", userId }); })}
       </Section>
       <Section title={t("data.readingRounds.opening.readers")} hint={t("data.readingRounds.people.readersHint")}>
         <ul className="space-y-2">
@@ -89,7 +91,7 @@ export default function RoundPeople({ round, people, nameOf, documentName, onCha
             );
           })}
         </ul>
-        {adding(t("data.readingRounds.people.addReader"), notReading, (userId) => { change({ kind: "addReader", userId }); })}
+        {adding(t("data.readingRounds.people.addReader"), notReading, t("data.readingRounds.people.everyoneReads"), (userId) => { change({ kind: "addReader", userId }); })}
       </Section>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
     </div>
