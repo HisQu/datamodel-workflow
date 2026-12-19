@@ -162,10 +162,10 @@ class NreseClient:
     ) -> None:
         """Adds the N-Quads, each to the graph it names (the default graph for none); with
         `replace`, they become all the repository holds. A payload's blank nodes are fresh;
-        `preserve_labels` asks NRESE to keep them (RDF4J `preserveNodeId`), which NRESE
-        honours on adds from v1.5.2 (observation of 19 Dec). A kept label names whatever node
-        of that label the repository holds, so send only labels read from its answers or
-        unique to the run."""
+        `preserve_labels` asks NRESE to keep them (RDF4J `preserveNodeId`); the pinned build
+        reads it only for a transaction's removals, and the fix is announced for v1.5.2. A
+        kept label names whatever node of that label the repository holds, so send only labels
+        read from its answers or unique to the run."""
         query = "?preserveNodeId=true" if preserve_labels else ""
         self._send(
             "PUT" if replace else "POST",

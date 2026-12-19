@@ -82,6 +82,8 @@ _EVERYTHING: Final = "CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }"
 _ANY_ANSWER: Final = f"{N_TRIPLES_MEDIA}, {SPARQL_RESULTS_JSON}"
 _MARKER: Final = f"{RUN_GRAPH_PREFIX}label"
 _MARKERS: Final = f"{RUN_GRAPH_PREFIX}labels:"
+_NOT_PARSED: Final = frozenset({"bad-request", "plain-text"})
+"""A 400's problem types that say a query does not parse (`plain-text`: NRESE's plain profile)."""
 _LEAST_CALL_SECONDS: Final = 1.0
 _CLOSE_SECONDS: Final = 30.0
 """How long `close` waits for NRESE to delete a run's repositories, also past the run's
@@ -112,7 +114,7 @@ class NreseRun:
     def __init__(self, client: NreseClient, budget: RunBudget, query_timeout_ms: int) -> None:
         self._client = client
         self._budget = budget
-        self._query_timeout_ms = query_timeout_ms
+        self._query_timeout_ms = min(query_timeout_ms, int(budget.maximum_run_seconds * 1000))
         name = f"dmw-check-run-{uuid4().hex}"
         self._store = name
         self._reasoner = f"{name}-reasoner"
@@ -121,7 +123,11 @@ class NreseRun:
         self._labels: dict[str, str] = {}
         """NRESE's label of a node to the run's, from every payload's markers."""
         self._payloads = 0
-        self._repository(self._store, NreseReasoning.DISABLED)
+        try:
+            self._repository(self._store, NreseReasoning.DISABLED)
+        except CheckCannotRun:
+            self.close()  # a create whose answer was lost may still have made it
+            raise
 
     def close(self) -> None:
         for repository in self._created:
@@ -299,15 +305,16 @@ class NreseRun:
         return self._lines(body)
 
     def _query(self, query: str, scope: DatasetScope) -> bytes:
-        try:
-            with self._answer() as seconds:
+        """A query of the rules' own; `NotParsed` when NRESE says it does not parse."""
+        with self._answer() as seconds:
+            try:
                 return self._client.query(
                     self._store, query, scope, accept=_ANY_ANSWER, seconds=seconds
                 )
-        except CheckCannotRun as failure:
-            if failure.reason is CannotRunReason.INVALID_QUERY:
-                raise NotParsed(failure.message) from None
-            raise
+            except NreseRefusal as refusal:
+                if refusal.status == HTTPStatus.BAD_REQUEST and refusal.problem in _NOT_PARSED:
+                    raise NotParsed(refusal.detail) from None
+                raise
 
     @contextmanager
     def _answer(self) -> Iterator[float]:
@@ -337,11 +344,6 @@ def _cannot_run(refusal: NreseRefusal) -> CheckCannotRun:
         )
     if refusal.problem == "timeout":
         return CheckCannotRun(CannotRunReason.TIME_LIMIT_EXCEEDED, str(refusal))
-    if refusal.status == HTTPStatus.BAD_REQUEST and refusal.problem in {
-        "bad-request",
-        "plain-text",
-    }:
-        return CheckCannotRun(CannotRunReason.INVALID_QUERY, refusal.detail)
     return CheckCannotRun(CannotRunReason.ENGINE_FAILED, str(refusal))
 
 
