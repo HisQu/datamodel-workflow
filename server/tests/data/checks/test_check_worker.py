@@ -54,6 +54,7 @@ def _real_worker() -> tuple[str, ...]:
         maximum_checks_per_run=10,
         maximum_concurrent_runs=1,
         worker_processes=True,
+        worker_idle_stop_seconds=600,
     )
     return (sys.executable, "-m", CHECK_WORKER_MODULE, settings.model_dump_json())
 

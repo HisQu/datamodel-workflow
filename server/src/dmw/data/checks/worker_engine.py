@@ -42,7 +42,7 @@ from dmw.kernel.checks import (
     DerivedGraph,
     MaterialisedGraph,
 )
-from dmw.kernel.child_processes import ChildProcess
+from dmw.kernel.child_processes import ChildProcess, ChildTiming
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -87,7 +87,7 @@ class ProcessCheckEngine:
         "_workers",
     )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the worker command and how it is kept
         self,
         command: Sequence[str],
         *,
@@ -95,14 +95,22 @@ class ProcessCheckEngine:
         cache_identity: str,
         workers: int,
         deadline_seconds: float,
+        idle_stop_seconds: float | None = None,
     ) -> None:
         """`description` and `cache_identity`: the work's, as its reports name it and the
-        result cache keys it."""
+        result cache keys it. `idle_stop_seconds`: a worker no run used for that long stops,
+        and its memory with it (`ChildTiming`)."""
         self._description = description
         self._cache_identity = f"{cache_identity}; in check workers"
         self._deadline_seconds = deadline_seconds
         self._workers = tuple(
-            ChildProcess(command, name=CHECK_WORKER, ready=_ready) for _ in range(workers)
+            ChildProcess(
+                command,
+                name=CHECK_WORKER,
+                ready=_ready,
+                timing=ChildTiming(idle_stop_seconds=idle_stop_seconds),
+            )
+            for _ in range(workers)
         )
         self._idle: asyncio.Queue[ChildProcess] = asyncio.Queue()
         for worker in self._workers:
@@ -183,9 +191,8 @@ class ProcessCheckEngine:
         return await asyncio.shield(exchange)
 
     async def _on(self, worker: ChildProcess, unit: WorkUnit) -> object:
-        streams = await worker.streams()
         try:
-            async with asyncio.timeout(self._deadline_seconds):
+            async with worker.use() as streams, asyncio.timeout(self._deadline_seconds):
                 streams.writer.write(frame(unit))
                 await streams.writer.drain()
                 outcome = await _read_frame(streams)

@@ -87,6 +87,7 @@ def build_running_check_engine(
         # A step that started finishes past the run's budget; one that runs on as long
         # again is stopped with its worker.
         deadline_seconds=2 * settings.maximum_run_seconds + RUN_DEADLINE_GRACE_SECONDS,
+        idle_stop_seconds=settings.worker_idle_stop_seconds,
     )
 
 

@@ -3,7 +3,7 @@
 A child here is a long-lived program the server starts and talks to over its standard input
 and output (the check worker today; GTA's `gta serve --stdio` and an NRESE server are the
 same job). This owns when it runs, never what it says: the caller owns the protocol over
-`streams`.
+the streams a `use` holds.
 
 - It starts on first use, and its `ready` handshake must finish within
   `start_deadline_seconds`, or the start fails and the child is killed.
@@ -12,6 +12,8 @@ same job). This owns when it runs, never what it says: the caller owns the proto
   A child that ran for `stable_seconds` before it exited starts the count again.
 - `stop` closes its input, waits `stop_grace_seconds` for it to end, then kills it, and
   takes no more uses. A use while stopping or stopped is refused.
+- With `idle_stop_seconds`, a child no use has held for that long is stopped, so it holds
+  no memory while unused; the next use starts it again, with no back-off.
 - `restart` kills a child its caller can no longer trust (a call past its deadline, a
   broken frame), so the next use starts a fresh one; it counts as an exit of its own.
 - Its state is an explicit state machine; `process_id` names the running child for
@@ -24,6 +26,7 @@ import asyncio
 import contextlib
 import logging
 import time
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING, Final, final
@@ -33,7 +36,7 @@ from dmw.kernel.state_machine import StateMachine, Transition
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Mapping, Sequence
+    from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 
 _logger: Final = logging.getLogger(__name__)
 _MAXIMUM_FRAME_BYTES: Final = 256 * 1024 * 1024
@@ -73,6 +76,8 @@ class ChildTiming:
     back_off_seconds: float = 1
     maximum_back_off_seconds: float = 60
     stable_seconds: float = 60
+    idle_stop_seconds: float | None = None
+    """Stop a child no use has held for this long; `None` keeps it until `stop`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +94,9 @@ class ChildProcess:
         "_command",
         "_environment",
         "_exits",
+        "_idle_stop",
+        "_idle_timer",
+        "_in_use",
         "_lock",
         "_name",
         "_process",
@@ -123,6 +131,9 @@ class ChildProcess:
         """Exits in a row of children that ran shorter than `stable_seconds`."""
         self._started_at = 0.0
         self._stopped_at = 0.0
+        self._in_use = 0
+        self._idle_timer: asyncio.TimerHandle | None = None
+        self._idle_stop: asyncio.Task[None] | None = None
 
     @property
     def state(self) -> ChildState:
@@ -132,6 +143,37 @@ class ChildProcess:
     def process_id(self) -> int | None:
         process = self._process
         return process.pid if process is not None and process.returncode is None else None
+
+    @asynccontextmanager
+    async def use(self) -> AsyncIterator[ChildStreams]:
+        """The running child's streams for one use, started first if needed; the idle stop
+        waits until no use holds the child."""
+        self._in_use += 1
+        if self._idle_timer is not None:
+            self._idle_timer.cancel()
+            self._idle_timer = None
+        try:
+            yield await self.streams()
+        finally:
+            self._in_use -= 1
+            idle = self._timing.idle_stop_seconds
+            if self._in_use == 0 and idle is not None and self._state is ChildState.RUNNING:
+                self._idle_timer = asyncio.get_running_loop().call_later(idle, self._idle)
+
+    def _idle(self) -> None:
+        self._idle_timer = None
+        self._idle_stop = asyncio.ensure_future(self._stop_idle())
+
+    async def _stop_idle(self) -> None:
+        async with self._lock:
+            process = self._process
+            if self._in_use or process is None or self._state is not ChildState.RUNNING:
+                return
+            self._process = None
+            self._exits = 0  # a planned stop, not a failure: the next use starts at once
+            self._state = CHILD_STATE_MACHINE.apply(self._state, ChildEvent.EXITED)
+            await self._end(process)
+        _logger.info("An idle child process was stopped", extra=log_fields(child=self._name))
 
     async def streams(self) -> ChildStreams:
         """The running child's streams; starts it first if needed. `DEPENDENCY_UNAVAILABLE`
@@ -170,19 +212,27 @@ class ChildProcess:
 
     async def stop(self) -> None:
         """Take no more uses; end the child: input closed, then killed after the grace."""
+        if self._idle_timer is not None:
+            self._idle_timer.cancel()
+            self._idle_timer = None
         async with self._lock:
             if self._state is not ChildState.STOPPED:
                 self._state = CHILD_STATE_MACHINE.apply(self._state, ChildEvent.STOP)
             process, self._process = self._process, None
-            if process is None or process.returncode is not None:
-                return
-            if process.stdin is not None:
-                with contextlib.suppress(OSError):
-                    process.stdin.close()
-            try:
-                await asyncio.wait_for(process.wait(), timeout=self._timing.stop_grace_seconds)
-            except TimeoutError:
-                await _kill(process)
+            if process is not None:
+                await self._end(process)
+
+    async def _end(self, process: asyncio.subprocess.Process) -> None:
+        """Close the child's input, wait the grace for it to end, then kill it."""
+        if process.returncode is not None:
+            return
+        if process.stdin is not None:
+            with contextlib.suppress(OSError):
+                process.stdin.close()
+        try:
+            await asyncio.wait_for(process.wait(), timeout=self._timing.stop_grace_seconds)
+        except TimeoutError:
+            await _kill(process)
 
     async def _start(self) -> ChildStreams:
         try:

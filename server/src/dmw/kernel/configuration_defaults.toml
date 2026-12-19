@@ -665,6 +665,9 @@ maximum_concurrent_runs = 1
 # Run checks in worker processes the server starts (one per concurrent run), so a run never
 # stalls the API's answers; false runs them on threads of the server's own process.
 worker_processes = true
+# A check worker no run used for this long stops and frees its memory (about 90 MB); the
+# next run starts it again, which takes a few seconds.
+worker_idle_stop_seconds = 600
 
 # Extraction results, datasets and their export. See docs/components/knowledge-data.md.
 [data.knowledge]

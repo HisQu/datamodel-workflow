@@ -44,6 +44,9 @@ class CheckSettings(SettingsSection):
     worker_processes: bool
     """Run checks in worker processes of the server, so a run never stalls the API's
     answers (#281, F4); `false` runs them on threads of the server's own process."""
+    worker_idle_stop_seconds: PositiveInt
+    """A check worker no run used for this long stops and frees its memory; the next run
+    starts it again, a few seconds later."""
 
 
 class KnowledgeSettings(SettingsSection):

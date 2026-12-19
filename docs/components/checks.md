@@ -177,6 +177,7 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_checks_per_run` | 1000 | checks one run may hold; a run asking for more runs none and answers with one `run` result, `cannot_run` (`too_many_checks`), naming the requested and omitted counts (D4; Sol review round 3: 64,000 passing shapes made a 16.9 MB report) |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
 | `worker_processes` | `true` | run checks in worker processes the server starts (one per concurrent run), so a run never stalls the API's answers (#281, F4); `false` runs them on threads of the server's own process |
+| `worker_idle_stop_seconds` | 600 | a check worker no run used for this long stops and frees its memory (about 90 MB); the next run starts it again, a few seconds later |
 | `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](check-engines.md)) |
 | `reasoning_profile` | `owl_2_rl` | the OWL 2 profile of the closure (F72); full OWL 2 DL joins with NRESE |
 
