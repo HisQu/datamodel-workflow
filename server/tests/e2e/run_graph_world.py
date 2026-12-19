@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
+from tests.api.connector_frames import heard
 from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import (
     _new,
@@ -31,7 +32,6 @@ from tests.api.threads_setup import (
     accept_turn,
     build_api_world,
     connected_connector,
-    heard,
     message,
     receive_until,
 )

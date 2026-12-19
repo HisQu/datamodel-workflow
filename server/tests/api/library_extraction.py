@@ -21,12 +21,12 @@ from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 from dmw.seeding.saved_runs import ReplayedChangeSet
 from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
+from tests.api.connector_frames import message, receive_until
 from tests.api.routes.data.test_instance_data_routes import (
     MODEL,
     _ok,
 )
 from tests.api.threads_setup import connected_connector as test_connector
-from tests.api.threads_setup import message, receive_until
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 from tests.support import at, each, facts_of
 from tests.threads.tool_run_support import input_value, run_finished

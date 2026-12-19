@@ -190,7 +190,7 @@ def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld, author: Dmw
             started = _receive_until(connector, "turn.start", seen)["payload"]
             assert isinstance(started, dict)
             accept_turn(connector, started)
-            # The connector's heartbeat keeps it there meanwhile (tests.api.connector_heartbeat).
+            # The connector's heartbeat keeps it there meanwhile (tests.api.connector_frames).
             answer = call.result(timeout=ANSWER_WAIT_SECONDS)
         assert at(answer, "structuredContent", "problem", "code") == "tool_timed_out", answer
         connector.send_text(

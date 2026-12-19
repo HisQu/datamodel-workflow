@@ -1,8 +1,9 @@
 """Spec: the test connector (`threads_setup.connected_connector`) keeps its connection while
 the test works elsewhere for longer than the hub's silence limit, as a PC's connector does
 with its heartbeat, and still loses it at that limit while the test waits on it for a frame that
-never comes (`tests/api/connector_heartbeat.py`). The hub here allows the shortest silence its
-settings admit, 2 intervals of 5 s, so neither test waits the deployed 45 s."""
+never comes (`tests/api/connector_frames.py`). The hub here allows the shortest silence its
+settings admit, 2 intervals of 5 s, so neither test waits the deployed 45 s. It imports only
+what origin/v2's `threads_setup` has too, so its red proof runs on that code."""
 
 from __future__ import annotations
 
