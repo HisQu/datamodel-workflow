@@ -206,6 +206,9 @@ async def test_a_lead_deletes_a_round_only_while_nobody_judged_or_commented(
     with pytest.raises(DmwError) as reader:
         await rounds.delete(empty.round_id, ADA_READER)
     assert reader.value.code is ErrorCode.PERMISSION_DENIED
+    with pytest.raises(DmwError) as named:
+        await rounds.delete(empty.round_id, LEAD)
+    assert named.value.code is ErrorCode.PERMISSION_DENIED, "a lead's name alone deletes nothing"
 
     await rounds.delete(empty.round_id, LEAD, by_right=True)
 

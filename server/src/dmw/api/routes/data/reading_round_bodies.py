@@ -94,7 +94,7 @@ class RoundBody(_Body):
     erased: list[bool]
     """By document, in order: whether a result it reads was erased; its verdicts are kept."""
     may_delete: bool
-    """The caller leads it and nobody judged or commented yet."""
+    """The caller holds the right to run reading rounds and nobody judged or commented yet."""
     holds_right: bool
     """The caller holds the project's right to run reading rounds: they act as a lead of every
     round and change who takes part."""

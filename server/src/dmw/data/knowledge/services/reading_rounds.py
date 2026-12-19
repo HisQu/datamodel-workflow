@@ -260,7 +260,7 @@ class ReadingRounds:
         *,
         by_right: bool = False,
     ) -> ReadingRound:
-        """A lead sets the round's leads and each document's readers. A reader taken off keeps
+        """Who holds the right sets the leads and each document's readers. A reader taken off keeps
         their verdicts and comments in the round's record; they no longer read it there."""
         reading_round, _ = await self._seen(round_id, person, by_right=by_right)
         changed = with_people(reading_round, leads, readers, by_right=by_right)
@@ -274,7 +274,7 @@ class ReadingRounds:
         return changed
 
     async def delete(self, round_id: str, person: str, *, by_right: bool = False) -> None:
-        """A lead deletes a round that holds no verdict and no comment; the record of who did
+        """Who holds the right deletes a round with no verdict and no comment; the record of who did
         and when stays, and the round is gone for everyone."""
         reading_round, _ = await self._seen(round_id, person, by_right=by_right)
         verdicts = await self._context.records.reading_verdicts.list_for(round_id, None)

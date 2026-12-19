@@ -179,6 +179,7 @@ def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(
     assert client.put(f"{path}/people", headers=cy, json=co_lead).status_code == 403, (
         "a lead without the right reads every verdict but does not change who takes part"
     )
+    assert client.delete(path, headers=cy).status_code == 403, "nor deletes the round"
     # Johannes, 19 Dec: who holds the right to run reading rounds assigns, with no limits: a
     # curator outside the round takes it over and reads in it too; the opener, no longer named
     # a lead, still manages it by that right.

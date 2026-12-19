@@ -243,8 +243,8 @@ async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller)
 
 @reading_rounds_router.delete(
     "/knowledge-data/reading-rounds/{round_id}",
-    summary="Delete a round that holds no verdict and no comment (a lead); one that does is "
-    "closed instead",
+    summary="Delete a round that holds no verdict and no comment (who holds the right to run "
+    "reading rounds); one that does is closed instead",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=DATA_WRITE_RESPONSES,
 )
