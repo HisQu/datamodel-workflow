@@ -352,13 +352,12 @@ def _verify_repeatability_and_local_edit_refusal(
 # conflict_checker.py rebuilt uncached for every change set) and this test runs under 600 s on the
 # slowest host. Why above the gate's 1500 s: its passes took 1008 to 1490 s on khaleesi-wsl and 572
 # to 915 s on Phuoc-Yu and sus-ai (api lanes, 14 to 18 Dec). It was ended at 1500 s and passed on
-# rerun in
-# 1263 s on khaleesi-wsl (dmw-gate-server-api-bf9e662e-4681d3b4, 15 Dec) and in 1297 s on Phuoc-Yu
-# (-b918216b-ae76e9f8, 16 Dec); on 19 Dec two lanes that overlapped on khaleesi-wsl were ended in
-# xdist and again in their reruns, which had reached the fifth of six loader runs (-efb5d248-
-# 7b22dd9e, -ebbeb40f-9de5ad27). About twice the longest pass. Its slowness is not fixed here:
-# the dumps show it in its change sets' checks and reviews (one in conflict_checker -> own_model
-# -> model_graph), not waiting on a hung call.
+# rerun in 1263 s on khaleesi-wsl (dmw-gate-server-api-bf9e662e-4681d3b4, 15 Dec) and in 1297 s
+# on Phuoc-Yu (-b918216b-ae76e9f8, 16 Dec); on 19 Dec two lanes that overlapped on khaleesi-wsl
+# were ended in xdist and again in their reruns, which had reached the fifth of six loader runs
+# (-efb5d248-7b22dd9e, -ebbeb40f-9de5ad27). About twice the longest pass. The dumps show it in its
+# change sets' checks and reviews (one in conflict_checker -> own_model -> model_graph), not
+# waiting on a hung call.
 def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
