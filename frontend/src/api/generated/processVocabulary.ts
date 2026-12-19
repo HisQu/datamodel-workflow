@@ -248,7 +248,7 @@ export const processVocabulary = {
     "valueType",
     "versionOf"
   ],
-  "version": "2.1.0-dev"
+  "version": "2.1.0"
 } as const;
 
 /** A term the ontology declares, by its local name. */
