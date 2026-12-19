@@ -28,7 +28,7 @@ from dmw.content.project.item_contents import OntologyModuleContent, ShapesConte
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.project.item_contents import AnyItemContent
@@ -101,16 +101,66 @@ def moved_dependents(
     with them; only the items that get a new version. Every older pin moves: an item pinned at
     two versions behind is as stale as one behind."""
     references = {item_id: _run_references(held.content, types) for item_id, held in items.items()}
+    pins = _older_pins((r for named in references.values() for r in named), changed)
+    return _moved(items, references, pins, fingerprint, types=types)
+
+
+def taken_over(
+    items: Mapping[ItemId, HeldVersion],
+    item_id: ItemId,
+    fingerprint: Callable[[ItemId, AnyItemContent], GitObjectId],
+    *,
+    types: TypeModel,
+) -> dict[ItemId, MovedVersion]:
+    """Taking over the versions `items` hold around one item (his 19 Dec 12:20 word): the
+    item's own pins to an older version of an item held move to that version, and every pin to
+    an older version of the item moves to the version that gives it, carried on by the
+    cascade. Other items' pins to what the item takes over stay. Only the items that get a new
+    version."""
+    held = items[item_id]
+    current = {i: version.blob for i, version in items.items()}
+    own = _older_pins(_run_references(held.content, types), current)
+    taking: dict[ItemId, MovedVersion] = {}
+    if own:
+        content = with_pins(held.content, own, types)
+        taking[item_id] = MovedVersion(content, fingerprint(item_id, content))
+        items = {**items, item_id: HeldVersion(taking[item_id].blob, content)}
+    references = {i: _run_references(version.content, types) for i, version in items.items()}
+    pins = _older_pins(
+        (r for named in references.values() for r in named), {item_id: items[item_id].blob}
+    )
+    return {**taking, **_moved(items, references, pins, fingerprint, types=types)}
+
+
+def _older_pins(references: Iterable[str], current: Mapping[ItemId, GitObjectId]) -> dict[str, str]:
+    """Each reference to another version of an item in `current`, mapped to the version there."""
     pins: dict[str, str] = {}
-    for reference in (reference for named in references.values() for reference in named):
+    for reference in references:
         pinned = VersionRef.parse(reference)
-        current = changed.get(pinned.item_id)
-        if current is not None and pinned.version != current:
-            pins[reference] = str(VersionRef(pinned.item_id, current))
+        version = current.get(pinned.item_id)
+        if version is not None and pinned.version != version:
+            pins[reference] = str(VersionRef(pinned.item_id, version))
+    return pins
+
+
+def _moved(
+    items: Mapping[ItemId, HeldVersion],
+    references: Mapping[ItemId, tuple[str, ...]],
+    pins: dict[str, str],
+    fingerprint: Callable[[ItemId, AnyItemContent], GitObjectId],
+    *,
+    types: TypeModel,
+) -> dict[ItemId, MovedVersion]:
     if not pins:
         return {}
     pinning = {item_id: items[item_id] for item_id, named in references.items() if named}
-    moved = repin_to_fixpoint(pinning, pins, fingerprint, types=types)
+
+    def stored_or_new(item_id: ItemId, content: AnyItemContent) -> GitObjectId:
+        # The stored content keeps its stored version, however its serialisation differs.
+        held = pinning[item_id]
+        return held.blob if content == held.content else fingerprint(item_id, content)
+
+    moved = repin_to_fixpoint(pinning, pins, stored_or_new, types=types)
     return {
         item_id: version
         for item_id, version in moved.items()

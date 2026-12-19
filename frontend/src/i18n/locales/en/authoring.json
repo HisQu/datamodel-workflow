@@ -263,6 +263,9 @@
     "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",
     "editing": "Editing this item",
     "kindOf": "Kind of",
+    "takeOver": "Take over new versions",
+    "takeOverHint_one": "{{names}} moves to the versions this project holds, proposed for review.",
+    "takeOverHint_other": "{{names}} move to the versions this project holds, proposed for review.",
     "version": "Version {{version}}"
   },
   "labelList": {

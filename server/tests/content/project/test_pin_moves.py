@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.workflows import WorkflowContent
-from dmw.content.project.pin_moves import HeldVersion, moved_dependents
+from dmw.content.project.pin_moves import HeldVersion, moved_dependents, taken_over
 from dmw.content.public.definitions import (
     ReferencePurpose,
     parse_definition,
@@ -132,3 +132,54 @@ def test_a_dependent_ends_on_the_final_version_of_an_item_the_move_moves_again()
             if pin.item_id == SKILL
         }
         assert skill_pins == {final_skill}
+
+
+def test_taking_over_an_items_new_version_moves_what_pins_an_older_one() -> None:
+    """On the item's page (his 19 Dec 12:20 word): the reference file has a new version, and
+    taking it over moves what pins the old one, as moving the dependents of a change would."""
+    items = dict(_library())
+    items[REFERENCE] = HeldVersion(NEW_REFERENCE_VERSION, items[REFERENCE].content)
+
+    taken = taken_over(items, REFERENCE, _fingerprint, types=core_types())
+
+    assert taken
+    assert taken == moved_dependents(
+        items, {REFERENCE: NEW_REFERENCE_VERSION}, _fingerprint, types=core_types()
+    )
+
+
+def test_an_item_takes_over_the_new_versions_it_uses_and_only_it_moves_to_them() -> None:
+    """The skill takes over the reference file's new version: it pins that version, what pins
+    the skill ends on the skill's new version, and the other skills bundling the reference
+    file keep the version they pin."""
+    library = _library()
+    items = dict(library)
+    items[REFERENCE] = HeldVersion(NEW_REFERENCE_VERSION, items[REFERENCE].content)
+
+    taken = taken_over(items, SKILL, _fingerprint, types=core_types())
+
+    new_reference = VersionRef(REFERENCE, NEW_REFERENCE_VERSION)
+    assert new_reference in _pins(taken[SKILL].content, purpose=ReferencePurpose.RUN)
+    final_skill = VersionRef(SKILL, taken[SKILL].blob)
+    pinned_skill = [
+        item_id
+        for item_id, held in library.items()
+        if any(pin.item_id == SKILL for pin in _pins(held.content, purpose=ReferencePurpose.RUN))
+    ]
+    assert pinned_skill
+    for item_id in pinned_skill:
+        assert final_skill in _pins(taken[item_id].content, purpose=ReferencePurpose.RUN)
+    for item_id, version in taken.items():
+        if item_id != SKILL:
+            assert new_reference not in _pins(version.content, purpose=ReferencePurpose.RUN)
+    others = {
+        item_id
+        for item_id, held in library.items()
+        if item_id != SKILL
+        and item_id not in pinned_skill
+        and any(
+            pin.item_id == REFERENCE for pin in _pins(held.content, purpose=ReferencePurpose.RUN)
+        )
+    }
+    assert others, "other skills bundle the reference file too"
+    assert not others & taken.keys()

@@ -1,5 +1,6 @@
 """A project's content: its model versions, its items at exact versions, and an item's
-usage (its versions with who or what made each, and what reads it). Reading needs
+usage (its versions with who or what made each, and what reads it) and what taking over the
+versions around it would move. Reading needs
 `read_project` in the project; opening the content needs `propose_change`, as starting a
 Thread does.
 
@@ -14,6 +15,7 @@ from pydantic import ValidationError
 from dmw.accounts import Action
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.bodies import CollectionVersionBody
+from dmw.api.routes.content.change_sets.dependent_move_bodies import ItemTakeOverBody
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -256,6 +258,26 @@ async def read_item_usage(
         for origin in report.versions
     ]
     return ItemUsageBody.of(report, made_by)
+
+
+@project_content_router.get(
+    "/projects/{project_id}/content/items/by-id/{item_id}/take-over",
+    summary="What taking over the versions around an item would move at a model version (the "
+    "latest if none is named): its own pins to older versions, and every pin to an older "
+    "version of it; a Run of the project's take-over Workflow proposes them",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_item_take_over(
+    project_id: str,
+    item_id: str,
+    caller: Caller,
+    version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
+) -> ItemTakeOverBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    taken = await caller.content.item_usage.take_over(model_version, ItemId.parse(item_id))
+    return ItemTakeOverBody.of(taken)
 
 
 @project_content_router.get(

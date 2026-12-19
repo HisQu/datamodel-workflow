@@ -71,3 +71,18 @@ export function readItemUsage(projectId: string, itemId: string, signal?: AbortS
     },
   });
 }
+
+/**
+ * What taking over the versions around an item would move, from
+ * `GET /projects/{project}/content/items/by-id/{item}/take-over` at the newest model version: the names of the items
+ * that would get a new version, the item itself included; empty when it and what pins it already use the versions the
+ * project holds.
+ */
+export function readItemTakeOver(projectId: string, itemId: string, signal?: AbortSignal): Promise<readonly string[]> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}/content/items/by-id/${encodeURIComponent(itemId)}/take-over`,
+    signal,
+    decodeResponse: (body) => readArray(readObject(body, "item take-over")["moves"], "take-over moves", (move) => readString(readObject(move, "take-over move"), "name")),
+  });
+}

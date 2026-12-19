@@ -80,6 +80,7 @@ WORKFLOW_PURPOSE_CLASSES: Final[Mapping[WorkflowPurpose, Iri]] = {
     WorkflowPurpose.PRESENT_DOCUMENTS: DMWP.term("PresentDocumentsWorkflow"),
     WorkflowPurpose.IMPORT_UPSTREAM: DMWP.term("ImportUpstreamWorkflow"),
     WorkflowPurpose.IMPORT_DOCUMENT_RECORDS: DMWP.term("ImportDocumentRecordsWorkflow"),
+    WorkflowPurpose.TAKE_OVER_VERSIONS: DMWP.term("TakeOverVersionsWorkflow"),
 }
 """The class of each Workflow `purpose`: the class a Workflow version of that job is, under
 `dmwp:Workflow`."""

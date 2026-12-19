@@ -267,6 +267,9 @@
     "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zum Review vor.",
     "editing": "Das Bearbeiten dieses Elements",
     "kindOf": "Eine Art von",
+    "takeOver": "Neue Versionen übernehmen",
+    "takeOverHint_one": "{{names}} geht auf die Versionen, die dieses Projekt hält, zur Prüfung vorgeschlagen.",
+    "takeOverHint_other": "{{names}} gehen auf die Versionen, die dieses Projekt hält, zur Prüfung vorgeschlagen.",
     "version": "Version {{version}}"
   },
   "labelList": {

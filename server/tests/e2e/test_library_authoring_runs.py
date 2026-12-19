@@ -16,7 +16,8 @@ import pytest
 
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms import compact_json_text
-from tests.api.library_extraction import finish_tool, upload_output
+from tests.api.library_extraction import finish_tool, merge_reviewed, upload_output
+from tests.api.test_process_contract_routes import _human_step, _workflow
 from tests.e2e.acceptance_demo import (
     answer,
     as_object,
@@ -58,6 +59,11 @@ IMPROVE: Final = "01a15806-d722-75c5-a78e-28bea5f6905b"
 EDIT: Final = "01a17d13-e68d-74dd-9105-66113a0dc4c8"
 IMPORT: Final = "01a15b43-5293-75c7-aaba-5d84084f72a8"
 RELEASE: Final = "01a1838a-3aba-7b53-92a2-410ec1cd53f6"
+TAKE_OVER: Final = "01a28e1e-cdbd-7a8c-b152-850072566b51"
+CHECK: Final = "019a0000-0000-7000-8000-000000000211"
+"""The project's own person step, which gets a new version."""
+CHECKING: Final = "019a0000-0000-7000-8000-000000000212"
+"""The project's own Workflow that runs that step."""
 EX: Final = FICTIONAL_NAMESPACE
 UPSTREAM: Final = "019a0000-0000-7000-8000-000000000201"
 """The upstream module whose file changes."""
@@ -317,6 +323,55 @@ def test_release_an_ontology_module_publishes_the_confirmed_page_as_a_dry_run(
     assert at(done, "workflow") == project.library_reference(RELEASE)
 
 
+def test_take_over_new_versions_moves_the_workflow_onto_the_steps_new_version(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """His 19 Dec 12:20 word, "runs also started on the items we want to take over": the
+    project's step has a new version while its Workflow still runs the older one. The step's
+    page offers the take-over, the Run proposes the Workflow on the new version, and the
+    curator's merge in the review step merges it."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    merge_reviewed(
+        library_world, "A check", [{**_human_step("Check our draft", ["text"]), "item_id": CHECK}]
+    )
+    older = demo.reference(CHECK)
+    workflow: JsonValue = {
+        "operation": "create",
+        "item_id": CHECKING,
+        "content": _workflow(older, "Checks a draft."),
+    }
+    merge_reviewed(library_world, "A Workflow that runs the check", [workflow])
+    running_older = demo.reference(CHECKING)
+    clearer = {
+        **_human_step("Check the library draft", ["text"]),
+        "operation": "replace",
+        "item_id": CHECK,
+    }
+    merge_reviewed(library_world, "A clearer check", [clearer])
+    newer = demo.reference(CHECK)
+    page = f"/projects/{demo.project_id}/content/items/by-id/{CHECK}/take-over"
+    (offered,) = each(demo.get(page), "moves")
+    assert at(offered, "moved_from") == running_older
+
+    with current_connector(library_world):
+        thread = project.start(TAKE_OVER, "Take over the clearer check", item=newer)
+        go_live(demo, thread)
+        proposed = proposed_change_set(demo, thread)
+        merge_in_review(demo, thread, proposed, "The Workflow runs the clearer check.")
+        done = completed(demo, thread)
+
+    view = demo.get(f"/content/change-sets/{proposed}")
+    assert at(view, "change_set", "state") == "merged"
+    assert {str(at(item, "item_id")) for item in each(view, "items")} == {CHECKING}
+    moved = at(demo.get(f"/content/items/{demo.reference(CHECKING)}"), "definition")
+    assert [at(step, "step") for step in each(moved, "steps")] == [newer]
+    assert each(demo.get(page), "moves") == [], "nothing is left to take over"
+    taken = step_outputs(demo, thread, "take_over")
+    assert recorded_kinds(taken) == declared_outputs(TAKE_OVER, "take_over")
+    assert at(done, "workflow") == project.library_reference(TAKE_OVER)
+
+
 def _create(content: JsonValue) -> JsonValue:
     return {"operation": "create", "content": content}
 
@@ -327,5 +382,6 @@ RUNS: Final = {
     EDIT: test_edit_an_item_merges_the_persons_edit,
     IMPORT: test_import_pinned_ontology_modules_proposes_the_changed_module_and_the_moved_pins,
     RELEASE: test_release_an_ontology_module_publishes_the_confirmed_page_as_a_dry_run,
+    TAKE_OVER: test_take_over_new_versions_moves_the_workflow_onto_the_steps_new_version,
 }
 """Each library Workflow the tests here run, with the test that runs it."""

@@ -1,0 +1,64 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "The item whose versions to take over: its ID, or an exact version (`<item id>@<version>`). Its own pins move to the versions the project holds, and so does every pin to an older version of it.",
+      "destination": "take_over.item",
+      "label": "Item",
+      "name": "item",
+      "required": true
+    }
+  ],
+  "derived_from": null,
+  "description": "Take over an item's new versions: what pins an older version of it, and its own pins to older versions, move to the versions the project holds, for curator review.",
+  "exports": {
+    "change_set": {"from_step": "take_over", "part": "change_set"},
+    "merged": {"from_step": "merge", "part": "merged"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a28e1e-cdbd-7a8c-b152-850072566b51",
+  "name": "Take over new versions",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "purpose": "take_over_versions",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "take_over",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a28e1e-cdbd-7202-b62b-6e0acd94b669@ef71bfd7884664e455975fa37e6760fe53d5b80b"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "take_over", "part": "change_set"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "process",
+  "translations": {
+    "de": {
+      "description": "Die neuen Versionen eines Eintrags übernehmen: Was eine ältere Version von ihm pinnt, und seine eigenen Pins auf ältere Versionen gehen auf die Versionen, die das Projekt hält, zur Prüfung durch Kuratierende.",
+      "input_labels": {"item": "Eintrag"},
+      "name": "Neue Versionen übernehmen"
+    }
+  }
+}

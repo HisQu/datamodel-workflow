@@ -766,9 +766,31 @@ of them moves with it, until nothing changes.
   reference file is a run pin, so a new reference version moves the skill, its steps and their
   Workflows.
 - **Routes.** `GET /api/content/change-sets/{id}/dependents` lists the moves on the head the
-  change set shows (`read_project`); `POST …/dependents` with `expected_head` commits them
-  through the change set's ordinary commit (`propose_change`), refused with
+  change set shows, with the edits that make them (`read_project`); the web app commits those
+  edits through the change set's ordinary `POST …/commits` with `expected_head`, refused with
   `content_version_conflict` if the head moved.
 - **Built provisionally, awaiting acceptance** (#282's open questions): the move is offered,
-  never applied by default, and no pin can be marked to keep. Not built: the same action on an
-  item page outside a change set.
+  never applied by default, and no pin can be marked to keep.
+
+## As built: taking over new versions from an item's page (2026-12-19)
+
+Johannes, 19 Dec 12:20: "yes we need to be able to have runs also started on the items we want
+to take over". An item's page offers "Take over new versions" wherever the planner finds pins to
+move at the newest model version: the item's own pins to older versions of items the project
+holds, or another item's pin to an older version of it. It prepares a Run of the project's
+take-over process schema with the item filled in; nothing changes until the Run's review step
+merges.
+
+- **One planner.** `pin_moves.taken_over` plans it with the same cascade as moving dependents.
+  The item's own pins move in that item only: another item that pins the same older version
+  keeps it. The page reads `GET /api/projects/{p}/content/items/by-id/{item}/take-over`
+  (`read_project`); a Run reads the same plan through `ItemUsageService.take_over`.
+- **A Run, as making an item is** (F37). The library Workflow "Take over new versions"
+  (purpose `take_over_versions`, class `dmwp:TakeOverVersionsWorkflow`) runs the built-in tool
+  `take_over_versions@1`, then the review and merge steps "Edit an item" runs. The tool stages
+  the moves as a new change set, which `ToolProposals.revise` opens under the Run's key, so a run
+  after a stop finds the same change set.
+- **Offered only where it applies.** With nothing to move, or in a project whose library predates
+  the Workflow, the page shows nothing. Starting the Run follows the tab's decision on starting
+  one (`propose_change`).
+- **Built provisionally, awaiting acceptance.**

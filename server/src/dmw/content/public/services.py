@@ -6,7 +6,11 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
-from dmw.content.services.change_sets.dependent_moves import DependentMove, DependentMoves
+from dmw.content.services.change_sets.dependent_moves import (
+    DependentMove,
+    DependentMoves,
+    TakenOver,
+)
 from dmw.content.services.change_sets.edit_planning import (
     NO_LIBRARY_PINS,
     KindAdmission,
@@ -250,6 +254,7 @@ __all__ = [
     "StepListingEntry",
     "StoredCapabilityOverrides",
     "SystemMergeStanding",
+    "TakenOver",
     "TermAlignmentService",
     "TermCardReads",
     "TermDependentSource",

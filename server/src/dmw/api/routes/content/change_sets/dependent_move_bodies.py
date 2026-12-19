@@ -1,6 +1,7 @@
 """Body of "Move dependents" (#282): the items of a change set's head that still pin an older
 version of what it changes, and the edits that move them, which a reviewer commits through the
-change set's ordinary commit on the same head."""
+change set's ordinary commit on the same head; and what taking over the versions around an item
+would move, for its page, whose Run proposes the edits itself."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.content.public.project import ProjectItemKind, ReplaceItemBody
 
 if TYPE_CHECKING:
-    from dmw.content.public.services import DependentMove, DependentMoves
+    from dmw.content.public.services import DependentMove, DependentMoves, TakenOver
 
 
 class _Body(BaseModel):
@@ -60,4 +61,21 @@ class DependentMovesBody(_Body):
                 )
                 for edit in planned.edits
             ],
+        )
+
+
+class ItemTakeOverBody(_Body):
+    version: str = Field(description="Commit ID of the model version the moves were read at.")
+    name: str = Field(description="The item's name.")
+    moves: list[DependentMoveBody] = Field(
+        description="Each item that taking over would give a new version, the item itself "
+        "included; empty if it and what pins it already use the versions the project holds."
+    )
+
+    @classmethod
+    def of(cls, taken: TakenOver) -> Self:
+        return cls(
+            version=str(taken.moves.head),
+            name=taken.name,
+            moves=[DependentMoveBody.of(move) for move in taken.moves.moves],
         )
