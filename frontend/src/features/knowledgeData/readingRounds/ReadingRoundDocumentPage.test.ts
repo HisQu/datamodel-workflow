@@ -108,12 +108,16 @@ describe("a reader can always give a verdict on every unit the round counts (C-B
     await open("project-bound", units, held);
     const counted = new Set([...[...units.keys()].map((number) => placeOf(number, null)), placeOf(3, `${ENTITY}a6`)]);
     expect(reachable()).toEqual(counted);
+    // One control per unit, never a card's and the list's at once.
+    expect(controls()).toHaveLength(counted.size);
     // A unit in the list reads by its kind and its words, in view, not only to a screen reader.
     expect([...(listed()?.querySelectorAll("li > [role=group] > p") ?? [])].map((label) => label.textContent)).toContain(i18n.t("data.readingRounds.claimOf", { words: "petitions" }));
     // Judging every control the page offers judges every unit D counts: done is reached, and no control is lost on the way.
     for (const unit of controls()) await act(async () => { unit.querySelector("button")?.click(); await new Promise((resolve) => setTimeout(resolve, 20)); });
     for (let round = 0; round < 3; round += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
     expect(reachable()).toEqual(counted);
+    // One control per unit, never a card's and the list's at once.
+    expect(controls()).toHaveLength(counted.size);
     expect(container.textContent).toContain(unitProgress(i18n.t, { entity: 2, mention: 3, claim: 1 }, { entity: 2, mention: 3, claim: 1 }));
   });
 
