@@ -41,6 +41,13 @@
           "shot": "en-1280-5-merged",
           "until": "/content is now version/",
           "within": 60000
+        },
+        {"goto": "/data-model", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-6-module-list-after",
+          "until": "file version 2.0.0",
+          "within": 60000
         }
       ],
       "as": "administrator",

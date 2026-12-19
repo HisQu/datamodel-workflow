@@ -308,12 +308,15 @@ function readUpstreamPin(value: unknown): UpstreamPin {
  * The upstream file the item `itemId` was imported from, as the project's pins name it at the model version `commit`
  * (the latest when `null`); `null` for an item no pin names. DMW stores the item canonically (content.md D-9).
  */
-export function readUpstreamFile(projectId: string, itemId: string, commit: string | null, signal?: AbortSignal): Promise<UpstreamPin | null> {
+/** The pin that names an item, with the release its file names for itself (`owl:versionInfo`), as the module list reads it. */
+export type UpstreamFile = UpstreamPin & { readonly release: string | null };
+
+export function readUpstreamFile(projectId: string, itemId: string, commit: string | null, signal?: AbortSignal): Promise<UpstreamFile | null> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/upstream-file`, { item: itemId, version: commit }),
     signal,
-    decodeResponse: (body) => (body === null ? null : readUpstreamPin(body)),
+    decodeResponse: (body) => (body === null ? null : { ...readUpstreamPin(body), release: readNullableString(readObject(body, "upstream file"), "release") }),
   });
 }
 

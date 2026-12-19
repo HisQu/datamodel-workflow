@@ -5,11 +5,11 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import type { UpstreamPin } from "../../../api/content/ontologyApi";
+import type { UpstreamFile } from "../../../api/content/ontologyApi";
 import i18n from "../../../i18n";
 import UpstreamFileLine from "./UpstreamFileLine";
 
-const { pinned } = vi.hoisted(() => ({ pinned: { value: null as UpstreamPin | null } }));
+const { pinned } = vi.hoisted(() => ({ pinned: { value: null as UpstreamFile | null } }));
 vi.mock("../../../api/content/ontologyApi", () => ({ readUpstreamFile: () => Promise.resolve(pinned.value) }));
 
 beforeAll(async () => {
@@ -28,7 +28,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const PIN: UpstreamPin = {
+const PIN: UpstreamFile = {
   repository: "https://github.com/fictional-team/ontology",
   commit: "0123456789abcdef0123456789abcdef01234567",
   path: "src/core.ttl",
@@ -37,6 +37,7 @@ const PIN: UpstreamPin = {
   shareable: true,
   permission: null,
   fileLink: "https://github.com/fictional-team/ontology/blob/0123456789abcdef0123456789abcdef01234567/src/core.ttl",
+  release: null,
 };
 
 async function rendered(itemId = "core"): Promise<void> {
@@ -67,4 +68,18 @@ it("says an item changed in DMW since its import is changed, and shows nothing f
   pinned.value = null;
   await rendered("own");
   expect(container.textContent).toBe("");
+});
+
+// Spec: the orchestrator's decision of 19 Dec on #284 and his word of 16 Dec 20:42 ("Ye the version is not in the filename
+// but in the file itself"): a module's name says no version, so its page says the version its file states, in the words
+// the module list uses; a file that states none says nothing of a version.
+it("says the version the module's file states, as the module list does", async () => {
+  pinned.value = { ...PIN, release: "2.0.0" };
+  await rendered();
+  expect(container.textContent).toContain("file version 2.0.0");
+
+  pinned.value = PIN;
+  await rendered("guide");
+  expect(container.textContent).toContain("Imported from src/core.ttl");
+  expect(container.textContent).not.toContain("file version");
 });

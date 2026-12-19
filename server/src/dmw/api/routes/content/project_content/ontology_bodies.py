@@ -149,6 +149,15 @@ class UpstreamPinBody(_Body):
         )
 
 
+class UpstreamFileBody(UpstreamPinBody):
+    """The pin that names an item, and the release its file states (`owl:versionInfo`): a
+    module's name says none, so its page says it beside the name, as the module list does."""
+
+    release: str | None = Field(
+        default=None, description="The release the item's file names for itself; null for none."
+    )
+
+
 class OntologyHeaderBody(_Body):
     """What a module's one owl:Ontology says of itself."""
 

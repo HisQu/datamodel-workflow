@@ -8,7 +8,9 @@ The project pins a fictional monastic module to `main` of a fictional upstream r
 disk and binds a document view that names the module's classes `monk` and `proxy`. Upstream then
 releases 2.0.0 without `proxy`. A Run of the library's "Import pinned upstream files" waits at its
 review, with the fake connector and no LLM, for the walk to update the view in the import's own
-change set and merge. Ada Fictional administers the project and hosts the Run. Fictional people,
+change set and merge. The module is named "Monastic 1.0.0", as a name with a release once was:
+the import's name says none, and the data model page says the file's version beside it. Ada
+Fictional administers the project and hosts the Run. Fictional people,
 texts, terms and repository only.
 """
 
@@ -105,7 +107,7 @@ def _stage(client: TestClient) -> Seed:
             "description": "The fictional monastic team's module.",
             "modules": [upstream_pin(MONASTIC, remote, commit, PATH, first)],
         }
-        pin_upstream_modules(project, PINS, pins, {MONASTIC: first}, module_name="Monastic")
+        pin_upstream_modules(project, PINS, pins, {MONASTIC: first}, module_name="Monastic 1.0.0")
         _bind_view(project)
         upstream.commit("main", {PATH: HEADER.format(release="2.0.0").encode()})
         with current_connector(world):

@@ -18,7 +18,7 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     OntologyTermListingBody,
     TermDetailsBody,
     TermSearchResultBody,
-    UpstreamPinBody,
+    UpstreamFileBody,
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.services import ClosureView
@@ -69,8 +69,9 @@ async def list_ontology_terms(
     "/projects/{project_id}/content/upstream-file",
     summary="The upstream file a pinned item was imported from, at a model version",
     description="The pin that names the item: repository, path, commit and a link to the "
-    "original file. null for an item no pin names. The item is stored in DMW's canonical form "
-    "(content.md D-9), so the page says where its original is.",
+    "original file, and the release the file names for itself, as the module list reads it "
+    "(a module's name says none). null for an item no pin names. The item is stored in DMW's "
+    "canonical form (content.md D-9), so the page says where its original is.",
     responses=CONTENT_READ_RESPONSES,
 )
 async def read_upstream_file(
@@ -78,7 +79,7 @@ async def read_upstream_file(
     caller: Caller,
     item: Annotated[str, Query(description="The item's ID.")],
     version: ModelVersion = None,
-) -> UpstreamPinBody | None:
+) -> UpstreamFileBody | None:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
@@ -88,7 +89,13 @@ async def read_upstream_file(
     if pin is None:
         return None
     modified = item_id in await caller.content.term_alignments.modified_upstream(model_version)
-    return UpstreamPinBody.of(pin, modified=modified)
+    # The module list's own reader (`terms`), asked for no terms; a pinned guide or example
+    # is no module and has no release.
+    listed = await caller.content.ontology.terms(
+        model_version, term_kinds=frozenset(), modules=None, view=ClosureView.WHOLE
+    )
+    release = next((m.release for m in listed.modules if str(m.reference.item_id) == item_id), None)
+    return UpstreamFileBody.of(pin, modified=modified).model_copy(update={"release": release})
 
 
 @ontology_router.get(
