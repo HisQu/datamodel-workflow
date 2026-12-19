@@ -109,7 +109,9 @@ for batches; C's flat facade is target SRD-10).
 ### 4.3 Dependency rules
 
 - C may import B and D; D may import B; A and B import only the kernel; the kernel imports no
-  module; only the entry point imports `api`; nothing imports seeding or usage counts.
+  module; no module imports `api` (the entry point and the usage counts, the two composition
+  roots outside it, do); seeding imports only B and the kernel, and only the entry point
+  imports it, to hand the DMW library to the application; nothing imports the usage counts.
 - Other code imports a module only through its public surface, never its internals.
 - Inside C, sub-packages and services are layered; inside `api`, route packages are independent.
 - Every external library sits behind a port in its module: MongoDB, pygit2, pyoxigraph, the check
@@ -153,7 +155,8 @@ with the same checks as any client. `scripts/distribution.toml` says what a rele
 
 ### 4.7 Contracts between containers
 
-Each contract has one producer, and its copies are generated and checked (`just check-generated`):
+Each contract has one producer, and its copies are generated. `just check-generated` checks every
+row but GTA's, whose export needs SSH to the GTA repository:
 
 | Contract | Producer | Generated for |
 |---|---|---|
@@ -162,9 +165,11 @@ Each contract has one producer, and its copies are generated and checked (`just 
 | Connector protocol `dmw-connector/1` | `threads/protocol` | `connector/src/protocol` |
 | Live messages | `threads/live` | the web app's validators |
 | Process vocabulary | `content/process/graph/dmw-process.ttl` | the web app's `processVocabulary.ts` |
-| GTA | `connector/schema/gta` | `connector/src/gta/generated` |
+| Connector configuration | `connector/schema/connector-config.schema.json` | `connector/src/config/generated` |
+| GTA (pinned from the GTA repository) | `connector/schema/gta` | `connector/src/gta/generated` |
 
-A Python client of the HTTP API is a gap: eight hand-written ones stand in (EDGES-6).
+A Python client of the HTTP API is a gap: eight hand-written ones stand in (EDGES-6). The GTA
+contract version is also typed by hand in the server's and the connector's clients (ARCH-1).
 
 ### 4.8 Tooling
 
@@ -212,7 +217,7 @@ through a helper outside the repository: target, a command of `deploy_setup.py` 
 
 | Concept | Owner and rule |
 |---|---|
-| Identity and versions | A reference is `item ID @ version` (`kernel/refs.py`); versions are Git commits; IRIs from `data.identifiers`. |
+| Identity and versions | An item version is the Git blob of its file, `item ID @ blob`; a collection version is a commit, `collection ID @ commit` (both `kernel/refs.py`). IRIs from `data.identifiers`. |
 | Errors | One error type with a stable code (`kernel/errors.py`, `error_codes.py`), RFC 9457 over HTTP, the same shape on WebSocket and MCP. The web app words a refusal by its code, never by its text. |
 | Settings | Four kinds, each with one owner: server configuration (`kernel/config`, defaults in `configuration_defaults.toml`), installation settings and project rules (module A), a person's preferences (module A; device layout stays in the browser). "It depends" is a project setting with a performance-first default. |
 | States | Explicit state machines: `kernel/state_machine.py`, `frontend/src/shared/state`, `connector/src/stateMachine`. A status is never set directly. |

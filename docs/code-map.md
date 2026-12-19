@@ -229,7 +229,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-99 concerns: 73 with one owner, 21 with one owner and places to merge into it, 5 with none (gaps).
+101 concerns: 77 with one owner, 19 with one owner and places to merge into it, 5 with none (gaps).
 
 ### Containers and modules
 
@@ -278,10 +278,10 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | A Python client of DMW's HTTP API (seeding, sandbox, tools, live work) | **none: gap** (EDGES-6). Target: one client generated from schema/openapi.json, in its own package. | — | today: `server/src/dmw/seeding/api_client.py` (EDGES-6): seeding's own client; `scripts/sandbox_runner/accounts.py` (EDGES-6): the sandbox's own client; `tools/rg/dmw_rg/upload.py` (EDGES-6): a tool's own client; `tools/cq-manager/import_questions.py` (EDGES-6): a one-time script's own client; `scripts/demo/prepare.py` (EDGES-4): a demo kit's own client |
 | The connector protocol dmw-connector/1 | `server/src/dmw/threads/protocol`; also `schema/connector-protocol`, `connector/src/protocol`, `docs/components/connector-protocol.md` | check-generated; gate risk `contract` | — |
 | Live messages to the browser | `server/src/dmw/threads/live`; also `schema/thread-live` | generated Ajv validators (live:validators:check) | — |
-| The GTA sidecar's contract (API-key LLM calls) | `connector/schema/gta`; also `connector/src/gta` | generated types in connector/src/gta/generated; gate risk `contract` | — |
+| The GTA contract (API-key LLM calls), as DMW pins it from the GTA repository | `connector/schema/gta`; also `connector/src/gta`, `versions.toml` | generated types in connector/src/gta/generated (not in check-generated: the export needs SSH to GTA); gate risk `contract` | to merge: `server/src/dmw/threads/server_keys/gta_client.py` (ARCH-1): the server's GTA client pins the contract version by hand; read it from contract.json; `connector/src/gta/gtaContract.ts` (ARCH-1): the connector's version constant repeats contract.json |
 | The DMW process ontology: the IRIs, classes and alignments every process item uses | `server/src/dmw/content/process/graph/dmw-process.ttl`; also `server/src/dmw/kernel/dmw-terms.ttl`, `schema/process-vocabulary.schema.json`, `server/seed/dmw-process-ontology` | check-one-owner process-vocabulary; check-process-model; generated processVocabulary.ts | — |
 | The JSON forms DMW writes (the only json.dumps) | `server/src/dmw/kernel/json_forms`; also `schema/readable-json` | check-json-layout; the golden file for the two TypeScript copies | open at the owner: WEB-14 |
-| Reading and writing a version reference <id>@<version> on the server | `server/src/dmw/kernel/refs.py`; also `server/src/dmw/kernel/reference_texts.py` | check-one-owner version-reference with its baseline | — |
+| Reading and writing a version reference <id>@<version> on the server | `server/src/dmw/kernel/refs.py`; also `server/src/dmw/kernel/reference_texts.py` | check-one-owner version-reference; its 10 baseline rows in scripts/one_owner_baseline.toml are the places still to merge, each with its reason | — |
 | Reading a version reference in the web app | `frontend/src/shared/references/contentReferences.ts` | none yet (WEB-10 proposes check-one-owner for the web) | to merge: `frontend/src/features/items/itemReferences.ts` (WEB-10): accepts other ids and lengths; `frontend/src/features/threads/prepare/author/editedItem.ts` (WEB-10): a stricter parse of its own; `frontend/src/shared/references/shortReferences.ts` (WEB-10): parses again |
 
 ### Permissions
@@ -289,7 +289,8 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Concern | Owner | Kept by | To merge or open |
 |---|---|---|---|
 | Who may do what: every permission decision on the server | `server/src/dmw/accounts/services/access_control.py`; also `server/src/dmw/accounts/domain/assessment.py`, `server/src/dmw/accounts/services/permission_reader.py` | every service checks through AccessControl; gate risk `security` | — |
-| Who may decide and merge a review (curators, own work, merge alone, second reviewer) | `server/src/dmw/api/routes/content/dependencies.py`; also `server/src/dmw/api/threads_ports.py` | none | open at the owner: SC-2 |
+| A project's rules for own work: merge alone, second reviewer, by kind of change and role | `server/src/dmw/accounts/domain/project_settings.py`; also `docs/adr/0028-who-may-merge-their-own-change.md` | pure functions over the project's settings | — |
+| Applying those rules to one review decision: which items a person covers, the refusal | `server/src/dmw/api/routes/content/dependencies.py`; also `server/src/dmw/api/threads_ports.py` | none | open at the owner: SC-2 |
 | Showing what a person may do: the web app words the server's decision, never decides | `frontend/src/api/access` | check:permission-gates with its baseline | — |
 
 ### Settings and preferences
@@ -300,7 +301,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Installation settings an administrator sets in the app | `server/src/dmw/accounts/domain/installation_settings.py` | — | — |
 | A project's rules and defaults (merge rules, who may do what, strictness settings) | `server/src/dmw/accounts/domain/project_settings.py`; also `server/src/dmw/accounts/services/rules_in_force.py` | — | to merge: `server/src/dmw/threads/batches/services/step_runs.py` (SRD-3): a fixed batch limit and pilot rule; becomes a project setting, off by default; open at the owner: SC-5 |
 | A person's own choices, which follow the person | `server/src/dmw/accounts/domain/preferences.py`; also `server/src/dmw/accounts/services/user_preferences.py` | — | to merge: `frontend/src/shared/storage` (WEB-9): about 25 browser-stored keys; person choices among them move to the server, device layout stays |
-| The connector's own configuration on a PC (connector.toml) | `connector/src/config` | — | — |
+| The connector's own configuration on a PC (connector.toml) | `connector/src/config`; also `connector/schema/connector-config.schema.json` | check-generated (connector/src/config/generated) | — |
 
 ### States and transitions
 
@@ -320,8 +321,9 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Item kinds, their files, edits and diffs in a project's repository | `server/src/dmw/content/project` | — | — |
 | Versions people read: semantic labels and proposed bumps | `server/src/dmw/content/versions` | — | open at the owner: SC-9 |
 | Which library version a project pins, and its bindings | `server/src/dmw/content/services/process`; also `docs/adr/0037-the-dmw-library-is-part-of-dmw.md` | — | — |
-| Importing, patching and proposing back pinned upstream files | `server/src/dmw/content/term_alignment` | — | to merge: `server/src/dmw/content/services/project/upstream_imports.py` (SC-8): the second upstream_imports; `server/src/dmw/content/services/project/upstream_proposals.py` (SC-8): the second upstream_proposals; `server/src/dmw/api/upstream_follows.py` (SC-8): following upstream in the HTTP package; open at the owner: SC-8 |
-| A project's own mappings and views (provenance mapping, view profile) | `server/src/dmw/content/services/process` | — | to merge: `server/seed/rg/provenance-mapping.toml` (SRD-8): bound by project id in server configuration; becomes a reviewed project item bound by role |
+| Importing, patching and proposing back pinned upstream files | `server/src/dmw/content/term_alignment`; also `server/src/dmw/content/services/project`, `server/src/dmw/content/git_host`, `server/src/dmw/api/upstream_follows.py` | pure planners in term_alignment, their use cases in services/project; one job spread over four folders | open at the owner: SC-8 |
+| A project's provenance mapping: which project terms the recorded provenance uses | `server/src/dmw/data/knowledge/graphs/mapping.py`; also `server/src/dmw/data/knowledge/module.py` | bound by project id in server configuration today; target, a reviewed project item bound by role | open at the owner: SRD-8 |
+| Fetching a mirrored repository into DMW's Git host | `server/src/dmw/content/git_host/mirror_jobs.py` | jobs and their last outcome live in memory only | open at the owner: SC-12 |
 
 ### Change sets and review
 
@@ -345,7 +347,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | What an LLM route can do: discovered on the PC, matched on the server | `connector/src/capabilities`; also `server/src/dmw/threads/capabilities` | rule discover-provider-facts: no provider facts as constants | — |
 | Batch Runs and batch planning (one Workflow over many documents) | `server/src/dmw/threads/batches`; also `server/src/dmw/threads/extraction_planning`, `server/src/dmw/content/process/batch_artifacts.py` | — | open at the owner: SRD-2, SC-6, SRD-3 |
 | Removing Runs: the one removal, and the policies that call it | `server/src/dmw/threads/run_removal`; also `server/src/dmw/threads/run_erasure`, `server/src/dmw/threads/import_retirements` | — | — |
-| Fetching sources: mirrors and source updates | `server/src/dmw/threads/services/thread_actions/source_updates.py` | — | to merge: `server/src/dmw/content/git_host/mirror_jobs.py` (SC-12): a second job mechanism, in memory only |
+| Following a source update: starting the Workflows that depend on it | `server/src/dmw/threads/services/thread_actions/source_updates.py` | — | — |
 | Taking in a person's answer to a step, and the digest of what was answered | `server/src/dmw/threads/services/thread_actions/human_responses.py` | — | to merge: `frontend/src/features/knowledgeData/releases/releaseRequest.ts` (WEB-6): the browser computes a digest the server stores |
 | Memories: notes and Thread passages kept at hand | `server/src/dmw/threads/memories`; also `docs/components/memory.md` | — | — |
 
@@ -430,10 +432,10 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `connector/layers.json` | 1 |
 | `frontend/layers.json` | 378 |
 | `frontend/scripts/entry-cycles-baseline.json` | 2 |
-| `frontend/scripts/model-wording-baseline.json` | 95 |
-| `frontend/scripts/permission-gates-baseline.json` | 13 |
+| `frontend/scripts/model-wording-baseline.json` | 104 |
+| `frontend/scripts/permission-gates-baseline.json` | 15 |
 | `frontend/scripts/project-routes-baseline.json` | 31 |
-| `frontend/scripts/screen-wording-baseline.json` | 30 |
+| `frontend/scripts/screen-wording-baseline.json` | 31 |
 | `frontend/scripts/ui-boundary-baseline.json` | 3 |
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
 | `frontend/shared-components.json` | 210 |

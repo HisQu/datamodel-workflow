@@ -15,8 +15,9 @@
 #   to_merge  other places doing the same job today; each goes into the owner (finding id).
 #   debt      finding ids open at the owner itself (a rename, a split), not a second owner.
 #   claims    the discovered things this row owns: folders, routes, stores (prefixes), settings.
-# Finding ids are those of the ownership audits of 19 Dec 2026 (SC, SRD, WEB, EDGES) and the
-# plan's decisions (P1 to P3); a row cites them until the work lands.
+# Finding ids are those of the ownership audits of 19 Dec 2026 (SC, SRD, WEB, EDGES), of the
+# architecture lead's review of this map (ARCH) and the plan's decisions (P1 to P3); a row cites
+# them until the work lands. The audits are in .local/relay2/ownership-1219/ on the owner's PC.
 
 # ---------------------------------------------------------------------------------------------
 # Containers and server modules: the rows that claim folders, route groups, stores and settings.
@@ -273,10 +274,14 @@ kept_by = "generated Ajv validators (live:validators:check)"
 [[concerns]]
 id = "types.gta"
 group = "Types and contracts"
-concern = "The GTA sidecar's contract (API-key LLM calls)"
+concern = "The GTA contract (API-key LLM calls), as DMW pins it from the GTA repository"
 owner = "connector/schema/gta"
-also = ["connector/src/gta"]
-kept_by = "generated types in connector/src/gta/generated; gate risk `contract`"
+also = ["connector/src/gta", "versions.toml"]
+kept_by = "generated types in connector/src/gta/generated (not in check-generated: the export needs SSH to GTA); gate risk `contract`"
+to_merge = [
+  { path = "server/src/dmw/threads/server_keys/gta_client.py", finding = "ARCH-1", what = "the server's GTA client pins the contract version by hand; read it from contract.json" },
+  { path = "connector/src/gta/gtaContract.ts", finding = "ARCH-1", what = "the connector's version constant repeats contract.json" },
+]
 
 [[concerns]]
 id = "types.process-vocabulary"
@@ -301,7 +306,7 @@ group = "Types and contracts"
 concern = "Reading and writing a version reference <id>@<version> on the server"
 owner = "server/src/dmw/kernel/refs.py"
 also = ["server/src/dmw/kernel/reference_texts.py"]
-kept_by = "check-one-owner version-reference with its baseline"
+kept_by = "check-one-owner version-reference; its 10 baseline rows in scripts/one_owner_baseline.toml are the places still to merge, each with its reason"
 
 [[concerns]]
 id = "types.web-version-reference"
@@ -325,9 +330,17 @@ also = ["server/src/dmw/accounts/domain/assessment.py", "server/src/dmw/accounts
 kept_by = "every service checks through AccessControl; gate risk `security`"
 
 [[concerns]]
+id = "permissions.merge-rules"
+group = "Permissions"
+concern = "A project's rules for own work: merge alone, second reviewer, by kind of change and role"
+owner = "server/src/dmw/accounts/domain/project_settings.py"
+also = ["docs/adr/0028-who-may-merge-their-own-change.md"]
+kept_by = "pure functions over the project's settings"
+
+[[concerns]]
 id = "permissions.review-authority"
 group = "Permissions"
-concern = "Who may decide and merge a review (curators, own work, merge alone, second reviewer)"
+concern = "Applying those rules to one review decision: which items a person covers, the refusal"
 owner = "server/src/dmw/api/routes/content/dependencies.py"
 also = ["server/src/dmw/api/threads_ports.py"]
 kept_by = "none"
@@ -382,6 +395,8 @@ id = "settings.connector"
 group = "Settings and preferences"
 concern = "The connector's own configuration on a PC (connector.toml)"
 owner = "connector/src/config"
+also = ["connector/schema/connector-config.schema.json"]
+kept_by = "check-generated (connector/src/config/generated)"
 
 # ---------------------------------------------------------------------------------------------
 [[concerns]]
@@ -459,21 +474,18 @@ id = "items.upstream"
 group = "Items, versions and pins"
 concern = "Importing, patching and proposing back pinned upstream files"
 owner = "server/src/dmw/content/term_alignment"
+also = ["server/src/dmw/content/services/project", "server/src/dmw/content/git_host", "server/src/dmw/api/upstream_follows.py"]
+kept_by = "pure planners in term_alignment, their use cases in services/project; one job spread over four folders"
 debt = ["SC-8"]
-to_merge = [
-  { path = "server/src/dmw/content/services/project/upstream_imports.py", finding = "SC-8", what = "the second upstream_imports" },
-  { path = "server/src/dmw/content/services/project/upstream_proposals.py", finding = "SC-8", what = "the second upstream_proposals" },
-  { path = "server/src/dmw/api/upstream_follows.py", finding = "SC-8", what = "following upstream in the HTTP package" },
-]
 
 [[concerns]]
-id = "items.project-mapping"
+id = "items.provenance-mapping"
 group = "Items, versions and pins"
-concern = "A project's own mappings and views (provenance mapping, view profile)"
-owner = "server/src/dmw/content/services/process"
-to_merge = [
-  { path = "server/seed/rg/provenance-mapping.toml", finding = "SRD-8", what = "bound by project id in server configuration; becomes a reviewed project item bound by role" },
-]
+concern = "A project's provenance mapping: which project terms the recorded provenance uses"
+owner = "server/src/dmw/data/knowledge/graphs/mapping.py"
+also = ["server/src/dmw/data/knowledge/module.py"]
+kept_by = "bound by project id in server configuration today; target, a reviewed project item bound by role"
+debt = ["SRD-8"]
 
 # ---------------------------------------------------------------------------------------------
 [[concerns]]
@@ -589,13 +601,18 @@ owner = "server/src/dmw/threads/run_removal"
 also = ["server/src/dmw/threads/run_erasure", "server/src/dmw/threads/import_retirements"]
 
 [[concerns]]
-id = "runs.source-fetch"
+id = "items.mirrors"
+group = "Items, versions and pins"
+concern = "Fetching a mirrored repository into DMW's Git host"
+owner = "server/src/dmw/content/git_host/mirror_jobs.py"
+kept_by = "jobs and their last outcome live in memory only"
+debt = ["SC-12"]
+
+[[concerns]]
+id = "runs.source-updates"
 group = "Runs, steps and tools"
-concern = "Fetching sources: mirrors and source updates"
+concern = "Following a source update: starting the Workflows that depend on it"
 owner = "server/src/dmw/threads/services/thread_actions/source_updates.py"
-to_merge = [
-  { path = "server/src/dmw/content/git_host/mirror_jobs.py", finding = "SC-12", what = "a second job mechanism, in memory only" },
-]
 
 [[concerns]]
 id = "runs.answers"
@@ -914,10 +931,10 @@ to_merge = [
 "server/tests/content/process/graph/process_model_terms_baseline.toml" = 16
 "server/tests/seed/test_tool_fixtures_baseline.toml" = 4
 "frontend/scripts/entry-cycles-baseline.json" = 2
-"frontend/scripts/model-wording-baseline.json" = 95
-"frontend/scripts/permission-gates-baseline.json" = 13
+"frontend/scripts/model-wording-baseline.json" = 104
+"frontend/scripts/permission-gates-baseline.json" = 15
 "frontend/scripts/project-routes-baseline.json" = 31
-"frontend/scripts/screen-wording-baseline.json" = 30
+"frontend/scripts/screen-wording-baseline.json" = 31
 "frontend/scripts/ui-boundary-baseline.json" = 3
 "frontend/scripts/visible-ids-baseline.json" = 0
 "frontend/layers.json" = 378

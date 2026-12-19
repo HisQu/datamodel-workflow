@@ -106,6 +106,7 @@ to_merge = [
 "frontend/layers.json" = 0
 "connector/layers.json" = 0
 "frontend/shared-components.json" = 0
+"frontend/scripts/gates-baseline.json" = 1
 """
 CATALOGUE: Final = (
     "# UI\n\nThe standard.\n\n<!-- catalogue:begin -->\n<!-- catalogue:end -->\n\nTheme.\n"
@@ -141,6 +142,7 @@ def _write(root: Path, relative: str, text: str) -> None:
 def repository(tmp_path: Path) -> Path:
     _write(tmp_path, "scripts/code_map.toml", INPUTS)
     _write(tmp_path, "scripts/owner_map.toml", OWNER_MAP)
+    _write(tmp_path, "frontend/scripts/gates-baseline.json", compact_json_text(GATES))
     _write(tmp_path, "server/src/dmw/content/records.py", 'COLLECTION_NAME = "content_records"\n')
     _write(tmp_path, "docs/architecture.md", ARCHITECTURE)
     _write(tmp_path, "server/pyproject.toml", CONTRACTS)
@@ -261,9 +263,10 @@ def test_a_package_without_its_statement_fails(
     assert all(message in errors for message in named)
 
 
-LAYERS_WITH_ONE_EXCEPTION: Final = {
+GATES: Final = {"features/a/A.tsx": {"count": 1, "reason": "r"}}
+LAYERS_WITH_A_NESTED_EXCEPTION: Final = {
     **LAYERS,
-    "baseline": [{"file": "ui/x.ts", "imports": "app", "reason": "r"}],
+    "selfContained": [{"folder": "vendor/v", "baseline": [{"file": "vendor/v/a.ts"}]}],
 }
 
 
@@ -305,8 +308,36 @@ LAYERS_WITH_ONE_EXCEPTION: Final = {
             "types.client: server/src/dmw/content/corpus/gone.py does not exist",
         ),
         (
-            {"frontend/layers.json": compact_json_text(LAYERS_WITH_ONE_EXCEPTION)},
+            {"frontend/layers.json": compact_json_text(LAYERS_WITH_A_NESTED_EXCEPTION)},
             "baseline frontend/layers.json grew: 1 entries, ceiling 0",
+        ),
+        (
+            {
+                "frontend/scripts/gates-baseline.json": compact_json_text(
+                    {"features/a/A.tsx": {"count": 2, "reason": "r"}}
+                )
+            },
+            "baseline frontend/scripts/gates-baseline.json grew: 2 entries, ceiling 1",
+        ),
+        (
+            {"frontend/scripts/gates-baseline.json": "{}"},
+            "baseline frontend/scripts/gates-baseline.json shrank to 0: lower its ceiling to 0",
+        ),
+        (
+            {
+                "server/src/dmw/accounts/store.py": (
+                    'due = connection.document_collection("billing_due")\n'
+                )
+            },
+            "store prefix 'billing' has no row",
+        ),
+        (
+            {
+                "scripts/owner_map.toml": OWNER_MAP.replace(
+                    'owner = "server/src/dmw"\n', 'owner = "server/src/dmw"\nowner2 = "x"\n'
+                )
+            },
+            "container.server: unknown field 'owner2'",
         ),
     ],
     ids=[
@@ -317,7 +348,11 @@ LAYERS_WITH_ONE_EXCEPTION: Final = {
         "two rows claiming one folder",
         "a place to merge without a finding id",
         "a place to merge that is gone",
-        "a baseline that grew",
+        "a nested baseline that grew",
+        "an allowance count that grew",
+        "a baseline that shrank under its ceiling",
+        "a collection opened by name that no row claims",
+        "a field the map does not know",
     ],
 )
 def test_the_owner_map_fails_on_an_unowned_or_twice_owned_concern(
@@ -330,7 +365,8 @@ def test_the_owner_map_fails_on_an_unowned_or_twice_owned_concern(
     # Spec: the architecture brief of 19 Dec 2026, job 4: the check fails when a new top-level
     # folder, route group, store or settings group has no row, when a baseline grows, and when
     # two modules claim one concern; and a row never lists two owners as valid.
+    assert code_map.main(["--root", str(repository)]) == 0
     for relative, text in files.items():
         _write(repository, relative, text)
-    assert code_map.main(["--root", str(repository)]) == 1
+    assert code_map.main(["--root", str(repository), "--check"]) == 1
     assert named in capsys.readouterr().err

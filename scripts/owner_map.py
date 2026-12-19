@@ -6,14 +6,16 @@ things a row must claim are found in the tree, so a new one cannot go unowned:
 - folders: the repository's top-level folders;
 - routes: the route groups under `server/src/dmw/api/routes` (packages and modules);
 - stores: the prefixes of the server's MongoDB collections, read from module-level constants
-  named `…COLLECTION` or `…COLLECTION_NAME`; a collection must sit under the row that claims
-  its prefix;
+  named `…COLLECTION` or `…COLLECTION_NAME` and from `document_collection("…")` calls with a
+  literal name; a collection must sit under the row that claims its prefix;
 - settings: the top-level sections of `server/src/dmw/kernel/configuration_defaults.toml`.
 
 Each is claimed by exactly one row. A row has one owner, or none and a `gap`; every other place
-doing the same job is `to_merge` with its finding id, and every repository path a row names
-must exist. The ratchet baselines found in the tree each have a ceiling in `[baselines]` that
-equals their entries. `scripts/code_map.py` builds and renders this with the rest of the map;
+doing the same job is `to_merge` with its finding id, every repository path a row names must
+exist, and a row holds only the known fields, each of its type. The ratchet baselines found in
+the tree each have a ceiling in `[baselines]` that equals their entries: what each check allows,
+so an entry counts its `count` where it has one, and a declaration counts every `baseline` list
+it holds, however deep. `scripts/code_map.py` builds and renders this with the rest of the map;
 its `--check` fails on any problem listed here. Standard library only.
 """
 
@@ -37,12 +39,28 @@ DECLARATIONS_WITH_BASELINES: Final = (
     "frontend/shared-components.json",
 )
 SKIPPED_FOLDERS: Final = frozenset({"node_modules", "dist", "build", "__pycache__"})
-FINDING: Final = re.compile(r"^(?:SC|SRD|WEB|EDGES)-\d+$|^P\d+$")
+FINDING: Final = re.compile(r"^(?:SC|SRD|WEB|EDGES|ARCH)-\d+$|^P\d+$")
 COLLECTION: Final = re.compile(
     r'^[A-Z_]*COLLECTION(?:_NAME)?(?::\s*Final(?:\[str\])?)?\s*=\s*"([a-z]+)_[a-z_]+"',
     re.MULTILINE,
 )
+COLLECTION_CALL: Final = re.compile(r'document_collection\(\s*"([a-z]+)_[a-z_]+"')
 BASELINE_NAME: Final = re.compile(r"baseline\.(?:toml|json)$")
+ROW_FIELDS: Final = {
+    "id": str,
+    "group": str,
+    "concern": str,
+    "owner": str,
+    "outside": bool,
+    "also": list,
+    "kept_by": str,
+    "to_merge": list,
+    "debt": list,
+    "gap": list,
+    "target": str,
+    "claims": dict,
+}
+MERGE_FIELDS: Final = {"path": str, "finding": str, "what": str, "outside": bool}
 
 ClaimKind = Literal["folders", "routes", "stores", "settings"]
 CLAIM_KINDS: Final = cast("tuple[ClaimKind, ...]", get_args(ClaimKind))
@@ -92,11 +110,47 @@ def _strings(value: object) -> tuple[str, ...]:
     return tuple(str(item) for item in value) if isinstance(value, list) else ()
 
 
-def _concern(row: dict[str, object]) -> Concern:
+def _shape_problems(table: dict[str, object], fields: dict[str, type], where: str) -> list[str]:
+    """Unknown fields, fields of the wrong type, and lists that hold anything but text."""
+    problems = [f"{where}: unknown field {key!r}" for key in table if key not in fields]
+    for key, value in table.items():
+        kind = fields.get(key)
+        if kind is None:
+            continue
+        if not isinstance(value, kind):
+            problems.append(f"{where}: {key!r} must be a {kind.__name__}")
+        elif isinstance(value, str) and not value.strip():
+            problems.append(f"{where}: {key!r} is empty")
+        elif (
+            isinstance(value, list)
+            and key != "to_merge"
+            and not all(isinstance(item, str) for item in value)
+        ):
+            problems.append(f"{where}: {key!r} lists text only")
+    return problems
+
+
+def _concern(row: dict[str, object]) -> tuple[Concern, list[str]]:
+    where = f"{INPUT_FILE.as_posix()} {row.get('id') or '(no id)'}"
+    problems = _shape_problems(row, ROW_FIELDS, where)
     claims = row.get("claims", {})
     claim_table = claims if isinstance(claims, dict) else {}
+    problems += [
+        f"{where}: unknown claim kind {kind!r}" for kind in claim_table if kind not in CLAIM_KINDS
+    ]
     merges = row.get("to_merge", [])
-    return Concern(
+    merge_rows = merges if isinstance(merges, list) else []
+    for merge in merge_rows:
+        if not isinstance(merge, dict):
+            problems.append(f"{where}: each to_merge entry is a table")
+            continue
+        problems += _shape_problems(merge, MERGE_FIELDS, f"{where} to_merge")
+        problems += [
+            f"{where} to_merge: needs {key!r}"
+            for key in ("path", "finding", "what")
+            if key not in merge
+        ]
+    concern = Concern(
         id=str(row.get("id", "")),
         group=str(row.get("group", "")),
         concern=str(row.get("concern", "")),
@@ -111,7 +165,7 @@ def _concern(row: dict[str, object]) -> Concern:
                 str(merge.get("what", "")),
                 merge.get("outside") is True,
             )
-            for merge in (merges if isinstance(merges, list) else [])
+            for merge in merge_rows
             if isinstance(merge, dict)
         ),
         debt=_strings(row.get("debt")),
@@ -119,6 +173,7 @@ def _concern(row: dict[str, object]) -> Concern:
         target=str(row.get("target", "")),
         claims={kind: _strings(claim_table.get(kind)) for kind in CLAIM_KINDS},
     )
+    return concern, problems
 
 
 def _python_files(root: Path) -> list[Path]:
@@ -148,7 +203,8 @@ def discovered(repository: Path) -> dict[ClaimKind, dict[str, tuple[str, ...]]]:
     stores: dict[str, tuple[str, ...]] = {}
     server_root = repository / SERVER_ROOT
     for path in _python_files(server_root) if server_root.is_dir() else []:
-        for prefix in COLLECTION.findall(path.read_text(encoding="utf-8")):
+        text = path.read_text(encoding="utf-8")
+        for prefix in [*COLLECTION.findall(text), *COLLECTION_CALL.findall(text)]:
             stores[prefix] = (*stores.get(prefix, ()), path.relative_to(repository).as_posix())
     defaults = repository / CONFIGURATION_DEFAULTS
     sections = tomllib.loads(defaults.read_text(encoding="utf-8")) if defaults.is_file() else {}
@@ -159,30 +215,40 @@ def discovered(repository: Path) -> dict[ClaimKind, dict[str, tuple[str, ...]]]:
 
 
 def _entries(value: object) -> int:
-    """Entries of a TOML baseline: each table counts its `count`, or one; tables recurse."""
-    if isinstance(value, list):
-        return sum(
-            item["count"] if isinstance(item, dict) and isinstance(item.get("count"), int) else 1
-            for item in value
-        )
+    """Entries a check allows: each item counts its `count` where it has one, else one."""
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return sum(
+        item["count"] if isinstance(item, dict) and isinstance(item.get("count"), int) else 1
+        for item in items
+    )
+
+
+def _declared_entries(value: object) -> int:
+    """A declaration's allowances: every list under a `baseline` key, however deep."""
     if isinstance(value, dict):
-        return sum(_entries(item) for item in value.values() if isinstance(item, (list, dict)))
+        return sum(
+            _entries(item) if key == "baseline" else _declared_entries(item)
+            for key, item in value.items()
+        )
+    if isinstance(value, list):
+        return sum(_declared_entries(item) for item in value)
     return 0
 
 
 def baseline_entries(path: Path, table: str | None = None) -> int:
-    """The entries a ratchet baseline holds: TOML tables (only `table`, where a file also keeps
-    records that may grow), JSON keys or items, or a declaration's `baseline` list."""
+    """The entries a ratchet baseline holds. A TOML file counts the tables in its top-level
+    arrays (only `table`, where the file also keeps records that may grow); a JSON baseline its
+    keys or items; a declaration (`layers.json`, `shared-components.json`) its `baseline` lists."""
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".toml":
         data = tomllib.loads(text)
-        return _entries(data.get(table, []) if table else data)
+        if table:
+            return _entries(data.get(table, []))
+        return sum(_entries(item) for item in data.values() if isinstance(item, list))
     data = json.loads(text)
-    if isinstance(data, dict) and "baseline" in data:
-        surfaces = data.get("surfaces")
-        nested = surfaces.get("baseline", []) if isinstance(surfaces, dict) else []
-        return len(data["baseline"]) + len(nested)
-    return len(data) if isinstance(data, (dict, list)) else 0
+    if path.as_posix().endswith(DECLARATIONS_WITH_BASELINES):
+        return _declared_entries(data)
+    return _entries(data)
 
 
 def baseline_files(repository: Path) -> list[str]:
@@ -264,8 +330,10 @@ def _claim_problems(
 def build(repository: Path) -> OwnerMap:
     inputs = tomllib.loads((repository / INPUT_FILE).read_text(encoding="utf-8"))
     rows = inputs.get("concerns", [])
-    concerns = tuple(_concern(row) for row in rows if isinstance(row, dict))
-    problems = [problem for concern in concerns for problem in _row_problems(concern, repository)]
+    parsed = [_concern(row) for row in rows if isinstance(row, dict)]
+    concerns = tuple(concern for concern, _ in parsed)
+    problems = [problem for _, shape in parsed for problem in shape]
+    problems += [problem for concern in concerns for problem in _row_problems(concern, repository)]
     ids = [concern.id for concern in concerns]
     problems += [
         f"{INPUT_FILE.as_posix()}: id {i!r} is used twice"
