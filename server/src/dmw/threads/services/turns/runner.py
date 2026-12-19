@@ -182,6 +182,9 @@ class Runner:
         if self._dispatcher is not None:
             await self._dispatcher.dispatch_thread(thread_id)
 
+    async def builtin_waiting(self, thread_id: ThreadId) -> bool:
+        return self._server_tools is not None and await self._server_tools.queued(thread_id)
+
     async def refresh(self, thread_id: ThreadId) -> LoadedThread:
         """Load, write the projection and make sure the open turn has its record."""
         loaded = await self.load(thread_id)

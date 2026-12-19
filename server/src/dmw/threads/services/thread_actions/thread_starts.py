@@ -226,8 +226,7 @@ class ThreadStarts:
             ),
             expected_last=0,
         )
-        await context.runner.advance(record.thread_id, run_builtins=False)
-        context.wakes.wake(record.thread_id)
+        await context.wakes.advance_in_request(record.thread_id)
         return await context.runner.load(record.thread_id)
 
     async def prepare_start(
@@ -353,8 +352,7 @@ class ThreadStarts:
             ),
             expected_last=at_entry,
         )
-        await context.runner.advance(record.thread_id, run_builtins=False)
-        context.wakes.wake(record.thread_id)
+        await context.wakes.advance_in_request(record.thread_id)
         return await context.runner.load(record.thread_id)
 
     async def fork_point(self, thread_id: ThreadId, at_entry: int) -> ForkPoint:

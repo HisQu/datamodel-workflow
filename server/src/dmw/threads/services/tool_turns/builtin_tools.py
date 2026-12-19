@@ -251,6 +251,10 @@ class BuiltinToolRunner:
         """Connected after the memories are built: they read Thread entries."""
         self._memory_cleanup = tools
 
+    async def queued(self, thread_id: ThreadId) -> bool:
+        turns = await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED])
+        return any(turn.runs_on_server for turn in turns)
+
     async def run_queued(self, thread_id: ThreadId) -> bool:
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
             if not turn.runs_on_server:
