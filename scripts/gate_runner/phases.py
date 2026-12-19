@@ -15,6 +15,8 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from .outcomes import near_limit
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
@@ -139,7 +141,8 @@ class PhaseLog:
                 phase.cpu_seconds = round(phase.cpu_seconds, 3)
 
     def write(self, results: Path, outcomes: Path | None, failure: str | None) -> None:
-        """The log as JSON, and the JUnit report beside it if the server tests wrote one."""
+        """The log as JSON, and the JUnit report beside it if the server tests wrote one; each
+        test that passed near its limit is named in the gate's output, which the waiter reads."""
         results.mkdir(parents=True, exist_ok=True)
         log = {
             "format": LOG_FORMAT,
@@ -159,3 +162,5 @@ class PhaseLog:
         (results / PHASES_FILE).write_text(text + "\n", encoding="utf-8")
         if outcomes is not None and outcomes.is_file():
             shutil.copyfile(outcomes, results / OUTCOMES_FILE)
+            for line in near_limit(outcomes, str(log["host"])):
+                print(line, flush=True)  # noqa: T201 - the gate's output, as its other lines

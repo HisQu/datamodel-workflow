@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 from xml.etree import ElementTree
 
-from .common import EXCHANGE_TEST, TEST_OUTCOMES, GateError
+from .common import EXCHANGE_TEST, TEST_OUTCOMES, TEST_TIMEOUT_SECONDS, GateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -16,6 +16,14 @@ if TYPE_CHECKING:
 RERUN_LIMIT: Final = 20
 PASSED: Final = "passed"
 FAILED: Final = "failed"
+# A test past this share of its limit passes with no margin: one api test ran 1008 to 1490 s
+# against 1500 s from 15 Dec 2026 on and decided two merge gates green. The same test varied by
+# half again between runs, so one past two thirds of its limit can reach it on a slower run.
+NEAR_LIMIT_SHARE: Final = 2 / 3
+NEAR_LIMIT_PREFIX: Final = "NEAR LIMIT: "
+# A test's own `time_limit(seconds)` (tests/conftest.py), carried into the JUnit report.
+TIME_LIMIT_MARKER: Final = "time_limit"
+TIME_LIMIT_PROPERTY: Final = "dmw_gate_time_limit"
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -23,6 +31,8 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TEST):
             item.user_properties.append(("dmw_gate_required", "true"))
+        if (limit := item.get_closest_marker(TIME_LIMIT_MARKER)) is not None:
+            item.user_properties.append((TIME_LIMIT_PROPERTY, str(limit.args[0])))
 
 
 def own_node_id(nodeid: str) -> str:
@@ -49,6 +59,26 @@ def forbidden_outcomes(report: Path) -> list[str]:
         if case.find("properties/property[@name='dmw_gate_required'][@value='true']") is not None
         for skipped in case.findall("skipped")
     ]
+
+
+def near_limit(report: Path, host: str) -> list[str]:
+    """Each test of the JUnit report that took more than NEAR_LIMIT_SHARE of its limit (the run's
+    TEST_TIMEOUT_SECONDS, or its own longer `time_limit`): its time, its limit and `host`. A
+    warning, never a verdict: no report, or one that doesn't read, names none."""
+    try:
+        root = ElementTree.parse(report).getroot()  # noqa: S314 - our own pytest report
+    except (OSError, ElementTree.ParseError):
+        return []
+    found: list[str] = []
+    for case in root.iter("testcase"):
+        own = case.find(f"properties/property[@name='{TIME_LIMIT_PROPERTY}']")
+        limit = max(TEST_TIMEOUT_SECONDS, float(own.get("value", 0)) if own is not None else 0)
+        if (seconds := float(case.get("time", 0))) > NEAR_LIMIT_SHARE * limit:
+            found.append(
+                f"{NEAR_LIMIT_PREFIX}{case.get('classname')}::{case.get('name')} took "
+                f"{seconds:.0f} s of its {limit:.0f} s limit ({seconds / limit:.0%}) on {host}"
+            )
+    return found
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:

@@ -34,6 +34,34 @@ def test_new_makes_the_tree_from_origin_v2_with_its_owner_file(
         made(worktrees, shared)
 
 
+# Spec: gate-tool-1219 item 7: a lead may make the package's notes and logs folders before its
+# tree (19 Dec 2026: one had to make a worktree by hand); `new` keeps them and what they hold. A
+# file or a link where one of them would go, or the owner file, still refuses.
+def test_new_keeps_the_notes_and_logs_folders_made_before_it(
+    worktrees: ModuleType, shared: Path, tmp_path: Path
+) -> None:
+    root = shared.parent / ".local" / "wt"
+    (root / "pkg.logs").mkdir(parents=True)
+    (root / "pkg.logs" / "gate-1.log").write_text("fictional\n", encoding="utf-8")
+    (root / "pkg.scratch").mkdir()
+
+    made(worktrees, shared)
+
+    assert (root / "pkg.logs" / "gate-1.log").read_text(encoding="utf-8") == "fictional\n"
+    (tmp_path / "elsewhere").mkdir()
+    link(tmp_path / "elsewhere", root / "linked.scratch")
+    (root / "filed.logs").write_text("a file, not a folder\n", encoding="utf-8")
+    (root / "owned.owner.toml").write_text('owner = "another"\n', encoding="utf-8")
+    for package, beside in (
+        ("linked", "linked.scratch"),
+        ("filed", "filed.logs"),
+        ("owned", "owned.owner.toml"),
+    ):
+        with pytest.raises(worktrees.Refused, match=f"{beside} exists already"):
+            made(worktrees, shared, package)
+        assert not (root / package).exists()
+
+
 def unmerged(tree: Path, _shared: Path) -> None:
     commit(tree, "work.txt", "unpushed\n")
 
