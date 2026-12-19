@@ -74,7 +74,7 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
   }, [connectSaver, writeEdits, run]);
 
   const changed = (next: (current: StagedEdits<Edit>) => StagedEdits<Edit>) => {
-    if (saving.status === "failed") reset();
+    reset();
     setEdits(next);
   };
   return {
