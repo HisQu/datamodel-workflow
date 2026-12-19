@@ -10,6 +10,7 @@
     "namedIn": "named in: {{texts}}",
     "overview": "Overview",
     "provenance": "Provenance",
+    "shownByValue": "Also on this card: {{name}}",
     "sourceUnavailable": "This document reference is unavailable.",
     "technical": "Technical details",
     "title": "Statements"

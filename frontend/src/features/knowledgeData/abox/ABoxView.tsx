@@ -69,6 +69,12 @@ type EntityExtra = NonNullable<ComponentProps<typeof TextWithStatements>["entity
 type EntityCard = Parameters<EntityExtra["card"]>[0];
 type EntityMention = Parameters<EntityExtra["mention"]>[1];
 
+/** An individual by the name D serves for it, else its first words, else its key. */
+const individualName = (body: ServedRegestView, iri: string): string => {
+  const individual = body.individuals.find((each) => each.key === iri);
+  return individual?.name ?? individual?.words ?? iri;
+};
+
 /** The number a statement key (`<result>#<n>`) ends with. */
 const numberOf = (key: string): number => Number(key.slice(key.lastIndexOf("#") + 1));
 
@@ -86,12 +92,23 @@ function ABoxRegest({ subject, body, statementParts, entityParts, comments }: { 
   const unpin = useCallback(() => { setPin(null); }, []);
   // Only statements D recorded as one result can be cited by a data model issue (J-XD1), by D's key: `<result>/statements/<n>`.
   const result = subject.recordedAs ?? null;
-  const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement) => (
+  // A statement the card shows by a value (the view's `absorbed`) has no card of its own: its parts stand on this one,
+  // under the name of what it names, so a reading round's reader judges every statement D counts (C-B29).
+  const extra = useMemo(() => (statementParts === undefined && result === null ? undefined : (placed: PlacedStatement, absorbed: readonly PlacedStatement[]) => (
     <>
       {statementParts?.(placed.statement.number)}
       {result === null ? null : <AddIssueLink occurrence={statementOccurrence(result, placed.statement.number, [...placed.statement.evidence].sort((a, b) => (a.start ?? 0) - (b.start ?? 0)).flatMap((span) => (span.quote ? [span.quote] : [])))} />}
+      {statementParts === undefined ? null : absorbed.map((shown) => {
+        const parts = statementParts(shown.statement.number);
+        return parts === null || parts === undefined ? null : (
+          <div key={shown.key} className="space-y-1">
+            <p className="app-text-muted text-xs">{t("data.abox.shownByValue", { name: shown.statement.subjects.map((iri) => individualName(body, iri)).join(", ") })}</p>
+            {parts}
+          </div>
+        );
+      })}
     </>
-  )), [statementParts, result]);
+  )), [statementParts, result, body, t]);
   const entity = useMemo(() => (entityParts === undefined ? undefined : {
     card: (card: EntityCard) => entityParts.card(card.individual.iri, body.results.flatMap((each) => each.statements).filter((statement) => statement.subjects.includes(card.individual.iri)).map((statement) => statement.number), card.mentions.map((mention) => mention.key)),
     mention: (_: EntityCard, mention: EntityMention) => {

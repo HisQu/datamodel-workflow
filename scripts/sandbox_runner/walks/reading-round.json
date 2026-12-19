@@ -89,6 +89,13 @@
           "selector": ":nth-match(li.app-statement-card:visible, 5) button:has-text(\"Save\")",
           "wait": 1500
         },
+        {
+          "click": true,
+          "nth": 1,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(1)",
+          "wait": 1500
+        },
+        {"full": true, "shot": "en-07a-folded-statement-judged", "wait": 500},
         {"mark": "diocese of Nirgendwo", "wait": 300},
         {"click": "Use the selected words", "exact": true, "role": "button", "wait": 300},
         {"click": true, "selector": "label:visible:has-text(\"O1 entity\")", "wait": 300},

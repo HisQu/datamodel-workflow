@@ -10,6 +10,7 @@
     "namedIn": "genannt in: {{texts}}",
     "overview": "Übersicht",
     "provenance": "Herkunft",
+    "shownByValue": "Ebenfalls auf dieser Karte: {{name}}",
     "sourceUnavailable": "Diese Dokumentreferenz ist nicht verfügbar.",
     "technical": "Technische Details",
     "title": "Aussagen"
