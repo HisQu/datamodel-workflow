@@ -12,18 +12,8 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from dmw.data.rdf_answers import SolutionTable
     from dmw.kernel.rdf import Iri, Quad
-
-
-@dataclass(frozen=True, slots=True)
-class SolutionTable:
-    """The solutions of a SELECT query, each value in N-Triples form or `None` if unbound;
-    or the answer of an ASK query as one row with `ask`."""
-
-    variables: tuple[str, ...]
-    rows: tuple[tuple[str | None, ...], ...]
-    truncated: bool
-    """More solutions existed than the limit allowed."""
 
 
 @dataclass(frozen=True, slots=True)
