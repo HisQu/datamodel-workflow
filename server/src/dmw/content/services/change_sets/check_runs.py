@@ -40,6 +40,7 @@ from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.project.term_alignments import model_context_graphs
 from dmw.content.services.project.upstream_pins import pinned_repositories
 from dmw.content.versioning.blob_reads import required_blob
+from dmw.kernel.checks import stopped_by_engine
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
@@ -214,10 +215,7 @@ async def base_check_run(
     if (
         stored is not None
         and (project_id is None or stored.process_report is not None)
-        and not any(
-            result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
-            for result in stored.results
-        )
+        and not stopped_by_engine(stored.results)
     ):
         return stored
     if project_id is None:

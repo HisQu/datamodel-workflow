@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from fastapi.testclient import TestClient
 
+from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from dmw.data import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import cannot_run_results
@@ -22,8 +23,11 @@ from tests.content.mongo_support import (
     release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
+    ADMINISTRATOR_EMAIL,
     _assert_problem,
+    _log_in,
     _project_with_reader,
+    invite_member,
 )
 from tests.fictional_ontologies import (
     CORE_TURTLE,
@@ -216,7 +220,8 @@ def test_checks_that_did_not_finish_in_time_run_again_when_a_reader_asks(
 ) -> None:
     """Spec (checks.md, reuse of a report): a version's report whose checks met the time limit
     answers a page's look; `again=true` runs them again and answers with the fresh report;
-    a report that ran to its end is reused even then. Reading the checks is all it takes."""
+    a report that ran to its end is reused even then. Reading the checks is all it takes, and
+    the server says when running them again may help."""
     project_id, reader, commit = _merged_model(client)
     checks = f"/api/projects/{project_id}/content/ontology/checks"
     runs = EngineRuns(monkeypatch)
@@ -224,6 +229,7 @@ def test_checks_that_did_not_finish_in_time_run_again_when_a_reader_asks(
     timed_out = client.get(checks, params={"version": commit}, headers=reader)
     assert timed_out.status_code == 200, timed_out.text
     assert timed_out.json()["status"] == "cannot_run"
+    assert timed_out.json()["may_run_again"] is True
     runs.timing_out = False
     ran = runs.count
     looked = client.get(checks, params={"version": commit}, headers=reader)
@@ -233,6 +239,7 @@ def test_checks_that_did_not_finish_in_time_run_again_when_a_reader_asks(
 
     assert again.status_code == 200, again.text
     assert again.json()["status"] != "cannot_run"
+    assert again.json()["may_run_again"] is False
     assert runs.count > ran
     ran = runs.count
     reused = client.get(checks, params={"version": commit, "again": "true"}, headers=reader)
@@ -240,3 +247,20 @@ def test_checks_that_did_not_finish_in_time_run_again_when_a_reader_asks(
     anonymous = client.get(checks, params={"version": commit, "again": "true"})
     assert anonymous.status_code == client.get(checks, params={"version": commit}).status_code
     assert anonymous.status_code == 401
+    administrator, _ = _log_in(client, ADMINISTRATOR_EMAIL)
+    elsewhere = client.post(
+        "/api/projects", json={"name": "Another project"}, headers=administrator
+    )
+    assert elsewhere.status_code == 201, elsewhere.text
+    outsider = invite_member(
+        client,
+        administrator,
+        elsewhere.json()["id"],
+        SystemGroup.READERS,
+        email="cy.fictional@example.invalid",
+        display_name="Cy Fictional",
+    )
+    looks = client.get(checks, params={"version": commit}, headers=outsider)
+    asks = client.get(checks, params={"version": commit, "again": "true"}, headers=outsider)
+    assert looks.status_code in {403, 404}, looks.text  # a member of another project
+    assert (asks.status_code, asks.json()) == (looks.status_code, looks.json())

@@ -90,3 +90,35 @@ async def test_a_request_for_a_run_never_takes_the_stored_run_a_pages_start_foun
     assert await on_open is stored_run
     assert await requested is not stored_run
     assert checks.runs == 1
+
+
+@pytest.mark.asyncio
+async def test_a_request_for_a_run_never_takes_the_run_a_pages_look_got() -> None:
+    # The page's start found no stored run and looked: its `run` may answer with a kept report
+    # whose checks met the time limit (checks.md, reuse of a report). A request runs them.
+    flights, looks, requests = HeadCheckFlights(), Checks(), Checks()
+
+    on_open = asyncio.ensure_future(flights.join(CHANGE_SET, HEAD, looks.run, _stored(None)))
+    await asyncio.sleep(0)
+    requested = asyncio.ensure_future(flights.join(CHANGE_SET, HEAD, requests.run, None))
+    await asyncio.sleep(0)
+    await looks.release()
+    looked = await on_open
+    await requests.release()
+
+    assert await requested is not looked
+    assert (looks.runs, requests.runs) == (1, 1)
+
+
+@pytest.mark.asyncio
+async def test_a_pages_start_joins_a_requested_run_in_progress() -> None:
+    flights, checks, looks = HeadCheckFlights(), Checks(), Checks()
+
+    requested = asyncio.ensure_future(flights.join(CHANGE_SET, HEAD, checks.run, None))
+    await asyncio.sleep(0)
+    on_open = asyncio.ensure_future(flights.join(CHANGE_SET, HEAD, looks.run, _stored(None)))
+    await asyncio.sleep(0)
+    await checks.release()
+
+    assert await on_open is await requested
+    assert (checks.runs, looks.runs) == (1, 0)

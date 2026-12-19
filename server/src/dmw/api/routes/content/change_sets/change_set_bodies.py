@@ -17,6 +17,7 @@ from dmw.kernel.checks import (
     CheckKind,
     CheckStatus,
     FindingSeverity,
+    stopped_by_engine,
 )
 
 if TYPE_CHECKING:
@@ -418,6 +419,10 @@ class VersionChecksBody(CheckReportBody):
         "its libraries' process shapes and questions."
     )
     readiness: DataModelReadinessBody
+    may_run_again: bool = Field(
+        description="Whether the engine stopped a check of the model or the process graph, so "
+        "running them again (`again=true`) may get further (checks.md, reuse of a report)."
+    )
 
     @classmethod
     def of(
@@ -427,6 +432,7 @@ class VersionChecksBody(CheckReportBody):
             **dict(CheckReportBody.of_report(version, checks.model)),
             process=ProcessCheckReportBody.of(checks.process),
             readiness=DataModelReadinessBody.of(readiness),
+            may_run_again=stopped_by_engine((*checks.model.results, *checks.process.results)),
         )
 
 

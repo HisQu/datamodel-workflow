@@ -74,11 +74,12 @@ async def check_head(
 
 class HeadCheckFlights:
     """The checks of change set heads in progress, by change set and head. A caller that
-    asks for a run (no `stored`) shares a flight that runs the checks, never one that
-    answered with a stored run: a page's start that found one leaves it to run anew."""
+    asks for a run (no `stored`) takes only a flight that a caller asking for a run started:
+    after a page's flight, which answers with the stored run or a look's run (`view`, a kept
+    time-limit report included), it starts its own or joins one started so."""
 
     def __init__(self) -> None:
-        self._pending: dict[tuple[ChangeSetId, GitObjectId], asyncio.Task[_Flown]] = {}
+        self._pending: dict[tuple[ChangeSetId, GitObjectId], _Flight] = {}
 
     async def join(
         self,
@@ -90,34 +91,49 @@ class HeadCheckFlights:
         """The run of the head in progress, else `stored`'s run, else a new one. `stored` is
         asked inside the flight, so a start that arrives just after a run ended finds it."""
         key = (change_set_id, head)
-        while True:
-            pending = self._pending.get(key)
-            if pending is None or pending.done():
-                pending = asyncio.create_task(_flight(run, stored))
-                self._pending[key] = pending
-                pending.add_done_callback(partial(self._landed, key))
-            # One closed page must not cancel the check another reviewer waits for.
-            flown = await asyncio.shield(pending)
-            if flown.ran or stored is not None:
-                return flown.run
-            # A page's start answered with the stored run; this caller asked for a run.
+        flight = self._pending.get(key)
+        if flight is None or flight.task.done():
+            flight = self._start(key, run, stored)
+        # One closed page must not cancel the check another reviewer waits for.
+        found = await asyncio.shield(flight.task)
+        if flight.asked or stored is not None:
+            return found
+        # This caller asked for a run and joined a page's flight.
+        flight = self._pending.get(key)
+        if flight is None or not flight.asked:
+            flight = self._start(key, run, None)
+        return await asyncio.shield(flight.task)
 
-    def _landed(self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[_Flown]) -> None:
-        if self._pending.get(key) is task:
+    def _start(
+        self,
+        key: tuple[ChangeSetId, GitObjectId],
+        run: Callable[[], Awaitable[CheckRun]],
+        stored: Callable[[], Awaitable[CheckRun | None]] | None,
+    ) -> _Flight:
+        flight = _Flight(asyncio.create_task(_flight(run, stored)), asked=stored is None)
+        self._pending[key] = flight
+        flight.task.add_done_callback(partial(self._landed, key, flight))
+        return flight
+
+    def _landed(
+        self, key: tuple[ChangeSetId, GitObjectId], flight: _Flight, _: asyncio.Task[CheckRun]
+    ) -> None:
+        if self._pending.get(key) is flight:
             del self._pending[key]
 
 
 @dataclass(frozen=True, slots=True)
-class _Flown:
-    run: CheckRun
-    ran: bool
-    """Whether the flight ran the checks, not only read the stored run."""
+class _Flight:
+    task: asyncio.Task[CheckRun]
+    asked: bool
+    """Whether a caller that asked for a run started it: it runs the checks as asked, never
+    answering with a stored run or a look's."""
 
 
 async def _flight(
     run: Callable[[], Awaitable[CheckRun]],
     stored: Callable[[], Awaitable[CheckRun | None]] | None,
-) -> _Flown:
+) -> CheckRun:
     if stored is not None and (found := await stored()) is not None:
-        return _Flown(found, ran=False)
-    return _Flown(await run(), ran=True)
+        return found
+    return await run()
