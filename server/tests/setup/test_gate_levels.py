@@ -361,3 +361,18 @@ def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(tmp_path: Pat
     git_repository(tmp_path, base, {"connector/a.ts": "export {};\n"}, {"README.md": "Later\n"})
     found = levels.classified(tmp_path)
     assert (found.level, found.packaged_in_full_gate) == (levels.Level.L1, True)
+
+
+# Spec: gate-tool-1219 item 1: the review budget is Lords rule.dmw-acceptance's, from 19 Dec 2026
+# (one round by default; more by the package's size, up to three; up to five for very important
+# work). The plan says it at every level and points there; no level speaks of Sol rounds.
+@pytest.mark.parametrize("level", list(levels.Level))
+def test_the_plan_names_the_review_budget_of_its_one_home(level: object) -> None:
+    found = levels.classify(change(("docs/notes.md", 1)), RULES)
+    text = levels.plan_text(levels.raised(found, level, "fictional reason"))
+    budget = (
+        "  Review rounds: one by default; more by the package's size, up to three; up to five "
+        "for very important work (Lords rule.dmw-acceptance)."
+    )
+    assert budget in text.splitlines()
+    assert "Sol" not in text
