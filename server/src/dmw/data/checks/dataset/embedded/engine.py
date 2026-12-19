@@ -20,7 +20,7 @@ held at module level or in a stored exception (`native_threads.py`).
 from __future__ import annotations
 
 from importlib.metadata import version
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, final
 
 import pyoxigraph
 import reasonable
@@ -33,6 +33,13 @@ from dmw.data.checks.dataset.embedded.shacl.validators import (
     shacl_validator,
 )
 from dmw.data.checks.dataset.embedded.shapes_data import ShapesData, shacl_rows
+from dmw.data.checks.dataset.oxigraph_printing import (
+    N_TRIPLES,
+    bounded,
+    n_triples_text,
+    term_text,
+    value_text,
+)
 from dmw.data.checks.dataset.ports import (
     AskAnswer,
     NotConstruct,
@@ -59,8 +66,6 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ShaclEngineName
 
 type _Triple = tuple[Node, Node, Node]
-_N_TRIPLES: Final = pyoxigraph.RdfFormat.N_TRIPLES
-_PROBE_SUBJECT: Final = "<urn:dmw:check-run:probe>"
 
 
 @final
@@ -170,12 +175,12 @@ class EmbeddedRun:
             return AskAnswer(value=bool(answer))
         if isinstance(answer, pyoxigraph.QuerySolutions):
             variables = tuple(variable.value for variable in answer.variables)
-            rows, truncated = _bounded(
-                (tuple(_text(solution[variable]) for variable in variables) for solution in answer),
+            rows, truncated = bounded(
+                (tuple(value_text(solution[v]) for v in variables) for solution in answer),
                 maximum,
             )
             return SolutionTable(variables=variables, rows=tuple(rows), truncated=truncated)
-        triples, truncated = _bounded((str(triple) for triple in answer), maximum)
+        triples, truncated = bounded((str(triple) for triple in answer), maximum)
         return TripleCount(count=len(triples), truncated=truncated)
 
     def validate(
@@ -206,13 +211,7 @@ class EmbeddedRun:
         return written.serialize(format="turtle", encoding="utf-8")
 
     def term(self, text: str) -> str | None:
-        try:
-            (quad,) = pyoxigraph.parse(
-                f"{_PROBE_SUBJECT} {_PROBE_SUBJECT} {text} .", pyoxigraph.RdfFormat.N_TRIPLES
-            )
-        except (SyntaxError, ValueError):
-            return None
-        return str(quad.object)
+        return term_text(text)
 
     def _graph(self, graph: GraphName) -> Graph:
         built = self._graphs.get(graph)
@@ -237,7 +236,7 @@ class EmbeddedRun:
         return line
 
     def _parsed(self, line: TripleLine) -> _Triple:
-        (quad,) = pyoxigraph.parse(f"{line} .", _N_TRIPLES)
+        (quad,) = pyoxigraph.parse(f"{line} .", N_TRIPLES)
         triple = _rdflib_triple(quad.triple)
         self._triples[line] = triple
         return triple
@@ -269,10 +268,9 @@ class EmbeddedRun:
         store: pyoxigraph.Store, graph: GraphName, lines: Iterable[TripleLine]
     ) -> None:
         name = pyoxigraph.NamedNode(graph)
-        text = "".join(f"{line} .\n" for line in lines)
         store.extend(
             pyoxigraph.Quad(quad.subject, quad.predicate, quad.object, name)
-            for quad in pyoxigraph.parse(text, _N_TRIPLES)
+            for quad in pyoxigraph.parse(n_triples_text(lines), N_TRIPLES)
         )
 
 
@@ -312,17 +310,3 @@ def _rdflib_term(term: object) -> Node:
         return Literal(term.value, datatype=URIRef(term.datatype.value))
     message = f"No RDF term: {term!r}"
     raise TypeError(message)
-
-
-def _bounded[ValueT](values: Iterable[ValueT], maximum: int) -> tuple[list[ValueT], bool]:
-    """At most `maximum` values, and whether more were left."""
-    collected: list[ValueT] = []
-    for value in values:
-        if len(collected) >= maximum:
-            return collected, True
-        collected.append(value)
-    return collected, False
-
-
-def _text(term: object) -> str | None:
-    return None if term is None else str(term)

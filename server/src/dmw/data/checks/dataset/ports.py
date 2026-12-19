@@ -6,11 +6,13 @@ parses, reasons, queries, validates and writes.
 No library object crosses it. A run's store holds named graphs; triples cross as N-Triples lines
 (`TripleLine`: a triple's text without its final ` .`).
 
-- **One printing:** an engine prints every line and every answer term in one form, so two lines
-  are equal exactly when their triples are.
+- **One printing:** every line and every answer term is printed as Oxigraph prints it
+  (`oxigraph_printing.py`, for every engine), so two lines are equal exactly when their triples
+  are, whichever engine gave them.
 - **One label space:** a blank-node label names the same node in every graph, every answer and
-  every `materialise` of a run; and a label an engine gives is its own across all its runs, so
-  lines kept from one run (held vocabularies) join another run only where they are the same node.
+  every `materialise` of a run; and a label an engine gives is its own across all its runs and
+  restarts (rdflib's UUID-based labels; pyoxigraph's random 128-bit ones), so lines kept from one
+  run (held vocabularies) join another run only where they are the same node.
 - **Graph names** under `RUN_GRAPH_PREFIX` are the rules' own; no context graph has one.
 
 A step that cannot finish raises `CheckCannotRun` with the reason the check reports.

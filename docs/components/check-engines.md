@@ -24,6 +24,13 @@ The report's `engine` names the choice and the library versions (`dmw-embedded-c
 pyshacl 0.40.2, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
 callers that store reports.
 
+The second engine below the port, `dataset/nrese/` (ADR-0049), runs a check on an NRESE
+server through `dmw/data/nrese/client.py`. Each run gets two throwaway repositories: one stores
+every graph, the other reasons in OWL 2 RL. Both engines print terms and lines one way,
+Oxigraph's (`dataset/oxigraph_printing.py`). No setting selects it yet. SHACL on NRESE is
+slice 5, and an inconsistent input waits for NRESE to hold one (G-24).
+`tests/data/nrese_engine_plugin.py` runs the check tests on it.
+
 | Engine | What runs | When to choose it |
 |---|---|---|
 | `pyshacl_oxigraph` (default) | pySHACL with its Oxigraph data graph: SHACL-SPARQL runs natively in Oxigraph | always, unless a difference shows |
