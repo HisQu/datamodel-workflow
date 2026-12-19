@@ -3,6 +3,7 @@ import type { ModuleUpdate, Review, UpstreamChange } from "../../../api/content/
 import { shortReference } from "../../../shared/references/shortReferences";
 import { upstreamLink } from "../../sources";
 import ChangeDependents from "./ChangeDependents";
+import OlderPins from "./OlderPins";
 
 /**
  * The review's first lines for an upstream import (3 Dec, IM-DATA-MODEL): where it comes from, each module's release
@@ -10,12 +11,14 @@ import ChangeDependents from "./ChangeDependents";
  * For any change, the items it changes away from their upstream file that DMW may then not publish; one it may publish
  * is said on the merged card (`MergedNow`, F7: no line that asks nothing of the reviewer). What to
  * do now is the decision bar's sentence (Johannes, 11:08: "first: What to do here now"). A decided review, or a change
- * of neither kind, says nothing here.
+ * of neither kind, says nothing here but the items that still run an older version of what it changes (`OlderPins`).
  */
-export default function ReviewFirstLines({ review }: { review: Review }) {
+export default function ReviewFirstLines({ review, onChanged }: { review: Review; onChanged: () => void }) {
   const { t } = useTranslation();
   const unpublishable = review.upstreamChanges.filter((change) => !change.shareable);
-  if (review.changeSet.state !== "open" || (review.moduleUpdates.length === 0 && unpublishable.length === 0)) return null;
+  if (review.changeSet.state !== "open") return null;
+  const olderPins = <OlderPins key={review.head} review={review} onChanged={onChanged} />;
+  if (review.moduleUpdates.length === 0 && unpublishable.length === 0) return olderPins;
   const sources = [...new Map(review.moduleUpdates.map((update) => [transition(update), update])).values()];
   return (
     <section className="space-y-1 text-sm" aria-label={t("reviews.firstLines.label")}>
@@ -47,6 +50,7 @@ export default function ReviewFirstLines({ review }: { review: Review }) {
         </ul>
       )}
       {review.moduleUpdates.length === 0 ? null : <ChangeDependents review={review} />}
+      {olderPins}
     </section>
   );
 }

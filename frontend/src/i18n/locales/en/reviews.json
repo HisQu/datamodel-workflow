@@ -508,7 +508,10 @@
     "commits": "commit {{commits}}",
     "dependents": {
       "blocking": "Kept up to date; the merge waits until you update them as the notice under these lines says: {{names}}.",
+      "moveOlderPins": "Move them to the new versions",
+      "moveOlderPinsExplained": "Each gets its next version in this change, and so does each process schema that runs one of them.",
       "none": "Nothing else reads the changed modules.",
+      "olderPins": "Still run an older version of what this change changes: {{names}}.",
       "readersLook": "Other items that read a changed term, not changed by this import. Look at them before you merge:",
       "readersRerun": "Accepted results this import does not change. Look at each before you merge; after the merge, run its Run again to bring it up to date:",
       "rebuilt": "Rebuilt in this change before the merge: {{names}}.",

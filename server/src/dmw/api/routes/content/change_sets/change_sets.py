@@ -27,6 +27,7 @@ from dmw.api.routes.content.change_sets.change_set_bodies import (
     TransitionBody,
     VersionChecksBody,
 )
+from dmw.api.routes.content.change_sets.dependent_move_bodies import DependentMovesBody
 from dmw.api.routes.content.change_sets.term_alignment_bodies import ChangeSetAlignmentsBody
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
@@ -154,6 +155,19 @@ async def commit_item_edits(
         exact_items=body.exact_items,
     )
     return ChangeSetViewBody.of(view)
+
+
+@change_sets_router.get(
+    "/content/change-sets/{change_set_id}/dependents",
+    summary="The items that still pin an older version of what the change set changes, and the "
+    "edits that move them, with the Workflows that run them, for `…/commits` (#282)",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_dependents(change_set_id: str, caller: Caller) -> DependentMovesBody:
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
+    return DependentMovesBody.of(
+        await caller.content.project_change_sets.dependent_moves(change_set)
+    )
 
 
 @change_sets_router.post(

@@ -1,22 +1,27 @@
 """An item's usage, for its page (authoring-ui AU-5, build plan M2-B5): the versions `main`
 held, each with the merged change set that brought it, whose origin names the Thread and
 so the Workflow that made it (processes.md P-13); and the steps, skills and Workflows at a
-model version that read the item."""
+model version that read the item; and what taking over the versions around it does (his 19 Dec
+12:20 word, "runs also started on the items we want to take over")."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from functools import partial
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.services.change_sets.dependent_moves import taken_over_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.item_usage_reads import held_versions, item_readers
+from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.content.services.change_sets.dependent_moves import TakenOver
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.project.item_usage_reads import HeldVersion, ItemReader
@@ -47,9 +52,14 @@ class ItemUsageReport:
     readers: tuple[ItemReader, ...]
 
 
+CACHED_TAKE_OVERS: Final = 64
+"""Take-over reads kept, by model version and item: a version never changes, so each stays
+right, and an item page visited again reads nothing."""
+
+
 @final
 class ItemUsageService:
-    __slots__ = ("_context", "_process_items", "_project_content")
+    __slots__ = ("_context", "_process_items", "_project_content", "_take_overs")
 
     def __init__(
         self,
@@ -60,6 +70,9 @@ class ItemUsageService:
         self._context = context
         self._project_content = project_content
         self._process_items = process_items
+        self._take_overs: BoundedCache[tuple[CollectionVersionRef, ItemId], TakenOver] = (
+            BoundedCache(CACHED_TAKE_OVERS)
+        )
 
     async def item_usage(
         self, model_version: CollectionVersionRef, item_id: ItemId
@@ -106,4 +119,15 @@ class ItemUsageService:
                 for held in versions
             ),
             readers=tuple(readers),
+        )
+
+    async def take_over(self, model_version: CollectionVersionRef, item_id: ItemId) -> TakenOver:
+        """The moves that take over, at the model version, the versions around the item: its
+        own pins to older versions move to the versions there, and so does every pin to an older
+        version of it, with the cascade; the "Take over new versions" Run proposes them.
+        `RESOURCE_NOT_FOUND` if the model version has no item with this ID. Kept by model version
+        and item (`CACHED_TAKE_OVERS`): the item page reads it on every visit."""
+        read = partial(taken_over_at, self._context, model_version, item_id)
+        return await in_worker_thread(
+            partial(self._take_overs.get_or_build, (model_version, item_id), read)
         )

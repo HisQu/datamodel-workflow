@@ -521,7 +521,10 @@
     "commits": "Commit {{commits}}",
     "dependents": {
       "blocking": "Wird aktuell gehalten; das Übernehmen wartet, bis Sie es aktualisieren, wie der Hinweis unter diesen Zeilen sagt: {{names}}.",
+      "moveOlderPins": "Auf die neuen Versionen umstellen",
+      "moveOlderPinsExplained": "Jedes bekommt in dieser Änderung seine nächste Version, ebenso jedes Prozessschema, das eines davon ausführt.",
       "none": "Nichts anderes liest die geänderten Module.",
+      "olderPins": "Laufen noch mit einer älteren Version dessen, was diese Änderung ändert: {{names}}.",
       "readersLook": "Andere Elemente, die einen geänderten Begriff lesen, von diesem Import nicht geändert. Bitte vor dem Übernehmen ansehen:",
       "readersRerun": "Angenommene Ergebnisse, die dieser Import nicht ändert. Bitte vor dem Übernehmen ansehen; danach führen Sie ihren Durchlauf erneut aus, um sie anzupassen:",
       "rebuilt": "Wird in dieser Änderung vor dem Übernehmen neu erstellt: {{names}}.",
