@@ -81,9 +81,9 @@
     "condensed": "Condensed",
     "detailed": "Detailed",
     "hidden": "Hidden",
-    "readingWidth": "Width of Runs",
+    "readingWidth": "Width of Runs and reading rounds",
     "readingWidthChoices": {"full": "Full width", "standard": "Standard", "wide": "Wide"},
-    "readingWidthHint": "The Run page and a reading round's documents. Standard keeps each page's own width.",
+    "readingWidthHint": "Standard keeps each page's own width.",
     "settleWaiting": "Settling a Run that waits for you",
     "settleWaitingChoices": {"end": "Ends it", "keep_waiting": "Keeps it waiting"},
     "toolCalls": "Tool calls in Runs"
