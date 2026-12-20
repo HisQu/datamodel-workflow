@@ -116,7 +116,7 @@ def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identitie
             for unit in units
         ]
         for spec in jobs:
-            if isinstance(environment := spec["env"], dict):  # fleet.job's own, always
+            if isinstance(environment := spec.get("env"), dict):  # fleet.job's own
                 environment.update(previous)
         made: list[dict[str, object]] = []
         for unit, spec in zip(units, jobs, strict=True):
