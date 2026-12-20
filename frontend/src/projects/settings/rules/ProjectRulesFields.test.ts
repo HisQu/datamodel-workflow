@@ -47,8 +47,14 @@ describe("the large-batch rule", () => {
     expect(onChange).toHaveBeenLastCalledWith(OFF);
   });
 
-  it("is not offered where the server's number is not given, as for the installation's defaults", async () => {
-    await render(OFF, { onChange: vi.fn() });
+  it("is not offered where the server's number is not given, as for the installation's defaults, and keeps its value", async () => {
+    const onChange = vi.fn();
+    const on = { ...OFF, largeBatchPilotAbove: 9 };
+    await render(on, { onChange });
     expect(largeBatchSwitch()).toBeNull();
+    const publish = [...container.querySelectorAll("label")]
+      .find((label) => label.textContent === i18n.t("projects.settings.rules.names.publish_to_researchspace"))?.querySelector("input");
+    await act(async () => { publish?.click(); await Promise.resolve(); });
+    expect(onChange).toHaveBeenLastCalledWith({ ...on, publishToResearchSpace: true });
   });
 });
