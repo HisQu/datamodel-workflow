@@ -16,7 +16,7 @@ it("names each Run the Settle refused or settled without ending, in order", () =
     { threadId: "run-d", outcome: "refused", problem: refusal },
   ];
   expect(settleFailures(settled)).toEqual([
-    { threadId: "run-b", kind: "endRefused", error: refusal },
-    { threadId: "run-d", kind: "refused", error: refusal },
+    { threadId: "run-b", outcome: "end_refused", error: refusal },
+    { threadId: "run-d", outcome: "refused", error: refusal },
   ]);
 });

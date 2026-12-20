@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.status_projection import ThreadProjection
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,29 +55,24 @@ def set_aside(item: WaitingWork, settled: Collection[ThreadId]) -> bool:
     return item.deciding_run is not None and item.deciding_run in settled
 
 
-def viewer_status(
-    display_status: ThreadDisplayStatus,
-    waited_on_status: ThreadDisplayStatus,
+def waits_for_input(
+    projection: ThreadProjection,
     *,
     waits_for_viewer: bool,
-) -> ThreadDisplayStatus:
-    """What the Run shows this person: its `waited_on_status` while it waits for them
-    (`runs_waiting`), its own status otherwise."""
-    return waited_on_status if waits_for_viewer else display_status
-
-
-def waits_for_input(
-    status: ThreadDisplayStatus, *, host: str, viewer: str, can_settle: bool
+    host: str,
+    viewer: str,
+    can_settle: bool,
 ) -> bool:
-    """The person's own Run, which they may settle, shows them Input (`status`, their
-    `viewer_status`): what Settle all takes, and what Settle ends where they chose so
-    (Johannes, 1 Dec 13:07 and 15 Dec)."""
+    """The person's own Run, which they may settle, shows them Input: its `waited_on_status`
+    while it waits for them (`runs_waiting`), else its own. What Settle all takes, and what
+    Settle ends where they chose so (Johannes, 1 Dec 13:07 and 15 Dec)."""
+    status = projection.waited_on_status if waits_for_viewer else projection.display_status
     return host == viewer and can_settle and status is ThreadDisplayStatus.INPUT
 
 
 class SettleOutcome(StrEnum):
     """What one Settle did: it settles, and also ends the Run where the person's preference
-    says so and the Run waits for their input (`ends_on_settle`); or it was refused."""
+    says so and the Run waits for their input (`RunSettling`); or it was refused."""
 
     SETTLED = "settled"
     ENDED = "ended"
@@ -85,10 +81,3 @@ class SettleOutcome(StrEnum):
     """Settled, but its end was refused (a turn opened meanwhile, say): it waits on."""
     REFUSED = "refused"
     """Not settled (a working Run, someone else's): nothing was ended either."""
-
-
-def ends_on_settle(*, waits_for_input: bool, ends_waiting: bool) -> bool:
-    """Settle ends a Run that waits for the person's input when their preference says so
-    (`settle_waiting`: end; Johannes, 15 Dec 10:46: "can't i have some setting to autodecline
-    them?")."""
-    return waits_for_input and ends_waiting

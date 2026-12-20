@@ -127,7 +127,7 @@ class ThreadsModule:
     @property
     def settling(self) -> RunSettling:
         """The one Settle: it ends a Run waiting for its host's input where they chose so."""
-        return RunSettling(self.reads, self.hosting, self.placements)
+        return RunSettling(self.hosting, self.placements)
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()

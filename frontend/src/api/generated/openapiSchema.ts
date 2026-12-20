@@ -19731,7 +19731,7 @@ export interface components {
         /**
          * SettleOutcome
          * @description What one Settle did: it settles, and also ends the Run where the person's preference
-         *     says so and the Run waits for their input (`ends_on_settle`); or it was refused.
+         *     says so and the Run waits for their input (`RunSettling`); or it was refused.
          * @enum {string}
          */
         SettleOutcome: "settled" | "ended" | "end_refused" | "refused";
@@ -19752,7 +19752,6 @@ export interface components {
         /** SettledRunBody */
         SettledRunBody: {
             outcome: components["schemas"]["SettleOutcome"];
-            placement: components["schemas"]["ThreadPlacementBody"] | null;
             problem: components["schemas"]["ProblemDetails"] | null;
             /** Thread Id */
             thread_id: string;

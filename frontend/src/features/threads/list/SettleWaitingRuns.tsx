@@ -49,7 +49,7 @@ export default function SettleWaitingRuns({ runs, ends, settleAll }: SettleWaiti
           error={failure.error}
           compact={true}
           title={t(
-            failure.kind === "endRefused"
+            failure.outcome === "end_refused"
               ? "threads.list.placement.settleNotEnded"
               : "threads.list.placement.settleFailed",
             { title },

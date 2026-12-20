@@ -2,52 +2,28 @@
 F69; IM-THREADS): the one settle every caller uses.
 
 Settle takes a Run out of the person's list and decides nothing (Johannes, 1 Dec 13:15). A
-Run that waits for their input also ends (Close, which Reopen undoes) when their
-`settle_waiting` preference says end (15 Dec). Whether it waits for their input is module C's
-(`viewer_waits`), from its list line and the Runs their review inbox says wait for them. A
-refused end still settles, and says so in its outcome, never silently.
+Run that waits for their input (`waits_for_input`) also ends first (Close, which Reopen
+undoes) when their `settle_waiting` preference says end (15 Dec). A refused end still
+settles, and says so in its outcome, never silently. The caller hands in both facts as
+values: a turn opened since they were read makes Close refuse, which is the `END_REFUSED`
+outcome, and the placement write checks again under the Thread's lock.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, final
+from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError
 from dmw.threads.domain.placements import PlacementEvent
-from dmw.threads.domain.viewer_waits import (
-    SettleOutcome,
-    ends_on_settle,
-    viewer_status,
-    waits_for_input,
-)
+from dmw.threads.domain.viewer_waits import SettleOutcome
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
-
-    from dmw.kernel.ids import ThreadId, UserId
+    from dmw.kernel.ids import UserId
     from dmw.threads.domain.placements import ThreadPlacement
-    from dmw.threads.domain.status_projection import ThreadProjection
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.thread_actions.placements import ThreadPlacements
     from dmw.threads.services.thread_actions.thread_control import Hosting
-
-
-class ListedRun(Protocol):
-    """What Settle reads of a Run's list line (`ThreadListing`)."""
-
-    @property
-    def projection(self) -> ThreadProjection: ...
-    @property
-    def host(self) -> str: ...
-    @property
-    def can_settle(self) -> bool: ...
-
-
-class RunListings(Protocol):
-    """The Runs' list lines (`ThreadReads`)."""
-
-    async def listing(self, thread_id: ThreadId) -> ListedRun | None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,38 +36,18 @@ class Settled:
 
 @final
 class RunSettling:
-    __slots__ = ("_hosting", "_placements", "_reads")
+    __slots__ = ("_hosting", "_placements")
 
-    def __init__(self, reads: RunListings, hosting: Hosting, placements: ThreadPlacements) -> None:
-        self._reads = reads
+    def __init__(self, hosting: Hosting, placements: ThreadPlacements) -> None:
         self._hosting = hosting
         self._placements = placements
 
     async def settle(
-        self,
-        person: UserId,
-        thread: ThreadRecord,
-        *,
-        waiting: Collection[ThreadId],
-        ends_waiting: bool,
+        self, person: UserId, thread: ThreadRecord, *, waits_for_input: bool, ends_waiting: bool
     ) -> Settled:
-        """`waiting`: the Runs that wait for the person (`runs_waiting`); `ends_waiting`: their
-        preference ends a waiting Run on Settle. A Settle the placement refuses (a working Run,
-        someone else's) raises, and nothing was ended."""
-        listing = await self._reads.listing(thread.thread_id)
-        ends = listing is not None and ends_on_settle(
-            waits_for_input=waits_for_input(
-                viewer_status(
-                    listing.projection.display_status,
-                    listing.projection.waited_on_status,
-                    waits_for_viewer=thread.thread_id in waiting,
-                ),
-                host=listing.host,
-                viewer=str(person),
-                can_settle=listing.can_settle,
-            ),
-            ends_waiting=ends_waiting,
-        )
+        """A Settle the placement refuses (a working Run, someone else's) raises, and nothing
+        was ended: only the person's own Run can wait for their input."""
+        ends = waits_for_input and ends_waiting
         refusal: DmwError | None = None
         if ends:
             try:
@@ -102,9 +58,7 @@ class RunSettling:
             person, thread, PlacementEvent.SETTLE, snoozed_until=None
         )
         if not ends:
-            return Settled(outcome=SettleOutcome.SETTLED, placement=placement)
-        if refusal is not None:
-            return Settled(
-                outcome=SettleOutcome.END_REFUSED, placement=placement, end_refusal=refusal
-            )
-        return Settled(outcome=SettleOutcome.ENDED, placement=placement)
+            outcome = SettleOutcome.SETTLED
+        else:
+            outcome = SettleOutcome.ENDED if refusal is None else SettleOutcome.END_REFUSED
+        return Settled(outcome=outcome, placement=placement, end_refusal=refusal)

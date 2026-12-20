@@ -21973,7 +21973,7 @@
         "type": "object"
       },
       "SettleOutcome": {
-        "description": "What one Settle did: it settles, and also ends the Run where the person's preference\nsays so and the Run waits for their input (`ends_on_settle`); or it was refused.",
+        "description": "What one Settle did: it settles, and also ends the Run where the person's preference\nsays so and the Run waits for their input (`RunSettling`); or it was refused.",
         "enum": ["settled", "ended", "end_refused", "refused"],
         "title": "SettleOutcome",
         "type": "string"
@@ -22003,12 +22003,6 @@
         "additionalProperties": false,
         "properties": {
           "outcome": {"$ref": "#/components/schemas/SettleOutcome"},
-          "placement": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ThreadPlacementBody"},
-              {"type": "null"}
-            ]
-          },
           "problem": {
             "anyOf": [
               {"$ref": "#/components/schemas/ProblemDetails"},
@@ -22017,7 +22011,7 @@
           },
           "thread_id": {"title": "Thread Id", "type": "string"}
         },
-        "required": ["thread_id", "outcome", "placement", "problem"],
+        "required": ["thread_id", "outcome", "problem"],
         "title": "SettledRunBody",
         "type": "object"
       },

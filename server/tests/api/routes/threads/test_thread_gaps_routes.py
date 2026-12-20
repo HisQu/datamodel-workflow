@@ -334,7 +334,6 @@ def test_one_settle_says_per_run_what_it_did_and_refuses_others_runs(
         "refused",
         "permission_denied",
     )
-    assert at(refused, "placement") is None
 
     _ok(
         world,
@@ -347,7 +346,10 @@ def test_one_settle_says_per_run_what_it_did_and_refuses_others_runs(
     settled, missing = each(
         _ok(world, "POST", settle, world.headers, json={"thread_ids": [world.thread_id, unknown]})
     )
-    assert (at(settled, "outcome"), at(settled, "placement", "state")) == ("settled", "settled")
+    assert at(settled, "outcome") == "settled"
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+    (placed,) = each(_ok(world, "GET", placements, world.headers))
+    assert (at(placed, "thread_id"), at(placed, "state")) == (world.thread_id, "settled")
     assert at(settled, "problem") is None
     assert (at(missing, "thread_id"), at(missing, "outcome")) == (unknown, "refused")
     (after,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))

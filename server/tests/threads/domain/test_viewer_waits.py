@@ -10,20 +10,20 @@ from typing import Final
 import pytest
 
 from dmw.kernel.ids import ThreadId
+from dmw.threads.domain.status_projection import ThreadProjection
 from dmw.threads.domain.thread_status import ThreadDisplayStatus, waited_on_status
-from dmw.threads.domain.viewer_waits import (
-    WaitingWork,
-    ends_on_settle,
-    runs_waiting,
-    set_aside,
-    viewer_status,
-    waits_for_input,
-)
+from dmw.threads.domain.viewer_waits import WaitingWork, runs_waiting, set_aside, waits_for_input
 
 DECIDING: Final = ThreadId.generate()
 MADE_IN: Final = ThreadId.generate()
 ELSEWHERE: Final = ThreadId.generate()
 ADA: Final = "ada"
+
+
+def _projection(own: ThreadDisplayStatus) -> ThreadProjection:
+    return ThreadProjection(
+        revision=1, through_entry=1, display_status=own, waited_on_status=waited_on_status(own)
+    )
 
 
 # Spec: 5 Nov 08:49, on Johannes's 08:45 words ("when there is action to do, it halts the run
@@ -43,8 +43,6 @@ def test_a_ready_run_shows_input_to_the_person_it_waits_on(
     own: ThreadDisplayStatus, shown: ThreadDisplayStatus
 ) -> None:
     assert waited_on_status(own) is shown
-    assert viewer_status(own, waited_on_status(own), waits_for_viewer=True) is shown
-    assert viewer_status(own, waited_on_status(own), waits_for_viewer=False) is own
 
 
 # Spec: 5 Nov 08:32: an item whose Run is listed is that Run's row: the Run that decides it
@@ -69,18 +67,19 @@ def test_settling_the_deciding_run_sets_its_item_aside_and_no_other_run_does() -
 
 
 # Spec: Johannes, 1 Dec 13:07 and 15 Dec; 30 Nov 13:40 ("we don'T want to settle them"): only
-# the person's own Run that may be settled and shows them Input waits for their input.
+# the person's own Run that may be settled and shows them Input waits for their input; a ready
+# Run shows it only to a person it waits on.
 def test_only_the_persons_own_settleable_run_showing_input_waits_for_their_input() -> None:
-    input_status = ThreadDisplayStatus.INPUT
-    assert waits_for_input(input_status, host=ADA, viewer=ADA, can_settle=True)
-    assert not waits_for_input(input_status, host="bea", viewer=ADA, can_settle=True)
-    assert not waits_for_input(input_status, host=ADA, viewer=ADA, can_settle=False)
-    assert not waits_for_input(ThreadDisplayStatus.READY, host=ADA, viewer=ADA, can_settle=True)
+    asks = _projection(ThreadDisplayStatus.INPUT)
+    ready = _projection(ThreadDisplayStatus.READY)
 
+    def waits(projection: ThreadProjection, *, host: str = ADA, can_settle: bool = True) -> bool:
+        return waits_for_input(
+            projection, waits_for_viewer=False, host=host, viewer=ADA, can_settle=can_settle
+        )
 
-# Spec: Johannes, 15 Dec 10:46 ("can't i have some setting to autodecline them?"): Settle ends
-# a Run only when it waits for the person's input and their preference says end.
-def test_settle_ends_a_run_only_when_it_waits_for_input_and_the_person_chose_so() -> None:
-    assert ends_on_settle(waits_for_input=True, ends_waiting=True)
-    assert not ends_on_settle(waits_for_input=True, ends_waiting=False)
-    assert not ends_on_settle(waits_for_input=False, ends_waiting=True)
+    assert waits(asks)
+    assert not waits(asks, host="bea")
+    assert not waits(asks, can_settle=False)
+    assert not waits(ready)
+    assert waits_for_input(ready, waits_for_viewer=True, host=ADA, viewer=ADA, can_settle=True)

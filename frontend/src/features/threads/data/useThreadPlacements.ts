@@ -40,8 +40,8 @@ export interface PlacementFailure {
 
 export interface SettleFailure {
   readonly threadId: string;
-  /** `refused`: not settled; `endRefused`: settled, but its end was refused, so it waits on. */
-  readonly kind: "refused" | "endRefused";
+  /** Module C's outcome: `refused`, not settled; `end_refused`, settled, but it waits on. */
+  readonly outcome: "refused" | "end_refused";
   readonly error: UiError;
 }
 
@@ -50,7 +50,7 @@ export function settleFailures(settled: readonly SettledRun[]): readonly SettleF
   return settled.flatMap(({ threadId, outcome, problem }) => {
     if (outcome !== "refused" && outcome !== "end_refused") return [];
     const error: UiError = problem ?? { kind: "unexpected", cause: new Error(outcome) };
-    return [{ threadId, kind: outcome === "refused" ? "refused" : "endRefused", error }];
+    return [{ threadId, outcome, error }];
   });
 }
 
@@ -140,7 +140,7 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
         (caught: unknown) => {
           const failure = toUiError(caught);
           reportUiError(failure);
-          const settled = caught instanceof SettleFailed && caught.failure.kind === "endRefused";
+          const settled = caught instanceof SettleFailed && caught.failure.outcome === "end_refused";
           setError({ error: failure, settledNotEnded: settled ? caught.failure.threadId : null });
           // Settled all the same: the list shows it so.
           if (settled) changed();
@@ -156,7 +156,7 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
         failures = settleFailures(await settleRuns(projectId, threadIds));
       } catch (caught: unknown) {
         const error = toUiError(caught);
-        failures = threadIds.map((threadId) => ({ threadId, kind: "refused" as const, error }));
+        failures = threadIds.map((threadId) => ({ threadId, outcome: "refused" as const, error }));
       }
       changed();
       return failures;
