@@ -31,7 +31,7 @@ const event = (groupId: string, name: string): PermissionEvent => ({
 
 const RULES: ProjectRules = {
   mergeRules: { executable: { contributor: "never", projectAdministrator: "never" } }, personalSkillsInSharedThreads: false,
-  publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null,
+  publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null, largeBatchPilotAbove: null,
 };
 const rulesEvent = (eventId: string, rules: NonNullable<PermissionEvent["rules"]>): PermissionEvent => ({
   ...event("none", ""), eventId, change: "project_settings_changed", group: null, rules,

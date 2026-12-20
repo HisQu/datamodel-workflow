@@ -17,7 +17,7 @@ const RECORD: InstallationSettingsRecord = {
   at: "2026-11-01T08:00:00Z", actor: null, reason: "", changed: [],
   settings: {
     memberProjectLimit: null, creatorCurates: true, deletedProjectRestoreDays: 30, newAccountGroups: [], accessRequests: true, reasoningLevels: { codex: "xhigh" },
-    newProjects: { mergeRules: {}, personalSkillsInSharedThreads: false, publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null },
+    newProjects: { mergeRules: {}, personalSkillsInSharedThreads: false, publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null, largeBatchPilotAbove: null },
   },
 };
 

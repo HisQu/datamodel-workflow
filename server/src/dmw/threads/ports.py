@@ -375,6 +375,14 @@ class RemovedProjects(Protocol):
         ...
 
 
+class LargeBatchRule(Protocol):
+    """Module A's project rule `large_batch_pilot_above` (accounts.md ST-1; R10)."""
+
+    async def pilot_above(self, project_id: ProjectId) -> int | None:
+        """Above how many plannable documents a batch needs its pins first; None, off."""
+        ...
+
+
 class ProjectReaders(Protocol):
     """Module A's `read_project` for the person a connector turn runs for, its host (Q-42),
     asked before each send and each source read. Their access ending fails the turn, where a

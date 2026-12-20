@@ -48,7 +48,7 @@ describe("the own-change rows", () => {
     const mergeRules = { editorial: ALLOWED, process: ALLOWED, data_model: STRICT, executable: STRICT, governance: STRICT, corpus: ALLOWED, knowledge_data: STRICT };
     const rules: ProjectRules = {
       mergeRules, personalSkillsInSharedThreads: true, publishToResearchSpace: false, pinningProjects: null,
-      installationMergesSystemChanges: true, newMemberGroup: null,
+      installationMergesSystemChanges: true, newMemberGroup: null, largeBatchPilotAbove: null,
     };
     const onChange = vi.fn();
     await act(async () => { root.render(createElement(ProjectRulesFields, { rules, onChange })); await Promise.resolve(); });

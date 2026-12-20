@@ -16489,7 +16489,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes" | "new_member_group";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes" | "new_member_group" | "large_batch_pilot_above";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -16500,6 +16500,11 @@ export interface components {
              * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).
              */
             installation_merges_system_changes: boolean;
+            /**
+             * Large Batch Pilot Above
+             * @description Above this many plannable documents, a batch plan runs only at a released content version and after a pilot: a smaller completed batch of the same unit Workflow version with a result a curator accepted (R10). None, the default: off.
+             */
+            large_batch_pilot_above?: number | null;
             /**
              * Merge Rules
              * @description One rule per kind of change (ADR-0028).
@@ -16531,6 +16536,12 @@ export interface components {
             curatable_item_kinds: string[];
             /** @description What the installation sets for every project, read-only here. */
             installation: components["schemas"]["InstallationSettingsValuesBody"];
+            /**
+             * Large Batch Pilot Above When On
+             * @description The value `large_batch_pilot_above` takes when the project switches it on.
+             * @default 5
+             */
+            large_batch_pilot_above_when_on: number;
             /** Last Changes */
             last_changes: {
                 [key: string]: components["schemas"]["RuleChangeBody"];

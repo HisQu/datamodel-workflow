@@ -13,7 +13,7 @@ export type SelfMerge = ApiSchema<"SelfMerge">;
 /** In the order a choice lists them, from loosest to strictest. */
 export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_without_other_curator: true, only_when_alone: true, never: true });
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
-export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, server_key_groups: true, installation_merges_system_changes: true, new_member_group: true });
+export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, server_key_groups: true, installation_merges_system_changes: true, new_member_group: true, large_batch_pilot_above: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
 const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true, reasoning_levels: true });
 
@@ -39,6 +39,8 @@ export interface ProjectRules {
   readonly installationMergesSystemChanges: boolean;
   /** The project's own group a new join link and Add people start at; `null`: its Readers (Johannes, 17 Nov). */
   readonly newMemberGroup: string | null;
+  /** R10: above this many documents a batch needs a released content version and a pilot first; `null`: off. */
+  readonly largeBatchPilotAbove: number | null;
 }
 
 export interface InstallationSettings {
@@ -88,6 +90,8 @@ export interface ProjectSettings {
   readonly installation: InstallationSettings;
   /** Every kind a curator assignment can name, as the server's modules register them. */
   readonly curatableItemKinds: readonly string[];
+  /** The value `largeBatchPilotAbove` takes when the project switches it on, as the server sets it. */
+  readonly largeBatchPilotAboveWhenOn: number;
 }
 
 export interface InstallationSettingsRecord extends SettingsChange {
@@ -131,6 +135,7 @@ function decodeProjectSettings(body: unknown): ProjectSettings {
     ),
     installation: decodeInstallation(readObject(settings["installation"], "installation settings")),
     curatableItemKinds: readArray(settings["curatable_item_kinds"], "curatable item kinds", (kind) => readString({ kind }, "kind")),
+    largeBatchPilotAboveWhenOn: readInteger(settings, "large_batch_pilot_above_when_on"),
   };
 }
 
@@ -204,6 +209,7 @@ export function decodeRules(rules: JsonObject): ProjectRules {
     pinningProjects: rules["pinning_projects"] === null ? null : readArray(rules["pinning_projects"], "pinning projects", (project) => readString({ project }, "project")),
     installationMergesSystemChanges: readBoolean(rules, "installation_merges_system_changes"),
     newMemberGroup: readNullableString(rules, "new_member_group"),
+    largeBatchPilotAbove: readNullableInteger(rules, "large_batch_pilot_above"),
   };
 }
 
@@ -217,6 +223,7 @@ function encodeRules(rules: ProjectRules): ApiSchema<"ProjectRulesBody"> {
     pinning_projects: rules.pinningProjects === null ? null : [...rules.pinningProjects],
     installation_merges_system_changes: rules.installationMergesSystemChanges,
     new_member_group: rules.newMemberGroup,
+    large_batch_pilot_above: rules.largeBatchPilotAbove,
   };
 }
 

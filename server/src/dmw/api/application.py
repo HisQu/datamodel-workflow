@@ -24,6 +24,7 @@ from dmw.api.dmw_library import (
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.knowledge_impact import KnowledgeImpact
+from dmw.api.large_batch_rule import AccountsLargeBatchRule
 from dmw.api.mcp.endpoint import mcp_router
 from dmw.api.paths import API_PATH_PREFIX, IRI_RESOLVER_PATH, api_path
 from dmw.api.problem_responses import (
@@ -293,6 +294,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )
+            # A project's rule says which batches need their pins first (R10).
+            threads.batches.large_batches.attach(AccountsLargeBatchRule(accounts))
             # Server hosts run turns on administrator-held keys for the people each
             # project's rule names (ADR-0023, MA-C4; provisional).
             server_keys = build_server_keys(
