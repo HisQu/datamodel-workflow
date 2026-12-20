@@ -21,8 +21,10 @@ the streams a `use` holds.
   child (`finish_despite_cancellation`) before the cancellation goes on.
 - Its state is an explicit state machine; `process_id` names the running child for
   diagnostics and memory measurement.
-- On POSIX a child leads a process group of its own, and a kill ends the group: a child that
-  starts programs of its own (NRESE's wrapper) leaves none behind (stop by tree).
+- On POSIX a child leads a process group of its own (`OWN_PROCESS_GROUP`), and a kill ends
+  the group (`kill_with_children`): a child that starts programs of its own (NRESE's wrapper)
+  leaves none behind (stop by tree). A terminal's Ctrl-C therefore never reaches a child; the
+  server's own stop ends it.
 """
 
 from __future__ import annotations
@@ -251,7 +253,7 @@ class ChildProcess:
                 stdout=asyncio.subprocess.PIPE,
                 env=self._environment,
                 limit=_MAXIMUM_FRAME_BYTES,
-                start_new_session=_POSIX,
+                start_new_session=OWN_PROCESS_GROUP,
             )
         except OSError as error:
             self._exits += 1
@@ -318,16 +320,26 @@ def _streams_of(process: asyncio.subprocess.Process) -> ChildStreams:
     return ChildStreams(writer=process.stdin, reader=process.stdout)
 
 
-_POSIX: Final = os.name == "posix"
+OWN_PROCESS_GROUP: Final = sys.platform != "win32"
+"""`start_new_session` for a child: a group of its own, which `kill_with_children` stops
+whole. Windows, where the server does not run in production, has none."""
+
+
+def kill_with_children(process: asyncio.subprocess.Process) -> None:
+    """Kill a child started with `OWN_PROCESS_GROUP`, and what it started, by its own handle
+    (never by name). The group's ID is the child's own PID, which stays taken while the child
+    is not reaped (`returncode` is `None`), so the kill cannot reach another process. On
+    Windows only the child itself is killed."""
+    if process.returncode is not None:
+        return
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        if sys.platform != "win32":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
 
 
 async def _kill(process: asyncio.subprocess.Process) -> None:
-    """End the child and, on POSIX, its process group, by its own handle (never by name);
-    wait until the child is gone."""
-    if sys.platform != "win32":
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.killpg(process.pid, signal.SIGKILL)  # the group the child leads
-    if process.returncode is None:
-        with contextlib.suppress(ProcessLookupError):
-            process.kill()
-        await process.wait()
+    """End the child and its group; wait until the child is gone."""
+    kill_with_children(process)
+    await process.wait()

@@ -262,7 +262,7 @@ def nrese_binary(docker: str, image: str, gate_run: GateRun, snapshot: Path) -> 
     try:
         docker_lines(docker, "cp", f"{created}:{NRESE_BINARY_IN_IMAGE}", str(target))
     finally:
-        docker_lines(docker, "rm", created)
+        docker_lines(docker, "rm", "--volumes", created)  # the image declares a volume
     return target
 
 

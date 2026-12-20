@@ -140,6 +140,7 @@ async def test_a_build_other_than_the_pinned_one_is_never_used(
                 pass
         assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
         assert server.process_id is None
+        assert _gone(int((tmp_path / "nrese-data" / "pid").read_text()))
     finally:
         await server.stop()
 
@@ -188,8 +189,7 @@ async def test_an_idle_child_stops_and_holds_nothing(fake_binary: Path, tmp_path
     server = _server(fake_binary, tmp_path, idle_stop_seconds=0.2)
     try:
         pid = await _pid(server)
-        await asyncio.sleep(1.0)
-        assert _gone(pid)
+        assert await asyncio.to_thread(_gone, pid)  # idle for 0.2 s, then stopped
     finally:
         await server.stop()
 
@@ -223,4 +223,7 @@ asyncio.run(main())
         finally:
             process.kill()  # SIGKILL on POSIX: no stop of the parent runs
             process.wait(timeout=10)
-    assert _gone(pid, seconds=10.0)
+    gone = _gone(pid, seconds=10.0)
+    if not gone:  # never leave the stand-in running on the test host
+        os.kill(pid, 9)
+    assert gone
