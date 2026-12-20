@@ -198,7 +198,8 @@ def test_named_tests_that_name_nothing_under_server_are_refused_first(
 
     assert cli.main(["--tests", *tests]) == (1 if refused else 0)
 
-    # A named folder holding the shipped library's modules runs them apart (selection.LIBRARY_APART).
+    # A named folder holding the shipped library's modules runs them apart
+    # (selection.LIBRARY_APART).
     apart = ["server"] if "tests/api" in tests else []
     assert ran == ([] if refused else ["focused", *apart])
     error = capsys.readouterr().err
