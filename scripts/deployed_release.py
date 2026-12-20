@@ -4,9 +4,11 @@ Each deploy to live records itself as an annotated tag `deployed/<UTC time>` at 
 deployed (`python scripts/deployed_release.py tag <commit>`, pushed by the person who deploys).
 A tag is never moved; the next deploy adds one. The previous release of a commit is the newest
 such tag that commit reaches. The gate resolves it here, where the tags are, and passes its
-commit to the upgrade tests as DMW_PREVIOUS_RELEASE (gate_runner/fleet_set.py for fleet lanes,
-gate_runner/containers.py for a gate on this PC; server/tests/api/previous_release.py reads it),
-because a lane's snapshot and a fleet host's repository hold no tags. Standard library only."""
+commit to the upgrade tests as DMW_TEST_PREVIOUS_RELEASE (gate_runner/fleet_set.py for fleet
+lanes, gate_runner/containers.py for a gate on this PC; server/tests/api/previous_release.py
+reads it), because a lane's snapshot and a fleet host's repository hold no tags. A DMW_TEST_
+name, as the settings loader leaves those to the tests and the tests' own environment keeps
+them. Standard library only."""
 
 from __future__ import annotations
 
@@ -24,7 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-VARIABLE: Final = "DMW_PREVIOUS_RELEASE"
+VARIABLE: Final = "DMW_TEST_PREVIOUS_RELEASE"
 PREFIX: Final = "deployed/"
 TIME_FORMAT: Final = "%Y%m%dT%H%M%SZ"
 """UTC in ISO 8601's basic form: git refuses ':' in a ref, and names in it sort by time."""
@@ -117,7 +119,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(error, file=sys.stderr)  # noqa: T201
         return 1
     if not answer:
-        print(f"No {PREFIX} tag is reachable from {arguments.commit}.", file=sys.stderr)  # noqa: T201
+        missing = f"No {PREFIX} tag is reachable from {arguments.commit}."
+        print(missing, file=sys.stderr)  # noqa: T201
         return 1
     print(answer)  # noqa: T201 - the command's answer
     return 0

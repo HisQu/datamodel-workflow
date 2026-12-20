@@ -78,15 +78,20 @@ def staged_on_old(
     return StoredBefore(shapes, records)
 
 
-def checked_on_new(
-    stack: RehearsalStack, new: Path, commit: str, before: StoredBefore, results: Path
-) -> dict[str, object]:
+def checked_on_new(  # noqa: PLR0913 - the stack, its tree, the commit, OLD's counts, where to
+    stack: RehearsalStack,
+    new: Path,
+    commit: str,
+    before: StoredBefore,
+    results: Path,
+    *,
+    summary: dict[str, object],
+) -> None:
     """The commit's stack on OLD's data, checked (upgraded), and its merge rules (rules_moved):
-    the summary's `upgrade` and, when rules were staged, `rules`."""
-    found: dict[str, object] = {"upgrade": upgraded(stack, commit, before.shapes, results)}
+    the summary's `upgrade` and, when rules were staged, `rules`, each kept as it is found."""
+    summary["upgrade"] = upgraded(stack, commit, before.shapes, results)
     if rules.staged(results / "seed"):
-        found["rules"] = rules_moved(stack, new, commit, before.rule_records, results)
-    return found
+        summary["rules"] = rules_moved(stack, new, commit, before.rule_records, results)
 
 
 def stage_world(

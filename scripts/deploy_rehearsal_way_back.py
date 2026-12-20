@@ -18,6 +18,7 @@ only, as the deploy scripts."""
 
 from __future__ import annotations
 
+import http.client
 import time
 from functools import partial
 from typing import TYPE_CHECKING, Final
@@ -25,6 +26,7 @@ from typing import TYPE_CHECKING, Final
 import deploy_rehearsal_library as library
 import deploy_rehearsal_world as world
 from deploy_rehearsal_upgrade import checked, signed_in
+from docker_command import DockerUnanswered
 from sandbox_runner import SandboxError
 
 if TYPE_CHECKING:
@@ -34,8 +36,9 @@ if TYPE_CHECKING:
     from deploy_rehearsal_stack import RehearsalStack
 
 NOT_RUN: Final = "not run: OLD's own --stage world stages no Runs of the default world"
-# What an older release can fail with while it reads: an answer that is an error, or no JSON.
-_READ_ERRORS: Final = (SandboxError, ValueError)
+# What an older release can fail with while it reads: an answer that is an error, one cut short,
+# or no JSON.
+_READ_ERRORS: Final = (SandboxError, http.client.HTTPException, ValueError)
 
 
 def proven(  # noqa: PLR0913 - the stack, its two trees, OLD's commit, the results, the world
@@ -54,6 +57,7 @@ def proven(  # noqa: PLR0913 - the stack, its two trees, OLD's commit, the resul
         return {"to": old_commit, "reads": NOT_RUN}
     seconds: dict[str, int] = {}
     failing = _timed(seconds, "journey", partial(_journey, stack, results))
+    stack.keep_server_log("way-back-new-server")
     _stopped(stack, "way-back-new-down")
     failing += _timed(seconds, "old", partial(_old_reads, stack, old, old_commit, results))
     _stopped(stack, "way-back-old-down")
@@ -79,12 +83,12 @@ def _journey(stack: RehearsalStack, results: Path) -> list[str]:
 
 
 def _old_reads(stack: RehearsalStack, old: Path, old_commit: str, results: Path) -> list[str]:
-    """OLD's stack on the commit's data and what it reads; the failing reads. Its server log
-    goes to logs/way-back-old-server.log, read or not."""
+    """OLD's stack on the commit's data and what it reads; the failing reads. A start that fails
+    or never answers is one. Its server log goes to logs/way-back-old-server.log, read or not."""
     try:
         stack.up(old)
         stack.trust_caddy(results)
-    except SandboxError as error:
+    except (SandboxError, DockerUnanswered) as error:
         stack.keep_server_log("way-back-old-server")
         return [f"{old_commit[:12]} didn't start on the commit's data: {error}"]
     seed_files, origin = results / "seed", stack.installation.origin()

@@ -23,6 +23,7 @@ way_back: ModuleType = importlib.import_module("deploy_rehearsal_way_back")
 world: ModuleType = importlib.import_module("deploy_rehearsal_world")
 library: ModuleType = importlib.import_module("deploy_rehearsal_library")
 sandbox: ModuleType = importlib.import_module("sandbox_runner")
+docker_command: ModuleType = importlib.import_module("docker_command")
 
 ORIGIN: Final = "https://rehearsal.invalid"
 OLD_COMMIT: Final = "c59d78684f6f58bac223b6d0abb25da1d68c3606"
@@ -41,12 +42,16 @@ class _Stack:
     """The rehearsal's stack: which tree is up, what it did, and which tree fails to start."""
 
     refuses: frozenset[Path] = frozenset()
+    unanswered: bool = False
+    """A refused start that Docker never answers (its deadline), else one that exits 1."""
     up_now: Path | None = NEW
     did: list[str] = field(default_factory=list)
     installation: _Installation = field(default_factory=_Installation)
 
     def up(self, tree: Path) -> dict[str, object]:
         self.did.append(f"up {tree}")
+        if tree in self.refuses and self.unanswered:
+            raise docker_command.DockerUnanswered(1200, ["docker", "compose", "up", str(tree)])
         if tree in self.refuses:
             message = f"{tree}'s stack didn't start (exit 1)"
             raise sandbox.SandboxError(message)
@@ -132,6 +137,7 @@ def test_old_reads_what_both_releases_wrote_and_the_commits_stack_comes_back(
         f"pages on {OLD}",
     ]
     assert stack.did == [
+        "log way-back-new-server",
         "down, volumes kept",
         f"up {OLD}",
         "log way-back-old-server",
@@ -158,10 +164,11 @@ def test_a_read_old_fails_is_reported_and_fails_nothing(
     assert f"way back to {OLD_COMMIT[:12]}: 1 failing read(s)" in log
 
 
+@pytest.mark.parametrize("unanswered", [False, True])
 def test_old_that_does_not_start_on_the_commits_data_is_the_verdict(
-    monkeypatch: pytest.MonkeyPatch, results: Path
+    monkeypatch: pytest.MonkeyPatch, results: Path, *, unanswered: bool
 ) -> None:
-    stack = _Stack(refuses=frozenset({OLD}))
+    stack = _Stack(refuses=frozenset({OLD}), unanswered=unanswered)
     done = _reads(monkeypatch, stack)
 
     verdict = _proven(stack, results)

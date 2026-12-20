@@ -2,12 +2,13 @@
 release comes from the deploy record, not from a constant moved by hand. Each deploy adds an
 append-only tag `deployed/<UTC time>` at the commit it deployed; a commit's previous release is
 the newest such tag it reaches. The gate resolves it where the tags are and hands it to its lanes
-as DMW_PREVIOUS_RELEASE, since a lane's snapshot holds no tags (scripts/deployed_release.py).
+as DMW_TEST_PREVIOUS_RELEASE, since a lane's snapshot holds no tags (scripts/deployed_release.py).
 Fictional repositories only."""
 
 from __future__ import annotations
 
 import importlib
+import os
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -15,6 +16,7 @@ import pytest
 
 from tests.setup.fleet_support import bounds
 from tests.setup.worktree_support import commit, git
+from tests.support import clear_dmw_environment
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -122,8 +124,13 @@ def test_the_upgrade_tests_start_the_release_the_gate_names_and_fail_closed_with
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     upgrade_tests = importlib.import_module("tests.api.previous_release")
+    loader = importlib.import_module("dmw.kernel.config.loader")
     assert upgrade_tests.PREVIOUS_RELEASE_VARIABLE == RECORD.VARIABLE
+    # As a lane's job passes it: set before each test's own environment is made (every test
+    # first drops DMW_ variables but test inputs), and no setting the server's loader refuses.
     monkeypatch.setenv(RECORD.VARIABLE, "c59d78684f6f58bac223b6d0abb25da1d68c3606")
+    clear_dmw_environment(monkeypatch)
+    loader._reject_unknown_environment_variables(dict(os.environ))  # noqa: SLF001 - its rule
     assert upgrade_tests.previous_release() == "c59d78684f6f58bac223b6d0abb25da1d68c3606"
 
     monkeypatch.delenv(RECORD.VARIABLE)

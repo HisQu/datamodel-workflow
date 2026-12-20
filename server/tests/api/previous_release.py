@@ -6,8 +6,8 @@ a deploy does (docs/deploy.md D-12). Fictional data only.
 
 Which release that is, the deploy record says: the newest `deployed/` tag the tested commit
 reaches (scripts/deployed_release.py), which the gate resolves where the tags are and passes in
-`DMW_PREVIOUS_RELEASE`. Without it the tests fail closed and say how to name it. It reads the
-commit from the repository `DMW_TEST_REPOSITORY` names: the gate's checkout, as its snapshot is
+`DMW_TEST_PREVIOUS_RELEASE`. Without it the tests fail closed and say how to name it. It reads
+the commit from the repository `DMW_TEST_REPOSITORY` names: the gate's checkout, as its snapshot is
 no Git work tree (scripts/gate_runner/containers.py). A fleet job's checkout carries every
 commit its own reaches (checkout_commit.py), and the previous release is an ancestor of every
 later one. Elsewhere it reads this checkout's. When the dependencies of the two releases differ,
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.config import DmwSettings
 
-PREVIOUS_RELEASE_VARIABLE: Final = "DMW_PREVIOUS_RELEASE"
+PREVIOUS_RELEASE_VARIABLE: Final = "DMW_TEST_PREVIOUS_RELEASE"
 """Names the previous release's commit (scripts/deployed_release.py, its VARIABLE)."""
 REPOSITORY_VARIABLE: Final = "DMW_TEST_REPOSITORY"
 _THIS_CHECKOUT: Final = Path(__file__).resolve().parents[3]
