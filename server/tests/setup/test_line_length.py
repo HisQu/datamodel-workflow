@@ -109,3 +109,43 @@ def test_only_the_web_apps_hand_written_code_is_bounded(tmp_path: Path) -> None:
         "frontend/src/styles/app.css",
         "frontend/src/vendors/Kept.tsx",
     ]
+
+
+# Spec: the orchestrator's conditions on the packed list (20 Dec 2026): only single existing files
+# may wait unformatted, so no glob or folder escapes the formatter, and their lines stay bounded.
+def test_the_packed_list_holds_single_existing_files_whose_lines_stay_bounded(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    baseline = _tree(tmp_path)
+    long = "p" * (WIDTH + 1)
+    _write(tmp_path, "frontend/src/Packed.tsx", long, long)
+    _listed(baseline, "frontend/src/Packed.tsx", 2)
+    _write(
+        tmp_path,
+        "frontend/.prettierignore",
+        "src/api/generated",
+        "",
+        "# packed: files left unformatted until each is split.",
+        "src/Packed.tsx",
+    )
+    assert _run(tmp_path, baseline) == 0
+
+    _write(tmp_path, "frontend/src/Packed.tsx", long, long, long)
+    assert _run(tmp_path, baseline) == 1
+    assert "frontend/src/Packed.tsx: lines over 40 characters grew from 2 to 3" in (
+        capsys.readouterr().err
+    )
+
+    _write(tmp_path, "frontend/src/Packed.tsx", long, long)
+    for entry in ("src/features/**", "src", "src/Gone.tsx"):
+        _write(
+            tmp_path,
+            "frontend/.prettierignore",
+            "# packed: files left unformatted until each is split.",
+            "src/Packed.tsx",
+            entry,
+        )
+        assert _run(tmp_path, baseline) == 1
+        assert f"{entry!r} in its packed section is not one existing file" in (
+            capsys.readouterr().err
+        )

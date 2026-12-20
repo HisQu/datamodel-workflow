@@ -9,6 +9,11 @@ their count and a reason; the list only shrinks (`--tighten`). Python's line len
 (E501, server/pyproject.toml); vendored code keeps its upstream's lines
 (frontend/src/vendor/README.md).
 
+Files that pass 500 lines once wrapped are left unformatted until they are split by job: the
+`packed` section of `frontend/.prettierignore`. This check still bounds their lines, and refuses
+an entry there that is not one existing file, so no glob or folder escapes the formatter; the
+section only shrinks, by its ceiling in scripts/owner_map.toml [baselines].
+
 Run from the repository root (`just check-line-length`); `--root` checks another folder, which
 the guard's own test uses. Standard library only.
 """
@@ -22,10 +27,12 @@ from pathlib import Path, PurePosixPath
 from typing import Final
 
 from check_file_size import Area, source_files
-from ratchet_baseline import Baseline, Change, compare
+from ratchet_baseline import Baseline, Change, compare, ignore_section
 
 BASELINE_FILE: Final = Path(__file__).with_name("line_length_baseline.toml")
 FORMATTER_CONFIGURATION: Final = Path("frontend/.prettierrc.json")
+FORMATTER_IGNORE: Final = Path("frontend/.prettierignore")
+PACKED_SECTION: Final = "packed"
 AREAS: Final = (Area("frontend/src", (".ts", ".tsx", ".css")),)
 # Code another repository owns, pinned byte for byte; changed upstream (its README).
 VENDORED_CODE: Final = PurePosixPath("frontend/src/vendor")
@@ -58,6 +65,21 @@ def long_lines(repository: Path, width: int) -> dict[str, list[int]]:
         if numbers:
             found[str(relative)] = numbers
     return found
+
+
+def packed_problems(repository: Path) -> list[str]:
+    """Each entry of the packed section that is not one existing file (relative to `frontend/`,
+    as Prettier reads it): a glob, a folder or a file that is gone."""
+    ignore = repository / FORMATTER_IGNORE
+    if not ignore.is_file():
+        return []
+    return [
+        f"{FORMATTER_IGNORE.as_posix()}: {entry!r} in its {PACKED_SECTION} section is not one "
+        "existing file. List single files only, and delete a file's line once it is split or gone."
+        for entry in ignore_section(ignore, PACKED_SECTION)
+        if any(mark in entry for mark in "*?[]!\\")
+        or not (repository / FORMATTER_IGNORE.parent / entry).is_file()
+    ]
 
 
 def _where(numbers: list[int]) -> str:
@@ -104,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     baseline = Baseline(arguments.baseline, "files", ("path",), "count")
     counts: dict[tuple[str, ...], int] = {(path,): len(n) for path, n in found.items()}
     messages = problems(compare(counts, baseline.entries, arguments.tighten), found, width)
+    messages += packed_problems(arguments.root)
     if arguments.tighten:
         if baseline.write(counts):
             print(f"Baseline now lists {len(counts)} file(s).")
