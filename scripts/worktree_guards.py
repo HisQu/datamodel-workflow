@@ -30,6 +30,7 @@ import tree_guard
 from gate_runner.levels import INTEGRATION_REF
 from gate_runner.snapshot import CHECK_ENVIRONMENTS
 from static_passes import RECORD
+from worktree_hints import lords_hint, scratch_hint
 
 SHARED_BRANCH: Final = "refs/heads/v2"
 # Ignored folders a retire may move and a purge remove: installs and caches a package makes again.
@@ -60,9 +61,6 @@ BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
 # for links into a retiring tree looks there and no deeper.
 SCOPED_PACKAGE: Final = "@"
 COMMIT_ID: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
-# Where Lords Command renders into a checkout, named in a refusal only (lords_hint).
-LORDS_PATHS: Final = (".lords/", ".claude/skills/")
-LORDS_FILES: Final = frozenset({"CLAUDE.local.md", "AGENTS.override.md"})
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
@@ -281,24 +279,6 @@ def dropped_work(repository: Path, tree: Path | None, branch: str) -> list[str]:
         for commit in logged
         if not succeeds(repository, "merge-base", "--is-ancestor", commit, tip)
         and not merged(repository, commit)
-    )
-
-
-def scratch_hint(package: str) -> str:
-    """Where a package's own notes and logs belong, so they move with it (`just wt new` says so)."""
-    return (
-        f"\n(notes, scratch and logs belong in {package}.scratch or {package}.logs beside the tree)"
-    )
-
-
-def lords_hint(paths: list[str]) -> str:
-    """Why what looks like Lords Command's copies among `paths` stays: only Lords knows which are
-    its own (WT-L, two Sol rounds), and it takes back only those."""
-    if not any(path.startswith(LORDS_PATHS) or path in LORDS_FILES for path in paths):
-        return ""
-    return (
-        "\n(`lords uninstall --place`, which retire runs, takes back only Lords' own copies as it"
-        " wrote them: a person decides on these)"
     )
 
 
