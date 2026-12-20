@@ -1207,7 +1207,10 @@ Thread, its log and the other participants' lists don't change.
   and the count (`waiting_run`; the orchestrator, 20 Dec): the Run whose step decides it, where
   a send-back also makes the rework due; until a step has claimed it, the one Run it was made
   in; with no origin or several (a batch's change set), none, and it is a row of its own. A
-  knowledge data result waits in the Run that made it. Those Runs wait for the person; the
+  knowledge data result waits in the Run that made it. A closed Run asks no one for anything,
+  so closing the Run whose step decides an item takes the item out of the inbox until Reopen;
+  closing a Run a proposal was only made in does not, because a curator still has to decide
+  the change set (the orchestrator, 20 Dec). Those Runs wait for the person; the
   inbox serves them as `runs_waiting_for_you`. Each list line carries `waited_on_status`, what the
   Run shows a person it waits on: Input where it is ready (the orchestrator, 5 Nov 08:49, on
   Johannes's 08:45 words), else its `display_status`. Live list lines stay the same for
