@@ -31,6 +31,7 @@ from dmw.api.routes.content.reviews.history import history_router
 from dmw.api.routes.content.reviews.problem_reports import problem_reports_router
 from dmw.api.routes.content.reviews.review_collaboration import review_collaboration_router
 from dmw.api.routes.content.reviews.reviews import reviews_router
+from dmw.api.routes.content.reviews.upstream_imports import upstream_imports_router
 from dmw.api.routes.content.versions.versions import versions_router
 
 CONTENT_ROUTERS: Final = (
@@ -55,6 +56,7 @@ CONTENT_ROUTERS: Final = (
     impact_router,
     content_reads_router,
     ontology_router,
+    upstream_imports_router,
     process_graphs_router,
     work_boards_router,
     versions_router,

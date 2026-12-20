@@ -70,8 +70,9 @@ async def test_cleanup_turn_checks_the_acting_user_before_changing_memories(
     pipeline = await items.add(workflow([use("cleanup", step)]))
     version = await items.merge()
     loaded = await _start(world, pipeline, version)
-    # A server tool needs no connector: it executes during advancement.
-    await world.threads.runner.advance(loaded.thread.thread_id)
+    # A server tool needs no connector: the advance the start woke runs it, right after
+    # the start's answer (#281, F1).
+    await world.threads.wakes.settled()
     entries = await _entries(world, loaded)
     (finished,) = [e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload)]
     assert permission.calls == 1

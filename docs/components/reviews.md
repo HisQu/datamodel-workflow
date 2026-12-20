@@ -133,6 +133,17 @@ orchestrator's brief, not his words.
   `fail`) at `reviewed_head` refuses the merge with `merge_blocked_by_inconsistency` (409)
   and the failing check IDs in `details`. No acknowledgement overrides it; the change set is
   fixed first.
+  The review says why before it offers anything (built provisionally 16 Dec, awaiting
+  acceptance; Johannes, 16 Dec 19:27 and 19:28: "THen this needs to be guided on the correct
+  page after the checker ran i guess?", "We need to inform the user first why it works",
+  "Can't let him randomly find IDs"): under the failing check, each item the change set leaves
+  as it is whose graph states a node a failing finding is about, by name, with those findings
+  (`merge_blocks.contradicting_items`, from `stating_items` in `conflicts/item_usage.py`), and
+  then, for each by name, what can be done: one that may be removed as it stands (a kind an
+  import may retire, `upstream_changes.RETIRED_KINDS`, that no upstream pin names) is retired
+  in this change set through its own commit route, as any edit of it is; its new head is
+  checked again. Any other is revised. No item ID is shown or asked for. The change set keeps
+  its key and its review: an import's change set is resumed with the retirement, not scrapped.
 - **An unchecked head blocks until it is checked:** a head no check run covers cannot
   show it is consistent, so it refuses the merge with `merge_blocked_unchecked` (409), and
   no acknowledgement overrides it. Every write checks its head (D-13); where those checks

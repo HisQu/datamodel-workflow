@@ -5,7 +5,7 @@ import type { MarkVerdict } from "../../../api/content/curationApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import ListCard from "../../../ui/layout/ListCard";
-import { bulkMarkableRows } from "../bulk/bulkSelection";
+import { bulkMarkableRows, openAmong } from "../bulk/bulkSelection";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import type { PlainTerm } from "../diff/plainTriples";
 import type { OutlineRow } from "../outline/reviewOutline";
@@ -45,16 +45,30 @@ export default function ReviewLead({
   const due = review.openDecisions.nextStep === "approvals" && allows(review, "approve");
   const marking = canMark && (asked || due || lead.terms.some((row) => row.myMark !== null));
   const markable = marking ? bulkMarkableRows(lead.terms, review) : [];
+  // Units with something open are marked with the rest after one confirmation that names their count (CU-9, 16 Dec).
+  const open = openAmong(markable);
+  const [confirming, setConfirming] = useState(false);
+  const markAll = () => { setConfirming(false); onMarkAll(markable.map((row) => row.key)); };
   const curated = new Set(review.summary.callerCurates.map((item) => item.itemId));
   if (lead.terms.length === 0) return null;
+  const markAllLabel = t("reviews.lead.markAll", { count: markable.length });
   return (
     <ListCard
       title={t("reviews.lead.terms")}
       actions={
         canMark && !marking ? <AppButton size="xs" variant="ghost" onClick={() => { setAsked(true); }}>{t("reviews.lead.markOneByOne")}</AppButton>
-          : markable.length > 1 ? <AppButton size="xs" onClick={() => { onMarkAll(markable.map((row) => row.key)); }}>{t("reviews.lead.markAll", { count: markable.length })}</AppButton> : null
+          : markable.length > 1 && !confirming ? <AppButton size="xs" onClick={() => { if (open.length > 0) setConfirming(true); else markAll(); }}>{markAllLabel}</AppButton> : null
       }
     >
+      {/* Said once, where the marks are: no one needs them (CU-5; 16 Dec, about 200 units marked one by one). */}
+      {marking ? <p className="app-text-muted px-4 pb-2 text-xs">{t("reviews.lead.marksOptional")}</p> : null}
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-2 text-sm" role="group">
+          <p className="basis-full">{t("reviews.lead.markAllConfirm", { open: open.length, total: markable.length })}</p>
+          <AppButton size="xs" onClick={markAll}>{markAllLabel}</AppButton>
+          <AppButton size="xs" variant="ghost" onClick={() => { setConfirming(false); }}>{t("common.cancel")}</AppButton>
+        </div>
+      ) : null}
       <ul className="app-divide-y">
         {lead.terms.map((row) => (
           <TermRow

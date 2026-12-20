@@ -173,11 +173,11 @@ export function withdrawReviewRequest(requestId: string): Promise<ReviewRequest>
 }
 
 /** Mark the units OK at `head`; the server refuses the whole selection if one is not safe. */
-export function markUnitsOk(changeSetId: string, head: string, unitKeys: readonly string[]): Promise<UnitsAndMarks> {
+export function markUnitsOk(changeSetId: string, head: string, unitKeys: readonly string[], withFindings: boolean): Promise<UnitsAndMarks> {
   return requestJson({
     method: "POST",
     path: `${changeSetPath(changeSetId)}/marks/bulk-ok`,
-    body: jsonBody({ head, unit_keys: [...unitKeys] }),
+    body: jsonBody({ head, unit_keys: [...unitKeys], with_findings: withFindings }),
     decodeResponse: readUnitsAndMarks,
   });
 }

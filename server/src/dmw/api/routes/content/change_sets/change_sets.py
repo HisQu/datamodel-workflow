@@ -36,6 +36,7 @@ from dmw.api.routes.content.dependencies import (
     ContentCaller,
 )
 from dmw.content.public.project import CheckStart, NothingToChange
+from dmw.content.public.reviews import FOLLOW_KEY_PREFIX
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -108,6 +109,21 @@ async def list_change_sets(
         project, state=state, limit=limit
     )
     return [ChangeSetBody.of(record, project) for record in records]
+
+
+@change_sets_router.get(
+    "/projects/{project_id}/content/upstream-imports",
+    summary="The imports of a newer upstream version that wait for review or revision, "
+    "newest first",
+    description="The open or sent-back change sets proposed under an import's key, so the data "
+    "model page leads to them.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_waiting_upstream_imports(project_id: str, caller: Caller) -> list[ChangeSetBody]:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    waiting = await caller.content.project_change_sets.deciding_keyed(project, FOLLOW_KEY_PREFIX)
+    return [ChangeSetBody.of(record, project) for record in waiting]
 
 
 @change_sets_router.get(
@@ -206,11 +222,21 @@ async def read_model_version_checks(
     version: Annotated[
         str | None, Query(description="Commit ID of the model version; the latest if none.")
     ] = None,
+    *,
+    again: Annotated[
+        bool,
+        Query(
+            description="Run again the checks that did not finish in time, instead of "
+            "showing their kept report (checks.md, reuse of a report)."
+        ),
+    ] = False,
 ) -> VersionChecksBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
-    checks = await caller.content.project_change_sets.model_version_checks(model_version)
+    checks = await caller.content.project_change_sets.model_version_checks(
+        model_version, view=not again
+    )
     readiness = await caller.content.data_model_readiness.readiness(model_version, checks.model)
     return VersionChecksBody.of(model_version, checks, readiness)
 

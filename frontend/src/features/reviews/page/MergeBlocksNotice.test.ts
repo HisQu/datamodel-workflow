@@ -5,7 +5,7 @@ import { beforeEach, expect, it } from "vitest";
 import { MemoryRouter } from "react-router";
 import { NO_FINDINGS, type MaintainedBlock, type MergeBlocks } from "../../../api/content/mergeBlockDecoders";
 import i18n from "../../../i18n";
-import { EX, fictionalBlockedReview, fictionalReview } from "../state/reviewFixtures";
+import { EX, fictionalBlockedReview, fictionalReview, termUsedFinding } from "../state/reviewFixtures";
 import { INITIAL_REVIEW_PAGE_STATE } from "../state/reviewPageState";
 import DecisionBar from "./DecisionBar";
 import MergeBlocksNotice from "./MergeBlocksNotice";
@@ -114,4 +114,24 @@ it("names checks that could not be compared with the base", () => {
 it("leaves an unchecked version to the decision bar", () => {
   const review = fictionalReview({ actions: fictionalBlockedReview().actions, mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true } });
   expect(renderToStaticMarkup(withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged })))).toBe("");
+});
+
+// Spec: DV-3 and R-3, the owner's 16 Dec case: an import removed a class the bound document view named, and the merge
+// refused it only at the click. The review names the term, the field and its new name with the other blocks.
+it("names each term the document view would lose, its field and its new name", () => {
+  const base = fictionalReview();
+  const check = base.conflictCheck;
+  if (check === null) throw new Error("The fixture has a conflict check.");
+  const renamed = { ...termUsedFinding("example", "conflict"), termChangeKinds: ["renamed" as const], renamedTo: `${EX}Friar` };
+  const review = fictionalReview({
+    actions: fictionalBlockedReview().actions,
+    conflictCheck: { ...check, findings: [renamed] },
+    mergeBlocks: { ...base.mergeBlocks, blocked: true, documentView: [{ field: "abox_view.evidence.classes.0", term: `${EX}Monk`, role: "class" }] },
+  });
+  const markup = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(MergeBlocksNotice, { review, technical: false, onChanged }))));
+  expect(markup).toContain("The project&#x27;s document view names terms this version no longer has");
+  expect(markup).toContain("the class Monk in");
+  expect(markup).toContain("abox_view.evidence.classes.0");
+  expect(markup).toContain("(now Friar)");
+  expect(markup).toContain("Change the document view in this change set");
 });

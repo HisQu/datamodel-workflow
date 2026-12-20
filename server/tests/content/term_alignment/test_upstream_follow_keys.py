@@ -1,7 +1,8 @@
 """Pinned upstream modules follow their repository in the background (design: Daniel's
 ontology loop, gap 4; built provisionally 2026-11-30): a new commit on the branch the pins
 follow is proposed once for review, under one key for its binding, whoever asks first, and a
-commit the pins name is not. All data is fictional; the upstream is a local repository."""
+commit the pins name is not; what waits for review is listed for the data model page until it
+is merged. All data is fictional; the upstream is a local repository."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from dmw.content.public.project import (
     read_item_file,
 )
 from dmw.content.term_alignment.upstream_imports import (
+    FOLLOW_KEY_PREFIX,
     RequestedVersion,
     follow_key,
     legacy_follow_key,
@@ -74,8 +76,12 @@ async def test_a_new_commit_is_proposed_once_and_a_commit_the_pins_name_not_at_a
     assert again is not None
     assert again.record.change_set_id == proposed.record.change_set_id, "one per commit"
     assert proposed.record.open_for_commits, "proposed for review, never merged"
+    waiting = await content_module.project_change_sets.deciding_keyed(project, FOLLOW_KEY_PREFIX)
+    assert [record.change_set_id for record in waiting] == [proposed.record.change_set_id]
     await _merge(content_module, proposed)
     assert await _followed(content_module, project) is None, "the pins name it now"
+    merged = await content_module.project_change_sets.deciding_keyed(project, FOLLOW_KEY_PREFIX)
+    assert merged == [], "a merged import waits no more"
 
 
 async def test_a_person_and_the_background_check_open_one_change_set_for_a_commit(

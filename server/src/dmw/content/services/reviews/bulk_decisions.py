@@ -1,6 +1,7 @@
-"""Bulk decisions, only where safe (curation-ui.md CU-9).
+"""Bulk decisions (curation-ui.md CU-9).
 
-Two bulk actions exist: "Mark OK" on units with nothing open about them, and "Keep new" on
+Two bulk actions exist: "Mark OK" on units with nothing open about them, or on any change
+once the person confirmed what is open (`content/reviews/bulk.py`), and "Keep new" on
 candidate proposals scored below `[content.candidates] bulk_keep_threshold`. A selection
 with any other unit or proposal is refused as a whole, with the list of what is not safe,
 so nothing runs halfway. Each unit gets its own mark, and each proposal its own
@@ -45,7 +46,7 @@ class BulkDecisionService:
         self._candidates = candidates
         self._review_marks = review_marks
 
-    async def mark_ok(
+    async def mark_ok(  # noqa: PLR0913 - one bulk mark, by keyword
         self,
         change_set_id: ChangeSetId,
         *,
@@ -53,9 +54,11 @@ class BulkDecisionService:
         head: GitObjectId,
         unit_keys: Sequence[str],
         actor: UserId,
+        with_findings: bool = False,
     ) -> tuple[ReviewMark, ...]:
-        """Mark the units OK at `head`, if each is safe to mark in bulk. `state` is the
-        change set's units as the caller read them (to check permissions)."""
+        """Mark the units OK at `head`, if each may be marked in bulk: with nothing open
+        about it, or, `with_findings`, once the person confirmed what is (CU-9). `state` is
+        the change set's units as the caller read them (to check permissions)."""
         if state.head != head:
             raise DmwError(
                 ErrorCode.REVIEW_DECISION_STALE,
@@ -71,12 +74,18 @@ class BulkDecisionService:
                 details={"field": "unit_keys", "unknown_unit_keys": unknown},
             )
         units = [by_key[key] for key in dict.fromkeys(unit_keys)]
-        refusals = await self._review_marks.bulk_refusals(change_set_id, state, units)
+        refusals = {
+            key: refusal
+            for key, refusal in (
+                await self._review_marks.bulk_refusals(change_set_id, state, units)
+            ).items()
+            if not (with_findings and refusal.confirmable)
+        }
         if refusals:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                "Some units have findings, open proposals or failing checks; decide those "
-                "one by one.",
+                "Some units are no change, or have findings, open proposals or failing checks "
+                "you did not confirm; leave the first out and confirm the others.",
                 details={
                     "field": "unit_keys",
                     "refused": {key: reason.value for key, reason in refusals.items()},

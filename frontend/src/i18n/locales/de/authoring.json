@@ -272,6 +272,9 @@
     "takeOver": "Neue Versionen übernehmen",
     "takeOverHint": "Bringt {{names}} auf die Versionen, die dieses Projekt hält. Die Änderung wird zur Prüfung vorgeschlagen.",
     "thisItem": "dieses Element",
+    "upstreamFile": "Importiert aus {{path}} von {{repository}}. DMW speichert es in seiner eigenen kanonischen Form, daher liest sich der Text anders als das Original, enthält aber denselben Inhalt.",
+    "upstreamFileChanged": "Importiert aus {{path}} von {{repository}} und seitdem in DMW geändert.",
+    "upstreamOpen": "Originaldatei im importierten Commit öffnen",
     "version": "Version {{version}}"
   },
   "labelList": {

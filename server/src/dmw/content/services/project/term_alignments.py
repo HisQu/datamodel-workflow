@@ -323,6 +323,12 @@ class TermAlignmentService:
         await self._context.collection(compared.collection_id, CollectionKind.PROJECT_CONTENT)
         head = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.head)
         base = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.base)
+        return await self.module_updates_between(base, head)
+
+    async def module_updates_between(
+        self, base: CollectionVersionRef, head: CollectionVersionRef
+    ) -> tuple[ModuleUpdate, ...]:
+        """`module_updates` of `head` against `base`, two versions of one project's content."""
 
         def read() -> tuple[ModuleUpdate, ...]:
             base_pins = upstream_modules(self._context, base)

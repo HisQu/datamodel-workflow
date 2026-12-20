@@ -1,8 +1,12 @@
-"""Bulk decisions, only where safe (curation-ui.md CU-9). Pure.
+"""Bulk decisions (curation-ui.md CU-9). Pure.
 
-"Mark OK" in bulk is for term and item units with no finding above `info`, no open
-candidate proposal and no failing check of their items. Everything else is decided one
-unit at a time, so a conflict is never waved through with a batch.
+"Mark OK" in bulk is for term and item units. One with a finding above `info`, an open
+candidate proposal or a failing check of its items is marked with the rest only when the
+person confirmed those counts first (`with_findings`): a mark is the reader's own aid and
+settles no finding, which the merge's one acknowledgement or block still decides (CU-5, R-3;
+Johannes, 16 Dec, on about 200 units marked one by one: "He would have to click like 200
+times or so on gesichtet and is just fed up with that"). Built provisionally, awaiting
+acceptance.
 """
 
 from __future__ import annotations
@@ -39,6 +43,12 @@ class BulkRefusal(DecisionRefusal):
         """Each sends the unit to be decided on its own: it isn't offered in bulk."""
         return RefusalConcern.STATE
 
+    @property
+    def confirmable(self) -> bool:
+        """Marked in bulk all the same once the person confirmed what is open about it; only
+        what is no change is never marked with the rest."""
+        return self is not BulkRefusal.NOT_A_CHANGE
+
 
 def bulk_mark_refusals(
     units: Sequence[ReviewUnit],
@@ -47,7 +57,8 @@ def bulk_mark_refusals(
     check_results: Sequence[CheckResult],
     open_candidate_terms: AbstractSet[str],
 ) -> Mapping[str, BulkRefusal]:
-    """The units that may not be marked OK in bulk, by key, with the reason."""
+    """The units that are not marked OK in bulk without a confirmation, by key, with the
+    reason; whether one is with it, `BulkRefusal.confirmable` says."""
     serious = [finding for finding in findings if finding.level is not ConflictLevel.INFO]
     failing_items = {
         result.check_id.split("@", 1)[0]

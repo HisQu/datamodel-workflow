@@ -43,13 +43,13 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.checks import CheckReport, CheckRequest
+    from dmw.kernel.checks import CheckReport, CheckRequest, CheckResult
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
 
@@ -68,6 +68,22 @@ class VersionChecks:
     model: CheckReport
     process: CheckReport
 
+    @property
+    def may_run_again(self) -> bool:
+        """Whether the engine stopped a check, so running them again may get further: the
+        Data model page then offers "Check this version" (checks.md, reuse of a report)."""
+        return _stopped_by_engine((*self.model.results, *self.process.results))
+
+
+def _stopped_by_engine(results: Iterable[CheckResult]) -> bool:
+    """Whether the engine stopped a check (`CannotRunReason.is_transient`): a fresh run of
+    the same checks may get further. B's own reports: a stored base run is checked again,
+    and a version's page offers to run them again."""
+    return any(
+        result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
+        for result in results
+    )
+
 
 @dataclass(frozen=True, slots=True)
 class ChangeScope:
@@ -79,16 +95,18 @@ class ChangeScope:
     touched: Sequence[ItemLocation]
 
 
-async def run_checks_at(
+async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
     context: ContentContext,
     *,
     change_set_id: ChangeSetId,
     collection_id: CollectionId,
     commit: GitObjectId,
     change: ChangeScope | None,
+    view: bool = False,
 ) -> CheckRun:
     """`change` is `None` where only the model's checks matter (a base the conflict check
-    compares with, `base_check_run`): no change context, no process checks."""
+    compares with, `base_check_run`): no change context, no process checks. `view`: a page's
+    own look, which may read a kept report that met the time limit (`CheckResultCache.run`)."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
     wants_process_checks = change is not None and await in_worker_thread(
         lambda: touches_process_checks(context.open_store(collection_id), commit, change)
@@ -99,14 +117,13 @@ async def run_checks_at(
         else {}
     )
 
-    def build_requests() -> tuple[CheckRequest, CheckRequest | None, tuple[str, ...]]:
+    def build_requests() -> tuple[CheckRequest, CheckRequest | None]:
         store = context.open_store(collection_id)
         model_request, libraries = _model_request(
             context, store, version, None if change is None else change.base
         )
-        pins = tuple(str(library.version) for library in libraries)
         if change is None or not wants_process_checks:
-            return model_request, None, pins
+            return model_request, None
         # Even with no shapes or questions, a touched process graph gets its consistency
         # checks (F72): the request is built whatever the optional checks hold (BA11-02).
         checks = checks_for(store, commit, CheckedGraph.PROCESS) + library_checks(
@@ -129,16 +146,13 @@ async def run_checks_at(
         graph = process_graph_at(context, version, change.project_id, curators, use=GraphUse.CHECKS)
         context_graph = change_context(touched_versions, version, context.instance_iris)
         model = model_closure(context, version, store).process_sources()
-        return model_request, process_check_request(checks, model, graph, context_graph), pins
+        return model_request, process_check_request(checks, model, graph, context_graph)
 
-    model_request, process_request, pins = await in_worker_thread(build_requests)
-    scope = _model_scope(version, None if change is None else change.base, pins)
-    report = await context.check_results.run(context.check_engine, model_request, scope=scope)
+    model_request, process_request = await in_worker_thread(build_requests)
+    report = await context.check_results.run(context.check_engine, model_request, view=view)
     process = (
         process_report(
-            await context.check_results.run(
-                context.check_engine, process_request, scope=(*scope, "process")
-            )
+            await context.check_results.run(context.check_engine, process_request, view=view)
         )
         if process_request is not None
         else None
@@ -216,10 +230,7 @@ async def base_check_run(
     if (
         stored is not None
         and (project_id is None or stored.process_report is not None)
-        and not any(
-            result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
-            for result in stored.results
-        )
+        and not _stopped_by_engine(stored.results)
     ):
         return stored
     if project_id is None:
@@ -269,15 +280,22 @@ async def compared_base_check_run(
 
 
 async def check_model_version(
-    context: ContentContext, version: CollectionVersionRef, project_id: ProjectId
+    context: ContentContext,
+    version: CollectionVersionRef,
+    project_id: ProjectId,
+    *,
+    view: bool = False,
 ) -> VersionChecks:
     """The checks of one merged version without a change: the model's, as `run_checks_at`
     checks a base, sharing that run's cached report; and the process graph's, with no change
     context, the project's and its libraries' process checks after the consistency checks
-    (F72). Nothing is stored, since a version never changes."""
+    (F72). Nothing is stored, since a version never changes. Another version with the same
+    data model, such as the merge of a change set's checked head, reads the model's cached
+    report (`CheckResultCache`); the process graph's names its version in its change
+    context, so it runs for each version. `view`: as `run_checks_at`'s."""
     curators = await module_curators(context, version, project_id)
 
-    def build_requests() -> tuple[CheckRequest, CheckRequest, tuple[str, ...]]:
+    def build_requests() -> tuple[CheckRequest, CheckRequest]:
         store = context.open_store(version.collection_id)
         request, libraries = _model_request(context, store, version, None)
         checks = checks_for(store, version.commit, CheckedGraph.PROCESS) + library_checks(
@@ -289,16 +307,13 @@ async def check_model_version(
             process_graph_at(context, version, project_id, curators, use=GraphUse.CHECKS),
             change_context({}, version, context.instance_iris),
         )
-        return request, process, tuple(str(library.version) for library in libraries)
+        return request, process
 
-    request, process, pins = await in_worker_thread(build_requests)
-    scope = _model_scope(version, None, pins)
+    request, process = await in_worker_thread(build_requests)
     return VersionChecks(
-        model=await context.check_results.run(context.check_engine, request, scope=scope),
+        model=await context.check_results.run(context.check_engine, request, view=view),
         process=process_report(
-            await context.check_results.run(
-                context.check_engine, process, scope=(*scope, "process")
-            )
+            await context.check_results.run(context.check_engine, process, view=view)
         ),
     )
 
@@ -323,12 +338,6 @@ def _model_request(
         repositories=pinned_repositories(context, version),
     )
     return request, libraries
-
-
-def _model_scope(
-    version: CollectionVersionRef, base: GitObjectId | None, pins: tuple[str, ...]
-) -> tuple[str, ...]:
-    return (str(version), str(base) if base is not None else "no-change", *pins)
 
 
 def library_checks(

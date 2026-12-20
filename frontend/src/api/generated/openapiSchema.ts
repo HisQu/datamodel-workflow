@@ -1912,7 +1912,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark several units OK at once: only units with nothing open about them */
+        /** Mark several units OK at once: units with something open about them once confirmed */
         post: operations["mark_units_ok_api_content_change_sets__change_set_id__marks_bulk_ok_post"];
         delete?: never;
         options?: never;
@@ -3712,7 +3712,7 @@ export interface paths {
         put?: never;
         /**
          * The repository and branch, tag or commit a line names, as the import of the pinned modules reads it
-         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential.
+         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential. With `preview`, also what importing it would do, a dry run (#289): the version is read as the import Run would, through the caller's own grants, and the change set it would propose is read as its review would read it, without proposing or storing anything; that needs `propose_change`, as starting the import does, and is refused as the import would be.
          */
         post: operations["read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post"];
         delete?: never;
@@ -3875,6 +3875,46 @@ export interface paths {
         };
         /** The file a new tool written by hand starts from */
         get: operations["read_starter_tool_file_api_projects__project_id__content_tool_files_starter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/upstream-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The upstream file a pinned item was imported from, at a model version
+         * @description The pin that names the item: repository, path, commit and a link to the original file, and the release the file names for itself, as the module list reads it (a module's name says none). null for an item no pin names. The item is stored in DMW's canonical form (content.md D-9), so the page says where its original is.
+         */
+        get: operations["read_upstream_file_api_projects__project_id__content_upstream_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/upstream-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The imports of a newer upstream version that wait for review or revision, newest first
+         * @description The open or sent-back change sets proposed under an import's key, so the data model page leads to them.
+         */
+        get: operations["list_waiting_upstream_imports_api_projects__project_id__content_upstream_imports_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7439,6 +7479,23 @@ export interface components {
             version: string | null;
         };
         /**
+         * BrokenItemBody
+         * @description An item the import leaves as it is that names terms the import removes or renames.
+         */
+        BrokenItemBody: {
+            item: components["schemas"]["FindingItemBody"];
+            /**
+             * Renamed To
+             * @description Per term, its new IRI where the import renames it; null where it is gone.
+             */
+            renamed_to: (string | null)[];
+            /**
+             * Terms
+             * @description The removed terms it names, by IRI.
+             */
+            terms: string[];
+        };
+        /**
          * BuiltRecord
          * @description What built a maintained item (ADR-0044): the declared step version, and the digest of
          *     the declaration and every item version it read (`maintained_items.build_digest`).
@@ -7516,6 +7573,12 @@ export interface components {
             head: string;
             /** Unit Keys */
             unit_keys: string[];
+            /**
+             * With Findings
+             * @description The reviewer confirmed what is open about the chosen units: findings, open proposals and failing checks, which a mark settles none of (CU-9).
+             * @default false
+             */
+            with_findings: boolean;
         };
         /** BulkOutcomeBody */
         BulkOutcomeBody: {
@@ -9143,6 +9206,24 @@ export interface components {
             /** @description Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged. */
             tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
         };
+        /**
+         * ContradictingItemBody
+         * @description An item the change set leaves as it is that states what a failing consistency check
+         *     is about: an individual in contradiction with the head's data model.
+         */
+        ContradictingItemBody: {
+            /**
+             * Findings
+             * @description The failing consistency findings about what it states: what in it contradicts the head's data model.
+             */
+            findings: components["schemas"]["CheckFindingBody"][];
+            item: components["schemas"]["FindingItemBody"];
+            /**
+             * Retirable
+             * @description The change set may remove it as it stands: a few-shot example, module, shapes graph or derivation rule that no upstream pin names.
+             */
+            retirable: boolean;
+        };
         /** CoreOntology */
         CoreOntology: {
             /** Branch */
@@ -10689,6 +10770,51 @@ export interface components {
              * @description Newest first.
              */
             items: components["schemas"]["DocumentResultBody"][];
+        };
+        /**
+         * DocumentViewBlockBody
+         * @description A term the project's bound document view names that the merged data model would lack in
+         *     the role the view uses it (document-view.md DV-3): the merge refuses it until the change
+         *     fixes the view or keeps the term.
+         */
+        DocumentViewBlockBody: {
+            /**
+             * Field
+             * @description The view's field that names the term.
+             */
+            field: string;
+            /**
+             * Message
+             * @description The merge's refusal of it, in English.
+             */
+            message: string;
+            /**
+             * Role
+             * @description What the view uses the term as; null with `term`.
+             */
+            role: ("class" | "property") | null;
+            /**
+             * Term
+             * @description The term's IRI; null where the bound item is no document view at all.
+             */
+            term: string | null;
+        };
+        /**
+         * DocumentViewUpdateBody
+         * @description The update of the bound document view that clears its blocks in the same change set
+         *     (#283): renamed terms under their new names, removed terms left out of their lists. The
+         *     web app commits it as a `replace` edit of `item_id` based on `based_on`.
+         */
+        DocumentViewUpdateBody: {
+            /**
+             * Based On
+             * @description The view's version at the head: the edit's `based_on`.
+             */
+            based_on: string;
+            /** @description The view's new definition, as an edit carries it. */
+            content: components["schemas"]["JsonValue"];
+            /** Item Id */
+            item_id: string;
         };
         /** DocumentsScope */
         DocumentsScope: {
@@ -14366,6 +14492,18 @@ export interface components {
         MergeBlocksBody: {
             /** Blocked */
             blocked: boolean;
+            /**
+             * Contradicting Items
+             * @description With a failing consistency check, the items the change set leaves as they are that state what it is about, most contradictions first.
+             */
+            contradicting_items?: components["schemas"]["ContradictingItemBody"][];
+            /**
+             * Document View
+             * @description Terms the bound document view names that the merge would leave the data model without (DV-3).
+             */
+            document_view?: components["schemas"]["DocumentViewBlockBody"][];
+            /** @description The update of the document view that clears `document_view` in this change set; null where a person must revise the view. */
+            document_view_update?: components["schemas"]["DocumentViewUpdateBody"] | null;
             /**
              * Inconsistency Check Ids
              * @description Failing consistency checks of the model at the head.
@@ -22855,10 +22993,51 @@ export interface components {
              */
             shareable: boolean;
         };
+        /**
+         * UpstreamFileBody
+         * @description The pin that names an item, and the release its file states (`owl:versionInfo`): a
+         *     module's name says none, so its page says it beside the name, as the module list does.
+         */
+        UpstreamFileBody: {
+            /** Commit */
+            commit: string;
+            /**
+             * File Link
+             * @description A link to the original file at the pinned commit, as its host shows it; null for a host whose file pages DMW doesn't know.
+             */
+            file_link?: string | null;
+            /** Licence */
+            licence: string | null;
+            /**
+             * Modified
+             * @description Whether the item was changed in DMW since its import from the file.
+             */
+            modified: boolean;
+            /** Path */
+            path: string;
+            permission: components["schemas"]["LicencePermissionBody"] | null;
+            /**
+             * Release
+             * @description The release the item's file names for itself; null for none.
+             */
+            release?: string | null;
+            /** Repository */
+            repository: string;
+            /**
+             * Shareable
+             * @description Whether a publication may carry it changed: its licence allows derivatives, or the licensor gave permission.
+             */
+            shareable: boolean;
+        };
         /** UpstreamPinBody */
         UpstreamPinBody: {
             /** Commit */
             commit: string;
+            /**
+             * File Link
+             * @description A link to the original file at the pinned commit, as its host shows it; null for a host whose file pages DMW doesn't know.
+             */
+            file_link?: string | null;
             /** Licence */
             licence: string | null;
             /**
@@ -22877,6 +23056,40 @@ export interface components {
              */
             shareable: boolean;
         };
+        /**
+         * UpstreamPreviewBody
+         * @description What importing a version would do, read as its review would read it; nothing is
+         *     proposed or stored. `current` when the pins name that version already.
+         */
+        UpstreamPreviewBody: {
+            /**
+             * Broken
+             * @description Items the import leaves as they are that name a term it removes.
+             */
+            broken?: components["schemas"]["BrokenItemBody"][];
+            /**
+             * Commit
+             * @description The upstream commit read; null with `current`.
+             */
+            commit: string | null;
+            /** Current */
+            current: boolean;
+            /**
+             * Document View
+             * @description What its merge would refuse in the document view the project binds.
+             */
+            document_view?: components["schemas"]["DocumentViewBlockBody"][];
+            /** Module Updates */
+            module_updates?: components["schemas"]["ModuleUpdateBody"][];
+            /**
+             * Other Uses
+             * @description Items the import leaves as they are that use a term whose meaning it changes otherwise; its review lists them.
+             * @default 0
+             */
+            other_uses: number;
+            /** Term Changes */
+            term_changes?: components["schemas"]["TermChangeBody"][];
+        };
         /** UpstreamRepositoryBody */
         UpstreamRepositoryBody: {
             /**
@@ -22884,22 +23097,6 @@ export interface components {
              * @description The branch or tag its pins follow, or the branch, tag or commit a line names; none for none.
              */
             ref: string | null;
-            /** Repository */
-            repository: string;
-        };
-        /**
-         * UpstreamVersionBody
-         * @description What a line names, as the import reads it.
-         */
-        UpstreamVersionBody: {
-            /** Ref */
-            ref: string;
-            /**
-             * Ref Kind
-             * @description `commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.
-             * @enum {string}
-             */
-            ref_kind: "commit" | "branch_or_tag";
             /** Repository */
             repository: string;
         };
@@ -22914,6 +23111,24 @@ export interface components {
              * @default
              */
             named: string;
+        };
+        /**
+         * UpstreamVersionReadBody
+         * @description What a line names, as the import reads it, and, when asked, what importing it would do.
+         */
+        UpstreamVersionReadBody: {
+            /** @description What importing it would do; null unless asked (`preview`). */
+            preview?: components["schemas"]["UpstreamPreviewBody"] | null;
+            /** Ref */
+            ref: string;
+            /**
+             * Ref Kind
+             * @description `commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.
+             * @enum {string}
+             */
+            ref_kind: "commit" | "branch_or_tag";
+            /** Repository */
+            repository: string;
         };
         /** UsageBody */
         UsageBody: {
@@ -23171,6 +23386,11 @@ export interface components {
             engine: string;
             /** Inferred Triple Count */
             inferred_triple_count: number | null;
+            /**
+             * May Run Again
+             * @description Whether the engine stopped a check of the model or the process graph, so running them again (`again=true`) may get further (checks.md, reuse of a report).
+             */
+            may_run_again: boolean;
             /** @description The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions. */
             process: components["schemas"]["ProcessCheckReportBody"];
             readiness: components["schemas"]["DataModelReadinessBody"];
@@ -42148,6 +42368,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
+                /** @description Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report). */
+                again?: boolean;
             };
             header?: never;
             path: {
@@ -42489,6 +42711,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
+                /** @description Also say what importing it would do (a dry run). */
+                preview?: boolean;
             };
             header?: never;
             path: {
@@ -42508,7 +42732,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UpstreamVersionBody"];
+                    "application/json": components["schemas"]["UpstreamVersionReadBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -43279,6 +43503,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StarterToolFileBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_upstream_file_api_projects__project_id__content_upstream_file_get: {
+        parameters: {
+            query: {
+                /** @description The item's ID. */
+                item: string;
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpstreamFileBody"] | null;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_waiting_upstream_imports_api_projects__project_id__content_upstream_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetBody"][];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

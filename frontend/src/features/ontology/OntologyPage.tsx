@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useParams } from "react-router";
 import { readModelVersionChecks, type ModelVersionChecks } from "../../api/content/modelVersionChecksApi";
@@ -72,12 +72,18 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
   const chosenVersion = ontologyVersion ?? null;
   const shown = page === "terms" && versions.status === "loaded" ? resolveModelVersion(versions.value, chosenVersion) : null;
   const shownCommit = shown?.commit ?? null;
-  const loadChecks = useCallback(
-    (signal: AbortSignal): Promise<ModelVersionChecks | null> =>
-      shownCommit === null ? Promise.resolve(null) : readModelVersionChecks(projectId, shownCommit, signal),
-    [projectId, shownCommit],
-  );
+  // "Check this version" runs again the checks a kept report says did not finish (checks.md, reuse of a report).
+  const checkAgain = useRef(false);
+  const loadChecks = useCallback((signal: AbortSignal): Promise<ModelVersionChecks | null> => {
+    const again = checkAgain.current;
+    checkAgain.current = false;
+    return shownCommit === null ? Promise.resolve(null) : readModelVersionChecks(projectId, shownCommit, signal, again);
+  }, [projectId, shownCommit]);
   const { state: loadedChecks, reload: reloadChecks } = useLoad(loadChecks);
+  const checkChecksAgain = useCallback(() => {
+    checkAgain.current = true;
+    reloadChecks();
+  }, [reloadChecks]);
   // Until the shown version's checks arrive, they are loading.
   const checks: LoadState<ModelVersionChecks> =
     loadedChecks.status !== "loaded"
@@ -119,7 +125,7 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
           <Outlet context={context} />
         </div>
         {shown !== null && checksOpen ? (
-          <VersionChecksPanel state={checks} onRetry={reloadChecks} onClose={() => { setChecksOpen(false); }} />
+          <VersionChecksPanel state={checks} onRetry={reloadChecks} onCheckAgain={checkChecksAgain} onClose={() => { setChecksOpen(false); }} />
         ) : null}
       </div>
     </>

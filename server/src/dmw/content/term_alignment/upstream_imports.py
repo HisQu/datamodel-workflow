@@ -8,8 +8,9 @@ nothing, which takes the repository and the branch or tag its pins follow. DMW r
 path at that version itself; `planned_import` then says what changes: the pinned items
 (modules, guides, worked examples) whose source file changed, and the pins, which name the
 new commit for every item of that repository, and the licence its files declare. An item of
-another repository keeps its pin. An imported module's name follows its file's release
-(`upstream_items.imported_item`), as an edit of the change set the reviewer sees.
+another repository keeps its pin. An imported module's name loses the version number it says,
+the file declares it (`upstream_items.imported_item`), as an edit of the change set the reviewer
+sees.
 
 Pure: the rules. Reading the files and storing the items are the callers'.
 """
@@ -18,9 +19,10 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Final, NoReturn
 
 from dmw.content.term_alignment.upstream_changes import NO_PIN_CHANGES, PinChanges
+from dmw.content.term_alignment.upstream_items import unversioned
 from dmw.content.term_alignment.upstream_modules import is_commit
 from dmw.content.term_alignment.version_references import version_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -160,8 +162,9 @@ def planned_import(  # noqa: PLR0913 - one import's facts, by keyword
             changed.append(ModuleSource(pin=moved, text=text))
             moved = moved.model_copy(update={"item_sha256": item_sha256(pin, text)})
         modules.append(moved)
-    updated = pins.model_copy(update={"modules": tuple(modules)})
-    if updated == pins and not changes:
+    description = None if pins.description is None else unversioned(pins.description)
+    updated = pins.model_copy(update={"modules": tuple(modules), "description": description})
+    if updated.modules == pins.modules and not changes:
         _refuse(f"The pins already name {shown_remote(version.repository)} at {commit}.")
     followed = set(pinned_paths(kept, version.repository))
     added: list[tuple[AddedFile, str]] = []
@@ -186,6 +189,10 @@ def pinned_repositories(pins: UpstreamModules) -> tuple[PinnedRepository, ...]:
         follows = next(iter(refs)) if len(refs) == 1 else None
         repositories.append(PinnedRepository(repository=repository, follows=follows))
     return tuple(repositories)
+
+
+FOLLOW_KEY_PREFIX: Final = "upstream-follow:"
+"""What every key an upstream import is proposed under starts with (`follow_key`)."""
 
 
 def follow_key(
@@ -213,7 +220,7 @@ def follow_key(
     if changes:
         identity["changes"] = changes.key_part()
     digest = hashlib.sha256(jcs_text(identity).encode()).hexdigest()
-    return f"upstream-follow:{digest}:{commit}"
+    return f"{FOLLOW_KEY_PREFIX}{digest}:{commit}"
 
 
 def legacy_follow_key(pins: UpstreamModules, version: RequestedVersion, commit: str) -> str:
@@ -223,7 +230,7 @@ def legacy_follow_key(pins: UpstreamModules, version: RequestedVersion, commit: 
     identity = remote_identity(version.repository)
     if switches_ref(pins, version):
         identity = f"{identity}\n{version.ref}"
-    return f"upstream-follow:{hashlib.sha256(identity.encode()).hexdigest()[:16]}:{commit}"
+    return f"{FOLLOW_KEY_PREFIX}{hashlib.sha256(identity.encode()).hexdigest()[:16]}:{commit}"
 
 
 def binding_of(pins: UpstreamModules, repository: str) -> tuple[tuple[str, str], ...]:
@@ -253,13 +260,18 @@ def lost_local_edits(
     plan: PlannedImport,
     stored_sha256: Mapping[str, str],
     kept_beside_file: Collection[str] = (),
+    *,
+    given: Callable[[ModuleSource], str],
 ) -> tuple[str, ...]:
     """The modules, by item ID, whose stored item holds an edit made in DMW that the new
     upstream file lacks, so taking the file would drop it: a three-way check of the item
-    as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as
-    derived from the new file (the planned pin's `item_sha256`). A pin without
-    `item_sha256` tells no edit apart, so its module counts as edited unless the new file
-    gives the stored item exactly: nothing made in DMW is lost on a guess.
+    as last imported (the old pin's `item_sha256`), as stored (`stored_sha256`) and as the
+    new file gives the stored item (`given`: its file part replaced, nothing else). The
+    planned pin's `item_sha256` is no measure here: it hashes what the import stores, with
+    the import's own change beside the file (a module's name loses its version number,
+    `unversioned`), which no stored item holds before it. A pin without `item_sha256` tells
+    no edit apart, so its module counts as edited unless the new file gives the stored item
+    exactly: nothing made in DMW is lost on a guess.
     A module in `kept_beside_file` loses nothing, whatever else a curator changed: its
     stored item is still the old file as an import writes it, and the import replaces that
     part only, keeping the rest, such as a shapes graph's header or an example's tags."""
@@ -267,10 +279,9 @@ def lost_local_edits(
     for source in plan.changed:
         module = source.pin.module
         base = None if (old := pins.pin_of(module)) is None else old.item_sha256
-        theirs = None if (new := plan.pins.pin_of(module)) is None else new.item_sha256
         ours = stored_sha256.get(module)
-        edited = ours != theirs and (base is None or ours != base)
-        if edited and module not in kept_beside_file:
+        edited = (base is None or ours != base) and module not in kept_beside_file
+        if edited and ours != given(source):
             lost.append(module)
     return tuple(lost)
 

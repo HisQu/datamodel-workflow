@@ -200,10 +200,10 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     [loaded, row, inputs, marking, changeSetId, units, discussion, select, showFocus],
   );
 
-  // Marks from the overview's list stay on the overview: the list is where the person works. Several are all "OK".
+  // Marks from the overview's list stay on the overview, where the person works. Several are "OK", what is open confirmed.
   const markFromOverview = useCallback((keys: readonly string[], verdict: MarkVerdict | "cleared") => {
     if (loaded !== null) marking.submit(async () => {
-      await (keys.length === 1 && keys[0] !== undefined ? markUnit(changeSetId, { head: loaded.head, unitKey: keys[0], verdict, note: "" }) : markUnitsOk(changeSetId, loaded.head, keys));
+      await (keys.length === 1 && keys[0] !== undefined ? markUnit(changeSetId, { head: loaded.head, unitKey: keys[0], verdict, note: "" }) : markUnitsOk(changeSetId, loaded.head, keys, true));
       units.refresh();
     });
   }, [loaded, marking, changeSetId, units]);
@@ -385,8 +385,8 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         onChanged={reloadAll}
         onOpenUnit={(key) => { select(key); showFocus(); }}
       />
-      <ReviewFirstLines review={value} onChanged={reloadAll} />
       <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
+      <ReviewFirstLines review={value} onChanged={reloadAll} />
       {evidence ?? null}
       {presence.newHead ? (
         <div role="status">

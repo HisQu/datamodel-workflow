@@ -6,8 +6,8 @@ which item holds each: an ontology module, a guide or a worked example (`upstrea
 built provisionally 2026-12-03). The Git host reads them at the version the person names,
 without a source or a clone (`UpstreamReads`); `planned_import` says what changed. Each
 changed item keeps its ID and everything the file doesn't hold and takes the new file where
-its kind keeps it, which the edit path stores canonically; a module's name follows its file's
-release (`imported_item`). The pins name the new commit, branch, hashes and the licence the
+its kind keeps it, which the edit path stores canonically; a module's name says no version,
+its file does (`imported_item`). The pins name the new commit, branch, hashes and the licence the
 files declare (`declared_licence`; built provisionally 2026-12-09, awaiting acceptance).
 All of it is proposed as one change set for review, with the files a curator names to pin as
 new items and the items they replace, retired (`upstream_changes`, `upstream_import_edits`;
@@ -29,18 +29,15 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, final
 
-from pydantic import ValidationError
-
 from dmw.content.domain.item_values import fitted_name
-from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.project.edit_bodies import CreateItemBody, RemoveItemBody, ReplaceItemBody
 from dmw.content.project.item_files import read_item_file
-from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import searched_modules
 from dmw.content.services.project.upstream_import_edits import (
     ImportedFiles,
+    ImportEdits,
     added_items,
     adopted_version,
     adoption_edits,
@@ -51,6 +48,7 @@ from dmw.content.services.project.upstream_import_edits import (
     retired_item,
     unread_note,
 )
+from dmw.content.services.project.upstream_import_keys import import_key
 from dmw.content.services.project.upstream_pins import (
     bound_upstream_modules,
     pinned_item_file,
@@ -61,10 +59,7 @@ from dmw.content.term_alignment.upstream_changes import (
 )
 from dmw.content.term_alignment.upstream_imports import (
     RequestedVersion,
-    binding_of,
-    follow_key,
     is_current,
-    legacy_follow_key,
     lost_local_edits,
     pinned_repositories,
     pins_of,
@@ -81,7 +76,6 @@ from dmw.content.term_alignment.upstream_skills import (
     skill_folder,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.remote_addresses import shown_remote
 
 if TYPE_CHECKING:
@@ -90,18 +84,19 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetRecord
+    from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.git_host.upstream_reads import UpstreamFiles, UpstreamReads
     from dmw.content.process.artifacts import StoredArtifact
     from dmw.content.project.item_contents import AnyItemContent
+    from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.term_alignment.upstream_imports import PlannedImport
     from dmw.content.term_alignment.upstream_items import EntryInput
     from dmw.kernel.ids import ProjectId, UserId
-    from dmw.kernel.refs import VersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,6 +185,70 @@ class UpstreamImports:
         little, and with the rule `local_edits` when a module holds an edit made in DMW that
         the new file lacks (`lost_local_edits`). Once `stop` is set, no `git` starts
         (`GitNotStarted`)."""
+
+        async def propose(planned: ImportEdits, pinned: _Pinned) -> ChangeSetView:
+            wanted = planned.version
+            source = shown_remote(wanted.repository)
+            return await self._propose(
+                project_id,
+                f"Upstream files from {source} at {wanted.ref} ({planned.commit[:8]})",
+                planned.edits,
+                actor=actor,
+                origin=origin,
+                key=await import_key(
+                    self._context,
+                    self._change_sets,
+                    project_id,
+                    pins_item=pinned.reference.item_id,
+                    pins=pinned.pins,
+                    wanted=wanted,
+                    commit=planned.commit,
+                    changes=changes,
+                ),
+            )
+
+        return await self._prepared(
+            project_id,
+            version,
+            followed,
+            propose,
+            person=person,
+            stop=stop,
+            changes=changes,
+            corpus=corpus,
+        )
+
+    async def planned_edits(
+        self,
+        project_id: ProjectId,
+        version: CollectionVersionRef,
+        followed: str,
+        *,
+        person: UserId | None = None,
+    ) -> ImportEdits | None:
+        """The edits `proposed_update` would propose for the line `followed` at `version`,
+        read and refused as it reads and refuses them, without proposing anything: what an
+        import would do (#289); `None` when the pins name that version already."""
+
+        async def edits_only(planned: ImportEdits, _pinned: _Pinned) -> ImportEdits:
+            return planned
+
+        return await self._prepared(project_id, version, followed, edits_only, person=person)
+
+    async def _prepared[KeptT](  # noqa: PLR0913 - one import's read, by keyword
+        self,
+        project_id: ProjectId,
+        version: CollectionVersionRef,
+        followed: RequestedVersion | str,
+        then: Callable[[ImportEdits, _Pinned], Awaitable[KeptT]],
+        *,
+        person: UserId | None = None,
+        stop: asyncio.Event | None = None,
+        changes: PinChanges = NO_PIN_CHANGES,
+        corpus: CollectionVersionRef | None = None,
+    ) -> KeptT | None:
+        """The import's edits for `followed` at `version`, handed to `then` while the read
+        holds; `None` when the pins name that version already and `changes` is empty."""
         pinned, wanted = await in_worker_thread(lambda: self._pinned(version, followed, changes))
         entries = await entry_inputs(self._corpora, changes, corpus)
         beside = await edited_beside_file(
@@ -207,14 +266,20 @@ class UpstreamImports:
             stop=stop,
         )
 
-        async def keep(read: UpstreamFiles) -> ChangeSetView | None:
+        async def keep(read: UpstreamFiles) -> KeptT | None:
             if not changes and is_current(pinned.pins, wanted, read.commit):
                 return None
-            plan, edits = await in_worker_thread(
-                lambda: self._planned(pinned, wanted, read, changes, entries)
+            files = ImportedFiles(
+                self._context.item_files,
+                {m: (item.reference.item_id, item.content) for m, item in pinned.modules.items()},
             )
-            stored = {module: found.stored_sha256 for module, found in pinned.modules.items()}
-            lost = lost_local_edits(pinned.pins, plan, stored, beside.kept)
+            plan, edits = await in_worker_thread(
+                lambda: self._planned(pinned, files, wanted, read, changes=changes, entries=entries)
+            )
+            stored = {m: item.stored_sha256 for m, item in pinned.modules.items()}
+            lost = await in_worker_thread(
+                partial(lost_local_edits, pinned.pins, plan, stored, beside.kept, given=files.given)
+            )
             if lost:
                 modules: list[JsonValue] = [*lost]
                 pinned_commits: list[JsonValue] = [
@@ -232,15 +297,7 @@ class UpstreamImports:
                         "commit": read.commit,
                     },
                 )
-            source = shown_remote(wanted.repository)
-            return await self._propose(
-                project_id,
-                f"Upstream files from {source} at {wanted.ref} ({read.commit[:8]})",
-                edits,
-                actor=actor,
-                origin=origin,
-                key=await self._key(project_id, pinned, wanted, read.commit, changes),
-            )
+            return await then(ImportEdits(version=wanted, commit=read.commit, edits=edits), pinned)
 
         added = tuple(file.path for file in changes.added)
         return await self._read(project_id, person, wanted, pinned, keep, stop=stop, added=added)
@@ -339,24 +396,18 @@ class UpstreamImports:
             admit_pins=NO_LIBRARY_PINS,
         )
 
-    def _planned(
+    def _planned(  # noqa: PLR0913 - one import's plan, its parts named
         self,
         pinned: _Pinned,
+        files: ImportedFiles,
         wanted: RequestedVersion,
         read: UpstreamFiles,
+        *,
         changes: PinChanges,
         entries: Mapping[str, EntryInput],
     ) -> tuple[PlannedImport, list[CreateItemBody | ReplaceItemBody | RemoveItemBody]]:
-        """What the read changes, and the edits that store it: the changed items, the new
-        ones, the removed ones and the pins. Synchronous."""
-
-        files = ImportedFiles(
-            self._context.item_files,
-            {
-                module: (item.reference.item_id, item.content)
-                for module, item in pinned.modules.items()
-            },
-        )
+        """What the read changes, and the edits that store it: the changed items (`files`),
+        the new ones, the removed ones and the pins. Synchronous."""
         plan = planned_import(
             pinned.pins,
             version=wanted,
@@ -428,58 +479,6 @@ class UpstreamImports:
                 "upstream_modules.",
             )
         return bound
-
-    async def _key(
-        self,
-        project_id: ProjectId,
-        pinned: _Pinned,
-        wanted: RequestedVersion,
-        commit: str,
-        changes: PinChanges = NO_PIN_CHANGES,
-    ) -> str:
-        """The key to propose `commit` under: the one whose change set binds what the pins
-        bind now, so a change set is resumed only for the import it stands for. A change set
-        stored under the key used before keys named the binding (`legacy_follow_key`) is
-        resumed while its base binds the same, unless the import adds or retires items, which
-        that change set never did; else the import gets its own (`follow_key`)."""
-        binding = binding_of(pinned.pins, wanted.repository)
-        key = follow_key(pinned.pins, wanted, commit, changes)
-        legacy: tuple[str, ...] = (
-            () if changes else (legacy_follow_key(pinned.pins, wanted, commit),)
-        )
-        for candidate in (key, *legacy):
-            record = await self._change_sets.keyed_change_set(project_id, candidate)
-            if record is None:
-                continue
-            held = await in_worker_thread(partial(self._binding_at, record, pinned, wanted))
-            if held == binding:
-                return candidate
-            if candidate == key:
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    "The change set this import is keyed under binds other upstream files.",
-                    details={"rule": "import_key", "change_set": str(record.change_set_id)},
-                )
-        return key
-
-    def _binding_at(
-        self, record: ChangeSetRecord, pinned: _Pinned, wanted: RequestedVersion
-    ) -> tuple[tuple[str, str], ...] | None:
-        """What the pins bound where `record` was proposed from; `None` if they can't be read
-        there. Synchronous."""
-        base = searched_modules(
-            self._context, CollectionVersionRef(record.collection_id, record.base_commit)
-        )
-        reference = base.own_item((ProjectItemKind.ARTIFACT,), pinned.reference.item_id)
-        stored = None if reference is None else base.read_blob(reference.version)
-        artifact = None if stored is None else read_item_file(stored).content
-        if not isinstance(artifact, ArtifactContent):
-            return None
-        try:
-            pins = UpstreamModules.model_validate(artifact.content)
-        except ValidationError:
-            return None
-        return binding_of(pins, wanted.repository)
 
     def _item(self, version: CollectionVersionRef, pin: UpstreamModule) -> _PinnedItem:
         """The item a pin names, as stored at `version`. Synchronous."""

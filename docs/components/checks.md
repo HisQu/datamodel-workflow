@@ -96,6 +96,21 @@ rests on fixed data, not on whichever examples the version holds.
 the same check may pass when run again. The others depend on the input or the data model
 version and give the same result every time.
 
+**Reuse of a report** (module B's `CheckResultCache`, #281 F2 and F5). A report is kept
+in memory under the engine's identity and the whole request, and every caller with an
+equal request reads it. A report with a check that could not run is not kept, except one
+whose only reason is `time_limit_exceeded`. That one answers only a page's own look (the
+review page opening a change set, the Data model page reading a version's checks), so
+looking again does not run into the same limit again; the page shows that the checks did
+not finish in time and offers "Check this version", which runs them again (the review
+page's for a change set, the Data model page's for a version: `again=true` on
+`GET /projects/{project_id}/content/ontology/checks`). Every other caller runs the checks
+again: a write, a person's or an agent's "Check this version", a retried submission or
+delivery, a release or step gate, and a base comparison. A request for a run never takes
+what a page's start answered, its stored run or its look (`HeadCheckFlights`). Whether a
+fresh run may help is the server's to say (`VersionChecks.may_run_again`: a check stopped by
+the engine, `CannotRunReason.is_transient`); the page offers the button only then.
+
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
 focus term, the rule or constraint that found it, and the triples involved, each in
 N-Triples syntax and marked asserted or inferred. FR-MODEL-5 asks for "the axioms
@@ -176,17 +191,29 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_findings_per_check` | 100 | findings listed per check |
 | `maximum_checks_per_run` | 1000 | checks one run may hold; a run asking for more runs none and answers with one `run` result, `cannot_run` (`too_many_checks`), naming the requested and omitted counts (D4; Sol review round 3: 64,000 passing shapes made a 16.9 MB report) |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
+| `worker_processes` | `true` | run checks in worker processes the server starts (one per concurrent run), so a run never stalls the API's answers (#281, F4); `false` runs them on threads of the server's own process |
+| `worker_idle_stop_seconds` | 600 | a check worker no run used for this long stops and frees its memory (about 90 MB); the next run starts it again, a few seconds later |
 | `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](check-engines.md)) |
 | `reasoning_profile` | `owl_2_rl` | the OWL 2 profile of the closure (F72); full OWL 2 DL joins with NRESE |
 
-- A run executes on an engine thread, so the server stays responsive. The engine owns
-  `maximum_concurrent_runs` threads, so at most that many runs execute at once and memory
-  is bounded by that many runs; the others wait their turn.
+- A run executes in a check worker (`check_worker.py`), a child process the server starts
+  with its first run and keeps alive through the kernel's one owner of that job,
+  `dmw.kernel.child_processes` (start, ready handshake, restart with back-off, stop;
+  Johannes, 18 Dec: "Child process"). One frame goes in (a `CheckRequest`) and one comes out
+  (a `CheckReport`), so any engine can serve behind it. A run is pure Python that holds
+  the GIL from start to end; on a thread of the server it stalled every API answer for
+  its length (#281). There are `maximum_concurrent_runs` workers, each running one run
+  at a time on its own main thread, so memory is bounded by that many runs and the others
+  wait their turn. A worker that dies fails only the run it held, each of its checks
+  `cannot_run` (`engine_failed`), never a pass; the next run starts a new worker. With
+  `worker_processes = false` (tests, tools) the runs execute on as many engine threads of
+  the server's own process instead.
 - The time budget starts when the run starts. Before each step the engine checks it;
   checks not started in time are `cannot_run` (`time_limit_exceeded`). A step that has
   started (one shapes validation, one query, the closure) cannot be interrupted inside
   the process, so a run can overshoot by that step. The triple limits keep each step
-  bounded in practice; a hard bound needs a separate worker process (Q-39).
+  bounded in practice. The check worker gives the hard bound (Q-39): a run still going at
+  twice its budget plus 30 s ends its worker, and its checks read `time_limit_exceeded`.
 - Memory: rdflib holds roughly 1 KB per triple, so the defaults keep a run in the
   hundreds of megabytes. The limits are settings, so a small server can lower them.
 
@@ -390,7 +417,7 @@ show without a user part is withheld). A Run's start reads the import's version 
 the same reader before the Thread stores it (`start_values.read_builtin_inputs`), and the
 preview says whether the line names a commit by B's one rule (`is_commit`). "Check for a new version"
 prepares a Run of the Workflow whose purpose is `import_upstream`, with the line as written
-(ADR-0026 D6; built provisionally 2026-12-03, Daniel's and Johannes's session). It never merges. A private repository is read only through the project's
+(ADR-0026 D6; built provisionally 2026-12-03, Daniel's and Johannes's session). It never merges. Above it, the page lists the imports that wait for review or revision, newest first, each a link to its review (`GET …/content/upstream-imports`: the open or sent-back change sets proposed under an import's key, `FOLLOW_KEY_PREFIX`; Johannes, 16 Dec 19:54: "Just from the datamodel page alone how to do that"). A private repository is read only through the project's
 binding of it. Before proposing, a three-way check per changed item compares the item as last
 imported (`item_sha256`), as stored, and as derived from the new file
 (`lost_local_edits`): an edit made in DMW that the new file lacks stops the proposal, logged
@@ -399,6 +426,18 @@ can't tell an edit apart, so only a new file that gives the stored item exactly 
 An import's change set is checked like every change set: the whole model at its head, with the
 project's few-shot examples without expected violations as data, so a new file that makes a
 worked example contradictory fails the consistency check and blocks the merge (Q-40).
+**Dry run** (#289; built provisionally 2026-12-18, awaiting acceptance). "What would it do?"
+beside "Check for a new version" asks the same read with `preview`
+(`POST …/content/ontology/upstream-version?preview=true`, `propose_change`). Module B reads the
+version through the caller's grants and makes the import's edits as the Run would
+(`UpstreamImports.planned_edits`, refused as the import is), writes them as a commit no ref
+names (`prospective_commit`), and reads it as the review reads a head
+(`services/project/upstream_previews.py`): each module's release before and after, the term
+changes, the items the import leaves as they are that name a term it removes (from the
+conflict check's own `outcome`), how many others use a term whose meaning changes, and what
+the merge would refuse in the document view (`DocumentViewAdmission.brought_between`, DV-3).
+Nothing is proposed or stored. The reasoning and shape checks stay with the change set the
+import opens: they cost minutes, and the review shows them.
 
 **Licences of pinned files** (built provisionally 2026-12-09, awaiting acceptance; the
 orchestrator's contract and its reading of the CC ND 4.0 legal code, §2(a)(1)(B), that day).
@@ -406,9 +445,12 @@ An import writes into each pin the licence its file's ontology header declares
 (`dcterms:license` or `cc:license`), else the one licence the import's other files declare (an
 ontology split over files declares it in one header), else the pin keeps its own; a Creative
 Commons licence IRI is kept by its short name (`CC BY-NC-ND 4.0`). The review lists a changed
-licence beside the module's releases, and renames an imported module whose name says its old
-release (`owl:versionInfo`) to the new one, as an edit of the import's change set
-(`term_alignment/upstream_licences.py`, `upstream_imports.refreshed_name`). A pinned item may
+licence beside the module's releases. A module's name says no version: the version is the one
+its file declares (`owl:versionInfo`), shown beside the name wherever the module is listed, and
+an import drops a version number a name says, and those the pins' description says, as edits
+of its change set (Johannes, 16 Dec: "the version is not in the filename but in the file
+itself"; `term_alignment/upstream_licences.py`, `upstream_items.unversioned`). A curator's rename is a change beside the file, which the
+next import keeps (`edited_beside_file`). The page of an item a pin names says where it came from: the file and its repository, that DMW stores it in canonical form (content.md D-9), and a link to the original file at the pinned commit (the commit is not shown as text: the screen-wording check shows no ID) where DMW knows the host's file pages (`GET …/content/upstream-file`, `remote_addresses.file_at_commit`, GitHub today; Johannes, 16 Dec 20:42: "Yes pls solve it so that the original file is viewable by the link but the dmw functionality under the hood works as expected"). A pinned item may
 be edited in DMW; it then differs from its upstream file (its stored file is not the pin's
 `item_sha256`; a pin without one counts as differing), which the module overview and the
 review of the change that made it show. A licence that forbids derivatives (a Creative Commons

@@ -80,6 +80,7 @@ from dmw.content.services.project.project_content import ProjectContentService
 from dmw.content.services.project.reference_vocabularies import ReferenceVocabularyService
 from dmw.content.services.project.term_alignments import TermAlignmentService
 from dmw.content.services.project.upstream_imports import UpstreamImports
+from dmw.content.services.project.upstream_previews import UpstreamPreviews
 from dmw.content.services.project.upstream_proposals import UpstreamProposals
 from dmw.content.services.reviews.bulk_decisions import BulkDecisionService
 from dmw.content.services.reviews.candidate_matching import CandidateMatcher
@@ -277,11 +278,12 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     ontology = OntologyService(context)
     instance_data = InstanceDataService(context, ontology)
     project_libraries = ProjectLibraryService(context)
+    conflicts = ConflictChecker(context, ontology)
     project_change_sets = ProjectChangeSetService(
         context,
         change_sets=change_sets,
         project_content=project_content,
-        conflicts=ConflictChecker(context, ontology),
+        conflicts=conflicts,
         libraries=project_libraries,
         candidates=CandidateMatcher(context, ontology),
     )
@@ -346,8 +348,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         context, document_annotations, process_items, corpora, project_content
     )
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
-    # A finished fetch job asks the connections it carried for their heads; the lambda binds
-    # `source_connections`, which needs the jobs, once it is built.
+    # A finished fetch job asks its connections for their heads; the lambda binds them once built.
     mirror_jobs = MirrorJobs(
         hosting,
         now,
@@ -369,12 +370,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         change_sets=change_sets,
         system_changes=system_changes,
     )
+    document_views = DocumentViewAdmission(context, process_items, ontology)
+    term_alignments = TermAlignmentService(context, project_change_sets)
+    upstream_imports = UpstreamImports(context, upstream_reads, project_change_sets, corpora)
     change_sets.admit_merges_with(
         all_admissions(
             process_ontology.require_mergeable,
             maintained_items.require_mergeable,
             WorkflowNameAdmission(context).require_mergeable,
-            DocumentViewAdmission(context, process_items, ontology).require_mergeable,
+            document_views.require_mergeable,
         )
     )
     if events is not None:
@@ -395,6 +399,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_change_sets=project_change_sets,
         process_items=process_items,
         maintained_items=maintained_items,
+        document_views=document_views,
         maintain_offers=MaintainOfferService(
             context,
             maintained=maintained_items,
@@ -434,7 +439,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         data_model_readiness=DataModelReadinessService(
             context, ontology, instance_data, corpora, quote_anchoring
         ),
-        term_alignments=TermAlignmentService(context, project_change_sets),
+        term_alignments=term_alignments,
         reference_vocabularies=ReferenceVocabularyService(context),
         reviews=reviews,
         discussions=discussions,
@@ -459,20 +464,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         source_imports=SourceImports(
             hosting,
             source_connections,
-            upload_limits=UploadLimits(
-                maximum_bytes=settings.hosting.maximum_upload_bytes,
-                staging_bytes=settings.hosting.upload_staging_bytes,
-                maximum_active=settings.hosting.maximum_active_uploads,
-                receive_deadline_seconds=settings.hosting.upload_receive_deadline_seconds,
-                minimum_free_disk_bytes=settings.hosting.minimum_free_disk_bytes,
-                maximum_folders=settings.hosting.maximum_upload_folders,
-                maximum_path_segments=settings.hosting.maximum_upload_path_segments,
-            ),
+            upload_limits=UploadLimits.of(settings.hosting),
         ),
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
         ),
-        upstream_imports=UpstreamImports(context, upstream_reads, project_change_sets, corpora),
+        upstream_imports=upstream_imports,
+        upstream_previews=UpstreamPreviews(
+            context, upstream_imports, project_libraries, conflicts, document_views, term_alignments
+        ),
         upstream_proposals=UpstreamProposals(context, upstream_reads, project_change_sets),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,

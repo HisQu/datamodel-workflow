@@ -5,19 +5,27 @@ merges: an inconsistent model, and shapes violations the change introduces.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.conflicts.item_usage import stating_items
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import NO_MERGE_BLOCKS, MergeAcknowledgement
-from dmw.content.reviews.rules import merge_blocks, open_findings
+from dmw.content.reviews.rules import (
+    contradicted_nodes,
+    contradicting_items,
+    merge_blocks,
+    open_findings,
+)
 from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import compared_base_check_run
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.ontology import read_model_graph
 from dmw.content.services.project.term_alignments import pin_brought_terms
+from dmw.content.services.project.upstream_pins import bound_upstream_modules
 from dmw.content.versioning.branch_operations import find_completed_merge
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -26,11 +34,13 @@ from dmw.kernel.refs import CollectionVersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRun
     from dmw.content.reviews.model import (
         AcknowledgementRequest,
+        ContradictingItem,
         MergeBlocks,
         OpenFindings,
         ReviewDecision,
@@ -73,7 +83,34 @@ async def head_findings(
     )
     if not with_merge_blocks:
         return findings, None
-    return findings, await merge_blocks_at(context, view.record, view.check_run)
+    blocks = await merge_blocks_at(context, view.record, view.check_run)
+    if not blocks.inconsistency_check_ids or view.check_run is None:
+        return findings, blocks
+    return findings, replace(
+        blocks, contradicting_items=await _contradicting_items(context, view, view.check_run)
+    )
+
+
+async def _contradicting_items(
+    context: ContentContext, view: ChangeSetView, check_run: CheckRun
+) -> tuple[ContradictingItem, ...]:
+    """The items the change set leaves as they are that state what the head's failing
+    consistency checks are about (R-3): what the review names as the block's cause."""
+    nodes = contradicted_nodes(check_run)
+    if not nodes:
+        return ()
+    store = context.open_store(view.record.collection_id)
+
+    def read() -> tuple[list[ItemUsage], frozenset[str]]:
+        bound = bound_upstream_modules(context, check_run.version)
+        pins = frozenset() if bound is None else frozenset(pin.module for pin in bound[2].modules)
+        subjects = frozenset(nodes)
+        commit = check_run.version.commit
+        return stating_items(store, commit, codec=context.item_files, subjects=subjects), pins
+
+    stating, pinned = await in_worker_thread(read)
+    touched = {item.item_id for item in view.diff.items}
+    return contradicting_items(stating, nodes, touched=touched, pinned=pinned)
 
 
 async def merge_blocks_at(

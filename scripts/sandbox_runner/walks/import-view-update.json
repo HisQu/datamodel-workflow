@@ -1,0 +1,58 @@
+{
+  "seed": "staged:tests.e2e.import_view_update_world",
+  "segments": [
+    {
+      "actions": [
+        {"full": true, "goto": "@waiting", "shot": "de-360-1-review", "wait": 8000}
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "/data-model", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-2-data-model-waiting",
+          "until": "Imports waiting for review",
+          "within": 60000
+        },
+        {"click": "Upstream files from", "role": "link", "wait": 8000},
+        {
+          "full": true,
+          "shot": "en-1280-3-view-blocks",
+          "until": "Update the document view in this change",
+          "within": 120000
+        },
+        {"click": "Update the document view in this change", "role": "button", "wait": 3000},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "en-1280-4-view-updated-and-checked",
+          "until": "no longer has in that role",
+          "within": 120000
+        },
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 1500},
+        {"click": "Merge this version", "nth": 1, "optional": true, "role": "button", "wait": 1500},
+        {
+          "full": true,
+          "shot": "en-1280-5-merged",
+          "until": "/content is now version/",
+          "within": 60000
+        },
+        {"goto": "/data-model", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-6-module-list-after",
+          "until": "file version 2.0.0",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    }
+  ]
+}

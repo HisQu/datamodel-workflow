@@ -7,10 +7,12 @@ the end.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.checks import (
+    CONSISTENCY_CHECK_ID,
+    UNSATISFIABLE_CLASSES_CHECK_ID,
     CannotRunReason,
     CheckKind,
     CheckResult,
@@ -21,7 +23,11 @@ from dmw.kernel.checks import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from dmw.kernel.checks import CheckFinding
+    from dmw.kernel.checks import CheckFinding, CheckRequest
+
+
+RUN_CHECK_ID: Final = "run"
+"""The ID of the one result of a run refused before any check ran, or lost as a whole."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +78,41 @@ def cannot_run_result(
         findings=(),
         finding_count=0,
         solution_count=None,
+    )
+
+
+def cannot_run_results(
+    request: CheckRequest, reason: CannotRunReason, message: str
+) -> tuple[CheckResult, ...]:
+    """Every check the request names, in the run's order and with its title, as not run:
+    a run that could not start, or whose worker was lost."""
+    named: list[tuple[str, CheckKind, str | None]] = []
+    if request.run_consistency_checks:
+        named.append((CONSISTENCY_CHECK_ID, CheckKind.CONSISTENCY, None))
+        named.append((UNSATISFIABLE_CLASSES_CHECK_ID, CheckKind.UNSATISFIABLE_CLASSES, None))
+    named.extend((c.check_id, CheckKind.SHAPES, c.title) for c in request.shapes_checks)
+    named.extend((c.check_id, CheckKind.TEST_DATA, c.title) for c in request.test_data_checks)
+    named.extend(
+        (c.check_id, CheckKind.COMPETENCY_QUESTION, c.title)
+        for c in request.competency_question_checks
+    )
+    results = (
+        (cannot_run_result(check_id, kind, reason, message), title)
+        for check_id, kind, title in named
+    )
+    return tuple(
+        result if title is None else replace(result, title=title) for result, title in results
+    )
+
+
+def lost_run_results(
+    request: CheckRequest, reason: CannotRunReason, message: str
+) -> tuple[CheckResult, ...]:
+    """As `cannot_run_results`, for a run that was lost as a whole (its worker died or
+    overran); a request that names no check gets the run's own result, so a lost run never
+    reads as a pass."""
+    return cannot_run_results(request, reason, message) or (
+        cannot_run_result(RUN_CHECK_ID, CheckKind.RUN, reason, message),
     )
 
 

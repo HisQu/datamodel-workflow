@@ -288,7 +288,7 @@ reason = "POST prepare is a read-only readiness query with a structured body; it
 
 [[sites]]
 rule = "write-route"
-path = "server/src/dmw/api/routes/content/project_content/ontology.py"
+path = "server/src/dmw/api/routes/content/reviews/upstream_imports.py"
 count = 1
 reason = "POST upstream-version is a read: what a pasted repository line names. The line goes in the body because a pasted address may hold a credential, which a request line carries into access logs (Sol review, 3 Dec, P1); it writes nothing, so it has no step command. Provisional, the orchestrator to confirm."
 
@@ -357,7 +357,7 @@ reason = "C-07/X-09: ESTIMATED_CHARACTERS_PER_TOKEN repeats threads.preparation.
 rule = "check-admission"
 path = "server/src/dmw/content/services/change_sets/check_runs.py"
 count = 1
-reason = "B's base_check_run cache refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5). This reads CannotRunReason.is_transient for cache freshness, not Thread output admission; distinct job, stays."
+reason = "B's _stopped_by_engine: base_check_run refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5), and VersionChecks.may_run_again tells the Data model page a fresh run may get further (checks.md, reuse of a report). It reads CannotRunReason.is_transient for B's own check reports, not Thread output admission; distinct job, stays."
 
 # value-kind-fit (ADR-0043, its Consequences): counted at 1cedc9a3f on 3 Nov 2026. The Workflow
 # wiring's kind-overlap check this rule was written against is gone (ADR-0043 E6).
