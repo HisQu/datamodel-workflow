@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 RUNS_FILE: Final = "runs.json"
+JOURNEY_FILE: Final = "runs-journey.json"
+"""The Runs the commit's stack staged itself, for the way back (deploy_rehearsal_way_back)."""
 WAIT_SECONDS: Final = 120
 POLL_SECONDS: Final = 2
 # The Runs start on no agent: they hold notes and a person step only.
@@ -134,27 +136,42 @@ def stage(origin: str, setup_token: str, seed_files: Path) -> None:
     people = accounts.create(origin, setup_token)
     (seed_files / seeds.ACCOUNTS_FILE).write_text(people.to_json(), encoding="utf-8")
     session = _Session(origin, accounts.session_token(origin, people.administrator))
-    runs = json.dumps(_staged_runs(session), indent=2)  # noqa: TID251 - bare Python
-    (seed_files / RUNS_FILE).write_text(runs + "\n", encoding="utf-8")
+    _write_runs(seed_files / RUNS_FILE, _staged_runs(session, "rehearsal"))
 
 
-def _staged_runs(session: _Session) -> dict[str, object]:
-    created = session.call("POST", "/projects", {"name": "Fictional rehearsal Runs"})
+def journey(origin: str, seed_files: Path) -> list[str]:
+    """On the commit's stack: Ada stages the same kinds of Run again, in a project of their own,
+    so that stack writes its own shapes; in runs-journey.json. Their names."""
+    staged = _staged_runs(_ada(origin, seed_files), "journey")
+    _write_runs(seed_files / JOURNEY_FILE, staged)
+    runs = staged["runs"]
+    return sorted(runs) if isinstance(runs, dict) else []
+
+
+def _write_runs(file: Path, staged: dict[str, object]) -> None:
+    runs = json.dumps(staged, indent=2)  # noqa: TID251 - bare Python
+    file.write_text(runs + "\n", encoding="utf-8")
+
+
+def _staged_runs(session: _Session, key: str) -> dict[str, object]:
+    """The project of Runs; `key` names it and keys its requests, so a second staging on one
+    installation makes Runs of its own."""
+    created = session.call("POST", "/projects", {"name": f"Fictional {key} Runs"})
     project = accounts.text_at(created, "id")
     step = {"operation": "create", "content": PERSON_STEP}
     body = {"title": "A fictional person step", "edits": [step]}
     view = session.call("POST", f"/projects/{project}/content/change-sets", body)
     content = session.call("GET", f"/projects/{project}/content")
     latest = accounts.text_at(content, "latest_version")
-    saved = _start(session, project, "saved", None, latest)
+    saved = _start(session, project, f"{key}-saved", None, latest)
     for number in range(3):
         note = {
             "text": f"A fictional note {number}.",
             "mentions": [],
-            "client_message_id": f"rehearsal-note-{number}",
+            "client_message_id": f"{key}-note-{number}",
         }
         session.call("POST", f"/threads/{saved}/messages", note)
-    closed = _start(session, project, "closed", None, latest)
+    closed = _start(session, project, f"{key}-closed", None, latest)
     session.call("POST", f"/threads/{closed}/close")
     workflow = {
         "kind": "workflow",
@@ -181,17 +198,18 @@ def _staged_runs(session: _Session) -> dict[str, object]:
     view = session.call("POST", f"/content/change-sets/{change_set}/commits", commit)
     pinned = _new_item(view, "workflow")
     version = f"{accounts.text_at(content, 'collection_id')}@{accounts.text_at(view, 'head')}"
-    waiting = _start(session, project, "waiting", pinned, version)
+    waiting = _start(session, project, f"{key}-waiting", pinned, version)
     _person_step_request(session, waiting)
-    completed = _start(session, project, "completed", pinned, version)
+    completed = _start(session, project, f"{key}-completed", pinned, version)
     answer = {
         "answers_entry": _person_step_request(session, completed),
-        "client_request_id": "rehearsal-answer",
+        "client_request_id": f"{key}-answer",
         "comment": "The marks look right.",
     }
     session.call("POST", f"/threads/{completed}/human-inputs", answer)
     _until_completed(session, completed)
-    checked = _checked_run(session, project, accounts.text_at(content, "collection_id"))
+    collection = accounts.text_at(content, "collection_id")
+    checked = _checked_run(session, project, collection, f"{key}-checked")
     runs = {
         "saved": saved,
         "closed": closed,
@@ -202,7 +220,7 @@ def _staged_runs(session: _Session) -> dict[str, object]:
     return {"project": project, "runs": runs}
 
 
-def _checked_run(session: _Session, project: str, collection: str) -> str:
+def _checked_run(session: _Session, project: str, collection: str, name: str) -> str:
     """A Run whose one step is the server's built-in check of the bound model version: the
     server runs its tool turn itself, on no connector, so the old stack stores a turn record.
     Its checks may pass or fail; the turn ends either way."""
@@ -235,18 +253,19 @@ def _checked_run(session: _Session, project: str, collection: str) -> str:
     }
     view = session.call("POST", f"/content/change-sets/{change_set}/commits", commit)
     version = f"{collection}@{accounts.text_at(view, 'head')}"
-    checked = _start(session, project, "checked", _new_item(view, "workflow"), version)
+    checked = _start(session, project, name, _new_item(view, "workflow"), version)
     _entry(session, checked, "tool_turn_finished")
     return checked
 
 
-def _start(session: _Session, project: str, name: str, workflow: str | None, version: str) -> str:
+def _start(session: _Session, project: str, key: str, workflow: str | None, version: str) -> str:
+    """A Run; `key` ("rehearsal-saved") keys its request, its last word names it."""
     body = {
-        "title": f"Fictional {name} Run",
+        "title": f"Fictional {key.rsplit('-', 1)[1]} Run",
         "workflow": workflow,
         "bindings": {"content_version": version, "corpus_version": None, "subject": None},
         "settings": RUN_SETTINGS,
-        "client_request_id": f"rehearsal-{name}",
+        "client_request_id": key,
     }
     return accounts.text_at(session.call("POST", f"/projects/{project}/threads", body), "thread_id")
 
@@ -302,13 +321,11 @@ def _until_completed(session: _Session, thread_id: str) -> None:
 # ---------------------------------------------------------------- the new stack
 
 
-def read_back(origin: str, seed_files: Path) -> list[str]:
-    """Each staged Run's line in its project's Runs list equals its overview; their names."""
-    staged = json.loads((seed_files / RUNS_FILE).read_text(encoding="utf-8"))
-    people = json.loads((seed_files / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
-    ada = people["administrator"]
-    account = accounts.Account(ada["email"], ada["name"], ada["password"])
-    session = _Session(origin, accounts.session_token(origin, account))
+def read_back(origin: str, seed_files: Path, runs_file: str = RUNS_FILE) -> list[str]:
+    """Each Run staged in `runs_file`: its line in its project's Runs list equals its overview;
+    their names. It reads only, so it serves the commit's stack and, on the way back, OLD's."""
+    staged = json.loads((seed_files / runs_file).read_text(encoding="utf-8"))
+    session = _ada(origin, seed_files)
     listed = session.call("GET", f"/projects/{staged['project']}/threads")
     lines = {
         line.get("thread_id"): line.get("projection")
@@ -324,6 +341,13 @@ def read_back(origin: str, seed_files: Path) -> list[str]:
         message = f"Runs whose list line isn't their overview: {', '.join(sorted(differing))}"
         raise SandboxError(message)
     return sorted(staged["runs"])
+
+
+def _ada(origin: str, seed_files: Path) -> _Session:
+    people = json.loads((seed_files / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
+    ada = people["administrator"]
+    account = accounts.Account(ada["email"], ada["name"], ada["password"])
+    return _Session(origin, accounts.session_token(origin, account))
 
 
 def _overview(session: _Session, thread_id: str) -> object:
@@ -370,9 +394,7 @@ def _message(line: str) -> str:
 def stored_shapes(compose: list[str], kind: StoredKind) -> dict[int, int]:
     """The stack's stored records of `kind`, by shape."""
     count = [kind.collection, kind.field, str(kind.unversioned)]
-    counted = run_docker(
-        [*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES, *count]
-    )
+    counted = run_docker([*compose, "exec", "-T", "server", "python", "-c", _STORED_SHAPES, *count])
     if counted.returncode != 0:
         message = f"the server couldn't count its {kind.label}: {counted.stderr.strip()[-600:]}"
         raise SandboxError(message)

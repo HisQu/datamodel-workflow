@@ -170,9 +170,7 @@ class RehearsalStack:
         at start, is otherwise gone with the stack. Each call has its deadline (docker_command): a
         Docker that doesn't answer ends the end at once with that cause, and the fleet's sweep
         takes what carries the job's label once the job leaves the host."""
-        if self.compose:
-            server_log = [*self.compose, "logs", "--no-color", "--timestamps", "server"]
-            logged(server_log, self.logs, "end-server", seconds=COMMAND_SECONDS)
+        self.keep_server_log("end-server")
         down_exit = self.down("end-down", volumes=True)
         owned_labels = labels()
         for _ in range(END_PASSES):
@@ -182,6 +180,12 @@ class RehearsalStack:
             with (self.logs / "end-down.log").open("a", encoding="utf-8") as log:
                 log.write("".join(f"{error}\n" for error in errors))
         return Ended(down_exit, labelled("docker", owned_labels))
+
+    def keep_server_log(self, name: str) -> None:
+        """The running stack's server log in logs/NAME.log, while its container exists."""
+        if self.compose:
+            server_log = [*self.compose, "logs", "--no-color", "--timestamps", "server"]
+            logged(server_log, self.logs, name, seconds=COMMAND_SECONDS)
 
     def finish(self, summary: dict[str, object]) -> None:
         """The step's end, whatever ended it: from here a cancel cuts nothing; the stack goes

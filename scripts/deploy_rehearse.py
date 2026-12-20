@@ -14,8 +14,10 @@ may be left in an older one, each staged Run's list line must equal its overview
 staged must sign in, and each library project must pin the latest DMW library with no offer
 waiting and the update recorded, and a corpus OLD searched must answer at once on the new stack
 and find within a bound, nobody's search preparing its index (deploy_rehearsal_search; all in
-logs/check.log). Then it holds the stack for `--hours` or until `fleet cancel`, sampling each
-container's memory, and takes it down with its volumes and built images on every way out. Its
+logs/check.log). Then the way back: OLD's stack starts again on what the commit wrote and reads
+it, a verdict reported in summary.json's `way_back` that fails nothing, and the commit's stack
+starts again (deploy_rehearsal_way_back). Then it holds the stack for `--hours` or until
+`fleet cancel`, sampling each container's memory, and takes it down with its volumes and built images on every way out. Its
 results: summary.json, ready.json, Caddy's root certificate, the staged people and Runs (seed/)
 and the logs.
 """
@@ -36,6 +38,7 @@ from typing import TYPE_CHECKING, Final
 import deploy_installation
 import deploy_rehearsal_clone as clone
 import deploy_rehearsal_upgrade as upgrade
+import deploy_rehearsal_way_back as way_back
 from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample, tree
 from gate_runner import checkout_commit, fleet
 from gate_runner.common import run, tool
@@ -232,8 +235,11 @@ def _rehearse(
         stack.setup(new, "check", "--host-only")
     summary["new"] = stack.up(new)
     stack.trust_caddy(results)
-    if before is not None:
+    if old is not None and before is not None:
         summary |= upgrade.checked_on_new(stack, new, arguments.commit, before, results)
+        summary["way_back"] = way_back.proven(
+            stack, old, new, arguments.from_commit, results, default_world=arguments.stage is None
+        )
     job = os.environ.get("FLEET_JOB", "")
     ready = {
         "origin": installation.origin(),
