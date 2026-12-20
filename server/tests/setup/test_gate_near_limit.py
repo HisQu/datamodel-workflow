@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import importlib
 import json
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
@@ -20,6 +19,7 @@ phases = importlib.import_module("gate_runner.phases")
 fleet_set = importlib.import_module("gate_runner.fleet_set")
 fleet = importlib.import_module("gate_runner.fleet")
 common = importlib.import_module("gate_runner.common")
+time_limits = importlib.import_module("tests.time_limits")
 
 LIMIT: Final = common.TEST_TIMEOUT_SECONDS
 HOST: Final = "host-fictional"
@@ -28,20 +28,18 @@ HOST: Final = "host-fictional"
 def junit(
     folder: Path,
     *cases: tuple[str, float],
-    own: dict[str, tuple[float, float]] | None = None,
+    own: dict[str, float] | None = None,
     ended: dict[str, str] | None = None,
 ) -> Path:
-    """A JUnit report of `cases` (name, seconds): `own` gives a marked test its `time_limit` and
-    its setup's seconds; `ended` a test's end other than a pass (failure, error, skipped)."""
+    """A JUnit report of `cases` (name, seconds): `own` gives a test the longer bound
+    tests/time_limits.py records for it; `ended` a test's end other than a pass (failure, error,
+    skipped)."""
 
     def case(name: str, seconds: float) -> str:
         properties = ""
         if own and name in own:
-            limit, setup = own[name]
-            properties = (
-                f'<properties><property name="{outcomes.TIME_LIMIT_PROPERTY}" value="{limit}"/>'
-                f'<property name="{outcomes.SETUP_PROPERTY}" value="{setup}"/></properties>'
-            )
+            recorded = f'name="{outcomes.TIME_LIMIT_PROPERTY}" value="{own[name]:g}"'
+            properties = f"<properties><property {recorded}/></properties>"
         end = f"<{ended[name]}/>" if ended and name in ended else ""
         named = f'classname="tests.api.test_f" name="{name}" time="{seconds}"'
         return f"<testcase {named}>{properties}{end}</testcase>"
@@ -82,50 +80,27 @@ def test_a_test_that_passed_near_its_limit_is_named_with_its_time_limit_and_host
     assert outcomes.near_limit(tmp_path / "missing.xml", HOST) == []
 
 
-# Spec: a marked test runs under two timers (tests/conftest.py): the run's for its setup, then
-# one restarted for its call at its own `time_limit` or the run's, whichever is longer. It is
-# named by the timer it came nearest; its JUnit time, setup and call together, is never compared
-# with either alone (gate-tool-1219's review: a 1200 s setup and a 900 s call read as 70 % of 3000).
-def test_a_marked_test_is_measured_against_each_timer_it_ran_under(tmp_path: Path) -> None:
+# Spec: a test with a longer bound (tests/time_limits.py: a `library_install` test's 3000 s, or a
+# `time_limit`) is measured against that bound over its whole time, setup included, as its hang
+# guard is (#303, 20 Dec 2026: one such test "took 1530 s of its 1500 s limit (102%)" and passed).
+def test_a_test_is_measured_against_the_bound_its_report_records(tmp_path: Path) -> None:
     report = junit(
         tmp_path,
-        ("test_split", 2100.0),
-        ("test_long_setup", 1300.0),
-        ("test_long_call", 2700.0),
-        own={
-            "test_split": (3000.0, 900.0),
-            "test_long_setup": (3000.0, 1100.0),
-            "test_long_call": (3000.0, 100.0),
-        },
+        ("test_process_ontology_update", 1530.0),
+        ("test_rg_like_upgrade", 2100.0),
+        ("test_unmarked", 1530.0),
+        own={"test_process_ontology_update": 3000.0, "test_rg_like_upgrade": 3000.0},
     )
 
     assert outcomes.near_limit(report, HOST) == [
-        named("test_long_setup", 1100, LIMIT, "73%"),
-        named("test_long_call", 2600, 3000.0, "87%"),
+        named("test_rg_like_upgrade", 2100, 3000.0, "70%"),
+        named("test_unmarked", 1530, LIMIT, "102%"),
     ]
 
 
-# Spec: the gate's pytest plugin carries a test's own `time_limit(seconds)` and its setup's
-# seconds into the JUnit report, and leaves the report to pytest (it returns nothing).
-def test_the_plugin_records_a_tests_own_limit_and_its_setup() -> None:
-    def item(limit: float | None) -> SimpleNamespace:
-        markers = {"time_limit": SimpleNamespace(args=(limit,))} if limit else {}
-        return SimpleNamespace(
-            nodeid="tests/api/test_f.py::test_x", user_properties=[], get_closest_marker=markers.get
-        )
-
-    marked, plain = item(3000.0), item(None)
-    outcomes.pytest_collection_modifyitems([marked, plain])
-    for when, seconds in (("setup", 12.5), ("call", 99.0)):
-        for each in (marked, plain):
-            call = SimpleNamespace(when=when, duration=seconds)
-            assert outcomes.pytest_runtest_makereport(each, call) is None
-
-    assert marked.user_properties == [
-        (outcomes.TIME_LIMIT_PROPERTY, "3000.0"),
-        (outcomes.SETUP_PROPERTY, "12.500"),
-    ]
-    assert plain.user_properties == []
+# Spec: one name for the recorded bound: the gate keeps a literal copy of its owner's.
+def test_the_gate_reads_the_property_the_bounds_owner_writes() -> None:
+    assert outcomes.TIME_LIMIT_PROPERTY == time_limits.BOUND_PROPERTY
 
 
 # Spec: the job records each such test in its phase log and its output; the waiter repeats them

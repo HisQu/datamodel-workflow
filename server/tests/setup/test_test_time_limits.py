@@ -10,8 +10,11 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
+
+from tests import time_limits
 
 SERVER = Path(__file__).resolve().parents[2]
 RUN_BOUND_SECONDS = "1"
@@ -34,7 +37,7 @@ def test_slow_setup(slow_setup):
 """
 
 
-def run_case(directory: Path, mark: str) -> subprocess.CompletedProcess[str]:
+def run_case(directory: Path, mark: str, *options: str) -> subprocess.CompletedProcess[str]:
     (directory / "test_case.py").write_text(CASE.format(mark=mark), encoding="utf-8")
     (directory / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     environment = {
@@ -59,6 +62,7 @@ def run_case(directory: Path, mark: str) -> subprocess.CompletedProcess[str]:
             f"faulthandler_timeout={RUN_BOUND_SECONDS}",
             "--override-ini",
             "faulthandler_exit_on_timeout=true",
+            *options,
             str(directory / "test_case.py"),
         ],
         cwd=directory,
@@ -75,6 +79,25 @@ def test_a_longer_bound_covers_a_slow_fixture_setup(tmp_path: Path, mark: str) -
     finished = run_case(tmp_path, mark)
     assert finished.returncode == 0, finished.stdout + finished.stderr
     assert "1 passed" in finished.stdout
+
+
+# Spec: the longer bound is written into the JUnit report, where the gate's near-limit warning
+# reads it (scripts/gate_runner/outcomes.py; #303: a library install's 3000 s read as 1500 s).
+@pytest.mark.parametrize(
+    ("mark", "bound"),
+    [("@pytest.mark.library_install", "3000"), ("@pytest.mark.time_limit(60)", "60")],
+)
+def test_a_longer_bound_is_recorded_in_the_junit_report(
+    tmp_path: Path, mark: str, bound: str
+) -> None:
+    report = tmp_path / "report.xml"
+    finished = run_case(tmp_path, mark, f"--junitxml={report}")
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+
+    recorded = ElementTree.parse(report).getroot().iter("property")  # noqa: S314 - our report
+    assert [(each.get("name"), each.get("value")) for each in recorded] == [
+        (time_limits.BOUND_PROPERTY, bound)
+    ]
 
 
 @pytest.mark.parametrize(

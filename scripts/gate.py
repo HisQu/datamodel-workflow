@@ -5,7 +5,6 @@ import sys
 from gate_runner.cli import main
 from gate_runner.outcomes import (  # noqa: F401 - pytest plugin hooks
     pytest_collection_modifyitems,
-    pytest_runtest_makereport,
     pytest_sessionfinish,
 )
 

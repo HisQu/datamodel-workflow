@@ -67,7 +67,8 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
 @pytest.mark.parametrize(
     ("argv", "failing", "labels"),
     [
-        (["--tests", "tests/api"], None, ["focused"]),
+        # The shipped library's modules in tests/api run apart (selection.LIBRARY_APART).
+        (["--tests", "tests/api"], None, ["focused", "focused-library"]),
         (
             [],
             None,

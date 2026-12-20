@@ -1,7 +1,8 @@
 """Each test's time bound (a pytest plugin; tests/conftest.py loads it). The run's
 `faulthandler_timeout` (the gate's TEST_TIMEOUT_SECONDS) bounds every test; a test may get a
 longer one, never a shorter one. The bound covers the test's fixtures as well as its call: a
-session fixture's setup is paid by the first test that uses it."""
+session fixture's setup is paid by the first test that uses it. A longer bound is written into
+the JUnit report (BOUND_PROPERTY), where the gate's near-limit warning reads it (outcomes.py)."""
 
 from __future__ import annotations
 
@@ -20,6 +21,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
 TIME_LIMIT_MARKER: Final = "time_limit"
+BOUND_PROPERTY: Final = "dmw_gate_time_limit"
+"""A test's longer bound in its JUnit properties; scripts/gate_runner/outcomes.py, which runs on
+bare Python and can't import this module, keeps a literal copy that its test compares."""
 LIBRARY_INSTALL_SECONDS: Final = 3000.0
 """PRV-156 (orchestrator, 19 Dec 2026): the bound of every `library_install` test. Above the
 gate's 1500 s because each install replays the shipped library's 96 versions, and each version's
@@ -49,13 +53,15 @@ def longer_limit(item: pytest.Item) -> float | None:
 
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_setup(item: pytest.Item) -> Iterator[None]:
-    """Arms the hang guard again with `item`'s longer bound when its setup starts. pytest's
+    """Arms the hang guard again with `item`'s longer bound when its setup starts, and records
+    that bound for the report. pytest's
     faulthandler plugin arms it with the run's bound around setup, call and teardown and cancels
     it when the test's protocol ends; armed here, the longer bound covers all three. The dump
     goes where pytest's own goes, its copy of the real stderr (output capture holds fd 2 during
     a test), with the run's exit setting."""
     seconds = longer_limit(item)
     if seconds is not None:
+        item.user_properties.append((BOUND_PROPERTY, f"{seconds:g}"))
         faulthandler.dump_traceback_later(
             seconds,
             file=item.config.stash[fault_handler_stderr_fd_key],

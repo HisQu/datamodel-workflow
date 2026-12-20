@@ -25,8 +25,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from . import fleet
-from .avoided_hosts import NEVER
+from .avoided_hosts import AVOIDED_HOSTS, NEVER, split_avoided
 from .common import GateError
+from .plan import declared_containers
 
 if TYPE_CHECKING:
     import argparse
@@ -105,23 +106,33 @@ def lane_of(job: str, units: Sequence[GateUnit]) -> GateUnit:
     return found[0]
 
 
-def other_hosts(answer: Mapping[str, object], failed_host: str) -> tuple[str, ...]:
+def other_hosts(
+    answer: Mapping[str, object], failed_host: str, *, undeclared: bool = False
+) -> tuple[str, ...]:
     """From `fleet check --json` of the repaired job: every host that can take it, now or later,
-    but the one it failed on; refused when the fleet would refuse the job, or no other host fits."""
+    but the one it failed on and those DMW avoids (avoided_hosts.py, the first run's rule);
+    refused when the fleet would refuse the job, or no other host fits, with why: the hosts
+    avoided, and for a lane that declares its containers (`undeclared` here) that the fleet
+    takes none with a repair (TR-188), which leaves it the hosts without an envelope."""
     if refused := answer.get("refused"):
         message = f"the fleet would refuse the confirming run: {refused}"
         raise fleet.FleetError(message)
     jobs = answer.get("jobs")
     verdicts = jobs[0].get("hosts", []) if isinstance(jobs, list) and jobs else []
-    hosts = sorted(
-        str(each["host"])
-        for each in verdicts
-        if each.get("verdict") != NEVER and each.get("host") != failed_host
-    )
-    if not hosts:
-        message = f"no host but {failed_host} can take this lane, so nothing can confirm it there"
-        raise GateError(message)
-    return tuple(hosts)
+    fits = {str(each["host"]) for each in verdicts if each.get("verdict") != NEVER} - {failed_host}
+    hosts, held = split_avoided(fits, AVOIDED_HOSTS)
+    if hosts:
+        return tuple(hosts)
+    message = f"no host but {failed_host} can take this lane's confirming run"
+    for host in held:
+        message += f", which DMW avoids on {host} ({AVOIDED_HOSTS[host]})"
+    if undeclared:
+        message += (
+            "; it declares no containers, since the fleet takes none with a repair (spec 12, "
+            "TR-188), so only a host without an envelope may take it"
+        )
+    message += "; nothing was submitted"
+    raise GateError(message)
 
 
 def read(cli: str, *arguments: str) -> dict[str, object]:
@@ -182,7 +193,8 @@ def confirmations(
             message = f"--confirm names lane {unit.label} twice"
             raise GateError(message)
         probe = failed.repaired(fleet.job(unit, checkout, deadlines=deadlines, declare=False))
-        hosts = other_hosts(checked(cli, probe), failed.host)
+        undeclared = declared_containers(unit) is not None
+        hosts = other_hosts(checked(cli, probe), failed.host, undeclared=undeclared)
         found[unit.label] = Confirmation(failed, hosts)
         print(f"Lane {unit.label} confirms {failed.result} (failed on {failed.host}) on {hosts}.")
     return found
