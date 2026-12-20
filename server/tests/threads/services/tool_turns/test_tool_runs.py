@@ -99,7 +99,7 @@ async def test_a_run_carries_its_pcs_tool_approval_setting(
 ) -> None:
     """Johannes, 3 Nov 18:47: the PC's tool approval is a setting in the web app. The server
     sends its owner's choice with each run, outside `run`; a PC that never chose gets the
-    default, Automatic (built provisionally, awaiting acceptance)."""
+    default, Automatic (PRV-092)."""
     if setting is not None:
         world.identity.approvals[world.connector_id] = setting
     loaded = await _expand_run(world)

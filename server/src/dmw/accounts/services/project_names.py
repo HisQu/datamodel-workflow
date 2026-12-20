@@ -3,7 +3,7 @@
 Without a unique index this is a check before writing, not a cross-process uniqueness
 constraint. Deleted projects release their names.
 
-Built provisionally (PRN-01): the orchestrator accepted concurrent collisions for this
+PRV-089 (PRN-01): the orchestrator accepted concurrent collisions for this
 small-project-count installation on 3 Nov 2026; a persisted reservation awaits acceptance.
 """
 

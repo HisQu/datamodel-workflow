@@ -1,5 +1,5 @@
-"""Spec (the orchestrator's brief, package held-imports, built provisionally, awaiting
-acceptance): a vocabulary a project holds because one of its modules imports it is reasoned on
+"""Spec (the orchestrator's brief, package held-imports, PRV-145):
+a vocabulary a project holds because one of its modules imports it is reasoned on
 and never checked. "Held" is decided from what is stored: a module is held when another module
 imports its ontology, by its IRI or its version IRI (OWL 2 Structural Specification, section
 3.4), and that importer is held itself or is not pinned to the same repository. A project's own

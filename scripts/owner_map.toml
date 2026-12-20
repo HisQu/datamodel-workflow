@@ -892,8 +892,9 @@ owner = "docs/open-questions.md"
 id = "docs.provisional"
 group = "Documents and rules"
 concern = "Decisions built provisionally: which are open, who closes them"
-gap = ["SC-3", "SRD-12", "WEB-12"]
-target = "a register with an id, a date and an owner per decision; code cites the id"
+owner = "docs/provisional-register.toml"
+also = ["scripts/check_provisional.py"]
+kept_by = "check-provisional: code cites an open row by its ID only, and every open row is cited"
 
 [[concerns]]
 id = "docs.intent"

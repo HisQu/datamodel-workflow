@@ -18,7 +18,7 @@ import { usageText } from "./usageText";
 import { budgetOf, changeKeyBudget, readServerKeys, revokeServerKey, type ServerHost, type ServerKey } from "./serverKeysApi";
 
 /**
- * Server keys (account administrators; ADR-0023, MA-C4, built provisionally): the
+ * Server keys (account administrators; ADR-0023, MA-C4, PRV-039): the
  * installation's API keys, write-only, each with its monthly budget and DMW's count of its
  * use; who has a "DMW server" because a project names a group of theirs that administrators
  * approved; and the

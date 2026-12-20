@@ -1,1 +1,1 @@
-"""Use cases of version labels (ADR-0033, built provisionally, awaiting acceptance)."""
+"""Use cases of version labels (ADR-0033, PRV-029)."""

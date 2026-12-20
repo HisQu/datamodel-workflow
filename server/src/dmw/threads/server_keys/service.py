@@ -1,7 +1,7 @@
 """Server keys with their budgets, and the server hosts of the people who may use them
 (ADR-0023, MA-C4).
 
-Built provisionally, awaiting acceptance of ADR-0023: it decides who may run LLM turns
+PRV-039: it decides who may run LLM turns
 on the installation's keys. The API layer checks that the actor is an account
 administrator (`Action.MANAGE_SERVER_KEYS`) before calling the writes here; who may use the
 keys is each project's rule, which module A keeps.

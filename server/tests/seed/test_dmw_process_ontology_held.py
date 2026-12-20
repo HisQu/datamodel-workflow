@@ -1,5 +1,5 @@
 """The DMW process ontology project holds PROV-O and P-Plan because its process ontology imports
-them (package held-imports, built provisionally, awaiting acceptance; the orchestrator's brief
+them (package held-imports, PRV-145; the orchestrator's brief
 of 10 Dec): they are reasoned on and never checked, so the project's quality shapes and
 questions judge only DMW's own statements, and CQ-06 still finds one that redefines a PROV
 term. "Held" is decided from the stored pins: an import from another repository than its

@@ -97,7 +97,7 @@ class SourceConnection:
     it pins the converter tool."""
     host: UserId
     """Whose Threads run the updates: the person who connected the source (Q-124 (a)).
-    Built provisionally, awaiting acceptance."""
+    PRV-013."""
     policy: UpdatePolicy
     last_imported: GitObjectId | None
     """The source commit of the last merged import."""

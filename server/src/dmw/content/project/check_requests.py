@@ -16,7 +16,7 @@ vocabularies, the change context) come from the caller. A module of the DMW proc
 (`graph: process`) is the process checks' model, never the domain model's. A module the
 model holds because another of its modules imports it from another repository
 (`held_modules`, by the version's pins) is held: reasoned on, never checked (package
-held-imports, built provisionally, awaiting acceptance).
+held-imports, PRV-145).
 
 **Process.** The second request of a change set that touches process items: the process
 graph and the change context are data, the DMW process ontology is model, every shapes

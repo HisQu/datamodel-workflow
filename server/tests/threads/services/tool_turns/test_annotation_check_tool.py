@@ -118,7 +118,7 @@ async def test_a_label_the_label_list_lacks_fails() -> None:
 
 @pytest.mark.asyncio
 async def test_overlapping_spans_pass_and_an_exact_duplicate_fails() -> None:
-    """Spec: 0.8 O2, built provisionally to the recommendation: overlaps are allowed as v1
+    """Spec: 0.8 O2 as recommended (PRV-080): overlaps are allowed as v1
     allowed them; only the same span with the same label twice is refused."""
     overlapping = await _report(
         _mark("Konrad dux.", "person"),

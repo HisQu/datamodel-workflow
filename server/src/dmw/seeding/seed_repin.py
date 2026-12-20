@@ -12,8 +12,8 @@ file with that item ID, and repeats until nothing changes, because a new prompt 
 the step that pins it, which changes the Workflow that pins the step.
 
 The pins are the ones the server reads in a definition (`structured_references`), never a text
-that only looks like one (C1-01). Every one moves, lineage included (K2, built provisionally,
-awaiting acceptance). A declared default is read against the shipped core's data types.
+that only looks like one (C1-01). Every one moves, lineage included (K2, PRV-123).
+A declared default is read against the shipped core's data types.
 
 A seed's layers are `items/`, then `prepared/` (what a demo makes live on top, which may
 replace a starter item) and `upcoming/` (a later wave): each layer's pins name the versions

@@ -1,5 +1,5 @@
 """A pinned item takes its upstream file where its kind keeps it, and keeps the rest; an item
-of a kind that keeps no file is refused by its ID (M6, built provisionally 2026-12-03; skills
+of a kind that keeps no file is refused by its ID (M6, PRV-128; skills
 2026-12-07). Pure; fictional items."""
 
 from __future__ import annotations

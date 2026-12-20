@@ -1,4 +1,4 @@
-"""The built-in tool `import_document_records@1` (content D-7, D-18; built provisionally, the
+"""The built-in tool `import_document_records@1` (content D-7, D-18; PRV-125, the
 orchestrator, 3 Dec): the one document records file of the bound source version, read by the
 server and handed on as the step's corpus import, which the step proposes for curator review."""
 

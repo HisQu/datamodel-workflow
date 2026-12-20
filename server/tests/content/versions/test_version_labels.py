@@ -1,4 +1,4 @@
-"""Version labels from the merge history (ADR-0033, built provisionally): everything starts at
+"""Version labels from the merge history (ADR-0033, PRV-029): everything starts at
 1.0.0, DMW proposes each bump, the person merging confirms or changes it, and the labels are
 derived again from Git and the merge decisions alone. Fictional content only."""
 

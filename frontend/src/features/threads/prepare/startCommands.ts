@@ -27,7 +27,7 @@ export interface RunStart {
   readonly contentVersion: string | null;
   readonly corpusVersion: string | null;
   readonly entries: readonly ThreadSubject[];
-  /** Values for the Workflow's inputs, by exposed name or destination (ADR-0032 D7, built provisionally). */
+  /** Values for the Workflow's inputs, by exposed name or destination (ADR-0032 D7, PRV-028). */
   readonly inputValues?: Readonly<Record<string, unknown>>;
   /** The LLMs the start chose (F106, TR-A2-04): sent so the first agent step runs on them. */
   readonly routes?: StartRouteDraft | null;

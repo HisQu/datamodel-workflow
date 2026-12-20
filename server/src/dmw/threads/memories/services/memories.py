@@ -4,8 +4,8 @@ MEM-7).
 A memory is its owner's alone (J-01 (a), 29 Oct: "Yes a"): only they see it, change it,
 confirm it or delete it, and only turns their agent runs read it. Everyone else is told no
 such memory exists. Every permission is decided here, once, from module A's answers
-(`MemoryPermissions`, asked afresh for each operation; ADR-0031 D5, built provisionally,
-awaiting acceptance): keeping needs `read_project`; what an agent saves follows the host's
+(`MemoryPermissions`, asked afresh for each operation; ADR-0031 D5, PRV-027):
+keeping needs `read_project`; what an agent saves follows the host's
 own setting. Routes and tools add no second check.
 """
 
@@ -251,8 +251,7 @@ class Memories:
         self, memory_id: MemoryId, *, title: str, note: str | None, actor: UserId
     ) -> Memory:
         """New wording, from the memory's Thread or the Workflow view that uses it, for its
-        owner; MEM-5's states allow it while proposed, active or stale (ADR-0031 D5, built
-        provisionally)."""
+        owner; MEM-5's states allow it while proposed, active or stale (ADR-0031 D5, PRV-027)."""
         memory = await self.visible(memory_id, actor)
         self._check_wording(title, note)
         MEMORY_STATE_MACHINE.apply(memory.state, MemoryEvent.EDIT)

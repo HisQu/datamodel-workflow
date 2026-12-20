@@ -1,5 +1,5 @@
 """What a project's steps and Workflows take and give, and which of them fit (ADR-0032 D2,
-D3, D7; built provisionally, awaiting acceptance).
+D3, D7; PRV-028).
 
 The one owner of the listings a picker shows (F36) and of the answer to "what fits".
 Every listing reads the project's content version and the library versions it pins, as a

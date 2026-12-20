@@ -1,6 +1,5 @@
 """What the step and Workflow listings answer: each entry with what it takes and gives, in
-the language asked (ADR-0032 D2, D3; processes.md P-21; built provisionally, awaiting
-acceptance).
+the language asked (ADR-0032 D2, D3; processes.md P-21; PRV-062).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -141,7 +140,7 @@ class WorkflowListingEntryBody(Body):
     purpose: WorkflowPurpose | None = Field(
         default=None,
         description="The job a shipped Workflow does, so the web app finds it without its "
-        "name or ID, one of the enum's values (ADR-0031 D3, built provisionally); none for "
+        "name or ID, one of the enum's values (ADR-0031 D3, PRV-027); none for "
         "every other Workflow.",
     )
     kind_class: str = Field(

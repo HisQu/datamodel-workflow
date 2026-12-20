@@ -1,5 +1,5 @@
 """The type model: the data types of one pinned closure and how they relate (ADR-0032 D1;
-built provisionally, awaiting acceptance). Pure.
+PRV-028). Pure.
 
 The core ontology's classes come first (`core_types`). `extended` adds the classes of a
 pinned closure's ontology modules: the project's own and its libraries' (PG-5, ADR-0029

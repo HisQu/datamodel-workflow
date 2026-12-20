@@ -1,6 +1,6 @@
 """Downloading a project's checkpoint over HTTP (requirements §11, F6; Johannes, 2 Nov:
 "Anyone who reads a project downloads its whole Git as one bundle file, and can mirror it to
-their own Git when needed"; ADR-0042, built provisionally, awaiting acceptance). A real
+their own Git when needed"; ADR-0042, PRV-075). A real
 server with a disposable MongoDB, and the real `git` as the reader's own Git. Fictional data
 only."""
 

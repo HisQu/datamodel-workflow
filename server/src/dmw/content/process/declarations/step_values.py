@@ -1,5 +1,5 @@
 """A step run's input values, checked and resolved by the rules of `input_sources.py`
-(ADR-0032 D4; built provisionally, awaiting acceptance): what a turn's preparation reads.
+(ADR-0032 D4; PRV-028): what a turn's preparation reads.
 Pure."""
 
 from __future__ import annotations

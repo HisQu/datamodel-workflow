@@ -1,6 +1,6 @@
 """What the Thread's conversation asks of memories when a person answers a memory step of
-"Keep a memory" or "Review memories" (ADR-0031 D5, built provisionally, awaiting
-acceptance). The memories package answers it (`memories.services.step_answers`), the one
+"Keep a memory" or "Review memories" (ADR-0031 D5, PRV-027).
+The memories package answers it (`memories.services.step_answers`), the one
 write path for memories; this layer only names the shapes, so it never imports memories.
 """
 

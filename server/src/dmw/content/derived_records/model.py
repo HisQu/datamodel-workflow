@@ -8,7 +8,7 @@ document versions have one, marks a corpus version's set complete when every doc
 one, and hands exact records back to a later tool run by digest. Records are regenerable, so
 they stay out of the project checkpoint (ADR-0042).
 
-Built provisionally, awaiting acceptance: the stored form is a store format, Johannes's.
+PRV-077: the stored form is a store format, Johannes's.
 """
 
 from __future__ import annotations

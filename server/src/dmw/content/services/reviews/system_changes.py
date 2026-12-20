@@ -8,7 +8,7 @@ curator scraps a change set.
 
 Its callers: the move to the DMW process ontology 1.0.0 (V21) and the DMW library's updates
 (ADR-0037 D2 and D3 as amended on 2 Nov). The standing decides who may merge in a team's
-project, so it is built provisionally, awaiting acceptance (AGENTS.md `provisional-builds`).
+project (PRV-047).
 """
 
 from __future__ import annotations

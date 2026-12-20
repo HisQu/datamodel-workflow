@@ -1,5 +1,5 @@
 """Version labels: the index, what a change set proposes, and lists that know their changes
-(ADR-0033 D1 to D5; built provisionally, awaiting acceptance).
+(ADR-0033 D1 to D5; PRV-029).
 
 Labels are derived: the index of a collection is folded from its main branch's first-parent
 history (`label_history.py`). A merge commit names its change set (`DMW-Change-Set`), whose

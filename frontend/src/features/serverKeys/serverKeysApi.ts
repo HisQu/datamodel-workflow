@@ -12,8 +12,8 @@ import {
 } from "../../api/http/jsonDecoding";
 
 /**
- * Server keys, their budgets and use, and who has a "DMW server" (ADR-0023, MA-C4; built
- * provisionally, awaiting acceptance): account administrators only. A key goes in once and
+ * Server keys, their budgets and use, and who has a "DMW server" (ADR-0023, MA-C4; PRV-039):
+ * account administrators only. A key goes in once and
  * never comes back; only its last four characters are shown. Who may use the keys is each
  * project's rule, set in its settings. Routes: `server/src/dmw/api/routes/server_keys/__init__.py`.
  */

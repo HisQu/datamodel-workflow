@@ -2,8 +2,8 @@
 step's signature and method, a Workflow's steps and wiring, a label list's labels, a tool's
 interface and code. Pure; `item_changes` calls it for the fields that are not editorial.
 
-Steps are judged by their ADR-0032 declarations (`step_declarations`, built provisionally,
-awaiting acceptance): what they store, or what is derived from their slots, bindings and
+Steps are judged by their ADR-0032 declarations (`step_declarations`, PRV-028):
+what they store, or what is derived from their slots, bindings and
 output parts (W-4, W-6). A tool step's tool is not resolved here, so its parameters and
 tool outputs are not compared.
 """

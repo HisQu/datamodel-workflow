@@ -8,7 +8,7 @@ a picture is added to, or removed from, an issue on the installation's DMW proje
 reporter adds a picture, each as the raw body of its own request (`dmw.api.pictures`); the
 one who added it, or whoever manages the installation, removes it. Problem reports live in the
 installation's own project, where no project permission changes anything (ADR-0037 D5), so "an
-administrator" is the installation's (built provisionally, awaiting acceptance). Reading a
+administrator" is the installation's (PRV-060). Reading a
 picture is a discussion's read (`discussions.py`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.

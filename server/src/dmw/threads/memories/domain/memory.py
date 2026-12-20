@@ -29,7 +29,7 @@ class OriginKind(StrEnum):
 
 class AgentMemoryPolicy(StrEnum):
     """What becomes of a memory an agent saves (MEM-2): the host's own setting, in their
-    profile (ADR-0031 D5). Built provisionally, awaiting acceptance."""
+    profile (ADR-0031 D5). PRV-027."""
 
     KEEP = "keep"
     """Active at once, as Claude Code and Copilot keep what the agent saves in a turn."""

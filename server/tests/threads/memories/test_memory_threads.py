@@ -1,4 +1,4 @@
-"""Each memory's own small Thread (ADR-0031 D5; built provisionally, awaiting acceptance):
+"""Each memory's own small Thread (ADR-0031 D5; PRV-028):
 a person keeps passages in a "Keep a memory" run, as their own memory at once; an agent's
 proposal waits for its host alone in a Thread of its own (J-01 (a)); a Thread lists the
 memories kept from it; edits keep MEM-5's states. Fictional data only."""

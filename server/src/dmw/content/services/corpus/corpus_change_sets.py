@@ -351,7 +351,7 @@ class CorpusChangeSetService:
     ) -> CorpusChangeSetView:
         """Merge exactly `reviewed_head` with acknowledgement of its impact.
 
-        The acknowledgement rule is built provisionally, awaiting acceptance.
+        The acknowledgement rule is PRV-007.
         """
         record, corpus = await self.corpus_change_set(change_set_id)
         if record.state is not ChangeSetState.MERGED:

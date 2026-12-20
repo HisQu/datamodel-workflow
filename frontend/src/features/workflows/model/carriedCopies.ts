@@ -5,7 +5,7 @@ import { referenceOf } from "./workflowDraft";
 
 /**
  * The copies the step drawer made while a Workflow is edited, each by the exact version it was
- * copied from (WD-1+3 D-8b, built provisionally, awaiting acceptance). The draft pins a copy where
+ * copied from (WD-1+3 D-8b, PRV-068). The draft pins a copy where
  * it runs the step itself; the Workflow's save carries each into the placements of its source
  * deeper in its tree, which module B moves and checks.
  */

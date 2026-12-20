@@ -1,7 +1,6 @@
 """`readable_run`: the one check before the API reads a single Run for someone, in a route, the
 live socket or an agent tool. Module A says whether they may read its project; module C's
-`RunVisibility` whether they read the Run there (See others' Runs, built provisionally,
-awaiting acceptance)."""
+`RunVisibility` whether they read the Run there (See others' Runs, PRV-141)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Admin seed export/restore of historical reviews (ADR-0027, provisional).
+"""Admin seed export/restore of historical reviews (ADR-0027, PRV-023).
 
 External evidence retains original heads and account attribution. It is never inserted
 into local review decisions or curator assignments. No credentials enter this route.
@@ -48,7 +48,7 @@ async def restore_review_history(
     body: ReviewHistory,
     caller: Caller,
 ) -> HistoricalReviewBody:
-    """Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval."""
+    """PRV-023 (ADR-0027). Creates no local approval."""
     change_set, actors = await _administered(change_set_id, caller)
     restored = await caller.content.review_history.restore(change_set, body, actors)
     return HistoricalReviewBody(history=restored, external=True)

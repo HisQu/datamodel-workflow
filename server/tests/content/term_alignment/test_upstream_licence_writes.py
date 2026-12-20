@@ -1,5 +1,5 @@
-"""What an import and a publication do with a pinned file's licence (built provisionally
-2026-12-09, awaiting acceptance; the orchestrator's contract and its readings of the CC ND 4.0
+"""What an import and a publication do with a pinned file's licence (PRV-143;
+the orchestrator's contract and its readings of the CC ND 4.0
 legal code that day):
 
 - an import records the licence its file declares, shows a changed licence in its review and

@@ -30,7 +30,7 @@ A finding about a term an upstream owner brings in this change (`pin_brought_ter
 change adds or moves, such as a third-party vocabulary the project now holds) is that owner's:
 it is listed apart (`upstream`) and never counts as introduced, so holding a vocabulary never
 blocks on the vocabulary's own faults (package ontology-imports; the orchestrator's decision
-of 10 Dec, built provisionally, awaiting acceptance). They are set apart at the head and the base
+of 10 Dec, PRV-146). They are set apart at the head and the base
 alike, so the counts compare the rest. Only listed findings can be set apart: in a list the
 engine cut, the counts still decide, and an unlisted finding blocks as before.
 

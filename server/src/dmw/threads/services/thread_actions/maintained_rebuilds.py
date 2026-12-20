@@ -117,7 +117,7 @@ class MaintainedRebuilds:
     async def update_from_main(
         self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId
     ) -> tuple[GitObjectId, MaintainedRebuild | None]:
-        """ "Update from main" (ADR-0044; built provisionally, awaiting acceptance): module B
+        """ "Update from main" (ADR-0044; PRV-084): module B
         merges `main` into the change set, item by item, as `actor`, whom the caller found may
         commit to it; then the rebuild at its new head, hosted as the last one was, which the
         sweep runs and the old head's ends. The new head, and its rebuild; `None` when nothing
@@ -147,7 +147,7 @@ class MaintainedRebuilds:
         return view.diff.head, await self._ensure(due) if due is not None else None
 
     async def rebuild_here(self, change_set_id: ChangeSetId, *, actor: UserId) -> MaintainedRebuild:
-        """ "Rebuild on my PC" (R-INV-5; built provisionally, awaiting acceptance): `actor`,
+        """ "Rebuild on my PC" (R-INV-5; PRV-090): `actor`,
         whom the caller found may commit to the change set, hosts its rebuild at its current
         head from now on; the next sweep starts it in a Thread of theirs. A turn the old host's
         PC was never sent is cancelled first; one it was sent may have run, so it is not moved

@@ -1,4 +1,4 @@
-"""Server keys end to end (ADR-0023, MA-C4, built provisionally): an account administrator
+"""Server keys end to end (ADR-0023, MA-C4, PRV-039): an account administrator
 approves a group for the server's keys, a project names it, and an administrator adds a key;
 the group member's "DMW server" host runs a Thread's turn through the real GTA
 (`completion.tool_loop`) against a fictional provider and DMW's MCP endpoint; the key's budget

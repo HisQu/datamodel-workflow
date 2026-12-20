@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 AGENT_MESSAGE_MAXIMUM: Final = 1000
 """The most characters of an agent's own failure words a Run keeps (D-4: shown "redacted and
 bounded", beside DMW's classified cause). Long enough for a provider's error sentence with its
-reset time; short enough that a pasted prompt or stack trace cannot fill a Run. Built
-provisionally, awaiting acceptance (orchestrator e0d1188f, 2 Dec)."""
+reset time; short enough that a pasted prompt or stack trace cannot fill a Run. PRV-124
+ (orchestrator e0d1188f, 2 Dec)."""
 
 
 class ProblemCause(BaseModel):

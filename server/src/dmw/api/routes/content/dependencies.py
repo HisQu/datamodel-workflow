@@ -106,7 +106,7 @@ class ContentCaller(ContentReads):
     async def require_check_request(self, change_set_id: str) -> ChangeSetId:
         """The change set, if the caller may run its checks again: who proposes changes in
         its project, or curates an item it touches, whose merge an unchecked head blocks
-        (reviews.md R-3, built provisionally); otherwise `PERMISSION_DENIED`."""
+        (reviews.md R-3, PRV-130); otherwise `PERMISSION_DENIED`."""
         change_set, project_id = await self.readable_change_set(change_set_id)
         touched = await self.content.project_change_sets.touched_items(change_set)
         if not await self.coverage_of(project_id, touched):

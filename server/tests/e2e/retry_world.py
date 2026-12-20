@@ -1,6 +1,6 @@
 """A fictional Run whose step a person ran by hand with a value of their own, and which failed,
 for the walk of Try again after a reload (the retry-basis package of #230/#231, the
-orchestrator's brief of 25 Nov; built provisionally, awaiting acceptance), staged for
+orchestrator's brief of 25 Nov; PRV-111), staged for
 `just sandbox walk`.
 
     python -m tests.e2e.retry_world --sandbox-stage

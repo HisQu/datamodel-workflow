@@ -1894,7 +1894,7 @@ export interface paths {
         put?: never;
         /**
          * Fold competency questions at the reviewed head into one kept question
-         * @description While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. Built provisionally, awaiting acceptance.
+         * @description While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. PRV-085.
          */
         post: operations["fold_questions_api_content_change_sets__change_set_id__folds_post"];
         delete?: never;
@@ -2035,7 +2035,7 @@ export interface paths {
         put?: never;
         /**
          * Restore Review History
-         * @description Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval.
+         * @description PRV-023 (ADR-0027). Creates no local approval.
          */
         post: operations["restore_review_history_api_content_change_sets__change_set_id__review_history_post"];
         delete?: never;
@@ -2209,7 +2209,7 @@ export interface paths {
         put?: never;
         /**
          * Carry forward every undecided unchanged or moved anchor
-         * @description The one bulk curator decision; built provisionally, awaiting acceptance.
+         * @description The one bulk curator decision; PRV-008.
          */
         post: operations["carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post"];
         delete?: never;
@@ -2229,7 +2229,7 @@ export interface paths {
         put?: never;
         /**
          * Record a curator's decisions on the merged import's impact
-         * @description Curators decide; built provisionally, awaiting acceptance.
+         * @description Curators decide; PRV-008.
          */
         post: operations["decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post"];
         delete?: never;
@@ -2515,7 +2515,7 @@ export interface paths {
         put?: never;
         /**
          * Record Seed Source
-         * @description Built provisionally, awaiting acceptance (ADR-0027); no derivation is presumed.
+         * @description PRV-023 (ADR-0027); no derivation is presumed.
          */
         post: operations["record_seed_source_api_corpora__corpus_id__seed_source_post"];
         delete?: never;
@@ -7564,8 +7564,8 @@ export interface components {
          * BulkMark
          * @description One decision a curator gave several results together (#100): each result's own
          *     decision carries it, so the group is told apart from single decisions, also after a
-         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built
-         *     provisionally, awaiting acceptance. Read since the skip record's first cut, before any
+         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; PRV-104.
+         *     Read since the skip record's first cut, before any
          *     server writes it, so a rollback to that cut still reads it.
          */
         BulkMark: {
@@ -7930,8 +7930,7 @@ export interface components {
         /**
          * CarriedOutput
          * @description An output a step of the Workflow the Thread left made, which a switch carries into an
-         *     input of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting
-         *     acceptance).
+         *     input of the Workflow it starts (F126; ADR-0040, PRV-054).
          */
         CarriedOutput: {
             /**
@@ -7959,7 +7958,7 @@ export interface components {
          * CarryCopiesBody
          * @description A Workflow's edit with the copies made while editing it: each takes every placement of
          *     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
-         *     (WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;
+         *     (WD-1+3 D-8b, PRV-068). The Workflow editor sends it;
          *     agents derive within a Workflow instead, so their tool doesn't offer it.
          */
         CarryCopiesBody: {
@@ -9221,7 +9220,7 @@ export interface components {
              * @description Every tool switched off on it, replacing the list: no version of these runs there. Left out: unchanged.
              */
             switched_off_tools?: components["schemas"]["SwitchedOffToolBody"][] | null;
-            /** @description Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged. */
+            /** @description Its tool approval setting (PRV-092). Left out: unchanged. */
             tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
         };
         /**
@@ -11567,8 +11566,8 @@ export interface components {
         };
         /**
          * FoldedQuestion
-         * @description A question a curator folded into the one that records it (D6 fold, built
-         *     provisionally, awaiting acceptance): its words and where it was imported from, so a CQ
+         * @description A question a curator folded into the one that records it (D6 fold, PRV-085):
+         *     its words and where it was imported from, so a CQ
          *     Manager re-import doesn't bring it back. Its versions stay in the content history.
          */
         FoldedQuestion: {
@@ -12272,7 +12271,7 @@ export interface components {
             /**
              * Ends Workflow
              * @description The answer finished the run: every later step is skipped and the Workflow completes.
-             *     A memory kept at once needs no review (ADR-0031 D5, built provisionally).
+             *     A memory kept at once needs no review (ADR-0031 D5, PRV-027).
              * @default false
              */
             ends_workflow: boolean;
@@ -12813,7 +12812,7 @@ export interface components {
             creator_curates: boolean;
             /**
              * Deleted Project Restore Days
-             * @description How many days an administrator can restore a deleted project before it may be purged (F121, built provisionally).
+             * @description How many days an administrator can restore a deleted project before it may be purged (F121, PRV-057).
              */
             deleted_project_restore_days: number;
             /**
@@ -12823,7 +12822,7 @@ export interface components {
             member_project_limit: number | null;
             /**
              * New Account Groups
-             * @description The IDs of the installation groups every new account joins when it first becomes active (F133, built provisionally).
+             * @description The IDs of the installation groups every new account joins when it first becomes active (F133, PRV-065).
              */
             new_account_groups: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
@@ -13677,8 +13676,8 @@ export interface components {
         /**
          * KeepMemoryResponse
          * @description The participant keeps the passages the step's inputs name as a memory of their own,
-         *     with a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,
-         *     awaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its
+         *     with a title and an optional note, in the step's view (ADR-0031 D5, PRV-027;
+         *     memories are personal, J-01 (a)). Module C creates it through its
          *     memories service; the part `result` names the memory. It is active at once, so it ends
          *     the Workflow.
          */
@@ -14559,7 +14558,7 @@ export interface components {
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
             /**
              * Item Bumps
-             * @description By item ID, the bump confirmed for each modified item (ADR-0033 D3, built provisionally). An item left out gets DMW's proposal; only modified items may be named.
+             * @description By item ID, the bump confirmed for each modified item (ADR-0033 D3, PRV-029). An item left out gets DMW's proposal; only modified items may be named.
              */
             item_bumps?: {
                 [key: string]: components["schemas"]["VersionBump"];
@@ -16497,7 +16496,7 @@ export interface components {
         ProjectRulesBody: {
             /**
              * Installation Merges System Changes
-             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).
+             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, PRV-048).
              */
             installation_merges_system_changes: boolean;
             /**
@@ -16578,7 +16577,7 @@ export interface components {
         /**
          * ProjectedHumanStep
          * @description The person step waiting for its answer. It stays open when the Thread leaves its
-         *     Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
+         *     Workflow (W22-D2, PRV-064); a rerun or a switch withdraws it (`superseded_requests`).
          */
         ProjectedHumanStep: {
             /** @description Who may answer it (W-22 slice 1). */
@@ -16877,7 +16876,7 @@ export interface components {
         /**
          * ProposeChangeResponse
          * @description The participant edits in the step's view, today's form or editor, and answers with
-         *     the change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The
+         *     the change set they saved (ADR-0031 D2, PRV-027). The
          *     part `result` is that change set; the review step after it decides it.
          */
         ProposeChangeResponse: {
@@ -18495,7 +18494,7 @@ export interface components {
         /**
          * ReviewMemoryResponse
          * @description The memory's owner confirms or discards the proposed memory the input `input` names
-         *     (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied
+         *     (ADR-0031 D5, PRV-027): the part `choice` is `confirm` or `discard`, applied
          *     through module C's memories service.
          */
         ReviewMemoryResponse: {
@@ -19685,7 +19684,7 @@ export interface components {
          * @description What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
          *     input threads and autoamtically have it just settled by rejecting without giving areason";
          *     15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
-         *     decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, provisional).
+         *     decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, PRV-150).
          * @enum {string}
          */
         SettleWaiting: "end" | "keep_waiting";
@@ -20495,7 +20494,7 @@ export interface components {
          * StepRefusal
          * @description Module C's refusal, served by B's review decisions, which a Run's step answers
          *     (ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B
-         *     may not import C; built provisionally, awaiting acceptance.
+         *     may not import C; PRV-072.
          * @enum {string}
          */
         StepRefusal: "step_not_answerable";
@@ -21599,7 +21598,7 @@ export interface components {
              * Stop Before Agent Steps
              * @description "Stop before agent steps": an agent step that would start by itself waits until a
              *     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
-             *     design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+             *     design proposal, section 0.8; PRV-081). Tool and person
              *     steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
              * @default false
              */
@@ -21617,7 +21616,7 @@ export interface components {
              * Input Values
              * @description The values the start gave the Workflow's step inputs, by destination
              *     (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
-             *     point 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes
+             *     point 8; PRV-028). Each step run of that Workflow takes
              *     its own as this run's values; left out when there are none.
              */
             input_values?: {
@@ -21801,7 +21800,7 @@ export interface components {
         /**
          * ToolApprovalMode
          * @description Whether a new tool or SDK version runs on the PC without asking: its owner's setting in
-         *     the web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.
+         *     the web app (Johannes, 3 Nov 18:47). PRV-092.
          * @enum {string}
          */
         ToolApprovalMode: "automatic" | "ask_in_app";
@@ -23905,7 +23904,7 @@ export interface components {
              * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
              */
             part_of?: components["schemas"]["ParentWorkflowBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3, PRV-027); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -23971,7 +23970,7 @@ export interface components {
          * WorkflowPurpose
          * @description The job a shipped Workflow does, so the web app finds it without knowing its name or
          *     ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
-         *     Workflows explicitly; built provisionally, awaiting acceptance).
+         *     Workflows explicitly; PRV-027).
          * @enum {string}
          */
         WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "import_document_records" | "present_documents" | "import_upstream" | "take_over_versions";

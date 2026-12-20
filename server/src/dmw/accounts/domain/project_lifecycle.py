@@ -1,7 +1,7 @@
 """A project's lifecycle (F121): deleting moves it aside, where an administrator can restore
 it; only a purge, once its restore period is over, erases it for good. This is the practice
 of GitHub's deleted repositories and GitLab's delayed project deletion, for a database that
-is never reset (orchestrator's design, 29 Oct, built provisionally).
+is never reset (orchestrator's design, 29 Oct, PRV-057).
 
 A deleted project leaves every list and grants nobody anything; its data stays as it was.
 A purge first marks the project `purging`, so a restore can no longer race it, then each

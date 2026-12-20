@@ -179,7 +179,7 @@ async def _ask_without_workflow(
 async def test_a_reply_requires_the_window_its_input_fills_and_warns_when_unknown(
     world: World,
 ) -> None:
-    """Built provisionally, awaiting acceptance: D17's warning applied to replies."""
+    """PRV-024: D17's warning applied to replies."""
     loaded, starts = await _ask_without_workflow(world, _with_context_tokens(None))
     assert len(starts) == 1, "an unknown context size warns: the reply runs"
     entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
@@ -200,7 +200,7 @@ async def test_a_reply_whose_input_exceeds_a_known_window_is_not_started(world: 
 
 
 async def test_a_participants_request_never_runs_on_the_hosts_pc(world: World) -> None:
-    """R2 (FR-THREAD-4/7 as amended; built provisionally, awaiting acceptance): on the host's
+    """R2 (FR-THREAD-4/7 as amended; PRV-051): on the host's
     PC connector a participant's message waits for their own agent and can't be run there;
     the host's own message runs as the host's turn, covering only it."""
     colleague = UserId.generate()

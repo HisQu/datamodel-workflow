@@ -1,4 +1,4 @@
-"""Spec: seed-format / ADR-0027 provisional: historical actors match verified email
+"""Spec: seed-format / ADR-0027 PRV-023: historical actors match verified email
 only; unmatched actors become passwordless invited members without project powers.
 """
 

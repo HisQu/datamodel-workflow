@@ -1,5 +1,5 @@
 """The acceptance step of a result no Workflow's own step decides (ADR-0026 slice 3a, D3;
-built provisionally, awaiting acceptance of the slice).
+PRV-022).
 
 An extraction Workflow ends with "Accept the knowledge data", so its results are decided in
 their own Thread. A result made otherwise (a run of an older Workflow version, a carried

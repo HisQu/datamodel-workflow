@@ -1,5 +1,5 @@
 """The built-in tool `take_over_versions@1` (his 19 Dec 12:20 word, "runs also started on the
-items we want to take over"; built provisionally, awaiting acceptance): the pins around one
+items we want to take over"; PRV-158): the pins around one
 item moved to the versions the Run's model version holds, by module B's one planner
 (`pin_moves.taken_over`), and proposed as one change set for review, which the tool opens
 itself (`opens_change_set`)."""

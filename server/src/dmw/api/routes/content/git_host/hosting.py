@@ -1,5 +1,5 @@
 """DMW's Git host: sources, the project's workspace, pull mirrors, Git tokens and
-`ref_updated` events (ADR-0022, built provisionally, awaiting acceptance).
+`ref_updated` events (ADR-0022, PRV-004).
 
 Creating a source, setting its mirror and archiving need curator management in the project
 (`manage_curators`); the project workspace needs `propose_change`; reading needs
@@ -250,7 +250,7 @@ async def issue_git_token(
 
 
 async def _shared_workspace(workspace_id: str, caller: ContentCaller) -> CollectionId:
-    """The workspace's ID if the caller may change the shared workspace (provisional:
+    """The workspace's ID if the caller may change the shared workspace (PRV-016:
     contributors, as for any change to project content)."""
     record = await caller.content.hosting.describe(CollectionId.parse(workspace_id))
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)

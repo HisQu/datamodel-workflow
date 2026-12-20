@@ -1,5 +1,5 @@
 """Whether a Workflow's exposed inputs have their values, and why Run is disabled (ADR-0032 D4,
-D7; built provisionally, awaiting acceptance). Value sources (D4, without presets): this run's
+D7; PRV-028). Value sources (D4, without presets): this run's
 value, else an output carried from an earlier Workflow of the Thread (F126), else the context,
 else the Workflow's default, else the step's default. An input with none is missing. An input
 that exposes a part read from the project through a role takes the role's order instead

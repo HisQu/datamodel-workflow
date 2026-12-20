@@ -1,7 +1,7 @@
 """Server hosts: LLM turns on administrator-held API keys, for the people each project's
 rule names (ADR-0023, MA-C4, provider-routes.md).
 
-Built provisionally, awaiting acceptance of ADR-0023.
+PRV-039.
 """
 
 from dmw.threads.protocol.capabilities import ApiKind

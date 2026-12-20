@@ -45,7 +45,7 @@ describe("a new skill from the form (processes.md P-4)", () => {
   });
 });
 
-// Spec: threads.md T-3c, editor gaps (built provisionally, awaiting acceptance): a user changes an existing skill's body
+// Spec: threads.md T-3c, editor gaps (PRV-122): a user changes an existing skill's body
 // and files by hand. The form starts from the stored skill and saves it back unchanged until edited; a skill bundling a
 // pinned or role-chosen artifact, which the form can't show, is changed with the agent.
 describe("an existing skill in the form", () => {

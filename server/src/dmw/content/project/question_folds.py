@@ -4,7 +4,7 @@ DMWs review for now, we can still attach the CQ manager later with daniels help"
 A curator names one question to keep and others that ask the same. The kept question may
 take new words, and records each folded one with its import provenance; the folded ones
 are removed. Folded questions are remembered on the question kept, so a CQ Manager
-re-import doesn't bring them back (built provisionally, awaiting acceptance).
+re-import doesn't bring them back (PRV-085).
 """
 
 from __future__ import annotations

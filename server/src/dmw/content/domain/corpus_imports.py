@@ -46,7 +46,7 @@ class SourceVersionChange:
     new: str
     seed: SeedSource | None = None
     """Additive seed evidence; no hosted ID until repository and commit are matched.
-    Built provisionally, awaiting acceptance (ADR-0027)."""
+    PRV-023 (ADR-0027)."""
 
 
 @dataclass(frozen=True, slots=True)

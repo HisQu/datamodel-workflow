@@ -1,5 +1,5 @@
 """What the person merging confirmed is kept with the merge decision in MongoDB, so the label
-index can be rebuilt from it (ADR-0033, built provisionally). Fictional values only."""
+index can be rebuilt from it (ADR-0033, PRV-029). Fictional values only."""
 
 from __future__ import annotations
 

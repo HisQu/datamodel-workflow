@@ -1,5 +1,5 @@
-"""What module D takes from a merged change set (K-3, extended; built provisionally,
-awaiting acceptance): the merge's facts come from module B's record, with a check run only
+"""What module D takes from a merged change set (K-3, extended; PRV-135):
+the merge's facts come from module B's record, with a check run only
 if it checked the head that was merged and each approval only if it approved that head, each
 approval and the merge itself with the versions at that head of the changed items their
 decisions recorded covering, and a

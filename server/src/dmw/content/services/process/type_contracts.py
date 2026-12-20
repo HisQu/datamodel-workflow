@@ -1,5 +1,5 @@
-"""One data type as a pinned closure has it (ADR-0032 D9; built provisionally, awaiting
-acceptance): the contract an agent reads before it reuses or extends a type.
+"""One data type as a pinned closure has it (ADR-0032 D9; PRV-028):
+the contract an agent reads before it reuses or extends a type.
 
 Everything comes from the content version the caller names, which a Thread binds: its
 pinned closure (`model_closure.py`), that is its core, DMW's terms vocabulary and the

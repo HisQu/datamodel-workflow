@@ -4,7 +4,7 @@
 judgements share those reasons, so they can never disagree:
 
 - `change_class` is ADR-0028-D2's kind of change, which decides who may merge;
-- `version_bump` is ADR-0033-D3's proposed bump (built provisionally, awaiting acceptance):
+- `version_bump` is ADR-0033-D3's proposed bump (PRV-029):
   patch when the class is `editorial`; minor when something was only added, or the method
   may have changed (a prompt, a step's method, a tool's code); major when something was
   removed or renamed, a signature changed, an input became required, or an input or output

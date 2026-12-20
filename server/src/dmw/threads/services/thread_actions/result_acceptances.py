@@ -1,5 +1,5 @@
 """Curators answer a Thread's `decide_results` step, "Accept the knowledge data" (ADR-0026
-slice 3a, D2, D3; built provisionally, awaiting acceptance of the slice).
+slice 3a, D2, D3; PRV-022).
 
 The step decides one extraction result: the result the step before it reviewed, or the
 result whose key a run started for it was given. Module A says who curates the result
@@ -335,8 +335,8 @@ class ResultAcceptances:
         counts, a review of a review included. Once each was skipped or deferred ("review
         at the end"), the acceptance step reviews it: a vita's
         part its batch left to the vita review (E4), and any result whose review a batch
-        deferred (ADR-0047, D3, built provisionally, awaiting
-        acceptance). Every acceptance step, a run started by hand included, decides through
+        deferred (ADR-0047, D3, PRV-096).
+        Every acceptance step, a run started by hand included, decides through
         this."""
         generation = record.facts.generation
         if not isinstance(generation, AgentGeneration) or generation.step_key is None:

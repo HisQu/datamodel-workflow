@@ -1,5 +1,5 @@
 """Spec: an ontology may keep terms in a module on top of it, in its namespace and its edit
-file (package ontology-modules; built provisionally, awaiting acceptance). A release's main artefact
+file (package ontology-modules; PRV-136). A release's main artefact
 holds every statement under the ontology's header; it also writes the core, under a copy of
 that header, without any statement that names a module term, and each module with one ontology
 header that imports the core's version; nothing is lost or written twice, and a term that two

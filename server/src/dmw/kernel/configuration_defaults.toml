@@ -150,8 +150,8 @@ creator_curates = true
 # "never". Every row applies, per item by its class of change (reviews.md R-2); the editorial
 # and process rows never restrict a curator's own coverage, and the process row applies to an author's own routine work on Workflows, steps and artifacts, which their
 # merge then covers without curating unless someone else curates that item by an item-specific
-# assignment (Johannes, 25 Nov, F-A: "Yes ofc that is minimum!"; built provisionally,
-# awaiting acceptance). Since 14 Dec every row a merge reads is "allowed" by default, and each
+# assignment (Johannes, 25 Nov, F-A: "Yes ofc that is minimum!"; PRV-110).
+# Since 14 Dec every row a merge reads is "allowed" by default, and each
 # row decides an author's own work on items of its class, curator or not (ADR-0028 amendment of
 # 14 Dec; Johannes, 14 Dec 13:18: "curation is a necessary exactra setting for projects that
 # don#T trust their memebers, we don't want these blockers!"). A project that wants review sets
@@ -162,7 +162,7 @@ new_member_role = "contributor"
 personal_skills_in_shared_threads = true
 # F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
 publish_to_researchspace = false
-# F17: the project roles that may make releases (built provisionally, awaiting acceptance).
+# F17: the project roles that may make releases (PRV-033).
 release_roles = ["project_administrator"]
 # MA-C1: the installation merges the system change it proposes in a project (such as a move
 # to a new DMW process ontology release); off, the change waits for the project's curators.
@@ -295,7 +295,7 @@ term_added = "info"
 check_regressed = "conflict"
 unused_term_changed = "info"
 
-# DMW's own Git host (ADR-0022, built provisionally, awaiting acceptance): clones, fetches and
+# DMW's own Git host (ADR-0022, PRV-004): clones, fetches and
 # pushes over smart HTTP at /git/<collection id>.git, run by Git's own `git http-backend`.
 [content.hosting]
 git_executable = "git"

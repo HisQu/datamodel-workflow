@@ -1,5 +1,5 @@
-"""ADR-0032's first-draft declaration shape, read as today's (built provisionally, awaiting
-acceptance). The first draft, built overnight on 27 Oct (P4), stored a declared input's data
+"""ADR-0032's first-draft declaration shape, read as today's (PRV-038).
+The first draft, built overnight on 27 Oct (P4), stored a declared input's data
 `kinds` with an optional `segment_type` and `item_kind`, and a declared output's `kind` with
 its `item_kinds`. The revision the same day stores type references instead: `accepts` and
 `produces`. Files of that first day keep their bytes; `definition_files` reads them through

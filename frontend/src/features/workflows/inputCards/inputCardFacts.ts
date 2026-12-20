@@ -46,7 +46,7 @@ export function sourceCardFacts(node: SourceGraphNode, title: string, t: TFuncti
  * the graph shows a source (its class, version, origin and Edit); else its declared types.
  */
 export function plannedCardFacts(input: PlannedInput, item: ItemFacts | null, t: TFunction): InputCardFacts {
-  // What the Run fills itself needs no type words: nobody gives it (#209 3.5, built provisionally).
+  // What the Run fills itself needs no type words: nobody gives it (#209 3.5, PRV-098).
   if (input.source === "context") return { type: "", version: null, origin: null, edit: null };
   const shownAs = shownAsText(input, t);
   if (item === null) return { type: typesText(input.accepts, t), typeHint: typesHint(input.accepts, t), version: null, origin: null, edit: null, shownAs };
