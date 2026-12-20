@@ -50,11 +50,12 @@ def fleet() -> ModuleType:
 def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModuleType:
     """The fleet module for a gate's set (fleet_set.py) at the fictional CHECKOUT (fleet_support):
     a named owner, jobs that check out the commit they gate (test_gate_gta_input.py makes real
-    carriers), a gate ref moved nowhere and naming the fictional commit, and a submission lock of
-    the test's own."""
+    carriers), no deploy record (test_deployed_release.py reads real ones), a gate ref moved
+    nowhere and naming the fictional commit, and a submission lock of the test's own."""
     monkeypatch.setenv("FLEET_OWNER", OWNER)
     sets = importlib.import_module("gate_runner.fleet_set")
     monkeypatch.setattr(sets.gta_input, "carrier", lambda _checkout, revision: revision)
+    monkeypatch.setattr(sets.deployed_release, "environment", lambda _checkout, _commit: {})
     monkeypatch.setattr(sets, "move_gate_ref", lambda _checkout, _revision: None)
     monkeypatch.setattr(sets, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
     supersede = importlib.import_module("gate_runner.supersede")

@@ -12,6 +12,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+import deployed_release
 import mongo_search
 from docker_command import START_SECONDS
 from mongo_search import SearchStackError
@@ -157,6 +158,9 @@ def test_against_databases(
         # The snapshot is no Git work tree: a test that reads an earlier commit (the previous
         # release, server/tests/api/previous_release.py) reads it from the gate's checkout.
         "DMW_TEST_REPOSITORY": str(ROOT),
+        # Which commit that is: a fleet lane's job names it (fleet_set.gate_set); on this PC the
+        # checkout's tags do (deployed_release.py).
+        **({} if deployed_release.VARIABLE in os.environ else previous_release(snapshot)),
         # Progress as each test ends, not when a pipe buffer fills.
         "PYTHONUNBUFFERED": "1",
     }
@@ -334,3 +338,12 @@ def start_databases(
         raise GateError(str(error)) from error
     for label, ready in readiness:
         wait_until(label, ready)
+
+
+def previous_release(snapshot: Path) -> dict[str, str]:
+    """The previous release of the snapshot's commit, from the deploy record in the gate's
+    checkout (deployed_release.environment); none for a snapshot that names no commit."""
+    named = snapshot / ".gate-head"
+    if not named.is_file():
+        return {}
+    return deployed_release.environment(ROOT, named.read_text(encoding="utf-8").strip())
