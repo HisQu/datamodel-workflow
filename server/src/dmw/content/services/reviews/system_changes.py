@@ -7,8 +7,8 @@ stays open for them too. One a later release replaces, the installation withdraw
 curator scraps a change set.
 
 Its callers: the move to the DMW process ontology 1.0.0 (V21) and the DMW library's updates
-(ADR-0037 D2 and D3 as amended on 2 Nov). The standing decides who may merge in a team's
-project (PRV-047).
+(ADR-0037 D2 and D3 as amended on 2 Nov). Without the standing, the project's
+curators merge it (PRV-162).
 """
 
 from __future__ import annotations
