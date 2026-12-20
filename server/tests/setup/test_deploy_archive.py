@@ -180,5 +180,6 @@ def test_an_archive_without_the_pins_nrese_build_is_refused_naming_the_recipe(
 
     assert deploy.main([commit]) == 1
 
-    assert "just nrese-artefact" in capsys.readouterr().err
+    # The command that builds this commit's pin, not HEAD's.
+    assert f"just nrese-artefact {commit[:12]}" in capsys.readouterr().err
     assert not list((tmp_path / "dmw" / ".local").glob("*.tar.gz*"))

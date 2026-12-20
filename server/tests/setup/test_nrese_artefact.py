@@ -155,3 +155,47 @@ def test_building_a_kept_pin_again_removes_nothing_else(artefact: ModuleType, re
     artefact.keep_recent(PINS[1])
 
     assert sorted(path.name for path in store.iterdir() if path.is_dir()) == list(PINS[:2])
+
+
+class _Host:
+    """A fleet host as `collect` sees it: what it ran, and a binary naming `named` revision."""
+
+    def __init__(self, named: str) -> None:
+        self.named = named
+        self.ran: list[list[str]] = []
+
+    def run(self, argv: list[str], _cwd: Path, *_args: object, **_kw: object) -> str:
+        self.ran.append(argv[1:])
+        evaluated = {"nrese_image": "dmw-nrese:fictional", "nrese_target_cpu": "x86-64-v3"}
+        if argv[1:2] == ["--evaluate"]:
+            return evaluated.get(argv[2], "https://example.invalid/owl-rs.git")
+        return f"nrese-server 1.5.0 {self.named}" if argv[1:] == ["--version"] else ""
+
+    @staticmethod
+    def docker_lines(_docker: str, *argv: str, **_kw: object) -> list[str]:
+        if argv[0] == "cp":
+            Path(argv[2]).write_bytes(b"fictional NRESE")
+        return ["sha256:fictional"] if argv[0] in {"image", "create"} else []
+
+
+@pytest.mark.parametrize("named", ["the pin", "another revision"])
+def test_the_job_builds_the_pin_itself_and_records_only_a_binary_naming_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, named: str
+) -> None:
+    """Even where the host holds an image under the pin's tag, made some other way."""
+    artefact = importlib.import_module("nrese_artefact")
+    pin = artefact.pinned_versions.load().built_images["nrese"]
+    host = _Host(pin if named == "the pin" else "f" * 40)
+    monkeypatch.setattr(artefact, "run", host.run)
+    monkeypatch.setattr(artefact, "docker_lines", host.docker_lines)
+    monkeypatch.setattr(artefact, "_git", lambda *_arguments: b"Fictional licence\n")
+    monkeypatch.setattr(artefact, "tool", lambda name: name)
+
+    if named == "the pin":
+        artefact.collect(tmp_path)
+        assert f'"commit": "{pin}"' in (tmp_path / "build.json").read_text()
+    else:
+        with pytest.raises(artefact.GateError, match="not the pin"):
+            artefact.collect(tmp_path)
+        assert not (tmp_path / "build.json").exists()
+    assert ["nrese-build"] in host.ran  # built, never taken as found

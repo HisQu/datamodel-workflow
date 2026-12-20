@@ -3,9 +3,10 @@ per pin, the artefact `just deploy-archive` ships.
 
 `submit` (on this PC, `just nrese-artefact`) runs `collect` as a fleet job on a Docker host and
 keeps what it wrote in `ARTEFACTS/<pin>/`, one store per PC beside GTA's mirror, holding the pin's
-build and the one before it; it removes older builds it made. `collect`, the job's step, takes the
-image the exchange lane runs (`just nrese-build` where the host lacks it: one build per pin),
-copies its binary out, checks that the binary names the pin, and writes beside it its SHA-256,
+build and the one before it; it removes older builds it made. `collect`, the job's step, builds the
+pin with `just nrese-build`, the one maker of the image the exchange lane runs (its cache keeps a
+build the host made before quick), so it never reads an image found under the tag by another way;
+it copies the binary out, checks that it names the pin, and writes beside it its SHA-256,
 OWL-RS's two licence texts from the pin's tree (one anonymous shallow fetch) and build.json.
 `verified` is what deploy-archive reads of a build: each part once, checked. Nothing of DMW goes
 into NRESE's image or source.
@@ -28,7 +29,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pinned_versions
-from docker_command import run_docker
 from gate_runner import fleet
 from gate_runner.common import GateError, run, tool
 from gate_runner.plan import LANES, Need
@@ -57,9 +57,9 @@ GIT_SECONDS: Final = 300
 RESULTS_SECONDS: Final = 600
 """Fetching the job's results, about 41 MB: seconds over the fleet's link."""
 DEADLINES: Final = fleet.Deadlines(run_minutes=30, start_minutes=60)
-"""Run: the build where the host lacked the image took 8 minutes on khaleesi-wsl (20 Dec, 22:11
-to 22:19), the copy and the fetch seconds. Start: an operator waits for it, so past an hour in the
-queue the fleet drops it and `submit` says so, rather than building unseen later."""
+"""Run: a build where the host held none took 8 minutes on khaleesi-wsl (20 Dec, 22:11 to 22:19);
+a cached one, the copy and the fetch take seconds. Start: an operator waits for it, so past an
+hour in the queue the fleet drops it and `submit` says so, rather than building unseen later."""
 ESTIMATE_MINUTES: Final = 8
 """The measured run above."""
 RECIPE: Final = "just nrese-artefact"
@@ -113,8 +113,9 @@ def collect(out: Path) -> None:
     """The fleet job's step, in a checkout of the commit whose pin it builds."""
     pin = pinned_versions.load().built_images["nrese"]
     image, docker = _just("nrese_image"), tool("docker")
-    if run_docker([docker, "image", "inspect", image, "--format", "{{.Id}}"]).returncode:
-        run([tool("just"), "nrese-build"], REPOSITORY_ROOT)  # within the job's run deadline
+    # Always: an image under the tag may have been made some other way (by hand, an older
+    # recipe); this build of the pin's source points the tag at what it built.
+    run([tool("just"), "nrese-build"], REPOSITORY_ROOT)  # within the job's run deadline
     image_id = docker_lines(docker, "image", "inspect", image, "--format", "{{.Id}}")[0]
     binary = copied_binary(docker, image, out / BINARY, labels={"dmw.nrese-artefact": pin})
     named = run([str(binary), "--version"], REPOSITORY_ROOT, quiet=True).strip()
