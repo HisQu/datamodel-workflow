@@ -56,7 +56,7 @@ class ImpactDecisionRequest:
 class ImpactAcknowledgement:
     """The merge's explicit acceptance of changed and removed anchors (R-3).
 
-    The acknowledgement rule is built provisionally, awaiting acceptance.
+    The acknowledgement rule is PRV-007.
     """
 
     note: str

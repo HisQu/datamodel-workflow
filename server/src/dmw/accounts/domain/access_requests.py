@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 ACCESS_REQUEST_LIFETIME: Final = timedelta(days=30)
 """How long a request waits for a decision, as an invitation does; then it is expired and the
-person may ask again. Built provisionally."""
+person may ask again. PRV-069."""
 
 
 class AccessRequestState(StrEnum):

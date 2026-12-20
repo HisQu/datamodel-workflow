@@ -1,10 +1,10 @@
-"""Imports into a corpus through a hosted source (content.md D-18, F4; built provisionally,
-awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update Threads).
+"""Imports into a corpus through a hosted source (content.md D-18, F4; PRV-013:
+whoever connects hosts the update Threads).
 
 - `POST /projects/{id}/source-imports`: Cloud. The hosted source, its mirror and its
   connection to the corpus, created together; needs `manage_curators`, as each of the three
   did on its own. A private repository names the caller's external connection; module A
-  binds the repository to the project first (ADR-0035, provisional).
+  binds the repository to the project first (ADR-0035, PRV-030).
 - `GET /corpora/{id}/source-imports`: the corpus's upload source and the import Workflow
   its connection pins, which every later upload runs; null before the first upload. The
   import dialog shows it (F16); needs `read_project`.
@@ -13,7 +13,7 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
   first upload creates that source and its connection: with an import Workflow of the
   DMW library the server installs, named in the project's bindings or not, that is part
   of uploading; any other Workflow binds a custom import and needs `manage_curators`
-  (permission usability audit E4; built provisionally, awaiting acceptance). Files the
+  (permission usability audit E4; PRV-148). Files the
   source holds already ask for their import again, as "Update now" does. The corpus's
   import Workflow takes one kind of file, documents or one document records file: an
   upload of the other kind is refused (`import_kind_mismatch`), and so is a records file
@@ -303,7 +303,7 @@ async def _ships_import_workflow(
     binds nothing the project did not take from DMW, whether or not its bindings name it;
     a project's own Workflow, even one of the same name, does. A role it reads that the
     project leaves unbound is its Run's to name, as for anyone (the orchestrator, 14 Dec,
-    "Frictionless by default"; built provisionally, awaiting acceptance)."""
+    "Frictionless by default"; PRV-149)."""
     if basis is None:
         return False
     version = await caller.model_version(project, None)

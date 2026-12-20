@@ -1,12 +1,12 @@
 """One read of an upstream repository at one branch, tag or commit, kept by no source (open
-work E3: an import of pinned ontology files; built provisionally 2026-11-26).
+work E3: an import of pinned ontology files; PRV-113).
 
 The read uses the mirror's parts: the remote and the ref pass the mirror's checks
 (`check_mirror_settings`), `git` fetches the one commit as a child process with the
 mirror's deadline and stall limit (`upstream_git.fetch_one_into`), and a private repository
 is fetched with a lease from module A (ADR-0035 D5, D6), read only while A keeps the grant:
 for the project's binding of it, else from the importing person's own connection, which
-stores nothing (built provisionally, awaiting acceptance). The fetch lands in a lone
+stores nothing (PRV-114). The fetch lands in a lone
 quarantine beside the repositories (`quarantine.py`), which is deleted on every way out.
 """
 

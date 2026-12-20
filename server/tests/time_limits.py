@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 TIME_LIMIT_MARKER: Final = "time_limit"
 LIBRARY_INSTALL_SECONDS: Final = 3000.0
-"""PROVISIONAL (orchestrator, 19 Dec 2026): the bound of every `library_install` test. Above the
+"""PRV-156 (orchestrator, 19 Dec 2026): the bound of every `library_install` test. Above the
 gate's 1500 s because each install replays the shipped library's 96 versions, and each version's
 check run re-reasons the whole process graph (0.9 s at the first, 8.5 s at the last; fleet
 results dmw-proposal-profile-0f31cb90-rows). On khaleesi-wsl four such tests passed in 1295 to

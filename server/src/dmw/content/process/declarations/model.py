@@ -1,4 +1,4 @@
-"""Declared inputs and outputs (ADR-0032 D2, D3; built provisionally, awaiting acceptance).
+"""Declared inputs and outputs (ADR-0032 D2, D3).
 
 A step version declares what it takes and what it gives: each input has a name, the data
 types it accepts (one or more type references, which are alternatives), whether it is

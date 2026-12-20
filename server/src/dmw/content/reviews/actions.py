@@ -67,7 +67,7 @@ class ReviewRefusal(DecisionRefusal):
     MERGE_BLOCKED = "merge_blocked"
     """The head is inconsistent, adds shapes violations or was not checked, and no
     acknowledgement merges it (R-3). Also while what blocks it was not read: conservative,
-    not the command's own refusal, a contract choice built provisionally."""
+    not the command's own refusal, a contract choice (PRV-131)."""
 
     @property
     @override

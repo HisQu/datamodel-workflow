@@ -20,8 +20,8 @@ interface StartPlanProps {
 }
 
 /**
- * What the start asks of the picked Workflow, as the server prepares it (ADR-0032 D7; built
- * provisionally): the values it takes, then its steps folded into one line (TR-A2-05; F99,
+ * What the start asks of the picked Workflow, as the server prepares it (ADR-0032 D7):
+ * the values it takes, then its steps folded into one line (TR-A2-05; F99,
  * F100). A Thread binding, such as the entry, is asked by its own field above; the steps'
  * prompts and wiring belong to the Thread, where each step runs. The server decides all of
  * it; this view renders it.

@@ -1,5 +1,5 @@
-"""Spec (curation-ui.md CU-6 and OMQ-8, extended to a seed's released modules, J-15 a; built
-provisionally, awaiting acceptance; the b266 rehearsal from live, 9 Dec): the terms a module
+"""Spec (curation-ui.md CU-6 and OMQ-8, extended to a seed's released modules, J-15 a; PRV-046;
+the b266 rehearsal from live, 9 Dec): the terms a module
 brings when it is exactly a DMW ontology this server ships are the release's, reviewed with
 DMW's code. A load that moves a project's older copy of a shipped ontology to the
 shipped one proposes no duplicate candidates for them, so the seed's change set merges

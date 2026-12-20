@@ -33,7 +33,7 @@ async function type(field: HTMLInputElement | undefined, value: string) {
   });
 }
 
-// Spec: threads.md T-3c, editor gaps (built provisionally, awaiting acceptance): a user sets an agent step's own limits,
+// Spec: threads.md T-3c, editor gaps (PRV-122): a user sets an agent step's own limits,
 // its turn's time limit among them, in the step's form. All three or none: none leaves the installation's defaults.
 describe("an agent step's own limits", () => {
   it("sets the step's limits once all three are whole numbers, and goes back to the defaults when all are cleared", async () => {

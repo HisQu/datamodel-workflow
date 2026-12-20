@@ -1,6 +1,6 @@
 """CP-1 to CP-5/CP-10: witnessed saves through HTTP, real Threads and knowledge handoff.
 
-Submission permission is built provisionally, awaiting acceptance. All data is fictional.
+Submission permission is PRV-018. All data is fictional.
 """
 
 from __future__ import annotations

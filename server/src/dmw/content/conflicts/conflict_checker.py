@@ -115,8 +115,8 @@ class ConflictChecker:
         at_base = CollectionVersionRef(collection_id=collection_id, commit=base)
         at_head = CollectionVersionRef(collection_id=collection_id, commit=head)
         # A vocabulary the model holds because a module imports it from another repository is
-        # never the project's change (package held-imports, built provisionally, awaiting
-        # acceptance): its terms change with their owner, as its checks never judge it.
+        # never the project's change (package held-imports, PRV-145):
+        # its terms change with their owner, as its checks never judge it.
         base_model, head_model = await in_worker_thread(
             lambda: (
                 own_model(base_graph, pinned_repositories(context, at_base)),

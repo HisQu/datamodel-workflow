@@ -1,5 +1,5 @@
 """Pinned files beside a module: a guide and a worked example follow their upstream file, for
-the walk of one import that proposes both (M6, built provisionally 2026-12-03;
+the walk of one import that proposes both (M6, PRV-128;
 scripts/sandbox_runner/walks/upstream-files.json).
 
     python -m tests.e2e.upstream_files_world --sandbox-stage

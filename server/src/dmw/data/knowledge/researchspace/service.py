@@ -138,8 +138,8 @@ class ResearchSpacePublishing:
         there. The record says who asked, when, for which release, and how far it came; a
         failed publication can simply be repeated, since every step overwrites. Idempotent
         by ADR-0026's key (release and target): a release ResearchSpace already shows
-        returns that publication. Built provisionally, awaiting ADR-0026 slice 3: its route
-        becomes a step adapter, then is removed."""
+        returns that publication. PRV-022: ADR-0026 slice 3 makes its route
+        a step adapter, then removes it."""
         release = version.release
         project_id = ProjectId.parse(release.project_id)
         await self.require_publishing(project_id)

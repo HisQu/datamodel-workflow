@@ -10,8 +10,8 @@ connection's Workflow imports in update Threads.
   its connection, in one step as well.
 
 "One step" is the host's `create`: the mirror and the connection are written into the new
-repository before its record, so a failure leaves nothing. Built provisionally, awaiting
-acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update Threads.
+repository before its record, so a failure leaves nothing. PRV-013:
+whoever connects hosts the update Threads.
 """
 
 from __future__ import annotations

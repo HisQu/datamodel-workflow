@@ -2,7 +2,7 @@
 can't see the threads of each other when we do this". A project switches See others' Runs off
 for its Contributors: each of them then lists, opens, searches and follows live only the Runs
 they started, host or wrote in; a curator and the project's administrators still see every Run,
-and a project that switched nothing off is as before (built provisionally, awaiting acceptance).
+and a project that switched nothing off is as before (PRV-141).
 Fictional people and data only."""
 
 from __future__ import annotations

@@ -161,7 +161,7 @@ def test_a_thread_entry_the_turn_read_is_used_like_a_version_it_read() -> None:
     ],
 )
 def test_a_citation_without_a_version_form_never_stops_recording(citation: str) -> None:
-    """The orchestrator's provisional decision (1 Dec 2026): a read citation that names no
+    """The orchestrator's decision (1 Dec 2026, PRV-120): a read citation that names no
     version (`read_dmw_term`, `read_memories`) stays in the Thread log and out of the
     provenance graph, and the result is still recorded with every version it read."""
     data = fictional.agent_facts().model_dump(mode="json")

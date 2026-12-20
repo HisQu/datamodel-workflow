@@ -1,5 +1,5 @@
 """What a switch to another Workflow does with what a Thread's steps made (F126; ADR-0040,
-built provisionally, awaiting acceptance).
+PRV-054).
 
 A Thread that follows a Workflow and starts another one keeps what the left one's steps
 made, but moves it aside: outputs are kept by step key, so the new Workflow's steps would

@@ -267,8 +267,8 @@ class _TreeRules:
         """An agent step's annotations proposed to content are proposed by the last review of
         the chain over its `result`: each review bound to the one before's `result`. Two
         reviews of the same result branch the chain, and no rule says which branch proposes,
-        so the definition is refused until one is agreed (Sol review, design limit 2; built
-        provisionally, awaiting acceptance). Read on the flat plan, so a review an abstract
+        so the definition is refused until one is agreed (Sol review, design limit 2; PRV-026).
+        Read on the flat plan, so a review an abstract
         step places is in the chain."""
         reviewers: dict[tuple[str, str], list[tuple[str, BindingSite | None]]] = {}
         proposing: list[str] = []

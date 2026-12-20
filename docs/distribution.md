@@ -111,7 +111,7 @@ uv run --no-sync --directory server dmw-seed-processes --project Example --email
 The folder argument to `dmw-seed-processes` is relative to `server/` unless absolute.
 A project's `seed.json` can name its library dependencies; the loader loads those first,
 then the project's items and bindings. It names the DMW library as `{"project": "DMW library"}`
-without a folder: the server has loaded it. Existing `seed-mvp1`, `seed-mvp2` and
+without a folder: the server has loaded it. Existing `seed-example-register`, `seed-annual-reports` and
 `seed-text-corpus` recipes remain optional project imports in the development checkout.
 They are not installation steps.
 

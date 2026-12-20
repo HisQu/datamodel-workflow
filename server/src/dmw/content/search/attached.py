@@ -14,7 +14,7 @@ terms attached to them, every one named required. They are re-implemented generi
 - Labels are named by their label list and key, so two lists' labels never merge.
 - Terms are the model terms the data uses: the classes and properties of its statements,
   and the terms its labels stand for (the label list's `ontology_terms`, in the project's
-  latest version of the list; `document_attachments.py`, D2, built provisionally).
+  latest version of the list; `document_attachments.py`, D2, PRV-076).
 
 Only data in the project, accepted or proposed, counts; rejected, withdrawn and superseded
 data is not attached.

@@ -1,8 +1,8 @@
 """Which pushes DMW's Git host accepts, per collection kind (ADR-0022, M3-10).
 
 A pure function: ref names, kind and pusher in, a rule out. Module A has already decided
-that the pusher may push to the project at all. Built provisionally, awaiting
-acceptance: this decides who may push and merge.
+that the pusher may push to the project at all. PRV-011:
+this decides who may push and merge.
 
 - Project content and corpora: `main` is refused, because it moves by reviewed merge. Any
   other branch becomes a proposal under `proposals/<user>/`.

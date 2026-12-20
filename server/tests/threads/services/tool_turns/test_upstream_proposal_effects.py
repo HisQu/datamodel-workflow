@@ -1,7 +1,7 @@
 """Spec: the ontology loop's draft pull request (M6; Johannes, 3 Dec: "Draft PR now"). After a
 curator asked to merge a change set in the review step, `propose_upstream_change@1` proposes
 its change to the pinned modules' upstream repository as that curator, only if module A says
-afresh that they hold `make_release` (reused, built provisionally). The branch is cut from the
+afresh that they hold `make_release` (reused, PRV-127). The branch is cut from the
 commit the modules were imported from; a file the followed branch changed since is shown
 first on the Run; the Run records the pull request. Modules A and B stand in here; all names
 are fictional."""

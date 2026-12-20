@@ -1,5 +1,5 @@
-"""The provenance graph of a change set's merge (K-3, extended; built provisionally, awaiting
-acceptance), in a named graph of its own, as a pure function of the facts and the IRI base.
+"""The provenance graph of a change set's merge (K-3, extended; PRV-135),
+in a named graph of its own, as a pure function of the facts and the IRI base.
 
 The merge is a `prov:Activity` and `dmwp:Merge` (keeping `dcterms:type dmwt:Merge` as the
 older form), associated with the curator who merged. It used the change set, the content
@@ -10,7 +10,7 @@ that head made before it: an activity typed `prov:Activity` and `dmwp:Approval` 
 curator, named by its review decision (`head_approvals`: every one, a curator's second too,
 since each counted its own coverage); an approval of another head never counts. Each approval,
 and the merge itself, `dmwp:coversVersion` the version at that head of each changed item its
-review decision recorded covering (mapping `@6`; `@3` introduced coverage provisionally):
+review decision recorded covering (mapping `@6`; `@3` introduced coverage first):
 merging is the merging person's own approval of those (R-2), so a changed version no separate
 approval covers shows as covered by the merge alone, and one neither covers is covered by no
 recorded decision. What of a

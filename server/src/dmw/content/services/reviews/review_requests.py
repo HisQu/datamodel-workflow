@@ -3,7 +3,7 @@
 
 A request grants nothing; the API checks that the asked person is a project member, and
 that the requested units exist at the head. Only the asked person declines a request,
-and only the asker withdraws it (built provisionally, awaiting acceptance). It is done
+and only the asker withdraws it (PRV-015). It is done
 when the asked person decides on the change set, or has marked every requested unit.
 """
 

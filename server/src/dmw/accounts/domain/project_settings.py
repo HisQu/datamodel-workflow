@@ -78,7 +78,7 @@ class ProjectSettings:
     """The installation merges the system change it proposes here, such as a move to a new
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
     "accepted as default and configurable in permissions"). Off: the change stays open for
-    the project's curators, and the project waits for it. Built provisionally."""
+    the project's curators, and the project waits for it. PRV-048."""
     new_member_group: GroupId | None = None
     """The group a new join link and Add people start at (Johannes, 17 Nov: "join links being
     reader by default makese sense b4 any adjustments"): one of the project's own groups;

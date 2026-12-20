@@ -189,7 +189,7 @@ export type Route = (AgentRoute | ApiKeyRoute) | null;
 /**
  * "Stop before agent steps": an agent step that would start by itself waits until a
  * person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
- * design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+ * design proposal, section 0.8; PRV-081). Tool and person
  * steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
  */
 export type StopBeforeAgentSteps = boolean;
@@ -877,7 +877,7 @@ export type Choice = string | null;
 export type Comment = string | null;
 /**
  * The answer finished the run: every later step is skipped and the Workflow completes.
- * A memory kept at once needs no review (ADR-0031 D5, built provisionally).
+ * A memory kept at once needs no review (ADR-0031 D5).
  */
 export type EndsWorkflow = boolean;
 export type Kind19 = "human_input";
@@ -1606,7 +1606,7 @@ export interface ThreadBindings {
 /**
  * The values the start gave the Workflow's step inputs, by destination
  * (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
- * point 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes
+ * point 8). Each step run of that Workflow takes
  * its own as this run's values; left out when there are none.
  */
 export interface InputValues {
@@ -2558,8 +2558,7 @@ export interface WorkflowEventPayload {
 }
 /**
  * An output a step of the Workflow the Thread left made, which a switch carries into an
- * input of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting
- * acceptance).
+ * input of the Workflow it starts (F126; ADR-0040, PRV-054).
  */
 export interface CarriedOutput {
   destination: Destination;
@@ -2834,7 +2833,7 @@ export interface ProjectedStep {
 }
 /**
  * The person step waiting for its answer. It stays open when the Thread leaves its
- * Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
+ * Workflow (W22-D2, PRV-064); a rerun or a switch withdraws it (`superseded_requests`).
  */
 export interface ProjectedHumanStep {
   audience: RequestAudience;

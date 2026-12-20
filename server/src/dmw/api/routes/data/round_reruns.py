@@ -3,7 +3,7 @@ them in one action (the owner, 15 Dec: "They send a message to the text field, t
 the admin take that and rerun it on their connector and that shoudl feel seemless"). Module D
 keeps what was sent and taken (`RoundReruns`); module C forks the Run that made the result at
 its review, the lead hosting it on their own connector, and talks there with the agent.
-Built provisionally, awaiting acceptance.
+PRV-138.
 
 No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """

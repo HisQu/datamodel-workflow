@@ -71,7 +71,7 @@ const HOSTS_TURN: Readonly<Record<RequestAudience, boolean>> = {
   memory_owner: false,
 };
 
-/** The open request after the Run left its Workflow: module C keeps it open (W22-D2, provisional), and no step shows it until the host resumes the Workflow. */
+/** The open request after the Run left its Workflow: module C keeps it open (W22-D2, PRV-064), and no step shows it until the host resumes the Workflow. */
 export function workflowLeftText(hostName: string | null, t: TFunction): string {
   return hostName === null ? t("threads.waits.workflowLeftHost") : t("threads.waits.workflowLeft", { name: hostName });
 }

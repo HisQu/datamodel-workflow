@@ -1,6 +1,6 @@
 """Spec: Try again keeps the failed attempt's values (the retry-basis package contract R-1 to
-R-5, the orchestrator's brief of 25 Nov for #230/#231; built provisionally, awaiting
-acceptance). A person runs a step by hand with a value, it fails, and they reload, so the
+R-5, the orchestrator's brief of 25 Nov for #230/#231; PRV-111).
+A person runs a step by hand with a value, it fails, and they reload, so the
 browser's draft is gone: the step's plan shows the value it ran with, and Try again sends it
 to the agent or the tool again, a tool's slot by its own name (R2-03). A value typed since,
 or an entry picked since, wins (R2-04). A picked item stays its reference in the plan (R2-07).

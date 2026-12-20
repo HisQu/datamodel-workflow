@@ -6,7 +6,7 @@ import { iriNamespace } from "../../../shared/references/shortReferences";
  * there yet"): `term`, a term the data model knows at the Run's version, opened in DMW's own
  * term card; `unvouched`, an address in the model's own namespaces that it doesn't know, which
  * nothing says leads anywhere, shown as plain text; `web`, any other address, an ordinary link,
- * written bare or not (the orchestrator's b89 decision, 4 Nov 19:10, relaxing the provisional rule
+ * written bare or not (the orchestrator's b89 decision, 4 Nov 19:10, relaxing its rule
  * of 16:21 now that the model declares its namespaces, a project's own extension too).
  */
 export type RunLinkKind = "term" | "unvouched" | "web";

@@ -19,7 +19,7 @@ Owner: DMW server.
     - **`adapters/`** Adapters of the module's own ports: Argon2id password hashing and the system clock.
     - **`domain/`** The domain of accounts and projects: typed values, records, state machines and the permission rules. Pure: no I/O, no clock, no randomness except token issuing.
     - **`email/`** Outgoing mail of accounts: messages, texts and the background outbox.
-    - **`external_connections/`** External connections (ADR-0035, built provisionally, awaiting acceptance): a person's connections to outside services such as GitHub, behind the exchangeable `ExternalProvider` port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's vault; and the leases a mirror fetches a bound private repository with.
+    - **`external_connections/`** External connections (ADR-0035, PRV-030): a person's connections to outside services such as GitHub, behind the exchangeable `ExternalProvider` port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's vault; and the leases a mirror fetches a bound private repository with.
       - **`github/`** The GitHub App adapter of external connections (ADR-0035 D4): the App's JWT, installation tokens for one repository each, and a person's user tokens.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
       - **`ports/`** Ports for the app records of accounts and projects: named operations with A's domain records in and out. How a store encodes them is its adapter's business (`../*.py` over MongoDB). A uniqueness the store keeps (an email, a first administrator, one group member) comes back as a named outcome, never as the store's own result.
@@ -38,11 +38,11 @@ Owner: DMW server.
         - **`git_host/`** Routes of DMW's Git host: hosted sources, the workspace, mirrors and source connections.
         - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology, the process graph and work boards.
         - **`reviews/`** Routes of review: curator decisions, working together in review, curation and discussions.
-        - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
+        - **`versions/`** Routes of version labels (ADR-0033).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports, and reading rounds (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
       - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
-      - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
+      - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
       - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*
     - **`candidates/`** Candidate proposals: a term a change set adds may duplicate an existing one (curation-ui.md CU-6).
@@ -52,7 +52,7 @@ Owner: DMW server.
     - **`discussions/`** Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
     - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Not the data model (a project's ontology modules and catalogues).
     - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
-      - **`checkpoints/`** A project checkpoint: the project's own Git as one repository, downloaded as a Git bundle (ADR-0042, built provisionally, awaiting acceptance).
+      - **`checkpoints/`** A project checkpoint: the project's own Git as one repository, downloaded as a Git bundle (ADR-0042, PRV-075).
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
       - **`slice/`** The ontology slice for one entry (content D-19): the small, connected part of the model a modelling step needs, with a reason for every term. Method adapted from haiu (HisQu AI Utilities) by Martin Kuric, MIT licence; see carry-over CO-13.
@@ -77,7 +77,7 @@ Owner: DMW server.
       - **`process/`** Use cases of process items: reads at exact versions, lifecycles, discovery, the process graph, libraries and their bindings, and item selector resolution (process-governance.md).
       - **`project/`** Reads of a project's content: its repository, item usage, ontology reads, reference vocabularies and term alignment.
       - **`reviews/`** Use cases of reviews: decisions and the merge rule, the inbox, units and marks, presence, review requests, bulk decisions, term candidates and discussions (reviews.md, curation-ui.md).
-      - **`versions/`** Use cases of version labels (ADR-0033, built provisionally, awaiting acceptance).
+      - **`versions/`** Use cases of version labels (ADR-0033).
     - **`term_alignment/`** Term alignment against reference vocabularies (checks.md TA).
     - **`upgrades/`** Upgrades of stored project content to what a release of DMW reads (V21): each one moves content through DMW's own versioning, then is deleted once every installation has run it. `undeclared_process_terms.py` outlives them.
       - **`process_ontology_1/`** The move of every project to the DMW process ontology 1.0.0 (V13, V15, V21): the term map (`term_map.py`), the rewrite of one item (`rewrites.py`), one project's plan (`preflight.py`) and the system changes with the holds they leave (`upgrade.py`). Deleted with its term map once every installation logs "nothing to upgrade".
@@ -233,7 +233,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-101 concerns: 77 with one owner, 19 with one owner and places to merge into it, 5 with none (gaps).
+101 concerns: 80 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -279,7 +279,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | HTTP wire types: request and response bodies, and the OpenAPI schema made from them | `server/src/dmw/api`; also `schema/openapi.json`, `server/src/dmw/api/openapi_export.py` | check-generated (schema/openapi.json against the server) | — |
 | The web app's types for server answers | `frontend/src/api/generated`; also `frontend/src/api` | check-generated; frontend/README.md: wire types are never written by hand | to merge: `frontend/src/api/threads/batchesApi.ts` (WEB-4): one of 96 files of hand decoders and hand-written types; generate validators from the schema, resource by resource |
-| A Python client of DMW's HTTP API (seeding, sandbox, tools, live work) | **none: gap** (EDGES-6). Target: one client generated from schema/openapi.json, in its own package. | — | today: `server/src/dmw/seeding/api_client.py` (EDGES-6): seeding's own client; `scripts/sandbox_runner/accounts.py` (EDGES-6): the sandbox's own client; `tools/rg/dmw_rg/upload.py` (EDGES-6): a tool's own client; `tools/cq-manager/import_questions.py` (EDGES-6): a one-time script's own client; `scripts/demo/prepare.py` (EDGES-4): a demo kit's own client |
+| A Python client of DMW's HTTP API (seeding, sandbox, tools, live work) | **none: gap** (EDGES-6). Target: one client generated from schema/openapi.json, in its own package. | — | today: `server/src/dmw/seeding/api_client.py` (EDGES-6): seeding's own client; `scripts/sandbox_runner/accounts.py` (EDGES-6): the sandbox's own client; `tools/rg/dmw_rg/upload.py` (EDGES-6): a tool's own client; `tools/cq-manager/import_questions.py` (EDGES-6): a one-time script's own client |
 | The connector protocol dmw-connector/1 | `server/src/dmw/threads/protocol`; also `schema/connector-protocol`, `connector/src/protocol`, `docs/components/connector-protocol.md` | check-generated; gate risk `contract` | — |
 | Live messages to the browser | `server/src/dmw/threads/live`; also `schema/thread-live` | generated Ajv validators (live:validators:check) | — |
 | The GTA contract (API-key LLM calls), as DMW pins it from the GTA repository | `connector/schema/gta`; also `connector/src/gta`, `versions.toml` | generated types in connector/src/gta/generated (not in check-generated: the export needs SSH to GTA); gate risk `contract` | to merge: `server/src/dmw/threads/server_keys/gta_client.py` (ARCH-1): the server's GTA client pins the contract version by hand; read it from contract.json; `connector/src/gta/gtaContract.ts` (ARCH-1): the connector's version constant repeats contract.json |
@@ -380,7 +380,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Loading a seed into a project, through the HTTP API like any client | `server/src/dmw/seeding` | contracts seeding-is-an-api-client, nothing-imports-seeding | — |
 | The DMW library: the generic Workflows, steps and tools every project pins | `server/seed/library`; also `server/src/dmw/api/dmw_library.py` | — | open at the owner: EDGES-2 |
-| DMW's fictional example projects (fixtures for tests and the first start) | `server/seed/processes`; also `server/seed/text-corpus`, `server/seed/annual-reports`, `server/seed/dmw-process-ontology` | — | to merge: `server/seed/processes/upcoming` (EDGES-3): copies of library items, not loaded; open at the owner: EDGES-12 |
+| DMW's fictional example projects (fixtures for tests and the first start) | `server/seed/processes`; also `server/seed/text-corpus`, `server/seed/annual-reports`, `server/seed/dmw-process-ontology` | — | — |
 | A real project's own content (RG) | **none: gap** (P2, EDGES-1, SRD-1, SC-7). Target: the project's own home, changed by its people through change sets; DMW tests use fictional fixtures. | — | today: `server/seed/rg` (EDGES-1): RG's content and twelve one-off migration layers in DMW; `tools/rg` (EDGES-14): RG's converter |
 | Corpus converters and research tools developed beside DMW | `tools`; also `scripts/distribution.toml` | check-distribution leaves tools/ out of the release | open at the owner: EDGES-14 |
 
@@ -390,7 +390,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Setting up, updating, backing up and restoring an installation | `scripts/deploy_setup.py`; also `deploy`, `docs/deploy.md`, `compose.yaml`, `compose.production.yml` | deploy-rehearse; check-production-host | to merge: `.local/server-transition/update-v2.sh` (EDGES-5): every live update runs through this helper outside the repository |
 | What a DMW release ships, and the connector's release | `scripts/distribution.toml`; also `docs/distribution.md`, `docs/connector-release.md`, `.github/workflows/connector-release.yml` | check-distribution; just check-ci | — |
-| Pinned versions of runtimes, images and components | `versions.toml`; also `scripts/pinned_versions.py` | pinned_versions.py checks the copies compose and CI need | to merge: `justfile` (EDGES-10): four pins of its own |
+| Pinned versions of runtimes, images and components | `versions.toml`; also `scripts/pinned_versions.py` | pinned_versions.py checks the copies compose and CI need; the justfile reads it (test_pins.py) | — |
 | Reading and changing live data as an operator | **none: gap** (EDGES-6). Target: an operator CLI on the generated client; every repeated need a product feature. | — | today: `.local/orch-live-read` (EDGES-6): 137 one-off scripts |
 | The schemas the server exports for other containers | `schema` | check-generated | — |
 
@@ -401,7 +401,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Server tests and their fictional fixtures | `server/tests`; also `server/tests/content/fictional_corpora.py` | check-test-waits; the gate's server lanes | open at the owner: SC-7 |
 | The gate: change levels, lanes, fleet jobs | `scripts/gate_runner`; also `scripts/gate.py`, `scripts/code_map.toml` | gate risk `gate-runtime` | — |
 | Tests that drive a browser, and walks that assert behaviour | `scripts/sandbox_runner` | — | to merge: `frontend/scripts/check-tooltip-hoverable.mjs` (WEB-7): a Playwright one-off nothing runs; `frontend/scripts/check-tab-split.mjs` (WEB-7): a Playwright one-off nothing runs; `frontend/scripts/check-graph-ports.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/check-tab-frames.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/check-run-follow.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/reader-fixture` (WEB-7): referenced by nothing; defaults to RG content; `frontend/scripts/sandbox` (WEB-7): a second driver; open at the owner: EDGES-11 |
-| Developer and gate tooling: scripts, recipes, worktrees | `scripts`; also `justfile` | — | open at the owner: EDGES-8, EDGES-4 |
+| Developer and gate tooling: scripts, recipes, worktrees | `scripts`; also `justfile` | — | open at the owner: EDGES-8 |
 
 ### Documents and rules
 
@@ -412,7 +412,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | One specification per component | `docs/components` | — | open at the owner: EDGES-13 |
 | Decisions that are hard to reverse | `docs/adr` | — | — |
 | Questions waiting for Johannes | `docs/open-questions.md` | — | — |
-| Decisions built provisionally: which are open, who closes them | **none: gap** (SC-3, SRD-12, WEB-12). Target: a register with an id, a date and an owner per decision; code cites the id. | — | — |
+| Decisions built provisionally: which are open, who closes them | `docs/provisional-register.toml`; also `scripts/check_provisional.py` | check-provisional: code cites an open row by its ID only, and every open row is cited | — |
 | Johannes's recorded words and the intent map by screen | `docs/sources`; also `docs/intent-map.md` | — | open at the owner: P1, EDGES-7 |
 | Rules every agent follows | Lords: DMW's project entries, outside this repository | Lords delivers them into each role's start text | to merge: `scripts/check_agents_size.py` (EDGES-8): checks a file the repository ignores; moves to Lords |
 
@@ -443,8 +443,9 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/scripts/ui-boundary-baseline.json` | 3 |
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
 | `frontend/shared-components.json` | 209 |
+| `scripts/core_boundary_baseline.toml` | 3011 |
 | `scripts/file_size_baseline.toml` | 3 |
-| `scripts/one_owner_baseline.toml` | 142 |
+| `scripts/one_owner_baseline.toml` | 134 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |
 | `server/src/dmw/content/process/typed_wiring_baseline.toml` | 2 |

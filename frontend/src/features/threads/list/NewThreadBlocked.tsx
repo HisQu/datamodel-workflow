@@ -31,7 +31,7 @@ interface NewThreadBlockedProps {
  * changed); with none, New project where the installation lets the person make one, else who
  * can, as All projects does; a missing permission shows what is missing
  * and who can add it, with Ask (BlockedState, GS-8); a project that failed to load says so,
- * with a retry. The core's sentences are provisional until Johannes answers IM-THREADS' open point.
+ * with a retry. The core's sentences are PRV-108.
  */
 export default function NewThreadBlocked({ status, decision, onChoose, actionLabel }: NewThreadBlockedProps) {
   const { t } = useTranslation();

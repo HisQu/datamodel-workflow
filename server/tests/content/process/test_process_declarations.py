@@ -1,5 +1,5 @@
-"""Typed inputs and outputs of steps (ADR-0032 D1, D2; built provisionally, awaiting
-acceptance): old versions get them derived on read and keep their bytes, declared ones
+"""Typed inputs and outputs of steps (ADR-0032 D1, D2):
+old versions get them derived on read and keep their bytes, declared ones
 are given as stored, and the step listing covers the libraries a project pins (F36).
 Fictional content only."""
 

@@ -37,7 +37,7 @@ function changed(overrides: Partial<UpstreamChange> = {}): UpstreamChange {
   return { module: MODULE, name: "Fictional core 0.2.0", licence: "CC BY-NC-ND 4.0", shareable: false, permission: null, ...overrides };
 }
 
-// Spec: the import-licence contract of 9 Dec (built provisionally): a licence the new files declare otherwise shows
+// Spec: the import-licence contract of 9 Dec (PRV-143): a licence the new files declare otherwise shows
 // before the merge; an unchanged one says nothing.
 it("shows an import's changed licence beside its release, and nothing for an unchanged one", async () => {
   await i18n.changeLanguage("en");

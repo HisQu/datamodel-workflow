@@ -48,7 +48,7 @@ class PermissionChange(StrEnum):
     PROJECT_SETTINGS_CHANGED = "project_settings_changed"
     """The project's rules were set or changed (accounts.md ST-1)."""
     GROUP_ROLE_GRANTED = "group_role_granted"
-    """The project gave a group a role (F18, built provisionally)."""
+    """The project gave a group a role (F18, PRV-034)."""
     GROUP_ROLE_CHANGED = "group_role_changed"
     GROUP_ROLE_REVOKED = "group_role_revoked"
     GROUP_CURATION_CHANGED = "group_curation_changed"

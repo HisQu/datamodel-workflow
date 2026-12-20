@@ -1,6 +1,6 @@
 """A shapes finding about a term an upstream owner brings in this change is theirs (package
-ontology-imports, the orchestrator's decision 2(a) of 10 Dec, built provisionally, awaiting
-acceptance): listed apart, never counted as introduced. The pure comparison; fictional IRIs
+ontology-imports, the orchestrator's decision 2(a) of 10 Dec, PRV-146):
+listed apart, never counted as introduced. The pure comparison; fictional IRIs
 only."""
 
 from __future__ import annotations

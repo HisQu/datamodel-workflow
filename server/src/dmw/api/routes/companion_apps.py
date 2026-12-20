@@ -1,8 +1,7 @@
 """Captures from companion apps' save gateways (companion-proposals.md CP-3).
 
 `POST /api/companion-apps/{app_id}/captures` takes one `dmw-companion-capture/1` with the
-app's service token. The answer means "proposal recorded", not "accepted". Built
-provisionally, awaiting acceptance.
+app's service token. The answer means "proposal recorded", not "accepted". PRV-018.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """

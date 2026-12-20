@@ -76,8 +76,7 @@ CapabilityKeySetting = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
 
 
 class HostingSettings(SettingsSection):
-    """DMW's Git host (docs/components/content.md, ADR-0022). Built provisionally,
-    awaiting acceptance."""
+    """DMW's Git host (docs/components/content.md, ADR-0022)."""
 
     git_executable: str = Field(min_length=1, max_length=500)
     """The `git` that runs `git http-backend`; a name on the PATH or a full path."""

@@ -1,5 +1,5 @@
-"""A tool step's run takes values for its parameters (ADR-0032 D7; built provisionally,
-awaiting acceptance): a value goes to the tool in place of the parameter's default, and one
+"""A tool step's run takes values for its parameters (ADR-0032 D7):
+a value goes to the tool in place of the parameter's default, and one
 that does not fit is refused. Fictional data only."""
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def world(processes_world: World) -> World:
 
 
 async def test_a_tool_steps_run_takes_a_value_for_a_parameter(world: World) -> None:
-    """ADR-0032 D7, built provisionally, awaiting acceptance: a run's value for a tool
+    """ADR-0032 D7: a run's value for a tool
     parameter goes to the tool in place of its default; one that does not fit is refused."""
     proposal = Proposal(world)
     tool = await proposal.add(expand_tool())

@@ -1,5 +1,4 @@
-"""A step version's inputs and outputs: declared, or derived on read (ADR-0032 D2; built
-provisionally, awaiting acceptance).
+"""A step version's inputs and outputs: declared, or derived on read (ADR-0032 D2).
 
 A step that declares `declared_inputs` or `declared_outputs` gives them as stored. A step
 without them, every version written before ADR-0032, gets them derived from what it

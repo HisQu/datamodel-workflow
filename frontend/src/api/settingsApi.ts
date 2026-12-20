@@ -35,7 +35,7 @@ export interface ProjectRules {
   readonly publishToResearchSpace: boolean;
   /** JD-2: if the project is a library, the IDs of the projects that may pin it; `null`: every project. */
   readonly pinningProjects: readonly string[] | null;
-  /** MA-C1: the installation merges its own system change; off, it waits for the curators (built provisionally). */
+  /** MA-C1: the installation merges its own system change; off, it waits for the curators (PRV-048). */
   readonly installationMergesSystemChanges: boolean;
   /** The project's own group a new join link and Add people start at; `null`: its Readers (Johannes, 17 Nov). */
   readonly newMemberGroup: string | null;

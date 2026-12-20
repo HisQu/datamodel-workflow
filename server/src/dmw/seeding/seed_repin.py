@@ -12,13 +12,12 @@ file with that item ID, and repeats until nothing changes, because a new prompt 
 the step that pins it, which changes the Workflow that pins the step.
 
 The pins are the ones the server reads in a definition (`structured_references`), never a text
-that only looks like one (C1-01). Every one moves, lineage included (K2, built provisionally,
-awaiting acceptance). A declared default is read against the shipped core's data types.
+that only looks like one (C1-01). Every one moves, lineage included (K2, PRV-123).
+A declared default is read against the shipped core's data types.
 
-A seed's layers are `items/`, then `prepared/` (what a demo makes live on top, which may
-replace a starter item) and `upcoming/` (a later wave): each layer's pins name the versions
-current once it and the layers before it are loaded. `upcoming/` may hold definitions the
-server cannot parse yet; those keep their bytes.
+A seed's layers are `items/`, then `prepared/` (a second change set on top, which may replace a
+starter item): each layer's pins name the versions current once it and the layers before it
+are loaded.
 
 A seed's `repin.toml` names artifacts whose content is a converter's own file, so the two never
 drift: each `[[generated]]` gives the `artifact` file, the file its `content_from` is read from
@@ -67,11 +66,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-UPCOMING_DIRECTORY: Final = "upcoming"
-LAYERS: Final = (ITEMS_DIRECTORY, PREPARED_DIRECTORY, UPCOMING_DIRECTORY)
+LAYERS: Final = (ITEMS_DIRECTORY, PREPARED_DIRECTORY)
 """In loading order: a later layer's item replaces an earlier one with the same ID."""
-UNPARSED_KEPT: Final = frozenset({UPCOMING_DIRECTORY})
-"""Layers whose definitions the server may not parse yet; those keep their bytes."""
 DEFINITION_DIRECTORIES: Final = tuple(
     folder for folder, kind in ITEM_DIRECTORY_KINDS.items() if kind.is_process_definition
 )
@@ -181,9 +177,7 @@ def _definitions_round(seed: Path, *, write: bool) -> list[str]:
         }
         for path in layer_files:
             content = path.read_bytes()
-            result = _fixed(
-                seed, path, pins_moved(content, versions), keep_unparsed=layer in UNPARSED_KEPT
-            )
+            result = _fixed(seed, path, pins_moved(content, versions))
             if result != content:
                 problems.append(_shown(seed, path))
                 if write:
@@ -191,13 +185,11 @@ def _definitions_round(seed: Path, *, write: bool) -> list[str]:
     return problems
 
 
-def _fixed(seed: Path, path: Path, content: bytes, *, keep_unparsed: bool) -> bytes:
+def _fixed(seed: Path, path: Path, content: bytes) -> bytes:
     try:
         stored = parse_definition(content)
         return serialise_definition(stored.item_id, stored.content, LIMITS)
     except DmwError as error:
-        if keep_unparsed:
-            return content
         raise SeedingFailedError(_invalid_message(_shown(seed, path), error)) from error
 
 

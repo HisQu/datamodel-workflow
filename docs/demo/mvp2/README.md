@@ -152,7 +152,7 @@ in "Find intangible disclosures" drag "Select candidate passages" into the input
 disclosures" and bind its `annotations` to "Gather links". The review of the change set
 shows the graph diff.
 
-If a live step fails, load the prepared layer instead: `just seed-mvp2-prepared <your
+If a live step fails, load the prepared layer instead: `just seed-annual-reports-prepared <your
 email>`. It brings the model, the glossary, the checklist and the linked Workflows. Load
 it **before** merging a model built live: on top of one, its change set conflicts with the
 live model, and the command stops and leaves the change set in **Reviews** for a curator

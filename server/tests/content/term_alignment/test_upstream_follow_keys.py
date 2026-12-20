@@ -1,5 +1,5 @@
 """Pinned upstream modules follow their repository in the background (design: Daniel's
-ontology loop, gap 4; built provisionally 2026-11-30): a new commit on the branch the pins
+ontology loop, gap 4; PRV-119): a new commit on the branch the pins
 follow is proposed once for review, under one key for its binding, whoever asks first, and a
 commit the pins name is not; what waits for review is listed for the data model page until it
 is merged. All data is fictional; the upstream is a local repository."""

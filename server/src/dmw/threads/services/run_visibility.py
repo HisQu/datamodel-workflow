@@ -1,5 +1,5 @@
-"""`RunVisibility`: which Runs one reader reads (`domain/run_scope.py`; See others' Runs, built
-provisionally, awaiting acceptance). The one place module C decides it: the routes, the live
+"""`RunVisibility`: which Runs one reader reads (`domain/run_scope.py`; See others' Runs, PRV-141).
+The one place module C decides it: the routes, the live
 socket and feed, search, the agent tools and a start's bound outputs all ask here, after the
 API checked that the reader may read the project. Module A answers who sees others' Runs
 (`PeoplePermissions`); without it, as in tests of module C alone, everyone does.

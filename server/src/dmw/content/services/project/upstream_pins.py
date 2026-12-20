@@ -1,7 +1,7 @@
 """The project's upstream pins as a content version holds them (TA-2): the pins bound to
 `upstream_modules`, the stored files of the items they name, and which of those changed in
-DMW since their import, with the licence guard over them (`upstream_licences`; built
-provisionally 2026-12-09, awaiting acceptance). Synchronous.
+DMW since their import, with the licence guard over them (`upstream_licences`; PRV-143).
+Synchronous.
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def require_shareable_items(
 ) -> None:
     """Refuse to publish `shared` of `version` (`None`: every item it holds) while one is a
     pinned item changed in DMW under a licence that forbids sharing derivatives
-    (`require_shareable`; built provisionally 2026-12-09, awaiting acceptance). Pins that
+    (`require_shareable`; PRV-143). Pins that
     can't be read refuse too: nothing is published on a guess. Synchronous."""
     bound = bound_upstream_modules(context, version)
     if bound is None:

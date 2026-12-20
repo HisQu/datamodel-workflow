@@ -7,7 +7,7 @@ selection of paths, never source bodies: frozen sources stay in DMW's repositori
 PC fetches only the selected paths.
 
 The state is one small file beside the workspace repository, `dmw-workspace.json`, written
-atomically. Every change raises its `revision`. Built provisionally, awaiting acceptance.
+atomically. Every change raises its `revision`. PRV-017.
 """
 
 from __future__ import annotations

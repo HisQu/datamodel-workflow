@@ -1,4 +1,4 @@
-"""The label fold and F33's choice, pure (ADR-0033 D1 to D4, built provisionally)."""
+"""The label fold and F33's choice, pure (ADR-0033 D1 to D4)."""
 
 from __future__ import annotations
 

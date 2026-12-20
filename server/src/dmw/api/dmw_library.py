@@ -223,8 +223,7 @@ async def installation_standing(
     `installation_merges_system_changes` is off (MA-C1, Johannes 2026-10-28: "accepted as
     default and configurable in permissions"): the change waits for its curators. The DMW
     library's own project, which only releases change, always merges. Who may merge in a
-    team's project is decided here, built provisionally, awaiting acceptance (AGENTS.md
-    `provisional-builds`)."""
+    team's project is decided here (PRV-047)."""
     if (
         project_id != library
         and not (

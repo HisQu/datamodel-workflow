@@ -1,5 +1,5 @@
 """Server keys, their budgets and use, and who has a server host, for account
-administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the
+administrators (ADR-0023, MA-C4). Who may use the
 keys is each project's rule `server_key_groups`, set in its settings.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.

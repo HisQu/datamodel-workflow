@@ -28,8 +28,12 @@ origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
 
 local := justfile_directory() / ".local" / "dmw"
 light_mode_settings := justfile_directory() / "light-mode.env"
-# The Python of the scripts: versions.toml's `python` (server/tests/setup/test_pins.py checks it).
-python_version := "3.13"
+# Pins are read from their one owner, never written here: versions.toml, and scripts/tool_wheels.toml for first-party wheels. A pin that isn't there stops every recipe and names itself. Who evaluates this justfile outside a checkout copies these files beside it (JUSTFILE_READS in scripts/gate_runner/common.py).
+_versions := read(justfile_directory() / "versions.toml")
+_tool_wheels := read(justfile_directory() / "scripts" / "tool_wheels.toml")
+_python := replace_regex(_versions, '(?ms)\A.*?^python = "([^"]*)".*\z', '$1')
+# The Python of the scripts.
+python_version := if _python =~ '^3\.[0-9]+$' { _python } else { error("versions.toml pins no python") }
 script := "uv run --no-project --python " + python_version
 setup := script + " scripts/local_setup.py"
 deploy := script + " scripts/deploy_setup.py"
@@ -37,11 +41,15 @@ connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
 # check-tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it while it compiles, so two checks wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins. A release build compiles in a temporary folder of its own (build-unsigned-release.mjs), since Tauri bundles after cargo's lock ends.
 cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-target")
-# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
-embedding_package_version := "0.5.1"
-huggingface_hub_version := "0.36.0"
-# The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
-nrese_commit := "a06bdda473f8619c9b2e2ee7beb2447754c1199a"
+# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels`, its version scripts/tool_wheels.toml's; the Python and huggingface-hub it fetches with, versions.toml's [[model_fetch]].
+_embedding := replace_regex(_tool_wheels, '(?ms)\A.*?^name = "embedding"\r?\nversion = "([^"]*)".*\z', '$1')
+embedding_package_version := if _embedding =~ '^[0-9]+(\.[0-9]+)+$' { _embedding } else { error("scripts/tool_wheels.toml pins no embedding version") }
+_model_fetch := replace_regex(_versions, '(?ms)\A.*?^\[\[model_fetch\]\]\r?\nname = "embedding"\r?\npython_version = "([^"]*)"\r?\nhuggingface_hub = "([^"]*)".*\z', '$1 $2')
+model_fetch_python := if _model_fetch =~ '^3\.[0-9]+ [0-9]+(\.[0-9]+)+$' { replace_regex(_model_fetch, ' .*', '') } else { error("versions.toml pins no [[model_fetch]] embedding") }
+huggingface_hub_version := replace_regex(_model_fetch, '^.* ', '')
+# The OWL-RS commit NRESE is built from (Q-79), versions.toml's [[built_image]] nrese. The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
+_nrese_commit := replace_regex(_versions, '(?ms)\A.*?^\[\[built_image\]\]\r?\nname = "nrese"\r?\ncommit = "([^"]*)".*\z', '$1')
+nrese_commit := if _nrese_commit =~ '^[0-9a-f]{40}$' { _nrese_commit } else { error("versions.toml pins no [[built_image]] nrese commit") }
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
@@ -155,7 +163,7 @@ deploy-restore folder:
 deploy-load $DEPLOY_ORIGIN recipe *arguments:
     just origin={{quote(DEPLOY_ORIGIN)}} {{ if recipe =~ '^seed-[a-z0-9-]+$' { recipe } else { error("deploy-load runs a loader, a seed-* recipe, not " + recipe) } }} {{arguments}}
 
-# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (owned by FLEET_OWNER, else your T3 thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates. `--clean-clone` instead runs README's Path B on the commit's files as a stranger does (`just configure-local docker`, `just up`, the first administrator, `just seed-mvp1`), times each command and records what the seeded project holds (scripts/deploy_rehearsal_clone.py).
+# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (owned by FLEET_OWNER, else your T3 thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates. `--clean-clone` instead runs README's Path B on the commit's files as a stranger does (`just configure-local docker`, `just up`, the first administrator, `just seed-example-register`), times each command and records what the seeded project holds (scripts/deploy_rehearsal_clone.py).
 [windows]
 [positional-arguments]
 deploy-rehearse *options:
@@ -180,20 +188,20 @@ open:
 seed-repin seed *flags:
     uv run --directory server dmw-seed-repin --seed seed/{{seed}} {{flags}}
 
-# Load the MVP 1 example (the v1 workflow as processes) into a project; asks for the password.
-seed-mvp1 email project="demo" *flags:
+# Load the example register (Valdoria's fictional register: the v1 workflow as processes) into a project; asks for the password.
+seed-example-register email project="demo" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} {{flags}}
 
-# Build the converter's wheel and put the annual reports into the connector's workspace (MVP 2).
-mvp2-prepare:
-    {{script}} scripts/mvp2_prepare.py
+# Build the converter's wheel and put the annual reports into the connector's workspace.
+annual-reports-prepare:
+    {{script}} scripts/annual_reports_prepare.py
 
-# Load the MVP 2 example's starter (annual reports) into a project; asks for the password.
-seed-mvp2 email project="reports" *flags:
+# Load the annual-reports example's starter into a project; asks for the password.
+seed-annual-reports email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports {{flags}}
 
-# Add the MVP 2 example's prepared layer (what the demo builds live) on top of its starter.
-seed-mvp2-prepared email project="reports" *flags:
+# Add the annual-reports example's prepared layer (the items a live session builds) on top of its starter.
+seed-annual-reports-prepared email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
 
 # Build the text converter's wheel for the connector; the documents are uploaded in the web app (Dokumente, Importieren).
@@ -303,7 +311,7 @@ tool-wheels *flags:
 
 # Fetch an embedding model once into the connector's model folder, for tools that run it on this PC without network (README "Vector search"). Default: the embedding package's default model.
 embedding-model-fetch model="" revision="main": tool-wheels
-    uvx --python 3.12 --find-links "{{local / "wheels"}}" --from "embedding=={{embedding_package_version}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
+    uvx --python {{model_fetch_python}} --find-links "{{local / "wheels"}}" --from "embedding=={{embedding_package_version}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
 
 # Build the connector.
 connector-build:
@@ -377,7 +385,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-regest-view-pin check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-provisional check-scripts-types check-one-owner check-regest-view-pin check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -472,7 +480,7 @@ check-code-map:
 check-tool-sdk:
     python scripts/check_tool_sdk.py
 
-# Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
+# Fail if the server, connector or web app name a feature-specific library or model, or if one project's genre words gain a use in a folder of DMW's code, tests or tooling (scripts/core_boundary.toml; counts in scripts/core_boundary_baseline.toml, `python scripts/check_core_boundary.py --tighten` records lower ones).
 [group('quick')]
 check-core-boundary:
     python scripts/check_core_boundary.py
@@ -504,10 +512,15 @@ check-fleet-scripts:
 check-production-host:
     python scripts/check_production_host.py
 
-# Type-check scripts/ with the server's mypy settings, once as Windows and once as Linux, so each `sys.platform` branch is checked where it runs (BV-13). The demo's own scripts (scripts/demo/) are left out.
+# Fail if code marks a decision built before its acceptance in words instead of citing its row in docs/provisional-register.toml, cites an ID that is not open there, or an open row is cited nowhere (scripts/check_provisional.py). Bare Python and Git.
+[group('quick')]
+check-provisional:
+    python scripts/check_provisional.py
+
+# Type-check scripts/ with the server's mypy settings, once as Windows and once as Linux, so each `sys.platform` branch is checked where it runs (BV-13).
 check-scripts-types:
-    uv run --directory server mypy --platform win32 --exclude /demo/ ../scripts
-    uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
+    uv run --directory server mypy --platform win32 ../scripts
+    uv run --directory server mypy --platform linux ../scripts
 
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a script's Docker command run outside docker_command.py (M7), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, a private split view, layout state or work-starting modal in the web app (WA-13), or, from the workflow design's reuse rules, abbreviation expansion outside the expand tool, slice selection outside content/ontology/slice/, example ranking outside the embedding package's adapter, or check ordering outside the check engine (scripts/one_owner_reuse.py; scripts/one_owner_baseline.toml lists today's).
 [group('quick')]

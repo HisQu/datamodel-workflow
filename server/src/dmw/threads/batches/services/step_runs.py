@@ -17,8 +17,8 @@ resume reaches the same child Threads, and no completed paid call is made again.
 Running the step again after its batch failed retries the failed units only, in the same
 batch. A person who cancels the step cancels its batch.
 
-A large batch needs its pins first (R10, decision 3A; built provisionally, awaiting
-acceptance): a plan with more than `LARGE_BATCH_VITAE` plannable vitae runs only at a model
+A large batch needs its pins first (R10, decision 3A; PRV-083):
+a plan with more than `LARGE_BATCH_VITAE` plannable vitae runs only at a model
 version that passes the release gate (V14), and only with a unit Workflow version vetted by
 a pilot: an earlier, completed batch of this project's steps at the same Workflow and model
 version, with at least one unit result a curator accepted. The batch records its pilot.
@@ -74,7 +74,7 @@ if TYPE_CHECKING:
 
 _REVIEW_OUTPUT: Final = "review_output"
 LARGE_BATCH_VITAE: Final = 5
-"""Provisional (R10): more plannable vitae than this make a large batch, which needs a
+"""PRV-083 (R10): more plannable vitae than this make a large batch, which needs a
 released model and a pilot. Smaller batches are the pilots."""
 _PILOT_SEARCH: Final = 200
 

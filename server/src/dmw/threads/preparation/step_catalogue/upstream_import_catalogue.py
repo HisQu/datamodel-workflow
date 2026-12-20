@@ -1,5 +1,5 @@
-"""The built-in tool `import_upstream_modules@1` (open work E3, built provisionally
-2026-11-26): a newer upstream version of the project's pinned ontology modules, read by the
+"""The built-in tool `import_upstream_modules@1` (open work E3, PRV-113):
+a newer upstream version of the project's pinned ontology modules, read by the
 server without a clone and proposed as one change set for review, which the tool opens
 itself (`opens_change_set`)."""
 
