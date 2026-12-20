@@ -51,7 +51,7 @@ class _Stack:
     def up(self, tree: Path) -> dict[str, object]:
         self.did.append(f"up {tree}")
         if tree in self.refuses and self.unanswered:
-            raise docker_command.DockerUnanswered(1200, ["docker", "compose", "up", str(tree)])
+            raise docker_command.DockerUnanswered(1200, [f"{tree}-up"])
         if tree in self.refuses:
             message = f"{tree}'s stack didn't start (exit 1)"
             raise sandbox.SandboxError(message)
