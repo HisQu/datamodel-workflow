@@ -17,7 +17,7 @@ from dmw.accounts import (
     TokenScopeFilter,
     ToolApprovalMode,
 )
-from dmw.api.routes.data.dependencies import principal_curates
+from dmw.api.composition.result_curation import principal_curates
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import (

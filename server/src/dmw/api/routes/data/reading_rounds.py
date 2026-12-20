@@ -18,6 +18,7 @@ from typing import Literal
 from fastapi import APIRouter, Response, status
 
 from dmw.accounts import Action, ItemResource, ProjectResource
+from dmw.api.composition.result_curation import knowledge_data_curation
 from dmw.api.content_reads import ContentReads
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
@@ -25,7 +26,6 @@ from dmw.api.routes.data.dependencies import (
     Caller,
     ContentReader,
     DataCaller,
-    knowledge_data_curation,
 )
 from dmw.api.routes.data.reading_round_bodies import (
     OpenRoundBody,
