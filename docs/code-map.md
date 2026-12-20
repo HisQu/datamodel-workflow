@@ -27,6 +27,7 @@ Owner: DMW server.
       - **`access_requests/`** Asking for access (GS-8): what would open a refused action, and the requests that ask for it.
       - **`permission_groups/`** Changes of groups as permission sets (permissions revision 3): groups, members, and each scope's list with the installation groups projects include, on one shared guard.
   - **`api/`** The HTTP API: the FastAPI application over the modules.
+    - **`composition/`** Cross-module adapters and the policies they compose, built once by the composition root (`api.application`) and handed to the routes, the MCP tools and the modules' ports alike.
     - **`mcp/`** The MCP endpoint over Streamable HTTP (mcp-endpoint.md) and the framework every MCP tool is built on.
       - **`tools/`** The MCP endpoint's tools, one module per tool group, and the registry of all of them (mcp-endpoint.md, Tools).
     - **`routes/`** Route packages of the HTTP API, one per module.
@@ -245,7 +246,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Threads (module C): Runs, turns, the connector hub, live updates, batches, memories, server keys | `server/src/dmw/threads`; also `docs/components/threads.md` | contracts threads-imports-content-data-and-kernel, threads-internals-private, threads-layers | open at the owner: SRD-10, SRD-11 |
 | Knowledge data (module D): extraction results, checks, datasets, exports, reading rounds, companion captures | `server/src/dmw/data`; also `docs/components/knowledge-data.md`, `docs/components/checks.md` | contracts data-imports-content-and-kernel, data-internals-private | — |
 | Shared kernel: configuration, errors, ids and version references, state machines, persistence port, vault, outward HTTP | `server/src/dmw/kernel` | contracts kernel-imports-no-module, kernel-layers | — |
-| Composition root and HTTP door: wiring the modules, filling their ports, the routes | `server/src/dmw/api`; also `server/src/dmw/entry_point.py` | contracts api-imported-only-by-entry-point, api-route-independence, http-framework-only-in-api | open at the owner: SC-9, SRD-9, SC-2 |
+| Composition root and HTTP door: wiring the modules, filling their ports, the routes | `server/src/dmw/api`; also `server/src/dmw/entry_point.py` | contracts api-imported-only-by-entry-point, api-route-independence, http-framework-only-in-api | open at the owner: SC-9, SRD-9 |
 | The MCP endpoint: a second door to the same module functions, scoped to one Thread | `server/src/dmw/api/mcp`; also `docs/components/mcp-endpoint.md` | gate risk `contract` (scripts/code_map.toml) | — |
 | The web app: its layers and what may import what | `frontend/src`; also `frontend/layers.json`, `docs/components/web-app.md` | ESLint dmw/layer-order and dmw/public-surface over frontend/layers.json | — |
 | The connector on each PC: routes, tool runtimes, pairing, its layers | `connector/src`; also `connector/layers.json`, `docs/components/connector.md` | ESLint dmw/layer-order over connector/layers.json | — |
@@ -294,7 +295,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Who may do what: every permission decision on the server | `server/src/dmw/accounts/services/access_control.py`; also `server/src/dmw/accounts/domain/assessment.py`, `server/src/dmw/accounts/services/permission_reader.py` | every service checks through AccessControl; gate risk `security` | — |
 | A project's rules for own work: merge alone, second reviewer, by kind of change and role | `server/src/dmw/accounts/domain/project_settings.py`; also `docs/adr/0028-who-may-merge-their-own-change.md` | pure functions over the project's settings | — |
-| Applying those rules to one review decision: which items a person covers, the refusal | `server/src/dmw/api/routes/content/dependencies.py`; also `server/src/dmw/api/threads_ports.py` | none | open at the owner: SC-2 |
+| Applying those rules to one review decision: which items a person covers, the refusal | `server/src/dmw/api/composition/review_authority.py` | one ReviewAuthority built in api/application.py for the routes and module C's ports; contract api-support-route-boundary keeps those ports off the route modules | — |
 | Showing what a person may do: the web app words the server's decision, never decides | `frontend/src/api/access` | check:permission-gates with its baseline | — |
 
 ### Settings and preferences

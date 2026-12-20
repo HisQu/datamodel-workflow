@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts import AccountsModule
     from dmw.api.companion_proposals import CompanionProposals
+    from dmw.api.composition.review_authority import ReviewAuthority
     from dmw.api.dmw_library import PublishedDmwLibrary
     from dmw.api.git_access import AccountsGitAccess
     from dmw.api.threads_ports import AccountsSessionTokens
@@ -36,6 +37,8 @@ class ApplicationResources:
     threads: ThreadsModule
     knowledge: KnowledgeData
     session_tokens: AccountsSessionTokens
+    review_authority: ReviewAuthority
+    """Who may decide or merge a change set: the routes' and module C's one answer (SC-2)."""
     server_keys: ServerKeys | None = None
     """Server keys and server hosts (ADR-0023); `None` where the application has none."""
     git_access: AccountsGitAccess | None = None
