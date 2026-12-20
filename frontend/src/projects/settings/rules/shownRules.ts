@@ -8,13 +8,14 @@ import { CHANGE_KINDS, type ChangeKind, type ProjectRuleName } from "../../../ap
  */
 
 /** The rules the Rules tab edits, in its order: who may merge their own change (ADR-0028),
- * publishing to ResearchSpace (F5), the installation merging its own system changes (MA-C1)
- * and who may pin the project as a library (JD-2). */
+ * publishing to ResearchSpace (F5), the installation merging its own system changes (MA-C1),
+ * who may pin the project as a library (JD-2) and whether large batches need a pilot (R10). */
 export const RULES_TAB_RULES = [
   "merge_rules",
   "publish_to_researchspace",
   "installation_merges_system_changes",
   "pinning_projects",
+  "large_batch_pilot_above",
 ] as const satisfies readonly ProjectRuleName[];
 
 export type RulesTabRule = (typeof RULES_TAB_RULES)[number];

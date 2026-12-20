@@ -611,14 +611,6 @@ source = "Q-69"
 exit = "Johannes answers Q-69"
 
 [[open]]
-id = "PRV-083"
-date = 2026-11-02
-owner = "Johannes"
-decision = "More than five plannable vitae make a large batch, which needs its pins first."
-source = "R10, decision 3A"
-exit = "Johannes accepts it, or it is changed"
-
-[[open]]
 id = "PRV-085"
 date = 2026-11-03
 owner = "Johannes"
@@ -1210,6 +1202,14 @@ decision = "Version labels live only in a derived index; nothing is written into
 source = "ADR-0033 option B; its \"As built, provisionally\" section"
 exit = "The merge trailers are built"
 
+[[open]]
+id = "PRV-160"
+date = 2026-12-20
+owner = "orchestrator"
+decision = "The installation's settings page does not show the large-batch rule; the rules new projects start with keep its stored value, off by default."
+source = "The orchestrator, 20 Dec 04:20 (package batch-limit-setting): accepted as provisional"
+exit = "The installation settings route carries `large_batch_pilot_above_when_on` and its page shows the rule"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21
@@ -1269,3 +1269,9 @@ id = "PRV-133"
 closed = 2026-12-09
 by = "ADR-0048 accepted by Johannes, 9 Dec (its Status line)"
 decision = "Derivation rules as items, built as ADR-0048 decides before its acceptance."
+
+[[closed]]
+id = "PRV-083"
+closed = 2026-12-20
+by = "Replaced by an opt-in project rule, off by default (the owner's standing product word): `large_batch_pilot_above`, package batch-limit-setting"
+decision = "More than five plannable vitae make a large batch, which needs its pins first."

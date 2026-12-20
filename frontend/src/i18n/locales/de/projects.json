@@ -106,6 +106,8 @@
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",
       "installationMergesSystemChangesHint": "Wenn eine DMW-Version Projekte auf eine neue Prozessontologie umstellt, übernimmt DMW diese Änderung selbst. Aus: Die Änderung wartet auf die Kuratierenden dieses Projekts, und hier startet kein Durchlauf, bis sie sie übernommen haben.",
+      "largeBatchPilotAboveHint_one": "Eine Stapelverarbeitung mit mehr als {{count}} Dokument startet dann nur bei einer Inhaltsversion, deren Veröffentlichungsprüfungen bestanden sind, und erst, nachdem eine kleinere Stapelverarbeitung mit derselben Version des Prozessschemas mit einem Ergebnis abgeschlossen ist, das Kuratierende angenommen haben. Aus: Jedes Mitglied startet Stapelverarbeitungen jeder Größe.",
+      "largeBatchPilotAboveHint_other": "Eine Stapelverarbeitung mit mehr als {{count}} Dokumenten startet dann nur bei einer Inhaltsversion, deren Veröffentlichungsprüfungen bestanden sind, und erst, nachdem eine kleinere Stapelverarbeitung mit derselben Version des Prozessschemas mit einem Ergebnis abgeschlossen ist, das Kuratierende angenommen haben. Aus: Jedes Mitglied startet Stapelverarbeitungen jeder Größe.",
       "lastChange": "{{change}} · geändert von {{name}}, {{at}}: „{{reason}}“",
       "lastRemoval": "{{change}} · die Gruppe {{group}} wurde von {{name}} entfernt, {{at}}",
       "mergeRowHints": {
@@ -123,6 +125,7 @@
       "mergeRowsIntro": "Jede Zeile gilt für eine Art von Änderung. Sie legt fest, ob ein Mitglied seine eigene Änderung allein übernimmt oder ob eine weitere kuratierende Person sie zuerst freigibt.",
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
+        "large_batch_pilot_above": "Große Stapelverarbeitungen brauchen zuerst einen Probelauf",
         "merge_rules": "Eigene Änderungen übernehmen",
         "new_member_group": "Gruppe für neue Mitglieder",
         "pinning_projects": "Projekte, die diese Bibliothek festlegen dürfen",

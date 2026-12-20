@@ -14,6 +14,9 @@ interface ProjectRulesFieldsProps {
   defaults?: ProjectRules;
   /** The projects a library may list as pinning it; omitted for the installation's defaults. */
   pinningChoices?: readonly ProjectSummary[];
+  /** The number the large-batch rule takes when switched on, as the server says it; omitted, as for the installation's
+   * defaults (PRV-160), the rule is not shown and keeps its value. */
+  largeBatchPilotAboveWhenOn?: number;
   /** Omitted: the rules are shown read-only. */
   onChange?: (rules: ProjectRules) => void;
 }
@@ -22,16 +25,16 @@ interface ProjectRulesFieldsProps {
  * A project's rules as far as they act today (accounts.md ST-1, redesign R3-2 "Project rules"):
  * per kind of change, whether an author's own change needs another curator (ADR-0028, F-A for
  * routine process work), publishing releases to
- * the installation's ResearchSpace (F5), which projects may pin it as a library (JD-2) and
- * whether the installation merges its own system changes (MA-C1, PRV-048), in the
- * order of `RULES_TAB_RULES`. Rules that don't act yet stay hidden, their stored values untouched.
+ * the installation's ResearchSpace (F5), which projects may pin it as a library (JD-2),
+ * whether the installation merges its own system changes (MA-C1, PRV-048) and
+ * whether large batches need a pilot (R10, off by default), in the order of `RULES_TAB_RULES`. Rules that don't act yet stay hidden, their stored values untouched.
  * The project's settings and the installation's defaults for new projects use it.
  */
 export default function ProjectRulesFields(props: ProjectRulesFieldsProps) {
   return <div className="space-y-4 text-sm">{RULES_TAB_RULES.map((rule) => <RuleField key={rule} rule={rule} {...props} />)}</div>;
 }
 
-function RuleField({ rule, rules, defaults, pinningChoices, onChange }: ProjectRulesFieldsProps & { rule: RulesTabRule }) {
+function RuleField({ rule, rules, defaults, pinningChoices, largeBatchPilotAboveWhenOn, onChange }: ProjectRulesFieldsProps & { rule: RulesTabRule }) {
   switch (rule) {
     case "merge_rules":
       return <MergeRuleFields rules={rules} defaults={defaults} onChange={onChange} />;
@@ -49,6 +52,12 @@ function RuleField({ rule, rules, defaults, pinningChoices, onChange }: ProjectR
       return (
         <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
           onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />
+      );
+    case "large_batch_pilot_above":
+      return largeBatchPilotAboveWhenOn === undefined ? null : (
+        <ToggleRule name={rule} hint="largeBatchPilotAboveHint" count={rules.largeBatchPilotAbove ?? largeBatchPilotAboveWhenOn}
+          checked={rules.largeBatchPilotAbove !== null}
+          onChange={onChange && ((on) => { onChange({ ...rules, largeBatchPilotAbove: on ? largeBatchPilotAboveWhenOn : null }); })} />
       );
   }
 }
@@ -77,12 +86,14 @@ interface ToggleRuleProps {
   /** The key under `projects.settings.rules` of what the rule does. */
   hint: string;
   checked: boolean;
+  /** The number the hint names, where it names one. */
+  count?: number;
   /** Omitted: shown read-only. */
   onChange: ((on: boolean) => void) | undefined;
 }
 
 /** A rule that is on or off, with what it does on hover or focus. */
-function ToggleRule({ name, hint, checked, onChange }: ToggleRuleProps) {
+function ToggleRule({ name, hint, checked, count, onChange }: ToggleRuleProps) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-1">
@@ -90,7 +101,7 @@ function ToggleRule({ name, hint, checked, onChange }: ToggleRuleProps) {
         <input type="checkbox" checked={checked} disabled={onChange === undefined} onChange={(event) => { onChange?.(event.target.checked); }} />
         {ruleName(t, name)}
       </OptionLabel>
-      <HoverHint name={ruleName(t, name)}>{t(`projects.settings.rules.${hint}`)}</HoverHint>
+      <HoverHint name={ruleName(t, name)}>{t(`projects.settings.rules.${hint}`, { count })}</HoverHint>
     </div>
   );
 }

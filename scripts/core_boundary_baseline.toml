@@ -407,7 +407,7 @@ reason = "Module C, batches (SRD-2, SC-6): batch sources and their assembly name
 
 [[folders]]
 folder = "server/src/dmw/threads/batches/services"
-count = 74
+count = 65
 reason = "Module C, batches (SRD-2, SC-6): batch sources and their assembly name the genre's document. Wave 3 of the consolidation plan renames it with the batch-plan schema."
 
 [[folders]]
@@ -577,7 +577,7 @@ reason = "Tests (SC-7): they test code that still carries the genre's names, or 
 
 [[folders]]
 folder = "server/tests/threads/batches"
-count = 92
+count = 86
 reason = "Tests (SC-7): they test code that still carries the genre's names, or use its shapes as fixtures. Wave 3 of the consolidation plan renames it; fixtures become fictional."
 
 [[folders]]

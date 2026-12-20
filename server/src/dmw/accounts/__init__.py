@@ -125,7 +125,12 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphLayout,
 )
 from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
-from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
+from dmw.accounts.domain.project_settings import (
+    LARGE_BATCH_PILOT_ABOVE_WHEN_ON,
+    MergeRule,
+    ProjectRuleName,
+    ProjectSettings,
+)
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
@@ -220,6 +225,7 @@ from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 __all__ = [
     "AGENT_ID_PATTERN",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
+    "LARGE_BATCH_PILOT_ABOVE_WHEN_ON",
     "MAXIMUM_JOIN_LINK_USES",
     "REASON_MAXIMUM_LENGTH",
     "SIGN_IN_PAGE",

@@ -16925,7 +16925,8 @@
           "release_roles",
           "server_key_groups",
           "installation_merges_system_changes",
-          "new_member_group"
+          "new_member_group",
+          "large_batch_pilot_above"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -16938,6 +16939,14 @@
             "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, PRV-048).",
             "title": "Installation Merges System Changes",
             "type": "boolean"
+          },
+          "large_batch_pilot_above": {
+            "anyOf": [
+              {"exclusiveMinimum": 0, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Above this many plannable documents, a batch plan runs only at a released content version and after a pilot: a smaller completed batch of the same unit Workflow version with a result a curator accepted (R10). None, the default: off.",
+            "title": "Large Batch Pilot Above"
           },
           "merge_rules": {
             "additionalProperties": {"$ref": "#/components/schemas/MergeRuleBody"},
@@ -16993,6 +17002,12 @@
           "installation": {
             "$ref": "#/components/schemas/InstallationSettingsValuesBody",
             "description": "What the installation sets for every project, read-only here."
+          },
+          "large_batch_pilot_above_when_on": {
+            "default": 5,
+            "description": "The value `large_batch_pilot_above` takes when the project switches it on.",
+            "title": "Large Batch Pilot Above When On",
+            "type": "integer"
           },
           "last_changes": {
             "additionalProperties": {"$ref": "#/components/schemas/RuleChangeBody"},

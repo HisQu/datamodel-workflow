@@ -106,6 +106,8 @@
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",
       "installationMergesSystemChangesHint": "When a DMW release moves projects to a new process ontology, DMW merges that change itself. Off: the change waits for this project's curators, and no Run starts here until they merge it.",
+      "largeBatchPilotAboveHint_one": "A batch of more than {{count}} document then starts only at a content version whose release checks passed, and after a smaller batch with the same process schema version has finished with a result a curator accepted. Off: any member starts batches of any size.",
+      "largeBatchPilotAboveHint_other": "A batch of more than {{count}} documents then starts only at a content version whose release checks passed, and after a smaller batch with the same process schema version has finished with a result a curator accepted. Off: any member starts batches of any size.",
       "lastChange": "{{change}} · changed by {{name}}, {{at}}: “{{reason}}”",
       "lastRemoval": "{{change}} · the group {{group}} was removed by {{name}}, {{at}}",
       "mergeRowHints": {
@@ -123,6 +125,7 @@
       "mergeRowsIntro": "Each row is one kind of change. It decides whether a member merges their own change alone, or whether another curating person approves it first.",
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
+        "large_batch_pilot_above": "Large batches need a pilot batch first",
         "merge_rules": "Merging one's own changes",
         "new_member_group": "Group new members join",
         "pinning_projects": "Projects that may pin this library",

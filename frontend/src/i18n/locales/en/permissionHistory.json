@@ -48,6 +48,8 @@
     "project_administrator": "project administrator",
     "reader": "reader"
   },
+  "ruleAbove_one": "on, above {{count}} document",
+  "ruleAbove_other": "on, above {{count}} documents",
   "ruleChanged": "{{rule}}: {{from}} → {{to}}",
   "ruleOff": "off",
   "ruleOn": "on",

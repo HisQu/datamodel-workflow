@@ -227,6 +227,17 @@ def _new(view: ChangeSetView, kind: ProjectItemKind) -> str:
     return str(reference)
 
 
+@dataclass(frozen=True, slots=True)
+class FakeLargeBatchRule:
+    """A project's rule `large_batch_pilot_above` as module A would answer it; off by default."""
+
+    above: int | None = None
+
+    async def pilot_above(self, project_id: ProjectId) -> int | None:
+        del project_id
+        return self.above
+
+
 @dataclass
 class FakeRunPermissions:
     """Module A's decision on what a Run's Workflow needs (`RunPermissions`): only `holders`
@@ -307,6 +318,7 @@ class World:
             project_readers=self.project_readers,
             run_permissions=run_permissions,
         )
+        module.batches.large_batches.attach(FakeLargeBatchRule())
         self.restarts.append(module)
         return module
 
@@ -429,6 +441,7 @@ async def build_world(
             removed_projects=removed_projects,
             project_readers=project_readers,
         )
+        threads.batches.large_batches.attach(FakeLargeBatchRule())
         await threads.ensure_storage_ready()
         # The corpus's search is prepared in the background; the world's tests search it.
         await content.search_preparation.until_prepared()

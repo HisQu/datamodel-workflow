@@ -62,6 +62,8 @@ function ruleValue(rule: Exclude<ShownRule, "merge_rules">, rules: ProjectRules,
       return onOff(rules.publishToResearchSpace);
     case "installation_merges_system_changes":
       return onOff(rules.installationMergesSystemChanges);
+    case "large_batch_pilot_above":
+      return rules.largeBatchPilotAbove === null ? onOff(false) : t("permissionHistory.ruleAbove", { count: rules.largeBatchPilotAbove });
     case "pinning_projects":
       return projectsValue(rules.pinningProjects, words);
   }
