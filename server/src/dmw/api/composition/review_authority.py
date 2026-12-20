@@ -66,14 +66,62 @@ class ReviewAuthority:
         project_id, corpus_id = corpus.project_id, corpus.collection_id
         if await self.curates_corpus(principal, project_id, corpus_id):
             return True
-        user = principal.user_id
-        if record.opened_by != user or not await self._accounts.access.can(
+        if record.opened_by != principal.user_id:
+            return False
+        return await self._own_corpus_work(principal, project_id, corpus_id)
+
+    async def require_corpus_import_binding(
+        self, principal: Principal, project_id: ProjectId, corpus_id: CollectionId
+    ) -> None:
+        """Return if the principal may bind a custom import Workflow to the corpus
+        (rule.dmw-product-defaults): they curate it, or the corpus row of the merge rules lets
+        them change it alone, as for merging their own import (`merges_corpus_change`).
+        Otherwise `PERMISSION_DENIED`, as a corpus curator's refusal."""
+        if not await self._own_corpus_work(principal, project_id, corpus_id):
+            await self.require_corpus_curation(principal, project_id, corpus_id)
+
+    async def maintains_source(
+        self, principal: Principal, project_id: ProjectId, source_id: CollectionId
+    ) -> bool:
+        """Whether the principal moves the hosted source's `main` themselves (ADR-0022;
+        rule.dmw-product-defaults): a project administrator or a curator of the project,
+        as before, or, for every corpus that follows the source, a curator of that corpus or
+        someone the corpus row of the merge rules lets change it alone. A source no corpus
+        follows is judged as a corpus of its own. The Git host asks this per push."""
+        if await self._curates_in_project(principal, project_id):
+            return True
+        fed = await self._content.source_connections.corpora_fed(source_id) or (source_id,)
+        for corpus_id in fed:
+            if not (
+                await self.curates_corpus(principal, project_id, corpus_id)
+                or await self._own_corpus_work(principal, project_id, corpus_id)
+            ):
+                return False
+        return True
+
+    async def _curates_in_project(self, principal: Principal, project_id: ProjectId) -> bool:
+        """A project administrator or a curator of any item kind in the project (Q-122)."""
+        if await self._accounts.access.can(
+            principal, Action.MANAGE_CURATORS, ProjectResource(project_id)
+        ):
+            return True
+        curators = await self._accounts.curators.kind_curators(project_id)
+        return any(principal.user_id in users for users in curators.values())
+
+    async def _own_corpus_work(
+        self, principal: Principal, project_id: ProjectId, corpus_id: CollectionId
+    ) -> bool:
+        """Whether the principal, who may propose changes in the project, changes the corpus
+        alone by module A's rule for an author's own work in the corpus row (`own_work_rule`)."""
+        if not await self._accounts.access.can(
             principal, Action.PROPOSE_CHANGE, ProjectResource(project_id)
         ):
             return False
         counts = await self._accounts.project_settings.own_work_rule(project_id)
         corpus_item = ItemId.parse(str(corpus_id))
-        return counts(user, ChangeKind.CORPUS, ItemKindName(CORPUS_CURATION_KIND), corpus_item)
+        return counts(
+            principal.user_id, ChangeKind.CORPUS, ItemKindName(CORPUS_CURATION_KIND), corpus_item
+        )
 
     async def second_reviewer_required(self, project_id: ProjectId) -> SecondReviewerRequired:
         """Whether an author's own coverage of an item whose change is of a class needs a

@@ -52,7 +52,9 @@ def git_router(settings: HostingSettings) -> APIRouter:
         pusher = Pusher(
             user_id=grant.principal.user_id,
             is_source_maintainer=record.kind is CollectionKind.SOURCE
-            and await access.is_source_maintainer(grant.principal, record.project_id),
+            and await resources.review_authority.maintains_source(
+                grant.principal, record.project_id, record.collection_id
+            ),
         )
         content_length = request.headers.get("content-length")
         git_request = GitHttpRequest(

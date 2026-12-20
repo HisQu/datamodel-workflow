@@ -113,6 +113,13 @@ class ContentCaller(ContentReads):
     async def curates_corpus(self, project_id: ProjectId, corpus_id: CollectionId) -> bool:
         return await self.review_authority.curates_corpus(self.principal, project_id, corpus_id)
 
+    async def require_corpus_import_binding(
+        self, project_id: ProjectId, corpus_id: CollectionId
+    ) -> None:
+        await self.review_authority.require_corpus_import_binding(
+            self.principal, project_id, corpus_id
+        )
+
     async def merges_corpus_change(self, change_set_id: ChangeSetId) -> bool:
         return await self.review_authority.merges_corpus_change(self.principal, change_set_id)
 

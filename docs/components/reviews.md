@@ -151,9 +151,13 @@ orchestrator's brief, not his words.
   step `check`, and "Check this version" beside the block (built provisionally, awaiting acceptance; the conflicts card then shows no second one) runs them on request (`POST
   /content/change-sets/{id}/checks`, the checks with the conflict check). Who may propose
   changes in the project, or curates an item the change set touches, may ask for it, so
-  every curator who may merge can. The rules here then judge what they find. Neither the
-  merge nor a Thread's merge admission runs the head's checks (the base's check that the
-  shapes ratchet compares with is still made and kept on first need, as before). A merge
+  every curator who may merge can. The rules here then judge what they find. A merge or a
+  Thread's merge admission asked on such a head starts its checks itself, as a request, and
+  waits for none: it refuses with `details.reason` `checks_running`, or `checks_failed` with
+  `check_failure`, the code of why the head's last check could not run, which runs again. The
+  person merges once the checks have run (rule.dmw-product-defaults: never stuck on a bare
+  refusal). The review page never sends that merge: its Merge waits on the block while its own
+  start on opening runs the checks. A merge
   decision recorded before Git published it is held to these rules when it is retried
   (an earlier release recorded merges of unchecked heads); one Git already merged
   completes as recorded. This differs from a check that ran and could not decide

@@ -197,8 +197,9 @@ A step or a person proposes; B diffs by triples, runs the checks through D's eng
 conflict check; curators decide; merge makes new versions of all items together, or none. Today
 decide and merge have two entry paths, the change set's review step or the route deciding
 directly (SC-1); 58 write routes wait on ADR-0026 D6 (`scripts/one_owner_baseline.toml`,
-`write-route`). Which path stays is decision P3. Who may decide is composed in the HTTP layer
-today; target, one composition object (SC-2). Detail: [reviews.md](components/reviews.md).
+`write-route`). Which path stays is decision P3. Who may decide, merge, bind a custom import
+or move a source's `main` has one owner, `ReviewAuthority` in `api/composition`, built once
+for the application (SC-2, closed). Detail: [reviews.md](components/reviews.md).
 
 ## 6. Deployment
 

@@ -290,6 +290,11 @@ class SourceConnectionService:
         data = await self._load(source_id)
         return next((c for c in data.connections if c.corpus_id == corpus_id), None)
 
+    async def corpora_fed(self, source_id: CollectionId) -> tuple[CollectionId, ...]:
+        """The corpora that follow the source, each once."""
+        data = await self._load(source_id)
+        return tuple(dict.fromkeys(connection.corpus_id for connection in data.connections))
+
     async def all_connections(self) -> list[SourceConnection]:
         """Every connection of every source that has any."""
         found: list[SourceConnection] = []

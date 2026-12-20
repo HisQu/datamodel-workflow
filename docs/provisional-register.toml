@@ -27,22 +27,6 @@ source = "Not recorded; its marker is in accounts/services/users.py; the owner's
 exit = "Accounts follow the owner's answer of 15 Dec: a new account works as a guest without verification and may make its own project; verification moves to asking for access to a project, with the fail-safes that answer names (a user limit, low disk space)"
 
 [[open]]
-id = "PRV-011"
-date = 2026-10-21
-owner = "orchestrator"
-decision = "Which refs a pusher may move on DMW's Git host, per collection kind: who may push and merge."
-source = "ADR-0022 (accepted) names M3-10; the marker names the who-may rule as what waits"
-exit = "The curator-only part of who may push and merge becomes a project setting, off by default, so members push and merge alone (rule.dmw-product-defaults)"
-
-[[open]]
-id = "PRV-012"
-date = 2026-10-21
-owner = "orchestrator"
-decision = "A source's maintainer is a project administrator or a curator of the project."
-source = "Q-122 is decided but answers where a source's primary copy lives, not this"
-exit = "Members move a source's `main` through the same review path; curator-only becomes a project setting, off by default (rule.dmw-product-defaults)"
-
-[[open]]
 id = "PRV-013"
 date = 2026-10-21
 owner = "orchestrator"
@@ -131,14 +115,6 @@ source = "See others' Runs"
 exit = "The owner is told that readers seeing only their own Runs by default is the orchestrator's reading"
 
 [[open]]
-id = "PRV-148"
-date = 2026-12-14
-owner = "orchestrator"
-decision = "A custom import Workflow needs `manage_curators`; the library's uploading Workflows don't."
-source = "permission usability audit E4"
-exit = "A custom import Workflow no longer needs `manage_curators`; a project that wants that limit switches it on as a setting (rule.dmw-product-defaults)"
-
-[[open]]
 id = "PRV-153"
 date = 2026-12-18
 owner = "Johannes"
@@ -177,14 +153,6 @@ owner = "orchestrator"
 decision = "The installation's settings page does not show the large-batch rule; the rules new projects start with keep its stored value, off by default."
 source = "The orchestrator, 20 Dec 04:20 (package batch-limit-setting): accepted as provisional"
 exit = "The installation settings route carries `large_batch_pilot_above_when_on` and its page shows the rule"
-
-[[open]]
-id = "PRV-161"
-date = 2026-12-07
-owner = "orchestrator"
-decision = "No acknowledgement merges a change set's head that no check run covers; its checks must run on that head first."
-source = "reviews.md R-3, D-13; the merge rule of batch b261"
-exit = "A person who may merge is never stuck on an unchecked head: its checks start by themselves (the review page starts them since 8 Dec), and where they cannot finish the person is told why and has a way on; the build is checked against that and the fail-closed rule of PRV-131 is kept or changed with it"
 
 [[open]]
 id = "PRV-162"
@@ -1051,6 +1019,30 @@ id = "PRV-163"
 closed = 2026-12-20
 by = "confirmed by the orchestrator, 20 Dec 2026: assigning one item to a curator is a project's own explicit act, so the limit is opt-in (rule.dmw-product-defaults)"
 decision = "An author's merge does not cover their own routine work where another person curates that item by an item-specific assignment."
+
+[[closed]]
+id = "PRV-011"
+closed = 2026-12-20
+by = "merge-alone-defaults: the curator-only part of who may move a source's `main` is the corpus row of the merge rules, \"allowed\" by default, so members push and merge alone; \"never\" keeps it for curators (ReviewAuthority.maintains_source; rule.dmw-product-defaults)"
+decision = "Which refs a pusher may move on DMW's Git host, per collection kind: who may push and merge."
+
+[[closed]]
+id = "PRV-012"
+closed = 2026-12-20
+by = "merge-alone-defaults: a source's maintainers are its project's administrators and curators, and every member with propose_change whom the corpus row lets change each corpus the source feeds alone, by default all (ReviewAuthority.maintains_source)"
+decision = "A source's maintainer is a project administrator or a curator of the project."
+
+[[closed]]
+id = "PRV-148"
+closed = 2026-12-20
+by = "merge-alone-defaults: a custom import Workflow needs what merging one's own import needs, the corpus's curation or the corpus row's own-work answer, by default propose_change only; \"never\" restores curator-only (ReviewAuthority.require_corpus_import_binding)"
+decision = "A custom import Workflow needs `manage_curators`; the library's uploading Workflows don't."
+
+[[closed]]
+id = "PRV-161"
+closed = 2026-12-20
+by = "merge-alone-defaults: a merge asked on an unchecked head starts its checks and says they run, or why the last one could not run, so a person who may merge is never stuck; PRV-131's fail-closed rule is kept (merge_acknowledgements.require_mergeable, HeadCheckFlights.start_unawaited)"
+decision = "No acknowledgement merges a change set's head that no check run covers; its checks must run on that head first."
 
 [[closed]]
 id = "PRV-166"
