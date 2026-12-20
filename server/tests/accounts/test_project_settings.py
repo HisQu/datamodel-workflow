@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import (
+    LARGE_BATCH_PILOT_ABOVE_WHEN_ON,
     AccountRole,
     GroupName,
     InstallationSettingName,
@@ -28,10 +29,13 @@ from dmw.accounts import (
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.values import ItemKindName
+from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.accounts.persistence.settings_documents import ProjectSettingsDocument
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.persistence.documents import SortDirection
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
     create_project,
@@ -51,6 +55,8 @@ ITEM = ItemId.generate()
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from dmw.accounts import AccountsModule
+    from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
 
@@ -127,7 +133,10 @@ async def test_installation_and_project_settings_change_with_a_reason(
             for event in history
             if event.change is PermissionChange.PROJECT_SETTINGS_CHANGED
             and event.settings is not None
-        ] == [frozenset(ProjectRuleName), frozenset({ProjectRuleName.MERGE_RULES})]
+        ] == [
+            frozenset(ProjectRuleName) - {ProjectRuleName.LARGE_BATCH_PILOT_ABOVE},
+            frozenset({ProjectRuleName.MERGE_RULES}),
+        ]
         # Rule records leave what the fold says people hold alone.
         now = await accounts.permission_history.permissions_at(admin, early.id, clock.now())
         assert now.held[cleo.id] == grants_of(
@@ -392,3 +401,47 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
                 admin, replace(first_start.settings, new_projects=new_projects), reason="No."
             )
         assert installation.value.code is ErrorCode.INVALID_VALUE
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_the_large_batch_rule_is_stored_only_once_a_project_switches_it_on(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """The rule is off by default (frictionless), and a rollback to a server from before it
+    still reads every record of a project that never switched it on (the orchestrator, 20 Dec):
+    the installation's defaults, a new project's first record and a change of another rule
+    hold neither the rule's field nor its name. Switching it on stores both."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional Charters")
+    rules = accounts.project_settings
+    first = (await rules.rules(admin, project.id)).settings
+    assert first.large_batch_pilot_above is None
+    other = replace(first, publish_to_researchspace=not first.publish_to_researchspace)
+    await rules.change(admin, project.id, other, reason="Fictional reason.")
+    on = replace(other, large_batch_pilot_above=LARGE_BATCH_PILOT_ABOVE_WHEN_ON)
+    switched = await rules.change(admin, project.id, on, reason="Pilots first.")
+    assert switched.settings.large_batch_pilot_above == LARGE_BATCH_PILOT_ABOVE_WHEN_ON
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        events = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
+        records = await events.find_many(
+            {"change": {"$in": ["installation_settings_changed", "project_settings_changed"]}},
+            sort=(("at", SortDirection.ASCENDING),),
+            limit=None,
+        )
+    name = ProjectRuleName.LARGE_BATCH_PILOT_ABOVE.value
+    stored: list[tuple[dict[str, object], object]] = []
+    for record in records:
+        settings = record["settings"]
+        assert isinstance(settings, dict)
+        new_projects = settings.get("new_projects", settings)
+        assert isinstance(new_projects, dict)
+        stored.append((new_projects, record["changed"]))
+    holding = [(settings, changed) for settings, changed in stored if name in settings]
+    assert [ProjectSettingsDocument.model_validate(kept).domain() for kept, _ in holding] == [on]
+    assert [changed for _, changed in holding] == [[name]]
+    others = [changed for settings, changed in stored if name not in settings]
+    # At least the installation's defaults, the project's first record and the other change.
+    assert len(others) >= 3
+    assert not [changed for changed in others if isinstance(changed, list) and name in changed]

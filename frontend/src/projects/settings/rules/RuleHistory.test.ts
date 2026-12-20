@@ -24,7 +24,7 @@ vi.mock("../../projectContext", () => ({ useProjects: () => ({ projects: { statu
 
 const RULES: ProjectRules = {
   mergeRules: { executable: { contributor: "never", projectAdministrator: "never" } }, personalSkillsInSharedThreads: false,
-  publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null,
+  publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null, largeBatchPilotAbove: null,
 };
 const created = "2026-10-31T09:52:00Z";
 const ADA = { userId: "fictional-ada", displayName: "Ada Fiktiva" };

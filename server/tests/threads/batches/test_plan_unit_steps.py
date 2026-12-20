@@ -3,8 +3,8 @@
 plan, `run_units` runs each unit as a sub-Run and waits for them, `assemble` assembles the
 vita, and one person decision accepts it. A resume repeats no completed paid call; a
 partial or stale assembly is never accepted as complete; a change to a reviewed part
-invalidates what was made from it; a vita in one unit takes one decision, not two. A large
-batch needs a released model and a pilot first (R10).
+invalidates what was made from it; a vita in one unit takes one decision, not two. Large
+batches under the project's rule (R10) are test_large_batch_rule.py.
 MongoDB, a fake connector, fictional entries and people only."""
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ from dmw.data import CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
-from dmw.threads.batches.services.step_runs import LARGE_BATCH_VITAE
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
@@ -451,30 +450,3 @@ def _assembled_again(
         return True if _number(path, "assemble", ToolTurnFinishedPayload) > after else None
 
     return read
-
-
-async def test_a_large_batch_needs_a_released_model_and_a_pilot(processes_world: World) -> None:
-    """R10: more than LARGE_BATCH_VITAE vitae and no pilot of this unit Workflow at this
-    model version: the step fails before any unit runs."""
-    world = processes_world
-    vitae = [(f"short-{n}", f"Invented {n}.\n1. A petition.") for n in range(LARGE_BATCH_VITAE + 1)]
-    await _corpus(world, *vitae)
-    pipeline, version = await _extraction(world)
-    async with connected(world, features=[TOOL_RUNS]) as socket:
-        thread = await _start(world, pipeline, version)
-        await _confirm(world, thread, "review_plan", ("plan", "plan"))
-        await _request(world, thread, "run_units")
-
-        async def failed() -> bool | None:
-            loaded = await world.threads.runner.load(thread)
-            state = loaded.view.step_progress["run_units"].state
-            return True if state is StepProgressState.FAILED else None
-
-        await wait_until(failed, "run_units to fail")
-        assert not socket.of_type("turn.start"), "no unit ran"
-    problem = _finished(await _path(world, thread), "run_units").problem
-    assert problem is not None
-    assert problem.code == ErrorCode.ILLEGAL_STATE_TRANSITION.identifier
-    assert not await world.threads.batches.storage.batches.list_of_project(
-        world.project_id, started_by=None, limit=10
-    ), "no batch exists"

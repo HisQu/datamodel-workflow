@@ -654,7 +654,13 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   provisionally: the installation merges the system change it proposes here, such as the
   move to a new DMW process ontology release; off, the change stays open for the project's
   curators and the project waits for it; the DMW project itself always merges; default on,
-  from `[accounts.project_defaults]`, and older records read as on). A change
+  from `[accounts.project_defaults]`, and older records read as on). And
+  `large_batch_pilot_above` (R10, workflows.md; default off): above this many plannable
+  documents a batch plan needs a released content version and a pilot; switching it on in
+  the Rules tab sets `LARGE_BATCH_PILOT_ABOVE_WHEN_ON` (5), the server's one value for it.
+  Module C reads it through its port `LargeBatchRule`. It is stored only while on, and named in
+  a record's `changed` only by a change of it, so a project that never switched it on keeps
+  records an older release reads (rollback); a project that did cannot be read by one. A change
   publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that

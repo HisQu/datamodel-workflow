@@ -17,11 +17,12 @@ resume reaches the same child Threads, and no completed paid call is made again.
 Running the step again after its batch failed retries the failed units only, in the same
 batch. A person who cancels the step cancels its batch.
 
-A large batch needs its pins first (R10, decision 3A; PRV-083):
-a plan with more than `LARGE_BATCH_VITAE` plannable vitae runs only at a model
-version that passes the release gate (V14), and only with a unit Workflow version vetted by
-a pilot: an earlier, completed batch of this project's steps at the same Workflow and model
-version, with at least one unit result a curator accepted. The batch records its pilot.
+A large batch needs its pins first where the project's rule `large_batch_pilot_above` is on
+(R10; off by default): a plan with more plannable documents than the rule's number runs only
+at a content version that passes the release gate (V14), and only with a unit Workflow
+version vetted by a pilot: an earlier, completed batch of this project's steps at the same
+Workflow and content version, with at least one unit result a curator accepted. The batch
+records its pilot.
 """
 
 from __future__ import annotations
@@ -73,9 +74,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
 
 _REVIEW_OUTPUT: Final = "review_output"
-LARGE_BATCH_VITAE: Final = 5
-"""PRV-083 (R10): more plannable vitae than this make a large batch, which needs a
-released model and a pilot. Smaller batches are the pilots."""
 _PILOT_SEARCH: Final = 200
 
 
@@ -265,19 +263,22 @@ class PlanUnitRuns:
     async def _required_pins(
         self, project_id: ProjectId, workflow: VersionRef, plan: BatchPlanContent
     ) -> BatchId | None:
-        """For a large plan, its pilot batch; refused without a released model or a pilot."""
+        """Under the project's rule, a large plan's pilot batch; refused without a released
+        content version or a pilot. Smaller batches are the pilots."""
         batches, context = self._connected()
+        above = await batches.large_batches.pilot_above(project_id)
         unplannable = {vita.vita for vita in plan.unplannable}
         plannable = [source.vita for source in plan.sources if source.vita not in unplannable]
-        if len(plannable) <= LARGE_BATCH_VITAE:
+        if above is None or len(plannable) <= above:
             return None
         version = CollectionVersionRef.parse(plan.model)
         gate = (await context.content.project_change_sets.model_version_checks(version)).model
         if gate.status is not CheckStatus.PASSED:
             raise DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
-                f"A batch of more than {LARGE_BATCH_VITAE} vitae runs at a released model "
-                f"version; the checks of {version} did not pass ({gate.status.value}).",
+                f"This project's batches of more than {above} documents run at a released "
+                f"content version; the checks of {version} did not pass "
+                f"({gate.status.value}).",
                 details={"field": "plan", "status": gate.status.value},
             )
         for earlier in await batches.storage.batches.list_of_project(
@@ -293,9 +294,9 @@ class PlanUnitRuns:
                 return earlier.batch_id
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
-            f"A batch of more than {LARGE_BATCH_VITAE} vitae needs a pilot first: a smaller "
-            "run of this unit Workflow version at this model version, with a result a curator "
-            "accepted.",
+            f"This project's batches of more than {above} documents need a pilot first: a "
+            "smaller run of this unit Workflow version at this content version, with a "
+            "result a curator accepted.",
             details={"field": "plan", "workflow": str(workflow), "model": plan.model},
         )
 
