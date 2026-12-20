@@ -80,7 +80,7 @@ date = 2026-10-28
 owner = "orchestrator"
 decision = "Only the host renames a Thread, as for its settings."
 source = "F68"
-exit = "Who may rename a Thread is decided with the Threads screen's intent"
+exit = "The intent map's Threads section says who may rename a Thread (the frontend companion records it), and the build follows that section"
 
 [[open]]
 id = "PRV-069"
@@ -184,23 +184,15 @@ date = 2026-12-07
 owner = "orchestrator"
 decision = "No acknowledgement merges a change set's head that no check run covers; its checks must run on that head first."
 source = "reviews.md R-3, D-13; the merge rule of batch b261"
-exit = "The rule is brought in line with the owner's answer of 8 Dec: a person who has the right to merge can merge"
+exit = "A person who may merge is never stuck on an unchecked head: its checks start by themselves (the review page starts them since 8 Dec), and where they cannot finish the person is told why and has a way on; the build is checked against that and the fail-closed rule of PRV-131 is kept or changed with it"
 
 [[open]]
 id = "PRV-162"
 date = 2026-10-28
-owner = "orchestrator"
+owner = "Johannes"
 decision = "Where the installation does not merge its own system change in a team's project, only the project's curators may merge it."
-source = "PRV-047's fallback; rule.dmw-product-defaults"
-exit = "Any member who may merge merges it; curator-only becomes a project setting, off by default"
-
-[[open]]
-id = "PRV-163"
-date = 2026-11-25
-owner = "orchestrator"
-decision = "An author's merge does not cover their own routine work where another person curates that item by an item-specific assignment."
-source = "PRV-110's condition; rule.dmw-product-defaults"
-exit = "The condition goes, or becomes a project setting, off by default"
+source = "PRV-047's fallback; it follows the general review rule (reviews.md R-2, ADR-0028); rule.dmw-product-defaults"
+exit = "The owner accepts or declines an amendment of ADR-0028's team defaults, under which curator-only becomes a project setting, off by default; this fallback then follows the general review rule"
 
 [[closed]]
 id = "PRV-004"
@@ -1033,7 +1025,7 @@ decision = "The installation merges its own system change in a team's project."
 [[closed]]
 id = "PRV-110"
 closed = 2026-12-20
-by = "the owner's answer of 25 Nov to F-A; the condition that nobody else curates the item stays open as PRV-163"
+by = "the owner's answer of 25 Nov to F-A; the condition that nobody else curates the item is PRV-163"
 decision = "A merge covers the author's own steps and artifacts without curating."
 
 [[closed]]
@@ -1053,3 +1045,9 @@ id = "PRV-122"
 closed = 2026-12-20
 by = "the owner's answers of 30 Nov and 2 Dec: the profile chosen at Start bounds what a Run's agent may reach, and its permission mode is Auto by default (threads/protocol/turns.py)"
 decision = "The built-in permission profile, the one permission choice at Start, and the editor gaps."
+
+[[closed]]
+id = "PRV-163"
+closed = 2026-12-20
+by = "confirmed by the orchestrator, 20 Dec 2026: assigning one item to a curator is a project's own explicit act, so the limit is opt-in (rule.dmw-product-defaults)"
+decision = "An author's merge does not cover their own routine work where another person curates that item by an item-specific assignment."

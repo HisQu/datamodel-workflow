@@ -236,7 +236,7 @@ def own_work_counts(  # noqa: PLR0913 - the rules, the class, and the facts of t
     it (ADR-0028 amendments of 25 Nov and 14 Dec; Johannes, 14 Dec 13:18: "the people in the
     project are trusted"): the row of that class in the author's column says so, the `process`
     row for a routine class, and nobody else curates that item by an item-specific assignment
-    (`protected`; PRV-163), the explicit way a project keeps a shared item for its curator."""
+    (`protected`), the explicit way a project keeps a shared item for its curator."""
     row = ChangeKind.PROCESS if kind in ROUTINE_CHANGE_KINDS else kind
     value = _column(settings.merge_rules[row], administrator=administrator)
     return not protected and author_coverage_counts(
