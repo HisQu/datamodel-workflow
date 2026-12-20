@@ -9,7 +9,7 @@ The browser frontend of DMW v2: React 19, TypeScript (strict), Vite, Tailwind 3 
 ```sh
 npm install
 npm run dev        # http://127.0.0.1:5173, forwards /api/* and /id/* to the DMW server on :8000
-just check-web    # type-check, lint, tests, wording checks and build, as CI does
+just check-web    # type-check, lint, format, tests, wording checks and build, as CI does
 ```
 
 | Script | Does |

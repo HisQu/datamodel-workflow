@@ -601,8 +601,8 @@ check-server-static:
 check-server-tests:
     uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
-# Type check, lint, tests, wording checks and build of the web app: separate leaves, so the gate's static lane runs them side by side (scripts/gate_runner/static_checks.py).
-check-web: check-web-types check-web-lint check-web-tests check-web-maintainability check-web-build
+# Type check, lint, format, tests, wording checks and build of the web app: separate leaves, so the gate's static lane runs them side by side (scripts/gate_runner/static_checks.py).
+check-web: check-web-types check-web-lint check-web-format check-web-tests check-web-maintainability check-web-build
 
 check-web-types:
     npm --prefix frontend run typecheck
