@@ -6,7 +6,7 @@ import { inboxPlace } from "./inboxPlacement";
 
 /**
  * The top bar's count of what waits for the person, leaving out what a Run they settled decides (the orchestrator,
- * 1 Dec, provisional: settling means "not now"). It reads the same placements as the sidebar, so it moves when they
+ * 1 Dec, PRV-121: settling means "not now"). It reads the same placements as the sidebar, so it moves when they
  * settle or un-settle a Run, and when a new request brings a settled Run back.
  */
 export default function RunsWaitingBadge() {

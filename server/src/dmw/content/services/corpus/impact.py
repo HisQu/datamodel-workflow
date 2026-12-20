@@ -195,7 +195,7 @@ class ImpactReportService:
     ) -> None:
         """Require acknowledgement of changed/removed anchors at exactly this head.
 
-        This acknowledgement rule is built provisionally, awaiting acceptance.
+        This acknowledgement rule is PRV-007.
         """
         report = await self.report(change_set_id, reviewed_head=head)
         records = self._context.records.impact_decisions
@@ -231,7 +231,7 @@ class ImpactReportService:
     ) -> tuple[ImpactDecision, ...]:
         """Record decisions on the merged head, then ask each owning module to apply them.
 
-        Curators decide through the API; built provisionally, awaiting acceptance.
+        Curators decide through the API; PRV-008.
         """
         with self._exclusive_decision(change_set_id):
             return await self._decide(change_set_id, decisions, actor)
@@ -286,7 +286,7 @@ class ImpactReportService:
 
         Manual per-anchor decisions keep their staged semantics: their owner's revision
         follows only when every affected anchor has a carry-forward decision.
-        Built provisionally, awaiting acceptance.
+        PRV-008.
         """
         with self._exclusive_decision(change_set_id):
             return await self._carry_forward_easy(change_set_id, actor)

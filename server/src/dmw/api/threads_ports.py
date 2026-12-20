@@ -133,7 +133,7 @@ class AccountsReasoningLevels:
 @final
 class GitHubDraftPullRequests:
     """Module A's GitHub App writes what a person confirmed in a built-in step, as the
-    installation (ADR-0037 D8; built provisionally, awaiting acceptance): an ontology release
+    installation (ADR-0037 D8; PRV-041): an ontology release
     or a change proposed upstream. Who may do it was decided before, by `make_release`."""
 
     __slots__ = ("_writer",)

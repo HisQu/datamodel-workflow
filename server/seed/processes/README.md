@@ -58,16 +58,14 @@ answer to this difference; the two Workflows replace them (Q-80 h).
 | Full ontology pasted into the prompt | the same skill, plus the guideline as an artifact |
 | Batch runner, GitHub publishing | after the MVP |
 
-## Coming next (in `upcoming/`, not loaded with the slice)
+## Coming next
 
-- **Few-shot selection by similarity**, keeping v1's embedding flow (sentence-transformers
-  `all-mpnet-base-v2`, FAISS, abbreviations expanded first) so existing vectors carry over
-  (Q-80 a, f): tools `embed_units` and `vector_query` and the sub-workflow "Select few-shot
-  examples". They need the Python tool runtime, a separate work package. Until then the
-  modelling step finds examples through the ontology-lookup skill.
-- **Trigger coverage check** (Q-80 d): the tool `check_trigger_coverage` is in the slice and
-  tested; its Workflow searches the whole corpus, which needs the corpus-scope selector of
-  wave 2. v1's version: `check_rg_local.py`.
+- **Few-shot selection by similarity** and the corpus-wide **trigger coverage check** (Q-80 a,
+  d, f) are in the DMW library: the tools `embed_units` and `vector_query` (the pinned
+  `embedding` package) and the Workflows "Select similar examples" and "Check trigger
+  coverage". This seed does not pin them yet; it still carries its own `check_trigger_coverage`
+  tool (EDGES-3). Until it does, the modelling step finds examples through the
+  ontology-lookup skill.
 - **Label list contract** (Q-80 c): label lists generated from the ontology by rules kept as
   data, plus reviewed adjustments. Today the label list is a hand-made fictional item.
 - **The ABox view** follows Daniel's issue (HisQu/datamodel-workflow#115): results shown as a
@@ -89,14 +87,13 @@ items/                 the minimal acceptance slice, one folder per item kind,
                        each file in DMW's stored format (header with format and item ID)
   ontology-modules/    shapes/  competency-questions/  few-shot-examples/  label-lists/
   prompts/  steps/  workflows/  tools/  skills/  artifacts/
-upcoming/              wave 2 items (Python tools, corpus-wide steps), same layout
 corpus/                documents.jsonl (corpus import records), segmentation.json
 ```
 
 Steps and Workflows name exact versions of what they use (`<item id>@<version>`, the Git
 blob ID of the file). After editing any definition, run
 `just seed-repin processes` (dmw/seeding/seed_repin.py): it keeps the definitions canonical
-and their pins current. Definitions in `upcoming/` the server cannot parse yet keep their bytes.
+and their pins current.
 
 The tests in `server/tests/seed/` check that every item parses, that the pins are current,
 that the definitions pass DMW's checks, that the fictional model passes its own checks,

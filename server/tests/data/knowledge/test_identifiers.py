@@ -128,7 +128,7 @@ def test_every_issued_iri_resolves_to_what_it_names(iri: Iri, expected: Resolved
 
 
 def test_iris_issued_before_w13_still_resolve() -> None:
-    """A person's review and the provisional terms had IRIs of their own before W-13."""
+    """A person's review and the earlier terms had IRIs of their own before W-13."""
     assert IRIS.resolve("/terms") == TermsIri()
     review = f"/extractions/{fictional.THREAD}/7/review"
     assert IRIS.resolve(review) == ExtractionIri(SOURCE, "review", None)

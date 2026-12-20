@@ -4,7 +4,7 @@ import { readArray, readNullableString, readObject, readOneOf, readString, type 
 
 /**
  * The signed-in person's own connections to outside services such as GitHub (ADR-0035,
- * built provisionally): connect, disconnect, and what a Cloud import of a repository needs
+ * PRV-030): connect, disconnect, and what a Cloud import of a repository needs
  * from them. Nothing here ever carries a token; connecting sends the browser to the
  * provider's own page, which sends it back to `/connections/<provider>/callback`.
  */

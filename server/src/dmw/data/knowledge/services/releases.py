@@ -2,9 +2,9 @@
 the first release creates the dataset, every later one is the next version of the dataset
 changed most recently.
 
-`release_dataset` is ADR-0026's effect of the same name, on D4's `check_release`; built
-provisionally, awaiting ADR-0026 slice 3: its route becomes a step adapter, then is
-removed."""
+`release_dataset` is ADR-0026's effect of the same name, on D4's `check_release`; PRV-022:
+ADR-0026 slice 3 makes its route a step adapter, then removes
+it."""
 
 from __future__ import annotations
 

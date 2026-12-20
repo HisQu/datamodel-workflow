@@ -1,5 +1,5 @@
-"""The process graph pins what a run reads (audit D1, D2; built provisionally, awaiting
-acceptance): every exact version `structured_references` gives a run is the object of a
+"""The process graph pins what a run reads (audit D1, D2; PRV-147):
+every exact version `structured_references` gives a run is the object of a
 `dmwp:pins` sub-property from its definition's node or one of its parts, and a pin of the
 wrong kind of item version makes the graph inconsistent (D5). A shape or question asks
 `dmwp:pins` over the closure and never hand-lists a subset of its sub-properties (Neon A3);

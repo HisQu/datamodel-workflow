@@ -1,7 +1,7 @@
 """Pinned upstream modules follow their repository in the background (Johannes, 30 Nov 10:40:
 "we need a way to get results for modelling in DMW and PR to the github"; 09:54: DMW
-"handles as much as possible in the background"). Built provisionally 2026-11-30, awaiting
-acceptance (design: Daniel's ontology loop, gap 4).
+"handles as much as possible in the background"). PRV-119
+ (design: Daniel's ontology loop, gap 4).
 
 Every `upstream_follow_interval_seconds`, for each project whose pins follow a branch or tag,
 module B reads it and, when it names a commit the pins don't, proposes the pin update as one

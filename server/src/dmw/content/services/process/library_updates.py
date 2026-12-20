@@ -1,5 +1,5 @@
 """A project's pin of the DMW library, kept at the version a release ships (ADR-0037 D2 and D3
-as amended on 2 Nov; F142, F144). Built provisionally, awaiting acceptance.
+as amended on 2 Nov; F142, F144). PRV-074.
 
 Johannes, 2 Nov: "OK tht should have been done with the redeployment automatically", and
 "updates stay review if the human did them in the app man that should be obvious". At every

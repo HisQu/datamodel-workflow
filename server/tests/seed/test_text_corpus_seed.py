@@ -86,7 +86,7 @@ def test_no_item_id_is_another_seeds() -> None:
     others = {
         declared_item_id(path.read_bytes())
         for seed in ("library", "processes", "annual-reports")
-        for layer in ("items", "prepared", "upcoming")
+        for layer in ("items", "prepared")
         for path in (SEED_DIRECTORY.parent / seed / layer).rglob("*.*")
         if path.suffix in {".json", ".md", ".mjs", ".py", ".ttl"}
     }

@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TextIO
 
@@ -33,6 +34,9 @@ VISIBLE_IDS_RECIPE: Final = "check-visible-ids"
 RUN_FOLLOW_RECIPE: Final = "check-run-follow"
 # NRESE from the pinned OWL-RS commit, on a host whose Docker lacks its image.
 NRESE_BUILD_RECIPE: Final = "nrese-build"
+# The files the justfile reads as it loads, from the repository root: a justfile evaluated outside
+# a checkout needs them beside it, at the same commit.
+JUSTFILE_READS: Final = ("versions.toml", "scripts/tool_wheels.toml")
 # The exchange stack's limits; the MongoDB stack's are scripts/mongo_search.py's "full-suite".
 MEMORY_LIMIT: Final = "2g"
 CPU_LIMIT: Final = "2"
@@ -158,6 +162,22 @@ def tool(name: str) -> str:
         message = f"{name} is not installed; the gate needs git, just, uv, node and docker."
         raise GateError(message)
     return found
+
+
+def git_show(repository: Path, commit: str, name: str) -> str:
+    return run([tool("git"), "show", f"{commit}:{name}"], repository, quiet=True)
+
+
+def nrese_image_tag(commit: str) -> str:
+    """The NRESE image tag, as the justfile at `commit` derives it from the OWL-RS commit: that
+    justfile and the files it reads (JUSTFILE_READS), evaluated in a temporary folder."""
+    with tempfile.TemporaryDirectory(prefix="dmw-gate-justfile-") as folder:
+        for name in ("justfile", *JUSTFILE_READS):
+            (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
+            (Path(folder) / name).write_text(git_show(ROOT, commit, name), encoding="utf-8")
+        justfile = str(Path(folder) / "justfile")
+        argv = [tool("just"), "--justfile", justfile, "--working-directory", str(ROOT)]
+        return run([*argv, "--evaluate", "nrese_image"], ROOT, quiet=True).strip()
 
 
 def commit_environment(repository: Path, *parents: str) -> dict[str, str]:

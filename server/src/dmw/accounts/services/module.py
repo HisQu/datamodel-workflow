@@ -114,7 +114,7 @@ class AccountsModule:
     """People's pictures (F14)."""
     projects: ProjectService
     project_lifecycle: ProjectLifecycle
-    """Deleting, restoring and purging projects (F121, built provisionally)."""
+    """Deleting, restoring and purging projects (F121, PRV-057)."""
     installation: InstallationService
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
     curators: CuratorService
@@ -133,7 +133,7 @@ class AccountsModule:
     installation_settings: InstallationSettingsService
     """The installation's settings, with history and a reason per change (ST-1)."""
     server_key_users: ServerKeyUsers
-    """Who may run agent turns on the server's paid API keys (MA-C4, built provisionally)."""
+    """Who may run agent turns on the server's paid API keys (MA-C4)."""
     registration: RegistrationService
     onboarding: AccountOnboarding
     """A new account's way to `active`: what it waits for, and its groups once there (F133)."""
@@ -153,7 +153,7 @@ class AccountsModule:
     companion_login: CompanionLoginService | None
     """The sign-in bridge's login and consent; None while no engine is configured."""
     external_connections: ExternalConnections
-    """People's connections to outside services such as GitHub (ADR-0035, provisional)."""
+    """People's connections to outside services such as GitHub (ADR-0035, PRV-030)."""
 
 
 def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword

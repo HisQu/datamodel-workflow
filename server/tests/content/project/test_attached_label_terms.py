@@ -1,5 +1,5 @@
 """Spec: the model terms an annotation's labels stand for in the attached-data filters and their
-term chooser (F88, PC-5; D2, built provisionally on 2 Nov 2026, awaiting acceptance). A label is
+term chooser (F88, PC-5; D2, PRV-076). A label is
 its list's item and key, whichever version of the list an annotation used; it stands for the
 terms its key stands for in the project's latest model version, the version the chooser names
 terms by. The RG ontology move kept label keys "so the reviewed annotation sets stay valid"

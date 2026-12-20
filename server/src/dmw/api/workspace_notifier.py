@@ -1,5 +1,4 @@
-"""Telling connectors about hosted workspaces (M3-11, built provisionally, awaiting
-acceptance of ADR-0022).
+"""Telling connectors about hosted workspaces (M3-11).
 
 A connector that agreed to `workspaces/1` gets, for every project workspace its user may
 read: `workspace.changed` right after connecting and after every change (with a Git token

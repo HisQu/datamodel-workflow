@@ -58,6 +58,8 @@ class PinnedVersions:
     images: dict[str, PinnedImage]
     actions: dict[str, str]
     """GitHub Action to the ref the workflows use."""
+    built_images: dict[str, str]
+    """Image DMW builds itself to the commit of its source: nrese (OWL-RS)."""
 
     @property
     def node_major(self) -> int:
@@ -80,6 +82,8 @@ def parse(text: str) -> PinnedVersions:
         tools={entry["name"]: entry["version"] for entry in data["tool"]},
         images=images,
         actions={entry["name"]: entry["ref"] for entry in data["action"]},
+        # .get: a sandbox reads the versions.toml of an app commit from before this table.
+        built_images={entry["name"]: entry["commit"] for entry in data.get("built_image", [])},
     )
 
 

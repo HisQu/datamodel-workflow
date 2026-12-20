@@ -52,7 +52,7 @@ holder kept on the turn's record is delivered by `TurnResults.recover`, never ru
 Otherwise it is run again only where the effect's owner says whether it happened: the
 checks write only their run, module B's recorded merge decision is its durable intent,
 fenced by the claim's token, and module D's release and publication are idempotent by their
-own keys; and only if no one cancelled it (Q-5, built provisionally, awaiting acceptance).
+own keys; and only if no one cancelled it (Q-5, PRV-071).
 Any other built-in turn is recorded as interrupted; a person decides whether to run it again
 (ADR-0026-D5).
 

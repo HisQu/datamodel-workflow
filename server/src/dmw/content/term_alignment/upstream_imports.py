@@ -1,5 +1,5 @@
-"""Importing a newer upstream version of a project's pinned files (open work E3, built
-provisionally 2026-11-26, awaiting Johannes; the pins are `upstream_modules.py`'s).
+"""Importing a newer upstream version of a project's pinned files (open work E3, PRV-113;
+the pins are `upstream_modules.py`'s).
 
 The person names a version in one line (`requested_version`), as `version_reference` reads
 it: a repository link in any usual form, which may name a branch, tag or commit; a
@@ -206,7 +206,7 @@ def follow_key(
     set per repository and commit, however the pins write its address. A
     branch or tag the pins don't follow yet (`switches_ref`) is a change of its own, so the
     key names it too, and a change set of that commit made before does not stand for it. So
-    does the repository's binding (`binding_of`; built provisionally 2026-12-03): a file
+    does the repository's binding (`binding_of`; PRV-128): a file
     bound to its item later proposes something no earlier change set of that commit held,
     while pins moved to other commits keep their key. Files added or items retired with it
     (`changes`) make it another change set too; an import without them keeps the key it had.

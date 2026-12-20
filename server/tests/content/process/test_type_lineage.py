@@ -1,5 +1,5 @@
-"""A data type's lineage and an item's classes (ADR-0032 D7, D8; built provisionally,
-awaiting acceptance): the web app picks a view by the lineage B gives from the pinned
+"""A data type's lineage and an item's classes (ADR-0032 D7, D8):
+the web app picks a view by the lineage B gives from the pinned
 closure, which never widens what an input accepts; an item version fills an input of a
 project subtype by its own `types`, read from the version. Fictional content only."""
 

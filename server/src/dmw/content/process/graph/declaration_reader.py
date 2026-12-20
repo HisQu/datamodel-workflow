@@ -1,5 +1,5 @@
-"""The declarations read back from a process graph (V22; built provisionally, awaiting
-acceptance). Pure.
+"""The declarations read back from a process graph (V22; PRV-052).
+Pure.
 
 The runtime declarations are the one source; the graph is their projection
 (`declaration_triples.py`, `item_triples.py`). This reads that projection back: a step's or

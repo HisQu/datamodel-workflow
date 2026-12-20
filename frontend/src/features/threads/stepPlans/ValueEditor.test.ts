@@ -9,7 +9,7 @@ import i18n from "../../../i18n";
 import ValueEditor from "./ValueEditor";
 
 /**
- * Spec: #230 (made provisionally; the orchestrator's brief of 25 Nov, and the review's P2-01). A value field takes
+ * Spec: #230 (PRV-111; the orchestrator's brief of 25 Nov, and the review's P2-01). A value field takes
  * only what its input accepts: a whole number never forwards a fraction, nor text for the server to read, and
  * says why it refuses it; a tool parameter's bounds show, its declared values are picked, never typed, and a
  * structured value such as annotations is never a text box. Fictional data only.

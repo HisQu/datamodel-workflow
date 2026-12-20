@@ -1,6 +1,6 @@
 // Fictional Workflows for `check-graph-ports.mjs` that no seed has: the browser check serves
 // them in place of a stored Workflow version, built from the demo seed's step versions
-// (`just seed-mvp1`), so the page reads real steps and draws them as it would a stored one.
+// (`just seed-example-register`), so the page reads real steps and draws them as it would a stored one.
 
 /** The demo seed's "Annotate the entry for modelling" and "Propose the model change". */
 const ANNOTATE = "01a153ae-35c1-736a-b530-cd909e4d4621@9a7d4b625c74b1f7b0d7dde2a24b27c3c529a7be";

@@ -1,5 +1,5 @@
 """Spec: threads.md, As built: fork continuation and reruns, review branches (Sol review,
-design limit 2; built provisionally, awaiting acceptance). The reviews of an annotation
+design limit 2; PRV-026). The reviews of an annotation
 result proposed to project content form one chain, each reviewing the one before; two
 reviews of the same result are refused, because no rule says which branch proposes.
 Results that go to knowledge data are not proposed this way. Pure; fictional items."""
@@ -142,8 +142,8 @@ def test_results_for_knowledge_data_may_be_reviewed_twice() -> None:
 
 
 def test_a_required_slot_nothing_binds_is_valid_only_when_a_person_is_asked_for_it() -> None:
-    """W-7 invariant 4 as amended (Johannes, 27 Oct, point 8; built provisionally with
-    ADR-0032, awaiting acceptance): the Workflow declares the input, so its step asks."""
+    """W-7 invariant 4 as amended (Johannes, 27 Oct, point 8; ADR-0032):
+    the Workflow declares the input, so its step asks."""
     unbound = support.workflow([_use("review", REVIEW)])
     assert support.paths(unbound, _repository("content_change_set")) == {
         "content.steps.0.input_bindings"

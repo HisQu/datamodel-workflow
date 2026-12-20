@@ -147,7 +147,7 @@ class UserAdministrationService:
         """Approve a verified registration. Where the server sends no mail, an account
         whose email is still unverified can be approved too (it never could verify);
         with mail configured it must verify first and this raises the transition error.
-        Built provisionally, awaiting acceptance: it decides who may activate accounts."""
+        PRV-003: it decides who may activate accounts."""
         await self._require_administrator(principal)
         user = await existing_user(self._users, user_id)
         unverified_without_mail = (

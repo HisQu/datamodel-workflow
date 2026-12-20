@@ -1,5 +1,5 @@
 """A reviewed change to a pinned module, placed into its upstream source file (M6, the ontology
-loop; built provisionally 2026-12-03, awaiting Johannes). Pure.
+loop; PRV-127). Pure.
 
 A module item is canonical Turtle, not the upstream file, which its people write by hand, with
 their own layout and comments. So the change is not the item's text but operations on values:

@@ -51,7 +51,7 @@ class ActionRefusal(DecisionRefusal):
     while in progress."""
     STEP_OUTPUT_NEEDED = "step_output_needed"
     """A later step requires what this step delivers: run it (ADR-0047,
-    D1, built provisionally, awaiting acceptance)."""
+    D1, PRV-096)."""
     STEP_ALREADY_RAN = "step_already_ran"
     """The Workflow runs only to a step that has not run yet."""
 
@@ -161,8 +161,8 @@ def run_step_refusal(
 def skip_refusal(view: PathView, step_key: str, needed: NeededSteps) -> ActionRefusal | None:
     """A step may be skipped by its state machine; while in progress only the person step that
     waits, with no turn open on it (FR-WF-4); and only when no later step requires what it
-    delivers (`needed`, module B's `needed_steps`; Johannes, 13 Nov 20:12; built
-    provisionally, awaiting acceptance). A step that failed is the exception until "Give its
+    delivers (`needed`, module B's `needed_steps`; Johannes, 13 Nov 20:12; PRV-096).
+    A step that failed is the exception until "Give its
     result yourself" (the record's D2) exists: Skip is then the only way past a step that
     cannot succeed, and the later step asks a person for what it lacks (the orchestrator,
     19 Nov 15:49)."""

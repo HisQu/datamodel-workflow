@@ -1,5 +1,5 @@
 """A tool version waiting for its PC owner, answered in the web app: feature
-`tool_approvals/1` (connector.md TA-6, 29 Oct; built provisionally, awaiting acceptance).
+`tool_approvals/1` (connector.md TA-6, 29 Oct; PRV-061).
 
 The connector owns the waiting request. It reports it with every `turn.rejected` it sends
 for the turn (`tool_consent_required`), so the server shows it in the Thread and keeps no

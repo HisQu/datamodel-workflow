@@ -175,7 +175,7 @@ async def _saved_change_set(
 
 def _waiting_review(loaded: LoadedThread, review_entry: int) -> HumanStepRequestedPayload:
     """The review step's request, which must be the one waiting: a talk is offered instead
-    of confirming it (F105, built provisionally)."""
+    of confirming it (F105, PRV-109)."""
     waiting = loaded.view.open_human_step
     entry = next((entry for entry in loaded.path if entry.number == review_entry), None)
     if (

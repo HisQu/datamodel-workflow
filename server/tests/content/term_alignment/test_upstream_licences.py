@@ -1,5 +1,5 @@
-"""The licence of a pinned upstream file and what it allows (built provisionally 2026-12-09,
-awaiting acceptance): an import takes each pin's licence from the files' own headers and
+"""The licence of a pinned upstream file and what it allows (PRV-143):
+an import takes each pin's licence from the files' own headers and
 renames a module to its file's new release; a pinned item changed in DMW is never made public
 under a licence that forbids sharing derivatives, unless the licensor's recorded permission
 covers publishing changes (the orchestrator, 9 Dec: a permission has a scope). Pure;

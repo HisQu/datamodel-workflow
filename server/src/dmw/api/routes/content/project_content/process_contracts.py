@@ -1,5 +1,5 @@
 """The steps and Workflows a project can use, with what they take and give, and which fit
-(ADR-0032 D2, D3, D7; F28, F36; built provisionally, awaiting acceptance). Each needs
+(ADR-0032 D2, D3, D7; F28, F36; PRV-036). Each needs
 `read_project` in the project.
 
 Each reads the project's own items and those of the libraries it pins, at a model version

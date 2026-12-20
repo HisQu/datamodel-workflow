@@ -1,4 +1,4 @@
-# The ontologies DMW ships as released files, read only through released_ontologies.py (J-15 a, built provisionally, awaiting acceptance).
+# The ontologies DMW ships as released files, read only through released_ontologies.py (J-15 a, PRV-046).
 #
 # Each is developed as a module of the DMW project "DMW process ontology"
 # (server/seed/dmw-process-ontology), checked there by its shapes and competency questions, and

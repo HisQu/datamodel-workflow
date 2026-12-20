@@ -1156,7 +1156,7 @@ Three generic parts make that possible; the annual-reports seed uses them
   digest is `environment_digest` in the runtime identity of every run
   ([connector.md, As built](connector.md#as-built-the-python-tool-runtime-workspace-files-and-uploads)).
   The SDK is `dmw_tool_sdk` (`read_request`, `write_result`, `input_folder`, `input_file`,
-  `output_folder`, `file_reference`), the names `upcoming/` already uses, and
+  `output_folder`, `file_reference`), the names the library's Python tools use, and
   `report_progress(done, total)` for the step's progress bar (F67; lossy, never fails the tool).
   **The launcher's guard is defence in depth, not the boundary.** Its audit hook refuses
   what the run was not granted (connector.md, Honest limits), but native code and crafted

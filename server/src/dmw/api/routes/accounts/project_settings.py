@@ -75,7 +75,7 @@ class ProjectRulesBody(RequestBody):
     installation_merges_system_changes: bool = Field(
         description="The installation merges its own system change here, such as a move to a "
         "new DMW process ontology release; off, the change waits for the project's curators "
-        "(MA-C1, built provisionally)."
+        "(MA-C1, PRV-048)."
     )
     new_member_group: str | None = Field(
         default=None,
@@ -150,11 +150,11 @@ class InstallationSettingsValuesBody(RequestBody):
         ge=DELETED_PROJECT_RESTORE_DAYS_RANGE.start,
         le=DELETED_PROJECT_RESTORE_DAYS_RANGE.stop - 1,
         description="How many days an administrator can restore a deleted project before it "
-        "may be purged (F121, built provisionally).",
+        "may be purged (F121, PRV-057).",
     )
     new_account_groups: list[str] = Field(
         description="The IDs of the installation groups every new account joins when it first "
-        "becomes active (F133, built provisionally)."
+        "becomes active (F133, PRV-065)."
     )
     access_requests: bool = Field(
         description="People may ask for a permission they lack where they meet the refusal (GS-8)."

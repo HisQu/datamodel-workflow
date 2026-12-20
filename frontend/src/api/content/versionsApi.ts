@@ -13,7 +13,7 @@ import {
 } from "./versionDecoders";
 
 /**
- * Version labels (ADR-0033, built provisionally, awaiting acceptance): what a change set
+ * Version labels (ADR-0033): what a change set
  * proposes, the labels of exact versions, the content versions that changed what a
  * Workflow reads (D5) or the data model (K-12), and F33's update or derive.
  */

@@ -1,4 +1,4 @@
-"""The provenance graph of a run (K-3, extended; built provisionally, awaiting acceptance):
+"""The provenance graph of a run (K-3, extended; PRV-135):
 PROV-O and P-Plan from a Thread's recorded facts, in a named graph of its own, as a pure
 function of the facts and the IRI base.
 
@@ -88,7 +88,7 @@ if TYPE_CHECKING:
 RUN_PROVENANCE_MAPPING: Final = "dmw-run-provenance@6"
 """The version of what this module and `merge_provenance.py` write; a change to either is a
 new version. @6 adds first-class review-chain activity classes (`dmwp:Merge`, `dmwp:Approval`)
-beside the older `dcterms:type` concepts and replaces the provisional `dmwt:coversVersion` with
+beside the older `dcterms:type` concepts and replaces the earlier `dmwt:coversVersion` with
 `dmwp:coversVersion` (council C1). @5 puts step run start and end times on the server's clock
 (removing connector times), adds each agent step's DMW tool calls (`dmwt:ToolCall`, names and
 IDs only), names a tool step's `dmwp:BuiltInTool`, states `dmwt:serverVersion` on agent and

@@ -1,5 +1,5 @@
-"""Declared inputs and outputs in the process ontology (ADR-0032 D6, V22; built
-provisionally, awaiting acceptance). Pure.
+"""Declared inputs and outputs in the process ontology (ADR-0032 D6, V22; PRV-052).
+Pure.
 
 The declarations are the one source; these statements are their complete projection, and
 `declaration_reader.py` reads them back unchanged. A step or Workflow version

@@ -218,7 +218,7 @@ async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
     stop: str,
 ) -> None:
     """Spec: D-11 and the final re-review of the seed format (the key keeps the proposal's
-    own head), with quality lead S4's fix-1 decision (1 Nov, provisional): a change set whose
+    own head), with quality lead S4's fix-1 decision (1 Nov, PRV-073): a change set whose
     proposal isn't ready takes no commit but the proposal's own first write. A proposal
     stops before its first commit (its item locations come first, D-3) or in its checks;
     someone's commit on it is refused, and the retry finishes it with its own edits and key."""

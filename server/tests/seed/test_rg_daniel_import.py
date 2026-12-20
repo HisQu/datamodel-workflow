@@ -1,8 +1,8 @@
 """Daniel's import into RG (`server/seed/rg/rg-derived/rg-daniel-import`): a targeted seed, over
 the versions a project holds once `rg-stack-upgrade` loaded, that makes Daniel Motz's corrected
 DMW runs RG's worked vitae, retires the earlier ones, and pins his extraction shapes, derivation
-rules and extraction profile at one upstream commit, as the import would. Built provisionally,
-awaiting acceptance (its README; Johannes, 9 Dec 16:40)."""
+rules and extraction profile at one upstream commit, as the import would. PRV-139
+ (its README; Johannes, 9 Dec 16:40)."""
 
 from __future__ import annotations
 

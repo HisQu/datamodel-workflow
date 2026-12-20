@@ -1,5 +1,5 @@
 """The recorded facts a run's and a merge's provenance graph are built from (K-3, extended:
-built provisionally, awaiting acceptance).
+PRV-135).
 
 As for an extraction result (`facts.py`), module C folds its log into `RunFacts` and module
 B's change set record, check runs and approvals become `MergeFacts`; D builds the graphs from these

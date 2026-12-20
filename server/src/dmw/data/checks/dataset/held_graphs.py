@@ -1,5 +1,4 @@
-"""Held vocabularies, loaded and reasoned on once (package held-imports, built provisionally,
-awaiting acceptance).
+"""Held vocabularies, loaded and reasoned on once (package held-imports, PRV-145).
 
 A vocabulary a model holds because one of its modules imports it (`CheckRequest.held`) is the
 same pinned file in run after run, so its triples and its closure are kept, by the SHA-256 of its

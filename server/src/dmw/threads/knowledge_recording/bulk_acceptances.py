@@ -1,5 +1,4 @@
-"""Which waiting results a bulk decision may decide (#100, #180; built provisionally,
-awaiting acceptance).
+"""Which waiting results a bulk decision may decide (#100, #180; PRV-104).
 
 Johannes, 13 Nov 19:58, answered "Yes": bulk acceptance is an explicit decision of a curator
 on results that are selected and checked; no automatic acceptance policy; an uncertain result

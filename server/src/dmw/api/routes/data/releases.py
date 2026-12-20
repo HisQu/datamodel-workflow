@@ -1,7 +1,7 @@
 """Releases of a project and its publishing to the installation's ResearchSpace
-(knowledge-data.md K-12, K-13). Thin callers of `release_dataset` and `export_release`: built
-provisionally, awaiting ADR-0026 slice 3, where these routes become step adapters and are
-then removed.
+(knowledge-data.md K-12, K-13). Thin callers of `release_dataset` and `export_release` (PRV-022):
+ADR-0026 slice 3 makes these routes step adapters and then removes
+them.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """

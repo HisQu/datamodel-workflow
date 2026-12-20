@@ -50,7 +50,7 @@ async def test_a_change_set_of_another_project_is_refused(
 async def test_an_edit_step_takes_its_authors_open_change_set_at_its_head(
     content_module: ContentModule,  # noqa: F811 - the imported fixture
 ) -> None:
-    """ADR-0031 D2 (built provisionally): saving the form answers the edit step with the
+    """ADR-0031 D2: saving the form answers the edit step with the
     change set the person wrote, which no other Thread reviews."""
     view, _, _ = await _renaming_change_set(content_module)
     change_set_id = view.record.change_set_id

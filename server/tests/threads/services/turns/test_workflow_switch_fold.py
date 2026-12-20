@@ -1,4 +1,4 @@
-"""Spec: F126 (ADR-0040, built provisionally, awaiting acceptance), the log half. A
+"""Spec: F126 (ADR-0040, PRV-054), the log half. A
 `workflow_event: started` on a Thread that follows a Workflow switches it to another in the
 same Thread: what the left Workflow's steps made moves aside, so the new one's steps never
 read it under a key they share; the outputs the switch names fill the new one's inputs; a

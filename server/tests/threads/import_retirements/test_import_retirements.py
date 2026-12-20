@@ -2,7 +2,7 @@
 option 2 of 2 Nov): a project's Runs imported from recordings a seed retired leave, found by
 their import record's provenance in all three fields, with the records that are only their
 own; nothing else does. One that people built on stays with everything it holds, and the
-report gives counts only (provisional): a fork, a note in it, a comment on one of its entries,
+report gives counts only (PRV-079): a fork, a note in it, a comment on one of its entries,
 a memory quoting it, a pin. It is closed first, conditional on the last entry its check read,
 so an entry that lands meanwhile keeps it; a Run left closed by a retirement cut short is
 finished. Asking again changes nothing, and a project that never imported them is left as it

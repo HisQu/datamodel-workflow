@@ -1,5 +1,5 @@
-"""A content version's data model: its one pinned closure (AR-04; M-3, M-4, F73; built
-provisionally, awaiting acceptance). Synchronous, for worker threads.
+"""A content version's data model: its one pinned closure (AR-04; M-3, M-4, F73; PRV-050).
+Synchronous, for worker threads.
 
 The one owner of which data model a content version has; every reader takes it from here,
 never from the files shipped with the server:
@@ -24,7 +24,7 @@ What it holds:
   `process` module that is a version of it, recognised by the ontology's IRI (M-3, F73);
   else the one `ModelCores` chooses, the shipped file. A `model` module that is a version
   of it is a draft under development, the model a project checks, never the core (J-15 a,
-  built provisionally, awaiting acceptance). Two `process` modules with different versions
+  PRV-046). Two `process` modules with different versions
   of it are a stored-content error naming both, never resolved silently (M-4 b). The core
   module is the core only, never one of the closure's modules as well; only the whole view
   shows it, once.

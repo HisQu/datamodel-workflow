@@ -2,8 +2,8 @@
 people who may release may start and answer a release Run; nobody finds out at its end").
 
 A Run's Workflow needs what any of its built-in steps runs under (`WorkflowOutline.needs`, the
-union over the flattened process schema, fixed when the Run starts; built provisionally, awaiting
-acceptance). This is the one admission for it: every start, fork and switch, every answer to a
+union over the flattened process schema, fixed when the Run starts; PRV-102).
+This is the one admission for it: every start, fork and switch, every answer to a
 person step, and every way a person becomes a Run's host (asking for the role, accepting an
 offer of it, the host approving a request) asks it before any work, and module A decides
 (`RunPermissions`); a host who may not answer is never made. A fork is admitted by the one

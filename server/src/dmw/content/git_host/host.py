@@ -2,7 +2,7 @@
 
 Module B is the only writer of refs. Whatever the transport delivers (Git objects over
 smart HTTP) is published here, after the push policy and the object checks, through the
-same compare-and-swap that merges use. Built provisionally, awaiting acceptance (ADR-0022).
+same compare-and-swap that merges use, as ADR-0022 decides.
 """
 
 from __future__ import annotations

@@ -390,7 +390,7 @@ async def test_a_pcs_tool_approval_is_automatic_until_its_owner_sets_it_in_the_a
     connector_accounts: AccountsModule,
 ) -> None:
     """Johannes, 3 Nov 18:47: tool approval is a setting in the web app, per PC. A PC paired
-    now is Automatic (built provisionally, awaiting acceptance); only its owner changes it, and
+    now is Automatic (PRV-092); only its owner changes it, and
     the PC's connector reads it while the PC is active."""
     administrator = await set_up_administrator(connector_accounts)
     member = await invite_and_accept(connector_accounts, administrator, "fictional.member")
@@ -428,7 +428,7 @@ async def test_a_pc_stored_before_tool_approval_was_a_setting_reads_automatic(
     accounts: AccountsModule, mongo_accounts_settings: DmwSettings
 ) -> None:
     """The orchestrator's go, 3 Nov 18:51: a PC's record without the field reads Automatic, so
-    PCs paired before the setting need no migration (built provisionally, awaiting acceptance)."""
+    PCs paired before the setting need no migration (PRV-092)."""
     administrator = await set_up_administrator(accounts)
     _, connector_id = await _paired(accounts, administrator, Ed25519PrivateKey.generate())
     await accounts.connector_pairing.set_tool_approval(

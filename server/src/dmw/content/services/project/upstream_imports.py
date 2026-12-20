@@ -1,24 +1,24 @@
 """Importing a newer upstream version of the project's pinned files, as one change set for
-review (open work E3; built provisionally 2026-11-26, awaiting Johannes).
+review (open work E3; PRV-113).
 
 The project's pins (the artifact bound to `upstream_modules`) say which files to read and
 which item holds each: an ontology module, a guide or a worked example (`upstream_items`,
-built provisionally 2026-12-03). The Git host reads them at the version the person names,
+PRV-128). The Git host reads them at the version the person names,
 without a source or a clone (`UpstreamReads`); `planned_import` says what changed. Each
 changed item keeps its ID and everything the file doesn't hold and takes the new file where
 its kind keeps it, which the edit path stores canonically; a module's name says no version,
 its file does (`imported_item`). The pins name the new commit, branch, hashes and the licence the
-files declare (`declared_licence`; built provisionally 2026-12-09, awaiting acceptance).
+files declare (`declared_licence`; PRV-143).
 All of it is proposed as one change set for review, with the files a curator names to pin as
 new items and the items they replace, retired (`upstream_changes`, `upstream_import_edits`;
-built provisionally 2026-12-09).
+PRV-142).
 
 The check in the background and a person's import (`builtin:import_upstream_modules@1`, which
 the data model page offers too) are one path (`proposed_update`): for the branch or tag the
 pins follow or the person names, when the pins don't name its commit or don't follow it yet,
 keyed by the repository and that commit for whoever asks (`follow_key`), so one commit opens
 one change set; it never proposes a change that drops an edit made in DMW
-(`lost_local_edits`). Built provisionally 2026-11-30 and 2026-12-02, awaiting Johannes
+(`lost_local_edits`). PRV-119
 (design: Daniel's ontology loop).
 """
 
