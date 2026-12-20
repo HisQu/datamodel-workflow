@@ -285,6 +285,16 @@
     },
     "merge_blocked_unchecked": {
       "message": "No checks have run on this version, so it cannot show that its data model is consistent, and no acknowledgement merges it. Check it again, then decide on what the checks find.",
+      "reasons": {
+        "checks_failed": {
+          "message": "The last check of this version could not run; Details say why. It is running again now: merge once it has finished. If it keeps failing, the check service may be down, so tell your installation's administrator.",
+          "title": "The checks could not run"
+        },
+        "checks_running": {
+          "message": "No checks had run on this version yet, so it cannot show that its data model is consistent. Its checks are running now: merge again once they have finished.",
+          "title": "The checks are running"
+        }
+      },
       "title": "This version has not been checked"
     },
     "method_not_allowed": {

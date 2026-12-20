@@ -6,11 +6,13 @@ Every check of a head runs through here (`CheckStart`): the one after a write, a
 decision of 8 Dec, within R-3). A start while a run of the same head is in progress joins that
 run, so a write's check and a review opened on its head share one. The page's start also takes
 the head's stored run, so several people opening one review, or a later opening, never start a
-second. A run that failed stores nothing, so the next start runs again. The head is resolved
-once and checked as resolved, so a commit landing meanwhile never makes a start for one head
-store a run of another. A write's own check still runs when a merge or scrap landed between the
-write and its check: the write stands and its command must not fail after it. Owned by one
-content module and event loop, as `CheckResultCache` is.
+second. A run that failed stores nothing, so the next start runs again; the flights keep why
+it failed, for a merge asked on that head to say. A merge asked on a head no check ran on starts
+its check and waits for nothing (`start_unawaited`; R-3): the person merges once it ended. The
+head is resolved once and checked as resolved, so a commit landing meanwhile never makes a
+start for one head store a run of another. A write's own check still runs when a merge or scrap
+landed between the write and its check: the write stands and its command must not fail after it.
+Owned by one content module and event loop, as `CheckResultCache` is.
 """
 
 from __future__ import annotations
@@ -19,12 +21,12 @@ import asyncio
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Coroutine
 
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import CheckRun
@@ -72,6 +74,21 @@ async def check_head(
     return await context.head_checks.join(change_set_id, head, partial(check, head), stored)
 
 
+_KEPT_FAILURES: Final = 512
+"""How many heads' last failed checks the flights remember; the oldest goes first."""
+
+type HeadChecker = Callable[[ChangeSetId, CheckStart], Coroutine[object, object, CheckRun]]
+"""The module's check of a change set's head (`ProjectChangeSetService.run_checks`)."""
+
+
+@dataclass(frozen=True, slots=True)
+class HeadCheckFailure:
+    """Why the last check of a head could not run: the problem code and the server's sentence."""
+
+    code: str
+    message: str
+
+
 class HeadCheckFlights:
     """The checks of change set heads in progress, by change set and head. A caller that
     asks for a run (no `stored`) takes only a flight that a caller asking for a run started:
@@ -80,6 +97,30 @@ class HeadCheckFlights:
 
     def __init__(self) -> None:
         self._pending: dict[tuple[ChangeSetId, GitObjectId], _Flight] = {}
+        self._failures: dict[tuple[ChangeSetId, GitObjectId], HeadCheckFailure] = {}
+        self._unawaited: set[asyncio.Task[CheckRun]] = set()
+        self._checker: HeadChecker | None = None
+
+    def attach(self, checker: HeadChecker) -> None:
+        """The module's check of a head, for `start_unawaited`; the module attaches it once."""
+        self._checker = checker
+
+    def start_unawaited(
+        self, change_set_id: ChangeSetId, head: GitObjectId
+    ) -> HeadCheckFailure | None:
+        """Start the check of the change set's head unless one runs, as a person's request,
+        and wait for nothing; why the head's last check failed, if it did."""
+        key = (change_set_id, head)
+        failure = self._failures.get(key)
+        flight = self._pending.get(key)
+        if flight is not None and not flight.task.done():
+            return failure
+        if self._checker is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "No check of change set heads is attached.")
+        task = asyncio.create_task(self._checker(change_set_id, CheckStart.REQUESTED))
+        self._unawaited.add(task)
+        task.add_done_callback(partial(self._unawaited_landed, key))
+        return failure
 
     async def join(
         self,
@@ -116,10 +157,36 @@ class HeadCheckFlights:
         return flight
 
     def _landed(
-        self, key: tuple[ChangeSetId, GitObjectId], flight: _Flight, _: asyncio.Task[CheckRun]
+        self, key: tuple[ChangeSetId, GitObjectId], flight: _Flight, task: asyncio.Task[CheckRun]
     ) -> None:
         if self._pending.get(key) is flight:
             del self._pending[key]
+        self._remember(key, task)
+
+    def _unawaited_landed(
+        self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[CheckRun]
+    ) -> None:
+        self._unawaited.discard(task)
+        self._remember(key, task)
+
+    def _remember(self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[CheckRun]) -> None:
+        """Keep why the head's check failed, or forget it once one ran."""
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is None:
+            self._failures.pop(key, None)
+            return
+        self._failures.pop(key, None)
+        self._failures[key] = (
+            HeadCheckFailure(error.code.value.identifier, error.message)
+            if isinstance(error, DmwError)
+            else HeadCheckFailure(
+                ErrorCode.INTERNAL_ERROR.value.identifier, "The checks stopped unexpectedly."
+            )
+        )
+        while len(self._failures) > _KEPT_FAILURES:
+            del self._failures[next(iter(self._failures))]
 
 
 @dataclass(frozen=True, slots=True)

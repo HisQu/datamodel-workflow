@@ -287,6 +287,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         libraries=project_libraries,
         candidates=CandidateMatcher(context, ontology),
     )
+    # A merge asked on an unchecked head starts its check through this (R-3).
+    context.head_checks.attach(project_change_sets.run_checks)
     discussions = DiscussionService(context)
     process_items = ProcessItemService(context, project_content, project_libraries)
     maintained_items = MaintainedItemService(

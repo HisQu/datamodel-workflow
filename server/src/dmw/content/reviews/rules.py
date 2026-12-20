@@ -96,7 +96,7 @@ def merge_blocks(
     for it compares with an empty base. Other open findings need an
     acknowledgement, failing process consistency checks among them (PG-3). A head no check
     run covers blocks: it cannot show it is consistent until its checks are requested
-    (D-13; PRV-161). A model finding about one of `upstream_terms`, the terms an upstream
+    (D-13; a merge asked on it starts them). A model finding about one of `upstream_terms`, the terms an upstream
     owner brings in this change, is theirs and blocks nothing (`shape_violations`)."""
     if check_run is None:
         return _UNCHECKED

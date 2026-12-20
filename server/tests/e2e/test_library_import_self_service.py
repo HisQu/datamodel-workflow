@@ -4,8 +4,10 @@ first local upload into a corpus, with an import Workflow DMW ships (the install
 library's "Ingest text documents" or "Update the corpus from document records"), creates the
 corpus's upload source with only `propose_change`, whether or not the project's bindings name
 that Workflow (the orchestrator, 14 Dec, "Frictionless by default"). Binding any other
-Workflow, even one reading a source version from another library the project runs, or
-connecting a Cloud source, still needs `manage_curators`; a reader stays refused. The
+Workflow, even one reading a source version from another library the project runs, needs no
+more by default either; a project whose corpus row of the merge rules says "never" keeps it for
+the corpus's curators. Connecting a Cloud source still needs `manage_curators`, which is
+administration; a reader stays refused. The
 contributor's answer "merge" merges their import in the Run where the project's rules count
 it as their own work; under a stricter rule the Run says it waits for a curator and its goal
 stays unmet. Fictional people and texts only."""
@@ -22,7 +24,7 @@ import pytest
 
 from dmw.accounts import SystemGroup
 from tests.api.account_signup import signed_in_invitee
-from tests.api.project_groups import let_sole_curators_merge, project_group_id
+from tests.api.project_groups import let_sole_curators_merge, project_group_id, set_merge_rows
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP
 from tests.api.test_dmw_library import _log_in_headers, _wait_for
 from tests.api.threads_setup import SEGMENTATION
@@ -211,7 +213,7 @@ def test_a_contributor_uploads_first_and_later_with_the_import_workflow_dmw_ship
     assert at(waiting, "outcome", "state") != "satisfied", waiting
 
 
-def test_another_import_workflow_or_a_cloud_source_still_needs_manage_curators(
+def test_another_import_workflow_needs_a_curator_only_where_the_corpus_row_asks(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
     # The project runs "Ingest text documents" from a library of its own choosing, which reads
@@ -225,11 +227,9 @@ def test_another_import_workflow_or_a_cloud_source_still_needs_manage_curators(
     contributor = _member(client, admin, project_id, "Cy", SystemGroup.CONTRIBUTORS)
     corpus = _corpus(client, contributor, project_id)
 
-    custom = _upload(client, contributor, corpus, LETTER, project.library_reference(INGEST))
-    assert (custom.status_code, at(custom.json(), "details", "action")) == (
-        403,
-        "manage_curators",
-    )
+    set_merge_rows(client, admin, project_id, "never", "corpus")
+    kept = _upload(client, contributor, corpus, LETTER, project.library_reference(INGEST))
+    assert (kept.status_code, at(kept.json(), "details", "action")) == (403, "review_change")
     cloud = client.post(
         f"/api/projects/{project_id}/source-imports",
         headers=contributor,
@@ -241,3 +241,8 @@ def test_another_import_workflow_or_a_cloud_source_still_needs_manage_curators(
     )
     assert (cloud.status_code, at(cloud.json(), "details", "action")) == (403, "manage_curators")
     assert _sources(client, admin, project_id) == []
+
+    set_merge_rows(client, admin, project_id, "allowed", "corpus")
+    custom = _upload(client, contributor, corpus, LETTER, project.library_reference(INGEST))
+    assert custom.status_code == 200, custom.text
+    assert len(_sources(client, admin, project_id)) == 1
