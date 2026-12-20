@@ -135,7 +135,7 @@ build, `just deploy-archive` refuses and names the command that builds it, `just
 <commit>` for an older commit whose build is gone. `versions.toml` records the binary's SHA-256
 beside the pin, and both commands refuse a build with other bytes, naming both hashes; when the
 pin moves, record the hash `just nrese-artefact` prints. So a commit packs to the same archive
-on any PC and any day. The binary is built for x86-64-v3 (AVX2); `just
+on any PC and any day, whatever that PC's Git is set to (its line endings, say). The binary is built for x86-64-v3 (AVX2); `just
 deploy-check` runs it in the built image and refuses a host whose CPU lacks that, in NRESE's own
 words.
 

@@ -22,6 +22,7 @@ import argparse
 import gzip
 import io
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -50,6 +51,14 @@ SERVER_DEFAULTS: Final = "server/src/dmw/kernel/configuration_defaults.toml"
 REQUIREMENT_FILE: Final = ".dmw-requirement"
 BUILD_FILE: Final = "server/build.json"
 """The commit the archive carries, in the server image's build context; ignored by git."""
+UNCONFIGURED: Final = (
+    *("-c", "core.autocrlf=false", "-c", "core.eol=lf", "-c", "tar.umask=0002"),
+    *("-c", f"core.attributesFile={os.devnull}"),
+)
+"""No setting of the packing machine's Git changes the archive's bytes: no line-ending
+conversion (this PC's Git sets autocrlf), git's own mode mask, no machine-wide attributes
+(GIT_ATTR_NOSYSTEM too). The commits' own .gitattributes still apply; neither DMW's nor GTA's
+names a filter, ident, encoding or export- attribute, whose effects no setting here undoes."""
 
 
 def gta_requirement(commit: str) -> str:
@@ -111,7 +120,10 @@ def _nrese_entries(commit: str) -> list[tuple[str, bytes]]:
 
 def _git(repository: Path, *arguments: str) -> bytes:
     done = subprocess.run(  # noqa: S603 - git on our own repositories
-        [tool("git"), "-C", str(repository), *arguments], capture_output=True, check=False
+        [tool("git"), *UNCONFIGURED, "-C", str(repository), *arguments],
+        capture_output=True,
+        check=False,
+        env={**os.environ, "GIT_ATTR_NOSYSTEM": "1"},
     )
     if done.returncode:
         message = f"git {arguments[0]} failed in {repository}: {done.stderr.decode().strip()}"

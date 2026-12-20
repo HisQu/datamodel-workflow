@@ -112,7 +112,8 @@ def _nrese_commit(
     monkeypatch.syspath_prepend(str(SCRIPTS))
     deploy = importlib.import_module("deploy_archive")
     gta = tmp_path / "gta"
-    gta_commit = committed(gta, {"gta.txt": "Fictional GTA\n"})
+    # As GTA's own tree: no .gitattributes.
+    gta_commit = committed(gta, {".gitattributes": "", "gta.txt": "Fictional GTA\nline two\n"})
     requirement = f"gta @ git+ssh://git@example.invalid/gta.git@{gta_commit}"
     checkout = tmp_path / "dmw"
     versions = (
@@ -227,3 +228,43 @@ def test_a_commit_packs_to_the_same_bytes_on_another_day(
     assert deploy.main([commit]) == 0
 
     assert archive.read_bytes() == first
+
+
+@pytest.mark.parametrize(
+    ("config", "attributes"),
+    [
+        ("[core]\n\tautocrlf = true\n", None),
+        ("[core]\n\teol = crlf\n\tattributesFile = {attributes}\n", "* text\n"),
+        ("[core]\n\tattributesFile = {attributes}\n", "* export-ignore\n"),
+        ("[tar]\n\tumask = 0077\n", None),
+    ],
+    ids=["autocrlf", "eol crlf for all text", "export-ignore for all", "umask 0077"],
+)
+def test_no_setting_of_the_packing_machines_git_changes_the_archive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, config: str, attributes: str | None
+) -> None:
+    """Spec (orchestrator, 20 Dec): an archive carries the bytes of the commits it packs, whatever
+    the packing machine's Git is configured to do; GTA's LF text stays LF where autocrlf is on."""
+    deploy, commit = _nrese_commit(tmp_path, monkeypatch)
+    _built(tmp_path / "artefacts" / PIN, PIN)
+    archive = tmp_path / "dmw" / ".local" / f"dmw-{commit[:12]}.tar.gz"
+    machine = tmp_path / "machine"
+    machine.mkdir()
+    (machine / "attributes").write_text(attributes or "", encoding="utf-8")
+    (machine / "unconfigured").write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(machine / "unconfigured"))
+    assert deploy.main([commit]) == 0
+    unconfigured = archive.read_bytes()
+    archive.unlink()
+    configured = config.format(attributes=(machine / "attributes").as_posix())
+    (machine / "configured").write_text(configured, encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(machine / "configured"))
+
+    assert deploy.main([commit]) == 0
+
+    assert archive.read_bytes() == unconfigured
+    with tarfile.open(archive) as packed:
+        gta = packed.extractfile("dmw/server/gta/gta.txt")
+        assert gta is not None
+        assert gta.read() == b"Fictional GTA\nline two\n"
