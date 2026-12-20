@@ -1,4 +1,4 @@
-import { statusForViewer } from "../../../api/threads/statusForViewer";
+import { NONE_WAITING, statusForViewer } from "../../../api/threads/statusForViewer";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import { useReadUpTo } from "./readMarks";
@@ -8,8 +8,6 @@ export interface ThreadRowFacts {
   readonly lastEntryNumber: number;
   readonly unread: boolean;
 }
-
-const NONE_WAITING: ReadonlySet<string> = new Set();
 
 /**
  * A row of the Thread list: its status and unread marker come with the list line (Q-61),

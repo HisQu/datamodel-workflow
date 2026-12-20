@@ -38,7 +38,6 @@ from dmw.content.public.reviews import CandidateId, ReviewRequestId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
-from dmw.threads import PlacementState
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -59,15 +58,10 @@ async def read_inbox(
 ) -> InboxBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    resources = application_resources(request)
-    persons = await persons_inbox(resources, caller.principal, project, limit=limit)
-    placements = await resources.threads.placements.of_project(caller.principal.user_id, project)
-    settled = {
-        listed.placement.thread_id
-        for listed in placements
-        if listed.placement.state is PlacementState.SETTLED
-    }
-    return InboxBody.of(persons, project, settled=settled)
+    persons = await persons_inbox(
+        application_resources(request), caller.principal, project, limit=limit
+    )
+    return InboxBody.of(persons, project)
 
 
 @review_collaboration_router.put(

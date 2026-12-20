@@ -70,6 +70,10 @@ class ThreadPlacementBody(_Body):
     """When the Thread woke the snooze (work started, or a person step asked for), while `woke`."""
     returned_at: datetime | None
     """When the person last brought it back to the active list; the active order counts it."""
+    settle_outcome: SettleOutcome | None = None
+    """For a `settle` only: what the one Settle did (`settled`, `ended` or `end_refused`)."""
+    end_problem: ProblemDetails | None = None
+    """With `end_refused`: why the end was refused; the Run is settled and waits on."""
 
     @classmethod
     def of(cls, placement: ThreadPlacement, *, pin_rank: int | None = None) -> Self:
@@ -119,13 +123,17 @@ class SettledRunBody(_Body):
 async def _settle(
     caller: ThreadCaller, request: Request, project: ProjectId, thread_ids: Sequence[str]
 ) -> list[tuple[str, Settled | DmwError]]:
-    """Module C's one Settle for each Run in turn, past any refused, with what waits for the
-    caller (`persons_inbox`, read once) and their `settle_waiting` preference."""
+    """Module C's one Settle for each Run in turn, past any refused, with the caller's
+    `settle_waiting` preference and, where it may end a Run, what waits for them
+    (`persons_inbox`, read once)."""
     person = caller.principal.user_id
-    resources = application_resources(request)
-    waiting = (await persons_inbox(resources, caller.principal, project)).waiting
     preferences = await caller.accounts.preferences.read(caller.principal)
     ends_waiting = preferences.settle_waiting is SettleWaiting.END
+    waiting = (
+        (await persons_inbox(application_resources(request), caller.principal, project)).waiting
+        if ends_waiting
+        else frozenset()
+    )
     results: list[tuple[str, Settled | DmwError]] = []
     for thread_id in thread_ids:
         try:
@@ -141,13 +149,23 @@ async def _settle(
                 can_settle=listing.can_settle,
             )
             settled = await caller.threads.settling.settle(
-                person, thread, waits_for_input=waits, ends_waiting=ends_waiting
+                person,
+                thread,
+                waits_for_input=waits,
+                ends_waiting=ends_waiting,
+                read_through=listing.last_entry_number,
             )
         except DmwError as refused:
             results.append((thread_id, refused))
             continue
         results.append((thread_id, settled))
     return results
+
+
+def _problem(request: Request, error: DmwError | None) -> ProblemDetails | None:
+    if error is None:
+        return None
+    return problem_details_for(error, request_id=request_id_of(request), instance=request.url.path)
 
 
 @placements_router.post(
@@ -158,8 +176,8 @@ async def _settle(
 async def place_thread(
     thread_id: str, body: PlaceThreadBody, caller: Caller, request: Request
 ) -> ThreadPlacementBody:
-    """Settle here is the one Settle (`settle_runs`), which says there what it ended or failed
-    to end; here a refused Settle is the error."""
+    """Settle here is the one Settle (`settle_runs`); its answer says what it did, and a
+    refused Settle is the error."""
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     if body.event not in PERSON_PLACEMENT_EVENTS:
         raise DmwError(
@@ -171,7 +189,12 @@ async def place_thread(
         ((_, settled),) = await _settle(caller, request, thread.project_id, [thread_id])
         if isinstance(settled, DmwError):
             raise settled
-        return ThreadPlacementBody.of(settled.placement)
+        return ThreadPlacementBody.of(settled.placement).model_copy(
+            update={
+                "settle_outcome": settled.outcome,
+                "end_problem": _problem(request, settled.end_refusal),
+            }
+        )
     placement = await caller.threads.placements.place(
         caller.principal.user_id,
         thread,
@@ -191,19 +214,13 @@ async def settle_runs(
 ) -> list[SettledRunBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-
-    def problem(error: DmwError | None) -> ProblemDetails | None:
-        if error is None:
-            return None
-        return problem_details_for(
-            error, request_id=request_id_of(request), instance=request.url.path
-        )
-
     return [
-        SettledRunBody(thread_id=thread_id, outcome=SettleOutcome.REFUSED, problem=problem(done))
+        SettledRunBody(
+            thread_id=thread_id, outcome=SettleOutcome.REFUSED, problem=_problem(request, done)
+        )
         if isinstance(done, DmwError)
         else SettledRunBody(
-            thread_id=thread_id, outcome=done.outcome, problem=problem(done.end_refusal)
+            thread_id=thread_id, outcome=done.outcome, problem=_problem(request, done.end_refusal)
         )
         for thread_id, done in await _settle(caller, request, project, body.thread_ids)
     ]

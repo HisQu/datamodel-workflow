@@ -24962,6 +24962,12 @@
       "ThreadPlacementBody": {
         "additionalProperties": false,
         "properties": {
+          "end_problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProblemDetails"},
+              {"type": "null"}
+            ]
+          },
           "pin_rank": {
             "anyOf": [
               {"type": "integer"},
@@ -24982,6 +24988,12 @@
               {"type": "null"}
             ],
             "title": "Returned At"
+          },
+          "settle_outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SettleOutcome"},
+              {"type": "null"}
+            ]
           },
           "settled_at": {
             "anyOf": [
@@ -59574,7 +59586,7 @@
     },
     "/api/threads/{thread_id}/placement": {
       "post": {
-        "description": "Settle here is the one Settle (`settle_runs`), which says there what it ended or failed\nto end; here a refused Settle is the error.",
+        "description": "Settle here is the one Settle (`settle_runs`); its answer says what it did, and a\nrefused Settle is the error.",
         "operationId": "place_thread_api_threads__thread_id__placement_post",
         "parameters": [
           {

@@ -1,3 +1,4 @@
+import { NONE_WAITING } from "../../../api/threads/statusForViewer";
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
@@ -39,7 +40,6 @@ import { useUserPreferences } from "../../profile";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
-const NONE_WAITING: ReadonlySet<string> = new Set();
 
 /**
  * The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you;

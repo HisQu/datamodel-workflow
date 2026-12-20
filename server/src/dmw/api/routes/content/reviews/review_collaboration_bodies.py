@@ -139,14 +139,16 @@ class InboxBody(_Body):
     )
 
     @classmethod
-    def of(
-        cls, persons: PersonsInbox, project_id: ProjectId, *, settled: Collection[ThreadId]
-    ) -> Self:
-        """`settled`: the Runs the caller settled, which set aside what they decide."""
+    def of(cls, persons: PersonsInbox, project_id: ProjectId) -> Self:
         inbox = persons.reviews
+        settled = persons.settled
 
-        def section(entries: tuple[InboxEntry, ...]) -> list[InboxEntryBody]:
-            return [InboxEntryBody.of(entry, project_id, settled=settled) for entry in entries]
+        def section(entries: tuple[InboxEntry, ...], *, asks: bool = False) -> list[InboxEntryBody]:
+            """`asks`: what waits for the caller, which settling its Run may set aside."""
+            return [
+                InboxEntryBody.of(entry, project_id, settled=settled if asks else ())
+                for entry in entries
+            ]
 
         knowledge = persons.knowledge.model_copy(
             update={
@@ -158,8 +160,8 @@ class InboxBody(_Body):
         )
         return cls(
             knowledge_data=knowledge,
-            waiting_for_me=section(inbox.waiting_for_me),
-            sent_back_to_me=section(inbox.sent_back_to_me),
+            waiting_for_me=section(inbox.waiting_for_me, asks=True),
+            sent_back_to_me=section(inbox.sent_back_to_me, asks=True),
             my_open_proposals=section(inbox.my_open_proposals),
             recently_merged=section(inbox.recently_merged),
             runs_waiting_for_you=sorted(str(run) for run in persons.waiting),

@@ -96,8 +96,6 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   if (readChange !== placementsChanged) {
     setReadChange(placementsChanged);
     refresh();
-    // What the person set aside follows their placements (module C's `set_aside`).
-    rereadReviewInbox(projectId);
   }
 
   useEffect(() => {
@@ -186,6 +184,31 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   );
 
   return { byThread, now, place, drop, settleAll, error };
+}
+
+/**
+ * What the person set aside follows their placements (module C's `set_aside`), so their inbox, and the top
+ * bar's count of it, is read again when module C says on the live socket that their placements changed (a
+ * settled Run asked them again, another device settled one) or the other pane changed them. Their own writes
+ * here read it in `changed`.
+ */
+export function useInboxFollowsPlacements(projectId: string): void {
+  const placementsChanged = useLiveProject(projectId, THREAD_LIST_LIMIT)?.placementsChanged ?? 0;
+  const seen = useRef(placementsChanged);
+  useEffect(() => {
+    if (seen.current === placementsChanged) return;
+    seen.current = placementsChanged;
+    rereadReviewInbox(projectId);
+  }, [projectId, placementsChanged]);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === changedStorageKeyOf(projectId)) rereadReviewInbox(projectId);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [projectId]);
 }
 
 /**

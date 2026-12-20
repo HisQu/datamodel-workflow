@@ -354,6 +354,12 @@ def test_one_settle_says_per_run_what_it_did_and_refuses_others_runs(
     assert (at(missing, "thread_id"), at(missing, "outcome")) == (unknown, "refused")
     (after,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
     assert at(after, "state") != "closed", "a kept waiting Run is not ended"
+    # The placement route's settle is the same Settle, and its answer says what it did.
+    place = f"/api/threads/{world.thread_id}/placement"
+    _ok(world, "POST", place, world.headers, json={"event": "unsettle"})
+    again = _ok(world, "POST", place, world.headers, json={"event": "settle"})
+    assert (at(again, "state"), at(again, "settle_outcome")) == ("settled", "settled")
+    assert at(again, "end_problem") is None
 
 
 def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -> None:

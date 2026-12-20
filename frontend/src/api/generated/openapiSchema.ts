@@ -5593,8 +5593,8 @@ export interface paths {
         put?: never;
         /**
          * Settle, un-settle, snooze or wake a Thread in your own list
-         * @description Settle here is the one Settle (`settle_runs`), which says there what it ended or failed
-         *     to end; here a refused Settle is the error.
+         * @description Settle here is the one Settle (`settle_runs`); its answer says what it did, and a
+         *     refused Settle is the error.
          */
         post: operations["place_thread_api_threads__thread_id__placement_post"];
         delete?: never;
@@ -21562,12 +21562,14 @@ export interface components {
         };
         /** ThreadPlacementBody */
         ThreadPlacementBody: {
+            end_problem?: components["schemas"]["ProblemDetails"] | null;
             /** Pin Rank */
             pin_rank: number | null;
             /** Pinned At */
             pinned_at: string | null;
             /** Returned At */
             returned_at: string | null;
+            settle_outcome?: components["schemas"]["SettleOutcome"] | null;
             /** Settled At */
             settled_at: string | null;
             /** Snoozed At */

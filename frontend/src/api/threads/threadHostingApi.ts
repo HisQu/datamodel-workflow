@@ -118,12 +118,6 @@ export function attachConnector(
   });
 }
 
-/** Ends a Run its host settles while it waits for their input, as their preference says: it decides nothing, and Reopen
- * brings it back (Johannes, 1 Dec 13:07 and 15 Dec; `settleRun`). */
-export function closeThread(threadId: string): Promise<ThreadOverview> {
-  return requestJson({ method: "POST", path: threadPath(threadId, "/close"), decodeResponse: decodeThreadOverview });
-}
-
 /** A closed Thread opens again, saved: one Settle ended, or one closed before F69. */
 export function reopenThread(threadId: string): Promise<ThreadOverview> {
   return requestJson({ method: "POST", path: threadPath(threadId, "/reopen"), decodeResponse: decodeThreadOverview });
