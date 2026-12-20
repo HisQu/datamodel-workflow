@@ -183,10 +183,15 @@ async def test_the_real_workers_refusal_reaches_the_caller_as_itself(
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the hang-up watch is POSIX's (select.poll)")
-def test_a_busy_worker_ends_as_soon_as_its_input_hangs_up() -> None:
+async def test_a_busy_worker_ends_as_soon_as_its_input_hangs_up() -> None:
     """No worker outlives its server: in a session of its own, a signal to the server's group
     never reaches it, so the server dying or stopping is seen only as its input closing, also
     while a run that would never end holds the main thread."""
+    assert await asyncio.to_thread(_ends_when_its_input_hangs_up) == 0
+
+
+def _ends_when_its_input_hangs_up() -> int | None:
+    """The stand-in worker's exit code after a run that never ends and its input's close."""
     worker = subprocess.Popen(  # noqa: S603 - this test's own Python and stand-in worker
         STAND_IN_WORKER, stdin=subprocess.PIPE, stdout=subprocess.PIPE
     )
@@ -198,7 +203,7 @@ def test_a_busy_worker_ends_as_soon_as_its_input_hangs_up() -> None:
             worker.stdout.read(frame_length(ready))
             worker.stdin.write(frame(RunChecks(_request(OVERRUN))))
             worker.stdin.close()  # the server's end goes away mid-run
-            assert worker.wait(timeout=10) == 0
+            return worker.wait(timeout=10)
     finally:
         if worker.poll() is None:  # never leave the worker running on the test host
             worker.kill()
