@@ -6,6 +6,16 @@
 # (.local/relay2/ownership-1219/ on the owner's PC) and how the uses leave.
 
 [[folders]]
+folder = "frontend/scripts"
+count = 14
+reason = "Web app checks and the reader fixture's tests (WEB-2): they name the document view and its segment types. Wave 3 of the consolidation plan renames it with the view; fixtures become fictional."
+
+[[folders]]
+folder = "frontend/scripts/reader-fixture"
+count = 56
+reason = "Web app checks and the reader fixture's tests (WEB-2): they name the document view and its segment types. Wave 3 of the consolidation plan renames it with the view; fixtures become fictional."
+
+[[folders]]
 folder = "frontend/src/api/content"
 count = 25
 reason = "Web app, API layer (WEB-2): decoders and types follow the server's names. Wave 3 of the consolidation plan renames it after the server, by regenerating."
@@ -87,7 +97,7 @@ reason = "Web app, knowledge data (WEB-2): the second accept form and the docume
 
 [[folders]]
 folder = "frontend/src/features/knowledgeData/readingRounds/opening"
-count = 28
+count = 30
 reason = "Web app, knowledge data (WEB-2): the second accept form and the document view's readings. Wave 3 of the consolidation plan renames it with module D."
 
 [[folders]]
@@ -132,7 +142,7 @@ reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segm
 
 [[folders]]
 folder = "frontend/src/features/sources/document"
-count = 14
+count = 15
 reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segment examples. Wave 3 of the consolidation plan renames it with the view."
 
 [[folders]]
@@ -147,17 +157,17 @@ reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segm
 
 [[folders]]
 folder = "frontend/src/features/sources/document/regest"
-count = 127
+count = 119
 reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segment examples. Wave 3 of the consolidation plan renames it with the view."
 
 [[folders]]
 folder = "frontend/src/features/sources/document/regest/conclusions"
-count = 5
+count = 4
 reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segment examples. Wave 3 of the consolidation plan renames it with the view."
 
 [[folders]]
 folder = "frontend/src/features/sources/document/regest/entities"
-count = 8
+count = 7
 reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segment examples. Wave 3 of the consolidation plan renames it with the view."
 
 [[folders]]
@@ -172,7 +182,7 @@ reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segm
 
 [[folders]]
 folder = "frontend/src/features/threads/entries"
-count = 67
+count = 69
 reason = "Web app, threads (WEB-2): run preparation and entries show batch plans in the genre's names. Wave 3 of the consolidation plan renames it with module C."
 
 [[folders]]
@@ -207,12 +217,12 @@ reason = "Web app texts (WEB-2): visible texts and keys name the genre's documen
 
 [[folders]]
 folder = "frontend/src/i18n/locales/de"
-count = 17
+count = 19
 reason = "Web app texts (WEB-2): visible texts and keys name the genre's document and view. Wave 3 of the consolidation plan renames it with the routes, in every language."
 
 [[folders]]
 folder = "frontend/src/i18n/locales/en"
-count = 15
+count = 19
 reason = "Web app texts (WEB-2): visible texts and keys name the genre's document and view. Wave 3 of the consolidation plan renames it with the routes, in every language."
 
 [[folders]]
@@ -246,14 +256,34 @@ count = 23
 reason = "Vendored view's README and pin (WEB-2): they name the view as its repository does; the name changes there first."
 
 [[folders]]
+folder = "schema"
+count = 72
+reason = "Generated from the server's API and protocol (WEB-2, SRD-2): it falls when the server's names change; never edited by hand."
+
+[[folders]]
+folder = "schema/connector-protocol/examples"
+count = 2
+reason = "Generated from the server's API and protocol (WEB-2, SRD-2): it falls when the server's names change; never edited by hand."
+
+[[folders]]
+folder = "scripts"
+count = 14
+reason = "Repository tooling (EDGES-1, EDGES-6): sandbox walks and recipes name the genre's documents and the document view. Wave 3 of the consolidation plan renames it; walks become fictional."
+
+[[folders]]
+folder = "scripts/sandbox_runner"
+count = 1
+reason = "Repository tooling (EDGES-1, EDGES-6): sandbox walks and recipes name the genre's documents and the document view. Wave 3 of the consolidation plan renames it; walks become fictional."
+
+[[folders]]
+folder = "scripts/sandbox_runner/walks"
+count = 39
+reason = "Repository tooling (EDGES-1, EDGES-6): sandbox walks and recipes name the genre's documents and the document view. Wave 3 of the consolidation plan renames it; walks become fictional."
+
+[[folders]]
 folder = "server/seed/library"
 count = 3
 reason = "Shared library (EDGES-2): steps, tools and Workflows default to the genre's segment kinds. The library move's second stage gives generic versions (wave 3)."
-
-[[folders]]
-folder = "server/seed/library/history"
-count = 296
-reason = "Shared library history (EDGES-2): released library versions, kept as they shipped. A rename does not change them; only a new release replaces them."
 
 [[folders]]
 folder = "server/seed/library/items/steps"
@@ -262,7 +292,7 @@ reason = "Shared library (EDGES-2): steps, tools and Workflows default to the ge
 
 [[folders]]
 folder = "server/seed/library/items/tools"
-count = 25
+count = 26
 reason = "Shared library (EDGES-2): steps, tools and Workflows default to the genre's segment kinds. The library move's second stage gives generic versions (wave 3)."
 
 [[folders]]
@@ -417,7 +447,7 @@ reason = "Module C, result acceptances (SRD-2): an acceptance step decides an it
 
 [[folders]]
 folder = "server/src/dmw/threads/services/tool_turns"
-count = 73
+count = 74
 reason = "Module C, tool turns (SRD-2): the batch tools' parameters and limits are named for the genre. Wave 3 of the consolidation plan renames it with the batch-plan schema."
 
 [[folders]]
@@ -467,7 +497,7 @@ reason = "Tests (SC-7): they test code that still carries the genre's names, or 
 
 [[folders]]
 folder = "server/tests/content/process"
-count = 10
+count = 11
 reason = "Tests (SC-7): they test code that still carries the genre's names, or use its shapes as fixtures. Wave 3 of the consolidation plan renames it; fixtures become fictional."
 
 [[folders]]
@@ -507,12 +537,12 @@ reason = "Tests (SC-7): they test code that still carries the genre's names, or 
 
 [[folders]]
 folder = "server/tests/e2e"
-count = 237
+count = 238
 reason = "End-to-end tests (SC-7): scenarios use the genre's documents. Wave 3 of the consolidation plan renames it; scenarios become fictional."
 
 [[folders]]
 folder = "server/tests/kernel"
-count = 5
+count = 6
 reason = "Tests (SC-7): they test code that still carries the genre's names, or use its shapes as fixtures. Wave 3 of the consolidation plan renames it; fixtures become fictional."
 
 [[folders]]
@@ -547,7 +577,7 @@ reason = "Tests (SC-7): they test code that still carries the genre's names, or 
 
 [[folders]]
 folder = "server/tests/threads/batches"
-count = 91
+count = 92
 reason = "Tests (SC-7): they test code that still carries the genre's names, or use its shapes as fixtures. Wave 3 of the consolidation plan renames it; fixtures become fictional."
 
 [[folders]]

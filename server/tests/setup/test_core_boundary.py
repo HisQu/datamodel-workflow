@@ -5,8 +5,11 @@ The script is loaded from the repository's `scripts/` folder."""
 from __future__ import annotations
 
 import importlib.util
+import io
 import sys
+import tarfile
 import tomllib
+import unicodedata
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -42,6 +45,7 @@ def test_a_named_library_model_or_import_is_refused(guard: ModuleType, tmp_path:
     _write(tmp_path, "frontend/src/ok.tsx", "export const embeddingSettings = 1;\n")
     _write(tmp_path, "frontend/node_modules/x/faiss.js", "faiss\n")
     _write(tmp_path, "tools/rg/uses_faiss.py", "import faiss\n")
+    _snapshot(tmp_path, {})
     _baseline(tmp_path, {})
 
     found = guard.violations(tmp_path, guard.Rules.read(guard.RULES_FILE))
@@ -81,8 +85,25 @@ GENRE: Final = tomllib.loads((REPOSITORY / "scripts/core_boundary.toml").read_te
 DOCUMENT, DOCUMENTS = GENRE["genre"][0]["forms"][:2]
 PART: Final = GENRE["genre"][1]["forms"][1]
 UMLAUT: Final = next(f for word in GENRE["genre"] for f in word["forms"] if not f.isascii())
-COMPOUND: Final = next(f for word in GENRE["genre"] for f in word["forms"] if "_" in f)
+FIRST, SECOND = next(f for word in GENRE["genre"] for f in word["forms"] if "_" in f).split("_")
 PLAN = "server/src/dmw/batches/plan.py"
+NAMED = f"Plan{DOCUMENT.capitalize()}"
+
+
+def _snapshot(root: Path, files: dict[str, str], base: dict[str, str] | None = None) -> None:
+    """`files` as a gate snapshot holds them; with `base`, the merge base's records too."""
+    for path, text in files.items():
+        _write(root, path, text)
+    _write(root, ".gate-tracked-files", "\0".join(files))
+    if base is not None:
+        changed = [path for path, text in files.items() if base.get(path) != text]
+        _write(root, ".gate-changed-files", "\0".join(["0" * 40, *changed]))
+        with tarfile.open(root / ".gate-base-files.tar", "w") as archive:
+            for path in (path for path in changed if path in base):
+                data = base[path].encode("utf-8")
+                member = tarfile.TarInfo(path)
+                member.size = len(data)
+                archive.addfile(member, io.BytesIO(data))
 
 
 def _baseline(root: Path, counts: dict[str, int]) -> None:
@@ -97,53 +118,77 @@ def _check(guard: ModuleType, root: Path, *flags: str) -> int:
     return int(guard.main(["--root", str(root), *flags]))
 
 
+def _hits(guard: ModuleType, root: Path) -> list[tuple[str, int]]:
+    rules = guard.Rules.read(guard.RULES_FILE)
+    found = guard.genre_hits(root, rules, guard.genre_files(root, rules))
+    return [(hit.path, hit.line) for hit in found]
+
+
 @pytest.mark.parametrize(
     ("line", "hits"),
     [
         (f"assembled = Assembled{DOCUMENT.capitalize()}(maximum_{DOCUMENTS})", 2),
         (f'ROUTE = "/batches/:id/{DOCUMENTS}"; {DOCUMENT.upper()}_LIMIT = 5', 2),
         (f"segment = {PART}[0] or '{UMLAUT.capitalize()}'", 2),
-        (f"{COMPOUND}_type = {COMPOUND.split('_')[0]}{COMPOUND.split('_')[1].capitalize()}", 2),
+        (f"'{unicodedata.normalize('NFD', UMLAUT)}'", 1),
+        (f"{FIRST}_{SECOND}_type = {FIRST}{SECOND.capitalize()}Type", 2),
+        (f"{FIRST}{SECOND}, {FIRST}-{SECOND}, {FIRST.capitalize()} {SECOND}, {FIRST.upper()}_X", 3),
         (f"in{DOCUMENT}tion, {DOCUMENT}lity, the change set's head, Kopf der Seite", 0),
     ],
 )
 def test_genre_forms_count_as_whole_words(
     guard: ModuleType, tmp_path: Path, line: str, hits: int
 ) -> None:
-    _write(tmp_path, PLAN, line + "\n")
-    assert len(guard.genre_hits(tmp_path, guard.Rules.read(guard.RULES_FILE))) == hits
+    _snapshot(tmp_path, {PLAN: line + "\n"})
+    assert len(_hits(guard, tmp_path)) == hits
 
 
-def test_a_new_genre_word_fails_and_says_where_it_belongs(
+def test_a_new_genre_word_fails_naming_only_the_new_line(
     guard: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _write(tmp_path, PLAN, f"source: Plan{DOCUMENT.capitalize()}\nmaximum = 3\n")
     _baseline(tmp_path, {"server/src/dmw/batches": 1})
-    assert _check(guard, tmp_path) == 0
-    _write(tmp_path, PLAN, f"source: Plan{DOCUMENT.capitalize()}\nmaximum_{DOCUMENTS} = 3\n")
+    base = {PLAN: f"source: {NAMED}\nmaximum = 3\n"}
+    _snapshot(tmp_path, {PLAN: f"source: {NAMED}\nmaximum_{DOCUMENTS} = 3\n"}, base)
 
     assert _check(guard, tmp_path) == 1
     message = capsys.readouterr().err
     assert "server/src/dmw/batches: 1 -> 2" in message
     assert f"{PLAN}:2: '{DOCUMENTS}'" in message
+    assert f"{PLAN}:1:" not in message
+    assert "unknown" not in message
     assert GENRE["genre"][0]["instead"] in message
     assert "with the kind taken from the project" in message
 
 
-def test_the_project_seed_and_the_vendored_view_are_not_counted(
+def test_every_file_type_under_the_roots_counts_but_not_a_project_seed_or_the_skipped(
     guard: ModuleType, tmp_path: Path
 ) -> None:
-    _write(tmp_path, f"server/seed/project-x/items/{DOCUMENT}.json", f'["{DOCUMENT}"]\n')
-    _write(tmp_path, f"{GENRE['genre_skip'][0]}/view.ts", f"export const {DOCUMENT} = 1;\n")
-    _write(tmp_path, "server/seed/library/items/steps/split.json", f'["{PART}"]\n')
-    found = guard.genre_hits(tmp_path, guard.Rules.read(guard.RULES_FILE))
-    assert [hit.path for hit in found] == ["server/seed/library/items/steps/split.json"]
+    files = {
+        f"server/seed/project-x/items/{PART}.json": f'["{DOCUMENT}"]\n',
+        "server/seed/library/history/step/1.json": f'["{PART}"]\n',
+        f"{GENRE['genre_skip'][0]}/view.ts": f"export const {DOCUMENT} = 1;\n",
+        "server/seed/library/items/steps/split.json": f'["{PART}"]\n',
+        "server/tests/fixtures/rows.csv": f"{PART};1\n",
+        "frontend/scripts/fixture.mts": f"export const {DOCUMENT} = 1;\n",
+    }
+    _snapshot(tmp_path, files)
+    assert _hits(guard, tmp_path) == [
+        ("frontend/scripts/fixture.mts", 1),
+        ("server/seed/library/items/steps/split.json", 1),
+        ("server/tests/fixtures/rows.csv", 1),
+    ]
+
+
+def test_a_folder_name_counts_once_in_its_parent_row(guard: ModuleType, tmp_path: Path) -> None:
+    folder = f"server/src/dmw/{DOCUMENT}"
+    _snapshot(tmp_path, {f"{folder}/a.py": "a = 1\n", f"{folder}/b.py": "b = 1\n"})
+    assert _hits(guard, tmp_path) == [(folder, 0)]
 
 
 def test_a_lower_count_fails_until_tightened_which_keeps_the_reason(
     guard: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _write(tmp_path, PLAN, f"source: Plan{DOCUMENT.capitalize()}\n")
+    _snapshot(tmp_path, {PLAN: f"source: {NAMED}\n"})
     _baseline(tmp_path, {"server/src/dmw/batches": 3})
 
     assert _check(guard, tmp_path) == 1
@@ -160,7 +205,7 @@ def test_a_lower_count_fails_until_tightened_which_keeps_the_reason(
 def test_a_moved_file_is_named_as_a_move_not_only_as_growth(
     guard: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _write(tmp_path, "server/src/dmw/threads/batches/plan.py", f"x: Plan{DOCUMENT.capitalize()}\n")
+    _snapshot(tmp_path, {"server/src/dmw/threads/batches/plan.py": f"x: {NAMED}\n"})
     _baseline(tmp_path, {"server/src/dmw/batches": 1})
 
     assert _check(guard, tmp_path) == 1
