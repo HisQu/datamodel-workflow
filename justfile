@@ -44,7 +44,7 @@ cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-targe
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels`, its version scripts/tool_wheels.toml's; the Python and huggingface-hub it fetches with, versions.toml's [[model_fetch]].
 _embedding := replace_regex(_tool_wheels, '(?ms)\A.*?^name = "embedding"\r?\nversion = "([^"]*)".*\z', '$1')
 embedding_package_version := if _embedding =~ '^[0-9]+(\.[0-9]+)+$' { _embedding } else { error("scripts/tool_wheels.toml pins no embedding version") }
-_model_fetch := replace_regex(_versions, '(?ms)\A.*?^\[\[model_fetch\]\]\r?\nname = "embedding"\r?\npython = "([^"]*)"\r?\nhuggingface_hub = "([^"]*)".*\z', '$1 $2')
+_model_fetch := replace_regex(_versions, '(?ms)\A.*?^\[\[model_fetch\]\]\r?\nname = "embedding"\r?\npython_version = "([^"]*)"\r?\nhuggingface_hub = "([^"]*)".*\z', '$1 $2')
 model_fetch_python := if _model_fetch =~ '^3\.[0-9]+ [0-9]+(\.[0-9]+)+$' { replace_regex(_model_fetch, ' .*', '') } else { error("versions.toml pins no [[model_fetch]] embedding") }
 huggingface_hub_version := replace_regex(_model_fetch, '^.* ', '')
 # The OWL-RS commit NRESE is built from (Q-79), versions.toml's [[built_image]] nrese. The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.

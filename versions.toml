@@ -28,7 +28,7 @@ packages = ["frontend", "connector"]
 # three keys in this order.
 [[model_fetch]]
 name = "embedding"
-python = "3.12"
+python_version = "3.12"
 huggingface_hub = "0.36.0"
 
 # Images DMW builds itself, by the exact commit of their source. NRESE (Q-79): `just nrese-build`

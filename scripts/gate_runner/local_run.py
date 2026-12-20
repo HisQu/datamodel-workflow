@@ -28,7 +28,6 @@ from .common import (
     EXCHANGE_TEST,
     EXCHANGE_TESTS,
     HANG_GUARD,
-    JUSTFILE_READS,
     LOCAL_FOLDER,
     NRESE_BUILD_RECIPE,
     OPT_IN_EXCLUSIONS,
@@ -40,6 +39,8 @@ from .common import (
     GateError,
     capture,
     default_workers,
+    git_show,
+    nrese_image_tag,
     run,
     tool,
 )
@@ -64,23 +65,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-def git_show(repository: Path, commit: str, name: str) -> str:
-    return run([tool("git"), "show", f"{commit}:{name}"], repository, quiet=True)
-
-
 def tracked_at(commit: str, name: str) -> bool:
     return capture([tool("git"), "cat-file", "-e", f"{commit}:{name}"], cwd=ROOT).returncode == 0
-
-
-def nrese_image_tag(commit: str) -> str:
-    """The NRESE image tag, as the justfile at `commit` derives it from the OWL-RS commit."""
-    with tempfile.TemporaryDirectory(prefix="dmw-gate-justfile-") as folder:
-        justfile = Path(folder) / "justfile"
-        for name in ("justfile", *JUSTFILE_READS):
-            (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
-            (Path(folder) / name).write_text(git_show(ROOT, commit, name), encoding="utf-8")
-        argv = [tool("just"), "--justfile", str(justfile), "--working-directory", str(ROOT)]
-        return run([*argv, "--evaluate", "nrese_image"], ROOT, quiet=True).strip()
 
 
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:

@@ -33,7 +33,7 @@ including the chapters left out because they are about named persons (IN-8; Baye
 `[tool_runtimes.python] find_links` naming a folder with the converter's wheel. uv installs
 the rest from the tool's pinned block. `just configure-local` writes the profile
 `annual-reports` and both folders into the connector's settings, and `just annual-reports-prepare`
-fills them (README.md, "Load the MVP 2 example").
+fills them (README.md, "3. Load the annual-reports example").
 
 The demo creates the model, the glossary and several steps live, so the starter does not
 contain them. Three starter items are **placeholders** that the demo fills: the label list
