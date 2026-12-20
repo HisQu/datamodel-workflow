@@ -123,14 +123,6 @@ source = "R-1"
 exit = "The owner is told the ranking default"
 
 [[open]]
-id = "PRV-122"
-date = 2026-12-01
-owner = "orchestrator"
-decision = "The built-in permission profile, the one permission choice at Start, and the editor gaps."
-source = "threads.md T-3c"
-exit = "The orchestrator checks the default permission choice at Start against the owner's answer of 2 Dec, then closes it or changes the default"
-
-[[open]]
 id = "PRV-141"
 date = 2026-12-09
 owner = "orchestrator"
@@ -1035,7 +1027,7 @@ decision = "Who may ask a project member to review a change set: whoever may com
 [[closed]]
 id = "PRV-047"
 closed = 2026-12-20
-by = "MA-C1, the owner's answer of 28 Oct; its fallback to the project's curators stays open as PRV-162"
+by = "MA-C1, the owner's answer of 28 Oct, as for PRV-048, the project rule that switches it; its fallback to the project's curators stays open as PRV-162"
 decision = "The installation merges its own system change in a team's project."
 
 [[closed]]
@@ -1055,3 +1047,9 @@ id = "PRV-165"
 closed = 2026-12-20
 by = "rule.dmw-product-defaults; split from PRV-014"
 decision = "Who may keep proposals in bulk: whoever may propose changes, as for resolving one."
+
+[[closed]]
+id = "PRV-122"
+closed = 2026-12-20
+by = "the owner's answers of 30 Nov and 2 Dec: the profile chosen at Start bounds what a Run's agent may reach, and its permission mode is Auto by default (threads/protocol/turns.py)"
+decision = "The built-in permission profile, the one permission choice at Start, and the editor gaps."
