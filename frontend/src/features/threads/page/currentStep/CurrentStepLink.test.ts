@@ -23,7 +23,10 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   step.remove();
 });
@@ -33,7 +36,10 @@ async function render(purpose: CurrentStepLinkPurpose, language: string): Promis
   const currentStep = createRef<HTMLElement>();
   (currentStep as { current: HTMLElement | null }).current = step;
   const context = { currentStep } as unknown as ThreadContextValue;
-  await act(async () => { root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStepLink, { purpose }))); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStepLink, { purpose })));
+    await Promise.resolve();
+  });
   const link = container.querySelector("button");
   if (link === null) throw new Error("no link");
   return link;
@@ -41,6 +47,9 @@ async function render(purpose: CurrentStepLinkPurpose, language: string): Promis
 
 it("moves keyboard focus to the current step", async () => {
   const link = await render("look", "en");
-  await act(async () => { link.click(); await Promise.resolve(); });
+  await act(async () => {
+    link.click();
+    await Promise.resolve();
+  });
   expect(document.activeElement).toBe(step);
 });

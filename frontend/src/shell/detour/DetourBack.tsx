@@ -7,7 +7,8 @@ import { useWorkspace } from "../workspace";
 import { detourOfMatches, detourReturnOfMatches } from "./detourRoutes";
 
 /** Where Escape belongs to something else: typing, an open menu or dialog. */
-const ESCAPE_OWNERS = 'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
+const ESCAPE_OWNERS =
+  'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
 
 /**
  * The one back control of a detour page (F87), top left above it, the same on every one: it
@@ -24,7 +25,9 @@ export default function DetourBack() {
   const workspace = useWorkspace();
   const { isActive } = workspace;
 
-  const back = useCallback(() => { workspace.back(returnTo); }, [workspace, returnTo]);
+  const back = useCallback(() => {
+    workspace.back(returnTo);
+  }, [workspace, returnTo]);
 
   useEffect(() => {
     if (!detour || !isActive) return undefined;
@@ -39,7 +42,9 @@ export default function DetourBack() {
       }, 0);
     };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); };
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
   }, [detour, isActive, back]);
 
   if (!detour) return null;

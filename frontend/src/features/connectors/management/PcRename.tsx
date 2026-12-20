@@ -29,22 +29,68 @@ export default function PcRename({ connector, onRenamed }: { connector: ListedCo
   };
   if (!editing) {
     return (
-      <AppButton type="button" variant="secondary" size="xs" onClick={() => { setName(connector.name); setEditing(true); }}>
+      <AppButton
+        type="button"
+        variant="secondary"
+        size="xs"
+        onClick={() => {
+          setName(connector.name);
+          setEditing(true);
+        }}
+      >
         {t("connectors.list.rename")}
       </AppButton>
     );
   }
   return (
-    <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); save(name.trim() === "" ? null : name.trim()); }}>
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save(name.trim() === "" ? null : name.trim());
+      }}
+    >
       <Field label={t("connectors.list.pcName")}>
-        {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} maxLength={MAXIMUM_NAME_LENGTH} onChange={(event) => { setName(event.target.value); }} />}
+        {(control) => (
+          <input
+            {...control}
+            className={FORM_COMPACT_CONTROL_CLASS}
+            value={name}
+            maxLength={MAXIMUM_NAME_LENGTH}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+          />
+        )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact /> : null}
       <div className="flex flex-wrap gap-2">
-        <AppButton type="submit" variant="primary" size="xs" disabled={saving}>{t("connectors.list.saveName")}</AppButton>
-        <AppButton type="button" variant="secondary" size="xs" disabled={saving} onClick={() => { setEditing(false); }}>{t("common.cancel")}</AppButton>
+        <AppButton type="submit" variant="primary" size="xs" disabled={saving}>
+          {t("connectors.list.saveName")}
+        </AppButton>
+        <AppButton
+          type="button"
+          variant="secondary"
+          size="xs"
+          disabled={saving}
+          onClick={() => {
+            setEditing(false);
+          }}
+        >
+          {t("common.cancel")}
+        </AppButton>
         {connector.givenName === null ? null : (
-          <AppButton type="button" variant="ghost" size="xs" disabled={saving} onClick={() => { save(null); }}>{t("connectors.list.useComputerName", { name: connector.device.label })}</AppButton>
+          <AppButton
+            type="button"
+            variant="ghost"
+            size="xs"
+            disabled={saving}
+            onClick={() => {
+              save(null);
+            }}
+          >
+            {t("connectors.list.useComputerName", { name: connector.device.label })}
+          </AppButton>
         )}
       </div>
     </form>

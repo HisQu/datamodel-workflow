@@ -18,7 +18,12 @@ export interface ReviewPresenceState {
  * mark, resolve or ask on the same head, `onActivity` reloads quietly; a new head is only
  * offered, never loaded under the reviewer's feet. A hidden tab sends no heartbeat.
  */
-export function useReviewPresence(changeSetId: string, unitKey: string | null, shownHead: string | null, onActivity: () => void): ReviewPresenceState {
+export function useReviewPresence(
+  changeSetId: string,
+  unitKey: string | null,
+  shownHead: string | null,
+  onActivity: () => void,
+): ReviewPresenceState {
   const [state, setState] = useState<ReviewPresenceState>({ present: [], newHead: false });
   const activity = useRef<string | null>(null);
   const reload = useRef(onActivity);

@@ -16,7 +16,10 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -25,9 +28,15 @@ const changedInAnotherTab = (key: string, newValue: string) => new StorageEvent(
 // Spec: web-app.md WA-6: a help tab follows the app's theme, also when it changes in another tab.
 describe("the theme across tabs", () => {
   it("shows a theme chosen in another tab", async () => {
-    await act(async () => { root.render(createElement(ThemeProvider, null, null)); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(ThemeProvider, null, null));
+      await Promise.resolve();
+    });
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    await act(async () => { window.dispatchEvent(changedInAnotherTab(THEME_STORAGE_KEY, "dark")); await Promise.resolve(); });
+    await act(async () => {
+      window.dispatchEvent(changedInAnotherTab(THEME_STORAGE_KEY, "dark"));
+      await Promise.resolve();
+    });
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
 });

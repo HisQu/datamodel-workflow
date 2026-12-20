@@ -41,7 +41,9 @@ describe("layoutWorkflowGraph", () => {
 
   it("keeps the pipeline straight when a sub-workflow or an input expands, and frames their own steps", () => {
     const collapsed = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
-    const expanded = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
+    const expanded = layout(
+      workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])),
+    );
     expect(new Set(PIPELINE.map((id) => boxOf(expanded, id).y)).size).toBe(1);
     const frame = boxOf(expanded, "prepare_subject");
     expect(frame.height).toBeGreaterThan(boxOf(collapsed, "prepare_subject").height);
@@ -52,7 +54,9 @@ describe("layoutWorkflowGraph", () => {
   });
 
   it("does not let open frames overlap", () => {
-    const boxes = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
+    const boxes = layout(
+      workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])),
+    );
     const [a, b] = [boxOf(boxes, "prepare_subject"), boxOf(boxes, ARTIFACT_NODE)];
     const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
     expect(apart).toBe(true);
@@ -63,7 +67,9 @@ describe("layoutWorkflowGraph", () => {
     const boxes = layout(graph);
     const tops = PIPELINE.map((id) => boxOf(boxes, id).y);
     expect(new Set(tops).size).toBe(1);
-    const portsTops = graph.nodes.filter((node) => node.band === "main").map((node) => cardGeometry(node, { density: "standard", open: false }).portsTop);
+    const portsTops = graph.nodes
+      .filter((node) => node.band === "main")
+      .map((node) => cardGeometry(node, { density: "standard", open: false }).portsTop);
     expect(new Set(portsTops.filter((top) => top !== null)).size).toBe(1);
     const opened = layout(graph, new Set(["review_annotations"]));
     expect(boxOf(opened, "review_annotations").width).toBeGreaterThan(boxOf(boxes, "review_annotations").width);

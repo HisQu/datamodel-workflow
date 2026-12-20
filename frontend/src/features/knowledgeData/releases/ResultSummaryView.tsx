@@ -23,26 +23,46 @@ export interface ResultSelection {
  * its document and the result, each opening; who made and who accepted it; and the process
  * schema and Run it came from.
  */
-export default function ResultSummaryView({ projectId, summary, select }: { projectId: string; summary: ResultSummary; select?: ResultSelection }) {
+export default function ResultSummaryView({
+  projectId,
+  summary,
+  select,
+}: {
+  projectId: string;
+  summary: ResultSummary;
+  select?: ResultSelection;
+}) {
   const { t, i18n } = useTranslation();
   const people = useMemberNames(projectId);
-  const size = t(summary.kind === "annotations" ? "data.index.annotations" : "data.index.statements", { count: summary.statements });
+  const size = t(summary.kind === "annotations" ? "data.index.annotations" : "data.index.statements", {
+    count: summary.statements,
+  });
   return (
     <div className="space-y-0.5">
       {select === undefined ? (
         <p>{size}</p>
       ) : (
         <OptionLabel align="start">
-          <input type="checkbox" checked={select.checked} onChange={(event) => { select.onChange(event.target.checked); }} />
+          <input
+            type="checkbox"
+            checked={select.checked}
+            onChange={(event) => {
+              select.onChange(event.target.checked);
+            }}
+          />
           <span>{size}</span>
         </OptionLabel>
       )}
       <div className={select === undefined ? "space-y-0.5" : "space-y-0.5 pl-6"}>
         <p className="flex flex-wrap gap-x-2">
           <DocumentVersionName reference={summary.document} />
-          <WorkspaceLink route={proposalPath(summary.source)} className="app-link text-xs">{t("data.release.openResult")}</WorkspaceLink>
+          <WorkspaceLink route={proposalPath(summary.source)} className="app-link text-xs">
+            {t("data.release.openResult")}
+          </WorkspaceLink>
         </p>
-        <p className="app-text-muted text-xs">{originText(t, people, summary.origin, summary.recordedAt, i18n.resolvedLanguage)}</p>
+        <p className="app-text-muted text-xs">
+          {originText(t, people, summary.origin, summary.recordedAt, i18n.resolvedLanguage)}
+        </p>
         <p className="app-text-muted flex flex-wrap gap-x-1 text-xs">
           {summary.processSchema === null ? null : (
             <>
@@ -51,7 +71,9 @@ export default function ResultSummaryView({ projectId, summary, select }: { proj
               <span aria-hidden="true">·</span>
             </>
           )}
-          <WorkspaceLink route={appPaths.thread(summary.run)} className="app-link">{t("data.release.origin.run")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.thread(summary.run)} className="app-link">
+            {t("data.release.origin.run")}
+          </WorkspaceLink>
         </p>
       </div>
     </div>
@@ -59,7 +81,13 @@ export default function ResultSummaryView({ projectId, summary, select }: { proj
 }
 
 /** "Made by an agent step started by Ada, 3 days ago · Accepted by Ben, 2 days ago". */
-function originText(t: TFunction, people: MemberNames, origin: ResultOrigin, recordedAt: string, language: string | undefined): string {
+function originText(
+  t: TFunction,
+  people: MemberNames,
+  origin: ResultOrigin,
+  recordedAt: string,
+  language: string | undefined,
+): string {
   const made = { time: formatTimeAgo(recordedAt, language) };
   const { made: maker, accepted } = origin;
   const madeText =
@@ -68,6 +96,12 @@ function originText(t: TFunction, people: MemberNames, origin: ResultOrigin, rec
       : maker.by === "review"
         ? t("data.release.origin.review", { ...made, ...namedPerson(people, maker.reviewer) })
         : t("data.release.origin.carried", { ...made, ...namedPerson(people, maker.curator) });
-  const acceptedText = accepted === null ? null : t("data.release.origin.accepted", { time: formatTimeAgo(accepted.at, language), ...namedPerson(people, accepted.curator) });
+  const acceptedText =
+    accepted === null
+      ? null
+      : t("data.release.origin.accepted", {
+          time: formatTimeAgo(accepted.at, language),
+          ...namedPerson(people, accepted.curator),
+        });
   return acceptedText === null ? madeText : `${madeText} · ${acceptedText}`;
 }

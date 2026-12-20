@@ -31,7 +31,18 @@ const PLACEMENT_CLASS: Readonly<Record<SuggestionListProps<unknown>["placement"]
  * field keeps the focus and names the active option with `suggestionOptionId`; Up and Down
  * move with `nextSuggestionIndex`. A pointer chooses without taking the focus.
  */
-export default function SuggestionList<T>({ id, label, items, activeIndex, itemKey, renderItem, onChoose, placement, groupOf, isDisabled }: SuggestionListProps<T>) {
+export default function SuggestionList<T>({
+  id,
+  label,
+  items,
+  activeIndex,
+  itemKey,
+  renderItem,
+  onChoose,
+  placement,
+  groupOf,
+  isDisabled,
+}: SuggestionListProps<T>) {
   return (
     <ul id={id} role="listbox" aria-label={label} className={PLACEMENT_CLASS[placement]}>
       {items.map((item, index) => {
@@ -41,7 +52,11 @@ export default function SuggestionList<T>({ id, label, items, activeIndex, itemK
         const disabled = isDisabled?.(item) ?? false;
         return [
           heading === null ? null : (
-            <li key={`${itemKey(item)}-group`} role="presentation" className="app-help-text px-2 pb-0.5 pt-2 text-xs font-semibold">
+            <li
+              key={`${itemKey(item)}-group`}
+              role="presentation"
+              className="app-help-text px-2 pb-0.5 pt-2 text-xs font-semibold"
+            >
               {heading}
             </li>
           ),
@@ -51,7 +66,11 @@ export default function SuggestionList<T>({ id, label, items, activeIndex, itemK
             role="option"
             aria-selected={index === activeIndex}
             aria-disabled={disabled || undefined}
-            className={classNames("app-nav-item px-2 py-1 text-sm", disabled ? "cursor-default" : "cursor-pointer", index === activeIndex && "app-nav-item-active")}
+            className={classNames(
+              "app-nav-item px-2 py-1 text-sm",
+              disabled ? "cursor-default" : "cursor-pointer",
+              index === activeIndex && "app-nav-item-active",
+            )}
             onMouseDown={(event) => {
               event.preventDefault();
               if (!disabled) onChoose(item);

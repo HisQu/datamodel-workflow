@@ -14,21 +14,45 @@ import { decisionReason, needText, remedyGroupName } from "./refusalWords";
  * `action` names what the person tried where the permission's own name would not say it,
  * such as renaming a project, which needs "Delete the project".
  */
-export default function BlockedState({ decision, action, children = null }: { decision: Decision; action?: string; children?: ReactNode }) {
+export default function BlockedState({
+  decision,
+  action,
+  children = null,
+}: {
+  decision: Decision;
+  action?: string;
+  children?: ReactNode;
+}) {
   const { t, i18n } = useTranslation();
   const waysOn = useContext(RefusalRemedyContext);
   const { remedy } = decision;
   if (decision.refusal === null) return children;
-  if (decision.refusal !== "missing_permission" || remedy === null) return <p className="text-sm">{decisionReason(t, decision)}</p>;
-  const list = (names: readonly string[], type: "conjunction" | "disjunction") => new Intl.ListFormat(i18n.resolvedLanguage, { type }).format(names);
+  if (decision.refusal !== "missing_permission" || remedy === null)
+    return <p className="text-sm">{decisionReason(t, decision)}</p>;
+  const list = (names: readonly string[], type: "conjunction" | "disjunction") =>
+    new Intl.ListFormat(i18n.resolvedLanguage, { type }).format(names);
   const who = [
-    remedy.holders.length === 0 ? null : t("refusals.blocked.haveIt", { groups: list(remedy.holders.map((group) => remedyGroupName(t, group)), "conjunction") }),
+    remedy.holders.length === 0
+      ? null
+      : t("refusals.blocked.haveIt", {
+          groups: list(
+            remedy.holders.map((group) => remedyGroupName(t, group)),
+            "conjunction",
+          ),
+        }),
     remedy.deciders.length === 0
       ? t("refusals.blocked.administrator")
       : t("refusals.blocked.canAdd", { count: remedy.deciders.length, names: list(remedy.deciders, "disjunction") }),
   ].filter((line) => line !== null);
   return (
-    <RefusalWords need={action === undefined ? t("refusals.blocked.need", { permission: needText(t, remedy.needs) }) : t("refusals.blocked.needFor", { action, permission: needText(t, remedy.needs) })} who={who.join(" ")}>
+    <RefusalWords
+      need={
+        action === undefined
+          ? t("refusals.blocked.need", { permission: needText(t, remedy.needs) })
+          : t("refusals.blocked.needFor", { action, permission: needText(t, remedy.needs) })
+      }
+      who={who.join(" ")}
+    >
       {waysOn?.(decision)}
     </RefusalWords>
   );

@@ -17,5 +17,9 @@ export default function DocumentVersionLabel({ reference }: { reference: Documen
   const load = useCallback((signal: AbortSignal) => findLatestDocumentVersion(documentId, signal), [documentId]);
   const { state: latest } = useLoad(load);
   if (latest.status !== "loaded") return null;
-  return <Chip size="regular">{t(latest.value.version === version ? "sources.corpus.latest" : "sources.document.olderVersion")}</Chip>;
+  return (
+    <Chip size="regular">
+      {t(latest.value.version === version ? "sources.corpus.latest" : "sources.document.olderVersion")}
+    </Chip>
+  );
 }

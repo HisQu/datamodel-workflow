@@ -43,7 +43,12 @@ export const EDGE_ROUTING = {
   cornerRadius: 8,
 } as const;
 
-export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, anchorsOf: (node: GraphNode) => NodeAnchors, orientation: GraphOrientation = "horizontal"): ReadonlyMap<string, EdgeRoute> {
+export function edgeRoutes(
+  graph: WorkflowGraph,
+  boxes: ReadonlyMap<string, NodeBox>,
+  anchorsOf: (node: GraphNode) => NodeAnchors,
+  orientation: GraphOrientation = "horizontal",
+): ReadonlyMap<string, EdgeRoute> {
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const origin = absoluteOrigins(graph, boxes);
   const anchors = new Map(graph.nodes.map((node) => [node.id, anchorsOf(node)]));
@@ -58,15 +63,33 @@ export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, Node
     const targetBox = boxes.get(edge.target);
     const sourceOrigin = origin.get(edge.source);
     const targetOrigin = origin.get(edge.target);
-    if (source === undefined || target === undefined || sourceBox === undefined || targetBox === undefined || sourceOrigin === undefined || targetOrigin === undefined) {
+    if (
+      source === undefined ||
+      target === undefined ||
+      sourceBox === undefined ||
+      targetBox === undefined ||
+      sourceOrigin === undefined ||
+      targetOrigin === undefined
+    ) {
       continue;
     }
     const sourceAnchors = anchors.get(source.id);
     const targetAnchors = anchors.get(target.id);
     // `then` leaves a card's side at header height; in the vertical layout, its bottom left corner, left of every output's dot and words (Sol r1 S1).
-    const thenOut = orientation === "vertical" ? { x: 0, y: sourceBox.height } : { x: sourceBox.width, y: sourceAnchors?.thenY ?? 0 };
-    const start = edge.kind === "then" ? thenOut : edge.sourcePort === null ? undefined : sourceAnchors?.anchors.get(edge.sourcePort);
-    const end = edge.kind === "then" ? { x: 0, y: targetAnchors?.thenY ?? 0 } : edge.targetPort === null ? undefined : targetAnchors?.anchors.get(edge.targetPort);
+    const thenOut =
+      orientation === "vertical" ? { x: 0, y: sourceBox.height } : { x: sourceBox.width, y: sourceAnchors?.thenY ?? 0 };
+    const start =
+      edge.kind === "then"
+        ? thenOut
+        : edge.sourcePort === null
+          ? undefined
+          : sourceAnchors?.anchors.get(edge.sourcePort);
+    const end =
+      edge.kind === "then"
+        ? { x: 0, y: targetAnchors?.thenY ?? 0 }
+        : edge.targetPort === null
+          ? undefined
+          : targetAnchors?.anchors.get(edge.targetPort);
     if (start === undefined || end === undefined) {
       continue;
     }
@@ -74,8 +97,17 @@ export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, Node
     const to = { x: targetOrigin.x + end.x, y: targetOrigin.y + end.y };
     const leavesRight = start.x >= sourceBox.width;
     const column = columns?.get(edge.id);
-    const points = column !== undefined ? { points: columnRoute(from, to, column), curve: false } : pointsOf(edge, from, to, leavesRight, lanes.get(edge.id) ?? null);
-    routes.set(edge.id, { source: from, target: to, path: points.curve ? curvePath(points.points) : roundedPath(points.points), extent: extentOf(points.points), ...points });
+    const points =
+      column !== undefined
+        ? { points: columnRoute(from, to, column), curve: false }
+        : pointsOf(edge, from, to, leavesRight, lanes.get(edge.id) ?? null);
+    routes.set(edge.id, {
+      source: from,
+      target: to,
+      path: points.curve ? curvePath(points.points) : roundedPath(points.points),
+      extent: extentOf(points.points),
+      ...points,
+    });
   }
   return routes;
 }
@@ -84,7 +116,13 @@ export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, Node
  * The points of an edge's route: the corners of a polyline, or for an input's curve its
  * start, two control points and its end. The path stays inside their box.
  */
-function pointsOf(edge: GraphEdge, from: Point, to: Point, leavesRight: boolean, lane: SkipLane | null): { readonly points: readonly Point[]; readonly curve: boolean } {
+function pointsOf(
+  edge: GraphEdge,
+  from: Point,
+  to: Point,
+  leavesRight: boolean,
+  lane: SkipLane | null,
+): { readonly points: readonly Point[]; readonly curve: boolean } {
   if (edge.route === "feed") {
     // Down from an input's bottom (or out of a step's right side inside an open input) into a tab.
     const drop = Math.max(24, (to.y - from.y) / 2);
@@ -92,7 +130,17 @@ function pointsOf(edge: GraphEdge, from: Point, to: Point, leavesRight: boolean,
     return { points: [from, first, { x: to.x, y: to.y - drop }, to], curve: true };
   }
   if (edge.route === "skip" && lane !== null) {
-    return { points: [from, { x: lane.out, y: from.y }, { x: lane.out, y: lane.y }, { x: lane.back, y: lane.y }, { x: lane.back, y: to.y }, to], curve: false };
+    return {
+      points: [
+        from,
+        { x: lane.out, y: from.y },
+        { x: lane.out, y: lane.y },
+        { x: lane.back, y: lane.y },
+        { x: lane.back, y: to.y },
+        to,
+      ],
+      curve: false,
+    };
   }
   return { points: oneTurn(from, to), curve: false };
 }
@@ -119,7 +167,12 @@ function curvePath([from, first, second, to]: readonly Point[]): string {
 function extentOf(points: readonly Point[]): EdgeRoute["extent"] {
   const x = Math.min(...points.map((point) => point.x));
   const y = Math.min(...points.map((point) => point.y));
-  return { x, y, width: Math.max(...points.map((point) => point.x)) - x, height: Math.max(...points.map((point) => point.y)) - y };
+  return {
+    x,
+    y,
+    width: Math.max(...points.map((point) => point.x)) - x,
+    height: Math.max(...points.map((point) => point.y)) - y,
+  };
 }
 
 /** A polyline of horizontal and vertical runs, its corners rounded. */
@@ -153,13 +206,21 @@ interface SkipLane {
 }
 
 /** Each skip edge's lane and channels (`skipChannels`), placed along the laid-out row. */
-function skipLanes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, origin: ReadonlyMap<string, Point>, plan: SkipPlan): ReadonlyMap<string, SkipLane> {
+function skipLanes(
+  graph: WorkflowGraph,
+  boxes: ReadonlyMap<string, NodeBox>,
+  origin: ReadonlyMap<string, Point>,
+  plan: SkipPlan,
+): ReadonlyMap<string, SkipLane> {
   const rowBottom = new Map<string | null, number>();
   for (const node of graph.nodes) {
     const box = boxes.get(node.id);
     const at = origin.get(node.id);
     if (node.band === "main" && box !== undefined && at !== undefined) {
-      rowBottom.set(node.parentId, Math.max(rowBottom.get(node.parentId) ?? Number.NEGATIVE_INFINITY, at.y + box.height));
+      rowBottom.set(
+        node.parentId,
+        Math.max(rowBottom.get(node.parentId) ?? Number.NEGATIVE_INFINITY, at.y + box.height),
+      );
     }
   }
   const parentOf = new Map(graph.nodes.map((node) => [node.id, node.parentId]));
@@ -223,13 +284,34 @@ const OUTPUT_WORDS = 24;
  */
 function columnRoute(from: Point, to: Point, channel: ColumnChannel): Point[] {
   if (channel.kind === "feed") {
-    const leaving = channel.beside === null ? [{ x: from.x, y: channel.below }] : [{ x: channel.beside, y: from.y }, { x: channel.beside, y: channel.below }];
-    return [from, ...leaving, { x: channel.channel, y: channel.below }, { x: channel.channel, y: channel.crossing }, { x: to.x, y: channel.crossing }, to];
+    const leaving =
+      channel.beside === null
+        ? [{ x: from.x, y: channel.below }]
+        : [
+            { x: channel.beside, y: from.y },
+            { x: channel.beside, y: channel.below },
+          ];
+    return [
+      from,
+      ...leaving,
+      { x: channel.channel, y: channel.below },
+      { x: channel.channel, y: channel.crossing },
+      { x: to.x, y: channel.crossing },
+      to,
+    ];
   }
   if (channel.beside !== null) {
     // From inside an open sub-workflow, past its own inputs: down its column's feed channel, out under the group.
     const below = from.y + 2 * FEED_DROP;
-    return [from, { x: from.x, y: below }, { x: channel.beside, y: below }, { x: channel.beside, y: channel.crossing }, { x: channel.left, y: channel.crossing }, { x: channel.left, y: to.y }, to];
+    return [
+      from,
+      { x: from.x, y: below },
+      { x: channel.beside, y: below },
+      { x: channel.beside, y: channel.crossing },
+      { x: channel.left, y: channel.crossing },
+      { x: channel.left, y: to.y },
+      to,
+    ];
   }
   return [from, { x: from.x, y: channel.out }, { x: channel.left, y: channel.out }, { x: channel.left, y: to.y }, to];
 }
@@ -241,7 +323,12 @@ function columnRoute(from: Point, to: Point, channel: ColumnChannel): Point[] {
  * edges share a run. An input's edge into a step runs in the feed channel, right of those
  * channels and left of the inputs, and crosses high in the gap above its target.
  */
-function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, origin: ReadonlyMap<string, Point>, plan: SkipPlan): ReadonlyMap<string, ColumnChannel> {
+function columnChannels(
+  graph: WorkflowGraph,
+  boxes: ReadonlyMap<string, NodeBox>,
+  origin: ReadonlyMap<string, Point>,
+  plan: SkipPlan,
+): ReadonlyMap<string, ColumnChannel> {
   const parentOf = new Map(graph.nodes.map((node) => [node.id, node.parentId]));
   const band = new Map(graph.nodes.map((node) => [node.id, node.band]));
   const sides = new Map<string | null, { left: number; right: number }>();
@@ -253,7 +340,10 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
     const at = origin.get(node.id);
     if (node.band !== "main" || box === undefined || at === undefined) continue;
     const side = sides.get(node.parentId);
-    sides.set(node.parentId, { left: Math.min(side?.left ?? Infinity, at.x), right: Math.max(side?.right ?? -Infinity, at.x + box.width) });
+    sides.set(node.parentId, {
+      left: Math.min(side?.left ?? Infinity, at.x),
+      right: Math.max(side?.right ?? -Infinity, at.x + box.width),
+    });
     const bottom = lastBottom.get(node.parentId);
     if (bottom !== undefined) above.set(node.id, bottom);
     lastBottom.set(node.parentId, at.y + box.height);
@@ -263,11 +353,17 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
   /** A level's feed channel: right of its column's channels, left of its inputs; clear of every card at that level. */
   const feedChannelOf = (level: string | null): number | null => {
     const side = sides.get(level);
-    return side === undefined ? null : side.right + channelsDepth(plan.lanes.get(level) ?? 0) + COLUMN_LAYOUT.sideGap / 2;
+    return side === undefined
+      ? null
+      : side.right + channelsDepth(plan.lanes.get(level) ?? 0) + COLUMN_LAYOUT.sideGap / 2;
   };
   /** A level's feeds, input card to pipeline step, as the layout reads them (`graphLevels`), and their lines. */
   const linesByLevel = new Map<string | null, ReadonlyMap<string, FeedLine>>();
-  const rectOf = (id: string) => ({ ...(origin.get(id) ?? { x: 0, y: 0 }), width: boxes.get(id)?.width ?? 0, height: boxes.get(id)?.height ?? 0 });
+  const rectOf = (id: string) => ({
+    ...(origin.get(id) ?? { x: 0, y: 0 }),
+    width: boxes.get(id)?.width ?? 0,
+    height: boxes.get(id)?.height ?? 0,
+  });
   const feedLinesAt = (level: string | null): ReadonlyMap<string, FeedLine> => {
     const known = linesByLevel.get(level);
     if (known !== undefined) return known;
@@ -275,9 +371,17 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
     for (const edge of graph.edges) {
       const input = nodeAtLevel(parentOf, edge.source, level);
       const step = nodeAtLevel(parentOf, edge.target, level);
-      if (parentOf.get(input) === level && parentOf.get(step) === level && band.get(input) === "input" && band.get(step) === "main") feeds.set(feedKey([input, step]), [input, step]);
+      if (
+        parentOf.get(input) === level &&
+        parentOf.get(step) === level &&
+        band.get(input) === "input" &&
+        band.get(step) === "main"
+      )
+        feeds.set(feedKey([input, step]), [input, step]);
     }
-    const column = graph.nodes.filter((node) => node.parentId === level && node.band === "main").map((node) => rectOf(node.id));
+    const column = graph.nodes
+      .filter((node) => node.parentId === level && node.band === "main")
+      .map((node) => rectOf(node.id));
     const lines = feedLines([...feeds.values()], rectOf, column);
     linesByLevel.set(level, lines);
     return lines;
@@ -293,7 +397,14 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
       const input = nodeAtLevel(parentOf, edge.source, level);
       const inputAt = origin.get(input);
       const inputBox = boxes.get(input);
-      if (side === undefined || targetTop === undefined || band.get(target) !== "main" || inputAt === undefined || inputBox === undefined) continue;
+      if (
+        side === undefined ||
+        targetTop === undefined ||
+        band.get(target) !== "main" ||
+        inputAt === undefined ||
+        inputBox === undefined
+      )
+        continue;
       // Its own lane and crossing, as the layout placed the input cards by them (`feedLines`).
       const line = feedLinesAt(level).get(feedKey([input, target]));
       if (line === undefined) continue;
@@ -313,7 +424,11 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
     const leavesGroup = sourceCard !== edge.source;
     channels.set(edge.id, {
       kind: "pipeline",
-      out: (origin.get(sourceCard)?.y ?? 0) + (boxes.get(sourceCard)?.height ?? 0) + OUTPUT_WORDS + (1 + leaving) * runSpacing,
+      out:
+        (origin.get(sourceCard)?.y ?? 0) +
+        (boxes.get(sourceCard)?.height ?? 0) +
+        OUTPUT_WORDS +
+        (1 + leaving) * runSpacing,
       left: side.left - runMargin - entering * runSpacing,
       beside: leavesGroup ? feedChannelOf(parentOf.get(edge.source) ?? null) : null,
       crossing: (gapTop + targetTop) / 2 + entering * runSpacing,
@@ -345,7 +460,9 @@ function distance(a: Point, b: Point): number {
 
 function towards(from: Point, to: Point, length: number): Point {
   const total = distance(from, to);
-  return total === 0 ? from : { x: from.x + ((to.x - from.x) * length) / total, y: from.y + ((to.y - from.y) * length) / total };
+  return total === 0
+    ? from
+    : { x: from.x + ((to.x - from.x) * length) / total, y: from.y + ((to.y - from.y) * length) / total };
 }
 
 function n(value: number): string {

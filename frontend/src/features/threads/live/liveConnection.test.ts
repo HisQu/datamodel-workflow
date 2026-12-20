@@ -17,13 +17,17 @@ function run(events: readonly LiveConnectionEvent[], from: LiveConnectionState =
 const NORMAL_CLOSE = 1006;
 
 describe("live connection", () => {
-
   it("retries a dropped socket soon, then backs off while attempts fail", () => {
     const dropped = run([{ type: "wanted" }, { type: "opened" }, { type: "closed", code: NORMAL_CLOSE }]);
     expect(dropped).toEqual({ status: "waitingToRetry", failures: 0, retryInMilliseconds: 500 });
 
     const failedTwice = run(
-      [{ type: "retryDue" }, { type: "closed", code: NORMAL_CLOSE }, { type: "retryDue" }, { type: "closed", code: NORMAL_CLOSE }],
+      [
+        { type: "retryDue" },
+        { type: "closed", code: NORMAL_CLOSE },
+        { type: "retryDue" },
+        { type: "closed", code: NORMAL_CLOSE },
+      ],
       dropped,
     );
     expect(failedTwice).toEqual({ status: "waitingToRetry", failures: 2, retryInMilliseconds: 2000 });
@@ -44,8 +48,13 @@ describe("live connection", () => {
   });
 
   it("starts over when asked to try again", () => {
-    expect(run([{ type: "retryRequested" }], { status: "sessionEnded" })).toEqual({ status: "connecting", failures: 0 });
-    expect(run([{ type: "retryRequested" }], { status: "waitingToRetry", failures: 5, retryInMilliseconds: 16_000 })).toEqual({
+    expect(run([{ type: "retryRequested" }], { status: "sessionEnded" })).toEqual({
+      status: "connecting",
+      failures: 0,
+    });
+    expect(
+      run([{ type: "retryRequested" }], { status: "waitingToRetry", failures: 5, retryInMilliseconds: 16_000 }),
+    ).toEqual({
       status: "connecting",
       failures: 0,
     });
@@ -66,6 +75,8 @@ describe("live connection", () => {
 
   it("rejects events that make no sense", () => {
     expect(() => run([{ type: "opened" }])).toThrow(IllegalStateTransitionError);
-    expect(() => run([{ type: "wanted" }, { type: "opened" }, { type: "retryDue" }])).toThrow(IllegalStateTransitionError);
+    expect(() => run([{ type: "wanted" }, { type: "opened" }, { type: "retryDue" }])).toThrow(
+      IllegalStateTransitionError,
+    );
   });
 });

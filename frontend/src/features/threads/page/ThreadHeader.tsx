@@ -44,8 +44,10 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
   // Sol on a7efba949 and e0eb24fe2).
   const mayFork = onForkAt !== null && !forkAtLatestLacking(overview.viewer);
   const answering = actionDecision(overview.viewer, "answer_request");
-  const completedInFork = waiting != null && forkPastHeldStep(answering, viewerIsHost, overview.projectId, forks, overview.workflow) !== null;
-  const blocked = waiting == null || completedInFork ? null : blockedWaitText(answering, overview.projectId, hostName, mayFork, t);
+  const completedInFork =
+    waiting != null && forkPastHeldStep(answering, viewerIsHost, overview.projectId, forks, overview.workflow) !== null;
+  const blocked =
+    waiting == null || completedInFork ? null : blockedWaitText(answering, overview.projectId, hostName, mayFork, t);
 
   return (
     <header className="space-y-2">
@@ -53,7 +55,13 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
         {allows(overview.viewer, "rename") ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
         {/* Its connection the hosting line says in its own words (F55). */}
-        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} blocked={blocked} completedInFork={completedInFork} />
+        <ThreadStatusBadge
+          status={status}
+          waiting={waiting ?? null}
+          hostName={hostName}
+          blocked={blocked}
+          completedInFork={completedInFork}
+        />
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -61,7 +69,10 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <HostingLine lastEntryNumber={lastEntryNumber} />
         {/* An offer of its host role to you, wherever the Run runs. */}
         <ShownHostOffer lastEntryNumber={lastEntryNumber} />
-        <CopyReference value={formatThreadEntryRef({ threadId, number: lastEntryNumber })} label={t("threads.header.referenceHint")} />
+        <CopyReference
+          value={formatThreadEntryRef({ threadId, number: lastEntryNumber })}
+          label={t("threads.header.referenceHint")}
+        />
         <WorkflowLink />
         {/* The Run's own graph, beside the Workflow it follows (F149, F131). */}
         {overview.workflow === null ? null : <RunGraphButton threadId={threadId} />}
@@ -80,7 +91,11 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
       {parent === null ? null : (
         <p className="app-text-muted text-xs">
           {t("threads.header.forkOf")}{" "}
-          <WorkspaceLink route={appPaths.thread(parent.threadId, parent.number)} className="app-link app-link-cue-away" title={overview.parent ?? undefined}>
+          <WorkspaceLink
+            route={appPaths.thread(parent.threadId, parent.number)}
+            className="app-link app-link-cue-away"
+            title={overview.parent ?? undefined}
+          >
             {t("threads.header.forkOfEntry", { number: parent.number })}
           </WorkspaceLink>
         </p>
@@ -97,10 +112,26 @@ function RenameButton({ lastEntryNumber }: { lastEntryNumber: number }) {
   const [renaming, setRenaming] = useState(false);
   return (
     <>
-      <IconButton label={t("threads.rename.title")} title={t("threads.rename.title")} onClick={() => { setRenaming(true); }} className="h-7 w-7 p-1">
+      <IconButton
+        label={t("threads.rename.title")}
+        title={t("threads.rename.title")}
+        onClick={() => {
+          setRenaming(true);
+        }}
+        className="h-7 w-7 p-1"
+      >
         <PencilSquareIcon className="h-4 w-4" />
       </IconButton>
-      {renaming ? <RenameThreadDialog threadId={threadId} title={overview.title} lastEntryNumber={lastEntryNumber} onClose={() => { setRenaming(false); }} /> : null}
+      {renaming ? (
+        <RenameThreadDialog
+          threadId={threadId}
+          title={overview.title}
+          lastEntryNumber={lastEntryNumber}
+          onClose={() => {
+            setRenaming(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -112,7 +143,12 @@ function WorkflowLink() {
   const workflow = overview.workflow;
   if (workflow === null) return null;
   return (
-    <WorkspaceLink route={appPaths.workflow(workflow)} placement="content" className="app-link app-link-cue-away text-xs" title={workflow}>
+    <WorkspaceLink
+      route={appPaths.workflow(workflow)}
+      placement="content"
+      className="app-link app-link-cue-away text-xs"
+      title={workflow}
+    >
       {workflowName === null ? t("threads.workflow.unnamed") : t("threads.header.workflow", { name: workflowName })}
     </WorkspaceLink>
   );
@@ -127,7 +163,9 @@ function ForkLinks() {
   return (
     <p className="app-text-muted flex flex-wrap gap-x-2 text-xs">
       <span>{t("threads.header.forks", { count: forks.length })}</span>
-      {forks.map((fork) => <ForkLink key={fork.threadId} fork={fork} />)}
+      {forks.map((fork) => (
+        <ForkLink key={fork.threadId} fork={fork} />
+      ))}
     </p>
   );
 }

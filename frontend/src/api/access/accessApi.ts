@@ -32,7 +32,12 @@ export function readStarterGroups(signal?: AbortSignal): Promise<readonly Starte
 
 /** The scope's groups, first on top, with what each gives and whom it reaches. */
 export function readAccessList(projectId: string | null, signal?: AbortSignal): Promise<AccessList> {
-  return requestJson({ method: "GET", path: projectId === null ? GROUPS_PATH : `${projectPath(projectId)}/access`, signal, decodeResponse: decodeAccessList });
+  return requestJson({
+    method: "GET",
+    path: projectId === null ? GROUPS_PATH : `${projectPath(projectId)}/access`,
+    signal,
+    decodeResponse: decodeAccessList,
+  });
 }
 
 /**
@@ -51,12 +56,17 @@ export async function listProjectPeople(projectId: string, signal?: AbortSignal)
  * The active people the project's list reaches who may review one item now: Curate for its
  * kind through a group, with View, or curating the item itself (accounts.md GS-2, GS-6).
  */
-export function listItemReviewers(projectId: string, item: { readonly kind: string; readonly itemId: string }, signal?: AbortSignal): Promise<readonly AccessPerson[]> {
+export function listItemReviewers(
+  projectId: string,
+  item: { readonly kind: string; readonly itemId: string },
+  signal?: AbortSignal,
+): Promise<readonly AccessPerson[]> {
   return requestJson({
     method: "GET",
     path: withQuery(`${projectPath(projectId)}/reviewers`, { item_kind: item.kind, item_id: item.itemId }),
     signal,
-    decodeResponse: (body) => readArray(body, "reviewers", (person) => decodeAccessPerson(readObject(person, "reviewer"))),
+    decodeResponse: (body) =>
+      readArray(body, "reviewers", (person) => decodeAccessPerson(readObject(person, "reviewer"))),
   });
 }
 
@@ -64,18 +74,37 @@ export function listItemReviewers(projectId: string, item: { readonly kind: stri
  * Accounts not in the group yet that match what was typed, for those who manage it (F15).
  * The server decides how much typing is enough; until then it suggests nobody.
  */
-export function suggestGroupMembers(groupId: string, query: string, signal?: AbortSignal): Promise<readonly AccountSuggestion[]> {
+export function suggestGroupMembers(
+  groupId: string,
+  query: string,
+  signal?: AbortSignal,
+): Promise<readonly AccountSuggestion[]> {
   const body = { query } satisfies ApiSchema<"MemberSuggestionQueryBody">;
-  return requestJson({ method: "POST", path: `${groupPath(groupId)}/member-suggestions`, body: jsonBody(body), signal, decodeResponse: decodeSuggestions });
+  return requestJson({
+    method: "POST",
+    path: `${groupPath(groupId)}/member-suggestions`,
+    body: jsonBody(body),
+    signal,
+    decodeResponse: decodeSuggestions,
+  });
 }
 
 /** One person's access in a project: each permission, and what gives it or would. */
 export function readPersonPanel(projectId: string, userId: string, signal?: AbortSignal): Promise<PersonPanel> {
-  return requestJson({ method: "GET", path: `${projectPath(projectId)}/access/people/${encodeURIComponent(userId)}`, signal, decodeResponse: decodePersonPanel });
+  return requestJson({
+    method: "GET",
+    path: `${projectPath(projectId)}/access/people/${encodeURIComponent(userId)}`,
+    signal,
+    decodeResponse: decodePersonPanel,
+  });
 }
 
 /** Writes the whole order against the revision it was read at; returns the new revision. */
-export function reorderGroups(projectId: string | null, groupIds: readonly string[], revision: number): Promise<number> {
+export function reorderGroups(
+  projectId: string | null,
+  groupIds: readonly string[],
+  revision: number,
+): Promise<number> {
   const body = { group_ids: [...groupIds], revision } satisfies ApiSchema<"GroupOrderBody">;
   return requestJson({
     method: "PUT",
@@ -86,7 +115,12 @@ export function reorderGroups(projectId: string | null, groupIds: readonly strin
 }
 
 /** Includes an installation group in the project, or sets what it switches on or off there. */
-export function includeGroup(projectId: string, groupId: string, overrides: readonly GrantOverride[], reason: string | null): Promise<void> {
+export function includeGroup(
+  projectId: string,
+  groupId: string,
+  overrides: readonly GrantOverride[],
+  reason: string | null,
+): Promise<void> {
   const body = {
     overrides: overrides.map((choice) => ({ ...grantBody(choice), override: choice.override })),
     reason,
@@ -99,7 +133,12 @@ export function excludeGroup(projectId: string, groupId: string): Promise<void> 
 }
 
 /** Makes a group at the bottom of the scope's list, or inside an installation group. */
-export function createGroup(projectId: string | null, name: string, grants: readonly Grant[], parentId: string | null = null): Promise<string> {
+export function createGroup(
+  projectId: string | null,
+  name: string,
+  grants: readonly Grant[],
+  parentId: string | null = null,
+): Promise<string> {
   const body = { name, parent_id: parentId, grants: grants.map(grantBody) } satisfies ApiSchema<"GroupCreationBody">;
   return requestJson({
     method: "POST",
@@ -132,7 +171,10 @@ export function addGroupMember(groupId: string, userId: string): Promise<void> {
 }
 
 export function removeGroupMember(groupId: string, userId: string): Promise<void> {
-  return requestWithoutContent({ method: "DELETE", path: `${groupPath(groupId)}/members/${encodeURIComponent(userId)}` });
+  return requestWithoutContent({
+    method: "DELETE",
+    path: `${groupPath(groupId)}/members/${encodeURIComponent(userId)}`,
+  });
 }
 
 function groupPath(groupId: string): `/${string}` {

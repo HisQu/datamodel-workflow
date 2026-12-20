@@ -22,15 +22,19 @@ export interface RunWaits {
  * nothing yet.
  */
 export function runCardLines(run: GraphRun, waits: RunWaits, t: TFunction): ReadonlyMap<string, string> {
-  return new Map([...run].flatMap(([nodeId, facts]) => {
-    const line = runLine(facts, waits, t);
-    return line === null ? [] : [[nodeId, line] as const];
-  }));
+  return new Map(
+    [...run].flatMap(([nodeId, facts]) => {
+      const line = runLine(facts, waits, t);
+      return line === null ? [] : [[nodeId, line] as const];
+    }),
+  );
 }
 
 function runLine({ state, attempt, group }: NodeRun, waits: RunWaits, t: TFunction): string | null {
   if (group !== null) {
-    return group.settled > 0 && group.settled < group.steps ? t("threads.runGraph.groupSettled", { settled: group.settled, steps: group.steps }) : null;
+    return group.settled > 0 && group.settled < group.steps
+      ? t("threads.runGraph.groupSettled", { settled: group.settled, steps: group.steps })
+      : null;
   }
   const waitingFor = WAITING_FOR[state];
   const wait = waitingFor === undefined ? null : waits[waitingFor];
@@ -40,4 +44,9 @@ function runLine({ state, attempt, group }: NodeRun, waits: RunWaits, t: TFuncti
 }
 
 /** The states C shows for a step that waits, and which of the Run's waits each one is. */
-const WAITING_FOR: Partial<Readonly<Record<StepDisplayState, keyof RunWaits>>> = { slot: "slot", approval: "approval", offline: "offline", input: "input" };
+const WAITING_FOR: Partial<Readonly<Record<StepDisplayState, keyof RunWaits>>> = {
+  slot: "slot",
+  approval: "approval",
+  offline: "offline",
+  input: "input",
+};

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ItemEdit } from "../../../api/content/changeSetsApi";
-import { carrying, carrySession, openedSession, placementsOf, type CarrySession, type CarrySessionEvent } from "./carriedCopies";
+import {
+  carrying,
+  carrySession,
+  openedSession,
+  placementsOf,
+  type CarrySession,
+  type CarrySessionEvent,
+} from "./carriedCopies";
 
 // Fictional versions: a library step, its copies, a project step, and a library Workflow that also runs the step.
 const LIBRARY_STEP = "11111111-1111-4111-8111-111111111111@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -13,9 +20,18 @@ const OWN_STEP_NEXT = "33333333-3333-4333-8333-333333333333@eeeeeeeeeeeeeeeeeeee
 const LIBRARY_FLOW = "55555555-5555-4555-8555-555555555555@ffffffffffffffffffffffffffffffffffffffff";
 
 function workflow(...uses: WorkflowContent["steps"]): WorkflowContent {
-  return { kind: "workflow", name: "Fictional process", description: "", structure: { kind: "sequence" }, steps: uses, exports: {}, derived_from: null };
+  return {
+    kind: "workflow",
+    name: "Fictional process",
+    description: "",
+    structure: { kind: "sequence" },
+    steps: uses,
+    exports: {},
+    derived_from: null,
+  };
 }
-const directly = (step: string) => ({ key: "direct", step, role: "main", start: "automatic", input_bindings: {} }) as const;
+const directly = (step: string) =>
+  ({ key: "direct", step, role: "main", start: "automatic", input_bindings: {} }) as const;
 const inner = { key: "inner", workflow: LIBRARY_FLOW, role: "main" } as const;
 
 function saved(draft: WorkflowContent): ItemEdit {

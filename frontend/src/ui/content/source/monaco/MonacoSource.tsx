@@ -41,10 +41,15 @@ const MIN_HEIGHT_PX = 96;
  * The editor's height, following its content (wrapped lines and folded regions included)
  * between the floor and `maxHeight`; until the editor reports it, `maxHeight`.
  */
-function useContentHeight(maxHeight: number): { height: number; follow: (editor: MonacoApi.editor.ICodeEditor) => void } {
+function useContentHeight(maxHeight: number): {
+  height: number;
+  follow: (editor: MonacoApi.editor.ICodeEditor) => void;
+} {
   const [content, setContent] = useState<number | null>(null);
   const follow = (editor: MonacoApi.editor.ICodeEditor) => {
-    const update = () => { setContent(editor.getContentHeight()); };
+    const update = () => {
+      setContent(editor.getContentHeight());
+    };
     editor.onDidContentSizeChange(update);
     update();
   };
@@ -68,7 +73,8 @@ const COMMON_OPTIONS: MonacoApi.editor.IEditorOptions = {
   scrollbar: { vertical: "visible", horizontal: "auto", alwaysConsumeMouseWheel: false, verticalScrollbarSize: 12 },
 };
 
-const wordWrap = (language: SourceLanguage): MonacoApi.editor.IEditorOptions["wordWrap"] => (wrapsLines(language) ? "on" : "off");
+const wordWrap = (language: SourceLanguage): MonacoApi.editor.IEditorOptions["wordWrap"] =>
+  wrapsLines(language) ? "on" : "off";
 
 /**
  * The full source view and comparison, on the bundled Monaco (loaded lazily by SourceView
@@ -85,10 +91,20 @@ export default function MonacoSource(props: MonacoSourceProps) {
   return <MonacoDiff {...props} editorTheme={editorTheme} />;
 }
 
-function MonacoView({ language, label, value, maxHeight, onChange, errorId, editorTheme }: Extract<MonacoSourceProps, { kind: "view" }> & { editorTheme: string }) {
+function MonacoView({
+  language,
+  label,
+  value,
+  maxHeight,
+  onChange,
+  errorId,
+  editorTheme,
+}: Extract<MonacoSourceProps, { kind: "view" }> & { editorTheme: string }) {
   const { height, follow } = useContentHeight(maxHeight);
   const [editor, setEditor] = useState<MonacoApi.editor.ICodeEditor | null>(null);
-  useEffect(() => { markEditableSurface(editor?.getDomNode() ?? null, errorId); }, [editor, errorId]);
+  useEffect(() => {
+    markEditableSurface(editor?.getDomNode() ?? null, errorId);
+  }, [editor, errorId]);
   return (
     <div className="app-code-panel overflow-hidden">
       <Editor
@@ -102,13 +118,25 @@ function MonacoView({ language, label, value, maxHeight, onChange, errorId, edit
           follow(mounted);
         }}
         onChange={(next) => onChange?.(next ?? "")}
-        options={{ ...COMMON_OPTIONS, wordWrap: wordWrap(language), ariaLabel: label, readOnly: onChange === undefined }}
+        options={{
+          ...COMMON_OPTIONS,
+          wordWrap: wordWrap(language),
+          ariaLabel: label,
+          readOnly: onChange === undefined,
+        }}
       />
     </div>
   );
 }
 
-function MonacoDiff({ language, label, original, modified, maxHeight, editorTheme }: Extract<MonacoSourceProps, { kind: "diff" }> & { editorTheme: string }) {
+function MonacoDiff({
+  language,
+  label,
+  original,
+  modified,
+  maxHeight,
+  editorTheme,
+}: Extract<MonacoSourceProps, { kind: "diff" }> & { editorTheme: string }) {
   const { t } = useTranslation();
   const [layout, setLayout] = useState<"sideBySide" | "unified">("sideBySide");
   const [editor, setEditor] = useState<MonacoApi.editor.IStandaloneDiffEditor | null>(null);
@@ -127,8 +155,26 @@ function MonacoDiff({ language, label, original, modified, maxHeight, editorThem
           selected={layout}
           onSelect={setLayout}
         />
-        <AppButton size="xs" variant="ghost" disabled={editor === null} onClick={() => { editor?.goToDiff("previous"); }}>{t("common.source.previousChange")}</AppButton>
-        <AppButton size="xs" variant="ghost" disabled={editor === null} onClick={() => { editor?.goToDiff("next"); }}>{t("common.source.nextChange")}</AppButton>
+        <AppButton
+          size="xs"
+          variant="ghost"
+          disabled={editor === null}
+          onClick={() => {
+            editor?.goToDiff("previous");
+          }}
+        >
+          {t("common.source.previousChange")}
+        </AppButton>
+        <AppButton
+          size="xs"
+          variant="ghost"
+          disabled={editor === null}
+          onClick={() => {
+            editor?.goToDiff("next");
+          }}
+        >
+          {t("common.source.nextChange")}
+        </AppButton>
       </div>
       <div className="app-code-panel overflow-hidden">
         <DiffEditor

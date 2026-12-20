@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plainTriple } from "../diff/plainTriples";
-import {
-  INITIAL_REVIEW_PAGE_STATE,
-  mergeReady,
-  reviewPageReducer,
-} from "./reviewPageState";
+import { INITIAL_REVIEW_PAGE_STATE, mergeReady, reviewPageReducer } from "./reviewPageState";
 import { EX, fictionalBlockedReview, fictionalReview as review, servedActions } from "./reviewFixtures";
 
 describe("review page state", () => {
@@ -19,17 +15,20 @@ describe("review page state", () => {
     const acknowledged = reviewPageReducer(loaded, { type: "acknowledgementChanged", acknowledged: true });
     expect(mergeReady(review(), acknowledged)).toBe(true);
 
-    const moved = reviewPageReducer(reviewPageReducer(acknowledged, { type: "technicalToggled" }), { type: "headLoaded", head: "h2" });
+    const moved = reviewPageReducer(reviewPageReducer(acknowledged, { type: "technicalToggled" }), {
+      type: "headLoaded",
+      head: "h2",
+    });
     expect(moved.acknowledged).toBe(false);
     expect(moved.technical).toBe(true);
     expect(mergeReady(review({ head: "h2" }), moved)).toBe(false);
   });
 
   it("never offers a merge the server refuses the caller", () => {
-    const state = reviewPageReducer(
-      reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" }),
-      { type: "acknowledgementChanged", acknowledged: true },
-    );
+    const state = reviewPageReducer(reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" }), {
+      type: "acknowledgementChanged",
+      acknowledged: true,
+    });
 
     expect(mergeReady(review({ actions: servedActions({ merge: "curates_none" }) }), state)).toBe(false);
     expect(mergeReady(review({ actions: servedActions({ merge: "change_set_state" }) }), state)).toBe(false);

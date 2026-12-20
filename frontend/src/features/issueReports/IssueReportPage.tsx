@@ -36,7 +36,9 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   const { t } = useTranslation();
   const headingId = useId();
   const [title, setTitle] = useState("");
-  const [body, setBody] = useState(() => (reference === null ? "" : t("issueReports.bodyWithReference", { reference })));
+  const [body, setBody] = useState(() =>
+    reference === null ? "" : t("issueReports.bodyWithReference", { reference }),
+  );
   const pictures = useReportPictures();
   const [issueId, setIssueId] = useState<string | null>(null);
   const { state, submit } = useSubmission();
@@ -45,12 +47,14 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   const { markSaved } = useUnsavedDraft({ title, body, pictures: pictures.pictures.map((picture) => picture.key) });
   const pending = state.status === "submitting";
   const sent = issueId !== null && !pending;
-  const failed = pictures.pictures.flatMap((picture, index) => (picture.failure === null ? [] : [{ number: index + 1, failure: picture.failure }]));
+  const failed = pictures.pictures.flatMap((picture, index) =>
+    picture.failure === null ? [] : [{ number: index + 1, failure: picture.failure }],
+  );
 
   // The report first, then each picture; sending again sends only what has not arrived.
   const send = () => {
     submit(async () => {
-      const reported = issueId ?? await reportIssue({ title: title.trim(), body: body.trim() });
+      const reported = issueId ?? (await reportIssue({ title: title.trim(), body: body.trim() }));
       setIssueId(reported);
       if (await pictures.send(reported)) markSaved();
     });
@@ -71,14 +75,21 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   return (
     <section className="app-card mx-auto my-4 w-full max-w-2xl space-y-4 p-6 shadow-sm" aria-labelledby={headingId}>
       <header>
-        <h2 id={headingId} className="app-title text-lg font-semibold">{t("issueReports.title")}</h2>
+        <h2 id={headingId} className="app-title text-lg font-semibold">
+          {t("issueReports.title")}
+        </h2>
         <p className="app-text-muted text-sm">{t("issueReports.hint")}</p>
       </header>
       {sent ? (
         <>
           <StatusMessage tone="success">{t("issueReports.sent")}</StatusMessage>
           {failed.map(({ number, failure }) => (
-            <ErrorNotice key={number} error={failure} title={t("issueReports.pictureFailed", { name: t("common.pictures.name", { number }) })} onRetry={send} />
+            <ErrorNotice
+              key={number}
+              error={failure}
+              title={t("issueReports.pictureFailed", { name: t("common.pictures.name", { number }) })}
+              onRetry={send}
+            />
           ))}
         </>
       ) : (
@@ -90,7 +101,9 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                   {...control}
                   type="text"
                   value={title}
-                  onChange={(event) => { setTitle(event.target.value); }}
+                  onChange={(event) => {
+                    setTitle(event.target.value);
+                  }}
                   maxLength={ISSUE_TITLE_MAX_LENGTH}
                   className={FORM_CONTROL_CLASS}
                   placeholder={t("issueReports.titlePlaceholder")}
@@ -103,7 +116,9 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                 <TextArea
                   {...control}
                   value={body}
-                  onChange={(event) => { setBody(event.target.value); }}
+                  onChange={(event) => {
+                    setBody(event.target.value);
+                  }}
                   rows={7}
                   className={FORM_CONTROL_CLASS}
                   placeholder={t("issueReports.bodyPlaceholder")}
@@ -116,7 +131,9 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                 <FileDropzone
                   control={control}
                   picked={null}
-                  onPick={(picked) => { if (picked !== null) pictures.add(picked.files.map(({ file }) => file)); }}
+                  onPick={(picked) => {
+                    if (picked !== null) pictures.add(picked.files.map(({ file }) => file));
+                  }}
                   folders={false}
                   chooser={false}
                   hint={t("issueReports.picturesHint", { count: MAXIMUM_REPORT_PICTURES })}
@@ -124,16 +141,29 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                 />
               )}
             </Field>
-            {pictures.preparing ? <div role="status"><LoadingIndicator label={t("common.loading")} /></div> : null}
+            {pictures.preparing ? (
+              <div role="status">
+                <LoadingIndicator label={t("common.loading")} />
+              </div>
+            ) : null}
             {pictures.refused.length === 0 ? null : (
               <StatusMessage tone="warning">
-                {pictures.refused.map(({ name, reason }, index) => <p key={index} className="break-all">{t(`issueReports.pictureRefused.${reason}`, { name, count: MAXIMUM_REPORT_PICTURES })}</p>)}
+                {pictures.refused.map(({ name, reason }, index) => (
+                  <p key={index} className="break-all">
+                    {t(`issueReports.pictureRefused.${reason}`, { name, count: MAXIMUM_REPORT_PICTURES })}
+                  </p>
+                ))}
               </StatusMessage>
             )}
             <ImageStrip images={pictures.pictures} onRemove={pictures.remove} />
             {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
             <div className="flex justify-end">
-              <AppButton type="submit" variant="primary" size="sm" disabled={pending || pictures.preparing || title.trim() === "" || body.trim() === ""}>
+              <AppButton
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={pending || pictures.preparing || title.trim() === "" || body.trim() === ""}
+              >
                 {pending ? t("issueReports.sending") : t("issueReports.submit")}
               </AppButton>
             </div>

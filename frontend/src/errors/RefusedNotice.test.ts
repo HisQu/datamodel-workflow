@@ -11,10 +11,18 @@ vi.mock("../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() =>
 
 /** A refused project creation as the server sends it since GS-8: its code, with the one refusal shape. */
 const REFUSED_CREATION: ProblemDetails = {
-  type: "urn:dmw:error:project_creation_not_allowed", title: "Project creation not allowed", status: 403, instance: "/api/projects",
-  code: "project_creation_not_allowed", requestId: "fictional-request", detail: "You may not create projects here.",
+  type: "urn:dmw:error:project_creation_not_allowed",
+  title: "Project creation not allowed",
+  status: 403,
+  instance: "/api/projects",
+  code: "project_creation_not_allowed",
+  requestId: "fictional-request",
+  detail: "You may not create projects here.",
   details: {
-    action: "create_project", resource_kind: "installation", refusal: "missing_permission", concern: "viewer",
+    action: "create_project",
+    resource_kind: "installation",
+    refusal: "missing_permission",
+    concern: "viewer",
     remedy: { needs: "create_projects", holders: [], holder_groups: [], deciders: [], can_request: true },
   },
 };
@@ -29,7 +37,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 

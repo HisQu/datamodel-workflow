@@ -37,8 +37,10 @@ export function allows(review: Review, action: ReviewActionName): boolean {
  * them; a change an agent proposed in a Run goes back to that agent (14 Dec, the owner used it).
  */
 export function offeredActions(review: Review, viewer: string | null = null): readonly DecisionAction[] {
-  const approvalCounts = servedAction(review, "merge")?.refusal === "approvals_missing" && review.summary.callerCovered.length > 0;
-  const ownByHand = viewer !== null && review.changeSet.openedBy === viewer && review.changeSet.originThreadEntries.length === 0;
+  const approvalCounts =
+    servedAction(review, "merge")?.refusal === "approvals_missing" && review.summary.callerCovered.length > 0;
+  const ownByHand =
+    viewer !== null && review.changeSet.openedBy === viewer && review.changeSet.originThreadEntries.length === 0;
   return BAR_ORDER.filter((action) => {
     if ((action === "approve" && !approvalCounts) || (action === "request_changes" && ownByHand)) return false;
     const served = servedAction(review, action);
@@ -49,8 +51,10 @@ export function offeredActions(review: Review, viewer: string | null = null): re
 /** Whether the server refuses the caller a decision because they curate none of the changed items. */
 export function curatesNone(review: Review): boolean {
   // An author merging their own routine work (F-A) decides by merging, though they curate none.
-  return review.actions.some((served) => served.refusal === "curates_none")
-    && servedAction(review, "merge")?.refusal === "curates_none";
+  return (
+    review.actions.some((served) => served.refusal === "curates_none") &&
+    servedAction(review, "merge")?.refusal === "curates_none"
+  );
 }
 
 /** Request changes, scrap and merge say why (FR-VERSION-3); an approval may. */
@@ -69,7 +73,12 @@ export function actionAvailable(action: DecisionAction, review: Review, state: R
 }
 
 /** Whether the action can be sent with what was typed: a needed comment, and for a merge the acknowledgement and its note. */
-export function actionReady(action: DecisionAction, review: Review, state: ReviewPageState, input: DecisionInput): boolean {
+export function actionReady(
+  action: DecisionAction,
+  review: Review,
+  state: ReviewPageState,
+  input: DecisionInput,
+): boolean {
   if (!actionAvailable(action, review, state)) {
     return false;
   }
@@ -84,14 +93,24 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
 
 /** The action that settles each next step module B serves; merge's form takes the one confirmation. An unchecked
  * version is settled by "Check this version" beside the block, which is no decision (R-3). */
-const LEADS: Readonly<Record<Review["openDecisions"]["nextStep"], DecisionAction | null>> = { check: null, blocked: "request_changes", approvals: "approve", confirm: "merge", merge: "merge" };
+const LEADS: Readonly<Record<Review["openDecisions"]["nextStep"], DecisionAction | null>> = {
+  check: null,
+  blocked: "request_changes",
+  approvals: "approve",
+  confirm: "merge",
+  merge: "merge",
+};
 
 /**
  * The action that settles the next decision merge admission leaves, module B's next step (`open_decisions`; Johannes,
  * 4 Nov 19:22: "he didn't get guided clearly"; 3 Dec 11:10: "do i need to go through 62 manually"). Unmarked units decide
  * nothing, so they lead nowhere; where the leading action isn't the viewer's, a sent-back change leads with resubmit.
  */
-export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState): DecisionAction | null {
+export function primaryAction(
+  actions: readonly DecisionAction[],
+  review: Review,
+  state: ReviewPageState,
+): DecisionAction | null {
   const leading = LEADS[review.openDecisions.nextStep];
   if (leading === null) return null;
   if (actions.includes(leading) && actionAvailable(leading, review, state)) {

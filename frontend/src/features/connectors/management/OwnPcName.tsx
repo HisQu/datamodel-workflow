@@ -7,9 +7,16 @@ import { useLoad } from "../../../shared/loading/useLoad";
  * line names it; `null` for another person's PC, which stays unnamed (TA-4). A notice that names a
  * PC reads it through this part (errors/noticeParts.ts); only such a notice reads the connectors.
  */
-export default function OwnPcName({ connectorId, children }: { connectorId: string; children: (name: string | null) => ReactNode }): ReactNode {
+export default function OwnPcName({
+  connectorId,
+  children,
+}: {
+  connectorId: string;
+  children: (name: string | null) => ReactNode;
+}): ReactNode {
   const { state } = useLoad(readOwnConnectors);
-  const own = state.status === "loaded" ? state.value.find((connector) => connector.connectorId === connectorId) : undefined;
+  const own =
+    state.status === "loaded" ? state.value.find((connector) => connector.connectorId === connectorId) : undefined;
   return children(own?.name ?? null);
 }
 

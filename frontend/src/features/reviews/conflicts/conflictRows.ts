@@ -1,4 +1,10 @@
-import type { ConflictFinding, ConflictLevel, DependentFinding, FindingItem, TermChangeKind } from "../../../api/content/reviewDecoders";
+import type {
+  ConflictFinding,
+  ConflictLevel,
+  DependentFinding,
+  FindingItem,
+  TermChangeKind,
+} from "../../../api/content/reviewDecoders";
 
 /** A term an item relies on, and the term it was probably renamed to, if any. */
 export interface ReliedOnTerm {
@@ -41,7 +47,10 @@ export function specificChangeKinds(kinds: readonly TermChangeKind[]): readonly 
 }
 
 /** The findings of one check as rows, in the order the check lists them, then its dependents' rows. */
-export function conflictRows(findings: readonly ConflictFinding[], dependents: readonly DependentFinding[] = []): readonly ConflictRow[] {
+export function conflictRows(
+  findings: readonly ConflictFinding[],
+  dependents: readonly DependentFinding[] = [],
+): readonly ConflictRow[] {
   const rows: (ConflictRow | MutableItemRow | MutableDependentRow)[] = [];
   const itemRows = new Map<string, MutableItemRow>();
   for (const finding of findings) {
@@ -70,7 +79,14 @@ export function conflictRows(findings: readonly ConflictFinding[], dependents: r
     const key = `${finding.level} ${finding.identifier}`;
     let row = dependentRows.get(key);
     if (row === undefined) {
-      row = { kind: "dependent_relies_on", level: finding.level, identifier: finding.identifier, document: finding.document, terms: [], changeKinds: [] };
+      row = {
+        kind: "dependent_relies_on",
+        level: finding.level,
+        identifier: finding.identifier,
+        document: finding.document,
+        terms: [],
+        changeKinds: [],
+      };
       dependentRows.set(key, row);
       rows.push(row);
     }
@@ -79,7 +95,9 @@ export function conflictRows(findings: readonly ConflictFinding[], dependents: r
     }
     row.changeKinds.push(...finding.termChangeKinds);
   }
-  return rows.map((row) => (row.kind === "single" ? row : { ...row, changeKinds: specificChangeKinds(row.changeKinds) }));
+  return rows.map((row) =>
+    row.kind === "single" ? row : { ...row, changeKinds: specificChangeKinds(row.changeKinds) },
+  );
 }
 
 interface MutableDependentRow {

@@ -16,7 +16,8 @@ export function createChangeSignal(name: string): ChangeSignal {
     for (const listener of listeners) listener();
   };
   // A channel never delivers to its own sender, so a change made here is announced once.
-  const channel = typeof window !== "undefined" && "BroadcastChannel" in window ? new BroadcastChannel(`dmw.changed.${name}`) : null;
+  const channel =
+    typeof window !== "undefined" && "BroadcastChannel" in window ? new BroadcastChannel(`dmw.changed.${name}`) : null;
   channel?.addEventListener("message", notifyHere);
   return {
     notify: () => {

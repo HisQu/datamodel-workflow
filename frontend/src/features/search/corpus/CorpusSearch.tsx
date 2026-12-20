@@ -23,7 +23,8 @@ import { useCorpusSearch, type CorpusSearchHosting, type ResultRow } from "./use
  * be picked, as a Thread's input list picks documents. A host that opens results opens what the
  * field names too: a document's version or segment typed after its key or as a reference (F135).
  */
-export type CorpusHitAction = OpenHitAction | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
+export type CorpusHitAction =
+  OpenHitAction | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
 
 /** Results open their page at `routeOf`; a plain click and Enter use the host's placement (F140: the Documents sidebar follows the content preference). */
 interface OpenHitAction {
@@ -48,14 +49,28 @@ export interface CorpusSearchProps extends CorpusSearchHosting {
 export default function CorpusSearch(props: CorpusSearchProps) {
   const { hitAction } = props;
   if (hitAction.kind === "open") return <OpeningSearch {...props} action={hitAction} />;
-  return <SearchBody {...props} activate={(row) => { if (row.hit !== null) hitAction.onPick(row.hit); }} />;
+  return (
+    <SearchBody
+      {...props}
+      activate={(row) => {
+        if (row.hit !== null) hitAction.onPick(row.hit);
+      }}
+    />
+  );
 }
 
 /** A search whose results open their page, through the workspace's one `open`, where the host says. */
 function OpeningSearch(props: CorpusSearchProps & { action: OpenHitAction }) {
   const workspace = useWorkspace();
   const { action } = props;
-  return <SearchBody {...props} activate={(row) => { workspace.open(action.routeOf(row.address), { placement: action.placement }); }} />;
+  return (
+    <SearchBody
+      {...props}
+      activate={(row) => {
+        workspace.open(action.routeOf(row.address), { placement: action.placement });
+      }}
+    />
+  );
 }
 
 /** The search itself, its state in `useCorpusSearch`; `activate` does what a result does, for a click and for Enter alike. */
@@ -69,9 +84,10 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
   // A hit names its corpus only while several are searched; over one the name would repeat (C2).
   const namesCorpora = searchedCorpora.length > 1;
   const corpusName = new Map(corpusList.map((corpus) => [corpus.corpusId, corpus.name]));
-  const corpusOf = (row: ResultRow) => row.hit === null || !namesCorpora
-    ? null
-    : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId);
+  const corpusOf = (row: ResultRow) =>
+    row.hit === null || !namesCorpora
+      ? null
+      : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId);
   const offersCorpusChoice = hosted === undefined && version === undefined && corpusList.length > 1;
 
   return (
@@ -90,7 +106,9 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
         corpora={searchedCorpora}
         onFiltersChange={search.changeFilters}
       />
-      {offersCorpusChoice ? <CorpusChoice corpora={corpusList} excluded={search.excluded} onExcludedChange={search.changeExcluded} /> : null}
+      {offersCorpusChoice ? (
+        <CorpusChoice corpora={corpusList} excluded={search.excluded} onExcludedChange={search.changeExcluded} />
+      ) : null}
       {corpora.status === "failed" ? <ErrorNotice error={corpora.error} compact /> : null}
       {search.scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
       {results.status === "failed" && isFuzzyRefusal(results.error) ? (
@@ -98,24 +116,36 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
       ) : results.status !== "loaded" ? (
         <LoadStatus state={results} loadingLabel={t("search.searching")} onRetry={search.reload} compact />
       ) : rows === null ? null : rows.length === 0 ? (
-        search.indexPreparing
-          ? <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage>
-          : <EmptyState size="small">{t("search.noHits")}</EmptyState>
+        search.indexPreparing ? (
+          <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage>
+        ) : (
+          <EmptyState size="small">{t("search.noHits")}</EmptyState>
+        )
       ) : (
         <>
           {search.indexPreparing ? <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage> : null}
-          {search.total === null ? null : <p className="app-text-muted text-xs">{t("search.total", { count: search.total })}</p>}
+          {search.total === null ? null : (
+            <p className="app-text-muted text-xs">{t("search.total", { count: search.total })}</p>
+          )}
           <ul className="space-y-1">
             {rows.map((row) => (
               <li key={row.id}>
-                <ResultRowControl row={row} action={hitAction} onActivate={() => { activate(row); }}>
+                <ResultRowControl
+                  row={row}
+                  action={hitAction}
+                  onActivate={() => {
+                    activate(row);
+                  }}
+                >
                   <ResultRowContent row={row} shown={shownKey(row, keyForm)} corpusName={corpusOf(row)} />
                 </ResultRowControl>
               </li>
             ))}
           </ul>
           {search.hasMore ? (
-            <AppButton variant="secondary" size="xs" onClick={search.showMore}>{t("search.showMore")}</AppButton>
+            <AppButton variant="secondary" size="xs" onClick={search.showMore}>
+              {t("search.showMore")}
+            </AppButton>
           ) : null}
         </>
       )}
@@ -133,7 +163,13 @@ function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: s
     <>
       <span className="app-title block text-sm font-semibold [overflow-wrap:anywhere]">
         {shown}
-        {row.address.segmentPath === null ? null : <span className="app-text-muted font-normal"> {SEGMENT_SEPARATOR}{row.address.segmentPath}</span>}
+        {row.address.segmentPath === null ? null : (
+          <span className="app-text-muted font-normal">
+            {" "}
+            {SEGMENT_SEPARATOR}
+            {row.address.segmentPath}
+          </span>
+        )}
       </span>
       {row.hit === null ? null : (
         <>
@@ -157,14 +193,30 @@ const ROW_CLASS = "app-card block w-full min-w-0 space-y-0.5 p-2 text-left hover
  * A result that opens its page is a link that a plain click opens where the host says, with
  * the other places beside it (F140); one that is picked is a button.
  */
-function ResultRowControl({ row, action, onActivate, children }: { row: ResultRow; action: CorpusHitAction; onActivate: () => void; children: ReactNode }) {
+function ResultRowControl({
+  row,
+  action,
+  onActivate,
+  children,
+}: {
+  row: ResultRow;
+  action: CorpusHitAction;
+  onActivate: () => void;
+  children: ReactNode;
+}) {
   if (action.kind === "pick") {
-    return <button type="button" className={ROW_CLASS} onClick={onActivate}>{children}</button>;
+    return (
+      <button type="button" className={ROW_CLASS} onClick={onActivate}>
+        {children}
+      </button>
+    );
   }
   const route = action.routeOf(row.address);
   return (
     <div className="flex items-start gap-1">
-      <WorkspaceLink route={route} placement={action.placement} className={ROW_CLASS}>{children}</WorkspaceLink>
+      <WorkspaceLink route={route} placement={action.placement} className={ROW_CLASS}>
+        {children}
+      </WorkspaceLink>
       <TabOpenActions route={route} plainClick={action.placement} />
     </div>
   );

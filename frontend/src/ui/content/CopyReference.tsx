@@ -30,16 +30,26 @@ export default function CopyReference({ value, label, className }: CopyReference
       <IconButton
         label={label ?? t("common.copyReference.label")}
         aria-describedby={descriptionId}
-        onClick={() => { copy(value); }}
+        onClick={() => {
+          copy(value);
+        }}
         {...tooltip.hoverProps()}
         {...tooltip.focusProps()}
         className="h-6 w-6 p-1"
       >
-        {status === "copied" ? <CheckIcon className="h-3.5 w-3.5" /> : <ClipboardDocumentIcon className="h-3.5 w-3.5" />}
+        {status === "copied" ? (
+          <CheckIcon className="h-3.5 w-3.5" />
+        ) : (
+          <ClipboardDocumentIcon className="h-3.5 w-3.5" />
+        )}
       </IconButton>
       {/* The one place an exact ID is meant to be read (F102 CP-02); the visible-ID check skips it. */}
-      <span id={descriptionId} className="sr-only" data-copy-value="">{value}</span>
-      <span className="sr-only" aria-live="polite">{outcome}</span>
+      <span id={descriptionId} className="sr-only" data-copy-value="">
+        {value}
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {outcome}
+      </span>
       {tooltip.shown === null ? null : (
         <AnchoredTooltip anchor={tooltip.shown.anchor} className="app-copy-reference-tooltip font-mono">
           {outcome === "" ? value : outcome}

@@ -20,7 +20,11 @@ function numbered(lines: readonly DiffLine[]): readonly NumberedLine[] {
   return lines.map((line) => {
     if (line.kind !== "added") oldNumber += 1;
     if (line.kind !== "removed") newNumber += 1;
-    return { ...line, oldNumber: line.kind === "added" ? null : oldNumber, newNumber: line.kind === "removed" ? null : newNumber };
+    return {
+      ...line,
+      oldNumber: line.kind === "added" ? null : oldNumber,
+      newNumber: line.kind === "removed" ? null : newNumber,
+    };
   });
 }
 
@@ -34,16 +38,30 @@ export default function InlineDiff({ lines, label }: { lines: readonly DiffLine[
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const rows = withCollapsedContext(numbered(lines), CONTEXT_LINES);
   return (
-    <div className="app-code-panel app-source-scroll max-h-96 py-1 font-mono text-xs" role="group" aria-label={label} tabIndex={0}>
+    <div
+      className="app-code-panel app-source-scroll max-h-96 py-1 font-mono text-xs"
+      role="group"
+      aria-label={label}
+      tabIndex={0}
+    >
       {rows.map((row) => {
-        if (row.kind !== "collapsed") return <Line key={`${String(row.oldNumber)}:${String(row.newNumber)}`} line={row} />;
-        if (opened.has(row.start)) return row.lines.map((line) => <Line key={`${String(line.oldNumber)}:${String(line.newNumber)}`} line={line} />);
+        if (row.kind !== "collapsed")
+          return <Line key={`${String(row.oldNumber)}:${String(row.newNumber)}`} line={row} />;
+        if (opened.has(row.start))
+          return row.lines.map((line) => (
+            <Line key={`${String(line.oldNumber)}:${String(line.newNumber)}`} line={line} />
+          ));
         return (
           <button
             key={`fold:${String(row.start)}`}
             type="button"
-            className={classNames(changeToneClass("unchanged"), "block w-full px-2 py-0.5 text-left italic hover:underline")}
-            onClick={() => { setOpened(new Set(opened).add(row.start)); }}
+            className={classNames(
+              changeToneClass("unchanged"),
+              "block w-full px-2 py-0.5 text-left italic hover:underline",
+            )}
+            onClick={() => {
+              setOpened(new Set(opened).add(row.start));
+            }}
           >
             {t("common.source.showUnchanged", { count: row.lines.length })}
           </button>
@@ -55,9 +73,18 @@ export default function InlineDiff({ lines, label }: { lines: readonly DiffLine[
 
 function Line({ line }: { line: NumberedLine }) {
   return (
-    <p className={classNames("grid grid-cols-[2.5rem_2.5rem_minmax(0,1fr)] px-2", line.kind !== "unchanged" && changeToneClass(line.kind))}>
-      <span aria-hidden={true} className="app-text-muted select-none pr-2 text-right">{line.oldNumber ?? ""}</span>
-      <span aria-hidden={true} className="app-text-muted select-none pr-2 text-right">{line.newNumber ?? ""}</span>
+    <p
+      className={classNames(
+        "grid grid-cols-[2.5rem_2.5rem_minmax(0,1fr)] px-2",
+        line.kind !== "unchanged" && changeToneClass(line.kind),
+      )}
+    >
+      <span aria-hidden={true} className="app-text-muted select-none pr-2 text-right">
+        {line.oldNumber ?? ""}
+      </span>
+      <span aria-hidden={true} className="app-text-muted select-none pr-2 text-right">
+        {line.newNumber ?? ""}
+      </span>
       <span className="whitespace-pre-wrap break-words">
         <ChangeMark kind={line.kind} />
         {line.text === "" ? " " : line.text}

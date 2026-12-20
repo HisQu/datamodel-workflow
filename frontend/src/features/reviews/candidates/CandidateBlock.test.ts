@@ -16,16 +16,29 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
 // Spec: SOT-02 slice 1b: proposing a possible duplicate needs COMMENT, which a reader of the project has; editing
 // needs PROPOSE_CHANGE. Fictional terms only.
 it("offers a reader who may not edit to propose a possible duplicate", () => {
-  const props = { views: [], modules: [], head: "h1", changeSetId: "cs", projectId: "p", termIri: "urn:fictional:Monachus", termName: "Monachus", labels: {} };
+  const props = {
+    views: [],
+    modules: [],
+    head: "h1",
+    changeSetId: "cs",
+    projectId: "p",
+    termIri: "urn:fictional:Monachus",
+    termName: "Monachus",
+    labels: {},
+  };
   act(() => {
-    root.render(createElement(CandidateBlock, { ...props, canEdit: false, canPropose: true, onChanged: () => undefined }));
+    root.render(
+      createElement(CandidateBlock, { ...props, canEdit: false, canPropose: true, onChanged: () => undefined }),
+    );
   });
   expect(host.textContent).toContain("reviews.curation.candidates.propose");
 });
@@ -39,29 +52,44 @@ it("names a candidate's target by the review's names, not the summary's English 
   expect(host.textContent).not.toContain("Friar");
 });
 
-const view = (target: string, summaryLabel: string | null): CandidateView => ({
-  candidate: {
-    candidateId: target,
-    term: "urn:fictional:Monachus",
-    target,
-    scores: { total: 0.8, lexical: null, semantic: null, structural: null },
-    evidence: [],
-    sources: [],
-    state: "open",
-    resolution: null,
-    history: [],
-  },
-  termSummary: null,
-  targetSummary: summaryLabel === null ? null : { iri: target, kind: "class", label: summaryLabel, module: "core", moduleName: "Fictional core" },
-  fields: [],
-  needsResolution: true,
-  suggestsMerge: false,
-}) as unknown as CandidateView;
+const view = (target: string, summaryLabel: string | null): CandidateView =>
+  ({
+    candidate: {
+      candidateId: target,
+      term: "urn:fictional:Monachus",
+      target,
+      scores: { total: 0.8, lexical: null, semantic: null, structural: null },
+      evidence: [],
+      sources: [],
+      state: "open",
+      resolution: null,
+      history: [],
+    },
+    termSummary: null,
+    targetSummary:
+      summaryLabel === null
+        ? null
+        : { iri: target, kind: "class", label: summaryLabel, module: "core", moduleName: "Fictional core" },
+    fields: [],
+    needsResolution: true,
+    suggestsMerge: false,
+  }) as unknown as CandidateView;
 
 function showTargets(views: readonly CandidateView[], labels: Readonly<Record<string, string>>) {
-  const props = { views, modules: [], head: "h1", changeSetId: "cs", projectId: "p", termIri: "urn:fictional:Monachus", termName: "Monachus", labels };
+  const props = {
+    views,
+    modules: [],
+    head: "h1",
+    changeSetId: "cs",
+    projectId: "p",
+    termIri: "urn:fictional:Monachus",
+    termName: "Monachus",
+    labels,
+  };
   act(() => {
-    root.render(createElement(CandidateBlock, { ...props, canEdit: false, canPropose: false, onChanged: () => undefined }));
+    root.render(
+      createElement(CandidateBlock, { ...props, canEdit: false, canPropose: false, onChanged: () => undefined }),
+    );
   });
 }
 
@@ -78,16 +106,37 @@ it("says a target has no label rather than showing its IRI", () => {
 it("puts the decision and Apply above the comparison table, and a merge's field choices in it", () => {
   const merging = {
     ...view("urn:fictional:Frater", "Friar"),
-    fields: [{ predicate: "urn:fictional:note", termValues: [{ text: "Bettelorden", language: "de", isIri: false }], targetValues: [], differs: true, defaultAction: "add" }],
+    fields: [
+      {
+        predicate: "urn:fictional:note",
+        termValues: [{ text: "Bettelorden", language: "de", isIri: false }],
+        targetValues: [],
+        differs: true,
+        defaultAction: "add",
+      },
+    ],
     suggestsMerge: true,
   } as unknown as CandidateView;
-  const props = { views: [merging], modules: [], head: "h1", changeSetId: "cs", projectId: "p", termIri: "urn:fictional:Monachus", termName: "Monachus", labels: {} };
+  const props = {
+    views: [merging],
+    modules: [],
+    head: "h1",
+    changeSetId: "cs",
+    projectId: "p",
+    termIri: "urn:fictional:Monachus",
+    termName: "Monachus",
+    labels: {},
+  };
   act(() => {
-    root.render(createElement(CandidateBlock, { ...props, canEdit: true, canPropose: false, onChanged: () => undefined }));
+    root.render(
+      createElement(CandidateBlock, { ...props, canEdit: true, canPropose: false, onChanged: () => undefined }),
+    );
   });
   const table = host.querySelector("table");
   const decision = host.querySelector('[role="radiogroup"][aria-label="reviews.curation.candidates.resolution"]');
-  const apply = [...host.querySelectorAll("button")].find((button) => button.textContent === "reviews.curation.candidates.apply");
+  const apply = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent === "reviews.curation.candidates.apply",
+  );
   expect(table).not.toBeNull();
   expect(decision).not.toBeNull();
   expect(apply).toBeDefined();

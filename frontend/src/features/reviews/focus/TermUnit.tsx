@@ -54,11 +54,16 @@ export default function TermUnit({
   const labels = useReviewTermNames(review);
   const changes = termFieldChanges(unit, labels);
   // A shown definition says what its statements say, the named parents included.
-  const fields = definition === undefined ? changes.fields : changes.fields.filter((field) => !DEFINITION_FIELDS.has(field.predicateKey ?? ""));
+  const fields =
+    definition === undefined
+      ? changes.fields
+      : changes.fields.filter((field) => !DEFINITION_FIELDS.has(field.predicateKey ?? ""));
   const term = unit.term ?? "";
   const kind = t(`reviews.curation.kinds.${group}`);
   const parents = changes.addedParents.map(plainTermText).join(", ");
-  const findings = (review.conflictCheck?.findings ?? []).filter((finding) => finding.term === term && finding.item !== null);
+  const findings = (review.conflictCheck?.findings ?? []).filter(
+    (finding) => finding.term === term && finding.item !== null,
+  );
   const dependents = (review.conflictCheck?.dependents ?? []).filter((dependent) => dependent.term === term);
   const usedBy = conflictRows(findings, dependents);
   const changedItemIds = new Set(review.items.map((item) => item.itemId));
@@ -75,9 +80,15 @@ export default function TermUnit({
           <caption className="sr-only">{t("reviews.curation.fieldsCaption", { name })}</caption>
           <thead>
             <tr className="app-table-head-row text-left text-xs">
-              <th scope="col" className="app-table-head w-32 px-2 py-1">{t("reviews.curation.compare.field")}</th>
-              <th scope="col" className="app-table-head px-2 py-1">{t("reviews.curation.before")}</th>
-              <th scope="col" className="app-table-head px-2 py-1">{t("reviews.curation.after")}</th>
+              <th scope="col" className="app-table-head w-32 px-2 py-1">
+                {t("reviews.curation.compare.field")}
+              </th>
+              <th scope="col" className="app-table-head px-2 py-1">
+                {t("reviews.curation.before")}
+              </th>
+              <th scope="col" className="app-table-head px-2 py-1">
+                {t("reviews.curation.after")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -87,10 +98,22 @@ export default function TermUnit({
                   {field.predicateKey !== null ? t(`reviews.predicates.${field.predicateKey}`) : field.predicateName}
                 </th>
                 <td className="app-table-cell px-2 py-1">
-                  {field.before.length > 0 ? <span className={classNames(changeToneClass("removed"), "rounded px-1")}>{field.before.map(plainTermText).join(", ")}</span> : <span className="app-text-muted">—</span>}
+                  {field.before.length > 0 ? (
+                    <span className={classNames(changeToneClass("removed"), "rounded px-1")}>
+                      {field.before.map(plainTermText).join(", ")}
+                    </span>
+                  ) : (
+                    <span className="app-text-muted">—</span>
+                  )}
                 </td>
                 <td className="app-table-cell px-2 py-1">
-                  {field.after.length > 0 ? <span className={classNames(changeToneClass("added"), "rounded px-1")}>{field.after.map(plainTermText).join(", ")}</span> : <span className="app-text-muted">—</span>}
+                  {field.after.length > 0 ? (
+                    <span className={classNames(changeToneClass("added"), "rounded px-1")}>
+                      {field.after.map(plainTermText).join(", ")}
+                    </span>
+                  ) : (
+                    <span className="app-text-muted">—</span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -99,8 +122,18 @@ export default function TermUnit({
       ) : null}
       {definition === undefined ? (
         <>
-          <TripleList title={t("reviews.curation.otherAdded", { count: changes.otherAdded.length })} lines={changes.otherAdded} labels={labels} tone="added" />
-          <TripleList title={t("reviews.curation.otherRemoved", { count: changes.otherRemoved.length })} lines={changes.otherRemoved} labels={labels} tone="removed" />
+          <TripleList
+            title={t("reviews.curation.otherAdded", { count: changes.otherAdded.length })}
+            lines={changes.otherAdded}
+            labels={labels}
+            tone="added"
+          />
+          <TripleList
+            title={t("reviews.curation.otherRemoved", { count: changes.otherRemoved.length })}
+            lines={changes.otherRemoved}
+            labels={labels}
+            tone="removed"
+          />
         </>
       ) : (
         <DefinitionChangeView change={definition} term={term} name={name} review={review} />
@@ -122,7 +155,9 @@ export default function TermUnit({
         />
       ) : null}
       <section className="space-y-1" aria-labelledby={headingId}>
-        <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.usedBy", { count: usedBy.length })}</h4>
+        <h4 id={headingId} className="app-subsection-title text-sm">
+          {t("reviews.curation.usedBy", { count: usedBy.length })}
+        </h4>
         {usedBy.length === 0 ? <EmptyState>{t("reviews.curation.usedByNone")}</EmptyState> : null}
         <ul className="space-y-1">
           {usedBy.map((row) => (
@@ -141,7 +176,14 @@ export default function TermUnit({
         </ul>
       </section>
       {canEdit && unit.change !== "removed" ? <RenameTerm review={review} term={term} onChanged={onChanged} /> : null}
-      {technical ? <TechnicalDetails added={unit.addedTriples} removed={unit.removedTriples} addedCount={unit.addedCount} removedCount={unit.removedCount} /> : null}
+      {technical ? (
+        <TechnicalDetails
+          added={unit.addedTriples}
+          removed={unit.removedTriples}
+          addedCount={unit.addedCount}
+          removedCount={unit.removedCount}
+        />
+      ) : null}
     </div>
   );
 }

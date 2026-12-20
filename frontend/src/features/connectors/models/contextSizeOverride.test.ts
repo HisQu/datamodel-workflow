@@ -10,17 +10,30 @@ function option(capabilities: readonly ResolvedCapability[], extra: Partial<Rout
     routeIdentity: "chat-ai.example.invalid",
     capabilities,
     fits: [],
-    runsEveryTurn: true, dropsDefaultReplyTools: false,
+    runsEveryTurn: true,
+    dropsDefaultReplyTools: false,
     ...extra,
   };
 }
 
-const claim = (value: number) => ({ value, source: "reported", observedAt: null, evidence: "listing", override: null }) as const;
+const claim = (value: number) =>
+  ({ value, source: "reported", observedAt: null, evidence: "listing", override: null }) as const;
 
 describe("asking for a model's context size where it is picked (F39)", () => {
   it("asks only while no source decided it, and never takes an agent's estimate as the answer", () => {
-    expect(unknownContextSizeOf(option([]))).toEqual({ routeKind: "api_key", routeMatch: "chat-ai.example.invalid", modelMatch: "fictional-open-70b", hint: null });
-    const estimated: ResolvedCapability = { key: "context_tokens", description: null, decided: null, disagreeing: [], hint: claim(200000) };
+    expect(unknownContextSizeOf(option([]))).toEqual({
+      routeKind: "api_key",
+      routeMatch: "chat-ai.example.invalid",
+      modelMatch: "fictional-open-70b",
+      hint: null,
+    });
+    const estimated: ResolvedCapability = {
+      key: "context_tokens",
+      description: null,
+      decided: null,
+      disagreeing: [],
+      hint: claim(200000),
+    };
     expect(unknownContextSizeOf(option([estimated]))?.hint).toBe(200000);
     expect(unknownContextSizeOf(option([{ ...estimated, decided: claim(128000), hint: null }]))).toBeNull();
     expect(unknownContextSizeOf(option([], { routeIdentity: null }))).toBeNull();
@@ -35,7 +48,16 @@ describe("asking for a model's context size where it is picked (F39)", () => {
       kind: "capability_overrides",
       name: "Context size of fake-agent",
       description: "",
-      entries: [{ route_kind: "agent", route_match: "fake-agent", model_match: "*", key: "context_tokens", value: 32000, note: "the provider's model page" }],
+      entries: [
+        {
+          route_kind: "agent",
+          route_match: "fake-agent",
+          model_match: "*",
+          key: "context_tokens",
+          value: 32000,
+          note: "the provider's model page",
+        },
+      ],
     });
   });
 });

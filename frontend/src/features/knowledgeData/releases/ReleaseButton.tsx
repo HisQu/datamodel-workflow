@@ -40,9 +40,22 @@ export default function ReleaseButton({ projectId }: { projectId: string }) {
   const loaded = state.status === "loaded" ? state.value : null;
   const blocked = loaded?.blocker ?? null;
   useRefreshWhileVisible(refresh, blocked === null ? null : RELEASE_RECHECK_MILLISECONDS);
-  const reason = loaded === null ? t(`data.release.${state.status === "failed" ? "checkFailed" : "checking"}`) : blocked === null ? undefined : t(`data.release.blocked.${blocked}`);
+  const reason =
+    loaded === null
+      ? t(`data.release.${state.status === "failed" ? "checkFailed" : "checking"}`)
+      : blocked === null
+        ? undefined
+        : t(`data.release.blocked.${blocked}`);
   const button = (
-    <AppButton variant="primary" size="sm" requires={loaded?.decision ?? undefined} unavailable={reason} onClick={() => { preparation.prepare({ kind: "release", projectId, returnTo: here }); }}>
+    <AppButton
+      variant="primary"
+      size="sm"
+      requires={loaded?.decision ?? undefined}
+      unavailable={reason}
+      onClick={() => {
+        preparation.prepare({ kind: "release", projectId, returnTo: here });
+      }}
+    >
       {t("data.release.button")}
     </AppButton>
   );
@@ -50,7 +63,9 @@ export default function ReleaseButton({ projectId }: { projectId: string }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       {button}
-      <AppButton variant="secondary" size="sm" onClick={reload}>{t("errors.retry")}</AppButton>
+      <AppButton variant="secondary" size="sm" onClick={reload}>
+        {t("errors.retry")}
+      </AppButton>
     </span>
   );
 }

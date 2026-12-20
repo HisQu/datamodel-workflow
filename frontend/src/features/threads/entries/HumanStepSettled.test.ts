@@ -12,22 +12,46 @@ import { HumanStepRequestedBody } from "./HumanStepEntries";
 vi.mock("./InstanceDataOutput", () => ({ ProposedInstanceData: () => "the drawn regest" }));
 
 const instructions = "Describe the fictional research intent.";
-const payload = { kind: "human_step_requested", step_key: "intent", instructions, inputs: [], response: { kind: "text" } } as unknown as HumanStepRequestedPayload;
+const payload = {
+  kind: "human_step_requested",
+  step_key: "intent",
+  instructions,
+  inputs: [],
+  response: { kind: "text" },
+} as unknown as HumanStepRequestedPayload;
 const entry = { number: 4 } as ThreadEntry;
 
 const render = (openHumanStepEntry: number | null) => {
   const context = {
-    overview: { viewer: { actions: [] }, projection: { open_human_step: openHumanStepEntry === null ? null : { workflow_left: false, audience: "host" } } },
-    nameOf: () => "Hanna", viewerIsHost: true, openHumanStepEntry, requestInStep: null, supersededRequests: new Set(),
+    overview: {
+      viewer: { actions: [] },
+      projection: { open_human_step: openHumanStepEntry === null ? null : { workflow_left: false, audience: "host" } },
+    },
+    nameOf: () => "Hanna",
+    viewerIsHost: true,
+    openHumanStepEntry,
+    requestInStep: null,
+    supersededRequests: new Set(),
   } as unknown as ThreadContextValue;
-  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepRequestedBody, { entry, payload }))));
+  return renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(
+        ThreadContext.Provider,
+        { value: context },
+        createElement(HumanStepRequestedBody, { entry, payload }),
+      ),
+    ),
+  );
 };
 
-beforeEach(async () => { await i18n.changeLanguage("en"); });
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 // Spec: #209 1.3, IM-THREAD (a state reads as a state): a request no longer waiting reads as what happened; its recorded text stays.
 describe("a person step's request in the log", () => {
-
   it("reads as a status once settled, with its recorded instructions unchanged", () => {
     const markup = render(null);
     expect(markup).toContain(i18n.t("threads.humanStep.asked"));
@@ -43,19 +67,47 @@ describe("a person step's request in the log", () => {
 // so a settled review mounts no second regest (M4 P3). An input whose making entry only names it, such as a release
 // part's answer, stays drawn under the request.
 describe("a person step's request in the log, reviewing an earlier entry's result", () => {
-  const set = { output_kind: "annotations", document: "fictional-document@v1", label_list: "fictional-labels@v1", annotations: [] };
-  const reviewing = (value: object) => ({
-    kind: "human_step_requested", step_key: "review", instructions, response: { kind: "review_output", input: "made" },
-    inputs: [{ slot: "made", label: "Made", from_entry: 2, part: "result", text: "The fictional input as text.", value }],
-  }) as unknown as HumanStepRequestedPayload;
+  const set = {
+    output_kind: "annotations",
+    document: "fictional-document@v1",
+    label_list: "fictional-labels@v1",
+    annotations: [],
+  };
+  const reviewing = (value: object) =>
+    ({
+      kind: "human_step_requested",
+      step_key: "review",
+      instructions,
+      response: { kind: "review_output", input: "made" },
+      inputs: [
+        { slot: "made", label: "Made", from_entry: 2, part: "result", text: "The fictional input as text.", value },
+      ],
+    }) as unknown as HumanStepRequestedPayload;
   const context = {
     threadId: "fictional-thread",
     overview: { viewer: { actions: [] }, projection: { open_human_step: null } },
-    nameOf: () => "Hanna", viewerIsHost: true, openHumanStepEntry: null, requestInStep: null, supersededRequests: new Set(),
+    nameOf: () => "Hanna",
+    viewerIsHost: true,
+    openHumanStepEntry: null,
+    requestInStep: null,
+    supersededRequests: new Set(),
     stepOutputEntries: new Set([2]),
   } as unknown as ThreadContextValue;
-  const shown = (payload: HumanStepRequestedPayload, value = context) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value }, createElement(HumanStepRequestedBody, { entry, payload }))));
-  const instanceData = { output_kind: "instance_data", document: "fictional-document@v1", documents: [], model: `content@${"c".repeat(40)}`, statements: [] };
+  const shown = (payload: HumanStepRequestedPayload, value = context) =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(ThreadContext.Provider, { value }, createElement(HumanStepRequestedBody, { entry, payload })),
+      ),
+    );
+  const instanceData = {
+    output_kind: "instance_data",
+    document: "fictional-document@v1",
+    documents: [],
+    model: `content@${"c".repeat(40)}`,
+    statements: [],
+  };
 
   it("names an annotation set and links to the entry that drew it, without drawing it again", () => {
     const markup = shown(reviewing(set));
@@ -78,7 +130,9 @@ describe("a person step's request in the log, reviewing an earlier entry's resul
   });
 
   it("keeps drawing an input its making entry does not draw", () => {
-    const markup = shown(reviewing({ output_kind: "value", value_kind: "text", digest: "d", value: "The fictional input as text." }));
+    const markup = shown(
+      reviewing({ output_kind: "value", value_kind: "text", digest: "d", value: "The fictional input as text." }),
+    );
     expect(markup).toContain("The fictional input as text.");
   });
 });

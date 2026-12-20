@@ -19,7 +19,11 @@ function memberProblems(error: UiError): MemberProblem[] {
       return [{ extraction, state: CURATION_STATES.find((state) => state === reason) ?? null }];
     }
     const names: unknown[] = Array.isArray(members) ? members : [];
-    if (typeof lineage === "string" && names.every((name): name is string => typeof name === "string") && (acceptedHead === null || typeof acceptedHead === "string")) {
+    if (
+      typeof lineage === "string" &&
+      names.every((name): name is string => typeof name === "string") &&
+      (acceptedHead === null || typeof acceptedHead === "string")
+    ) {
       return [{ lineage, members: names, acceptedHead }];
     }
     return [];
@@ -32,19 +36,31 @@ export default function MemberProblems({ error }: { error: UiError }) {
   if (problems.length === 0) return null;
   return (
     <ul className="app-text-muted list-disc space-y-1 pl-5 text-xs">
-      {problems.map((problem) => "extraction" in problem ? (
-        <li key={problem.extraction} className="break-all">
-          {problem.state === null
-            ? t("data.dataset.problems.notFound", { extraction: problem.extraction })
-            : t("data.dataset.problems.notAccepted", { extraction: problem.extraction, state: t(`data.states.${problem.state}`) })}
-        </li>
-      ) : (
-        <li key={problem.lineage} className="break-all">
-          {problem.acceptedHead === null
-            ? t("data.dataset.problems.multipleRevisionsNoHead", { lineage: problem.lineage, members: problem.members.join(", ") })
-            : t("data.dataset.problems.multipleRevisions", { lineage: problem.lineage, members: problem.members.join(", "), head: problem.acceptedHead })}
-        </li>
-      ))}
+      {problems.map((problem) =>
+        "extraction" in problem ? (
+          <li key={problem.extraction} className="break-all">
+            {problem.state === null
+              ? t("data.dataset.problems.notFound", { extraction: problem.extraction })
+              : t("data.dataset.problems.notAccepted", {
+                  extraction: problem.extraction,
+                  state: t(`data.states.${problem.state}`),
+                })}
+          </li>
+        ) : (
+          <li key={problem.lineage} className="break-all">
+            {problem.acceptedHead === null
+              ? t("data.dataset.problems.multipleRevisionsNoHead", {
+                  lineage: problem.lineage,
+                  members: problem.members.join(", "),
+                })
+              : t("data.dataset.problems.multipleRevisions", {
+                  lineage: problem.lineage,
+                  members: problem.members.join(", "),
+                  head: problem.acceptedHead,
+                })}
+          </li>
+        ),
+      )}
     </ul>
   );
 }

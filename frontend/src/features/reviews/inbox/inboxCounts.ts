@@ -10,5 +10,7 @@ import { decidingRunOfResult, decidingRunOfReview } from "./inboxRuns";
 export function waitingCount(inbox: Inbox, setAside: ReadonlySet<string> = new Set()): number {
   const counted = (run: string | null) => run === null || !setAside.has(run);
   const reviews = [...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => counted(decidingRunOfReview(entry)));
-  return reviews.length + inbox.knowledgeData.waitingForMe.filter((entry) => counted(decidingRunOfResult(entry))).length;
+  return (
+    reviews.length + inbox.knowledgeData.waitingForMe.filter((entry) => counted(decidingRunOfResult(entry))).length
+  );
 }

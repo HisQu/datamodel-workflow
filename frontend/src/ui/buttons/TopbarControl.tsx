@@ -24,10 +24,7 @@ export default function TopbarControl(props: TopbarControlProps) {
   if (props.as === "link") {
     const { className, children, as, ...linkProps } = props;
     return (
-      <Link
-        className={classNames("app-topbar-action app-topbar-nav-button", className)}
-        {...linkProps}
-      >
+      <Link className={classNames("app-topbar-action app-topbar-nav-button", className)} {...linkProps}>
         {children}
       </Link>
     );
@@ -35,13 +32,8 @@ export default function TopbarControl(props: TopbarControlProps) {
 
   const { className, children, as, type = "button", ...buttonProps } = props;
   return (
-    <button
-      type={type}
-      className={classNames("app-topbar-action app-topbar-nav-button", className)}
-      {...buttonProps}
-    >
+    <button type={type} className={classNames("app-topbar-action app-topbar-nav-button", className)} {...buttonProps}>
       {children}
     </button>
   );
 }
-

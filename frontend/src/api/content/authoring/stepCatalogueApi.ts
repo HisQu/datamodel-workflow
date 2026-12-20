@@ -2,7 +2,14 @@ import { enumMembers, type ApiSchema } from "../../apiSchema";
 import { requestJson } from "../../http/httpClient";
 import { readArray, readBoolean, readInteger, readObject, readOneOf, readString } from "../../http/jsonDecoding";
 import { decodeToolParameter, type ToolInterface } from "./processContentDecoders";
-import { decodeRecord, oneOf, SELECTOR_KINDS, VALUE_KINDS, type SelectorKind, type ValueKind } from "./selectorDecoders";
+import {
+  decodeRecord,
+  oneOf,
+  SELECTOR_KINDS,
+  VALUE_KINDS,
+  type SelectorKind,
+  type ValueKind,
+} from "./selectorDecoders";
 
 /**
  * What steps may name, as the server declares it (W-12, P-3, P-6; authoring-ui.md AU-3):
@@ -85,13 +92,22 @@ export function decodeStepCatalogue(body: unknown): StepCatalogue {
       return readArray(selector["versions"], "selector versions", (version) => {
         const entry = readObject(version, "selector version");
         const valueKind = entry["value_kind"];
-        return { kind, version: readInteger(entry, "version"), valueKind: valueKind === null ? null : oneOf(valueKind, VALUE_KINDS, "value kind"), rendersText: readBoolean(entry, "renders_text") };
+        return {
+          kind,
+          version: readInteger(entry, "version"),
+          valueKind: valueKind === null ? null : oneOf(valueKind, VALUE_KINDS, "value kind"),
+          rendersText: readBoolean(entry, "renders_text"),
+        };
       });
     }).flat(),
     valueKinds: readArray(catalogue["value_kinds"], "value kinds", (kind) => oneOf(kind, VALUE_KINDS, "value kind")),
     compactionMethods: readArray(catalogue["compaction_methods"], "compaction methods", (value) => {
       const method = readObject(value, "compaction method");
-      return { method: readString(method, "method"), version: readInteger(method, "version"), description: readString(method, "description") };
+      return {
+        method: readString(method, "method"),
+        version: readInteger(method, "version"),
+        description: readString(method, "description"),
+      };
     }),
     dmwTools: readArray(catalogue["dmw_tools"], "DMW tools", (value) => {
       const tool = readObject(value, "DMW tool");
@@ -123,7 +139,10 @@ export function decodeStepCatalogue(body: unknown): StepCatalogue {
           }),
           parameters: decodeRecord(declared["parameters"], "parameters", decodeToolParameter),
           // The catalogue states each output as its value kind.
-          outputs: decodeRecord(declared["outputs"], "outputs", (output) => ({ kind: oneOf(output, VALUE_KINDS, "value kind"), description: null })),
+          outputs: decodeRecord(declared["outputs"], "outputs", (output) => ({
+            kind: oneOf(output, VALUE_KINDS, "value kind"),
+            description: null,
+          })),
         },
         modelUse: readOneOf(declared, "model_use", MODEL_USES),
       };

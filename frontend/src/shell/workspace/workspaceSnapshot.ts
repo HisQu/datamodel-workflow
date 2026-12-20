@@ -35,7 +35,9 @@ export function snapshotOf(sources: SnapshotSources): WorkspaceSnapshot {
     tabNames: tabs.map((open) => open.getName()),
     closedSidebars: tabs.filter((open) => tabPlace(open)?.sidebarClosed === true).map((closed) => closed.getId()),
     recentlyClosed: sources.recentlyClosed,
-    tabProjects: Object.fromEntries(tabs.map((open) => [open.getId(), projectOfAddress(tabPlace(open)?.route ?? startPage)])),
+    tabProjects: Object.fromEntries(
+      tabs.map((open) => [open.getId(), projectOfAddress(tabPlace(open)?.route ?? startPage)]),
+    ),
     activeProject: tab === null ? null : projectOfAddress(route),
   };
 }
@@ -46,7 +48,8 @@ export function sameSnapshot(next: WorkspaceSnapshot, current: WorkspaceSnapshot
     next.contentPlacement === current.contentPlacement &&
     next.activeTab === current.activeTab &&
     createPath(next.activeLocation) === createPath(current.activeLocation) &&
-    next.activeMatches.map(({ route }) => route.id).join() === current.activeMatches.map(({ route }) => route.id).join() &&
+    next.activeMatches.map(({ route }) => route.id).join() ===
+      current.activeMatches.map(({ route }) => route.id).join() &&
     next.openRoutes.join("\n") === current.openRoutes.join("\n") &&
     next.tabNames.join("\n") === current.tabNames.join("\n") &&
     next.closedSidebars.join() === current.closedSidebars.join() &&

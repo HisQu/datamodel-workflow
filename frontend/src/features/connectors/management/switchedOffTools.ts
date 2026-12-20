@@ -5,7 +5,11 @@ import type { Connector, SwitchedOffTool } from "../../../api/connectorsApi";
  * order (Johannes, 14 Dec 13:20: people "opt in and out of tools under their preferences"). The
  * PC card and a tool's page both change the list through this one rule.
  */
-export function withTool(connector: Pick<Connector, "switchedOffTools">, tool: SwitchedOffTool, on: boolean): SwitchedOffTool[] {
+export function withTool(
+  connector: Pick<Connector, "switchedOffTools">,
+  tool: SwitchedOffTool,
+  on: boolean,
+): SwitchedOffTool[] {
   const others = connector.switchedOffTools.filter((switchedOff) => switchedOff.itemId !== tool.itemId);
   return on ? others : [...others, tool];
 }

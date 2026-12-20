@@ -10,23 +10,66 @@ import { SourceDocumentContext } from "../../sources/document/useSourceDocument"
 import ThreadListRow from "./ThreadListRow";
 
 const loading = vi.hoisted(() => ({ load: null as ((signal: AbortSignal) => Promise<unknown>) | null }));
-vi.mock("../../../shared/loading/useLoad", () => ({ useLoad: (load: (signal: AbortSignal) => Promise<unknown>) => {
-  loading.load = load;
-  return { state: { status: "loaded", value: "The Tempest" }, refresh: () => undefined };
-} }));
-vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn().mockResolvedValue({ metadata: { title: "The Tempest" }, key: "tempest.txt" }) }));
-vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: (summary: { projection: { display_status: string } }) => ({ status: summary.projection.display_status, unread: false, lastActivityAt: "2026-10-20T12:00:00Z" }) }));
+vi.mock("../../../shared/loading/useLoad", () => ({
+  useLoad: (load: (signal: AbortSignal) => Promise<unknown>) => {
+    loading.load = load;
+    return { state: { status: "loaded", value: "The Tempest" }, refresh: () => undefined };
+  },
+}));
+vi.mock("../../../api/content/sourcesApi", () => ({
+  readSourceDocument: vi.fn().mockResolvedValue({ metadata: { title: "The Tempest" }, key: "tempest.txt" }),
+}));
+vi.mock("../data/useThreadRowFacts", () => ({
+  useThreadRowFacts: (summary: { projection: { display_status: string } }) => ({
+    status: summary.projection.display_status,
+    unread: false,
+    lastActivityAt: "2026-10-20T12:00:00Z",
+  }),
+}));
 
 it("shows the pinned segment subject independently of the Thread title", async () => {
   await i18n.changeLanguage("en");
-  const markup = renderToStaticMarkup(withWorkspace(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
-    summary: {
-      threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "saved", host: "host",
-      lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" },
-      canSettle: true, canSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: "play@old-blob#act.1/scene.2",
-    },
-    hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle: false, shown: { clock: "started", at: "2026-10-01T09:00:00Z" }, onPlace: () => undefined,
-  })))));
+  const markup = renderToStaticMarkup(
+    withWorkspace(
+      createElement(
+        SourceDocumentContext.Provider,
+        { value: READ_THROUGH },
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(ThreadListRow, {
+            summary: {
+              threadId: "thread",
+              projectId: "project",
+              title: "Review",
+              attachedConnector: null,
+              parent: null,
+              state: "saved",
+              host: "host",
+              lastEntryNumber: 1,
+              lastEntryAt: "2026-10-20T12:00:00Z",
+              projection: { revision: 1, through_entry: 1, display_status: "done" },
+              canSettle: true,
+              canSnooze: true,
+              createdAt: "2026-10-01T09:00:00Z",
+              latestTurnRequestedAt: null,
+              latestTurnFinishedAt: null,
+              latestPersonWrittenAt: null,
+              subject: "play@old-blob#act.1/scene.2",
+            },
+            hostName: "Ada",
+            selected: false,
+            place: "active",
+            snoozedUntil: null,
+            pinned: false,
+            canSettle: false,
+            shown: { clock: "started", at: "2026-10-01T09:00:00Z" },
+            onPlace: () => undefined,
+          }),
+        ),
+      ),
+    ),
+  );
   expect(markup).toContain("Review");
   expect(markup).toContain("The Tempest");
   expect(markup).toContain("#act.1/scene.2");
@@ -41,13 +84,47 @@ it("shows the pinned segment subject independently of the Thread title", async (
 it("offers Settle and Snooze only when the list line says the Thread can take them", async () => {
   await i18n.changeLanguage("en");
   const row = (canSettle: boolean, canSnooze: boolean, display_status: "done" | "input" = "done") =>
-    renderToStaticMarkup(withWorkspace(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
-      summary: {
-        threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "live", host: "host", lastEntryNumber: 1,
-        lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status }, subject: null, canSettle, canSnooze, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
-      },
-      hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, canSettle, shown: { clock: "started", at: "2026-10-01T09:00:00Z" }, onPlace: () => undefined,
-    })))));
+    renderToStaticMarkup(
+      withWorkspace(
+        createElement(
+          SourceDocumentContext.Provider,
+          { value: READ_THROUGH },
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(ThreadListRow, {
+              summary: {
+                threadId: "thread",
+                projectId: "project",
+                title: "Review",
+                attachedConnector: null,
+                parent: null,
+                state: "live",
+                host: "host",
+                lastEntryNumber: 1,
+                lastEntryAt: "2026-10-20T12:00:00Z",
+                projection: { revision: 1, through_entry: 1, display_status },
+                subject: null,
+                canSettle,
+                canSnooze,
+                createdAt: "2026-10-01T09:00:00Z",
+                latestTurnRequestedAt: null,
+                latestTurnFinishedAt: null,
+                latestPersonWrittenAt: null,
+              },
+              hostName: null,
+              selected: false,
+              place: "active",
+              snoozedUntil: null,
+              pinned: false,
+              canSettle,
+              shown: { clock: "started", at: "2026-10-01T09:00:00Z" },
+              onPlace: () => undefined,
+            }),
+          ),
+        ),
+      ),
+    );
   expect(row(true, true)).toContain("Snooze “Review”");
   expect(row(true, true)).toContain('aria-label="Settle"');
   expect(row(false, false)).not.toContain("Snooze “Review”");

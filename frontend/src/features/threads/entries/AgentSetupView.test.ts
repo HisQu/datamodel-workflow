@@ -10,12 +10,21 @@ import { AgentSetupSummary } from "./AgentSetupView";
 import { entry, NO_USAGE } from "./logFixtures";
 import { TurnFinishedBody } from "./TurnEntries";
 
-const context = vi.hoisted((): { mayReply: boolean; failedReply: string | null } => ({ mayReply: true, failedReply: null }));
+const context = vi.hoisted((): { mayReply: boolean; failedReply: string | null } => ({
+  mayReply: true,
+  failedReply: null,
+}));
 vi.mock("../page/threadPageContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useThreadContext: () => ({
     threadId: "fictional-thread",
-    overview: { viewer: { actions: [{ action: "request_reply", target: context.failedReply, refusal: context.mayReply ? null : "saved_not_host" }] } },
+    overview: {
+      viewer: {
+        actions: [
+          { action: "request_reply", target: context.failedReply, refusal: context.mayReply ? null : "saved_not_host" },
+        ],
+      },
+    },
   }),
 }));
 
@@ -67,7 +76,15 @@ const finished = (outcome: TurnFinishedPayload["outcome"], agentSetup: AgentSetu
   }) as TurnFinishedPayload;
 
 const renderTurn = (payload: TurnFinishedPayload) =>
-  text(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, payload), payload, turnStep: null }))));
+  text(
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(TurnFinishedBody, { entry: entry(2, payload), payload, turnStep: null }),
+      ),
+    ),
+  );
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -77,7 +94,9 @@ beforeEach(async () => {
 
 describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
   it("names the setup, counts what loaded, lists names and the digest, and says memory saving is off", () => {
-    const shown = text(renderToStaticMarkup(createElement("dl", null, createElement(AgentSetupSummary, { setup: extended }))));
+    const shown = text(
+      renderToStaticMarkup(createElement("dl", null, createElement(AgentSetupSummary, { setup: extended }))),
+    );
     expect(shown).toContain("Yours + DMW · 1 personal skill, 1 MCP server, 1 instruction file");
     expect(shown).toContain("fictional-notes (loaded)");
     expect(shown).toContain("fictional-mail (not ticked, off)");
@@ -91,7 +110,9 @@ describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
     context.failedReply = "1";
     expect(renderTurn(finished("failed", extended))).toContain("Try with DMW only");
     expect(renderTurn(finished("completed", extended))).not.toContain("Try with DMW only");
-    expect(renderTurn(finished("failed", { ...extended, setup: "dmw_only", personal_layer: null }))).not.toContain("Try with DMW only");
+    expect(renderTurn(finished("failed", { ...extended, setup: "dmw_only", personal_layer: null }))).not.toContain(
+      "Try with DMW only",
+    );
     expect(renderTurn(finished("failed", null))).not.toContain("Try with DMW only");
     context.mayReply = false;
     expect(renderTurn(finished("failed", extended))).not.toContain("Try with DMW only");
@@ -116,8 +137,16 @@ describe("a failed turn in the log", () => {
   // What a reader sees: the markup without its closed folds, whose technical details may name the outcome.
   const visible = (payload: TurnFinishedPayload) => {
     const shown = document.createElement("div");
-    shown.innerHTML = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, payload), payload, turnStep: null })));
-    shown.querySelectorAll("details:not([open])").forEach((fold) => { fold.remove(); });
+    shown.innerHTML = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(TurnFinishedBody, { entry: entry(2, payload), payload, turnStep: null }),
+      ),
+    );
+    shown.querySelectorAll("details:not([open])").forEach((fold) => {
+      fold.remove();
+    });
     return text(shown.textContent);
   };
   it("says its failure once, in the problem's notice", () => {

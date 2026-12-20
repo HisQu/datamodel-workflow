@@ -27,12 +27,24 @@ function tooltipPlacement(anchor: DOMRect, clear: DOMRect | null): { side: Toolt
   const roomBelow = Math.max(window.innerHeight - bottom - WINDOW_MARGIN, 0);
   const roomAbove = Math.max(top - WINDOW_MARGIN, 0);
   const side: TooltipSide = roomBelow < ENOUGH_ROOM && roomAbove > roomBelow ? "above" : "below";
-  const vertical = side === "below"
-    ? { top: anchor.bottom, paddingTop: bottom - anchor.bottom + GAP, maxHeight: Math.max(window.innerHeight - anchor.bottom - WINDOW_MARGIN, 0) }
-    : { bottom: window.innerHeight - anchor.top, paddingBottom: anchor.top - top + GAP, maxHeight: Math.max(anchor.top - WINDOW_MARGIN, 0) };
+  const vertical =
+    side === "below"
+      ? {
+          top: anchor.bottom,
+          paddingTop: bottom - anchor.bottom + GAP,
+          maxHeight: Math.max(window.innerHeight - anchor.bottom - WINDOW_MARGIN, 0),
+        }
+      : {
+          bottom: window.innerHeight - anchor.top,
+          paddingBottom: anchor.top - top + GAP,
+          maxHeight: Math.max(anchor.top - WINDOW_MARGIN, 0),
+        };
   const fromLeft = anchor.left < window.innerWidth / 2;
   const horizontal = fromLeft ? { left: anchor.left } : { right: window.innerWidth - anchor.right };
-  const roomAcross = Math.max(fromLeft ? window.innerWidth - anchor.left - WINDOW_MARGIN : anchor.right - WINDOW_MARGIN, 0);
+  const roomAcross = Math.max(
+    fromLeft ? window.innerWidth - anchor.left - WINDOW_MARGIN : anchor.right - WINDOW_MARGIN,
+    0,
+  );
   return { side, style: { ...vertical, ...horizontal, maxWidth: `min(${MAX_WIDTH}, ${roomAcross}px)` } };
 }
 
@@ -42,10 +54,26 @@ function tooltipPlacement(anchor: DOMRect, clear: DOMRect | null): { side: Toolt
  * It lives in a portal, so sidebars and scrolling panes don't clip it. It is visual only:
  * the element carries the same text for screen readers, by `aria-describedby` or its name.
  */
-export default function AnchoredTooltip({ anchor, clearOf = null, className, children }: { anchor: Element; clearOf?: Element | null; className?: string; children: ReactNode }) {
+export default function AnchoredTooltip({
+  anchor,
+  clearOf = null,
+  className,
+  children,
+}: {
+  anchor: Element;
+  clearOf?: Element | null;
+  className?: string;
+  children: ReactNode;
+}) {
   const { side, style } = tooltipPlacement(anchor.getBoundingClientRect(), clearOf?.getBoundingClientRect() ?? null);
   return createPortal(
-    <span aria-hidden="true" data-tooltip-owner={anchor.getAttribute("data-tooltip-owner")} data-side={side} className={classNames("app-anchored-tooltip", className)} style={style}>
+    <span
+      aria-hidden="true"
+      data-tooltip-owner={anchor.getAttribute("data-tooltip-owner")}
+      data-side={side}
+      className={classNames("app-anchored-tooltip", className)}
+      style={style}
+    >
       <span className="app-tooltip">{children}</span>
     </span>,
     document.body,

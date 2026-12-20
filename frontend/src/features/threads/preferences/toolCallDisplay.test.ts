@@ -8,7 +8,9 @@ async function store(value: string | null = null) {
   const preferences = await import("./toolCallDisplay");
   return { ...preferences, setItem };
 }
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("tool call display preferences", () => {
   it("reads stored choices and rejects unknown values", async () => {

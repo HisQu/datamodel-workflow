@@ -14,14 +14,28 @@ const REMARK_PLUGINS = [...HELP_SYNTAX] as NonNullable<Parameters<typeof Markdow
 const HELP_PAGE_ADDRESS = new RegExp(`^${ROUTE_PATTERNS.help}/([a-z-]+)(?:#([a-z0-9-]+))?$`);
 
 /** A link in the text: a heading's own link and a link to another help page stay in the help; any other opens its own tab. */
-function ArticleLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
+function ArticleLink({
+  href = "",
+  children,
+  node: _node,
+  ...anchorProps
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
   const match = HELP_PAGE_ADDRESS.exec(href);
   const page = match?.[1];
   if (match !== null && isHelpPageId(page)) {
     return <HelpPageLink place={{ page, section: match[2] ?? null }}>{children}</HelpPageLink>;
   }
-  if (href.startsWith("#")) return <a {...anchorProps} href={href}>{children}</a>;
-  return <a {...anchorProps} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+  if (href.startsWith("#"))
+    return (
+      <a {...anchorProps} href={href}>
+        {children}
+      </a>
+    );
+  return (
+    <a {...anchorProps} href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
 }
 
 const COMPONENTS: Components = { a: ArticleLink };

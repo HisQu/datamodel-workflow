@@ -1,7 +1,16 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { browserApiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 
 /**
  * Reading rounds (a validation study, module D): a lead opens one over exact results; each
@@ -19,7 +28,9 @@ export const READING_UNITS = enumMembers<ReadingUnit>({ entity: true, mention: t
 export type UnitCounts = Readonly<Partial<Record<ReadingUnit, number>>>;
 const readCounts = (value: unknown, field: string): UnitCounts => {
   const counts = readObject(value, field);
-  return Object.fromEntries(READING_UNITS.filter((unit) => unit in counts).map((unit) => [unit, readInteger(counts, unit)]));
+  return Object.fromEntries(
+    READING_UNITS.filter((unit) => unit in counts).map((unit) => [unit, readInteger(counts, unit)]),
+  );
 };
 
 export interface RoundDocument {
@@ -135,7 +146,12 @@ function readRoundBody(value: unknown): ReadingRound {
     annotators: strings(body["annotators"], "annotators"),
     documents: readArray(body["documents"], "documents", (item) => {
       const document = readObject(item, "document");
-      return { document: readNullableString(document, "document") ?? "", sources: strings(document["sources"], "sources"), assembled: readBoolean(document, "assembled"), readers: strings(document["readers"], "readers") };
+      return {
+        document: readNullableString(document, "document") ?? "",
+        sources: strings(document["sources"], "sources"),
+        assembled: readBoolean(document, "assembled"),
+        readers: strings(document["readers"], "readers"),
+      };
     }),
     errorTypes: list("error_types"),
     commentRequiredFor: strings(body["comment_required_for"], "comment_required_for"),
@@ -145,7 +161,9 @@ function readRoundBody(value: unknown): ReadingRound {
     seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
     judged: readArray(body["judged"], "judged", (item) => {
       const byAnnotator = readObject(item, "judged");
-      return new Map(Object.keys(byAnnotator).map((annotator) => [annotator, readCounts(byAnnotator[annotator], annotator)]));
+      return new Map(
+        Object.keys(byAnnotator).map((annotator) => [annotator, readCounts(byAnnotator[annotator], annotator)]),
+      );
     }),
     units: readArray(body["units"], "units", (item) => readCounts(item, "units")),
     parts: strings(body["parts"], "parts"),
@@ -173,7 +191,14 @@ function readSent(item: unknown): SentItems {
 
 function readVerdict(item: unknown): StatementVerdict {
   const verdict = readObject(item, "verdict");
-  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment"), part: readNullableString(verdict, "part") };
+  return {
+    annotator: readString(verdict, "annotator"),
+    number: readInteger(verdict, "number"),
+    verdict: readOneOf(verdict, "verdict", VERDICTS),
+    errorType: readNullableString(verdict, "error_type"),
+    comment: readString(verdict, "comment"),
+    part: readNullableString(verdict, "part"),
+  };
 }
 
 function readDocumentReading(value: unknown): RoundDocumentReading {
@@ -182,16 +207,40 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
     verdicts: readArray(body["verdicts"], "verdicts", readVerdict),
     readings: readArray(body["readings"], "readings", (item) => {
       const reading = readObject(item, "reading");
-      return { annotator: readString(reading, "annotator"), missing: readArray(reading["missing"], "missing", readMissing) };
+      return {
+        annotator: readString(reading, "annotator"),
+        missing: readArray(reading["missing"], "missing", readMissing),
+      };
     }),
-    applying: new Map(Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [Number(number), strings(keys, "applying")])),
+    applying: new Map(
+      Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [
+        Number(number),
+        strings(keys, "applying"),
+      ]),
+    ),
     sent: readArray(body["sent"], "sent", readSent),
     reruns: readArray(body["reruns"], "reruns", (item) => {
       const rerun = readObject(item, "rerun");
-      return { reader: readString(rerun, "reader"), stagedAt: readString(rerun, "staged_at"), run: readString(rerun, "run"), result: readNullableString(rerun, "result"), working: readBoolean(rerun, "working") };
+      return {
+        reader: readString(rerun, "reader"),
+        stagedAt: readString(rerun, "staged_at"),
+        run: readString(rerun, "run"),
+        result: readNullableString(rerun, "result"),
+        working: readBoolean(rerun, "working"),
+      };
     }),
-    parts: new Map(Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [Number(number), new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")]))])),
-    units: new Map(Object.entries(readObject(body["units"], "units")).map(([number]) => [Number(number), readOneOf(readObject(body["units"], "units"), number, READING_UNITS)])),
+    parts: new Map(
+      Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [
+        Number(number),
+        new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")])),
+      ]),
+    ),
+    units: new Map(
+      Object.entries(readObject(body["units"], "units")).map(([number]) => [
+        Number(number),
+        readOneOf(readObject(body["units"], "units"), number, READING_UNITS),
+      ]),
+    ),
   };
 }
 
@@ -211,7 +260,11 @@ export function listReadingRounds(projectId: string, signal?: AbortSignal): Prom
     signal,
     decodeResponse: (body) => {
       const listing = readObject(body, "rounds");
-      return { rounds: readArray(listing["items"], "items", readRoundBody), mayOpen: readBoolean(listing, "may_open"), statementClass: readString(listing, "statement_class") };
+      return {
+        rounds: readArray(listing["items"], "items", readRoundBody),
+        mayOpen: readBoolean(listing, "may_open"),
+        statementClass: readString(listing, "statement_class"),
+      };
     },
   });
 }
@@ -220,7 +273,11 @@ export function listReadingRounds(projectId: string, signal?: AbortSignal): Prom
 export interface RoundOpening {
   readonly title: string;
   readonly annotators: readonly string[];
-  readonly documents: readonly { readonly sources: readonly string[]; readonly document?: string; readonly assembled?: true }[];
+  readonly documents: readonly {
+    readonly sources: readonly string[];
+    readonly document?: string;
+    readonly assembled?: true;
+  }[];
   /** Label list versions (`<item id>@<version>`). */
   readonly errorTypes: string;
   readonly commentRequiredFor: readonly string[];
@@ -233,42 +290,99 @@ export function openReadingRound(projectId: string, opening: RoundOpening): Prom
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}${rounds}`,
-    body: jsonBody({ ...rest, error_types: errorTypes, comment_required_for: commentRequiredFor, slot_types: slotTypes }),
+    body: jsonBody({
+      ...rest,
+      error_types: errorTypes,
+      comment_required_for: commentRequiredFor,
+      slot_types: slotTypes,
+    }),
     decodeResponse: readRoundBody,
   });
 }
 
 export function readReadingRound(roundId: string, signal?: AbortSignal): Promise<ReadingRound> {
-  return requestJson({ method: "GET", path: `${rounds}/${encodeURIComponent(roundId)}`, signal, decodeResponse: readRoundBody });
+  return requestJson({
+    method: "GET",
+    path: `${rounds}/${encodeURIComponent(roundId)}`,
+    signal,
+    decodeResponse: readRoundBody,
+  });
 }
 
-const documentPath = (roundId: string, item: number) => `${rounds}/${encodeURIComponent(roundId)}/documents/${String(item)}` as const;
+const documentPath = (roundId: string, item: number) =>
+  `${rounds}/${encodeURIComponent(roundId)}/documents/${String(item)}` as const;
 
 export function readRoundDocument(roundId: string, item: number, signal?: AbortSignal): Promise<RoundDocumentReading> {
   return requestJson({ method: "GET", path: documentPath(roundId, item), signal, decodeResponse: readDocumentReading });
 }
 
-export function putVerdict(roundId: string, item: number, verdict: Omit<StatementVerdict, "annotator">): Promise<StatementVerdict> {
-  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment, part: verdict.part };
-  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
+export function putVerdict(
+  roundId: string,
+  item: number,
+  verdict: Omit<StatementVerdict, "annotator">,
+): Promise<StatementVerdict> {
+  const body = {
+    number: verdict.number,
+    verdict: verdict.verdict,
+    error_type: verdict.errorType,
+    comment: verdict.comment,
+    part: verdict.part,
+  };
+  return requestJson({
+    method: "PUT",
+    path: `${documentPath(roundId, item)}/verdicts`,
+    body: jsonBody(body),
+    decodeResponse: readVerdict,
+  });
 }
 
 /**
  * The person's missing items as they are now, and the seconds the document was shown since the last save. Time is
  * saved as the page is left, by reload or closing it too, so that save outlives the page.
  */
-export function putReading(roundId: string, item: number, missing: readonly MissingItem[], secondsAdded: number): Promise<void> {
-  const body = { missing: missing.map(({ description, quote, place, slotType }) => ({ description, quote, place, slot_type: slotType })), seconds_added: secondsAdded };
-  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), keepalive: secondsAdded > 0, decodeResponse: () => undefined });
+export function putReading(
+  roundId: string,
+  item: number,
+  missing: readonly MissingItem[],
+  secondsAdded: number,
+): Promise<void> {
+  const body = {
+    missing: missing.map(({ description, quote, place, slotType }) => ({
+      description,
+      quote,
+      place,
+      slot_type: slotType,
+    })),
+    seconds_added: secondsAdded,
+  };
+  return requestJson({
+    method: "PUT",
+    path: `${documentPath(roundId, item)}/reading`,
+    body: jsonBody(body),
+    keepalive: secondsAdded > 0,
+    decodeResponse: () => undefined,
+  });
 }
 
 export function closeReadingRound(roundId: string): Promise<ReadingRound> {
-  return requestJson({ method: "POST", path: `${rounds}/${encodeURIComponent(roundId)}/close`, decodeResponse: readRoundBody });
+  return requestJson({
+    method: "POST",
+    path: `${rounds}/${encodeURIComponent(roundId)}/close`,
+    decodeResponse: readRoundBody,
+  });
 }
 
 /** A lead sets who leads and, by document in order, who reads; a reader taken off keeps their verdicts in the round's record. */
-export function changeRoundPeople(roundId: string, leads: readonly string[], readers: readonly (readonly string[])[]): Promise<void> {
-  return requestWithoutContent({ method: "PUT", path: `${rounds}/${encodeURIComponent(roundId)}/people`, body: jsonBody({ leads, readers }) });
+export function changeRoundPeople(
+  roundId: string,
+  leads: readonly string[],
+  readers: readonly (readonly string[])[],
+): Promise<void> {
+  return requestWithoutContent({
+    method: "PUT",
+    path: `${rounds}/${encodeURIComponent(roundId)}/people`,
+    body: jsonBody({ leads, readers }),
+  });
 }
 
 /** A lead deletes a round nobody judged or commented in yet. */
@@ -288,7 +402,11 @@ export function sendMissingItems(roundId: string, item: number): Promise<SentIte
 
 /** Take sent items back while the lead has not rerun them. */
 export function withdrawMissingItems(roundId: string, item: number): Promise<void> {
-  return requestJson({ method: "DELETE", path: `${documentPath(roundId, item)}/sent`, decodeResponse: () => undefined });
+  return requestJson({
+    method: "DELETE",
+    path: `${documentPath(roundId, item)}/sent`,
+    decodeResponse: () => undefined,
+  });
 }
 
 export interface StartedRerun {
@@ -300,7 +418,13 @@ export interface StartedRerun {
 }
 
 /** The lead reruns a reader's sent items: a fork of the Run that made the result, on the lead's connector, its agent sent `message`. */
-export function rerunMissingItems(roundId: string, item: number, reader: string, message: string, clientRequestId: string): Promise<StartedRerun> {
+export function rerunMissingItems(
+  roundId: string,
+  item: number,
+  reader: string,
+  message: string,
+  clientRequestId: string,
+): Promise<StartedRerun> {
   const body = { reader, message, client_request_id: clientRequestId };
   return requestJson({
     method: "POST",
@@ -308,7 +432,11 @@ export function rerunMissingItems(roundId: string, item: number, reader: string,
     body: jsonBody(body),
     decodeResponse: (value) => {
       const started = readObject(value, "rerun");
-      return { run: readString(started, "run"), talkSent: readBoolean(started, "talk_sent"), why: readNullableString(started, "why") };
+      return {
+        run: readString(started, "run"),
+        talkSent: readBoolean(started, "talk_sent"),
+        why: readNullableString(started, "why"),
+      };
     },
   });
 }

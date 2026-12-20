@@ -24,9 +24,16 @@ export default function HeldPermissions({ lead, permissions, curatedKinds }: Hel
     <div>
       <p>{lead}</p>
       <ul className="list-disc pl-5">
-        {permissions.map((permission) => <li key={permission}>{t(`access.permissions.${permission}`)}</li>)}
+        {permissions.map((permission) => (
+          <li key={permission}>{t(`access.permissions.${permission}`)}</li>
+        ))}
         {curatedKinds.length === 0 ? null : (
-          <li>{t("access.heldCurate", { permission: t("access.permissions.curate"), kinds: curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") })}</li>
+          <li>
+            {t("access.heldCurate", {
+              permission: t("access.permissions.curate"),
+              kinds: curatedKinds.map((kind) => itemKindText(kind, t)).join(", "),
+            })}
+          </li>
         )}
       </ul>
     </div>

@@ -54,7 +54,7 @@ function FoldableSection({ children, defaultOpen }: FoldableSectionProps) {
     className: classNames(
       headingElement.props.className,
       "app-markdown-fold-heading",
-      !open && "app-markdown-fold-heading-collapsed"
+      !open && "app-markdown-fold-heading-collapsed",
     ),
     role: "button",
     tabIndex: 0,
@@ -98,16 +98,13 @@ function MarkdownRenderer({
       collapsibleHeadings
         ? [remarkGfm, ...extraRemarkPlugins, remarkSqueezeParagraphs, remarkSectionize]
         : [remarkGfm, ...extraRemarkPlugins],
-    [collapsibleHeadings, extraRemarkPlugins]
+    [collapsibleHeadings, extraRemarkPlugins],
   );
 
   // Raw HTML in the content is not rendered (no rehype-raw): content can be model output.
   const rehypePlugins = React.useMemo<MarkdownOptions["rehypePlugins"]>(
-    () =>
-      collapsibleHeadings
-        ? [rehypeSlug]
-        : [rehypeSlug, [rehypeAutolinkHeadings, { behavior: "wrap" }]],
-    [collapsibleHeadings]
+    () => (collapsibleHeadings ? [rehypeSlug] : [rehypeSlug, [rehypeAutolinkHeadings, { behavior: "wrap" }]]),
+    [collapsibleHeadings],
   );
 
   const components = React.useMemo<Components | undefined>(() => {
@@ -125,11 +122,7 @@ function MarkdownRenderer({
 
   return (
     <article className={classNames("app-markdown", className)}>
-      <ReactMarkdown
-        remarkPlugins={remarkPlugins}
-        rehypePlugins={rehypePlugins}
-        components={components}
-      >
+      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
         {content}
       </ReactMarkdown>
     </article>

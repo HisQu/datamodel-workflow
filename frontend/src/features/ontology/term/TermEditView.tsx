@@ -18,7 +18,10 @@ import TermDetailCard from "./TermDetailCard";
 export default function TermEditView({ projectId, commit, iri }: { projectId: string; commit: string; iri: string }) {
   const { t, i18n } = useTranslation();
   const workspace = useWorkspace();
-  const load = useCallback((signal: AbortSignal) => listOntologyTerms(projectId, commit, null, signal), [projectId, commit]);
+  const load = useCallback(
+    (signal: AbortSignal) => listOntologyTerms(projectId, commit, null, signal),
+    [projectId, commit],
+  );
   const { state, reload } = useLoad(load);
   const listing = state.status === "loaded" ? state.value : null;
   const lookup = useMemo<EntityLookup | null>(() => {
@@ -26,10 +29,13 @@ export default function TermEditView({ projectId, commit, iri }: { projectId: st
     const indexes = buildOntologyEntityIndexes(buildOntologyViewerModel(listing, i18n.language));
     return {
       ...indexes,
-      onSelectRelatedEntity: (related) => { workspace.open(appPaths.ontology({ version: commit, termIri: related }), { placement: "content" }); },
+      onSelectRelatedEntity: (related) => {
+        workspace.open(appPaths.ontology({ version: commit, termIri: related }), { placement: "content" });
+      },
     };
   }, [listing, i18n.language, workspace, commit]);
-  if (listing === null || lookup === null) return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingTerm")} onRetry={reload} />;
+  if (listing === null || lookup === null)
+    return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingTerm")} onRetry={reload} />;
   return (
     <TermDetailCard
       projectId={projectId}

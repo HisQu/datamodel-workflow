@@ -15,7 +15,12 @@ interface FieldHelpLinkProps {
 /** A small link from a form field to the help article that explains it (web-app.md WA-6). */
 export default function FieldHelpLink({ href, target, onClick, children, className }: FieldHelpLinkProps) {
   return (
-    <a href={href} target={target} onClick={onClick} className={classNames("app-link inline-flex items-center gap-1 text-xs", className)}>
+    <a
+      href={href}
+      target={target}
+      onClick={onClick}
+      className={classNames("app-link inline-flex items-center gap-1 text-xs", className)}
+    >
       <QuestionMarkCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
       {children}
     </a>

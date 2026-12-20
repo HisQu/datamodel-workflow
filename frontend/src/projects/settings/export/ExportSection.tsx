@@ -23,13 +23,22 @@ import Section from "../../../ui/forms/Section";
  * decision. Releases are hidden from someone who can't release while there is none (P-B,
  * W-09c); loading and errors still show.
  */
-export default function ExportSection({ projectId, releasing, downloading }: { projectId: string; releasing: Decision; downloading: Decision }) {
+export default function ExportSection({
+  projectId,
+  releasing,
+  downloading,
+}: {
+  projectId: string;
+  releasing: Decision;
+  downloading: Decision;
+}) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listReleases(projectId, signal), [projectId]);
   const releases = useLoad(load);
   const { refresh } = releases;
   useEffect(() => onReleasesChanged(refresh), [refresh]);
-  const noReleaseToShow = !isAllowed(releasing) && releases.state.status === "loaded" && releases.state.value.length === 0;
+  const noReleaseToShow =
+    !isAllowed(releasing) && releases.state.status === "loaded" && releases.state.value.length === 0;
   return (
     <Section title={t("projects.settings.export.title")} hint={t("projects.settings.export.hint")}>
       {noReleaseToShow ? null : (
@@ -69,7 +78,10 @@ function LatestRelease({ releases }: { releases: LoadHandle<ReleaseSummary[]> })
   return (
     <div className="space-y-1 text-sm">
       <p className="flex flex-wrap items-baseline gap-2">
-        <WorkspaceLink route={appPaths.release(latest.datasetId, latest.version.number)} className="app-link font-semibold">
+        <WorkspaceLink
+          route={appPaths.release(latest.datasetId, latest.version.number)}
+          className="app-link font-semibold"
+        >
           {t("data.release.numberWithTitle", { number: latest.version.number, title: latest.title })}
         </WorkspaceLink>
         <span className="app-text-muted text-xs">{formatTimeAgo(latest.version.createdAt, i18n.resolvedLanguage)}</span>

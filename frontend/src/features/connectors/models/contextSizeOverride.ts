@@ -41,11 +41,25 @@ export function contextTokensOfText(text: string): number | null {
 }
 
 /** The new overrides item with one entry: this model's context size, and where the person read it. */
-export function contextSizeItem(subject: ContextSizeSubject, tokens: number, note: string, name: string): CapabilityOverridesContent {
+export function contextSizeItem(
+  subject: ContextSizeSubject,
+  tokens: number,
+  note: string,
+  name: string,
+): CapabilityOverridesContent {
   return {
     kind: "capability_overrides",
     name,
     description: "",
-    entries: [{ route_kind: subject.routeKind, route_match: subject.routeMatch, model_match: subject.modelMatch, key: CONTEXT_TOKENS, value: tokens, note }],
+    entries: [
+      {
+        route_kind: subject.routeKind,
+        route_match: subject.routeMatch,
+        model_match: subject.modelMatch,
+        key: CONTEXT_TOKENS,
+        value: tokens,
+        note,
+      },
+    ],
   };
 }

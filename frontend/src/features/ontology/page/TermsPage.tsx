@@ -27,20 +27,41 @@ export default function TermsPage() {
   const [query] = useSearchParams();
   const { projectId, versions, reloadVersions, chosenVersion, failingTerms } = useDataModel();
   const sliceAddress = query.get(ONTOLOGY_SLICE_PARAMETER);
-  const loadSlice = useCallback((signal: AbortSignal) => {
-    const address = parseSliceAddress(sliceAddress);
-    return address === null ? Promise.resolve(null) : readSliceLens(address, signal);
-  }, [sliceAddress]);
+  const loadSlice = useCallback(
+    (signal: AbortSignal) => {
+      const address = parseSliceAddress(sliceAddress);
+      return address === null ? Promise.resolve(null) : readSliceLens(address, signal);
+    },
+    [sliceAddress],
+  );
   const { state: slice, reload: reloadSlice } = useLoad(loadSlice);
 
   if (versions.status !== "loaded") {
-    return <LoadStatus state={versions} loadingLabel={t("ontologyViewer.loadingVersions")} loadingClassName="py-10" onRetry={reloadVersions} />;
+    return (
+      <LoadStatus
+        state={versions}
+        loadingLabel={t("ontologyViewer.loadingVersions")}
+        loadingClassName="py-10"
+        onRetry={reloadVersions}
+      />
+    );
   }
   if (slice.status !== "loaded") {
-    return <LoadStatus state={slice} loadingLabel={t("ontologyViewer.slice.loading")} loadingClassName="py-10" onRetry={reloadSlice} />;
+    return (
+      <LoadStatus
+        state={slice}
+        loadingLabel={t("ontologyViewer.slice.loading")}
+        loadingClassName="py-10"
+        onRetry={reloadSlice}
+      />
+    );
   }
   if (sliceAddress !== null && slice.value === null) {
-    return <StatusMessage tone="info" title={t("ontologyViewer.slice.missingTitle")}>{t("ontologyViewer.slice.missingBody")}</StatusMessage>;
+    return (
+      <StatusMessage tone="info" title={t("ontologyViewer.slice.missingTitle")}>
+        {t("ontologyViewer.slice.missingBody")}
+      </StatusMessage>
+    );
   }
   const resolved = resolveModelVersion(versions.value, chosenVersion);
   if (resolved === null) {
@@ -49,7 +70,8 @@ export default function TermsPage() {
   const selection: OntologySelection = { version: chosenVersion, termIri: termIri ?? null, ...readOntologyView(query) };
   // Every choice pins the version shown, so the address names an exact version (NFR-16).
   const handleSelectionChange = (next: OntologySelection) => {
-    const path = next.version === null ? appPaths.ontology() : appPaths.ontology({ version: next.version, termIri: next.termIri });
+    const path =
+      next.version === null ? appPaths.ontology() : appPaths.ontology({ version: next.version, termIri: next.termIri });
     const nextQuery = withOntologyView(query, next).toString();
     void navigate(nextQuery === "" ? path : `${path}?${nextQuery}`);
   };

@@ -22,10 +22,12 @@ export function useThreadForks(threadId: string): readonly ThreadSummary[] | nul
 function completedFork(forks: readonly ThreadSummary[] | null, workflow: string | null): ThreadSummary | null {
   if (forks == null || workflow === null) return null;
   const item = itemIdOf(workflow);
-  return forks.find((fork) => {
-    const followed = fork.projection.workflow;
-    return followed != null && followed.completed && itemIdOf(followed.reference) === item;
-  }) ?? null;
+  return (
+    forks.find((fork) => {
+      const followed = fork.projection.workflow;
+      return followed != null && followed.completed && itemIdOf(followed.reference) === item;
+    }) ?? null
+  );
 }
 
 /**
@@ -33,7 +35,15 @@ function completedFork(forks: readonly ThreadSummary[] | null, workflow: string 
  * host's own lack of what the process schema needs), and a fork completed that process schema. The step leads with it
  * and the header's badge says so; an answerable step has none (Sol on e0eb24fe2). Pure.
  */
-export function forkPastHeldStep(answering: ActionDecision, viewerIsHost: boolean, projectId: string, forks: readonly ThreadSummary[] | null, workflow: string | null): ThreadSummary | null {
-  const held = answering.refusal === "host_lacks_permission" || (viewerIsHost && lackedRunPermission(answering, projectId) !== undefined);
+export function forkPastHeldStep(
+  answering: ActionDecision,
+  viewerIsHost: boolean,
+  projectId: string,
+  forks: readonly ThreadSummary[] | null,
+  workflow: string | null,
+): ThreadSummary | null {
+  const held =
+    answering.refusal === "host_lacks_permission" ||
+    (viewerIsHost && lackedRunPermission(answering, projectId) !== undefined);
   return held ? completedFork(forks, workflow) : null;
 }

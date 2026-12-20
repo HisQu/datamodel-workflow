@@ -5,9 +5,20 @@ import { defaultGroupForNewMembers, newMemberGroupId } from "./newMembers";
 /** A fictional project group, as its list serves it; the list runs from the most powerful down. */
 function group(groupId: string, system: SystemGroup | null = null): ListedGroup {
   return {
-    groupId, name: groupId, parentId: null, projectId: "fictional-project", system,
-    grants: [], overrides: [], effective: [], fixed: [], memberIds: [], peopleIds: [],
-    manageable: true, membersManageable: true, removableMemberIds: [],
+    groupId,
+    name: groupId,
+    parentId: null,
+    projectId: "fictional-project",
+    system,
+    grants: [],
+    overrides: [],
+    effective: [],
+    fixed: [],
+    memberIds: [],
+    peopleIds: [],
+    manageable: true,
+    membersManageable: true,
+    removableMemberIds: [],
   };
 }
 
@@ -33,7 +44,6 @@ describe("the group new members join", () => {
 // Spec: the same; accounts.md GS-5, "Default group when adding people". A person added or let in
 // without a choice never lands in the most powerful group by default.
 describe("the group a new link or Add people starts at", () => {
-
   it("is the least powerful group offered where the maker may not give the one asked for, never the top one", () => {
     expect(defaultGroupForNewMembers([ADMINISTRATORS, CURATORS, SEMINAR], "readers")).toBe(SEMINAR);
     expect(defaultGroupForNewMembers([ADMINISTRATORS, CURATORS], undefined)).toBe(CURATORS);

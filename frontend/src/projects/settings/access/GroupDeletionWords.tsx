@@ -6,12 +6,20 @@ import { systemGroupName } from "../../../features/access";
  * the group new members join, they join the Readers after it, as the server records (walk 6 of
  * 17 Nov: the deletion was silent about that).
  */
-export default function GroupDeletionWords({ groupId, newMemberGroup }: { groupId: string; newMemberGroup: string | null }) {
+export default function GroupDeletionWords({
+  groupId,
+  newMemberGroup,
+}: {
+  groupId: string;
+  newMemberGroup: string | null;
+}) {
   const { t } = useTranslation();
   return (
     <>
       <p>{t("access.deleteExplained")}</p>
-      {groupId === newMemberGroup ? <p>{t("access.deleteNewMemberGroup", { readers: systemGroupName(t, "readers") })}</p> : null}
+      {groupId === newMemberGroup ? (
+        <p>{t("access.deleteNewMemberGroup", { readers: systemGroupName(t, "readers") })}</p>
+      ) : null}
     </>
   );
 }

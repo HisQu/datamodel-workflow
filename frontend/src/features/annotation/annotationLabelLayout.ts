@@ -19,7 +19,7 @@ export function chipWidth(label: string, measure: ((text: string) => number) | n
 
 // convenience function for splitting text segments into smaller chunks for rendering, so that long segments don't cause issues with label placement
 export function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
-  segments: Array<AnnotationTextSegment<T>>
+  segments: Array<AnnotationTextSegment<T>>,
 ): Array<AnnotationTextSegment<T>> {
   return segments.flatMap((segment) => {
     const chunks: Array<AnnotationTextSegment<T>> = [];
@@ -68,7 +68,7 @@ export function sourceWords(range: Range | null): string {
 export function getTextOffsetWithinContainer(
   container: HTMLElement,
   targetNode: Node,
-  targetOffset: number
+  targetOffset: number,
 ): number | null {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   let offset = 0;

@@ -17,15 +17,23 @@ export interface UploadFile {
  * refuses it in any form Git knows: any case, trailing dots or spaces, or `git~1`). `root` is
  * the picked folder's own name, which the paths leave out: a picked `.git` sends nothing.
  */
-export function withoutGitFolder<T extends { readonly path: string }>(files: readonly T[], root: string | null): { readonly documents: readonly T[]; readonly leftOut: number } {
-  const documents = root !== null && namesGitFolder(root) ? [] : files.filter((file) => !file.path.split("/").some(namesGitFolder));
+export function withoutGitFolder<T extends { readonly path: string }>(
+  files: readonly T[],
+  root: string | null,
+): { readonly documents: readonly T[]; readonly leftOut: number } {
+  const documents =
+    root !== null && namesGitFolder(root) ? [] : files.filter((file) => !file.path.split("/").some(namesGitFolder));
   return { documents, leftOut: files.length - documents.length };
 }
 
 /** The server's `names_git_folder`: libgit2's NTFS names, and `.git` past the code points HFS+ ignores. */
 function namesGitFolder(segment: string): boolean {
   const name = segment.replace(/[. ]+$/, "").toLowerCase();
-  return name === ".git" || name === "git~1" || segment.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, "").toLowerCase() === ".git";
+  return (
+    name === ".git" ||
+    name === "git~1" ||
+    segment.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, "").toLowerCase() === ".git"
+  );
 }
 
 const BLOCK = 512;
@@ -59,7 +67,9 @@ function paxRecord(key: string, value: string): Uint8Array<ArrayBuffer> {
 
 function header(name: string, size: number, type: "0" | "x"): Uint8Array<ArrayBuffer> {
   const block = new Uint8Array(BLOCK);
-  const write = (offset: number, text: string) => { block.set(encoder.encode(text), offset); };
+  const write = (offset: number, text: string) => {
+    block.set(encoder.encode(text), offset);
+  };
   write(0, name);
   write(100, "0000644\0");
   write(108, "0000000\0");

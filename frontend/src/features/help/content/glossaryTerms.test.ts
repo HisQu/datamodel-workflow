@@ -59,13 +59,20 @@ const DOCS_GLOSSARY = path.join(REPOSITORY, "docs", "glossary.md");
 function deprecatedTerms(): ReadonlySet<string> {
   const turtle = fs.readFileSync(ONTOLOGY, "utf8");
   const blocks = turtle.split(/\n(?=dmwp:)/);
-  return new Set(blocks.filter((block) => /^\s+owl:deprecated\s+true\s*[;.,]/m.test(block)).flatMap((block) => /^dmwp:(\w+)/.exec(block)?.[1] ?? []));
+  return new Set(
+    blocks
+      .filter((block) => /^\s+owl:deprecated\s+true\s*[;.,]/m.test(block))
+      .flatMap((block) => /^dmwp:(\w+)/.exec(block)?.[1] ?? []),
+  );
 }
 
 describe("the glossary is tied to the ontology (DR-B-11)", () => {
   it("names a process term, or why it has none, for every entry in every language", () => {
     for (const language of SUPPORTED_LANGUAGES) {
-      const entries = helpContent(language).get("glossary")?.sections.map((section) => section.id) ?? [];
+      const entries =
+        helpContent(language)
+          .get("glossary")
+          ?.sections.map((section) => section.id) ?? [];
       expect(entries.length, language).toBeGreaterThan(0);
       expect([...entries].sort(), language).toEqual(Object.keys(GLOSSARY_TERMS).sort());
     }

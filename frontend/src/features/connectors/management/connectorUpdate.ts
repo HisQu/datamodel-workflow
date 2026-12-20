@@ -19,7 +19,8 @@ export interface UpdateOffer {
 export function updateOffer(connector: ListedConnector, offered: ConnectorDownloads | null): UpdateOffer | null {
   const running = connector.status.runningVersion;
   const version = offered?.version ?? null;
-  if (offered === null || version === null || running === null || !connector.status.online || connector.hostedByServer) return null;
+  if (offered === null || version === null || running === null || !connector.status.online || connector.hostedByServer)
+    return null;
   if (!isOlderRelease(running, version)) return null;
   const { platformOs, platformArch } = connector.device;
   const { system, arch } = releasePlatformOf(platformOs, platformArch);

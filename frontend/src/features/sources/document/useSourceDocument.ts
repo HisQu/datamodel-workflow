@@ -3,7 +3,10 @@ import type { SourceDocument } from "../../../api/content/sourcesApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
-import { useSourceDocumentReader as useSourceDocuments, type SourceDocumentReader } from "../../../shared/loading/sourceDocumentReader";
+import {
+  useSourceDocumentReader as useSourceDocuments,
+  type SourceDocumentReader,
+} from "../../../shared/loading/sourceDocumentReader";
 
 export { SourceDocumentContext } from "../../../shared/loading/sourceDocumentReader";
 
@@ -34,19 +37,22 @@ export function useSourceDocument(reference: DocumentVersionRef | null): LoadHan
 export function useDocumentName(reference: DocumentVersionRef | null): string | null {
   const documents = useSourceDocuments();
   const exact = useExactVersion(reference);
-  const load = useCallback(async (signal: AbortSignal) => {
-    if (exact === null) {
-      return null;
-    }
-    try {
-      return await documents.name(exact, signal);
-    } catch (caught) {
-      if (isAbortError(caught)) {
-        throw caught;
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      if (exact === null) {
+        return null;
       }
-      return null;
-    }
-  }, [documents, exact]);
+      try {
+        return await documents.name(exact, signal);
+      } catch (caught) {
+        if (isAbortError(caught)) {
+          throw caught;
+        }
+        return null;
+      }
+    },
+    [documents, exact],
+  );
   const { state, reload } = useLoad(load);
   const name = state.status === "loaded" ? state.value : null;
   useReadAgainWhenRead(documents, exact, state.status === "loaded" && name === null, reload);
@@ -57,10 +63,18 @@ export function useDocumentName(reference: DocumentVersionRef | null): string | 
 function useExactVersion(reference: DocumentVersionRef | null): DocumentVersionRef | null {
   const documentId = reference?.documentId ?? null;
   const version = reference?.version ?? null;
-  return useMemo(() => (documentId === null || version === null ? null : { documentId, version }), [documentId, version]);
+  return useMemo(
+    () => (documentId === null || version === null ? null : { documentId, version }),
+    [documentId, version],
+  );
 }
 
-function useReadAgainWhenRead(documents: SourceDocumentReader, exact: DocumentVersionRef | null, waiting: boolean, readAgain: () => void): void {
+function useReadAgainWhenRead(
+  documents: SourceDocumentReader,
+  exact: DocumentVersionRef | null,
+  waiting: boolean,
+  readAgain: () => void,
+): void {
   useEffect(() => {
     if (!waiting || exact === null) {
       return;

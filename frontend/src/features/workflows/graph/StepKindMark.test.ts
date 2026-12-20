@@ -25,7 +25,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   container.remove();
 });
 
@@ -38,11 +41,14 @@ async function show(kind: StepDefinitionKind, needsPerson?: boolean): Promise<El
 }
 
 describe("StepKindMark's person mark (WD-1+3)", () => {
-  it.each(["agent", "tool"] as const)("marks a %s step that needs a person's input, named for screen readers and on hover", async (kind) => {
-    const mark = await show(kind, true);
-    expect(mark?.getAttribute("aria-label")).toBe("Person input needed");
-    expect(mark?.textContent).toContain("Person input needed");
-  });
+  it.each(["agent", "tool"] as const)(
+    "marks a %s step that needs a person's input, named for screen readers and on hover",
+    async (kind) => {
+      const mark = await show(kind, true);
+      expect(mark?.getAttribute("aria-label")).toBe("Person input needed");
+      expect(mark?.textContent).toContain("Person input needed");
+    },
+  );
 
   it.each([
     { kind: "human", needsPerson: true, case: "a person step: its kind already says a person answers" },

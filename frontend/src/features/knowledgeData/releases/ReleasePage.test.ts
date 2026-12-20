@@ -14,11 +14,25 @@ vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({
       projectId: "fictional-project",
       iri: `https://example.invalid/datasets/${datasetId}`,
       metadata: { title: `Series ${datasetId}`, description: "", licence: "CC-BY-4.0" },
-      versions: [{ number: 1, packageDigest: "sha256:fictional", members: 3, createdBy: "fictional-user", createdAt: "2026-10-28T20:00:00Z", iri: "https://example.invalid/v1" }],
+      versions: [
+        {
+          number: 1,
+          packageDigest: "sha256:fictional",
+          members: 3,
+          createdBy: "fictional-user",
+          createdAt: "2026-10-28T20:00:00Z",
+          iri: "https://example.invalid/v1",
+        },
+      ],
     }),
 }));
-vi.mock("../../../api/knowledgeData/releasesApi", () => ({ getResearchSpaceProject: () => Promise.resolve({}), listReleases: () => Promise.resolve([]) }));
-vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: () => "Ada Fictional" }) }));
+vi.mock("../../../api/knowledgeData/releasesApi", () => ({
+  getResearchSpaceProject: () => Promise.resolve({}),
+  listReleases: () => Promise.resolve([]),
+}));
+vi.mock("../../../projects/members/useMemberNames", () => ({
+  useMemberNames: () => ({ nameOf: () => "Ada Fictional" }),
+}));
 // No project chosen: the decisions this page shows aren't known here, and nothing is offered.
 vi.mock("../../../projects/projectContext", async (importOriginal) => ({
   ...(await importOriginal<typeof ProjectContext>()),
@@ -40,7 +54,15 @@ async function showTwo(hashB: string) {
     createElement(
       "div",
       { key: dataset, "data-series": dataset },
-      createElement(MemoryRouter, { initialEntries: [`/data-model/releases/${dataset}${hash}`] }, createElement(Routes, null, createElement(Route, { path: "/data-model/releases/:datasetId", element: createElement(ReleasePage) }))),
+      createElement(
+        MemoryRouter,
+        { initialEntries: [`/data-model/releases/${dataset}${hash}`] },
+        createElement(
+          Routes,
+          null,
+          createElement(Route, { path: "/data-model/releases/:datasetId", element: createElement(ReleasePage) }),
+        ),
+      ),
     );
   await act(async () => {
     root.render([page("series-a", ""), page("series-b", hashB)]);
@@ -60,7 +82,10 @@ beforeEach(async () => {
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
 });
 

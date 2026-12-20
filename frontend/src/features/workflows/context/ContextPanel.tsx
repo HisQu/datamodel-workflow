@@ -37,7 +37,10 @@ const RESOURCES: readonly ResourceKind[] = [
 export default function ContextPanel({ projectId, entries }: { projectId: string; entries: readonly ContextEntry[] }) {
   const { t } = useTranslation();
   return (
-    <aside className="app-card app-context-panel space-y-3 overflow-y-auto p-3" aria-label={t("workflows.context.panelLabel")}>
+    <aside
+      className="app-card app-context-panel space-y-3 overflow-y-auto p-3"
+      aria-label={t("workflows.context.panelLabel")}
+    >
       <p className="app-text-muted text-xs">{t("workflows.context.intro")}</p>
       <FindArtifact projectId={projectId} entries={entries} />
       <ContextLegend />
@@ -51,11 +54,19 @@ export default function ContextPanel({ projectId, entries }: { projectId: string
               </summary>
               <div className="space-y-2 pt-2 pl-1">
                 {entry.address === null ? null : (
-                  <WorkspaceLink route={entry.address} className="app-link text-xs underline" aria-label={t("workflows.context.stepPageNamed", { name: entry.name })}>
+                  <WorkspaceLink
+                    route={entry.address}
+                    className="app-link text-xs underline"
+                    aria-label={t("workflows.context.stepPageNamed", { name: entry.name })}
+                  >
                     {t("workflows.context.stepPage")}
                   </WorkspaceLink>
                 )}
-                {entry.context === null ? <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p> : <StepContextDetails context={entry.context} node={entry.node} graph={entry.graph} />}
+                {entry.context === null ? (
+                  <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p>
+                ) : (
+                  <StepContextDetails context={entry.context} node={entry.node} graph={entry.graph} />
+                )}
               </div>
             </details>
           </li>
@@ -74,14 +85,25 @@ function FindArtifact({ projectId, entries }: { projectId: string; entries: read
   const users = found === null ? [] : entries.filter((entry) => usesItem(entry, itemIdOf(found.reference)));
   return (
     <section className="space-y-1">
-      <LibraryPicker projectId={projectId} kinds={ARTIFACTS} buttonLabel={t("workflows.context.find.button")} searchLabel={t("workflows.context.find.search")} onPick={setFound} />
+      <LibraryPicker
+        projectId={projectId}
+        kinds={ARTIFACTS}
+        buttonLabel={t("workflows.context.find.button")}
+        searchLabel={t("workflows.context.find.search")}
+        onPick={setFound}
+      />
       {found === null ? null : (
         <p className="text-xs" aria-live="polite">
-          <WorkspaceLink route={appPaths.item(found.reference)} className="app-link font-semibold underline">{found.name}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.item(found.reference)} className="app-link font-semibold underline">
+            {found.name}
+          </WorkspaceLink>
           {": "}
           {users.length === 0
             ? t("workflows.context.find.unused")
-            : t("workflows.context.find.usedBy", { count: users.length, steps: users.map((entry) => `${entry.number} ${entry.name}`).join(", ") })}
+            : t("workflows.context.find.usedBy", {
+                count: users.length,
+                steps: users.map((entry) => `${entry.number} ${entry.name}`).join(", "),
+              })}
         </p>
       )}
     </section>
@@ -104,7 +126,9 @@ function ContextLegend() {
           <dl className="space-y-0.5">
             {ACCESS_MODES.map((mode) => (
               <div key={mode} className="flex gap-1.5">
-                <dt className={`app-context-access app-context-access-${mode} shrink-0`}>{t(`workflows.context.access.${mode}`)}</dt>
+                <dt className={`app-context-access app-context-access-${mode} shrink-0`}>
+                  {t(`workflows.context.access.${mode}`)}
+                </dt>
                 <dd className="app-text-muted">{t(`workflows.context.accessHelp.${mode}`)}</dd>
               </div>
             ))}

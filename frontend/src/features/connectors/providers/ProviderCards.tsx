@@ -31,7 +31,9 @@ export default function ProviderCards({ connectors }: { connectors: readonly Lis
   if (cards.length === 0) return <EmptyState>{t("connectors.providers.none")}</EmptyState>;
   return (
     <ul className="grid gap-3 sm:grid-cols-2" aria-label={t("connectors.providers.title")}>
-      {cards.map((card) => <ProviderCardItem key={card.key} card={card} />)}
+      {cards.map((card) => (
+        <ProviderCardItem key={card.key} card={card} />
+      ))}
     </ul>
   );
 }
@@ -47,7 +49,10 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
           <h3 className="app-title truncate text-sm font-semibold">{cardTitle(t, card)}</h3>
           <p className="app-text-muted text-xs">
             {/* Agents lead the list; only an API key says what it is (F78). */}
-            {[card.kind === "api_key" ? t("connectors.providers.apiKey") : null, card.models > 0 ? t("connectors.providers.models", { count: card.models }) : null]
+            {[
+              card.kind === "api_key" ? t("connectors.providers.apiKey") : null,
+              card.models > 0 ? t("connectors.providers.models", { count: card.models }) : null,
+            ]
               .filter((part) => part !== null)
               .join(" · ")}
           </p>
@@ -67,9 +72,16 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
       ) : null}
       {problem === null ? null : <p className="app-text-muted text-xs">{problem}</p>}
       {/* Why its last sign-in or sign-out on a PC failed, in our words (IM-CONNECTORS, P-B). */}
-      {card.pcs.map((onPc) => (onPc.accountChangeFailed === null ? null : (
-        <p key={`account-failed-${onPc.connectorId}`} className="app-text text-xs">{t(`connectors.providers.accountChangeFailed.${onPc.accountChangeFailed}`, { pc: onPc.pcLabel, agent: card.name })}</p>
-      )))}
+      {card.pcs.map((onPc) =>
+        onPc.accountChangeFailed === null ? null : (
+          <p key={`account-failed-${onPc.connectorId}`} className="app-text text-xs">
+            {t(`connectors.providers.accountChangeFailed.${onPc.accountChangeFailed}`, {
+              pc: onPc.pcLabel,
+              agent: card.name,
+            })}
+          </p>
+        ),
+      )}
       <ProgramLines card={card} />
       <ConnectAction card={card} />
     </li>
@@ -81,19 +93,27 @@ function ProgramLines({ card }: { card: ProviderCard }) {
   const { t } = useTranslation();
   const lines = card.pcs.flatMap((onPc) => {
     const note = programNote(t, onPc.program);
-    return note === null ? [] : [{ connectorId: onPc.connectorId, text: card.pcs.length > 1 ? `${onPc.pcLabel}: ${note}` : note }];
+    return note === null
+      ? []
+      : [{ connectorId: onPc.connectorId, text: card.pcs.length > 1 ? `${onPc.pcLabel}: ${note}` : note }];
   });
   if (lines.length === 0) return null;
   return (
     <ul className="app-text-muted space-y-0.5 text-xs" aria-label={t("connectors.providers.programs")}>
-      {lines.map((line) => <li key={line.connectorId}>{line.text}</li>)}
+      {lines.map((line) => (
+        <li key={line.connectorId}>{line.text}</li>
+      ))}
     </ul>
   );
 }
 
 function StateChip({ state }: { state: ProviderState }) {
   const { t } = useTranslation();
-  return <Chip tone={STATE_TONES[state]} className="shrink-0">{t(`connectors.providers.states.${state}`)}</Chip>;
+  return (
+    <Chip tone={STATE_TONES[state]} className="shrink-0">
+      {t(`connectors.providers.states.${state}`)}
+    </Chip>
+  );
 }
 
 /** An agent by its own name; an API route by its provider, and its host where the kind alone doesn't say (DR-C-08). */
@@ -112,12 +132,20 @@ function cardTitle(t: TFunction, card: ProviderCard): string {
  */
 function ConnectAction({ card }: { card: ProviderCard }) {
   const { t, i18n } = useTranslation();
-  const listOf = (pcs: readonly ProviderOnPc[]) => new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcs.map((onPc) => onPc.pcLabel));
+  const listOf = (pcs: readonly ProviderOnPc[]) =>
+    new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcs.map((onPc) => onPc.pcLabel));
   if (card.repairOn.length === 0 && card.testedOn.length === 0 && card.accountOn.length === 0) return null;
   const withPage = card.repairOn.filter((onPc) => onPc.hasPage);
   const withoutPage = card.repairOn.filter((onPc) => !onPc.hasPage);
   const labelOf = (onPc: ProviderOnPc) =>
-    t(card.kind === "api_key" ? "connectors.providers.addKeyOn" : onPc.state === "needs_sign_in" ? "connectors.providers.signInOn" : "connectors.providers.setUpOn", { pc: onPc.pcLabel });
+    t(
+      card.kind === "api_key"
+        ? "connectors.providers.addKeyOn"
+        : onPc.state === "needs_sign_in"
+          ? "connectors.providers.signInOn"
+          : "connectors.providers.setUpOn",
+      { pc: onPc.pcLabel },
+    );
   return (
     <div className="mt-auto space-y-2">
       {withPage.map((onPc) => (
@@ -139,14 +167,23 @@ function ConnectAction({ card }: { card: ProviderCard }) {
           pc={onPc.pcLabel}
           section="agents"
           testedProgramAgent={card.routeId}
-          label={t("connectors.providers.useTestedOn", { version: testedVersionOffered(onPc.program) ?? "", pc: onPc.pcLabel })}
+          label={t("connectors.providers.useTestedOn", {
+            version: testedVersionOffered(onPc.program) ?? "",
+            pc: onPc.pcLabel,
+          })}
           command={{ args: "tools page", aboutServer: true }}
           variant="secondary"
         />
       ))}
       {/* A signed-in agent's account on each PC: sign it out, or change it (IM-CONNECTORS). */}
       {card.accountOn.map((onPc) => (
-        <AgentAccountOnPc key={`account-${onPc.connectorId}`} connectorId={onPc.connectorId} pc={onPc.pcLabel} agentId={card.routeId} agentName={card.name} />
+        <AgentAccountOnPc
+          key={`account-${onPc.connectorId}`}
+          connectorId={onPc.connectorId}
+          pc={onPc.pcLabel}
+          agentId={card.routeId}
+          agentName={card.name}
+        />
       ))}
       {withoutPage.length === 0 ? null : (
         <CommandFold>
@@ -165,5 +202,7 @@ function ConnectAction({ card }: { card: ProviderCard }) {
  */
 function repairCommand(card: ProviderCard, onPc: ProviderOnPc | undefined): ConnectorCommand {
   if (card.kind === "api_key") return { args: "status", aboutServer: false };
-  return onPc?.state === "needs_sign_in" ? { args: `agents login ${card.routeId}`, aboutServer: false } : { args: "tools page", aboutServer: true };
+  return onPc?.state === "needs_sign_in"
+    ? { args: `agents login ${card.routeId}`, aboutServer: false }
+    : { args: "tools page", aboutServer: true };
 }

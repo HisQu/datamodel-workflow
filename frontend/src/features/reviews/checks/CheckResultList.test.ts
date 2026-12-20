@@ -21,13 +21,17 @@ const question = (status: CheckResult["status"], title: string, summary: string)
   findingCount: 0,
   ruleSet: null,
   consolidation: null,
-  answer: null, cannotRunReason: null, solutionCount: null,
+  answer: null,
+  cannotRunReason: null,
+  solutionCount: null,
 });
 
 const violation = (message: string): ResultFinding => ({ message, severity: "violation" });
 const EX = "https://example.invalid/fictional/model#";
 const splitText = (result: CheckResult, split: ReadonlyMap<string, CheckSplit>) =>
-  renderToStaticMarkup(createElement(CheckResultList, { results: [result], split })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  renderToStaticMarkup(createElement(CheckResultList, { results: [result], split }))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -38,8 +42,14 @@ describe("the one list of check results", () => {
   // actionable"; each finding names the node it concerns, so two nodes breaking one rule are two lines.
   it("shows each finding with the node it concerns, retaining the count", () => {
     const warning = "QP-3: add a definition to this term.";
-    const findings = [`${EX}Abbey`, `${EX}Priory`].map((iri) => ({ ...violation(warning), severity: "warning" as const, focus: `<${iri}>` }));
-    const markup = text([{ ...question("pass", "Quality", "Label checks"), kind: "shapes", findings, findingCount: 7 }]);
+    const findings = [`${EX}Abbey`, `${EX}Priory`].map((iri) => ({
+      ...violation(warning),
+      severity: "warning" as const,
+      focus: `<${iri}>`,
+    }));
+    const markup = text([
+      { ...question("pass", "Quality", "Label checks"), kind: "shapes", findings, findingCount: 7 },
+    ]);
 
     expect(markup).toContain("Abbey : add a definition to this term.");
     expect(markup).toContain("Priory : add a definition to this term.");
@@ -51,10 +61,27 @@ describe("the one list of check results", () => {
   // apart, as module B split them.
   it.each(["en", "de"])("lists what the change brought and folds what was already there (%s)", async (language) => {
     await i18n.changeLanguage(language);
-    const entry = (iri: string) => ({ checkId: "shapes@head", checkTitle: "Quality", finding: { message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null } });
+    const entry = (iri: string) => ({
+      checkId: "shapes@head",
+      checkTitle: "Quality",
+      finding: {
+        message: "QP-3: add a definition to this term.",
+        severity: "warning" as const,
+        focus: `<${EX}${iri}>`,
+        rule: null,
+      },
+    });
     const findings = ["Priory", "Abbey", "Grange"].map((iri) => entry(iri).finding);
-    const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings, findingCount: 3 };
-    const split = new Map([["shapes@head", { introduced: [entry("Priory")], preExisting: [entry("Abbey"), entry("Grange")], upstream: [] }]]);
+    const result: CheckResult = {
+      ...question("pass", "Quality", ""),
+      kind: "shapes",
+      checkId: "shapes@head",
+      findings,
+      findingCount: 3,
+    };
+    const split = new Map([
+      ["shapes@head", { introduced: [entry("Priory")], preExisting: [entry("Abbey"), entry("Grange")], upstream: [] }],
+    ]);
 
     const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [result], split }));
     const folded = /<details[^>]*>.*<\/details>/su.exec(markup)?.[0] ?? "";
@@ -71,9 +98,29 @@ describe("the one list of check results", () => {
   // Spec: Sol r1 P2 witness: B placed one listed finding of two (a cut base list); the other is never hidden or
   // claimed, so the check shows its plain list.
   it("shows a check's plain list where B could not place every listed finding", () => {
-    const finding = (iri: string) => ({ message: "QP-3: add a definition to this term.", severity: "warning" as const, focus: `<${EX}${iri}>`, rule: null });
-    const result: CheckResult = { ...question("pass", "Quality", ""), kind: "shapes", checkId: "shapes@head", findings: [finding("Abbey"), finding("Grange")], findingCount: 4 };
-    const split = new Map([["shapes@head", { introduced: [], preExisting: [{ checkId: "shapes@head", checkTitle: "Quality", finding: finding("Abbey") }], upstream: [] }]]);
+    const finding = (iri: string) => ({
+      message: "QP-3: add a definition to this term.",
+      severity: "warning" as const,
+      focus: `<${EX}${iri}>`,
+      rule: null,
+    });
+    const result: CheckResult = {
+      ...question("pass", "Quality", ""),
+      kind: "shapes",
+      checkId: "shapes@head",
+      findings: [finding("Abbey"), finding("Grange")],
+      findingCount: 4,
+    };
+    const split = new Map([
+      [
+        "shapes@head",
+        {
+          introduced: [],
+          preExisting: [{ checkId: "shapes@head", checkTitle: "Quality", finding: finding("Abbey") }],
+          upstream: [],
+        },
+      ],
+    ]);
 
     const markup = splitText(result, split);
 
@@ -82,22 +129,40 @@ describe("the one list of check results", () => {
   });
   // Spec: Sol round 2 on Demo 1 (P3): a consolidation row relates a question to the data model's questions; its
   // pass is no query check, so the questions' count leaves it out ("1 checked" for a question nobody checked).
-  it.each(["en", "de"])("counts only the questions a query checked, never a consolidation's rows (%s)", async (language) => {
-    await i18n.changeLanguage(language);
-    const consolidation = { ...question("pass", "Which benefices did a fictional cleric hold?", "A possible duplicate."), consolidation: "possible_duplicate" };
-    expect(text([consolidation])).not.toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }));
-    const markup = text([consolidation, question("not_checked", "Which fictional benefices fell vacant?", "No query yet.")]);
-    expect(markup).toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 0, notChecked: 1 }));
-  });
+  it.each(["en", "de"])(
+    "counts only the questions a query checked, never a consolidation's rows (%s)",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const consolidation = {
+        ...question("pass", "Which benefices did a fictional cleric hold?", "A possible duplicate."),
+        consolidation: "possible_duplicate",
+      };
+      expect(text([consolidation])).not.toContain(
+        i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }),
+      );
+      const markup = text([
+        consolidation,
+        question("not_checked", "Which fictional benefices fell vacant?", "No query yet."),
+      ]);
+      expect(markup).toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 0, notChecked: 1 }));
+    },
+  );
   it("names the question each result answers, and how many questions were checked (H-01)", () => {
     const markup = text([
-      { ...question("pass", "Which fictional petitions name a beneficiary?", "Gave exactly the 2 expected solutions."), solutionCount: 2 },
+      {
+        ...question("pass", "Which fictional petitions name a beneficiary?", "Gave exactly the 2 expected solutions."),
+        solutionCount: 2,
+      },
       question("not_checked", "Which fictional benefices fell vacant?", "No query yet, so nothing is checked."),
     ]);
 
     expect(markup).toContain("2 questions: 1 checked, 1 not checked.");
-    expect(markup).toContain("Pass Question Which fictional petitions name a beneficiary? Gave 2 results, as expected.");
-    expect(markup).toContain(`Not checked Question Which fictional benefices fell vacant? ${i18n.t("reviews.checks.summary.competency_question.not_checked")}`);
+    expect(markup).toContain(
+      "Pass Question Which fictional petitions name a beneficiary? Gave 2 results, as expected.",
+    );
+    expect(markup).toContain(
+      `Not checked Question Which fictional benefices fell vacant? ${i18n.t("reviews.checks.summary.competency_question.not_checked")}`,
+    );
     // shows no question line for a run without questions.
     {
       const consistency: CheckResult = { ...question("pass", "", "No rule fired."), kind: "consistency", title: null };
@@ -110,17 +175,27 @@ describe("the one list of check results", () => {
   // its sentence. The ID stays in the question's own text (its item), never on the screen.
   it("names a question by its sentence, without the ID its text starts with", async () => {
     const markup = text([
-      { ...question("not_checked", "PCQ-9: Which fictional results came from a withdrawn item?", "Gave 0 results."), solutionCount: 0 },
+      {
+        ...question("not_checked", "PCQ-9: Which fictional results came from a withdrawn item?", "Gave 0 results."),
+        solutionCount: 0,
+      },
       question("not_checked", "CQ-12a: Which fictional benefices fell vacant?", "Gave 0 results."),
     ]);
-    expect(markup).toContain(`Question Which fictional results came from a withdrawn item? ${i18n.t("reviews.checks.summary.competency_question.not_checkedCounted")}`);
+    expect(markup).toContain(
+      `Question Which fictional results came from a withdrawn item? ${i18n.t("reviews.checks.summary.competency_question.not_checkedCounted")}`,
+    );
     expect(markup).toContain("Question Which fictional benefices fell vacant?");
     expect(markup).not.toContain("PCQ-9");
     expect(markup).not.toContain("CQ-12a");
     // A readiness question too, in each language.
     for (const language of ["en", "de"]) {
       await i18n.changeLanguage(language);
-      const asked = text([{ ...question("pass", "CQ-8: Which fictional amount does the report state?", "Recovered its rows."), kind: "question" }]);
+      const asked = text([
+        {
+          ...question("pass", "CQ-8: Which fictional amount does the report state?", "Recovered its rows."),
+          kind: "question",
+        },
+      ]);
       expect(asked).toContain("Which fictional amount does the report state?");
       expect(asked).not.toContain("CQ-8");
       expect(asked).toContain(i18n.t("reviews.checks.kinds.competency_question"));
@@ -133,7 +208,12 @@ describe("the one list of check results", () => {
   // IRIs showed on the check lines. A rule set reads by its name and count, its rules under "Technical details"; a
   // finding reads by its terms' names, without its shape's code.
   it("names a rule set's rules only under its technical details", () => {
-    const consistency: CheckResult = { ...question("pass", "", "No contradiction found."), kind: "consistency", title: null, ruleSet: { name: "OWL 2 RL subset", rules: ["cax-dw", "prp-irp"] } };
+    const consistency: CheckResult = {
+      ...question("pass", "", "No contradiction found."),
+      kind: "consistency",
+      title: null,
+      ruleSet: { name: "OWL 2 RL subset", rules: ["cax-dw", "prp-irp"] },
+    };
     const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [consistency] }));
     const folded = /<details[^>]*>.*<\/details>/su.exec(markup)?.[0] ?? "";
     const visible = markup.replace(folded, "");
@@ -145,10 +225,20 @@ describe("the one list of check results", () => {
   });
 
   it("shows a finding by its terms' names, without its shape's code or full IRIs", () => {
-    const finding = "AL-5: term https://example.org/fictional/model#BirthImpedimentState has an exact/close mapping to reference concept http://example.org/fictional/reference/Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.";
-    const markup = text([{ ...question("pass", "DMW term alignment shapes", "The checked graphs conform to the shapes."), kind: "shapes", findings: [{ message: finding, severity: "warning" }], findingCount: 1 }]);
+    const finding =
+      "AL-5: term https://example.org/fictional/model#BirthImpedimentState has an exact/close mapping to reference concept http://example.org/fictional/reference/Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.";
+    const markup = text([
+      {
+        ...question("pass", "DMW term alignment shapes", "The checked graphs conform to the shapes."),
+        kind: "shapes",
+        findings: [{ message: finding, severity: "warning" }],
+        findingCount: 1,
+      },
+    ]);
 
-    expect(markup).toContain("term BirthImpedimentState has an exact/close mapping to reference concept Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.");
+    expect(markup).toContain(
+      "term BirthImpedimentState has an exact/close mapping to reference concept Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.",
+    );
     expect(markup).not.toContain("https://");
     expect(markup).not.toContain("AL-5");
   });
@@ -160,8 +250,20 @@ describe("the one list of check results", () => {
   it("words a check's summary in the reader's language, not as the server's English sentence", async () => {
     await i18n.changeLanguage("de");
     const english = "No contradiction found by the OWL 2 RL subset (8 rules).";
-    const consistency: CheckResult = { ...question("pass", "", english), kind: "consistency", checkId: "consistency", title: null, ruleSet: { name: "OWL 2 RL subset", rules: ["cax-dw"] } };
-    const timedOut: CheckResult = { ...question("cannot_run", "", "The run used its 30 seconds before this check could start."), kind: "unsatisfiable_classes", checkId: "unsatisfiable_classes", title: null, cannotRunReason: "time_limit_exceeded" };
+    const consistency: CheckResult = {
+      ...question("pass", "", english),
+      kind: "consistency",
+      checkId: "consistency",
+      title: null,
+      ruleSet: { name: "OWL 2 RL subset", rules: ["cax-dw"] },
+    };
+    const timedOut: CheckResult = {
+      ...question("cannot_run", "", "The run used its 30 seconds before this check could start."),
+      kind: "unsatisfiable_classes",
+      checkId: "unsatisfiable_classes",
+      title: null,
+      cannotRunReason: "time_limit_exceeded",
+    };
 
     const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [consistency, timedOut] }));
     const visible = markup.replace(/<details[^>]*>.*?<\/details>/gsu, "").replace(/<[^>]+>/g, " ");
@@ -179,7 +281,12 @@ describe("the one list of check results", () => {
   // named their rule set said "by OWL 2 RL"; worded, it keeps that scope.
   it.each(["en", "de"])("keeps a reasoning pass's scope where it names no rule set (%s)", async (language) => {
     await i18n.changeLanguage(language);
-    const stored: CheckResult = { ...question("pass", "", "No contradiction found by OWL 2 RL."), kind: "consistency", checkId: "consistency", title: null };
+    const stored: CheckResult = {
+      ...question("pass", "", "No contradiction found by OWL 2 RL."),
+      kind: "consistency",
+      checkId: "consistency",
+      title: null,
+    };
     expect(text([stored])).toContain(i18n.t("reviews.checks.summary.consistency.passWithoutRuleSet"));
     expect(i18n.t("reviews.checks.summary.consistency.passWithoutRuleSet")).toContain("OWL 2 RL");
   });
@@ -187,7 +294,17 @@ describe("the one list of check results", () => {
   // Spec: Sol r1 P2 (8 Dec): a tool's own check report may name its own reason (value_kinds.py CheckReportValue allows
   // extra fields); it is read, and shows the report's sentence as written, never a DMW reason it did not give.
   it("reads a tool report with its own stop reason and shows its sentence", () => {
-    const [result] = readCheckResults([{ check_id: "tool-check", kind: "run", status: "cannot_run", summary: "Stopped after 60 s.", cannot_run_reason: "timeout", finding_count: 0, findings: [] }]);
+    const [result] = readCheckResults([
+      {
+        check_id: "tool-check",
+        kind: "run",
+        status: "cannot_run",
+        summary: "Stopped after 60 s.",
+        cannot_run_reason: "timeout",
+        finding_count: 0,
+        findings: [],
+      },
+    ]);
     expect(result?.cannotRunReason).toBeNull();
     expect(text(result === undefined ? [] : [result])).toContain("Stopped after 60 s.");
   });
@@ -207,7 +324,9 @@ describe("the one list of check results", () => {
       asked("Where do they lie?", "not_runnable"),
     ]);
 
-    expect(markup).toContain(i18n.t("reviews.checks.questionAnswers", { count: 3, answered: 1, unanswered: 1, notRunnable: 1 }));
+    expect(markup).toContain(
+      i18n.t("reviews.checks.questionAnswers", { count: 3, answered: 1, unanswered: 1, notRunnable: 1 }),
+    );
     for (const answer of ["answered", "unanswered", "not_runnable"]) {
       expect(markup).toContain(i18n.t(`reviews.checks.answer.${answer}`));
     }

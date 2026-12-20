@@ -34,7 +34,8 @@ export default function PcUpdate({ connectorId, pcName, offer, align = "left" }:
   // The follow ended without the new version: Update is offered again (render-time adjustment).
   if (asked && !following) setAsked(false);
 
-  if (offer.through === "installer" || needsInstaller) return <GetRelease pcName={pcName} offer={offer} align={align} />;
+  if (offer.through === "installer" || needsInstaller)
+    return <GetRelease pcName={pcName} offer={offer} align={align} />;
   if (asked) return <span className="app-text-muted">{t("connectors.list.updating")}</span>;
   return (
     <>
@@ -71,11 +72,27 @@ function GetRelease({ pcName, offer, align }: { pcName: string; offer: UpdateOff
       if (event.target instanceof Node && anchor.current?.contains(event.target) !== true) setOpen(false);
     };
     document.addEventListener("pointerdown", closeOutside);
-    return () => { document.removeEventListener("pointerdown", closeOutside); };
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+    };
   }, [open]);
   return (
-    <div ref={anchor} className="app-dropdown-anchor" onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
-      <AppButton type="button" variant="primary" size="xs" aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
+    <div
+      ref={anchor}
+      className="app-dropdown-anchor"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
+      <AppButton
+        type="button"
+        variant="primary"
+        size="xs"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((shown) => !shown);
+        }}
+      >
         {t("connectors.list.getVersion", { version: offer.version })}
       </AppButton>
       {/* A narrow window: the panel spans it below the top bar, wherever the button sits. */}

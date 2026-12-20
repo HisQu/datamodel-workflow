@@ -37,21 +37,38 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
 /** The same card, mounted once; only who owns its wording changes. */
 const renderCard = async (readOnly: boolean) => {
-  await act(async () => { root.render(createElement(MemoryWording, { projectId: "fictional-project", memory: fictional, onChanged: () => undefined, readOnly })); await Promise.resolve(); });
+  await act(async () => {
+    root.render(
+      createElement(MemoryWording, {
+        projectId: "fictional-project",
+        memory: fictional,
+        onChanged: () => undefined,
+        readOnly,
+      }),
+    );
+    await Promise.resolve();
+  });
 };
 
-const button = (label: string): HTMLButtonElement | undefined => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+const button = (label: string): HTMLButtonElement | undefined =>
+  [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
 
 const click = async (label: string) => {
   const found = button(label);
   if (found === undefined) throw new Error(`No button ${label}`);
-  await act(async () => { found.click(); await Promise.resolve(); });
+  await act(async () => {
+    found.click();
+    await Promise.resolve();
+  });
 };
 
 const typeTitle = async (text: string) => {
@@ -66,8 +83,13 @@ const typeTitle = async (text: string) => {
 
 /** A save the test lets land or fail when it chooses. */
 const pendingSave = () => {
-  const settle: { resolve: () => void; reject: (error: Error) => void } = { resolve: () => undefined, reject: () => undefined };
-  const promise = new Promise<void>((resolve, reject) => { Object.assign(settle, { resolve, reject }); });
+  const settle: { resolve: () => void; reject: (error: Error) => void } = {
+    resolve: () => undefined,
+    reject: () => undefined,
+  };
+  const promise = new Promise<void>((resolve, reject) => {
+    Object.assign(settle, { resolve, reject });
+  });
   api.editMemory.mockReturnValueOnce(promise);
   return { promise, ...settle };
 };
@@ -109,7 +131,10 @@ describe("a memory card's wording handed to its review step", () => {
     expect(container.querySelector("input")).toBeNull();
     expect(container.textContent).toContain("Julian dates");
 
-    await act(async () => { sent.resolve(); await sent.promise; });
+    await act(async () => {
+      sent.resolve();
+      await sent.promise;
+    });
     expect(container.querySelector("[role=status]")).toBeNull();
     expect(api.editMemory).toHaveBeenCalledTimes(1);
   });
@@ -124,7 +149,10 @@ describe("a memory card's wording handed to its review step", () => {
 
     await renderCard(true);
     expect(container.querySelector("input")).toBeNull();
-    await act(async () => { sent.reject(new Error("fictional failure")); await sent.promise.catch(() => undefined); });
+    await act(async () => {
+      sent.reject(new Error("fictional failure"));
+      await sent.promise.catch(() => undefined);
+    });
     expect(container.querySelector("input")).toBeNull();
     expect(container.querySelector("[role=status]")?.textContent).toContain("Gregorian dates");
   });

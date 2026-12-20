@@ -26,40 +26,58 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
           ? null
           : ` · ${t("threads.turn.agentSetup.counts", {
               skills: t("threads.turn.agentSetup.skills", { count: personal.skills.length }),
-              servers: t("threads.turn.agentSetup.servers", { count: personal.mcp_servers.filter((server) => server.loaded).length }),
+              servers: t("threads.turn.agentSetup.servers", {
+                count: personal.mcp_servers.filter((server) => server.loaded).length,
+              }),
               files: t("threads.turn.agentSetup.files", { count: personal.instruction_files.length }),
             })}`}
       </DefinitionListItem>
       {personal === null ? null : (
         <>
           {personal.skills.length === 0 ? null : (
-            <DefinitionListItem term={t("threads.turn.agentSetup.personalSkills")}>{personal.skills.map((skill) => skill.name).join(", ")}</DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.agentSetup.personalSkills")}>
+              {personal.skills.map((skill) => skill.name).join(", ")}
+            </DefinitionListItem>
           )}
           {personal.mcp_servers.length === 0 ? null : (
             <DefinitionListItem term={t("threads.turn.agentSetup.servers")}>
               {personal.mcp_servers
-                .map((server) => t(server.loaded ? "threads.turn.agentSetup.serverLoaded" : "threads.turn.agentSetup.serverOff", { name: server.name }))
+                .map((server) =>
+                  t(server.loaded ? "threads.turn.agentSetup.serverLoaded" : "threads.turn.agentSetup.serverOff", {
+                    name: server.name,
+                  }),
+                )
                 .join(", ")}
             </DefinitionListItem>
           )}
           {personal.plugins.length === 0 ? null : (
             <DefinitionListItem term={t("threads.turn.agentSetup.plugins")}>
               {personal.plugins
-                .map((plugin) => t(plugin.loaded ? "threads.turn.agentSetup.serverLoaded" : "threads.turn.agentSetup.serverOff", { name: plugin.name }))
+                .map((plugin) =>
+                  t(plugin.loaded ? "threads.turn.agentSetup.serverLoaded" : "threads.turn.agentSetup.serverOff", {
+                    name: plugin.name,
+                  }),
+                )
                 .join(", ")}
             </DefinitionListItem>
           )}
           {Object.keys(personal.hooks).length === 0 ? null : (
             <DefinitionListItem term={t("threads.turn.agentSetup.hooks")}>
-              {Object.entries(personal.hooks).map(([event, count]) => `${event} ${String(count)}`).join(", ")}
+              {Object.entries(personal.hooks)
+                .map(([event, count]) => `${event} ${String(count)}`)
+                .join(", ")}
             </DefinitionListItem>
           )}
           <DefinitionListItem term={t("threads.turn.agentSetup.memory")}>
-            {t("threads.turn.agentSetup.memoryRead", { read: t(`threads.turn.agentSetup.memoryStates.${personal.memory_read}`) })}
+            {t("threads.turn.agentSetup.memoryRead", {
+              read: t(`threads.turn.agentSetup.memoryStates.${personal.memory_read}`),
+            })}
           </DefinitionListItem>
         </>
       )}
-      <DefinitionListItem term={t("threads.turn.agentSetup.digest")} valueClassName="font-mono break-all">{setup.setup_digest}</DefinitionListItem>
+      <DefinitionListItem term={t("threads.turn.agentSetup.digest")} valueClassName="font-mono break-all">
+        {setup.setup_digest}
+      </DefinitionListItem>
     </>
   );
 }
@@ -74,8 +92,21 @@ export function TryWithDmwOnly({ turnStep, requestEntry }: { turnStep: TurnStep 
   const stepKey = turnStep?.stepKey ?? null;
   // Module C's decision for this viewer: a reply's retry at this failed reply, as Try again's (Sol r2 R2-01), or the
   // step's run (W-22 slice 2).
-  if (!(stepKey === null ? allows(overview.viewer, "request_reply", String(requestEntry)) : allows(overview.viewer, "run_step", stepKey))) return null;
-  return <RequestAgain stepKey={stepKey} agentSetup="dmw_only" {...(stepKey === null ? { retriesReply: requestEntry } : {})} label={t("threads.turn.agentSetup.tryDmwOnly")} help={t("threads.turn.agentSetup.tryDmwOnlyHelp")} />;
+  if (
+    !(stepKey === null
+      ? allows(overview.viewer, "request_reply", String(requestEntry))
+      : allows(overview.viewer, "run_step", stepKey))
+  )
+    return null;
+  return (
+    <RequestAgain
+      stepKey={stepKey}
+      agentSetup="dmw_only"
+      {...(stepKey === null ? { retriesReply: requestEntry } : {})}
+      label={t("threads.turn.agentSetup.tryDmwOnly")}
+      help={t("threads.turn.agentSetup.tryDmwOnlyHelp")}
+    />
+  );
 }
 
 /**
@@ -87,11 +118,31 @@ export function TryReplyAgain({ requestEntry }: { requestEntry: number }) {
   const { t } = useTranslation();
   const { overview } = useThreadContext();
   if (!allows(overview.viewer, "request_reply", String(requestEntry))) return null;
-  return <RequestAgain stepKey={null} agentSetup="extend" retriesReply={requestEntry} label={t("threads.current.tryAgain")} help={null} />;
+  return (
+    <RequestAgain
+      stepKey={null}
+      agentSetup="extend"
+      retriesReply={requestEntry}
+      label={t("threads.current.tryAgain")}
+      help={null}
+    />
+  );
 }
 
 /** Asks for the turn again: a step's run, or a reply. */
-function RequestAgain({ stepKey, agentSetup, retriesReply, label, help }: { stepKey: string | null; agentSetup: "extend" | "dmw_only"; retriesReply?: number; label: string; help: string | null }) {
+function RequestAgain({
+  stepKey,
+  agentSetup,
+  retriesReply,
+  label,
+  help,
+}: {
+  stepKey: string | null;
+  agentSetup: "extend" | "dmw_only";
+  retriesReply?: number;
+  label: string;
+  help: string | null;
+}) {
   const { threadId } = useThreadContext();
   const { state, submit } = useSubmission();
   // One key per click: a retry after a network failure is the same request.
@@ -105,7 +156,13 @@ function RequestAgain({ stepKey, agentSetup, retriesReply, label, help }: { step
         disabled={state.status === "submitting"}
         onClick={() => {
           submit(async () => {
-            await requestTurn(threadId, { kind: stepKey === null ? "reply" : "step", stepKey, clientRequestId, agentSetup, ...(retriesReply === undefined ? {} : { retriesReply }) });
+            await requestTurn(threadId, {
+              kind: stepKey === null ? "reply" : "step",
+              stepKey,
+              clientRequestId,
+              agentSetup,
+              ...(retriesReply === undefined ? {} : { retriesReply }),
+            });
             setClientRequestId(newClientKey());
           });
         }}

@@ -35,12 +35,17 @@ const OLD_CHANGE_SET = { changeSetId: "old-change-set", title: "An old change", 
 
 beforeEach(() => {
   vi.mocked(listSteps).mockResolvedValue({ version: "latest", steps: [] });
-  vi.mocked(listChangeSets).mockImplementation((_project, state) => Promise.resolve(state === "open" ? [OLD_CHANGE_SET] : []));
+  vi.mocked(listChangeSets).mockImplementation((_project, state) =>
+    Promise.resolve(state === "open" ? [OLD_CHANGE_SET] : []),
+  );
   vi.mocked(listWorkflows).mockImplementation((_project, commit) =>
     Promise.resolve({
       version: commit ?? "latest",
       // At an old change set's head its base still pins the library's retired Workflow (G2).
-      workflows: commit === null ? [workflow("current@1")] : [workflow("current@1"), workflow("retired@1"), workflow("proposed@2")],
+      workflows:
+        commit === null
+          ? [workflow("current@1")]
+          : [workflow("current@1"), workflow("retired@1"), workflow("proposed@2")],
     } as unknown as Awaited<ReturnType<typeof listWorkflows>>),
   );
   vi.mocked(readChangeSetEdits).mockResolvedValue({ head: "old-head", edited: new Set(["proposed@2"]) });

@@ -10,7 +10,10 @@ let target: HTMLElement;
 let scrolled: ScrollIntoViewOptions[];
 
 function reducedMotion(reduce: boolean): void {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("prefers-reduced-motion: reduce"), media: query }));
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduce && query.includes("prefers-reduced-motion: reduce"),
+    media: query,
+  }));
 }
 
 /** The browser saying an animation ended on `element`, bubbling as it does. */
@@ -23,7 +26,9 @@ beforeEach(() => {
   reducedMotion(false);
   target = document.createElement("section");
   scrolled = [];
-  target.scrollIntoView = (options?: boolean | ScrollIntoViewOptions) => { scrolled.push(typeof options === "object" ? options : {}); };
+  target.scrollIntoView = (options?: boolean | ScrollIntoViewOptions) => {
+    scrolled.push(typeof options === "object" ? options : {});
+  };
   document.body.append(target);
 });
 afterEach(() => {

@@ -5,7 +5,8 @@ import { ONTOLOGY_SLICE_PARAMETER, parseSliceAddress } from "./sliceAddress";
 export type RouteKey = keyof typeof ROUTE_PATTERNS;
 
 /** A thing an address names that belongs to one project, and can be asked which. */
-export type ThingKind = "run" | "preparation" | "batch" | "review" | "importProposal" | "release" | "document" | "dataModelVersion" | "item";
+export type ThingKind =
+  "run" | "preparation" | "batch" | "review" | "importProposal" | "release" | "document" | "dataModelVersion" | "item";
 
 /**
  * Where a route lives (Q-37): a page outside every project, a section of a project, or a
@@ -144,11 +145,15 @@ export interface ThingNamed {
 /** The thing `pathname` (with its query `search`) names, or `null` for a section or a page outside every project; a Data model place showing a Run's slice names that Run. */
 export function thingNamedBy(pathname: string, search = ""): ThingNamed | null {
   const route = routeOf(pathname);
-  const slice = route !== null && SLICE_ROUTES.has(route.key) ? parseSliceAddress(new URLSearchParams(search).get(ONTOLOGY_SLICE_PARAMETER)) : null;
+  const slice =
+    route !== null && SLICE_ROUTES.has(route.key)
+      ? parseSliceAddress(new URLSearchParams(search).get(ONTOLOGY_SLICE_PARAMETER))
+      : null;
   if (slice !== null) return { kind: "run", id: slice.threadId };
   const scope = route === null ? null : ROUTE_SCOPES[route.key];
   if (route === null || scope === null || typeof scope !== "object") return null;
-  if (scope.thing === "preparation") return new URLSearchParams(search).has(scope.by) ? { kind: "preparation", id: search } : null;
+  if (scope.thing === "preparation")
+    return new URLSearchParams(search).has(scope.by) ? { kind: "preparation", id: search } : null;
   const id = route.params[scope.by];
   return id === undefined || id === "" ? null : { kind: scope.thing, id };
 }

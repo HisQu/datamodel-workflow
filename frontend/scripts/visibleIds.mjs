@@ -12,7 +12,9 @@ const wireContract = JSON.parse(readFileSync(new URL("../../schema/openapi.json"
 function enumKeys(value) {
   if (value === null || typeof value !== "object") return [];
   return [
-    ...(Array.isArray(value.enum) ? value.enum : [value.const]).filter((key) => typeof key === "string" && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(key)),
+    ...(Array.isArray(value.enum) ? value.enum : [value.const]).filter(
+      (key) => typeof key === "string" && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(key),
+    ),
     ...Object.values(value).flatMap(enumKeys),
   ];
 }
@@ -23,7 +25,13 @@ export const RAW_IDENTIFIER_KINDS = [
   { kind: "raw-iri", pattern: /\bhttps?:\/\/[^\s<>"')\],;]+/gi },
   { kind: "prefixed-key", pattern: /\b(?:builtin|role):[\w.:/-]+/gi },
   // A whole token only: not inside a name joined by letters, digits, "_", "-", "/", "@" or an inner ".".
-  { kind: "code-key", pattern: new RegExp(`(?<![\\p{L}\\p{N}_./@-])(?:${codeKeys.join("|")})(?![\\p{L}\\p{N}_/@-]|\\.[\\p{L}\\p{N}_])`, "gu") },
+  {
+    kind: "code-key",
+    pattern: new RegExp(
+      `(?<![\\p{L}\\p{N}_./@-])(?:${codeKeys.join("|")})(?![\\p{L}\\p{N}_/@-]|\\.[\\p{L}\\p{N}_])`,
+      "gu",
+    ),
+  },
   { kind: "uuid", pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
   // A version after its item ("…@9f57cd", the Thread output's model version, six characters and up).
   { kind: "at-hash", pattern: /@[0-9a-f]{4,}\b(?!\.[a-z])/gi },
@@ -39,7 +47,14 @@ export function rawIdentifiers(text) {
   const found = [];
   for (const { kind, pattern } of RAW_IDENTIFIER_KINDS) {
     rest = rest.replace(pattern, (match, offset) => {
-      found.push({ kind, match, context: rest.slice(Math.max(0, offset - 40), offset + match.length + 20).replace(/\s+/g, " ").trim() });
+      found.push({
+        kind,
+        match,
+        context: rest
+          .slice(Math.max(0, offset - 40), offset + match.length + 20)
+          .replace(/\s+/g, " ")
+          .trim(),
+      });
       return " ".repeat(match.length);
     });
   }
@@ -56,12 +71,17 @@ export function compareWithBaseline(found, baseline) {
   for (const [key, uses] of found) {
     const allowed = baseline[key]?.count ?? 0;
     if (uses.length > allowed) {
-      failures.push(`${key}: ${String(uses.length)} raw IDs, ${String(allowed)} allowed: ${uses.map((use) => `"${use.context}"`).join("; ")}`);
+      failures.push(
+        `${key}: ${String(uses.length)} raw IDs, ${String(allowed)} allowed: ${uses.map((use) => `"${use.context}"`).join("; ")}`,
+      );
     }
   }
   for (const [key, entry] of Object.entries(baseline)) {
     const count = found.get(key)?.length ?? 0;
-    if (count < entry.count) failures.push(`${key}: ${String(count)} raw IDs now, the baseline allows ${String(entry.count)}: lower or remove the entry`);
+    if (count < entry.count)
+      failures.push(
+        `${key}: ${String(count)} raw IDs now, the baseline allows ${String(entry.count)}: lower or remove the entry`,
+      );
   }
   return failures;
 }

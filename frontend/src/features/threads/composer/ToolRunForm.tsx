@@ -33,7 +33,9 @@ export default function ToolRunForm({ tool, canRun, onRequested }: ToolRunFormPr
   return (
     <div className="space-y-2 border-l-2 pl-3">
       <LoadStatus state={declared} loadingLabel={t("threads.composer.toolRun.loading")} compact={true} />
-      {declared.status === "loaded" && declared.value !== null ? <DeclaredRun tool={tool} declared={declared.value} canRun={canRun} onRequested={onRequested} /> : null}
+      {declared.status === "loaded" && declared.value !== null ? (
+        <DeclaredRun tool={tool} declared={declared.value} canRun={canRun} onRequested={onRequested} />
+      ) : null}
     </div>
   );
 }
@@ -55,7 +57,10 @@ function DeclaredRun({ tool, declared, canRun, onRequested }: ToolRunFormProps &
         stepKey: null,
         clientRequestId,
         inputValues: values.values,
-        tool: { reference: tool.reference, parameters: Object.fromEntries(Object.entries(parameters).filter(([, value]) => value !== undefined)) },
+        tool: {
+          reference: tool.reference,
+          parameters: Object.fromEntries(Object.entries(parameters).filter(([, value]) => value !== undefined)),
+        },
       });
       onRequested();
     });
@@ -70,11 +75,16 @@ function DeclaredRun({ tool, declared, canRun, onRequested }: ToolRunFormProps &
           id={`tool-run-${name}`}
           label={
             <>
-              <span className="font-mono">{name}</span> <span className="app-text-muted text-xs">{input.accepts.join(", ")}</span>
+              <span className="font-mono">{name}</span>{" "}
+              <span className="app-text-muted text-xs">{input.accepts.join(", ")}</span>
             </>
           }
           hint={input.description ?? undefined}
-          errors={values.kind === "invalid" && values.input === name ? <span className="app-error-text text-xs">{t("threads.composer.toolRun.notJson")}</span> : undefined}
+          errors={
+            values.kind === "invalid" && values.input === name ? (
+              <span className="app-error-text text-xs">{t("threads.composer.toolRun.notJson")}</span>
+            ) : undefined
+          }
         >
           {(control) => (
             <TextArea
@@ -83,16 +93,31 @@ function DeclaredRun({ tool, declared, canRun, onRequested }: ToolRunFormProps &
               className={`${FORM_CONTROL_CLASS} font-mono text-xs`}
               required={input.required}
               value={inputs[name] ?? ""}
-              onChange={(event) => { setInputs((current) => ({ ...current, [name]: event.target.value })); }}
+              onChange={(event) => {
+                setInputs((current) => ({ ...current, [name]: event.target.value }));
+              }}
             />
           )}
         </Field>
       ))}
       {Object.entries(declared.parameters).map(([name, parameter]) => (
-        <ParameterControl key={name} name={name} parameter={parameter} value={parameters[name]} onChange={(value) => { setParameters((current) => ({ ...current, [name]: value })); }} />
+        <ParameterControl
+          key={name}
+          name={name}
+          parameter={parameter}
+          value={parameters[name]}
+          onChange={(value) => {
+            setParameters((current) => ({ ...current, [name]: value }));
+          }}
+        />
       ))}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      <AppButton variant="primary" size="sm" onClick={run} disabled={!canRun || values.kind !== "ready" || state.status === "submitting"}>
+      <AppButton
+        variant="primary"
+        size="sm"
+        onClick={run}
+        disabled={!canRun || values.kind !== "ready" || state.status === "submitting"}
+      >
         <PlayIcon className="h-4 w-4" aria-hidden="true" />
         {t("threads.composer.toolRun.run", { tool: tool.name })}
       </AppButton>

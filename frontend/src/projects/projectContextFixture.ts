@@ -7,7 +7,10 @@ export function chosenProject(projectId: string, decisions: AccessDecisions): Pr
   return {
     projects: { status: "loaded", value: [] },
     selectedProjectId: projectId,
-    selectedProject: { status: "loaded", value: { project: { projectId, name: "Fictional project", installationOwned: false, basis: null }, decisions } },
+    selectedProject: {
+      status: "loaded",
+      value: { project: { projectId, name: "Fictional project", installationOwned: false, basis: null }, decisions },
+    },
     mayChoose: () => true,
     reloadProjects: () => undefined,
     refreshSelectedProject: () => undefined,

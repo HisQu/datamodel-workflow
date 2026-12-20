@@ -48,7 +48,9 @@
   border: 2px dashed var(--app-border-strong);
   border-radius: var(--app-radius-lg);
   background: var(--app-surface-muted);
-  transition: border-color var(--app-transition), background var(--app-transition);
+  transition:
+    border-color var(--app-transition),
+    background var(--app-transition);
 }
 
 /* Only a zone that opens a file dialog answers the pointer; every zone answers a drag. */
@@ -265,7 +267,11 @@ button.app-dropzone:hover,
   border: var(--app-border-width) solid transparent;
   border-radius: var(--app-nav-radius);
   color: var(--app-nav-text);
-  transition: background var(--app-transition), color var(--app-transition), border-color var(--app-transition), box-shadow var(--app-transition);
+  transition:
+    background var(--app-transition),
+    color var(--app-transition),
+    border-color var(--app-transition),
+    box-shadow var(--app-transition);
 }
 
 .app-nav-item:hover {
@@ -316,7 +322,6 @@ button.app-dropzone:hover,
 .app-resize-handle[data-dragging] {
   background: var(--app-accent);
 }
-
 
 /* A person's avatar in a circle (F14), from 16 to 48 px: the presence bar's, the account
    menu's, the Thread messages' and the profile page's; 16 px as a badge on an agent's. */

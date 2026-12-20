@@ -7,7 +7,15 @@ import type { CSSProperties } from "react";
  */
 
 /** "Label list", "Artifact", "Agent step": the card's type, whole on hover, with its hint where it has one. */
-export function CardTypeLabel({ type, hint = null, className = "app-text-muted text-xs" }: { type: string; hint?: string | null; className?: string }) {
+export function CardTypeLabel({
+  type,
+  hint = null,
+  className = "app-text-muted text-xs",
+}: {
+  type: string;
+  hint?: string | null;
+  className?: string;
+}) {
   return (
     <span className={className} title={hint === null ? type : `${type}: ${hint}`}>
       {type}
@@ -16,7 +24,15 @@ export function CardTypeLabel({ type, hint = null, className = "app-text-muted t
 }
 
 /** "Version 1.2.0 · Made by hand", and on the graph what an input holds; whole on hover. */
-export function CardMetaLine({ text, className = "app-text-muted text-xs", style }: { text: string; className?: string; style?: CSSProperties }) {
+export function CardMetaLine({
+  text,
+  className = "app-text-muted text-xs",
+  style,
+}: {
+  text: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
     <p className={className} style={style} title={text}>
       {text}

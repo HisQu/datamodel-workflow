@@ -17,7 +17,17 @@ import MemoryWording from "./steps/MemoryWording";
  * `underReview`: its review step decides, beside it or in its own Thread; the card only shows
  * it and links to that Thread (OW-07).
  */
-export default function MemoryRow({ projectId, memory, onChanged, underReview = false }: { projectId: string; memory: Memory; onChanged: () => void; underReview?: boolean }) {
+export default function MemoryRow({
+  projectId,
+  memory,
+  onChanged,
+  underReview = false,
+}: {
+  projectId: string;
+  memory: Memory;
+  onChanged: () => void;
+  underReview?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const busy = state.status === "submitting";
@@ -35,26 +45,37 @@ export default function MemoryRow({ projectId, memory, onChanged, underReview = 
       notifyMemoriesChanged();
     });
   };
-  const lastUsed = memory.lastUsedAt === null ? t("memories.neverUsed") : t("memories.lastUsed", { at: formatDateTime(memory.lastUsedAt, i18n.language) });
+  const lastUsed =
+    memory.lastUsedAt === null
+      ? t("memories.neverUsed")
+      : t("memories.lastUsed", { at: formatDateTime(memory.lastUsedAt, i18n.language) });
 
   return (
     <li className="app-card space-y-2 p-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={onChanged} readOnly={underReview} />
       <p className="app-text-muted text-xs">
-        {t(`memories.state.${memory.state}`)} · {t(`memories.origin.${memory.origin}`)} · {lastUsed} · {t("memories.uses", { count: memory.useCount })}
+        {t(`memories.state.${memory.state}`)} · {t(`memories.origin.${memory.origin}`)} · {lastUsed} ·{" "}
+        {t("memories.uses", { count: memory.useCount })}
         {memory.keptIn === null ? null : (
           <>
             {" · "}
-            <WorkspaceLink route={appPaths.thread(memory.keptIn)} className="app-link underline">{t("memories.openThread")}</WorkspaceLink>
+            <WorkspaceLink route={appPaths.thread(memory.keptIn)} className="app-link underline">
+              {t("memories.openThread")}
+            </WorkspaceLink>
           </>
         )}
       </p>
-      {memory.reason === null ? null : <p className="app-text-muted text-xs">{t("memories.reason", { reason: memory.reason })}</p>}
+      {memory.reason === null ? null : (
+        <p className="app-text-muted text-xs">{t("memories.reason", { reason: memory.reason })}</p>
+      )}
       <ul className="space-y-1">
         {memory.sources.map((source) => (
           <li key={`${source.entry}:${source.text}`} className="text-sm">
             <q>{passagePreview(source.text)}</q>{" "}
-            <WorkspaceLink route={appPaths.thread(parseThreadEntryRef(source.entry)?.threadId ?? source.entry)} className="app-link text-xs underline">
+            <WorkspaceLink
+              route={appPaths.thread(parseThreadEntryRef(source.entry)?.threadId ?? source.entry)}
+              className="app-link text-xs underline"
+            >
               {source.threadTitle}
             </WorkspaceLink>
           </li>
@@ -63,7 +84,15 @@ export default function MemoryRow({ projectId, memory, onChanged, underReview = 
       {underReview ? null : (
         <div className="flex flex-wrap gap-2">
           {memoryActions(memory).map((action) => (
-            <AppButton key={action} size="sm" variant={action === "confirm" ? "primary" : "secondary"} disabled={busy} onClick={() => { act(action); }}>
+            <AppButton
+              key={action}
+              size="sm"
+              variant={action === "confirm" ? "primary" : "secondary"}
+              disabled={busy}
+              onClick={() => {
+                act(action);
+              }}
+            >
               {t(`memories.action.${action}`)}
             </AppButton>
           ))}

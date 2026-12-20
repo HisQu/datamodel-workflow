@@ -27,7 +27,15 @@ interface GroupChoiceFieldProps {
  * groups an invitation carries (GS-7). A chosen group that is gone shows as such, so it can be
  * removed.
  */
-export default function GroupChoiceField({ legend, hint, none, groupIds, groups, onChange, children }: GroupChoiceFieldProps) {
+export default function GroupChoiceField({
+  legend,
+  hint,
+  none,
+  groupIds,
+  groups,
+  onChange,
+  children,
+}: GroupChoiceFieldProps) {
   const { t } = useTranslation();
   const named = new Set(groupIds);
   const byId = new Map(groups.map((group) => [group.groupId, group]));
@@ -50,8 +58,14 @@ export default function GroupChoiceField({ legend, hint, none, groupIds, groups,
       ) : (
         rows.map((row) => (
           <OptionLabel key={row.id}>
-            <input type="checkbox" checked={named.has(row.id)} disabled={onChange === undefined}
-              onChange={(event) => { setNamed(row.id, event.target.checked); }} />
+            <input
+              type="checkbox"
+              checked={named.has(row.id)}
+              disabled={onChange === undefined}
+              onChange={(event) => {
+                setNamed(row.id, event.target.checked);
+              }}
+            />
             {row.name}
           </OptionLabel>
         ))

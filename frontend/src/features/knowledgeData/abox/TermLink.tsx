@@ -13,13 +13,28 @@ import { DetailLevelContext } from "../../../vendor/regest-view";
  * stays plain text. `children`, where given, are the words a text links with instead of the name.
  * Its address shows on hover at the technical level only (#202 step 8: names, not addresses).
  */
-export default function TermLink({ iri, commit, cards, children }: { iri: string; commit: string | null; cards: ReadonlyMap<string, Pick<TermCard, "labels">> | null; children?: ReactNode }) {
+export default function TermLink({
+  iri,
+  commit,
+  cards,
+  children,
+}: {
+  iri: string;
+  commit: string | null;
+  cards: ReadonlyMap<string, Pick<TermCard, "labels">> | null;
+  children?: ReactNode;
+}) {
   const { i18n } = useTranslation();
   const name = children ?? termName(iri, cards, i18n.resolvedLanguage ?? "en");
   const title = useContext(DetailLevelContext) === "technical" ? iri : undefined;
   if (commit === null) return <span title={title}>{name}</span>;
   return (
-    <WorkspaceLink route={appPaths.ontology({ version: commit, termIri: iri })} placement="content" className="app-link" title={title}>
+    <WorkspaceLink
+      route={appPaths.ontology({ version: commit, termIri: iri })}
+      placement="content"
+      className="app-link"
+      title={title}
+    >
       {name}
     </WorkspaceLink>
   );

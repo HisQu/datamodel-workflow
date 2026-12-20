@@ -31,7 +31,12 @@ export function usePaneQuery(): PaneQuery {
  */
 export function usePaneRedirect(): (route: AppPath) => void {
   const navigate = useNavigate();
-  return useCallback((route: AppPath) => { void navigate(route, { replace: true }); }, [navigate]);
+  return useCallback(
+    (route: AppPath) => {
+      void navigate(route, { replace: true });
+    },
+    [navigate],
+  );
 }
 
 /**
@@ -45,7 +50,10 @@ export function useTabTitle(shows: TabShows | null): void {
   if (shows?.kind === "workflow") {
     title = t("shell.tabs.workflowTitle", { name: shows.name });
   } else if (shows?.kind === "preparation") {
-    title = shows.name === "" ? shows.heading : t("shell.tabs.preparationTitle", { heading: shows.heading, name: shows.name });
+    title =
+      shows.name === ""
+        ? shows.heading
+        : t("shell.tabs.preparationTitle", { heading: shows.heading, name: shows.name });
   }
   // Until the page knows its thing, the tab keeps the name it has (a restored or reloaded tab, visual review of 25 Nov);
   // only a name this page gave goes back.

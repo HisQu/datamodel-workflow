@@ -24,7 +24,9 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 

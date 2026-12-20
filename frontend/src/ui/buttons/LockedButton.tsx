@@ -18,7 +18,15 @@ interface LockedButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
  * a lock, says what it needs on hover and focus, and pressing it opens BlockedState beside it,
  * with Ask where one may. A click outside or Escape closes it.
  */
-export default function LockedButton({ decision, reason, children, onClick: _ignored, disabled: _focusable, type: _type, ...props }: LockedButtonProps) {
+export default function LockedButton({
+  decision,
+  reason,
+  children,
+  onClick: _ignored,
+  disabled: _focusable,
+  type: _type,
+  ...props
+}: LockedButtonProps) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
   const reasonId = useId();
@@ -29,18 +37,43 @@ export default function LockedButton({ decision, reason, children, onClick: _ign
       if (event.target instanceof Node && anchor.current?.contains(event.target) !== true) setOpen(false);
     };
     document.addEventListener("pointerdown", closeOutside);
-    return () => { document.removeEventListener("pointerdown", closeOutside); };
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+    };
   }, [open]);
   return (
-    <span ref={anchor} className="relative inline-flex" onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
-      <button {...props} type="button" aria-disabled="true" aria-expanded={open} aria-describedby={reasonId} onClick={() => { setOpen(!open); }} {...tooltip.hoverProps()} {...tooltip.focusProps()}>
+    <span
+      ref={anchor}
+      className="relative inline-flex"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
+      <button
+        {...props}
+        type="button"
+        aria-disabled="true"
+        aria-expanded={open}
+        aria-describedby={reasonId}
+        onClick={() => {
+          setOpen(!open);
+        }}
+        {...tooltip.hoverProps()}
+        {...tooltip.focusProps()}
+      >
         <LockClosedIcon className="h-3.5 w-3.5" aria-hidden="true" />
         {children}
       </button>
-      <span id={reasonId} className="sr-only">{reason}</span>
-      {tooltip.shown === null || open ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{reason}</AnchoredTooltip>}
+      <span id={reasonId} className="sr-only">
+        {reason}
+      </span>
+      {tooltip.shown === null || open ? null : (
+        <AnchoredTooltip anchor={tooltip.shown.anchor}>{reason}</AnchoredTooltip>
+      )}
       <DropdownPopover open={open} width="lg">
-        <div className="p-3"><BlockedState decision={decision} /></div>
+        <div className="p-3">
+          <BlockedState decision={decision} />
+        </div>
       </DropdownPopover>
     </span>
   );

@@ -17,22 +17,43 @@ const sourceDocument = {
   fullText: `${head}\n${petition}`,
   segments: [
     { segmentPath: "head", segmentType: "head", text: head, start: 0, end: headLength },
-    { segmentPath: "petition.1", segmentType: "petition", text: petition, start: headLength + 1, end: headLength + 1 + petition.length },
+    {
+      segmentPath: "petition.1",
+      segmentType: "petition",
+      text: petition,
+      start: headLength + 1,
+      end: headLength + 1 + petition.length,
+    },
   ],
 };
 
 vi.mock("../sources/document/useSourceDocument", () => ({
-  useSourceDocument: () => ({ state: { status: "loaded", value: sourceDocument }, reload: () => undefined, refresh: () => undefined }),
+  useSourceDocument: () => ({
+    state: { status: "loaded", value: sourceDocument },
+    reload: () => undefined,
+    refresh: () => undefined,
+  }),
 }));
 vi.mock("../../api/content/authoring/processAuthoringApi", () => ({
-  readAuthoredItem: () => Promise.resolve({
-    name: "Labels",
-    content: { kind: "label_list", definition: { labels: [{ key: "person", name: "Person", examples: [] }, { key: "place", name: "Ort", examples: [] }] } },
-  }),
+  readAuthoredItem: () =>
+    Promise.resolve({
+      name: "Labels",
+      content: {
+        kind: "label_list",
+        definition: {
+          labels: [
+            { key: "person", name: "Person", examples: [] },
+            { key: "place", name: "Ort", examples: [] },
+          ],
+        },
+      },
+    }),
 }));
 vi.mock("../sources/document/DocumentVersionName", () => ({ default: () => "the document" }));
 // A pinned reference names its item and, unless told not to, its short version (AU-8).
-vi.mock("../items/ItemReferenceName", () => ({ default: ({ showVersion = true }: { showVersion?: boolean }) => (showVersion ? "the labels @a1b2c3" : "the labels") }));
+vi.mock("../items/ItemReferenceName", () => ({
+  default: ({ showVersion = true }: { showVersion?: boolean }) => (showVersion ? "the labels @a1b2c3" : "the labels"),
+}));
 
 const reviewed: AnnotationSet = {
   output_kind: "annotations",
@@ -40,7 +61,14 @@ const reviewed: AnnotationSet = {
   label_list: "labels@v1",
   annotations: [
     { segment: "doc@v1#head", start: 2, end: 13, quote: "Ada Curator", label: "person", note: "petitioner" },
-    { segment: "doc@v1#petition.1", start: headLength + 7, end: headLength + 17, quote: "Valdorien.", label: "place", note: "seat of the diocese" },
+    {
+      segment: "doc@v1#petition.1",
+      start: headLength + 7,
+      end: headLength + 17,
+      quote: "Valdorien.",
+      label: "place",
+      note: "seat of the diocese",
+    },
   ],
 };
 
@@ -51,8 +79,12 @@ const onEdit = vi.fn();
 
 function Review({ problems }: { problems: AnswerProblems }) {
   const review = useAnnotationSetEditing(reviewed, onEdit);
-  useEffect(() => { latest = review; });
-  return review === null ? null : createElement(AnnotationSetView, { output: review.edited, editing: review.editor, problems });
+  useEffect(() => {
+    latest = review;
+  });
+  return review === null
+    ? null
+    : createElement(AnnotationSetView, { output: review.edited, editing: review.editor, problems });
 }
 
 async function render(problems: AnswerProblems = NO_ANSWER_PROBLEMS) {
@@ -63,7 +95,10 @@ async function render(problems: AnswerProblems = NO_ANSWER_PROBLEMS) {
 }
 
 async function run(action: () => void) {
-  await act(async () => { action(); await Promise.resolve(); });
+  await act(async () => {
+    action();
+    await Promise.resolve();
+  });
 }
 
 function edited(): AnnotationSet {
@@ -83,11 +118,15 @@ async function selectText(quote: string) {
   range.setEnd(node, start + quote.length);
   window.getSelection()?.removeAllRanges();
   window.getSelection()?.addRange(range);
-  await run(() => { node.parentElement?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true })); });
+  await run(() => {
+    node.parentElement?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+  });
 }
 
 function button(name: string): HTMLButtonElement {
-  const found = [...host.querySelectorAll("button")].find((candidate) => candidate.getAttribute("aria-label") === name || candidate.textContent === name);
+  const found = [...host.querySelectorAll("button")].find(
+    (candidate) => candidate.getAttribute("aria-label") === name || candidate.textContent === name,
+  );
   if (found === undefined) throw new Error(`Missing button ${name}`);
   return found;
 }
@@ -105,10 +144,18 @@ beforeEach(() => {
   // P3: these edit journeys use the measured shared renderer, with fictional single-line metrics.
   vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
     const width = (this.endOffset - this.startOffset) * 10;
-    return (width > 0 ? [{ left: 0, right: width, top: 0, bottom: 16, width, height: 16 }] : []) as unknown as DOMRectList;
+    return (width > 0
+      ? [{ left: 0, right: width, top: 0, bottom: 16, width, height: 16 }]
+      : []) as unknown as DOMRectList;
   });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -116,7 +163,10 @@ beforeEach(() => {
   onEdit.mockClear();
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -131,12 +181,18 @@ describe("reviewing an annotation set in the span editor", () => {
     // Add: select text after the astral character and choose a label.
     await selectText("Curator");
     await chooseLabel("person");
-    await run(() => { button("threads.output.annotationAdd").click(); });
+    await run(() => {
+      button("threads.output.annotationAdd").click();
+    });
     // The new span is selected: relabel it at once.
     await chooseLabel("place");
     // Remove the agent's span in the petition.
-    await run(() => { button("Ort: Valdorien.").click(); });
-    await run(() => { button("threads.output.annotationDelete").click(); });
+    await run(() => {
+      button("Ort: Valdorien.").click();
+    });
+    await run(() => {
+      button("threads.output.annotationDelete").click();
+    });
 
     expect(edited().annotations).toEqual([
       reviewed.annotations[0],
@@ -152,10 +208,16 @@ describe("reviewing an annotation set in the span editor", () => {
   it("drops every edit on Discard, back to the reviewed set (F96)", async () => {
     await render();
     await run(() => undefined);
-    await run(() => { button("Ort: Valdorien.").click(); });
-    await run(() => { button("threads.output.annotationDelete").click(); });
+    await run(() => {
+      button("Ort: Valdorien.").click();
+    });
+    await run(() => {
+      button("threads.output.annotationDelete").click();
+    });
     expect(latest?.changed).toBe(true);
-    await run(() => { latest?.discard(); });
+    await run(() => {
+      latest?.discard();
+    });
     expect(edited()).toEqual(reviewed);
     expect(latest?.changed).toBe(false);
   });
@@ -194,7 +256,9 @@ it("names the label list without a hash", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   try {
     await act(async () => {
-      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(AnnotationSetView, { output: reviewed }))));
+      root.render(
+        withWorkspace(createElement(MemoryRouter, null, createElement(AnnotationSetView, { output: reviewed }))),
+      );
       await Promise.resolve();
     });
     const line = host.querySelector("p")?.textContent ?? "";
@@ -202,11 +266,16 @@ it("names the label list without a hash", async () => {
     // #239: the line names the document and the label list once; no fold repeats them as raw references (P-F); their
     // exact references are only copied.
     const visible = host.cloneNode(true) as HTMLElement;
-    visible.querySelectorAll("[data-copy-value]").forEach((value) => { value.remove(); });
+    visible.querySelectorAll("[data-copy-value]").forEach((value) => {
+      value.remove();
+    });
     expect(visible.textContent).not.toContain("@a1b2c3");
     expect(host.querySelector("details")).toBeNull();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     vi.unstubAllGlobals();
   }
 });

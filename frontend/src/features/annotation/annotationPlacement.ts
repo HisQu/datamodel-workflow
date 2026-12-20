@@ -42,7 +42,9 @@ export interface AnnotationPlacement {
  * (`documents`) and those its annotations lie in, each with its annotations.
  */
 export function groupByDocument(set: AnnotationSet): ReadonlyMap<string, readonly IndexedAnnotation[]> {
-  const groups = new Map<string, IndexedAnnotation[]>([set.document, ...(set.documents ?? [])].map((document) => [document, []]));
+  const groups = new Map<string, IndexedAnnotation[]>(
+    [set.document, ...(set.documents ?? [])].map((document) => [document, []]),
+  );
   set.annotations.forEach((annotation, index) => {
     const address = parseContentAddress(annotation.segment);
     const document = address?.document.version == null ? set.document : formatDocumentAddress(address.document);
@@ -58,10 +60,14 @@ export function placeAnnotations(
   document: Pick<SourceDocument, "fullText" | "segments">,
   annotations: readonly IndexedAnnotation[],
 ): AnnotationPlacement {
-  const units = document.segments.length > 0
-    ? document.segments
-    : [{ segmentPath: "", text: document.fullText, start: 0, end: Array.from(document.fullText).length }];
-  const placed = units.map((unit) => ({ ...unit, annotations: [] as Array<SpannedAnnotationEntity<EditableAnnotationEntity>> }));
+  const units =
+    document.segments.length > 0
+      ? document.segments
+      : [{ segmentPath: "", text: document.fullText, start: 0, end: Array.from(document.fullText).length }];
+  const placed = units.map((unit) => ({
+    ...unit,
+    annotations: [] as Array<SpannedAnnotationEntity<EditableAnnotationEntity>>,
+  }));
   // Built once per segment that holds an annotation, not once per annotation.
   const offsetTables = new Map<number, readonly number[]>();
   const offsetsOf = (position: number, text: string) => {
@@ -107,25 +113,34 @@ export function placeEvidence(
   document: Pick<SourceDocument, "fullText" | "segments">,
   marks: readonly EvidenceMark[],
 ): ReadonlyMap<string, readonly EvidenceMark[]> {
-  const units = document.segments.length > 0
-    ? document.segments
-    : [{ segmentPath: "", text: document.fullText, start: 0, end: Array.from(document.fullText).length }];
+  const units =
+    document.segments.length > 0
+      ? document.segments
+      : [{ segmentPath: "", text: document.fullText, start: 0, end: Array.from(document.fullText).length }];
   const placed = new Map<string, EvidenceMark[]>();
   for (const unit of units) {
-    const inside = marks.filter((mark) => (mark.segmentPath === undefined || mark.segmentPath === unit.segmentPath) && mark.start < unit.end && mark.end > unit.start);
+    const inside = marks.filter(
+      (mark) =>
+        (mark.segmentPath === undefined || mark.segmentPath === unit.segmentPath) &&
+        mark.start < unit.end &&
+        mark.end > unit.start,
+    );
     if (inside.length === 0) continue;
     const offsets = utf16Offsets(unit.text);
     // Its label goes with each piece, so words that run over two parts carry their bar's label in both.
-    placed.set(displayKeyOf(unit), inside.map((mark) => ({
-      key: mark.key,
-      start: offsets[Math.max(mark.start, unit.start) - unit.start] ?? 0,
-      end: offsets[Math.min(mark.end, unit.end) - unit.start] ?? unit.text.length,
-      ...(mark.label === undefined ? {} : { label: mark.label }),
-      ...(mark.tone === undefined ? {} : { tone: mark.tone }),
-      ...(mark.shape === undefined ? {} : { shape: mark.shape }),
-      ...(mark.start < unit.start ? { runsFromBefore: true } : {}),
-      ...(mark.end > unit.end ? { runsOn: true } : {}),
-    })));
+    placed.set(
+      displayKeyOf(unit),
+      inside.map((mark) => ({
+        key: mark.key,
+        start: offsets[Math.max(mark.start, unit.start) - unit.start] ?? 0,
+        end: offsets[Math.min(mark.end, unit.end) - unit.start] ?? unit.text.length,
+        ...(mark.label === undefined ? {} : { label: mark.label }),
+        ...(mark.tone === undefined ? {} : { tone: mark.tone }),
+        ...(mark.shape === undefined ? {} : { shape: mark.shape }),
+        ...(mark.start < unit.start ? { runsFromBefore: true } : {}),
+        ...(mark.end > unit.end ? { runsOn: true } : {}),
+      })),
+    );
   }
   return placed;
 }

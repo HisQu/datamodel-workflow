@@ -68,7 +68,23 @@ interface RunsWithRowProps {
  * chosen PC no longer offers stops it: the row says so and opens the picker, which the person may
  * close and open again; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, shared = null, defaultUnavailable = null, scope = null, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({
+  route,
+  connectorId,
+  note,
+  choices,
+  read,
+  onRefresh,
+  mayPick,
+  own,
+  onChoose,
+  askLabel = null,
+  shared = null,
+  defaultUnavailable = null,
+  scope = null,
+  busy,
+  error,
+}: RunsWithRowProps) {
   const { t } = useTranslation();
   const [ownPicking, setOwnPicking] = useState(false);
   const picking = shared?.picking ?? ownPicking;
@@ -77,7 +93,13 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   const here = shared?.here ?? true;
   const rowRef = useRef<HTMLDivElement>(null);
   const place = shared?.place;
-  useEffect(() => place?.(() => { rowRef.current?.scrollIntoView({ block: "nearest" }); }), [place]);
+  useEffect(
+    () =>
+      place?.(() => {
+        rowRef.current?.scrollIntoView({ block: "nearest" });
+      }),
+    [place],
+  );
   const canPick = mayPick && choices.length > 0;
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
@@ -99,7 +121,17 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   };
   // A step on the default says nothing more than the button that gives it its own (W-07).
   if (askLabel !== null && !own && !picking) {
-    return canPick ? <AppButton variant="ghost" size="xs" onClick={() => { setPicking(true); }}>{askLabel}</AppButton> : null;
+    return canPick ? (
+      <AppButton
+        variant="ghost"
+        size="xs"
+        onClick={() => {
+          setPicking(true);
+        }}
+      >
+        {askLabel}
+      </AppButton>
+    ) : null;
   }
 
   return (
@@ -109,20 +141,37 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
         <span className="min-w-0 flex-1">
           {route === null ? t("threads.llm.notChosen") : llmLabel(route, connector, t)}
           {/* Its own word, so a narrow row breaks before it, never inside the LLM's name (V234-2). */}
-          {note === null || route === null ? null : <> <span className={`${FORM_HELP_TEXT_CLASS} ml-1 whitespace-nowrap`}>{note}</span></>}
+          {note === null || route === null ? null : (
+            <>
+              {" "}
+              <span className={`${FORM_HELP_TEXT_CLASS} ml-1 whitespace-nowrap`}>{note}</span>
+            </>
+          )}
         </span>
         {canPick && !open ? (
           // A chosen LLM shows the app's edit mark on its Change (#209 3.4).
-          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" className="gap-1" onClick={() => { if (here) setPicking(true); else shared?.openThere(); }}>
+          <AppButton
+            variant={route === null ? "primary" : "secondary"}
+            size="xs"
+            className="gap-1"
+            onClick={() => {
+              if (here) setPicking(true);
+              else shared?.openThere();
+            }}
+          >
             {route === null ? null : <PencilSquareIcon className="h-3.5 w-3.5" aria-hidden="true" />}
             {t(route === null ? "threads.llm.choose" : "threads.header.change")}
           </AppButton>
         ) : null}
       </div>
       {!here ? null : unavailable !== null ? (
-        <p className="app-status-text-warning text-xs">{notOfferedText(unavailable.pc ?? t("threads.header.yourPc"), unavailable.reason, t)}</p>
+        <p className="app-status-text-warning text-xs">
+          {notOfferedText(unavailable.pc ?? t("threads.header.yourPc"), unavailable.reason, t)}
+        </p>
       ) : gaps !== null ? (
-        <p className={fit?.kind === "lacks" ? "app-status-text-warning text-xs" : `${FORM_HELP_TEXT_CLASS} text-xs`}>{gaps}</p>
+        <p className={fit?.kind === "lacks" ? "app-status-text-warning text-xs" : `${FORM_HELP_TEXT_CLASS} text-xs`}>
+          {gaps}
+        </p>
       ) : null}
       {error === null || !here ? null : <ErrorNotice error={error} compact />}
       {open ? (
@@ -136,9 +185,21 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
             footer={
               <div className="flex justify-end gap-2">
                 {own ? (
-                  <AppButton variant="secondary" size="xs" disabled={busy || defaultUnavailable !== null} unavailable={defaultUnavailable ?? undefined} onClick={() => { choose(null); }}>{t("threads.llm.useThreadDefault")}</AppButton>
+                  <AppButton
+                    variant="secondary"
+                    size="xs"
+                    disabled={busy || defaultUnavailable !== null}
+                    unavailable={defaultUnavailable ?? undefined}
+                    onClick={() => {
+                      choose(null);
+                    }}
+                  >
+                    {t("threads.llm.useThreadDefault")}
+                  </AppButton>
                 ) : null}
-                <AppButton variant="secondary" size="xs" onClick={cancel}>{t("common.cancel")}</AppButton>
+                <AppButton variant="secondary" size="xs" onClick={cancel}>
+                  {t("common.cancel")}
+                </AppButton>
               </div>
             }
           />

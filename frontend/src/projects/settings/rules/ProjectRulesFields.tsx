@@ -31,40 +31,93 @@ interface ProjectRulesFieldsProps {
  * The project's settings and the installation's defaults for new projects use it.
  */
 export default function ProjectRulesFields(props: ProjectRulesFieldsProps) {
-  return <div className="space-y-4 text-sm">{RULES_TAB_RULES.map((rule) => <RuleField key={rule} rule={rule} {...props} />)}</div>;
+  return (
+    <div className="space-y-4 text-sm">
+      {RULES_TAB_RULES.map((rule) => (
+        <RuleField key={rule} rule={rule} {...props} />
+      ))}
+    </div>
+  );
 }
 
-function RuleField({ rule, rules, defaults, pinningChoices, largeBatchPilotAboveWhenOn, onChange }: ProjectRulesFieldsProps & { rule: RulesTabRule }) {
+function RuleField({
+  rule,
+  rules,
+  defaults,
+  pinningChoices,
+  largeBatchPilotAboveWhenOn,
+  onChange,
+}: ProjectRulesFieldsProps & { rule: RulesTabRule }) {
   switch (rule) {
     case "merge_rules":
       return <MergeRuleFields rules={rules} defaults={defaults} onChange={onChange} />;
     case "publish_to_researchspace":
       return (
-        <ToggleRule name={rule} hint="publishToResearchSpaceHint" checked={rules.publishToResearchSpace}
-          onChange={onChange && ((on) => { onChange({ ...rules, publishToResearchSpace: on }); })} />
+        <ToggleRule
+          name={rule}
+          hint="publishToResearchSpaceHint"
+          checked={rules.publishToResearchSpace}
+          onChange={
+            onChange &&
+            ((on) => {
+              onChange({ ...rules, publishToResearchSpace: on });
+            })
+          }
+        />
       );
     case "installation_merges_system_changes":
       return (
-        <ToggleRule name={rule} hint="installationMergesSystemChangesHint" checked={rules.installationMergesSystemChanges}
-          onChange={onChange && ((on) => { onChange({ ...rules, installationMergesSystemChanges: on }); })} />
+        <ToggleRule
+          name={rule}
+          hint="installationMergesSystemChangesHint"
+          checked={rules.installationMergesSystemChanges}
+          onChange={
+            onChange &&
+            ((on) => {
+              onChange({ ...rules, installationMergesSystemChanges: on });
+            })
+          }
+        />
       );
     case "pinning_projects":
       return (
-        <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
-          onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />
+        <LibraryPinningField
+          pinningProjects={rules.pinningProjects}
+          choices={pinningChoices}
+          onChange={
+            onChange === undefined
+              ? undefined
+              : (pinningProjects) => {
+                  onChange({ ...rules, pinningProjects });
+                }
+          }
+        />
       );
     case "large_batch_pilot_above":
       return largeBatchPilotAboveWhenOn === undefined ? null : (
-        <ToggleRule name={rule} hint="largeBatchPilotAboveHint" count={rules.largeBatchPilotAbove ?? largeBatchPilotAboveWhenOn}
+        <ToggleRule
+          name={rule}
+          hint="largeBatchPilotAboveHint"
+          count={rules.largeBatchPilotAbove ?? largeBatchPilotAboveWhenOn}
           checked={rules.largeBatchPilotAbove !== null}
-          onChange={onChange && ((on) => { onChange({ ...rules, largeBatchPilotAbove: on ? largeBatchPilotAboveWhenOn : null }); })} />
+          onChange={
+            onChange &&
+            ((on) => {
+              onChange({ ...rules, largeBatchPilotAbove: on ? largeBatchPilotAboveWhenOn : null });
+            })
+          }
+        />
       );
   }
 }
 
 /** One own-change row per kind of change a merge reads, each with what it covers on hover, after one sentence on what
  * asks for a second person. */
-function MergeRuleFields({ rules, defaults, onChange }: Pick<ProjectRulesFieldsProps, "rules" | "defaults" | "onChange">) {
+function MergeRuleFields({
+  rules,
+  defaults,
+  onChange,
+}: Pick<ProjectRulesFieldsProps, "rules" | "defaults" | "onChange">) {
   const { t } = useTranslation();
   return (
     <>
@@ -72,9 +125,19 @@ function MergeRuleFields({ rules, defaults, onChange }: Pick<ProjectRulesFieldsP
       {MERGE_RULE_ROWS.map((kind) => {
         const rule = rules.mergeRules[kind];
         return rule === undefined ? null : (
-          <SecondCuratorRule key={kind} label={mergeRowName(t, kind)} explanation={t(`projects.settings.rules.mergeRowHints.${kind}`)} rule={rule}
+          <SecondCuratorRule
+            key={kind}
+            label={mergeRowName(t, kind)}
+            explanation={t(`projects.settings.rules.mergeRowHints.${kind}`)}
+            rule={rule}
             defaultRule={defaults?.mergeRules[kind]}
-            onChange={onChange && ((merge) => { onChange({ ...rules, mergeRules: { ...rules.mergeRules, [kind]: merge } }); })} />
+            onChange={
+              onChange &&
+              ((merge) => {
+                onChange({ ...rules, mergeRules: { ...rules.mergeRules, [kind]: merge } });
+              })
+            }
+          />
         );
       })}
     </>
@@ -98,7 +161,14 @@ function ToggleRule({ name, hint, checked, count, onChange }: ToggleRuleProps) {
   return (
     <div className="flex items-center gap-1">
       <OptionLabel>
-        <input type="checkbox" checked={checked} disabled={onChange === undefined} onChange={(event) => { onChange?.(event.target.checked); }} />
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={onChange === undefined}
+          onChange={(event) => {
+            onChange?.(event.target.checked);
+          }}
+        />
         {ruleName(t, name)}
       </OptionLabel>
       <HoverHint name={ruleName(t, name)}>{t(`projects.settings.rules.${hint}`, { count })}</HoverHint>

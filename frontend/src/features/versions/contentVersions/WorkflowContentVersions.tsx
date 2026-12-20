@@ -27,14 +27,24 @@ interface WorkflowContentVersionsProps {
  * (ADR-0033 D5, F29): versions that make no difference to it are left out. Each reads
  * "Project content 1.3.0 · <change line>"; the exact reference is behind the copy button.
  */
-export default function WorkflowContentVersions({ projectId, workflow, chosen, onChoose }: WorkflowContentVersionsProps) {
+export default function WorkflowContentVersions({
+  projectId,
+  workflow,
+  chosen,
+  onChoose,
+}: WorkflowContentVersionsProps) {
   const { t, i18n } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listWorkflowContentVersions(projectId, workflow, signal), [projectId, workflow]);
+  const load = useCallback(
+    (signal: AbortSignal) => listWorkflowContentVersions(projectId, workflow, signal),
+    [projectId, workflow],
+  );
   const { state, reload } = useLoad(load);
   return (
     <FieldGroup legend={classText(processTerm("ContentVersion"), t)} className="space-y-2">
       <LoadStatus state={state} loadingLabel={t("versions.contentVersions.loading")} onRetry={reload} compact={true} />
-      {state.status === "loaded" && state.value.length === 0 ? <EmptyState size="small">{t("versions.contentVersions.none")}</EmptyState> : null}
+      {state.status === "loaded" && state.value.length === 0 ? (
+        <EmptyState size="small">{t("versions.contentVersions.none")}</EmptyState>
+      ) : null}
       {state.status === "loaded"
         ? state.value.map((version) => (
             <ChoiceCard
@@ -45,7 +55,9 @@ export default function WorkflowContentVersions({ projectId, workflow, chosen, o
                 onChoose(version);
               }}
               title={versionLabelText(t, null, version.version)}
-              description={[version.changeLine, formatDateTime(version.labelledAt, i18n.resolvedLanguage)].filter((part) => part !== "").join(" · ")}
+              description={[version.changeLine, formatDateTime(version.labelledAt, i18n.resolvedLanguage)]
+                .filter((part) => part !== "")
+                .join(" · ")}
               aside={<CopyReference value={version.reference} />}
             />
           ))

@@ -1,7 +1,16 @@
 import { matchPath } from "react-router";
-import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from "../../features/ontology/ontologySelection";
+import {
+  ONTOLOGY_QUERY_KEYS,
+  readOntologySelectionFromQuery,
+  withOntologyView,
+} from "../../features/ontology/ontologySelection";
 import { parseContentAddress } from "../../shared/references/contentReferences";
-import { appPaths, pathOfRenamedSection, ROUTE_PATTERNS, WORKFLOW_THREAD_PARAMETER } from "../../shared/routing/appPaths";
+import {
+  appPaths,
+  pathOfRenamedSection,
+  ROUTE_PATTERNS,
+  WORKFLOW_THREAD_PARAMETER,
+} from "../../shared/routing/appPaths";
 import { mainPathOf, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
@@ -34,7 +43,10 @@ function pathWith(address: AddressParts, query: URLSearchParams): AppPath {
 
 function ontologyRoute(query: URLSearchParams): AppPath {
   const selection = readOntologySelectionFromQuery(query);
-  const path = selection.version === null ? appPaths.ontology() : appPaths.ontology({ version: selection.version, termIri: selection.termIri });
+  const path =
+    selection.version === null
+      ? appPaths.ontology()
+      : appPaths.ontology({ version: selection.version, termIri: selection.termIri });
   const view = withOntologyView(new URLSearchParams(), selection).toString();
   return view === "" ? path : `${path}?${view}`;
 }
@@ -51,7 +63,8 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
   query.delete(BESIDE_PARAMETER);
   query.delete(SPLIT_PARAMETER);
   // The route table names the Thread, and decodes its ID (a malformed one stays as it is).
-  const threadRoute = matchPath(ROUTE_PATTERNS.thread, address.pathname) ?? matchPath(ROUTE_PATTERNS.threadHostOffer, address.pathname);
+  const threadRoute =
+    matchPath(ROUTE_PATTERNS.thread, address.pathname) ?? matchPath(ROUTE_PATTERNS.threadHostOffer, address.pathname);
   const onThread = threadRoute !== null;
   const threadId = query.get(BESIDE_THREAD_PARAMETER);
 
@@ -62,7 +75,11 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
   }
   if (beside === "thread" && !onThread) {
     query.delete(BESIDE_THREAD_PARAMETER);
-    return { kind: "pair", main: pathWith(address, query), side: existingSide ?? (threadId === null ? null : appPaths.thread(threadId)) };
+    return {
+      kind: "pair",
+      main: pathWith(address, query),
+      side: existingSide ?? (threadId === null ? null : appPaths.thread(threadId)),
+    };
   }
   const main = pathWith(address, query);
   const routeThreadId = threadRoute?.params["threadId"];
@@ -77,10 +94,17 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
  * `/documents/…`, and a Workflow's `?thread=<id>` is that Run's graph (F103, WD-4), so the Run names the project.
  */
 export function currentPlaceOf(address: AddressParts): AppPath {
-  const runOfWorkflow = matchPath(ROUTE_PATTERNS.workflow, address.pathname) === null ? null : new URLSearchParams(address.search).get(WORKFLOW_THREAD_PARAMETER);
+  const runOfWorkflow =
+    matchPath(ROUTE_PATTERNS.workflow, address.pathname) === null
+      ? null
+      : new URLSearchParams(address.search).get(WORKFLOW_THREAD_PARAMETER);
   if (runOfWorkflow !== null && runOfWorkflow !== "") return appPaths.runGraph(runOfWorkflow);
-  const renamed = [ROUTE_PATTERNS.legacySources, ROUTE_PATTERNS.legacyOntology, ROUTE_PATTERNS.legacyData].some((pattern) => matchPath(pattern, address.pathname) !== null);
-  return renamed ? pathOfRenamedSection(address.pathname, address.search, address.hash) : `${address.pathname}${address.search}${address.hash}`;
+  const renamed = [ROUTE_PATTERNS.legacySources, ROUTE_PATTERNS.legacyOntology, ROUTE_PATTERNS.legacyData].some(
+    (pattern) => matchPath(pattern, address.pathname) !== null,
+  );
+  return renamed
+    ? pathOfRenamedSection(address.pathname, address.search, address.hash)
+    : `${address.pathname}${address.search}${address.hash}`;
 }
 
 /** The route of a Thread's subject, a document `VersionRef` or a `SegmentRef`, or `null` without one. */
@@ -89,5 +113,8 @@ export function subjectRoute(subject: string | null): AppPath | null {
   if (address?.document.version == null) {
     return null;
   }
-  return appPaths.sourceDocument({ documentId: address.document.documentId, version: address.document.version }, address.segmentPath);
+  return appPaths.sourceDocument(
+    { documentId: address.document.documentId, version: address.document.version },
+    address.segmentPath,
+  );
 }

@@ -2,7 +2,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { StepDisplayState, ThreadEntry, ToolTurnFinishedPayload, TurnFinishedPayload } from "../../../api/threads/liveMessages";
+import type {
+  StepDisplayState,
+  ThreadEntry,
+  ToolTurnFinishedPayload,
+  TurnFinishedPayload,
+} from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import type * as Reviews from "../../reviews";
 import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
@@ -19,7 +24,8 @@ const context = vi.hoisted(() => ({
 // Each turn's progress is the live client's progress slice, read per turn (M4 P3).
 vi.mock("../live/threadLiveContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useTurnProgress: (_threadId: string, turnId: string | null) => (turnId === null ? undefined : context.turnProgress.get(turnId)),
+  useTurnProgress: (_threadId: string, turnId: string | null) =>
+    turnId === null ? undefined : context.turnProgress.get(turnId),
 }));
 vi.mock("../page/threadPageContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -44,7 +50,9 @@ vi.mock("../../reviews", async (importOriginal) => ({
   ...(await importOriginal<typeof Reviews>()),
   ReviewedChangeSet: ({ changeSetId }: { changeSetId: string }) => `What ${changeSetId} models`,
 }));
-vi.mock("./useApprovalPage", () => ({ useApprovalTarget: () => ({ connectorId: "host-pc", pc: "Desk PC", pageServed: true, elsewhere: false }) }));
+vi.mock("./useApprovalPage", () => ({
+  useApprovalTarget: () => ({ connectorId: "host-pc", pc: "Desk PC", pageServed: true, elsewhere: false }),
+}));
 
 // A step's output asks the agent about it from a selection (F96), which needs the workspace.
 vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
@@ -78,14 +86,29 @@ describe("a tool step's block", () => {
     await i18n.changeLanguage("de");
     const summary = { en: "8 passed · 13 not run", de: "8 bestanden · 13 nicht ausgeführt" };
     const results = Array.from({ length: 21 }, (_, index) => ({
-      check_id: `check-${String(index)}`, kind: "consistency", status: index < 8 ? "pass" : "not_checked",
+      check_id: `check-${String(index)}`,
+      kind: "consistency",
+      status: index < 8 ? "pass" : "not_checked",
       summary: `Fictional check ${String(index)}`,
-      findings: index === 8 ? [{ message: "Fictional retained finding" }] : [], finding_count: index === 8 ? 1 : 0,
+      findings: index === 8 ? [{ message: "Fictional retained finding" }] : [],
+      finding_count: index === 8 ? 1 : 0,
     }));
-    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
-      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional",
-      value: { check_run_id: "run-1", status: "not_checked", results: results.slice(0, 8), process_results: results.slice(8) },
-    } });
+    const output = entry(45, {
+      kind: "step_output",
+      turn_id: "t1",
+      part: "report",
+      output: {
+        output_kind: "value",
+        value_kind: "check_report",
+        digest: "sha256:fictional",
+        value: {
+          check_run_id: "run-1",
+          status: "not_checked",
+          results: results.slice(0, 8),
+          process_results: results.slice(8),
+        },
+      },
+    });
     const result = toolFinished(46, "t1", "completed", [45]);
     const entries = [toolRequested(44, "t1"), output, { ...result, payload: { ...result.payload, summary } }];
     const markup = render(entries);
@@ -105,76 +128,181 @@ describe("a tool step's block", () => {
   // severity, not only behind Details; a clean pass stays a count.
   it("lists a passing check that found a warning in the step's summary", () => {
     const results = [
-      { check_id: "clean", kind: "consistency", status: "pass", summary: "Fictional clean check", findings: [], finding_count: 0 },
-      { check_id: "warned", kind: "shapes", status: "pass", summary: "Fictional warned check", findings: [{ message: "A fictional label is long.", severity: "warning" }], finding_count: 1 },
+      {
+        check_id: "clean",
+        kind: "consistency",
+        status: "pass",
+        summary: "Fictional clean check",
+        findings: [],
+        finding_count: 0,
+      },
+      {
+        check_id: "warned",
+        kind: "shapes",
+        status: "pass",
+        summary: "Fictional warned check",
+        findings: [{ message: "A fictional label is long.", severity: "warning" }],
+        finding_count: 1,
+      },
     ];
-    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
-      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass", results },
-    } });
+    const output = entry(45, {
+      kind: "step_output",
+      turn_id: "t1",
+      part: "report",
+      output: {
+        output_kind: "value",
+        value_kind: "check_report",
+        digest: "sha256:fictional",
+        value: { status: "pass", results },
+      },
+    });
     const markup = render([toolRequested(44, "t1"), output, toolFinished(46, "t1", "completed", [45])]);
     const visible = text(markup.slice(0, markup.indexOf("<details")));
     expect(visible).toContain(`${i18n.t("reviews.checks.severity.warning")} A fictional label is long.`);
     expect(visible).not.toContain("Fictional clean check");
     // The folded line counts the findings by severity beside the checks' outcomes (#236 visual review, V2).
-    expect(visible).toContain(`${i18n.t("threads.toolStep.checks.passed", { count: 2 })} · ${i18n.t("reviews.checks.severityCounts.warning", { count: 1 })}`);
+    expect(visible).toContain(
+      `${i18n.t("threads.toolStep.checks.passed", { count: 2 })} · ${i18n.t("reviews.checks.severityCounts.warning", { count: 1 })}`,
+    );
   });
 
   // Spec: K-9 (Johannes, 30 Nov, gap 1; Sol round 1 of cq-over-extraction): the data model's questions asked over a
   // Run's extraction say whether it answers them; the step's line counts the checks alone, the list line the answers.
   it("counts no question a Run's data answers among the checks' outcomes", () => {
-    const question = (check_id: string, status: string, answer: string) => ({ check_id, kind: "competency_question", status, summary: "", findings: [], finding_count: 0, answer });
+    const question = (check_id: string, status: string, answer: string) => ({
+      check_id,
+      kind: "competency_question",
+      status,
+      summary: "",
+      findings: [],
+      finding_count: 0,
+      answer,
+    });
     const results = [
-      { check_id: "consistency", kind: "consistency", status: "pass", summary: "Fictional clean check", findings: [], finding_count: 0 },
+      {
+        check_id: "consistency",
+        kind: "consistency",
+        status: "pass",
+        summary: "Fictional clean check",
+        findings: [],
+        finding_count: 0,
+      },
       question("persons", "not_checked", "answered"),
       question("houses", "not_checked", "unanswered"),
     ];
-    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
-      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass", results },
-    } });
+    const output = entry(45, {
+      kind: "step_output",
+      turn_id: "t1",
+      part: "report",
+      output: {
+        output_kind: "value",
+        value_kind: "check_report",
+        digest: "sha256:fictional",
+        value: { status: "pass", results },
+      },
+    });
     const visible = text(render([toolRequested(44, "t1"), output, toolFinished(46, "t1", "completed", [45])]));
     expect(visible).toContain(i18n.t("threads.toolStep.checks.passed", { count: 1 }));
     expect(visible).not.toContain(i18n.t("threads.toolStep.checks.notChecked", { count: 2 }));
-    expect(visible).toContain(i18n.t("reviews.checks.questionAnswers", { count: 2, answered: 1, unanswered: 1, notRunnable: 0 }));
+    expect(visible).toContain(
+      i18n.t("reviews.checks.questionAnswers", { count: 2, answered: 1, unanswered: 1, notRunnable: 0 }),
+    );
   });
 
   // Spec: #236 follow-up review (S1): the engine lists at most its limit of findings, most serious first, so the
   // folded line never reads the listed ones as all of them: the unlisted rest is counted apart.
   it("counts a capped check's unlisted findings apart in the step's folded line", () => {
-    const results = [{
-      check_id: "capped", kind: "shapes", status: "fail", summary: "Fictional capped check",
-      findings: [{ message: "Fictional charter 1 has no date.", severity: "violation" }], finding_count: 3,
-    }];
-    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
-      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "fail", results },
-    } });
+    const results = [
+      {
+        check_id: "capped",
+        kind: "shapes",
+        status: "fail",
+        summary: "Fictional capped check",
+        findings: [{ message: "Fictional charter 1 has no date.", severity: "violation" }],
+        finding_count: 3,
+      },
+    ];
+    const output = entry(45, {
+      kind: "step_output",
+      turn_id: "t1",
+      part: "report",
+      output: {
+        output_kind: "value",
+        value_kind: "check_report",
+        digest: "sha256:fictional",
+        value: { status: "fail", results },
+      },
+    });
     const markup = render([toolRequested(44, "t1"), output, toolFinished(46, "t1", "completed", [45])]);
-    expect(text(markup.slice(0, markup.indexOf("<details")))).toContain([
-      i18n.t("threads.toolStep.checks.failed", { count: 1 }),
-      i18n.t("reviews.checks.severityCounts.violation", { count: 1 }),
-      i18n.t("reviews.checks.moreFindings", { count: 2 }),
-    ].join(" · "));
+    expect(text(markup.slice(0, markup.indexOf("<details")))).toContain(
+      [
+        i18n.t("threads.toolStep.checks.failed", { count: 1 }),
+        i18n.t("reviews.checks.severityCounts.violation", { count: 1 }),
+        i18n.t("reviews.checks.moreFindings", { count: 2 }),
+      ].join(" · "),
+    );
   });
 
   // Spec: P3: absent or malformed reports cannot replace the recorded summary.
   it.each([
     { outputs: [] },
-    { outputs: [entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
-      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass" },
-    } })] },
+    {
+      outputs: [
+        entry(45, {
+          kind: "step_output",
+          turn_id: "t1",
+          part: "report",
+          output: {
+            output_kind: "value",
+            value_kind: "check_report",
+            digest: "sha256:fictional",
+            value: { status: "pass" },
+          },
+        }),
+      ],
+    },
     // #236 review round 2 (N1): instance data the terms gate refused before any check ran (check_tool.py).
-    { outputs: [entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
-      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional",
-      value: { status: "fail", version: "fictional-model@1", results: [], problems: [{ index: 0, reason: "Fictional unknown term." }] },
-    } })] },
+    {
+      outputs: [
+        entry(45, {
+          kind: "step_output",
+          turn_id: "t1",
+          part: "report",
+          output: {
+            output_kind: "value",
+            value_kind: "check_report",
+            digest: "sha256:fictional",
+            value: {
+              status: "fail",
+              version: "fictional-model@1",
+              results: [],
+              problems: [{ index: 0, reason: "Fictional unknown term." }],
+            },
+          },
+        }),
+      ],
+    },
   ])("keeps the supplied line without a usable report ($outputs)", ({ outputs }) => {
-    const result = toolFinished(46, "t1", "completed", outputs.map((output) => output.number));
-    const finished = { ...result, payload: { ...result.payload, summary: { en: "Recorded check result", de: "Erfasstes Ergebnis" } } };
+    const result = toolFinished(
+      46,
+      "t1",
+      "completed",
+      outputs.map((output) => output.number),
+    );
+    const finished = {
+      ...result,
+      payload: { ...result.payload, summary: { en: "Recorded check result", de: "Erfasstes Ergebnis" } },
+    };
     const markup = render([toolRequested(44, "t1"), ...outputs, finished]);
     expect(text(markup.slice(0, markup.indexOf("<details")))).toContain("Recorded check result");
   });
 
   it("reads as the step's name and its checks' counts, with no link to a separate review (F163)", () => {
-    const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
+    const markup = render([
+      toolRequested(44, "t1"),
+      checkOutput(45, "t1", ["pass", "pass", "pass"]),
+      toolFinished(46, "t1", "completed", [45]),
+    ]);
     expect(text(markup)).toContain("Run the checks");
     expect(text(markup)).toContain("3 passed");
     expect(markup).not.toContain('href="/reviews/');
@@ -186,14 +314,20 @@ describe("a tool step's block", () => {
   });
 
   it("lets a selection in the value's summary ask the agent about its entry, Details closed (F96, Sol P1)", () => {
-    const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
+    const markup = render([
+      toolRequested(44, "t1"),
+      checkOutput(45, "t1", ["pass", "pass", "pass"]),
+      toolFinished(46, "t1", "completed", [45]),
+    ]);
     const summary = markup.slice(0, markup.indexOf("<details"));
     expect(summary).toContain("data-chat-subject");
     expect(text(summary)).toContain("3 passed");
   });
 
   it("names the checks that didn't pass", () => {
-    const markup = text(render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "fail", "cannot_run"]), toolFinished(46, "t1")]));
+    const markup = text(
+      render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "fail", "cannot_run"]), toolFinished(46, "t1")]),
+    );
     expect(markup).toContain("1 failed, 1 could not run, 1 passed");
     // The failing consistency check reads in the reader's words (checkSummary.ts); the stopped one names no reason in
     // DMW's terms, so its report's own sentence shows.
@@ -262,7 +396,13 @@ describe("a tool step's block", () => {
   it("shows a failed run's problem once, with Details open, and the nested run keeps its outcome and duration", () => {
     context.highlightedEntry = 45;
     const failed = toolFinished(45, "t1", "failed");
-    const problem = { code: "tool_failed", title: "Fictional converter stopped", status: 500, detail: "The fictional converter stopped.", details: {} };
+    const problem = {
+      code: "tool_failed",
+      title: "Fictional converter stopped",
+      status: 500,
+      detail: "The fictional converter stopped.",
+      details: {},
+    };
     // A run's problem is checked for a tool approval, which reads the page's origin.
     vi.stubGlobal("window", { location: { origin: "https://dmw.example" } });
     const payload: ToolTurnFinishedPayload = { ...(failed.payload as ToolTurnFinishedPayload), problem };
@@ -278,7 +418,11 @@ describe("a tool step's block", () => {
 
   it("opens Details on a cited entry of the step, with each entry's number", () => {
     context.highlightedEntry = 46;
-    const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass"]), toolFinished(46, "t1", "completed", [45])]);
+    const markup = render([
+      toolRequested(44, "t1"),
+      checkOutput(45, "t1", ["pass"]),
+      toolFinished(46, "t1", "completed", [45]),
+    ]);
     expect(markup).toContain("<details open");
     expect(markup).toContain('id="entry-44"');
     expect(markup).toContain('id="entry-46"');
@@ -297,7 +441,10 @@ describe("an agent turn's result", () => {
       agent_messages: ["Fictional answer."],
       local_tool_calls: [],
       output_entry: null,
-      usage: { ...NO_USAGE, total: { ...NO_USAGE.total, input_tokens: 30, output_tokens: 25685, cost: { amount: 1.7657, currency: "USD" } } },
+      usage: {
+        ...NO_USAGE,
+        total: { ...NO_USAGE.total, input_tokens: 30, output_tokens: 25685, cost: { amount: 1.7657, currency: "USD" } },
+      },
       agent: { name: "@agentclientprotocol/claude-agent-acp", version: "0.93.0", model_id: "default" },
       session_use: null,
       agent_compacted_context: false,
@@ -312,7 +459,9 @@ describe("an agent turn's result", () => {
     }) as TurnFinishedPayload;
   const renderTurn = (outcome: TurnFinishedPayload["outcome"]) => {
     const payload = finished(outcome);
-    return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, payload), payload })));
+    return renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, payload), payload })),
+    );
   };
   const visible = (markup: string) => text(markup.slice(0, markup.indexOf("<details")));
 
@@ -330,8 +479,13 @@ describe("an agent turn's result", () => {
 
   it("doesn't round a cost under a cent to nothing", () => {
     const payload = finished("completed");
-    const cheap = { ...payload, usage: { ...payload.usage, total: { ...payload.usage.total, cost: { amount: 0.0042, currency: "USD" } } } };
-    const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, cheap), payload: cheap })));
+    const cheap = {
+      ...payload,
+      usage: { ...payload.usage, total: { ...payload.usage.total, cost: { amount: 0.0042, currency: "USD" } } },
+    };
+    const markup = renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, cheap), payload: cheap })),
+    );
     expect(visible(markup)).toContain("Cost $0.0042");
   });
 });

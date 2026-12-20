@@ -10,12 +10,17 @@ import type { ToolCallPayload } from "../../../api/threads/liveMessages";
 /** The recorded failure reason, shared with the exact-call details. */
 export function toolCallProblemDetail(payload: ToolCallPayload): string | null {
   const problem = payload.result_summary["problem"];
-  return problem !== null && typeof problem === "object" && "detail" in problem && typeof problem.detail === "string" ? problem.detail : null;
+  return problem !== null && typeof problem === "object" && "detail" in problem && typeof problem.detail === "string"
+    ? problem.detail
+    : null;
 }
 
 export function callLine(payload: ToolCallPayload, language: string | undefined, t: TFunction): string {
   if (payload.outcome !== "ok") {
-    return t("threads.toolCall.failed", { tool: payload.tool, reason: toolCallProblemDetail(payload) ?? payload.outcome });
+    return t("threads.toolCall.failed", {
+      tool: payload.tool,
+      reason: toolCallProblemDetail(payload) ?? payload.outcome,
+    });
   }
   const line = payload.summary;
   if (line === undefined || line === null) {

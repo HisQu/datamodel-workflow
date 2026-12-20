@@ -19,17 +19,28 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  const router = createMemoryRouter([{ path: "/connectors/pair", element: createElement(DetourBack), handle: asDetour({}) }], { initialEntries: ["/connectors/pair"] });
-  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  const router = createMemoryRouter(
+    [{ path: "/connectors/pair", element: createElement(DetourBack), handle: asDetour({}) }],
+    { initialEntries: ["/connectors/pair"] },
+  );
+  await act(async () => {
+    root.render(createElement(RouterProvider, { router }));
+    await Promise.resolve();
+  });
 });
 
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
 });
 
 it("takes the workspace's one step back by its control and by Escape, the browser's Back step (F87, TR-A1-03)", async () => {
-  await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
+  await act(async () => {
+    container.querySelector("button")?.click();
+    await Promise.resolve();
+  });
   await act(async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await new Promise((resolve) => setTimeout(resolve, 0));

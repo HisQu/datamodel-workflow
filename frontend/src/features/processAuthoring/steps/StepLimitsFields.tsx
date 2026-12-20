@@ -17,23 +17,47 @@ const LEAST: Readonly<Record<LimitName, number>> = { timeout_seconds: 1, maximum
  * whole numbers, as the server takes them, so no default is copied here. Anything between is incomplete, which the form
  * is told (`onIncomplete`), so it saves nothing other than what the fields show.
  */
-export default function StepLimitsFields({ step, onChange, onIncomplete }: { step: AgentStepDefinition; onChange: (step: AgentStepDefinition) => void; onIncomplete?: (incomplete: boolean) => void }) {
+export default function StepLimitsFields({
+  step,
+  onChange,
+  onIncomplete,
+}: {
+  step: AgentStepDefinition;
+  onChange: (step: AgentStepDefinition) => void;
+  onIncomplete?: (incomplete: boolean) => void;
+}) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState<Readonly<Record<LimitName, string>>>(() => {
     const limits = step.limits;
-    return { timeout_seconds: limits === null ? "" : String(limits.timeout_seconds), maximum_tool_rounds: limits === null ? "" : String(limits.maximum_tool_rounds), maximum_tool_runs: limits === null ? "" : String(limits.maximum_tool_runs) };
+    return {
+      timeout_seconds: limits === null ? "" : String(limits.timeout_seconds),
+      maximum_tool_rounds: limits === null ? "" : String(limits.maximum_tool_rounds),
+      maximum_tool_runs: limits === null ? "" : String(limits.maximum_tool_runs),
+    };
   });
   const type = (name: LimitName, text: string) => {
     const next = { ...typed, [name]: text };
     setTyped(next);
     const values = LIMIT_NAMES.map((limit) => (/^\d+$/.test(next[limit]) ? Number(next[limit]) : null));
-    const complete = values.every((value, index) => value !== null && value >= LEAST[LIMIT_NAMES[index] ?? "timeout_seconds"]);
+    const complete = values.every(
+      (value, index) => value !== null && value >= LEAST[LIMIT_NAMES[index] ?? "timeout_seconds"],
+    );
     const empty = LIMIT_NAMES.every((limit) => next[limit] === "");
     if (empty) onChange({ ...step, limits: null });
-    else if (complete) onChange({ ...step, limits: { timeout_seconds: values[0] ?? 0, maximum_tool_rounds: values[1] ?? 0, maximum_tool_runs: values[2] ?? 0 } });
+    else if (complete)
+      onChange({
+        ...step,
+        limits: {
+          timeout_seconds: values[0] ?? 0,
+          maximum_tool_rounds: values[1] ?? 0,
+          maximum_tool_runs: values[2] ?? 0,
+        },
+      });
     onIncomplete?.(!empty && !complete);
   };
-  const partial = !LIMIT_NAMES.every((limit) => typed[limit] === "") && !LIMIT_NAMES.every((limit) => /^\d+$/.test(typed[limit]) && Number(typed[limit]) >= LEAST[limit]);
+  const partial =
+    !LIMIT_NAMES.every((limit) => typed[limit] === "") &&
+    !LIMIT_NAMES.every((limit) => /^\d+$/.test(typed[limit]) && Number(typed[limit]) >= LEAST[limit]);
   return (
     <FieldGroup legend={t("authoring.step.agent.limits")} className="space-y-1">
       {LIMIT_NAMES.map((name) => (
@@ -47,12 +71,16 @@ export default function StepLimitsFields({ step, onChange, onIncomplete }: { ste
               step={1}
               placeholder={t("authoring.step.parameter.useDefault")}
               value={typed[name]}
-              onChange={(event) => { type(name, event.target.value); }}
+              onChange={(event) => {
+                type(name, event.target.value);
+              }}
             />
           )}
         </Field>
       ))}
-      <p className={partial ? "app-status-text-warning text-xs" : "app-help-text text-xs"}>{t(partial ? "authoring.step.agent.limitsPartial" : "authoring.step.agent.limitsHint")}</p>
+      <p className={partial ? "app-status-text-warning text-xs" : "app-help-text text-xs"}>
+        {t(partial ? "authoring.step.agent.limitsPartial" : "authoring.step.agent.limitsHint")}
+      </p>
     </FieldGroup>
   );
 }

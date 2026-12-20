@@ -38,21 +38,37 @@ interface PromptFieldsProps {
  * prompt written here and saved before the step; for an optional one, none. The task prompt and
  * the step's own agent instructions both use it (WD-1+3 D-2).
  */
-export default function PromptFields({ title, hint, path, draft, optional, defaultName, options, check, onChange }: PromptFieldsProps) {
+export default function PromptFields({
+  title,
+  hint,
+  path,
+  draft,
+  optional,
+  defaultName,
+  options,
+  check,
+  onChange,
+}: PromptFieldsProps) {
   const { t } = useTranslation();
   const prompts = itemsOfKind(options, "prompt");
   const reference = draft?.kind === "existing" ? draft.reference : "";
-  const load = useCallback((signal: AbortSignal) => (reference === "" ? Promise.resolve(null) : readAuthoredItem(reference, signal)), [reference]);
+  const load = useCallback(
+    (signal: AbortSignal) => (reference === "" ? Promise.resolve(null) : readAuthoredItem(reference, signal)),
+    [reference],
+  );
   const { state } = useLoad(load);
-  const storedPrompt = state.status === "loaded" && state.value?.content?.kind === "prompt" ? state.value.content.definition : null;
-  const shownText = draft?.kind === "new" ? draft.text : storedPrompt?.text ?? null;
+  const storedPrompt =
+    state.status === "loaded" && state.value?.content?.kind === "prompt" ? state.value.content.definition : null;
+  const shownText = draft?.kind === "new" ? draft.text : (storedPrompt?.text ?? null);
   // No prompt chosen or written yet: the form says what to do, not the server's refusal of an empty version reference (rehearsal of 14 Dec, w19).
   const unchosen = draft?.kind === "existing" && draft.reference === "";
   const choosesExisting = draft?.kind === "existing" && prompts.length > 0;
 
   const choose = (chosen: string) => {
     readAuthoredItem(chosen).then(
-      (item) => { onChange(promptDraftOf(chosen), item.content?.kind === "prompt" ? item.content.definition.text : ""); },
+      (item) => {
+        onChange(promptDraftOf(chosen), item.content?.kind === "prompt" ? item.content.definition.text : "");
+      },
       (caught: unknown) => {
         reportUiError(toUiError(caught));
         onChange(promptDraftOf(chosen), null);
@@ -65,7 +81,13 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
       <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={title}>
         {optional ? (
           <OptionLabel>
-            <input type="radio" checked={draft === null} onChange={() => { onChange(null, null); }} />
+            <input
+              type="radio"
+              checked={draft === null}
+              onChange={() => {
+                onChange(null, null);
+              }}
+            />
             {t("authoring.step.agent.noPrompt")}
           </OptionLabel>
         ) : null}
@@ -89,7 +111,16 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
             checked={draft?.kind === "new"}
             onChange={() => {
               const text = shownText ?? "";
-              onChange({ kind: "new", itemId: newItemId(), name: defaultName, description: storedPrompt?.description ?? "", text }, text);
+              onChange(
+                {
+                  kind: "new",
+                  itemId: newItemId(),
+                  name: defaultName,
+                  description: storedPrompt?.description ?? "",
+                  text,
+                },
+                text,
+              );
             }}
           />
           {t("authoring.step.agent.newPrompt")}
@@ -97,24 +128,56 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
       </div>
       {draft?.kind === "existing" && choosesExisting ? (
         <>
-          <select className={FORM_SELECT_CLASS} aria-label={`${title}: ${t("authoring.step.agent.existingPrompt")}`} value={draft.reference} onChange={(event) => { choose(event.target.value); }}>
-            {prompts.some((candidate) => candidate.reference === draft.reference) ? null : <option value={draft.reference}>{draft.reference}</option>}
-            {prompts.map((candidate) => <option key={candidate.reference} value={candidate.reference}>{candidate.name}</option>)}
+          <select
+            className={FORM_SELECT_CLASS}
+            aria-label={`${title}: ${t("authoring.step.agent.existingPrompt")}`}
+            value={draft.reference}
+            onChange={(event) => {
+              choose(event.target.value);
+            }}
+          >
+            {prompts.some((candidate) => candidate.reference === draft.reference) ? null : (
+              <option value={draft.reference}>{draft.reference}</option>
+            )}
+            {prompts.map((candidate) => (
+              <option key={candidate.reference} value={candidate.reference}>
+                {candidate.name}
+              </option>
+            ))}
           </select>
           <LoadStatus state={state} loadingLabel={t("authoring.step.agent.loadingPrompt")} compact />
-          {shownText === null ? null : <SourceView label={t("authoring.step.agent.promptText")} language="markdown" value={shownText} />}
+          {shownText === null ? null : (
+            <SourceView label={t("authoring.step.agent.promptText")} language="markdown" value={shownText} />
+          )}
         </>
       ) : null}
       {draft?.kind === "new" ? (
         <>
           <Field label={t("authoring.step.agent.promptName")}>
             {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.name} maxLength={200} onChange={(event) => { onChange({ ...draft, name: event.target.value }, null); }} />
+              <input
+                {...control}
+                className={FORM_COMPACT_CONTROL_CLASS}
+                value={draft.name}
+                maxLength={200}
+                onChange={(event) => {
+                  onChange({ ...draft, name: event.target.value }, null);
+                }}
+              />
             )}
           </Field>
           <Field label={t("authoring.step.agent.promptDescription")}>
             {(control) => (
-              <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine value={draft.description} onChange={(event) => { onChange({ ...draft, description: event.target.value }, null); }} />
+              <TextArea
+                {...control}
+                className={FORM_COMPACT_CONTROL_CLASS}
+                rows={1}
+                singleLine
+                value={draft.description}
+                onChange={(event) => {
+                  onChange({ ...draft, description: event.target.value }, null);
+                }}
+              />
             )}
           </Field>
           <Field label={t("authoring.step.agent.promptText")}>
@@ -124,14 +187,22 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
                 className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
                 rows={10}
                 value={draft.text}
-                onChange={(event) => { onChange({ ...draft, text: event.target.value }, event.target.value); }}
+                onChange={(event) => {
+                  onChange({ ...draft, text: event.target.value }, event.target.value);
+                }}
               />
             )}
           </Field>
           <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.agent.newPromptHint")}</p>
         </>
       ) : null}
-      {unchosen ? <p className={FORM_HELP_TEXT_CLASS}>{t(prompts.length === 0 ? "authoring.step.agent.writePrompt" : "authoring.step.agent.chooseOrWritePrompt")}</p> : <FieldProblems check={check} path={path} />}
+      {unchosen ? (
+        <p className={FORM_HELP_TEXT_CLASS}>
+          {t(prompts.length === 0 ? "authoring.step.agent.writePrompt" : "authoring.step.agent.chooseOrWritePrompt")}
+        </p>
+      ) : (
+        <FieldProblems check={check} path={path} />
+      )}
     </Section>
   );
 }

@@ -11,20 +11,39 @@ import IncludedPermissions from "./IncludedPermissions";
 vi.mock("../../../api/access/accessApi", () => ({}));
 
 const grant = (permission: Permission, itemKind: string | null = null): Grant => ({ permission, itemKind });
-const override = (permission: Permission, choice: "on" | "off", itemKind: string | null = null): GrantOverride => ({ permission, itemKind, override: choice });
+const override = (permission: Permission, choice: "on" | "off", itemKind: string | null = null): GrantOverride => ({
+  permission,
+  itemKind,
+  override: choice,
+});
 // An installation group in a project: the installation gives View and Releases; here Curate is
 // on for one kind and Releases off, so it gives View and Curate here.
 const HISTORIANS: ListedGroup = {
-  groupId: "fictional-historians", name: "Historians", parentId: null, projectId: null, system: null,
+  groupId: "fictional-historians",
+  name: "Historians",
+  parentId: null,
+  projectId: null,
+  system: null,
   grants: [grant("view"), grant("release")],
   overrides: [override("curate", "on", "artifact"), override("release", "off")],
   effective: [grant("view"), grant("curate", "artifact")],
-  fixed: [], memberIds: [], peopleIds: [], manageable: true, membersManageable: false, removableMemberIds: [],
+  fixed: [],
+  memberIds: [],
+  peopleIds: [],
+  manageable: true,
+  membersManageable: false,
+  removableMemberIds: [],
 };
 const LIST: AccessList = {
-  projectId: "fictional-project", revision: 1, groups: [HISTORIANS], people: [], includableGroupIds: [],
-  givable: new Set<Permission>(["view", "curate", "release"]), itemKinds: ["artifact", "capability_override"],
-  namedGroups: new Map([[HISTORIANS.groupId, HISTORIANS]]), namedPeople: new Map(),
+  projectId: "fictional-project",
+  revision: 1,
+  groups: [HISTORIANS],
+  people: [],
+  includableGroupIds: [],
+  givable: new Set<Permission>(["view", "curate", "release"]),
+  itemKinds: ["artifact", "capability_override"],
+  namedGroups: new Map([[HISTORIANS.groupId, HISTORIANS]]),
+  namedPeople: new Map(),
 };
 const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null };
 
@@ -38,13 +57,18 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 /** The mark beside a permission's three choices, as it shows. */
 const markOf = (permission: Permission) => {
-  const line = [...container.querySelectorAll("li")].find((item) => item.querySelector("span[id]")?.textContent === i18n.t(`access.permissions.${permission}`));
+  const line = [...container.querySelectorAll("li")].find(
+    (item) => item.querySelector("span[id]")?.textContent === i18n.t(`access.permissions.${permission}`),
+  );
   return line?.querySelector("span[title]")?.firstChild?.textContent;
 };
 
@@ -52,7 +76,15 @@ const markOf = (permission: Permission) => {
 // this project's choices applied, not the installation's own value (Sol critique round 2, D1).
 it("marks what an included group gives here, after this project's choices", async () => {
   await act(async () => {
-    root.render(createElement(IncludedPermissions, { projectId: "fictional-project", group: HISTORIANS, list: LIST, namer: groupNamer(i18n.t, LIST), changes: CHANGES }));
+    root.render(
+      createElement(IncludedPermissions, {
+        projectId: "fictional-project",
+        group: HISTORIANS,
+        list: LIST,
+        namer: groupNamer(i18n.t, LIST),
+        changes: CHANGES,
+      }),
+    );
     await Promise.resolve();
   });
 

@@ -1,4 +1,13 @@
-import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
+import {
+  Actions,
+  DockLocation,
+  Model,
+  TabNode,
+  TabSetNode,
+  type Action,
+  type IJsonModel,
+  type IJsonTabNode,
+} from "flexlayout-react";
 import { PREPARATION_REQUEST_PARAMETER, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
@@ -89,13 +98,17 @@ const sidebarOf = (open: boolean): Pick<TabPlace, "sidebarClosed"> => (open ? {}
 /** The tabs in layout order: groups left to right, top to bottom, each group's tabs in strip order. */
 export function tabsOf(model: Model): TabNode[] {
   const tabs: TabNode[] = [];
-  model.visitNodes((node) => { if (node instanceof TabNode) tabs.push(node); });
+  model.visitNodes((node) => {
+    if (node instanceof TabNode) tabs.push(node);
+  });
   return tabs;
 }
 
 function groupsOf(model: Model): TabSetNode[] {
   const groups: TabSetNode[] = [];
-  model.visitNodes((node) => { if (node instanceof TabSetNode) groups.push(node); });
+  model.visitNodes((node) => {
+    if (node instanceof TabSetNode) groups.push(node);
+  });
   return groups;
 }
 
@@ -119,18 +132,30 @@ function groupOf(tab: TabNode): TabSetNode | null {
   return parent instanceof TabSetNode ? parent : null;
 }
 
-export function addTab(group: TabSetNode, route: AppPath, id: TabId = newTabId()): { readonly id: TabId; readonly action: Action } {
+export function addTab(
+  group: TabSetNode,
+  route: AppPath,
+  id: TabId = newTabId(),
+): { readonly id: TabId; readonly action: Action } {
   return { id, action: Actions.addTab(tabJson(id, route), group.getId(), DockLocation.CENTER, -1, true) };
 }
 
 /** A tab on `route` in the group of `tab`. */
-export function addTabNextTo(model: Model, tab: TabNode, route: AppPath): { readonly id: TabId; readonly action: Action } | null {
+export function addTabNextTo(
+  model: Model,
+  tab: TabNode,
+  route: AppPath,
+): { readonly id: TabId; readonly action: Action } | null {
   const group = groupOf(tab) ?? activeGroup(model);
   return group === null ? null : addTab(group, route);
 }
 
 /** A tab on `route` in the active group, the first group when none is active; `id` reopens a closed tab as itself. */
-export function addTabToActiveGroup(model: Model, route: AppPath, id?: TabId): { readonly id: TabId; readonly action: Action } | null {
+export function addTabToActiveGroup(
+  model: Model,
+  route: AppPath,
+  id?: TabId,
+): { readonly id: TabId; readonly action: Action } | null {
   const group = activeGroup(model);
   return group === null ? null : addTab(group, route, id);
 }
@@ -156,9 +181,11 @@ export function showBeside(model: Model, from: TabNode, route: AppPath, narrow: 
   const target = groupBeside(model, anchor);
   const id = newTabId();
   const shown =
-    open !== undefined ? Actions.selectTab(open.getId())
-    : target !== undefined ? Actions.addTab(tabJson(id, route), target.getId(), DockLocation.CENTER, -1, true)
-    : Actions.addTab(tabJson(id, route), anchor.getId(), DockLocation.RIGHT, -1, true);
+    open !== undefined
+      ? Actions.selectTab(open.getId())
+      : target !== undefined
+        ? Actions.addTab(tabJson(id, route), target.getId(), DockLocation.CENTER, -1, true)
+        : Actions.addTab(tabJson(id, route), anchor.getId(), DockLocation.RIGHT, -1, true);
   // Selecting a tab makes its group the one worked in.
   const workedIn = narrow ? Actions.selectTab(open?.getId() ?? id) : Actions.setActiveTabset(anchor.getId());
   return Actions.group([shown, workedIn]);
@@ -170,7 +197,9 @@ export function movedBeside(model: Model, tab: TabNode): Action | null {
   if (group === null) return null;
   const target = groupBeside(model, group);
   if (target !== undefined) return Actions.moveNode(tab.getId(), target.getId(), DockLocation.CENTER, -1, true);
-  return group.getChildren().length > 1 ? Actions.moveNode(tab.getId(), group.getId(), DockLocation.RIGHT, -1, true) : null;
+  return group.getChildren().length > 1
+    ? Actions.moveNode(tab.getId(), group.getId(), DockLocation.RIGHT, -1, true)
+    : null;
 }
 
 /** The tabs in this exact pane; never falls back to the active group. */
@@ -200,7 +229,12 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
  * moves on to Start work (F108), which is still its page. A tab on another page of the section is another place: an
  * address shows itself. With `focusSameWork`, work in preparation is one place per intent: the import opened again focuses its tab.
  */
-export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null, focusSameWork = false): TabNode | null {
+export function tabOnPlace(
+  model: Model,
+  route: AppPath,
+  lastProject: string | null,
+  focusSameWork = false,
+): TabNode | null {
   const place = placeIn(route);
   const { pathname, search } = new URL(place, "http://app.invalid");
   if (isOutsideProjects(pathname)) return tabShowing(model, route);
@@ -210,14 +244,23 @@ export function tabOnPlace(model: Model, route: AppPath, lastProject: string | n
   const shownPlace = (tab: TabNode) => placeIn(tabPlace(tab)?.route ?? "");
   // A tab on the exact place first: the work may be prepared in two tabs, as a fresh draft is.
   const onPlace = tabsOf(model)
-    .filter((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") !== null && identityOf(shownPlace(tab)) === identityOf(place))
+    .filter(
+      (tab) =>
+        projectOfAddress(tabPlace(tab)?.route ?? "") !== null && identityOf(shownPlace(tab)) === identityOf(place),
+    )
     .sort((a, b) => Number(shownPlace(b) === place) - Number(shownPlace(a) === place));
   const inProject = onPlace.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === project);
   const kind = thingNamedBy(pathname, search)?.kind;
-  const inItsOneProject = named !== null || kind === undefined || kind === "item" || kind === "dataModelVersion" ? undefined : onPlace[0];
+  const inItsOneProject =
+    named !== null || kind === undefined || kind === "item" || kind === "dataModelVersion" ? undefined : onPlace[0];
   const section = search === "" && APP_SECTIONS.some(({ path }) => path === pathname) ? sectionOfPath(pathname) : null;
-  const ofSection = section === null || project === null ? null
-    : newestTab(model, (shown) => projectOfAddress(shown) === project && sectionPageOf(placePathnameOf(shown)) === pathname);
+  const ofSection =
+    section === null || project === null
+      ? null
+      : newestTab(
+          model,
+          (shown) => projectOfAddress(shown) === project && sectionPageOf(placePathnameOf(shown)) === pathname,
+        );
   return inProject ?? inItsOneProject ?? ofSection ?? tabShowing(model, route);
 }
 
@@ -262,7 +305,12 @@ export function movedTo(tab: TabNode, route: AppPath): Action {
 export function titled(tab: TabNode, title: string | null): Action | null {
   const place = tabPlace(tab);
   if (place === null || (place.title ?? null) === title) return null;
-  const config: TabPlace = { route: place.route, opened: place.opened, ...(title === null ? {} : { title }), ...sidebarOf(place.sidebarClosed !== true) };
+  const config: TabPlace = {
+    route: place.route,
+    opened: place.opened,
+    ...(title === null ? {} : { title }),
+    ...sidebarOf(place.sidebarClosed !== true),
+  };
   return Actions.updateNodeAttributes(tab.getId(), { config, name: title ?? place.route });
 }
 
@@ -270,7 +318,12 @@ export function titled(tab: TabNode, title: string | null): Action | null {
 export function sidebarShown(tab: TabNode, open: boolean): Action | null {
   const place = tabPlace(tab);
   if (place === null || (place.sidebarClosed !== true) === open) return null;
-  const config: TabPlace = { route: place.route, opened: place.opened, ...(place.title === undefined ? {} : { title: place.title }), ...sidebarOf(open) };
+  const config: TabPlace = {
+    route: place.route,
+    opened: place.opened,
+    ...(place.title === undefined ? {} : { title: place.title }),
+    ...sidebarOf(open),
+  };
   return Actions.updateNodeAttributes(tab.getId(), { config });
 }
 
@@ -286,7 +339,8 @@ export function closedTabOf(action: Action): TabId | null {
 export function oneGroupShown(model: Model, narrow: boolean): Action | null {
   const maximized = model.getMaximizedTabset();
   const group = activeGroup(model);
-  if (narrow && group !== null && maximized !== group && groupsOf(model).length > 1) return Actions.maximizeToggle(group.getId());
+  if (narrow && group !== null && maximized !== group && groupsOf(model).length > 1)
+    return Actions.maximizeToggle(group.getId());
   if (!narrow && maximized !== undefined) return Actions.maximizeToggle(maximized.getId());
   return null;
 }

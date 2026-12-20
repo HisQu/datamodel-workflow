@@ -1,5 +1,12 @@
 import { readStringList } from "../content/contentDecoders";
-import { readArray, readInteger, readNullableString, readObject, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readInteger,
+  readNullableString,
+  readObject,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import type { AnnotationSet } from "../threads/liveMessages";
 import { readExtractionSummary, type ExtractionSummary } from "./knowledgeDataDecoders";
 
@@ -31,21 +38,26 @@ export function readDocumentResult(value: unknown): DocumentResult {
   return {
     ...summary,
     runTitle: readNullableString(body, "run_title"),
-    annotationSet: summary.kind === "annotations" && summary.labelList !== null
-      ? {
-          output_kind: "annotations",
-          document: summary.document,
-          ...(documents.length === 0 ? {} : { documents }),
-          label_list: summary.labelList,
-          annotations: readAnnotations(body),
-        }
-      : null,
+    annotationSet:
+      summary.kind === "annotations" && summary.labelList !== null
+        ? {
+            output_kind: "annotations",
+            document: summary.document,
+            ...(documents.length === 0 ? {} : { documents }),
+            label_list: summary.labelList,
+            annotations: readAnnotations(body),
+          }
+        : null,
   };
 }
 
 export function readTermUse(value: unknown): TermUse {
   const body = readObject(value, "term use");
-  return { ...readExtractionSummary(value), individuals: readInteger(body, "individuals"), termStatements: readInteger(body, "term_statements") };
+  return {
+    ...readExtractionSummary(value),
+    individuals: readInteger(body, "individuals"),
+    termStatements: readInteger(body, "term_statements"),
+  };
 }
 
 /** The spans of an annotation set, as `dmw-annotation-set/1` and module D both write them. */

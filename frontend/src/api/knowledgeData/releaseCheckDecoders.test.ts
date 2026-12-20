@@ -9,7 +9,16 @@ const REFUSED = {
     engine: "fictional engine",
     asserted_triple_count: 12,
     inferred_triple_count: 20,
-    results: [{ check_id: "01a00000-0000-7000-8000-000000000003@" + "c".repeat(40), kind: "shapes", status: "fail", summary: "1 violation.", findings: [{ message: "A person needs a name." }], finding_count: 1 }],
+    results: [
+      {
+        check_id: "01a00000-0000-7000-8000-000000000003@" + "c".repeat(40),
+        kind: "shapes",
+        status: "fail",
+        summary: "1 violation.",
+        findings: [{ message: "A person needs a name." }],
+        finding_count: 1,
+      },
+    ],
   },
   members: [
     {
@@ -20,8 +29,22 @@ const REFUSED = {
       shapes: "fail",
       problems: [{ statement: null, reason: "Shapes violation at <urn:dmw:entity:ada>: A person needs a name." }],
     },
-    { extraction: "01a00000-0000-7000-8000-000000000002#17", written_against: null, status: "no_instance_data", terms: null, shapes: null, problems: [] },
-    { extraction: "01a00000-0000-7000-8000-000000000002#27", written_against: null, status: "not_determined", terms: "pass", shapes: "not_determined", problems: [] },
+    {
+      extraction: "01a00000-0000-7000-8000-000000000002#17",
+      written_against: null,
+      status: "no_instance_data",
+      terms: null,
+      shapes: null,
+      problems: [],
+    },
+    {
+      extraction: "01a00000-0000-7000-8000-000000000002#27",
+      written_against: null,
+      status: "not_determined",
+      terms: "pass",
+      shapes: "not_determined",
+      problems: [],
+    },
   ],
   consistency: {
     engine: "fictional engine",
@@ -44,7 +67,6 @@ const REFUSED = {
 };
 
 describe("a release's check report", () => {
-
   it("names the one model version, each member's result and reasons, and the rules that ran", () => {
     const checks = readReleaseChecks(REFUSED);
 

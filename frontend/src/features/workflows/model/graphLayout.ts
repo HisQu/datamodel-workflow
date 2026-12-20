@@ -66,7 +66,11 @@ export interface PlacedBox extends Size {
 }
 
 /** `cardSize` sizes the cards: the view's from their ports and density, the editor's fixed. */
-export function layoutWorkflowGraph(graph: WorkflowGraph, cardSize: CardSize, orientation: GraphOrientation = "horizontal"): ReadonlyMap<string, NodeBox> {
+export function layoutWorkflowGraph(
+  graph: WorkflowGraph,
+  cardSize: CardSize,
+  orientation: GraphOrientation = "horizontal",
+): ReadonlyMap<string, NodeBox> {
   const boxes = new Map<string, NodeBox>();
   const plan = skipPlan(graph);
   layoutLevel(null, {
@@ -98,7 +102,11 @@ function layoutLevel(parentId: string | null, context: LayoutContext): Size {
   const main = nodes.filter((node) => node.band === "main");
   const inputs = nodes.filter((node) => node.band === "input");
   const levelEdges = context.levels.edgesAt(parentId);
-  const clusters = inputClusters(inputs, main, levelEdges).map(({ anchor, members }): InputCluster => ({ anchor, members, size: layoutCluster(members, levelEdges, placed) }));
+  const clusters = inputClusters(inputs, main, levelEdges).map(({ anchor, members }): InputCluster => ({
+    anchor,
+    members,
+    size: layoutCluster(members, levelEdges, placed),
+  }));
   const lanes = context.skipsAt(parentId);
   if (context.orientation === "vertical") {
     const inputIds = new Set(inputs.map((node) => node.id));
@@ -116,7 +124,13 @@ function layoutLevel(parentId: string | null, context: LayoutContext): Size {
 }
 
 /** The pipeline left to right, each cluster in the band above the first step it feeds; returns the row's bottom. */
-function placeRow(main: readonly GraphNode[], hasInputs: boolean, clusters: readonly InputCluster[], placed: ReadonlyMap<string, PlacedBox>, context: LayoutContext): number {
+function placeRow(
+  main: readonly GraphNode[],
+  hasInputs: boolean,
+  clusters: readonly InputCluster[],
+  placed: ReadonlyMap<string, PlacedBox>,
+  context: LayoutContext,
+): number {
   let x = 0;
   main.forEach((node, index) => {
     const box = mustGet(placed, node.id);
@@ -171,7 +185,11 @@ function nodeSize(node: GraphNode, context: LayoutContext): Size {
  * Inputs grouped by the first pipeline step they lead to, in pipeline order; inputs that
  * lead to none come last.
  */
-function inputClusters(inputs: readonly GraphNode[], main: readonly GraphNode[], edges: readonly (readonly [string, string])[]) {
+function inputClusters(
+  inputs: readonly GraphNode[],
+  main: readonly GraphNode[],
+  edges: readonly (readonly [string, string])[],
+) {
   const mainOrder = new Map(main.map((node, index) => [node.id, index]));
   const anchorOf = (start: string): string | null => {
     const seen = new Set([start]);
@@ -206,9 +224,19 @@ function inputClusters(inputs: readonly GraphNode[], main: readonly GraphNode[],
 }
 
 /** Lays out one cluster with dagre, top to bottom, from (0, 0). */
-function layoutCluster(members: readonly string[], edges: readonly (readonly [string, string])[], placed: ReadonlyMap<string, PlacedBox>): Size {
+function layoutCluster(
+  members: readonly string[],
+  edges: readonly (readonly [string, string])[],
+  placed: ReadonlyMap<string, PlacedBox>,
+): Size {
   const graph = new dagre.graphlib.Graph();
-  graph.setGraph({ rankdir: "TB", nodesep: GRAPH_LAYOUT.clusterGap, ranksep: GRAPH_LAYOUT.bandGap, marginx: 0, marginy: 0 });
+  graph.setGraph({
+    rankdir: "TB",
+    nodesep: GRAPH_LAYOUT.clusterGap,
+    ranksep: GRAPH_LAYOUT.bandGap,
+    marginx: 0,
+    marginy: 0,
+  });
   graph.setDefaultEdgeLabel(() => ({}));
   const inCluster = new Set(members);
   for (const id of members) {

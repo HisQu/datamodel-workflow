@@ -25,9 +25,13 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
   const gaps = assertableGaps(option);
   return (
     <details className="text-sm" open={gaps.length > 0}>
-      <summary className="app-label cursor-pointer">{t("threads.hosting.facts.title", { count: option.capabilities.length })}</summary>
+      <summary className="app-label cursor-pointer">
+        {t("threads.hosting.facts.title", { count: option.capabilities.length })}
+      </summary>
       {option.capabilities.length === 0 ? (
-        <EmptyState size="small" className="mt-1">{t("threads.hosting.facts.none")}</EmptyState>
+        <EmptyState size="small" className="mt-1">
+          {t("threads.hosting.facts.none")}
+        </EmptyState>
       ) : (
         <table className="mt-2 w-full text-xs">
           <thead>
@@ -40,7 +44,12 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
           <tbody>
             {option.capabilities.map((capability) => (
               <tr key={capability.key} className="align-top">
-                <td className="pr-2 font-mono" title={capability.description ?? t("threads.hosting.facts.outsideVocabulary")}>{capability.key}</td>
+                <td
+                  className="pr-2 font-mono"
+                  title={capability.description ?? t("threads.hosting.facts.outsideVocabulary")}
+                >
+                  {capability.key}
+                </td>
                 <td className="pr-2">
                   {capability.decided !== null
                     ? valueText(t, capability.decided.value, i18n.resolvedLanguage)
@@ -50,10 +59,15 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
                 </td>
                 <td>
                   {capability.decided === null ? null : <ClaimSource claim={capability.decided} />}
-                  {capability.decided === null && capability.hint !== null ? <ClaimSource claim={capability.hint} /> : null}
+                  {capability.decided === null && capability.hint !== null ? (
+                    <ClaimSource claim={capability.hint} />
+                  ) : null}
                   {capability.disagreeing.map((claim) => (
                     <p key={`${claim.source}-${claim.evidence}`} className="app-text-muted">
-                      {t("threads.hosting.facts.disagrees", { value: valueText(t, claim.value, i18n.resolvedLanguage) })} <ClaimSource claim={claim} />
+                      {t("threads.hosting.facts.disagrees", {
+                        value: valueText(t, claim.value, i18n.resolvedLanguage),
+                      })}{" "}
+                      <ClaimSource claim={claim} />
                     </p>
                   ))}
                 </td>
@@ -68,7 +82,10 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
           <ul className="list-disc space-y-0.5 pl-4 text-xs">
             {gaps.map((gap) => (
               <li key={gap.key}>
-                <Link to={appPaths.newCapabilityOverrides(prefillQuery(gap))} className="app-link app-link-cue-away underline">
+                <Link
+                  to={appPaths.newCapabilityOverrides(prefillQuery(gap))}
+                  className="app-link app-link-cue-away underline"
+                >
                   {t("threads.hosting.facts.assert", { capability: gap.key })}
                 </Link>
               </li>
@@ -77,7 +94,9 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
           {option.route.kind === "api_key" ? (
             <p className={FORM_HELP_TEXT_CLASS}>
               {t("threads.hosting.facts.probeHint")}{" "}
-              <code className="app-code-line px-1 font-mono">dmw-connector capabilities probe {option.route.route_id} {option.route.model_id}</code>
+              <code className="app-code-line px-1 font-mono">
+                dmw-connector capabilities probe {option.route.route_id} {option.route.model_id}
+              </code>
             </p>
           ) : null}
         </div>
@@ -92,11 +111,17 @@ function ClaimSource({ claim }: { claim: CapabilityClaim }) {
   return (
     <span>
       <span className="font-semibold">{t(`threads.hosting.facts.sources.${claim.source}`)}</span>
-      <span className="app-text-muted"> · {claim.evidence}{date}</span>
+      <span className="app-text-muted">
+        {" "}
+        · {claim.evidence}
+        {date}
+      </span>
       {claim.override === null ? null : (
         <>
           {" · "}
-          <WorkspaceLink route={appPaths.item(claim.override)} className="app-link app-link-cue-away underline">{t("threads.hosting.facts.openOverride")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.item(claim.override)} className="app-link app-link-cue-away underline">
+            {t("threads.hosting.facts.openOverride")}
+          </WorkspaceLink>
         </>
       )}
     </span>

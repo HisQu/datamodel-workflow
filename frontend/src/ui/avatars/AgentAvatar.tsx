@@ -19,7 +19,9 @@ export default function AgentAvatar({ owner, className }: AgentAvatarProps) {
       <span className="app-avatar app-avatar-md app-avatar-agent">
         <SparklesIcon className="h-4 w-4" />
       </span>
-      {owner === null ? null : <PersonAvatar userId={owner.userId} name={owner.name} size="xs" className="app-avatar-badge" />}
+      {owner === null ? null : (
+        <PersonAvatar userId={owner.userId} name={owner.name} size="xs" className="app-avatar-badge" />
+      )}
     </span>
   );
 }

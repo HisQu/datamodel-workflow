@@ -22,9 +22,16 @@ export default function DefinitionDiff({ item }: { item: ItemChange }) {
   const after = versions?.after?.definition ?? null;
   // A library copy records its source: that is what makes it a copy, not part of the change (D7).
   const copy = item.librarySource !== null;
-  const changes = useMemo(() => fieldDiff(before ?? undefined, after ?? undefined).filter((change) => !copy || !LINEAGE.test(change.path)), [before, after, copy]);
-  const workflows = useMemo(() => (item.kind === "workflow" ? workflowPair(before, after) : null), [item.kind, before, after]);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
+  const changes = useMemo(
+    () => fieldDiff(before ?? undefined, after ?? undefined).filter((change) => !copy || !LINEAGE.test(change.path)),
+    [before, after, copy],
+  );
+  const workflows = useMemo(
+    () => (item.kind === "workflow" ? workflowPair(before, after) : null),
+    [item.kind, before, after],
+  );
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
   return (
     <div className="space-y-2">
       {workflows === null ? null : (
@@ -36,7 +43,13 @@ export default function DefinitionDiff({ item }: { item: ItemChange }) {
       <div>
         <h4 className="app-subsection-title text-sm">{t("reviews.item.fieldDiff")}</h4>
         {/* An added or removed item is shown whole, as one change, by the item link instead. */}
-        {before === null || after === null ? <p className="app-text-muted text-xs">{t(before === null ? "reviews.item.wholeAdded" : "reviews.item.wholeRemoved")}</p> : <FieldChangeList changes={changes} />}
+        {before === null || after === null ? (
+          <p className="app-text-muted text-xs">
+            {t(before === null ? "reviews.item.wholeAdded" : "reviews.item.wholeRemoved")}
+          </p>
+        ) : (
+          <FieldChangeList changes={changes} />
+        )}
       </div>
     </div>
   );

@@ -7,10 +7,17 @@ import { composerCollapse, type ComposerAct } from "./reviewComposer";
 // reviews it shows as before. Johannes, 30 Nov 10:20 (IM-THREAD): the person can hide it themselves, for more room for the
 // Run, and open it again. Fictional entries only.
 const request = (number: number, response: Record<string, unknown>) =>
-  ({ number, author: { kind: "agent" }, payload: { kind: "human_step_requested", response, inputs: [] } }) as unknown as ThreadEntry;
+  ({
+    number,
+    author: { kind: "agent" },
+    payload: { kind: "human_step_requested", response, inputs: [] },
+  }) as unknown as ThreadEntry;
 const review = request(21, { kind: "review_change_set", input: "change_set", talk: "agent" });
-const collapse = (at: ThreadEntry | null, last: ComposerAct | null, { asked = false, agentAnswers = true, keptCollapsed = false } = {}) =>
-  composerCollapse({ request: at, agentAnswers, last, asked, keptCollapsed });
+const collapse = (
+  at: ThreadEntry | null,
+  last: ComposerAct | null,
+  { asked = false, agentAnswers = true, keptCollapsed = false } = {},
+) => composerCollapse({ request: at, agentAnswers, last, asked, keptCollapsed });
 const ask: ComposerAct = { by: "ask", focus: true };
 
 it("collapses the message box while a review waits, until it is opened for that review", () => {

@@ -71,7 +71,11 @@ export function appendEntries(log: ThreadLog, received: readonly ThreadEntry[]):
     }
     if (entry.number < expected) {
       const held = entryAt(log, entry.number) ?? appended[entry.number - lastNumberOf(log) - 1];
-      violations.push({ kind: "repeat", receivedNumber: entry.number, sameContent: held === undefined ? null : sameEntry(held, entry) });
+      violations.push({
+        kind: "repeat",
+        receivedNumber: entry.number,
+        sameContent: held === undefined ? null : sameEntry(held, entry),
+      });
       continue;
     }
     violations.push({ kind: "gap", expectedNumber: expected, receivedNumber: entry.number });
@@ -80,7 +84,10 @@ export function appendEntries(log: ThreadLog, received: readonly ThreadEntry[]):
   }
 
   return {
-    log: withViolations({ ...log, entries: appended.length === 0 ? log.entries : [...log.entries, ...appended] }, violations),
+    log: withViolations(
+      { ...log, entries: appended.length === 0 ? log.entries : [...log.entries, ...appended] },
+      violations,
+    ),
     violations,
     needsRefill,
   };
@@ -96,7 +103,11 @@ export function prependEntries(log: ThreadLog, page: readonly ThreadEntry[]): Lo
     return { log, violations: [], needsRefill: false };
   }
   if (last.number !== log.base) {
-    const violation: LogViolation = { kind: "misplacedPage", expectedLastNumber: log.base, receivedLastNumber: last.number };
+    const violation: LogViolation = {
+      kind: "misplacedPage",
+      expectedLastNumber: log.base,
+      receivedLastNumber: last.number,
+    };
     return { log: withViolations(log, [violation]), violations: [violation], needsRefill: false };
   }
   const kept: ThreadEntry[] = [];
@@ -121,9 +132,15 @@ export function prependEntries(log: ThreadLog, page: readonly ThreadEntry[]): Lo
 }
 
 function withViolations(log: ThreadLog, violations: readonly LogViolation[]): ThreadLog {
-  return violations.length === 0 ? log : { ...log, violations: [...log.violations, ...violations].slice(-KEPT_VIOLATIONS) };
+  return violations.length === 0
+    ? log
+    : { ...log, violations: [...log.violations, ...violations].slice(-KEPT_VIOLATIONS) };
 }
 
 function sameEntry(left: ThreadEntry, right: ThreadEntry): boolean {
-  return left.thread_id === right.thread_id && left.at === right.at && JSON.stringify(left.payload) === JSON.stringify(right.payload);
+  return (
+    left.thread_id === right.thread_id &&
+    left.at === right.at &&
+    JSON.stringify(left.payload) === JSON.stringify(right.payload)
+  );
 }

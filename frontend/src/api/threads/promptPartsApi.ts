@@ -33,7 +33,12 @@ export interface PromptParts {
  * fill them for its run now (F148), with a run's values for its inputs; without any, the
  * Run's own. Writes nothing.
  */
-export function readPromptParts(threadId: string, stepKey: string, values: Readonly<Record<string, unknown>>, signal?: AbortSignal): Promise<PromptParts> {
+export function readPromptParts(
+  threadId: string,
+  stepKey: string,
+  values: Readonly<Record<string, unknown>>,
+  signal?: AbortSignal,
+): Promise<PromptParts> {
   return requestJson({
     method: "POST",
     path: threadPath(threadId, "/prompt-parts"),
@@ -41,7 +46,10 @@ export function readPromptParts(threadId: string, stepKey: string, values: Reado
     signal,
     decodeResponse: (body) => {
       const object = readObject(body, "prompt parts");
-      return { prompt: readNullableString(object, "prompt"), parts: readArray(object["parts"], "prompt parts", readPromptPart) };
+      return {
+        prompt: readNullableString(object, "prompt"),
+        parts: readArray(object["parts"], "prompt parts", readPromptPart),
+      };
     },
   });
 }
@@ -60,4 +68,3 @@ function readPromptPart(value: unknown): PromptPart {
     problem: readRecordedProblem(object["problem"], "problem"),
   };
 }
-

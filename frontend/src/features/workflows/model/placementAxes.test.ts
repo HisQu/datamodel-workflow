@@ -5,7 +5,20 @@ import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "./process
 import { workflowGraph } from "./workflowGraph";
 
 function plan(stepKey: string, needsPerson: boolean, usesLlm: boolean | null): StepPlan {
-  return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, needsPerson, usesLlm };
+  return {
+    stepKey,
+    name: stepKey,
+    stepKind: "agent",
+    ready: true,
+    waitsFor: [],
+    reasons: [],
+    inputs: [],
+    asked: [],
+    prompt: null,
+    llmRequirements: null,
+    needsPerson,
+    usesLlm,
+  };
 }
 
 // The sub-workflow open, so its own step is a card too.
@@ -24,7 +37,13 @@ function axesByStep(plans: readonly StepPlan[]): Record<string, PlacementAxes> {
 
 describe("placementAxes (WD-1+3)", () => {
   it("gives each step card the axes the server's plan of its placement says, an inner step by its flat key", () => {
-    expect(axesByStep([plan("annotate", false, true), plan("review_annotations", true, false), plan("prepare_subject.expand", false, false)])).toEqual({
+    expect(
+      axesByStep([
+        plan("annotate", false, true),
+        plan("review_annotations", true, false),
+        plan("prepare_subject.expand", false, false),
+      ]),
+    ).toEqual({
       annotate: { needsPerson: false, usesLlm: true },
       review_annotations: { needsPerson: true, usesLlm: false },
       "prepare_subject.expand": { needsPerson: false, usesLlm: false },

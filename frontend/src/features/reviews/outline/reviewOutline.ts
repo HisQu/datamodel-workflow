@@ -12,10 +12,20 @@ import { itemIdOf } from "../../../api/content/processDefinitions";
  * findings and possible duplicates. Pure: the page passes in what the server sent.
  */
 
-export type OutlineGroupKey = "conversation" | "classes" | "properties" | "individuals" | "terms" | "items" | "affected" | "checks";
+export type OutlineGroupKey =
+  "conversation" | "classes" | "properties" | "individuals" | "terms" | "items" | "affected" | "checks";
 export type OutlineFilter = "all" | "needs_me" | "open" | "uncertain" | "duplicates";
 
-export const OUTLINE_GROUPS: readonly OutlineGroupKey[] = ["conversation", "classes", "properties", "individuals", "terms", "items", "affected", "checks"];
+export const OUTLINE_GROUPS: readonly OutlineGroupKey[] = [
+  "conversation",
+  "classes",
+  "properties",
+  "individuals",
+  "terms",
+  "items",
+  "affected",
+  "checks",
+];
 
 export interface OutlineRow {
   readonly key: string;
@@ -93,9 +103,17 @@ const DEFINITION_NAME_LENGTH = 60;
 function ownLiterals(unit: ReviewUnit, term: string, fields: readonly string[]): TermLabel[] {
   return [...unit.addedTriples, ...unit.removedTriples].flatMap((line): TermLabel[] => {
     const triple = parseNTriple(line);
-    if (triple === null || triple.subject.kind !== "iri" || triple.subject.iri !== term || triple.object.kind !== "literal") return [];
+    if (
+      triple === null ||
+      triple.subject.kind !== "iri" ||
+      triple.subject.iri !== term ||
+      triple.object.kind !== "literal"
+    )
+      return [];
     const field = predicateKey(triple.predicate);
-    return field !== null && fields.includes(field) ? [{ text: triple.object.text, language: triple.object.language }] : [];
+    return field !== null && fields.includes(field)
+      ? [{ text: triple.object.text, language: triple.object.language }]
+      : [];
   });
 }
 
@@ -120,9 +138,10 @@ export function unitName(unit: ReviewUnit, { review, language, termNames, unname
   }
   if (unit.term !== null) {
     const term = unit.term;
-    const label = termNames[term]
-      ?? labelIn(ownLiterals(unit, term, ["label"]), language)
-      ?? labelIn(ownLiterals(unit, term, ["altLabel"]), language);
+    const label =
+      termNames[term] ??
+      labelIn(ownLiterals(unit, term, ["label"]), language) ??
+      labelIn(ownLiterals(unit, term, ["altLabel"]), language);
     if (label !== undefined) return label;
     const definition = labelIn(ownLiterals(unit, term, ["definition", "comment"]), language);
     return definition === undefined ? unnamedTerm : definitionStart(definition);
@@ -132,7 +151,9 @@ export function unitName(unit: ReviewUnit, { review, language, termNames, unname
     // A check of an item is named by the item's version reference.
     const itemId = itemIdOf(id);
     const checked = review.items.find((entry) => entry.itemId === itemId);
-    const result = [...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])].find((entry) => entry.checkId === id);
+    const result = [...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])].find(
+      (entry) => entry.checkId === id,
+    );
     return checked?.name ?? result?.summary ?? id;
   }
   const item = review.items.find((entry) => entry.itemId === id);
@@ -168,7 +189,10 @@ export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
   return inputs.units.map((unit) => {
     const marks = inputs.marks.filter((mark) => mark.unitKey === unit.key && mark.current);
     const mine = marks.find((mark) => mark.reviewer === inputs.viewer);
-    const candidatesToResolve = unit.term === null ? 0 : inputs.candidates.filter((view) => view.candidate.term === unit.term && view.needsResolution).length;
+    const candidatesToResolve =
+      unit.term === null
+        ? 0
+        : inputs.candidates.filter((view) => view.candidate.term === unit.term && view.needsResolution).length;
     const curated = unit.items.some((item) => covered.has(item.itemId));
     return {
       key: unit.key,
@@ -208,11 +232,17 @@ function matches(row: OutlineRow, filter: OutlineFilter, text: string): boolean 
 }
 
 /** Groups in order; inside one, needs me first, then the worst level, then the name. */
-export function reviewOutline(inputs: OutlineInputs, filter: OutlineFilter = "all", text = ""): readonly OutlineGroup[] {
+export function reviewOutline(
+  inputs: OutlineInputs,
+  filter: OutlineFilter = "all",
+  text = "",
+): readonly OutlineGroup[] {
   const rows = outlineRows(inputs).filter((row) => row.group === "conversation" || matches(row, filter, text));
   return OUTLINE_GROUPS.map((key) => ({
     key,
-    rows: rows.filter((row) => row.group === key).sort((left, right) => rank(right) - rank(left) || left.name.localeCompare(right.name)),
+    rows: rows
+      .filter((row) => row.group === key)
+      .sort((left, right) => rank(right) - rank(left) || left.name.localeCompare(right.name)),
   })).filter((group) => group.rows.length > 0);
 }
 
@@ -220,9 +250,18 @@ export function reviewOutline(inputs: OutlineInputs, filter: OutlineFilter = "al
  * The next unresolved unit after `current` (needs me first, then the worst level), or
  * the one before with `direction` -1; wraps round; `null` if none is unresolved.
  */
-export function nextUnresolved(rows: readonly OutlineRow[], current: string | null, direction: 1 | -1 = 1): string | null {
+export function nextUnresolved(
+  rows: readonly OutlineRow[],
+  current: string | null,
+  direction: 1 | -1 = 1,
+): string | null {
   const open = rows
-    .filter((row) => row.needsMe || row.candidatesToResolve > 0 || (row.level !== null && row.level !== "info" && row.markedBy.length === 0))
+    .filter(
+      (row) =>
+        row.needsMe ||
+        row.candidatesToResolve > 0 ||
+        (row.level !== null && row.level !== "info" && row.markedBy.length === 0),
+    )
     .sort((left, right) => rank(right) - rank(left));
   if (open.length === 0) {
     return null;
@@ -233,7 +272,11 @@ export function nextUnresolved(rows: readonly OutlineRow[], current: string | nu
 }
 
 /** The unit after (or before) `current` in outline order. */
-export function adjacentUnit(groups: readonly OutlineGroup[], current: string | null, direction: 1 | -1): string | null {
+export function adjacentUnit(
+  groups: readonly OutlineGroup[],
+  current: string | null,
+  direction: 1 | -1,
+): string | null {
   const keys = groups.flatMap((group) => group.rows.map((row) => row.key));
   if (keys.length === 0) {
     return null;

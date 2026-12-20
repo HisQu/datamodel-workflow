@@ -5,7 +5,11 @@ import { rowProblems } from "./rowLayout.ts";
 // start right after the last tab in view and stay inside the window.
 describe("a row read as a browser's tab strip", () => {
   const view = { left: 0, right: 400 };
-  const tabs = [{ left: 0, right: 100 }, { left: 104, right: 204 }, { left: 208, right: 308 }];
+  const tabs = [
+    { left: 0, right: 100 },
+    { left: 104, right: 204 },
+    { left: 208, right: 308 },
+  ];
   const row = (changes = {}) => ({ view, items: tabs, next: { left: 312, right: 372 }, windowWidth: 1440, ...changes });
 
   it("accepts whole tabs with the buttons right after the last", () => {
@@ -30,7 +34,9 @@ describe("a row read as a browser's tab strip", () => {
   });
 
   it("names buttons that leave the window", () => {
-    expect(rowProblems(row({ windowWidth: 360 }), 24)).toEqual(["what follows ends at 372.0 px, outside the window's 360"]);
+    expect(rowProblems(row({ windowWidth: 360 }), 24)).toEqual([
+      "what follows ends at 372.0 px, outside the window's 360",
+    ]);
   });
 
   it("names a row with nothing in view or nothing after it", () => {

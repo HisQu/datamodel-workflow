@@ -34,10 +34,13 @@ export default function ConflictRowView({
 }) {
   const { t, i18n } = useTranslation();
   const [termsShown, setTermsShown] = useState(false);
-  const changes = (kinds: readonly TermChangeKind[]) => kinds.map((kind) => t(`reviews.termChanges.${kind}`)).join("; ");
+  const changes = (kinds: readonly TermChangeKind[]) =>
+    kinds.map((kind) => t(`reviews.termChanges.${kind}`)).join("; ");
   // The review's names, as the outline gives them: a label, or that the term has none, never its IRI's end (P-F).
   const termName = (iri: string) => labels[iri] ?? t("reviews.unnamedTerm");
-  const itemName = (item: FindingItem) => <ItemName item={item} inChangeSet={changedItemIds.has(item.itemId)} onFocusItem={onFocusItem} />;
+  const itemName = (item: FindingItem) => (
+    <ItemName item={item} inChangeSet={changedItemIds.has(item.itemId)} onFocusItem={onFocusItem} />
+  );
 
   if (row.kind !== "single") {
     const renamed = row.terms.filter((term) => term.renamedTo !== null);
@@ -45,7 +48,11 @@ export default function ConflictRowView({
     // An item that relies on many terms reads as one line with their count, its terms on demand (16 Dec, P-C).
     const counted = row.terms.length > LISTED_TERMS;
     const terms = joinedList(
-      row.terms.map((term) => <span key={term.iri} className="font-medium">{termName(term.iri)}</span>),
+      row.terms.map((term) => (
+        <span key={term.iri} className="font-medium">
+          {termName(term.iri)}
+        </span>
+      )),
       i18n.resolvedLanguage,
     );
     return (
@@ -65,7 +72,15 @@ export default function ConflictRowView({
           {t("reviews.conflicts.reliesOn")}{" "}
           {counted ? t("reviews.conflicts.reliedOnCount", { count: row.terms.length }) : terms}.
           {counted ? (
-            <AppButton size="xs" variant="ghost" className="ml-1" aria-expanded={termsShown} onClick={() => { setTermsShown(!termsShown); }}>
+            <AppButton
+              size="xs"
+              variant="ghost"
+              className="ml-1"
+              aria-expanded={termsShown}
+              onClick={() => {
+                setTermsShown(!termsShown);
+              }}
+            >
               {t(termsShown ? "reviews.conflicts.hideTerms" : "reviews.conflicts.showTerms")}
             </AppButton>
           ) : null}
@@ -108,7 +123,10 @@ export default function ConflictRowView({
     text = `${term}: ${changes(finding.termChangeKinds)}`;
   }
   return (
-    <li className="app-surface rounded border px-3 py-2 text-sm" title={finding.kind === "check_regressed" ? (finding.checkId ?? undefined) : undefined}>
+    <li
+      className="app-surface rounded border px-3 py-2 text-sm"
+      title={finding.kind === "check_regressed" ? (finding.checkId ?? undefined) : undefined}
+    >
       {finding.item !== null ? <span className="mr-1.5">{itemName(finding.item)}</span> : null}
       {text}
       {finding.renamedTo !== null && finding.term !== null ? (
@@ -125,7 +143,9 @@ export default function ConflictRowView({
 /** An accepted result by the document it rests on, linking to the result (not the document). */
 function ResultName({ identifier, document }: { identifier: string; document: string }) {
   const address = parseContentAddress(document)?.document;
-  const name = useDocumentLabel(address?.version == null ? null : { documentId: address.documentId, version: address.version });
+  const name = useDocumentLabel(
+    address?.version == null ? null : { documentId: address.documentId, version: address.version },
+  );
   return (
     <WorkspaceLink route={proposalPath(identifier)} className="app-link font-semibold underline">
       {name}
@@ -133,7 +153,15 @@ function ResultName({ identifier, document }: { identifier: string; document: st
   );
 }
 
-function ItemName({ item, inChangeSet, onFocusItem }: { item: FindingItem; inChangeSet: boolean; onFocusItem: (itemId: string) => void }) {
+function ItemName({
+  item,
+  inChangeSet,
+  onFocusItem,
+}: {
+  item: FindingItem;
+  inChangeSet: boolean;
+  onFocusItem: (itemId: string) => void;
+}) {
   return inChangeSet ? (
     <button
       type="button"
@@ -153,8 +181,14 @@ function ItemName({ item, inChangeSet, onFocusItem }: { item: FindingItem; inCha
 
 /** Elements joined as a list in the reader's language: "A, B and C". */
 function joinedList(elements: readonly ReactNode[], language: string | undefined): ReactNode {
-  const parts = new Intl.ListFormat(language, { type: "conjunction" }).formatToParts(elements.map((_, index) => String(index)));
+  const parts = new Intl.ListFormat(language, { type: "conjunction" }).formatToParts(
+    elements.map((_, index) => String(index)),
+  );
   return parts.map((part, index) =>
-    part.type === "element" ? <Fragment key={index}>{elements[Number(part.value)]}</Fragment> : <Fragment key={index}>{part.value}</Fragment>,
+    part.type === "element" ? (
+      <Fragment key={index}>{elements[Number(part.value)]}</Fragment>
+    ) : (
+      <Fragment key={index}>{part.value}</Fragment>
+    ),
   );
 }

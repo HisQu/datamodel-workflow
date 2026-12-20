@@ -32,7 +32,10 @@ export default function TabHost({ controller, tabId, tabRoutes }: TabHostProps) 
   const project = useSyncExternalStore(controller.subscribe, () => controller.getSnapshot().tabProjects[tabId] ?? null);
   const isActive = useSyncExternalStore(controller.subscribe, () => controller.getSnapshot().activeTab === tabId);
   const contentPlacement = useSyncExternalStore(controller.subscribe, () => controller.getSnapshot().contentPlacement);
-  const workspace = useMemo(() => controller.workspaceOf(tabId, isActive, contentPlacement), [controller, tabId, isActive, contentPlacement]);
+  const workspace = useMemo(
+    () => controller.workspaceOf(tabId, isActive, contentPlacement),
+    [controller, tabId, isActive, contentPlacement],
+  );
   // Which project holds what the tab names, kept across its moves between projects (`PlaceGate`).
   const [thingProjects] = useState(newThingProjectsCache);
   // What its pages were filled in with, step by step through its history (`useEntryState`).
@@ -43,7 +46,13 @@ export default function TabHost({ controller, tabId, tabRoutes }: TabHostProps) 
         <ThingProjectsContext.Provider value={thingProjects}>
           <EntryValuesContext.Provider value={entryValues}>
             <ProjectScope projectId={project}>
-              <TabRouter key={project ?? ""} controller={controller} tabId={tabId} project={project} tabRoutes={tabRoutes} />
+              <TabRouter
+                key={project ?? ""}
+                controller={controller}
+                tabId={tabId}
+                project={project}
+                tabRoutes={tabRoutes}
+              />
             </ProjectScope>
           </EntryValuesContext.Provider>
         </ThingProjectsContext.Provider>
@@ -61,8 +70,16 @@ export default function TabHost({ controller, tabId, tabRoutes }: TabHostProps) 
 function TabRouter({ controller, tabId, project, tabRoutes }: TabHostProps & { readonly project: string | null }) {
   const [router] = useState(() =>
     createMemoryRouter(
-      [{ element: <TabPage controller={controller} tabId={tabId} />, children: [...(project === null ? tabRoutes.outside : tabRoutes.inProject)] }],
-      { initialEntries: [controller.startOfTab(tabId)], ...(project === null ? {} : { basename: projectBase(project) }) },
+      [
+        {
+          element: <TabPage controller={controller} tabId={tabId} />,
+          children: [...(project === null ? tabRoutes.outside : tabRoutes.inProject)],
+        },
+      ],
+      {
+        initialEntries: [controller.startOfTab(tabId)],
+        ...(project === null ? {} : { basename: projectBase(project) }),
+      },
     ),
   );
   useEffect(() => controller.mountTab(tabId, router), [controller, tabId, router]);
@@ -76,28 +93,48 @@ function TabRouter({ controller, tabId, project, tabRoutes }: TabHostProps & { r
  * beside the sidebar (`pane-md:`, `pane-lg:`); the page and the sidebar scroll on their own (F45).
  */
 function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId: TabId }) {
-  const openModified = modifiedLinkClick((route, placement) => { controller.open(tabId, route, placement); });
+  const openModified = modifiedLinkClick((route, placement) => {
+    controller.open(tabId, route, placement);
+  });
   // Pages outside the sections (projects, items, the profile), sections without a sidebar and a tab outside every project have nothing for it.
   const inProject = useProjects().selectedProjectId !== null;
   // A place that names a thing shows only in the thing's own project (Q-37): until then the tab shows what the gate says, and no sidebar.
   const held = usePlaceGate();
   const section = sidebarSectionOfPath(useLocation().pathname);
-  const keptOpen = useSyncExternalStore(controller.subscribe, () => !controller.getSnapshot().closedSidebars.includes(tabId));
+  const keptOpen = useSyncExternalStore(
+    controller.subscribe,
+    () => !controller.getSnapshot().closedSidebars.includes(tabId),
+  );
   // A phone-width window starts with the sidebar closed and opens it over the page, for this window only: the tab
   // keeps its own choice for wider windows (document-view.md §1, 360 px).
   const phone = useSyncExternalStore(subscribeToPhone, isPhone, () => false);
   const [openOnPhone, setOpenOnPhone] = useState(false);
   const sidebarOpen = phone ? openOnPhone : keptOpen;
-  const setSidebarOpen = useCallback((open: boolean) => {
-    if (phone) setOpenOnPhone(open);
-    else controller.setSidebarOpen(tabId, open);
-  }, [phone, controller, tabId]);
-  const paneSidebar = useMemo<PaneSidebar>(() => ({ isOpen: sidebarOpen, open: () => { setSidebarOpen(true); } }), [setSidebarOpen, sidebarOpen]);
+  const setSidebarOpen = useCallback(
+    (open: boolean) => {
+      if (phone) setOpenOnPhone(open);
+      else controller.setSidebarOpen(tabId, open);
+    },
+    [phone, controller, tabId],
+  );
+  const paneSidebar = useMemo<PaneSidebar>(
+    () => ({
+      isOpen: sidebarOpen,
+      open: () => {
+        setSidebarOpen(true);
+      },
+    }),
+    [setSidebarOpen, sidebarOpen],
+  );
   return (
     <UnsavedDraftGuard>
       <TabGuard controller={controller} tabId={tabId} />
       <PaneSidebarContext.Provider value={paneSidebar}>
-        <div className="relative flex h-full min-h-0 overflow-clip" onClickCapture={openModified} onAuxClickCapture={openModified}>
+        <div
+          className="relative flex h-full min-h-0 overflow-clip"
+          onClickCapture={openModified}
+          onAuxClickCapture={openModified}
+        >
           {section === null || !inProject || held !== null ? null : (
             <Sidebar open={sidebarOpen} section={section} overlay={phone} onOpenChange={setSidebarOpen} />
           )}
@@ -115,7 +152,13 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
 /** Lends the tab's draft guard to the owner, which asks it before the tab closes. */
 function TabGuard({ controller, tabId }: { controller: WorkspaceController; tabId: TabId }) {
   const { requestClose } = useContext(DraftGuardContext);
-  useEffect(() => controller.guardTab(tabId, (close, kept) => { requestClose(close, undefined, kept); }), [controller, tabId, requestClose]);
+  useEffect(
+    () =>
+      controller.guardTab(tabId, (close, kept) => {
+        requestClose(close, undefined, kept);
+      }),
+    [controller, tabId, requestClose],
+  );
   return null;
 }
 
@@ -124,6 +167,8 @@ const PHONE_QUERY = "(max-width: 639px)";
 function subscribeToPhone(onChange: () => void): () => void {
   const query = window.matchMedia(PHONE_QUERY);
   query.addEventListener("change", onChange);
-  return () => { query.removeEventListener("change", onChange); };
+  return () => {
+    query.removeEventListener("change", onChange);
+  };
 }
 const isPhone = () => window.matchMedia(PHONE_QUERY).matches;

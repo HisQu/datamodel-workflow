@@ -9,33 +9,109 @@ import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewD
 import { RunMarginsContext, type RunMargins } from "../../threads";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
-interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string; fails: boolean; blocked: boolean; imports: boolean }
+interface FictionalReview {
+  subject: ReviewSubject | null;
+  state: ChangeSetState;
+  refused: Partial<Record<ReviewActionName, ReviewRefusal>>;
+  units: boolean;
+  unitsHead: string;
+  fails: boolean;
+  blocked: boolean;
+  imports: boolean;
+}
 
 const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
-  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1", fails: false, blocked: false, imports: false };
-  const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
-  return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined), focusMounts: { count: 0 } };
+  const shown: FictionalReview = {
+    subject: null,
+    state: "open",
+    refused: {},
+    units: false,
+    unitsHead: "h1",
+    fails: false,
+    blocked: false,
+    imports: false,
+  };
+  const unit = {
+    key: "item:core",
+    kind: "item",
+    digest: "d",
+    items: [{ kind: "ontology_module", itemId: "core" }],
+    change: null,
+    term: null,
+    termKind: null,
+    addedTriples: [],
+    removedTriples: [],
+    addedCount: 0,
+    removedCount: 0,
+    bulkRefusal: null,
+  };
+  return {
+    redirect: vi.fn(),
+    review: shown,
+    unit,
+    pending: () => new Promise<never>(() => undefined),
+    focusMounts: { count: 0 },
+  };
 });
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
-vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect, useWorkspace: () => ({ isActive: true }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
+vi.mock("../../../shell/workspace", async (original) => ({
+  ...(await original()),
+  usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()],
+  usePaneRedirect: () => redirect,
+  useWorkspace: () => ({ isActive: true }),
+}));
 vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");
   return {
     getReview: () => {
       if (review.fails) return Promise.reject(new Error("the review could not be read"));
-      const base = review.blocked ? fixtures.fictionalBlockedReview() : fixtures.fictionalReview({ actions: fixtures.servedActions(review.refused) });
-      const moduleUpdates = review.imports ? [{ module: "core", name: "Fictional core", itemVersion: null, repository: "https://example.org/fictional/model.git", oldRef: "main", ref: "main", oldCommit: "a".repeat(40), newCommit: "b".repeat(40), oldRelease: "1.0.0", newRelease: "2.0.0", oldLicence: null, licence: null }] : [];
-      return Promise.resolve({ ...base, moduleUpdates, reviewSubject: review.subject, changeSet: { ...base.changeSet, state: review.state, originThreadEntries: ["thread-1#4"] } });
+      const base = review.blocked
+        ? fixtures.fictionalBlockedReview()
+        : fixtures.fictionalReview({ actions: fixtures.servedActions(review.refused) });
+      const moduleUpdates = review.imports
+        ? [
+            {
+              module: "core",
+              name: "Fictional core",
+              itemVersion: null,
+              repository: "https://example.org/fictional/model.git",
+              oldRef: "main",
+              ref: "main",
+              oldCommit: "a".repeat(40),
+              newCommit: "b".repeat(40),
+              oldRelease: "1.0.0",
+              newRelease: "2.0.0",
+              oldLicence: null,
+              licence: null,
+            },
+          ]
+        : [];
+      return Promise.resolve({
+        ...base,
+        moduleUpdates,
+        reviewSubject: review.subject,
+        changeSet: { ...base.changeSet, state: review.state, originThreadEntries: ["thread-1#4"] },
+      });
     },
   };
 });
-vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: () => (review.units ? Promise.resolve({ head: review.unitsHead, units: [unit], marks: [] }) : pending()), markUnit: vi.fn() }));
+vi.mock("../../../api/content/curationApi", () => ({
+  getCandidates: pending,
+  getUnits: () => (review.units ? Promise.resolve({ head: review.unitsHead, units: [unit], marks: [] }) : pending()),
+  markUnit: vi.fn(),
+}));
 vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pending }));
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ listReviewRequests: pending }));
-vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({
+  useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }),
+}));
 vi.mock("../state/useReviewPresence", () => ({ useReviewPresence: () => ({ present: [], newHead: false }) }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loaded", value: [{ projectId: "p", name: "Fictional Register" }] } }) }));
+vi.mock("../../../projects/projectContext", () => ({
+  useProjects: () => ({ projects: { status: "loaded", value: [{ projectId: "p", name: "Fictional Register" }] } }),
+}));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
 vi.mock("../outline/OutlinePane", () => ({ default: () => "outline" }));
 vi.mock("../focus/FocusPane", async () => {
@@ -43,22 +119,40 @@ vi.mock("../focus/FocusPane", async () => {
   return {
     default: function FocusPane({ canEdit, canMarkInBulk }: { canEdit: boolean; canMarkInBulk: boolean }) {
       // Counts its mounts: a remount would lose what the person is typing in it.
-      useEffect(() => { focusMounts.count += 1; }, []);
+      useEffect(() => {
+        focusMounts.count += 1;
+      }, []);
       return `${canEdit ? "focus:edit" : "focus:read"} ${canMarkInBulk ? "bulk:offered" : "bulk:withheld"}`;
     },
   };
 });
-vi.mock("../context/ContextPane", () => ({ default: ({ canAsk }: { canAsk: boolean }) => (canAsk ? "context:ask" : "context:quiet") }));
+vi.mock("../context/ContextPane", () => ({
+  default: ({ canAsk }: { canAsk: boolean }) => (canAsk ? "context:ask" : "context:quiet"),
+}));
 
 let container: HTMLDivElement;
 let root: Root;
 
 async function show(place: ReviewPlace, margins: RunMargins | null = null): Promise<void> {
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: margins }, createElement(ReviewWorkspace, { changeSetId: "cs", place })))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(
+            RunMarginsContext.Provider,
+            { value: margins },
+            createElement(ReviewWorkspace, { changeSetId: "cs", place }),
+          ),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
 }
 
 beforeEach(() => {
@@ -80,7 +174,9 @@ it("says the block once, before its reasons, and folds Run context while keeping
   await show({ kind: "step", threadId: "thread-1" });
   review.units = false;
   expect(container.textContent.match(/reviews\.decisions\.next\.blocked/g)).toHaveLength(1);
-  expect(container.textContent.indexOf("reviews.decisions.next.blocked")).toBeLessThan(container.textContent.indexOf("Name a diocese."));
+  expect(container.textContent.indexOf("reviews.decisions.next.blocked")).toBeLessThan(
+    container.textContent.indexOf("Name a diocese."),
+  );
   const bar = container.querySelector('section[aria-label="reviews.decisions.barLabel"]');
   expect(bar?.closest("details")).toBeNull();
   expect(bar?.textContent).toContain("reviews.decisions.actions.request_changes");
@@ -93,12 +189,25 @@ it("says the block once, before its reasons, and folds Run context while keeping
   const summary = container.querySelector('section[aria-label="reviews.lead.label"]');
   expect(summary?.compareDocumentPosition(bar as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(bar?.compareDocumentPosition(fold as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  for (const text of ["reviews.page.proposedByYou", "reviews.page.mergesInto", "reviews.page.savedFrom", "reviews.curation.download.open"]) {
+  for (const text of [
+    "reviews.page.proposedByYou",
+    "reviews.page.mergesInto",
+    "reviews.page.savedFrom",
+    "reviews.curation.download.open",
+  ]) {
     expect(fold?.textContent).toContain(text);
   }
-  await act(async () => { fold?.querySelector("summary")?.click(); await Promise.resolve(); });
+  await act(async () => {
+    fold?.querySelector("summary")?.click();
+    await Promise.resolve();
+  });
   expect(fold?.open).toBe(true);
-  await act(async () => { [...fold?.querySelectorAll("button") ?? []].find((button) => button.textContent === "reviews.curation.download.open")?.click(); await Promise.resolve(); });
+  await act(async () => {
+    [...(fold?.querySelectorAll("button") ?? [])]
+      .find((button) => button.textContent === "reviews.curation.download.open")
+      ?.click();
+    await Promise.resolve();
+  });
   expect(fold?.textContent).toContain("reviews.curation.download.markdown");
 });
 
@@ -129,7 +238,10 @@ it("keeps standalone context visible", async () => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -205,7 +317,10 @@ it("in a Run's step, puts the outline and the context in the Run page's margins"
   expect(container.textContent).not.toContain("outline");
   expect(container.textContent).not.toContain("context:");
   // In a Run's step without margins, and on the review's own page, they stay beside the overview.
-  for (const [place, marginsOffered] of [[{ kind: "step", threadId: "thread-1" }, false], [{ kind: "address" }, true]] as const) {
+  for (const [place, marginsOffered] of [
+    [{ kind: "step", threadId: "thread-1" }, false],
+    [{ kind: "address" }, true],
+  ] as const) {
     review.units = true;
     const unused = { left: document.createElement("div"), right: document.createElement("div") };
     await show(place, marginsOffered ? unused : null);
@@ -228,7 +343,12 @@ it("in a Run's step without margins, starts with the outline and the context clo
   // A closed column shows its rail, the button that opens it, and hides its content.
   const rails = [...container.querySelectorAll("button.app-column-rail")];
   expect(rails).toHaveLength(2);
-  expect(rails.every((rail) => container.querySelector(`[id="${rail.getAttribute("aria-controls") ?? ""}"]`)?.hasAttribute("hidden") === true)).toBe(true);
+  expect(
+    rails.every(
+      (rail) =>
+        container.querySelector(`[id="${rail.getAttribute("aria-controls") ?? ""}"]`)?.hasAttribute("hidden") === true,
+    ),
+  ).toBe(true);
 });
 
 // Spec: Sol review R5 (4 Nov): resizing the pane across the margins' cut-off, in either direction, keeps the review's
@@ -267,10 +387,28 @@ it("draws a Run step's evidence right under its decision, before the review's un
   review.subject = null;
   review.units = true;
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" })))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(
+            RunMarginsContext.Provider,
+            { value: null },
+            createElement(ReviewWorkspace, {
+              changeSetId: "cs",
+              place: { kind: "step", threadId: "thread-1" },
+              evidence: "made from",
+            }),
+          ),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
   review.units = false;
   const text = container.textContent;
   expect(text.indexOf("decision")).toBeGreaterThan(-1);
@@ -283,10 +421,28 @@ it("draws a Run step's evidence right under its decision, before the review's un
 it("in a fork, still draws the step's evidence under the link to the owning Thread", async () => {
   review.subject = { threadId: "thread-1", stepKey: "review" };
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "fork-of-thread-1" }, evidence: "made from" })))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(
+            RunMarginsContext.Provider,
+            { value: null },
+            createElement(ReviewWorkspace, {
+              changeSetId: "cs",
+              place: { kind: "step", threadId: "fork-of-thread-1" },
+              evidence: "made from",
+            }),
+          ),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
   const text = container.textContent;
   expect(text).not.toContain("decision");
   expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("reviews.inThread.openOwner"));
@@ -298,15 +454,35 @@ it("still draws a Run step's evidence under the failure when its review cannot b
   review.subject = null;
   review.fails = true;
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" })))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(
+            RunMarginsContext.Provider,
+            { value: null },
+            createElement(ReviewWorkspace, {
+              changeSetId: "cs",
+              place: { kind: "step", threadId: "thread-1" },
+              evidence: "made from",
+            }),
+          ),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
   review.fails = false;
   const retry = container.querySelector("button");
   expect(retry).not.toBeNull();
   expect(container.textContent).not.toContain("decision");
   expect(container.textContent).toContain("made from");
   // The failure and its retry come first; the evidence follows them.
-  expect(container.textContent.indexOf("made from")).toBeGreaterThan(container.textContent.indexOf(retry?.textContent ?? "\u0000"));
+  expect(container.textContent.indexOf("made from")).toBeGreaterThan(
+    container.textContent.indexOf(retry?.textContent ?? "\u0000"),
+  );
 });

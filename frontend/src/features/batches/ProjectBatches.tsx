@@ -10,7 +10,10 @@ import { useLoad } from "../../shared/loading/useLoad";
 /** The project's batch runs, newest first, each with how far it has come. Nothing while there are none. */
 export default function ProjectBatches({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  const load = useCallback(async (signal: AbortSignal) => batchesOfSeveralDocuments(await listBatches(projectId, signal)), [projectId]);
+  const load = useCallback(
+    async (signal: AbortSignal) => batchesOfSeveralDocuments(await listBatches(projectId, signal)),
+    [projectId],
+  );
   const { state, reload } = useLoad(load);
   if (state.status === "failed") {
     return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
@@ -24,12 +27,18 @@ export default function ProjectBatches({ projectId }: { projectId: string }) {
       <ul className="space-y-1 text-sm">
         {state.value.map((batch) => (
           <li key={batch.batchId}>
-            <WorkspaceLink route={appPaths.batch(batch.batchId)} className="app-link underline">{batch.title}</WorkspaceLink>
+            <WorkspaceLink route={appPaths.batch(batch.batchId)} className="app-link underline">
+              {batch.title}
+            </WorkspaceLink>
             <span className="app-text-muted">
               {", "}
               {t(`batches.state.${batch.state}`)}
               {", "}
-              {t("batches.list.progress", { done: batch.counts.done, failed: batch.counts.failed, count: batch.unitCount })}
+              {t("batches.list.progress", {
+                done: batch.counts.done,
+                failed: batch.counts.failed,
+                count: batch.unitCount,
+              })}
             </span>
           </li>
         ))}

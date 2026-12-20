@@ -26,15 +26,37 @@ export const FIELD_ACTIONS = enumMembers<FieldAction>({ add: true, replace: true
 export type FieldAction = ApiSchema<"FieldAction">;
 const CANDIDATE_STATES = enumMembers<CandidateState>({ open: true, resolved: true, superseded: true, dismissed: true });
 export type CandidateState = ApiSchema<"CandidateState">;
-const SOURCE_KINDS = enumMembers<CandidateSourceKind>({ builtin_lexical: true, tool_run: true, agent_turn: true, person: true });
+const SOURCE_KINDS = enumMembers<CandidateSourceKind>({
+  builtin_lexical: true,
+  tool_run: true,
+  agent_turn: true,
+  person: true,
+});
 export type CandidateSourceKind = ApiSchema<"CandidateSourceKind">;
-const EVIDENCE_KINDS = enumMembers<EvidenceKind>({ lexical: true, semantic: true, structural: true, usage: true, rationale: true });
+const EVIDENCE_KINDS = enumMembers<EvidenceKind>({
+  lexical: true,
+  semantic: true,
+  structural: true,
+  usage: true,
+  rationale: true,
+});
 export type EvidenceKind = ApiSchema<"EvidenceKind">;
-export const UNIT_KINDS = enumMembers<UnitKind>({ conversation: true, term: true, item: true, affected: true, check: true });
+export const UNIT_KINDS = enumMembers<UnitKind>({
+  conversation: true,
+  term: true,
+  item: true,
+  affected: true,
+  check: true,
+});
 export type UnitKind = ApiSchema<"UnitKind">;
 const UNIT_CHANGES = enumMembers<UnitChange>({ added: true, changed: true, removed: true });
 export type BulkRefusal = ApiSchema<"BulkRefusal">;
-const BULK_REFUSALS = enumMembers<BulkRefusal>({ not_a_change: true, finding: true, open_candidate: true, failing_check: true });
+const BULK_REFUSALS = enumMembers<BulkRefusal>({
+  not_a_change: true,
+  finding: true,
+  open_candidate: true,
+  failing_check: true,
+});
 export type UnitChange = ApiSchema<"UnitChange">;
 const MARK_VERDICTS = enumMembers<MarkVerdict>({ ok: true, needs_change: true });
 export type MarkVerdict = ApiSchema<"MarkVerdict">;
@@ -81,10 +103,19 @@ export interface TermCandidate {
   readonly target: string;
   readonly scores: CandidateScores;
   readonly evidence: readonly { readonly kind: EvidenceKind; readonly text: string }[];
-  readonly sources: readonly { readonly kind: CandidateSourceKind; readonly threadEntry: string | null; readonly person: string | null }[];
+  readonly sources: readonly {
+    readonly kind: CandidateSourceKind;
+    readonly threadEntry: string | null;
+    readonly person: string | null;
+  }[];
   readonly state: CandidateState;
   readonly resolution: CandidateResolution | null;
-  readonly history: readonly { readonly state: CandidateState; readonly actor: string | null; readonly at: string; readonly reason: string }[];
+  readonly history: readonly {
+    readonly state: CandidateState;
+    readonly actor: string | null;
+    readonly at: string;
+    readonly reason: string;
+  }[];
 }
 
 export interface TermSummary {
@@ -274,7 +305,11 @@ function readSummary(value: unknown): TermSummary | null {
 function readValues(value: unknown): readonly FieldValue[] {
   return readArray(value, "field values", (item) => {
     const entry = readObject(item, "field value");
-    return { text: readString(entry, "text"), language: readNullableString(entry, "language"), isIri: readBoolean(entry, "is_iri") };
+    return {
+      text: readString(entry, "text"),
+      language: readNullableString(entry, "language"),
+      isIri: readBoolean(entry, "is_iri"),
+    };
   });
 }
 
@@ -353,7 +388,12 @@ export function readUnitsAndMarks(value: unknown): UnitsAndMarks {
 const changeSetPath = (changeSetId: string): `/${string}` => `/content/change-sets/${encodeURIComponent(changeSetId)}`;
 
 export function getCandidates(changeSetId: string, signal?: AbortSignal): Promise<CandidateListing> {
-  return requestJson({ method: "GET", path: `${changeSetPath(changeSetId)}/candidates`, signal, decodeResponse: readCandidateListing });
+  return requestJson({
+    method: "GET",
+    path: `${changeSetPath(changeSetId)}/candidates`,
+    signal,
+    decodeResponse: readCandidateListing,
+  });
 }
 
 export function proposeCandidate(
@@ -369,7 +409,11 @@ export function proposeCandidate(
 }
 
 /** One commit on `expectedHead`; returns the new head (or the same, if nothing changed). */
-export function resolveCandidate(changeSetId: string, candidateId: string, request: ResolutionRequest): Promise<{ readonly candidate: TermCandidate; readonly head: string }> {
+export function resolveCandidate(
+  changeSetId: string,
+  candidateId: string,
+  request: ResolutionRequest,
+): Promise<{ readonly candidate: TermCandidate; readonly head: string }> {
   return requestJson({
     method: "POST",
     path: `${changeSetPath(changeSetId)}/candidates/${encodeURIComponent(candidateId)}/resolve`,
@@ -400,7 +444,10 @@ export function dismissCandidate(changeSetId: string, candidateId: string, reaso
   });
 }
 
-export function renameTerm(changeSetId: string, rename: { readonly expectedHead: string; readonly term: string; readonly newIri: string }): Promise<void> {
+export function renameTerm(
+  changeSetId: string,
+  rename: { readonly expectedHead: string; readonly term: string; readonly newIri: string },
+): Promise<void> {
   return requestJson({
     method: "POST",
     path: `${changeSetPath(changeSetId)}/term-renames`,
@@ -410,12 +457,22 @@ export function renameTerm(changeSetId: string, rename: { readonly expectedHead:
 }
 
 export function getUnits(changeSetId: string, signal?: AbortSignal): Promise<UnitsAndMarks> {
-  return requestJson({ method: "GET", path: `${changeSetPath(changeSetId)}/units`, signal, decodeResponse: readUnitsAndMarks });
+  return requestJson({
+    method: "GET",
+    path: `${changeSetPath(changeSetId)}/units`,
+    signal,
+    decodeResponse: readUnitsAndMarks,
+  });
 }
 
 export function markUnit(
   changeSetId: string,
-  mark: { readonly head: string; readonly unitKey: string; readonly verdict: MarkVerdict | "cleared"; readonly note: string },
+  mark: {
+    readonly head: string;
+    readonly unitKey: string;
+    readonly verdict: MarkVerdict | "cleared";
+    readonly note: string;
+  },
 ): Promise<UnitsAndMarks> {
   return requestJson({
     method: "PUT",

@@ -37,13 +37,26 @@ export default function TopbarStatus({ icon: Icon, tone, label, explanation, ari
       <span className="hidden 2xl:inline">{label}</span>
     </>
   );
-  const shared = { "aria-label": ariaLabel, "aria-describedby": explanationId, ...tooltip.hoverProps(), ...tooltip.focusProps() };
+  const shared = {
+    "aria-label": ariaLabel,
+    "aria-describedby": explanationId,
+    ...tooltip.hoverProps(),
+    ...tooltip.focusProps(),
+  };
   return (
     <>
-      {"to" in action
-        ? <TopbarControl as="link" to={action.to} {...shared}>{content}</TopbarControl>
-        : <TopbarControl onClick={action.onClick} {...shared}>{content}</TopbarControl>}
-      <span id={explanationId} className="sr-only">{explanation}</span>
+      {"to" in action ? (
+        <TopbarControl as="link" to={action.to} {...shared}>
+          {content}
+        </TopbarControl>
+      ) : (
+        <TopbarControl onClick={action.onClick} {...shared}>
+          {content}
+        </TopbarControl>
+      )}
+      <span id={explanationId} className="sr-only">
+        {explanation}
+      </span>
       {tooltip.shown === null ? null : (
         <AnchoredTooltip anchor={tooltip.shown.anchor} className="w-64">
           <span className="block font-medium">{label}</span>

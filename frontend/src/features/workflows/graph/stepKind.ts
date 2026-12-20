@@ -42,5 +42,8 @@ export function addsPersonInputMark(kind: StepDefinitionKind, needsPerson: boole
 export function kindAxesWords(kind: StepDefinitionKind, t: TFunction): readonly string[] {
   const implied = stepKindAxes(kind);
   if (implied === null) return [];
-  return [...(implied.needsPerson === true ? [t("workflows.axes.needsPerson")] : []), t(implied.usesLlm ? "workflows.axes.withLlm" : "workflows.axes.withoutLlm")];
+  return [
+    ...(implied.needsPerson === true ? [t("workflows.axes.needsPerson")] : []),
+    t(implied.usesLlm ? "workflows.axes.withLlm" : "workflows.axes.withoutLlm"),
+  ];
 }

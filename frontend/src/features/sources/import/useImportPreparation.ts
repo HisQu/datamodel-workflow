@@ -15,10 +15,17 @@ export function useImportPreparation(): (() => void) | null {
   const { prepare } = useThreadPreparation();
   const projectId = projects.selectedProjectId;
   // The corpus worked in names the import: opened before it is known, the same import would be another one.
-  if (projectId === null || (corpora !== null && corpora.status !== "loaded") || !isAllowed(chosenProjectDecision(projects, "propose_change"))) {
+  if (
+    projectId === null ||
+    (corpora !== null && corpora.status !== "loaded") ||
+    !isAllowed(chosenProjectDecision(projects, "propose_change"))
+  ) {
     return null;
   }
   return () => {
-    prepare({ kind: "import", projectId, corpusId: selectedCorpus?.corpusId ?? null, returnTo: appPaths.sources() }, { focusSameWork: true });
+    prepare(
+      { kind: "import", projectId, corpusId: selectedCorpus?.corpusId ?? null, returnTo: appPaths.sources() },
+      { focusSameWork: true },
+    );
   };
 }

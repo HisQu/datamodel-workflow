@@ -16,7 +16,9 @@ export function rerunMessage(intro: string, items: readonly MissingItem[], kinds
     const name = kinds?.labels.get(item.slotType) ?? item.slotType;
     const meaning = labelMeaning(kinds, item.slotType);
     const kind = meaning === name ? name : `${name} (${meaning})`;
-    const said = [item.description.trim(), item.quote.trim() === "" ? "" : `"${item.quote.trim()}"`].filter((part) => part !== "");
+    const said = [item.description.trim(), item.quote.trim() === "" ? "" : `"${item.quote.trim()}"`].filter(
+      (part) => part !== "",
+    );
     return `- ${kind}: ${said.join(" ")}`;
   });
   return [intro, ...lines].join("\n");

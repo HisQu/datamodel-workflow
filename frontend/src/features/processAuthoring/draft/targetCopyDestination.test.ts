@@ -7,8 +7,18 @@ import { targetCopyDestination } from "./useCopyDestination";
 const derivation = { itemId: "copy-1", within: null, chosen: false } as const;
 
 it("titles a copy only where the save makes one", () => {
-  expect(targetCopyDestination({ itemId: "own-1", base: "own-1@a", derivation }, "Letters of Sonstwo", null)).toBeNull();
-  expect(targetCopyDestination({ itemId: "lib-1", base: "lib-1@a", derivation }, "Letters of Sonstwo", "Letters of Sonstwo")).toBe("Letters of Sonstwo");
-  expect(targetCopyDestination({ itemId: "own-1", base: "own-1@a", derivation: { ...derivation, chosen: true } }, "Letters of Sonstwo", null)).toBe("Letters of Sonstwo");
+  expect(
+    targetCopyDestination({ itemId: "own-1", base: "own-1@a", derivation }, "Letters of Sonstwo", null),
+  ).toBeNull();
+  expect(
+    targetCopyDestination({ itemId: "lib-1", base: "lib-1@a", derivation }, "Letters of Sonstwo", "Letters of Sonstwo"),
+  ).toBe("Letters of Sonstwo");
+  expect(
+    targetCopyDestination(
+      { itemId: "own-1", base: "own-1@a", derivation: { ...derivation, chosen: true } },
+      "Letters of Sonstwo",
+      null,
+    ),
+  ).toBe("Letters of Sonstwo");
   expect(targetCopyDestination({ itemId: "new-1", base: null }, "Letters of Sonstwo", null)).toBeNull();
 });

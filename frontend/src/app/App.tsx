@@ -29,7 +29,11 @@ export default function App() {
       <SessionProvider>
         {workspace ? (
           <RequireSession router={router}>
-            {(accountId) => <WorkingAppRemedies><AppShell key={accountId} browser={WORKSPACE_WINDOW} tabRoutes={TAB_ROUTES} accountId={accountId} /></WorkingAppRemedies>}
+            {(accountId) => (
+              <WorkingAppRemedies>
+                <AppShell key={accountId} browser={WORKSPACE_WINDOW} tabRoutes={TAB_ROUTES} accountId={accountId} />
+              </WorkingAppRemedies>
+            )}
           </RequireSession>
         ) : (
           <RouterProvider router={router} />

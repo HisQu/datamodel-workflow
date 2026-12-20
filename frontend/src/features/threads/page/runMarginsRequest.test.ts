@@ -18,7 +18,12 @@ it("asks the Run page for its margins only while the step wants them, and gives 
   const host = document.createElement("div");
   const root = createRoot(host);
   const show = async (wanted: boolean) => {
-    await act(async () => { root.render(createElement(RunMarginsRequestContext.Provider, { value: request }, createElement(Step, { wanted }))); await Promise.resolve(); });
+    await act(async () => {
+      root.render(
+        createElement(RunMarginsRequestContext.Provider, { value: request }, createElement(Step, { wanted })),
+      );
+      await Promise.resolve();
+    });
   };
   try {
     await show(false);
@@ -28,6 +33,9 @@ it("asks the Run page for its margins only while the step wants them, and gives 
     await show(false);
     expect(released).toHaveBeenCalledOnce();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
   }
 });

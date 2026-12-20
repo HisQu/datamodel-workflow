@@ -9,9 +9,15 @@ import type { ThreadDisplayStatus } from "./threadStatus";
  * For a viewer who can't answer, why not comes first where that is the reason (a closed Run, no permission to write).
  * `hostName` is `null` when the viewer hosts the Run.
  */
-export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal | null, hostName: string | null, t: TFunction): string {
+export function requestWaitText(
+  step: ProjectedHumanStep,
+  refusal: ViewerRefusal | null,
+  hostName: string | null,
+  t: TFunction,
+): string {
   if (refusal === "closed" || refusal === "missing_permission") return refusalText(t, refusal);
-  if (step.audience === "host") return hostName === null ? t("threads.waits.yours") : t("threads.waits.host", { name: hostName });
+  if (step.audience === "host")
+    return hostName === null ? t("threads.waits.yours") : t("threads.waits.host", { name: hostName });
   return t(WAITS_FOR[step.audience]);
 }
 
@@ -21,7 +27,9 @@ export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal
  */
 export function hostLacksReason(answering: ActionDecision, hostName: string, t: TFunction): string {
   const needs = answering.remedy?.needs;
-  return needs === undefined ? refusalText(t, "host_lacks_permission") : t("threads.waits.hostLacks", { name: hostName, permission: needText(t, needs) });
+  return needs === undefined
+    ? refusalText(t, "host_lacks_permission")
+    : t("threads.waits.hostLacks", { name: hostName, permission: needText(t, needs) });
 }
 
 /**
@@ -31,9 +39,11 @@ export function hostLacksReason(answering: ActionDecision, hostName: string, t: 
  */
 export function hostLacksText(answering: ActionDecision, hostName: string, mayFork: boolean, t: TFunction): string {
   const needs = answering.remedy?.needs;
-  const next = mayFork ? t("threads.waits.forkYourself")
-    : needs === undefined ? t("threads.waits.othersForkUnnamed")
-    : t("threads.waits.othersFork", { permission: needText(t, needs) });
+  const next = mayFork
+    ? t("threads.waits.forkYourself")
+    : needs === undefined
+      ? t("threads.waits.othersForkUnnamed")
+      : t("threads.waits.othersFork", { permission: needText(t, needs) });
   return `${hostLacksReason(answering, hostName, t)} ${next}`;
 }
 
@@ -42,8 +52,15 @@ export function hostLacksText(answering: ActionDecision, hostName: string, mayFo
  * host, their own missing permission, which their step shows; to others, the host's. `null` where it can, and the badge
  * says whom it waits for. `hostName` is `null` when the viewer hosts the Run; `mayFork`: the viewer is offered its fork.
  */
-export function blockedWaitText(answering: ActionDecision, projectId: string, hostName: string | null, mayFork: boolean, t: TFunction): string | null {
-  if (hostName === null) return answering.refusal === "missing_permission" ? decisionReason(t, asDecision(answering, projectId)) : null;
+export function blockedWaitText(
+  answering: ActionDecision,
+  projectId: string,
+  hostName: string | null,
+  mayFork: boolean,
+  t: TFunction,
+): string | null {
+  if (hostName === null)
+    return answering.refusal === "missing_permission" ? decisionReason(t, asDecision(answering, projectId)) : null;
   return answering.refusal === "host_lacks_permission" ? hostLacksText(answering, hostName, mayFork, t) : null;
 }
 
@@ -53,7 +70,12 @@ export function blockedWaitText(answering: ActionDecision, projectId: string, ho
  * so does a Workflow waiting for a person to go on (accepted 09:43). `null` otherwise, and the badge keeps its status:
  * the viewer's own Run, or a review its curators or the memory's owner decide, the viewer perhaps among them.
  */
-export function hostTurnText(status: ThreadDisplayStatus, step: ProjectedHumanStep | null, hostName: string | null, t: TFunction): string | null {
+export function hostTurnText(
+  status: ThreadDisplayStatus,
+  step: ProjectedHumanStep | null,
+  hostName: string | null,
+  t: TFunction,
+): string | null {
   if (hostName === null) return null;
   const hostsTurn = status === "ready" || (status === "input" && step !== null && HOSTS_TURN[step.audience]);
   return hostsTurn ? t("threads.waits.hostTurn", { name: hostName }) : null;

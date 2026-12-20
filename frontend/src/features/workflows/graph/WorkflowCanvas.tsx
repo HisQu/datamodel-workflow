@@ -1,6 +1,25 @@
-import { Background, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, useStore, type AriaLabelConfig, type Connection } from "@xyflow/react";
+import {
+  Background,
+  ReactFlow,
+  ReactFlowProvider,
+  useNodesState,
+  useReactFlow,
+  useStore,
+  type AriaLabelConfig,
+  type Connection,
+} from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { scrollPaneOf } from "../../../shared/layout/scrollPane";
@@ -18,7 +37,15 @@ import { cardInteraction } from "./cardInteraction";
 import { GraphActionsContext } from "./graphActions";
 import type { DetailContext } from "./detailLines";
 import { flowElements, type ProcessFlowNode } from "./flowElements";
-import { canvasSize, fitsAt, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
+import {
+  canvasSize,
+  fitsAt,
+  graphBounds,
+  GRAPH_VIEWPORT,
+  keepInView,
+  openingViewport,
+  pageCanvasHeight,
+} from "./graphViewport";
 import GraphZoomControls from "./GraphZoomControls";
 import { cardWords } from "./cardWords";
 import { nodeText } from "./nodeText";
@@ -74,7 +101,20 @@ export default function WorkflowCanvas(props: WorkflowCanvasProps) {
   );
 }
 
-function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosenDensity, orientation = "horizontal", opened, cardLines, editing, stepLinkInThread = null, axes = NO_AXES }: WorkflowCanvasProps) {
+function GraphCanvas({
+  graph,
+  catalogue,
+  run,
+  className,
+  sizing,
+  density: chosenDensity,
+  orientation = "horizontal",
+  opened,
+  cardLines,
+  editing,
+  stepLinkInThread = null,
+  axes = NO_AXES,
+}: WorkflowCanvasProps) {
   // The context map's line on each card is its information: compact cards keep one line for it.
   const density = cardLines !== undefined && chosenDensity === "compact" ? "standard" : chosenDensity;
   const { t } = useTranslation();
@@ -82,11 +122,20 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
   const canvasWidth = useStore((store) => store.width);
   const canvasHeight = useStore((store) => store.height);
   const runOf = useCallback((nodeId: string) => run?.get(nodeId) ?? null, [run]);
-  const texts = useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, runOf(node.id)?.state ?? null, t)])), [graph, runOf, t]);
+  const texts = useMemo(
+    () => new Map(graph.nodes.map((node) => [node.id, nodeText(node, runOf(node.id)?.state ?? null, t)])),
+    [graph, runOf, t],
+  );
   // What each card offers, decided here at the boundary: the card only renders it. The read view's actions say whether cards edit.
   const edits = (useContext(GraphActionsContext)?.edit ?? null) !== null;
   const interactions = useMemo(
-    () => new Map(graph.nodes.map((node) => [node.id, cardInteraction(node, texts.get(node.id)?.title ?? "", editing, { stepLinkInThread, edits })])),
+    () =>
+      new Map(
+        graph.nodes.map((node) => [
+          node.id,
+          cardInteraction(node, texts.get(node.id)?.title ?? "", editing, { stepLinkInThread, edits }),
+        ]),
+      ),
     [graph, texts, editing, stepLinkInThread, edits],
   );
   const geometries = useMemo(() => {
@@ -96,24 +145,52 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
       const interaction = interactions.get(node.id);
       if (!(isExpandable(node) && node.expanded) && text !== undefined && interaction !== undefined) {
         // Each card is wide enough for its kind, chips and port names (R4); on the run graph it is tall enough for its line (taste r2, T1-1).
-        const words = cardWords(node, text, runOf(node.id)?.state ?? null, interaction, axes.get(node.id)?.needsPerson === true, t);
+        const words = cardWords(
+          node,
+          text,
+          runOf(node.id)?.state ?? null,
+          interaction,
+          axes.get(node.id)?.needsPerson === true,
+          t,
+        );
         const runLine = run === null ? undefined : cardLines?.get(node.id);
-        byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id), orientation, words: runLine === undefined ? words : { ...words, line: runLine.length } }));
+        byNode.set(
+          node.id,
+          cardGeometry(node, {
+            density,
+            open: opened.has(node.id),
+            orientation,
+            words: runLine === undefined ? words : { ...words, line: runLine.length },
+          }),
+        );
       }
     }
     return byNode;
   }, [graph, texts, interactions, runOf, run, cardLines, axes, density, opened, orientation, t]);
-  const boxes = useMemo(() => layoutWorkflowGraph(graph, (node) => geometries.get(node.id) ?? { width: 0, height: 0 }, orientation), [graph, geometries, orientation]);
+  const boxes = useMemo(
+    () => layoutWorkflowGraph(graph, (node) => geometries.get(node.id) ?? { width: 0, height: 0 }, orientation),
+    [graph, geometries, orientation],
+  );
   const routes = useMemo(
     () =>
-      edgeRoutes(graph, boxes, (node) => {
-        const geometry = geometries.get(node.id);
-        const box = boxes.get(node.id);
-        return geometry !== undefined ? geometry : { anchors: box === undefined ? new Map() : frameAnchors(node, box.width, box.height), thenY: THEN_Y };
-      }, orientation),
+      edgeRoutes(
+        graph,
+        boxes,
+        (node) => {
+          const geometry = geometries.get(node.id);
+          const box = boxes.get(node.id);
+          return geometry !== undefined
+            ? geometry
+            : { anchors: box === undefined ? new Map() : frameAnchors(node, box.width, box.height), thenY: THEN_Y };
+        },
+        orientation,
+      ),
     [graph, boxes, geometries, orientation],
   );
-  const detailContexts = useMemo(() => detailContextsOf(graph, catalogue, opened, axes), [graph, catalogue, opened, axes]);
+  const detailContexts = useMemo(
+    () => detailContextsOf(graph, catalogue, opened, axes),
+    [graph, catalogue, opened, axes],
+  );
   const { nodes, edges } = useMemo(
     () =>
       flowElements(graph, boxes, routes, (node) => {
@@ -129,10 +206,27 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
           frameAnchors: geometry === null && box !== undefined ? frameAnchors(node, box.width, box.height) : null,
           open: opened.has(node.id),
           details: detailContexts.get(node.id) ?? null,
-          interaction: interactions.get(node.id) ?? cardInteraction(node, text.title, editing, { stepLinkInThread, edits }),
+          interaction:
+            interactions.get(node.id) ?? cardInteraction(node, text.title, editing, { stepLinkInThread, edits }),
         };
       }),
-    [graph, boxes, routes, geometries, texts, interactions, runOf, axes, t, cardLines, opened, detailContexts, editing, stepLinkInThread, edits],
+    [
+      graph,
+      boxes,
+      routes,
+      geometries,
+      texts,
+      interactions,
+      runOf,
+      axes,
+      t,
+      cardLines,
+      opened,
+      detailContexts,
+      editing,
+      stepLinkInThread,
+      edits,
+    ],
   );
   // In the editor React Flow moves a dragged card in its own state. A new layout replaces
   // it before the next paint, never during a drag; the read view draws the layout as it is.
@@ -146,7 +240,10 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
   const flowNodes = editing === undefined ? nodes : draggedNodes;
   // The graph is its cards and its edges: lanes under a row reach below every card.
   const cardBounds = useMemo(() => graphBounds(topLevelBoxes(graph, boxes)), [graph, boxes]);
-  const bounds = useMemo(() => graphBounds([...topLevelBoxes(graph, boxes), ...[...routes.values()].map((route) => route.extent)]), [graph, boxes, routes]);
+  const bounds = useMemo(
+    () => graphBounds([...topLevelBoxes(graph, boxes), ...[...routes.values()].map((route) => route.extent)]),
+    [graph, boxes, routes],
+  );
   const opening = useRef(false);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const pageHeight = usePageHeight(sizing === "page" ? canvas : null);
@@ -162,7 +259,9 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
   const open = useCallback(
     (animate: boolean) => {
       if (bounds !== null && canvasWidth > 0 && canvasHeight > 0) {
-        void setViewport(openingViewport(bounds, { width: canvasWidth, height: canvasHeight }), { duration: animate ? 200 : 0 });
+        void setViewport(openingViewport(bounds, { width: canvasWidth, height: canvasHeight }), {
+          duration: animate ? 200 : 0,
+        });
       }
     },
     [bounds, canvasWidth, canvasHeight, setViewport],
@@ -175,7 +274,10 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
   // A content-sized canvas grows with the graph, so its height follows an opened card:
   // only the page-sized canvas's height is the window's.
   // Which nodes are shown, not their order: a step moved in the editor keeps the view.
-  const fitKey = `${graph.nodes.map((node) => node.id).sort().join("\n")}|${density}|${orientation}|${String(canvasWidth)}x${sizing === "page" ? String(canvasHeight) : ""}`;
+  const fitKey = `${graph.nodes
+    .map((node) => node.id)
+    .sort()
+    .join("\n")}|${density}|${orientation}|${String(canvasWidth)}x${sizing === "page" ? String(canvasHeight) : ""}`;
   const openLatest = useRef(open);
   useLayoutEffect(() => {
     openLatest.current = open;
@@ -212,25 +314,37 @@ function GraphCanvas({ graph, catalogue, run, className, sizing, density: chosen
     const canvasSize = { width: canvasWidth, height: canvasHeight };
     const current = getViewport();
     const fitted = openingViewport(bounds, canvasSize);
-    const next = before !== null && fitsAt(before, current.zoom, canvasSize) && fitted.zoom < current.zoom ? fitted : keepInView(current, { ...origin, width: box.width, height: box.height }, canvasSize);
+    const next =
+      before !== null && fitsAt(before, current.zoom, canvasSize) && fitted.zoom < current.zoom
+        ? fitted
+        : keepInView(current, { ...origin, width: box.width, height: box.height }, canvasSize);
     if (next !== null) {
       void setViewport(next, { duration: prefersReducedMotion() ? 0 : 200 });
     }
   }, [opened, graph, boxes, bounds, canvasWidth, canvasHeight, getViewport, setViewport]);
 
   const gestures =
-    editing === undefined
-      ? null
-      : editGestures(editing, flowNodes, graph, boxes, screenToFlowPosition, setDragging);
+    editing === undefined ? null : editGestures(editing, flowNodes, graph, boxes, screenToFlowPosition, setDragging);
   const size = canvasSize(sizing, cardBounds, bounds, canvasWidth, pageHeight);
   const style: CSSProperties = { height: size.height, maxHeight: size.maxHeight };
   return (
     <div
       ref={setCanvas}
-      className={classNames("flex", editing === undefined ? "" : "app-flow-editing", run === null ? "" : "app-flow-run", className)}
+      className={classNames(
+        "flex",
+        editing === undefined ? "" : "app-flow-editing",
+        run === null ? "" : "app-flow-run",
+        className,
+      )}
       style={style}
       role="region"
-      aria-label={t(editing !== undefined ? "workflows.edit.graphLabel" : run === null ? "workflows.graph.label" : "threads.runGraph.label")}
+      aria-label={t(
+        editing !== undefined
+          ? "workflows.edit.graphLabel"
+          : run === null
+            ? "workflows.graph.label"
+            : "threads.runGraph.label",
+      )}
       onDragOver={gestures?.dragOver}
       onDrop={gestures?.drop}
     >
@@ -278,7 +392,11 @@ function editGestures(
   screenToFlowPosition: (point: { x: number; y: number }) => { x: number; y: number },
   setDragging: (active: boolean) => void,
 ) {
-  const mainTop = Math.min(...graph.nodes.filter((node) => node.parentId === null && node.band === "main").map((node) => boxes.get(node.id)?.y ?? Number.POSITIVE_INFINITY));
+  const mainTop = Math.min(
+    ...graph.nodes
+      .filter((node) => node.parentId === null && node.band === "main")
+      .map((node) => boxes.get(node.id)?.y ?? Number.POSITIVE_INFINITY),
+  );
   return {
     connect: (connection: Connection) => {
       const binding = bindingOfConnection(connection);
@@ -293,7 +411,9 @@ function editGestures(
     dragStop: (_event: unknown, moved: ProcessFlowNode) => {
       // The main step it now stands before: the first whose centre lies right of its centre.
       const centre = (node: ProcessFlowNode) => node.position.x + (node.width ?? 0) / 2;
-      const row = nodes.filter((node) => node.data.node.parentId === null && node.data.node.band === "main" && node.id !== moved.id).sort((left, right) => centre(left) - centre(right));
+      const row = nodes
+        .filter((node) => node.data.node.parentId === null && node.data.node.band === "main" && node.id !== moved.id)
+        .sort((left, right) => centre(left) - centre(right));
       const next = row.find((node) => centre(node) > centre(moved));
       setDragging(false);
       editing.onMove(moved.id, next === undefined ? null : next.id);
@@ -305,7 +425,12 @@ function editGestures(
     drop: (event: DragEvent<HTMLDivElement>) => {
       // The canvas says where the drop landed; the editor reads what it is and what it becomes.
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      if (editing.onDrop(event.dataTransfer, Number.isFinite(mainTop) && position.y < mainTop ? "above_pipeline" : "pipeline")) {
+      if (
+        editing.onDrop(
+          event.dataTransfer,
+          Number.isFinite(mainTop) && position.y < mainTop ? "above_pipeline" : "pipeline",
+        )
+      ) {
         event.preventDefault();
       }
     },
@@ -313,7 +438,12 @@ function editGestures(
 }
 
 /** What each open card's settings say about its level: its siblings' numbers and its predecessor. */
-function detailContextsOf(graph: WorkflowGraph, catalogue: ProcessCatalogue, opened: ReadonlySet<string>, axes: ReadonlyMap<string, PlacementAxes>): ReadonlyMap<string, Omit<DetailContext, "promptSections">> {
+function detailContextsOf(
+  graph: WorkflowGraph,
+  catalogue: ProcessCatalogue,
+  opened: ReadonlySet<string>,
+  axes: ReadonlyMap<string, PlacementAxes>,
+): ReadonlyMap<string, Omit<DetailContext, "promptSections">> {
   const contexts = new Map<string, Omit<DetailContext, "promptSections">>();
   for (const id of opened) {
     const node = graph.nodes.find((candidate) => candidate.id === id);
@@ -321,7 +451,11 @@ function detailContextsOf(graph: WorkflowGraph, catalogue: ProcessCatalogue, ope
       continue;
     }
     const siblings = graph.nodes.filter((candidate) => candidate.parentId === node.parentId);
-    const numbers = new Map(siblings.flatMap((sibling): [string, string][] => (isPlacementNode(sibling) && sibling.number !== null ? [[sibling.stepKey, sibling.number]] : [])));
+    const numbers = new Map(
+      siblings.flatMap((sibling): [string, string][] =>
+        isPlacementNode(sibling) && sibling.number !== null ? [[sibling.stepKey, sibling.number]] : [],
+      ),
+    );
     const pipeline = siblings.filter((sibling) => sibling.band === "main" && isPlacementNode(sibling));
     const index = pipeline.findIndex((sibling) => sibling.id === id);
     const previous = index > 0 ? pipeline[index - 1] : undefined;
@@ -334,7 +468,6 @@ function detailContextsOf(graph: WorkflowGraph, catalogue: ProcessCatalogue, ope
   }
   return contexts;
 }
-
 
 /** The height that fills the window below `element`, followed as the window resizes. */
 function usePageHeight(element: HTMLElement | null): number {

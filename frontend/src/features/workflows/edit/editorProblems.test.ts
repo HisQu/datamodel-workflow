@@ -14,7 +14,13 @@ const DRAFT: WorkflowContent = {
   structure: { kind: "sequence" },
   steps: [
     { key: "gather", role: "main", step: "gather@1", start: "automatic", input_bindings: {} },
-    { key: "decide", role: "main", step: "decide@1", start: "automatic", input_bindings: { links: { from_step: "gather", part: "answer" } } },
+    {
+      key: "decide",
+      role: "main",
+      step: "decide@1",
+      start: "automatic",
+      input_bindings: { links: { from_step: "gather", part: "answer" } },
+    },
   ],
   exports: {},
   derived_from: null,
@@ -28,11 +34,27 @@ function shipped(file: string): WorkflowContent {
 
 describe("editorProblems", () => {
   it("puts the server's problems on the step their path names", () => {
-    const problems = editorProblems(DRAFT, [
-      { path: "content.steps.0.step", message: "The step version does not exist.", check: null, limit: null, rule: null },
-      { path: "content.steps.1.input_bindings", message: "Required input 'note' is not bound.", check: null, limit: null, rule: null },
-      { path: "content.exports", message: "Something about exports.", check: null, limit: null, rule: null },
-    ], AS_SENT);
+    const problems = editorProblems(
+      DRAFT,
+      [
+        {
+          path: "content.steps.0.step",
+          message: "The step version does not exist.",
+          check: null,
+          limit: null,
+          rule: null,
+        },
+        {
+          path: "content.steps.1.input_bindings",
+          message: "Required input 'note' is not bound.",
+          check: null,
+          limit: null,
+          rule: null,
+        },
+        { path: "content.exports", message: "Something about exports.", check: null, limit: null, rule: null },
+      ],
+      AS_SENT,
+    );
     // Whether `note` is filled is the server's to say: it alone reads defaults (WD-1+3 D-7).
     expect(Object.fromEntries(problems.byKey)).toEqual({
       gather: ["The step version does not exist."],
@@ -43,10 +65,20 @@ describe("editorProblems", () => {
   });
 
   it("counts a problem with the Workflow's own name or description once: its field shows it (WD-1+3 taste round)", () => {
-    const problems = editorProblems(DRAFT, [
-      { path: "content.workflow.name", message: "Field required", check: "missing", limit: null, rule: null },
-      { path: "content.workflow.translations.de.description", message: "Field required", check: "missing", limit: null, rule: null },
-    ], AS_SENT);
+    const problems = editorProblems(
+      DRAFT,
+      [
+        { path: "content.workflow.name", message: "Field required", check: "missing", limit: null, rule: null },
+        {
+          path: "content.workflow.translations.de.description",
+          message: "Field required",
+          check: "missing",
+          limit: null,
+          rule: null,
+        },
+      ],
+      AS_SENT,
+    );
     expect(problems.general).toEqual([]);
     expect(problems.count).toBe(2);
   });
@@ -66,7 +98,14 @@ describe("editorProblems", () => {
     const opened = shipped("correct-knowledge-data.json");
     const message = "step 'accept' binds input 'result' to 'correct', which is not an earlier step";
     const moved = { ...opened, steps: [...opened.steps].reverse() };
-    const problems = editorProblems(moved, [{ path: "content.workflow.steps.0.input_bindings.result", message, check: null, limit: null, rule: null }], AS_SENT);
-    expect([Object.fromEntries(problems.byKey), [...problems.refusedBindings]]).toEqual([{ accept: [message] }, ["accept.result"]]);
+    const problems = editorProblems(
+      moved,
+      [{ path: "content.workflow.steps.0.input_bindings.result", message, check: null, limit: null, rule: null }],
+      AS_SENT,
+    );
+    expect([Object.fromEntries(problems.byKey), [...problems.refusedBindings]]).toEqual([
+      { accept: [message] },
+      ["accept.result"],
+    ]);
   });
 });

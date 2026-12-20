@@ -29,7 +29,8 @@ export function inboxPlace(placement: ThreadPlacement | undefined, now: number):
 export function nextWakeAt(placements: Iterable<ThreadPlacement>, now: number): number | null {
   let next: number | null = null;
   for (const placement of placements) {
-    const until = placement.state === "snoozed" && placement.snoozedUntil !== null ? Date.parse(placement.snoozedUntil) : null;
+    const until =
+      placement.state === "snoozed" && placement.snoozedUntil !== null ? Date.parse(placement.snoozedUntil) : null;
     if (until !== null && until > now && (next === null || until < next)) {
       next = until;
     }

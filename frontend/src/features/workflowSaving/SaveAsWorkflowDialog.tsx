@@ -43,7 +43,15 @@ interface Pick {
  * (workflow-names WN-4): one line under the name says which, as Content finds the name's
  * Workflow, and Save waits for it, so the dialog never compares names itself.
  */
-export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: { projectId: string; threadId: string; onClose: () => void }) {
+export default function SaveAsWorkflowDialog({
+  projectId,
+  threadId,
+  onClose,
+}: {
+  projectId: string;
+  threadId: string;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const load = useCallback((signal: AbortSignal) => wholePath(threadId, signal), [threadId]);
@@ -53,14 +61,21 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
   // Content says what Save does with the name, before Save proposes (review of E3 round 3).
   const asked = name.trim();
   const loadAnswer = useCallback(
-    (signal: AbortSignal): Promise<NameAnswer> => (asked === "" ? Promise.resolve({ name: "", held: null }) : listWorkflows(projectId, null, signal, asked).then((listing) => ({ name: asked, held: listing.workflows[0] ?? null }))),
+    (signal: AbortSignal): Promise<NameAnswer> =>
+      asked === ""
+        ? Promise.resolve({ name: "", held: null })
+        : listWorkflows(projectId, null, signal, asked).then((listing) => ({
+            name: asked,
+            held: listing.workflows[0] ?? null,
+          })),
     [projectId, asked],
   );
   const { state: answer, reload: askAgain } = useLoad(loadAnswer);
   const outcome = nameOutcome(name, answer);
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({});
   const candidates = state.status === "loaded" ? saveCandidates(state.value) : [];
-  const pickOf = (candidate: SaveCandidate): Pick => picks[candidate.entryNumber] ?? { picked: true, start: candidate.defaultStart };
+  const pickOf = (candidate: SaveCandidate): Pick =>
+    picks[candidate.entryNumber] ?? { picked: true, start: candidate.defaultStart };
   const chosen = candidates.filter((candidate) => pickOf(candidate).picked);
   const lastEntry = state.status === "loaded" ? (state.value.at(-1)?.number ?? 1) : 1;
 
@@ -84,7 +99,9 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
       size="2xl"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" onClick={onClose}>{t("common.cancel")}</AppButton>
+          <AppButton variant="secondary" size="sm" onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
           <AppButton
             variant="primary"
             size="sm"
@@ -99,7 +116,17 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
       <div className="space-y-3">
         <Field
           label={t("workflowSaving.name")}
-          hint={outcome.kind === "continues" ? t(outcome.held.library === null ? "workflowSaving.nextVersion" : "workflowSaving.projectVersion", { name: outcome.held.name }) : outcome.kind === "new" ? t("workflowSaving.newWorkflow") : outcome.kind === "asking" ? t("workflowSaving.checkingName") : undefined}
+          hint={
+            outcome.kind === "continues"
+              ? t(outcome.held.library === null ? "workflowSaving.nextVersion" : "workflowSaving.projectVersion", {
+                  name: outcome.held.name,
+                })
+              : outcome.kind === "new"
+                ? t("workflowSaving.newWorkflow")
+                : outcome.kind === "asking"
+                  ? t("workflowSaving.checkingName")
+                  : undefined
+          }
         >
           {(control) => (
             <input
@@ -112,14 +139,26 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
             />
           )}
         </Field>
-        {outcome.kind === "failed" ? <LoadStatus state={answer} loadingLabel={t("workflowSaving.checkingName")} onRetry={askAgain} compact={true} /> : null}
+        {outcome.kind === "failed" ? (
+          <LoadStatus
+            state={answer}
+            loadingLabel={t("workflowSaving.checkingName")}
+            onRetry={askAgain}
+            compact={true}
+          />
+        ) : null}
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-        {state.status === "loaded" && candidates.length === 0 ? <p className="app-text-muted text-sm">{t("workflowSaving.nothing")}</p> : null}
+        {state.status === "loaded" && candidates.length === 0 ? (
+          <p className="app-text-muted text-sm">{t("workflowSaving.nothing")}</p>
+        ) : null}
         <ol className="space-y-1">
           {candidates.map((candidate) => {
             const pick = pickOf(candidate);
             return (
-              <li key={candidate.entryNumber} className="app-surface flex flex-wrap items-center gap-2 rounded border px-2 py-1.5 text-sm">
+              <li
+                key={candidate.entryNumber}
+                className="app-surface flex flex-wrap items-center gap-2 rounded border px-2 py-1.5 text-sm"
+              >
                 <input
                   type="checkbox"
                   checked={pick.picked}
@@ -128,7 +167,11 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
                     setPicks({ ...picks, [candidate.entryNumber]: { ...pick, picked: event.target.checked } });
                   }}
                 />
-                <Chip>{candidate.kind === "human_step" ? stepKindText("human", t) : t(`workflowSaving.kinds.${candidate.kind}`)}</Chip>
+                <Chip>
+                  {candidate.kind === "human_step"
+                    ? stepKindText("human", t)
+                    : t(`workflowSaving.kinds.${candidate.kind}`)}
+                </Chip>
                 <span className="min-w-0 flex-1 truncate">
                   {t("threads.log.entry", { entry: candidate.entryNumber })} {candidate.stepKey ?? candidate.preview}
                 </span>
@@ -137,7 +180,13 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
                   value={pick.start}
                   aria-label={t("workflowSaving.start")}
                   onChange={(event) => {
-                    setPicks({ ...picks, [candidate.entryNumber]: { ...pick, start: event.target.value === "automatic" ? "automatic" : "on_request" } });
+                    setPicks({
+                      ...picks,
+                      [candidate.entryNumber]: {
+                        ...pick,
+                        start: event.target.value === "automatic" ? "automatic" : "on_request",
+                      },
+                    });
                   }}
                 >
                   <option value="on_request">{t("workflowSaving.starts.on_request")}</option>

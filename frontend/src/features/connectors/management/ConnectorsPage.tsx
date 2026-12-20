@@ -5,7 +5,11 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "../setup/ConnectSteps";
-import { GUIDE_STARTS_AT_PAIRING, SETTLING_POLL_BOUND_MILLISECONDS, WAITING_POLL_MILLISECONDS } from "../setup/useConnectorSetup";
+import {
+  GUIDE_STARTS_AT_PAIRING,
+  SETTLING_POLL_BOUND_MILLISECONDS,
+  WAITING_POLL_MILLISECONDS,
+} from "../setup/useConnectorSetup";
 import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { useWithin } from "../../../shared/loading/clocks";
 import { pcConnectorsOf, reportedPcsOf } from "../setup/setupProgress";
@@ -40,7 +44,10 @@ export default function ConnectorsPage() {
   // reports then shows its agents with no reload (the orchestrator, 19 Nov).
   const settling = useWithin(SETTLING_POLL_BOUND_MILLISECONDS);
   const loaded = state.status === "loaded" ? pcConnectorsOf(state.value) : null;
-  const waiting = loaded !== null && (reportedPcsOf(loaded).length === 0 || (settling && loaded.some((pc) => !pc.status.online || pc.status.reportReceivedAt === null)));
+  const waiting =
+    loaded !== null &&
+    (reportedPcsOf(loaded).length === 0 ||
+      (settling && loaded.some((pc) => !pc.status.online || pc.status.reportReceivedAt === null)));
   useRefreshWhileVisible(following.tick, waiting || following.value.following ? WAITING_POLL_MILLISECONDS : null);
 
   return (
@@ -50,7 +57,12 @@ export default function ConnectorsPage() {
         <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
       </div>
       {/* The server may well have answered: the list is what failed (TR-B5-04). */}
-      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} failedTitle={t("connectors.list.loadFailed")} />
+      <LoadStatus
+        state={state}
+        loadingLabel={t("common.loading")}
+        onRetry={reload}
+        failedTitle={t("connectors.list.loadFailed")}
+      />
       <FollowPcProvider value={following.value}>
         {state.status === "loaded" ? <ConnectorsOverview connectors={state.value} onChanged={reload} /> : null}
       </FollowPcProvider>
@@ -58,7 +70,13 @@ export default function ConnectorsPage() {
   );
 }
 
-function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly ListedConnector[]; onChanged: () => void }) {
+function ConnectorsOverview({
+  connectors,
+  onChanged,
+}: {
+  connectors: readonly ListedConnector[];
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const { session } = useSession();
   // The server's offered release: a PC that runs an older one offers Update (F159).
@@ -66,7 +84,13 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   const offered = downloads.status === "loaded" ? downloads.value : null;
   const userId = session.status === "signedIn" ? session.session.account.userId : "";
   const [mark, setMark] = useState<ThisPcMark>(() => readThisPcMark(userId));
-  const remember = useCallback((next: ThisPcMark) => { writeThisPcMark(userId, next); setMark(next); }, [userId]);
+  const remember = useCallback(
+    (next: ThisPcMark) => {
+      writeThisPcMark(userId, next);
+      setMark(next);
+    },
+    [userId],
+  );
   const pcs = pcConnectorsOf(connectors);
   usePairedHere(userId, pcs, remember);
   // A "DMW server" host a key-use grant paired is not a PC: never this one, listed after the PCs.
@@ -85,7 +109,12 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
       />
     );
   };
-  const iAmHere = (connector: ListedConnector): PcLineAction => ({ label: t("connectors.thisPc.iAmHere"), onClick: () => { remember(connector.connectorId); } });
+  const iAmHere = (connector: ListedConnector): PcLineAction => ({
+    label: t("connectors.thisPc.iAmHere"),
+    onClick: () => {
+      remember(connector.connectorId);
+    },
+  });
   return (
     <>
       {view.kind !== "no_pc" ? null : (
@@ -95,14 +124,26 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
             <ConnectSteps />
           </section>
           {/* A "DMW server" host stays visible without a PC of one's own (Sol N3). */}
-          {hosts.length === 0 ? null : <PcSection title={t("connectors.list.yourPcs")}>{hosts.map((host) => line(host))}</PcSection>}
+          {hosts.length === 0 ? null : (
+            <PcSection title={t("connectors.list.yourPcs")}>{hosts.map((host) => line(host))}</PcSection>
+          )}
         </>
       )}
       {view.kind !== "this_pc" ? null : (
         <>
           <PcSection title={t("connectors.list.thisPc")}>
             {/* Only a PC this browser was marked for can be wrong; one paired PC is this one (F78). */}
-            {line(view.pc, mark === view.pc.connectorId || pcs.length === 1 ? { label: t("connectors.thisPc.notThisPc"), onClick: () => { remember("none"); } } : undefined)}
+            {line(
+              view.pc,
+              mark === view.pc.connectorId || pcs.length === 1
+                ? {
+                    label: t("connectors.thisPc.notThisPc"),
+                    onClick: () => {
+                      remember("none");
+                    },
+                  }
+                : undefined,
+            )}
           </PcSection>
           <ProvidersSection connectors={[view.pc]} />
           {view.others.length + hosts.length === 0 ? null : (
@@ -119,7 +160,16 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
           <PcSection title={t("connectors.thisPc.which")}>
             {view.pcs.map((pc) => line(pc, undefined, iAmHere(pc)))}
             <li>
-              <AppButton type="button" variant="ghost" size="xs" onClick={() => { remember("none"); }}>{t("connectors.thisPc.noneOfThem")}</AppButton>
+              <AppButton
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  remember("none");
+                }}
+              >
+                {t("connectors.thisPc.noneOfThem")}
+              </AppButton>
             </li>
             {hosts.map((host) => line(host))}
           </PcSection>
@@ -148,7 +198,9 @@ function PcSection({ title, children }: { title: string; children: ReactNode }) 
   const headingId = useId();
   return (
     <section className="space-y-2" aria-labelledby={headingId}>
-      <h2 id={headingId} className="app-label text-sm">{title}</h2>
+      <h2 id={headingId} className="app-label text-sm">
+        {title}
+      </h2>
       <ul className="space-y-2">{children}</ul>
     </section>
   );

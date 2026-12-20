@@ -39,12 +39,9 @@ export default function LanguageThemeControls({
   const selectClass = classNames(
     "app-input app-select app-option-card-select",
     layout === "grid" ? "w-full" : "",
-    compact ? "app-input-compact text-xs" : ""
+    compact ? "app-input-compact text-xs" : "",
   );
-  const labelClass = classNames(
-    "app-text-muted app-option-card-label text-xs font-medium",
-    subtle ? "opacity-85" : ""
-  );
+  const labelClass = classNames("app-text-muted app-option-card-label text-xs font-medium", subtle ? "opacity-85" : "");
   const symbol = (kind: "language" | "theme") =>
     showSymbols ? <span className={`app-control-symbol app-control-symbol-${kind}`} aria-hidden={true} /> : undefined;
 
@@ -55,7 +52,7 @@ export default function LanguageThemeControls({
         layout === "inline" ? "app-option-cards-inline" : "app-option-cards-grid",
         subtle && "app-option-cards-subtle",
         slim && "app-option-cards-slim",
-        className
+        className,
       )}
     >
       <OptionCard

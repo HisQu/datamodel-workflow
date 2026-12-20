@@ -9,7 +9,10 @@ export const NO_REPLACEMENT = "none";
  * (`null` until chosen); `reason` is one line, as module B stores it. Pure.
  */
 export function retired(draft: WorkflowContent, replacedBy: string | null, reason: string): WorkflowContent {
-  return { ...draft, lifecycle: { state: "retired", reason: reason.replace(/\s*[\r\n]+\s*/g, " "), replaced_by: replacedBy } };
+  return {
+    ...draft,
+    lifecycle: { state: "retired", reason: reason.replace(/\s*[\r\n]+\s*/g, " "), replaced_by: replacedBy },
+  };
 }
 
 /** What still keeps a retirement from being saved: a replacement, or `NO_REPLACEMENT`, and a reason (PS-8). */

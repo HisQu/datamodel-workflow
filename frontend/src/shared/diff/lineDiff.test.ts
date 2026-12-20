@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hasChanges, lineDiff, withCollapsedContext } from "./lineDiff";
 
-const kinds = (oldText: string, newText: string) => lineDiff(oldText, newText).map((line) => `${line.kind[0] ?? ""} ${line.text}`);
+const kinds = (oldText: string, newText: string) =>
+  lineDiff(oldText, newText).map((line) => `${line.kind[0] ?? ""} ${line.text}`);
 
 describe("lineDiff", () => {
   it("marks the lines a prompt change removed and added, keeping the rest", () => {
@@ -27,13 +28,10 @@ describe("withCollapsedContext", () => {
     const before = ["a", "b", "c", "d", "e", "f", "g"].join("\n");
     const after = ["a", "b", "c", "D", "e", "f", "g"].join("\n");
     const rows = withCollapsedContext(lineDiff(before, after), 1);
-    expect(rows.map((row) => (row.kind === "collapsed" ? `… ${String(row.lines.length)}` : `${row.kind[0] ?? ""} ${row.text}`))).toEqual([
-      "… 2",
-      "u c",
-      "r d",
-      "a D",
-      "u e",
-      "… 2",
-    ]);
+    expect(
+      rows.map((row) =>
+        row.kind === "collapsed" ? `… ${String(row.lines.length)}` : `${row.kind[0] ?? ""} ${row.text}`,
+      ),
+    ).toEqual(["… 2", "u c", "r d", "a D", "u e", "… 2"]);
   });
 });

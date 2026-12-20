@@ -22,9 +22,15 @@ export interface ItemFacts {
 export type ItemOrigin = { readonly kind: "hand" } | { readonly kind: "workflow"; readonly name: string };
 
 /** The facts of each reference that names an item; one that names none, or fails to read, is left out. */
-export async function readItemFacts(projectId: string, references: readonly string[], signal: AbortSignal): Promise<ReadonlyMap<string, ItemFacts>> {
+export async function readItemFacts(
+  projectId: string,
+  references: readonly string[],
+  signal: AbortSignal,
+): Promise<ReadonlyMap<string, ItemFacts>> {
   const [items, labels] = await Promise.all([
-    Promise.all(references.map(async (reference) => [reference, await orNothing(readProcessItem(reference, signal))] as const)),
+    Promise.all(
+      references.map(async (reference) => [reference, await orNothing(readProcessItem(reference, signal))] as const),
+    ),
     orNothing(resolveVersionLabels(projectId, { itemVersions: references, collectionVersions: [] }, signal)),
   ]);
   const facts = new Map<string, ItemFacts>();
@@ -40,11 +46,17 @@ export async function readItemFacts(projectId: string, references: readonly stri
 const NO_FACTS: ReadonlyMap<string, ItemFacts> = new Map();
 
 /** The facts of `references` in `projectId`; none without a project, while loading, or on failure. */
-export function useItemFacts(projectId: string | undefined, references: readonly string[]): ReadonlyMap<string, ItemFacts> {
+export function useItemFacts(
+  projectId: string | undefined,
+  references: readonly string[],
+): ReadonlyMap<string, ItemFacts> {
   // By value, so a new array with the same references doesn't load again.
   const key = [...new Set(references)].sort().join("\n");
   const load = useCallback(
-    (signal: AbortSignal) => (projectId === undefined || key === "" ? Promise.resolve(NO_FACTS) : readItemFacts(projectId, key.split("\n"), signal)),
+    (signal: AbortSignal) =>
+      projectId === undefined || key === ""
+        ? Promise.resolve(NO_FACTS)
+        : readItemFacts(projectId, key.split("\n"), signal),
     [projectId, key],
   );
   const { state } = useLoad(load);

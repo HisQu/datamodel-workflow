@@ -28,7 +28,14 @@ interface ErrorNoticeProps {
  * what to do, in the user's language, from the error's kind and code. It stays in the pane
  * that failed; the rest of the app keeps working.
  */
-export default function ErrorNotice({ error, onRetry, compact = false, className, title: failedWhat, message: remedy }: ErrorNoticeProps) {
+export default function ErrorNotice({
+  error,
+  onRetry,
+  compact = false,
+  className,
+  title: failedWhat,
+  message: remedy,
+}: ErrorNoticeProps) {
   const { t } = useTranslation();
   const parts = useContext(NoticePartsContext);
   // A call refused for a permission one lacks says what would open it, as every refusal does (GS-8).
@@ -44,13 +51,35 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const description = describeUiError(error);
   const values = description.messageValues;
   const named = description.namedProject;
-  const title = failedWhat ?? (named === undefined ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: parts === null ? <AnotherProject /> : <>{parts.projectName(named)}</> }} />);
+  const title =
+    failedWhat ??
+    (named === undefined ? (
+      t(description.titleKey, values)
+    ) : (
+      <Trans
+        i18nKey={description.titleKey}
+        values={values}
+        components={{ project: parts === null ? <AnotherProject /> : <>{parts.projectName(named)}</> }}
+      />
+    ));
   const pc = description.namedPc;
   // A refusal no grant opens (DMW's own project, a project not active) says its own reason, never "ask an administrator".
   const ownReason = refused === null || refused.refusal === "missing_permission" ? null : decisionReason(t, refused);
-  const message = ownReason ?? remedy ?? (pc === undefined ? t(description.messageKey, values) : <NamedPcText connectorId={pc} i18nKey={description.messageKey} values={values} />);
+  const message =
+    ownReason ??
+    remedy ??
+    (pc === undefined ? (
+      t(description.messageKey, values)
+    ) : (
+      <NamedPcText connectorId={pc} i18nKey={description.messageKey} values={values} />
+    ));
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
-  const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
+  const reload =
+    error.kind === "appOutdated"
+      ? () => {
+          window.location.reload();
+        }
+      : undefined;
   const retry = reload ?? (description.retryable ? onRetry : undefined);
   const retryLabel = t(reload === undefined ? "errors.retry" : "errors.reload");
 
@@ -59,8 +88,16 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
       <div className={className ?? "px-2 py-3 text-xs"} role="alert">
         <p className="app-status-text-error font-semibold">{title}</p>
         <p className="app-text-muted">{message}</p>
-        {description.technicalDetail ? <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="app-text-muted" /> : null}
-        {description.agentMessage === undefined ? null : <AgentWords words={description.agentMessage} className="app-text-muted" />}
+        {description.technicalDetail ? (
+          <TechnicalDetail
+            detail={description.technicalDetail}
+            folded={description.technicalDetailFolded === true}
+            className="app-text-muted"
+          />
+        ) : null}
+        {description.agentMessage === undefined ? null : (
+          <AgentWords words={description.agentMessage} className="app-text-muted" />
+        )}
         {retry ? (
           <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
             {retryLabel}
@@ -75,9 +112,15 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
       <StatusMessage tone={description.tone} title={title}>
         <p>{message}</p>
         {description.technicalDetail ? (
-          <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="mt-2 text-xs" />
+          <TechnicalDetail
+            detail={description.technicalDetail}
+            folded={description.technicalDetailFolded === true}
+            className="mt-2 text-xs"
+          />
         ) : null}
-        {description.agentMessage === undefined ? null : <AgentWords words={description.agentMessage} className="mt-2 text-xs" />}
+        {description.agentMessage === undefined ? null : (
+          <AgentWords words={description.agentMessage} className="mt-2 text-xs" />
+        )}
         {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
@@ -94,7 +137,15 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
  * the reader's own, online or not, as the Thread's hosting line names it; "the host's PC"
  * otherwise, since another person's PC stays unnamed (TA-4).
  */
-function NamedPcText({ connectorId, i18nKey, values }: { connectorId: string; i18nKey: string; values: UiErrorDescription["messageValues"] }) {
+function NamedPcText({
+  connectorId,
+  i18nKey,
+  values,
+}: {
+  connectorId: string;
+  i18nKey: string;
+  values: UiErrorDescription["messageValues"];
+}) {
   const { t } = useTranslation();
   const parts = useContext(NoticePartsContext);
   const say = (name: string | null) => t(i18nKey, { ...values, pc: name ?? t("threads.toolApproval.hostPc") });
@@ -143,7 +194,13 @@ function RequestReference({ requestId }: { requestId: string }) {
   }
   return (
     <p className="mt-2 text-xs">
-      <AppButton variant="secondary" size="xs" onClick={() => { openIssueReport({ reference: requestId }); }}>
+      <AppButton
+        variant="secondary"
+        size="xs"
+        onClick={() => {
+          openIssueReport({ reference: requestId });
+        }}
+      >
         {t("errors.reportThis")}
       </AppButton>
       {" · "}

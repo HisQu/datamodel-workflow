@@ -12,7 +12,9 @@ export default function PairCommand({ className }: { className?: string }) {
   const server = useConnectorServerAddress();
   if (server.kind === "loading") return null;
   if (server.kind === "not_configured") {
-    return <p className={classNames("app-text-muted text-xs", className)}>{t("connectors.pairCommand.notConfigured")}</p>;
+    return (
+      <p className={classNames("app-text-muted text-xs", className)}>{t("connectors.pairCommand.notConfigured")}</p>
+    );
   }
   return <CommandLine command={`dmw-connector pair ${server.address}`} className={className} />;
 }

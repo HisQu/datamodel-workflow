@@ -18,23 +18,34 @@ export function holds(grants: readonly Grant[], permission: Permission): boolean
 
 /** The kinds a set curates, in the order of `itemKinds`. */
 export function curatedKinds(grants: readonly Grant[], itemKinds: readonly string[]): readonly string[] {
-  const curated = new Set(grants.flatMap((grant) => (grant.permission === "curate" && grant.itemKind !== null ? [grant.itemKind] : [])));
+  const curated = new Set(
+    grants.flatMap((grant) => (grant.permission === "curate" && grant.itemKind !== null ? [grant.itemKind] : [])),
+  );
   return itemKinds.filter((kind) => curated.has(kind));
 }
 
 /** The set with `permission` switched on or off; Curate on means every kind. */
-export function withPermission(grants: readonly Grant[], permission: Permission, on: boolean, itemKinds: readonly string[]): readonly Grant[] {
+export function withPermission(
+  grants: readonly Grant[],
+  permission: Permission,
+  on: boolean,
+  itemKinds: readonly string[],
+): readonly Grant[] {
   const others = grants.filter((grant) => grant.permission !== permission);
   if (!on) return others;
-  const added: readonly Grant[] = permission === "curate"
-    ? itemKinds.map((kind) => ({ permission, itemKind: kind }))
-    : [{ permission, itemKind: null }];
+  const added: readonly Grant[] =
+    permission === "curate"
+      ? itemKinds.map((kind) => ({ permission, itemKind: kind }))
+      : [{ permission, itemKind: null }];
   return sortedGrants([...others, ...added]);
 }
 
 /** The set curating exactly `kinds`; none takes Curate away. */
 export function withCuratedKinds(grants: readonly Grant[], kinds: readonly string[]): readonly Grant[] {
-  return sortedGrants([...grants.filter((grant) => grant.permission !== "curate"), ...kinds.map((kind) => ({ permission: "curate" as const, itemKind: kind }))]);
+  return sortedGrants([
+    ...grants.filter((grant) => grant.permission !== "curate"),
+    ...kinds.map((kind) => ({ permission: "curate" as const, itemKind: kind })),
+  ]);
 }
 
 /** Whether a change from `before` to `after` switches on the server's keys, which needs a reason. */
@@ -44,11 +55,17 @@ export function switchesOnServerKeys(before: readonly Grant[], after: readonly G
 
 /** The permissions a set names, each once, in screen order. */
 export function permissionsOf(grants: readonly Grant[]): readonly Permission[] {
-  return [...new Set(grants.map((grant) => grant.permission))].sort((left, right) => permissionRank(left) - permissionRank(right));
+  return [...new Set(grants.map((grant) => grant.permission))].sort(
+    (left, right) => permissionRank(left) - permissionRank(right),
+  );
 }
 
 function sortedGrants(grants: readonly Grant[]): readonly Grant[] {
-  return [...grants].sort((left, right) => permissionRank(left.permission) - permissionRank(right.permission) || grantKey(left).localeCompare(grantKey(right)));
+  return [...grants].sort(
+    (left, right) =>
+      permissionRank(left.permission) - permissionRank(right.permission) ||
+      grantKey(left).localeCompare(grantKey(right)),
+  );
 }
 
 /**
@@ -74,15 +91,22 @@ export function withInclusionChoice(
 ): readonly GrantOverride[] {
   const others = overrides.filter((override) => override.permission !== permission);
   if (choice === "inherit") return others;
-  const granted = choice === "on"
-    ? withPermission([], permission, true, itemKinds)
-    : installationGrants.filter((grant) => grant.permission === permission);
+  const granted =
+    choice === "on"
+      ? withPermission([], permission, true, itemKinds)
+      : installationGrants.filter((grant) => grant.permission === permission);
   return [...others, ...granted.map((grant) => ({ ...grant, override: choice }))];
 }
 
 /** The overrides with Curate switched on here for exactly `kinds`; the other choices stay. */
-export function withCuratedKindsHere(overrides: readonly GrantOverride[], kinds: readonly string[]): readonly GrantOverride[] {
-  return [...overrides.filter((override) => override.permission !== "curate"), ...kinds.map((kind) => ({ permission: "curate" as const, itemKind: kind, override: "on" as const }))];
+export function withCuratedKindsHere(
+  overrides: readonly GrantOverride[],
+  kinds: readonly string[],
+): readonly GrantOverride[] {
+  return [
+    ...overrides.filter((override) => override.permission !== "curate"),
+    ...kinds.map((kind) => ({ permission: "curate" as const, itemKind: kind, override: "on" as const })),
+  ];
 }
 
 /**
@@ -94,6 +118,8 @@ export function grantedHere(base: readonly Grant[], overrides: readonly GrantOve
   const off = new Set(overrides.filter((override) => override.override === "off").map(grantKey));
   const kept = base.filter((grant) => !off.has(grantKey(grant)));
   const keptKeys = new Set(kept.map(grantKey));
-  const added = overrides.filter((override) => override.override === "on" && !keptKeys.has(grantKey(override))).map(({ permission, itemKind }) => ({ permission, itemKind }));
+  const added = overrides
+    .filter((override) => override.override === "on" && !keptKeys.has(grantKey(override)))
+    .map(({ permission, itemKind }) => ({ permission, itemKind }));
   return sortedGrants([...kept, ...added]);
 }

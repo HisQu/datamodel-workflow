@@ -25,7 +25,14 @@ export default function RoundFromRuns({ projectId, ticked, onTicking }: RoundFro
   if (state.status !== "loaded" || !state.value.mayOpen) return null;
   if (ticked === null) {
     return (
-      <AppButton variant="secondary" size="xs" className="mx-2 mb-1" onClick={() => { onTicking(new Set()); }}>
+      <AppButton
+        variant="secondary"
+        size="xs"
+        className="mx-2 mb-1"
+        onClick={() => {
+          onTicking(new Set());
+        }}
+      >
         {t("threads.list.readingRound.fromRuns")}
       </AppButton>
     );
@@ -35,9 +42,19 @@ export default function RoundFromRuns({ projectId, ticked, onTicking }: RoundFro
       <p className="app-text-muted text-xs">{t("threads.list.readingRound.fromRunsHint")}</p>
       <div className="flex flex-wrap gap-2">
         {ticked.size === 0 ? null : (
-          <ButtonLink to={appPaths.newReadingRound([...ticked])} size="xs">{t("threads.list.readingRound.continue", { count: ticked.size })}</ButtonLink>
+          <ButtonLink to={appPaths.newReadingRound([...ticked])} size="xs">
+            {t("threads.list.readingRound.continue", { count: ticked.size })}
+          </ButtonLink>
         )}
-        <AppButton variant="secondary" size="xs" onClick={() => { onTicking(null); }}>{t("common.cancel")}</AppButton>
+        <AppButton
+          variant="secondary"
+          size="xs"
+          onClick={() => {
+            onTicking(null);
+          }}
+        >
+          {t("common.cancel")}
+        </AppButton>
       </div>
     </div>
   );

@@ -27,20 +27,48 @@ it("takes a Run it removed out of the followed Runs list at once, then shows the
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const dialog = createElement(RemoveRunDialog, { projectId: "fictional-project", threadId: "fictional-run", title: "A fictional Run", onClose: () => undefined });
+  const dialog = createElement(RemoveRunDialog, {
+    projectId: "fictional-project",
+    threadId: "fictional-run",
+    title: "A fictional Run",
+    onClose: () => undefined,
+  });
   await act(async () => {
-    root.render(createElement(ThreadLiveContext.Provider, { value: live }, createElement(MemoryRouter, { initialEntries: ["/threads/fictional-run"] }, createElement(Routes, null,
-      createElement(Route, { path: "/threads/:threadId", element: dialog }),
-      createElement(Route, { path: appPaths.threads(), element: createElement("p", null, "the Runs list") }),
-    ))));
+    root.render(
+      createElement(
+        ThreadLiveContext.Provider,
+        { value: live },
+        createElement(
+          MemoryRouter,
+          { initialEntries: ["/threads/fictional-run"] },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, { path: "/threads/:threadId", element: dialog }),
+            createElement(Route, { path: appPaths.threads(), element: createElement("p", null, "the Runs list") }),
+          ),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
-  const remove = [...document.body.querySelectorAll("button")].find((button) => button.textContent === i18n.t("threads.actions.remove"));
+  await act(async () => {
+    await Promise.resolve();
+  });
+  const remove = [...document.body.querySelectorAll("button")].find(
+    (button) => button.textContent === i18n.t("threads.actions.remove"),
+  );
   expect(remove).toBeDefined();
-  await act(async () => { remove?.click(); await Promise.resolve(); await Promise.resolve(); });
+  await act(async () => {
+    remove?.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
   expect(threadRemoved).toHaveBeenCalledWith("fictional-project", "fictional-run");
   expect(document.body.textContent).toContain("the Runs list");
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   container.remove();
 });

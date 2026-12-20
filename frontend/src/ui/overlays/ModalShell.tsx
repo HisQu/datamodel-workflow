@@ -60,7 +60,13 @@ export default function ModalShell({
     <div
       ref={overlayRef}
       className={`fixed inset-0 ${zIndexClassName} app-modal-overlay flex items-center justify-center p-4`}
-      onMouseDown={closeOnOutsideClick && !closeDisabled ? (event) => { if (event.target === event.currentTarget) onClose(); } : undefined}
+      onMouseDown={
+        closeOnOutsideClick && !closeDisabled
+          ? (event) => {
+              if (event.target === event.currentTarget) onClose();
+            }
+          : undefined
+      }
     >
       <div
         ref={dialogRef}
@@ -69,7 +75,9 @@ export default function ModalShell({
         aria-labelledby={titleId}
         aria-describedby={subtitle === undefined ? undefined : subtitleId}
         tabIndex={-1}
-        onKeyDown={(event) => { handleModalKeys(event, closeDisabled, onClose); }}
+        onKeyDown={(event) => {
+          handleModalKeys(event, closeDisabled, onClose);
+        }}
         className={`app-modal-container relative flex max-h-[92vh] w-full ${SIZE_CLASS[size]} flex-col overflow-hidden outline-none`}
       >
         <DialogHeader

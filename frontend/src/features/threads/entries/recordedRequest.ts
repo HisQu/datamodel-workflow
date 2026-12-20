@@ -6,5 +6,7 @@ import type { TurnRequestedPayload } from "../../../api/threads/liveMessages";
  * recorded order under its purpose, its text exactly as it was sent.
  */
 export function recordedRequestText(input: TurnRequestedPayload["input"], t: TFunction): string {
-  return input.map((block) => `=== ${t(`threads.turn.inputPurposes.${block.purpose}`)} ===\n${block.text}\n`).join("\n");
+  return input
+    .map((block) => `=== ${t(`threads.turn.inputPurposes.${block.purpose}`)} ===\n${block.text}\n`)
+    .join("\n");
 }

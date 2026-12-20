@@ -12,7 +12,15 @@ import { footOffersFork } from "./viewerActions";
  * fork is, not that this Run can't go on. Where it can't (its host may not answer its step), the step offers the fork.
  * Where module C refuses the viewer that fork for what the Run's process schema needs, there is nothing to offer.
  */
-export default function WithoutAgent({ mayFork, atEntry, onFork }: { mayFork: boolean; atEntry: number; onFork: () => void }) {
+export default function WithoutAgent({
+  mayFork,
+  atEntry,
+  onFork,
+}: {
+  mayFork: boolean;
+  atEntry: number;
+  onFork: () => void;
+}) {
   const { t } = useTranslation();
   const { overview, nameOf, viewerIsHost, openTurn } = useThreadContext();
   const offersFork = !viewerIsHost && footOffersFork(overview.viewer, mayFork);
@@ -22,7 +30,9 @@ export default function WithoutAgent({ mayFork, atEntry, onFork }: { mayFork: bo
       {openTurn === null ? null : <TurnControls />}
       {offersFork ? (
         <>
-          <p className="app-text text-sm">{t("threads.fork.ownCopy", { entry: atEntry, host: nameOf(overview.host) })}</p>
+          <p className="app-text text-sm">
+            {t("threads.fork.ownCopy", { entry: atEntry, host: nameOf(overview.host) })}
+          </p>
           <AppButton variant="secondary" size="sm" onClick={onFork}>
             <ForkIcon />
             {t("threads.fork.atLatest")}

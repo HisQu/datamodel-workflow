@@ -1,6 +1,13 @@
 import type { TFunction } from "i18next";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { classText, itemKindText, sentenceCase, spaced, stepKindClass, termDefinition } from "../../../api/content/processTermWords";
+import {
+  classText,
+  itemKindText,
+  sentenceCase,
+  spaced,
+  stepKindClass,
+  termDefinition,
+} from "../../../api/content/processTermWords";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import type { SourceItemKind } from "../model/graphSources";
 

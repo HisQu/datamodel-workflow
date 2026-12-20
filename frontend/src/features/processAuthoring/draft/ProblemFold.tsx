@@ -17,9 +17,17 @@ export default function ProblemFold({ title, holdsProblem, compact = false, chil
     <ExpandableSection
       title={title}
       expanded={open || holdsProblem}
-      onToggle={() => { setOpen((shown) => !shown); }}
+      onToggle={() => {
+        setOpen((shown) => !shown);
+      }}
       persistAfterFirstExpand
-      {...(compact ? { className: "basis-full", headerClassName: "!px-3 !py-1.5", bodyClassName: "flex flex-wrap items-center gap-x-3 gap-y-1 !p-3" } : { bodyClassName: "space-y-3" })}
+      {...(compact
+        ? {
+            className: "basis-full",
+            headerClassName: "!px-3 !py-1.5",
+            bodyClassName: "flex flex-wrap items-center gap-x-3 gap-y-1 !p-3",
+          }
+        : { bodyClassName: "space-y-3" })}
     >
       {children}
     </ExpandableSection>

@@ -29,7 +29,9 @@ export function useFollowPc(): FollowPc {
 /** For the page that lists the PCs: what it gives its parts, and what each tick of its poll does. */
 export function useFollowing(refresh: () => void): { readonly value: FollowPc; readonly tick: () => void } {
   const [until, setUntil] = useState<number | null>(null);
-  const follow = useCallback(() => { setUntil(Date.now() + FOLLOW_MILLISECONDS); }, []);
+  const follow = useCallback(() => {
+    setUntil(Date.now() + FOLLOW_MILLISECONDS);
+  }, []);
   const tick = useCallback(() => {
     if (until !== null && Date.now() >= until) setUntil(null);
     refresh();

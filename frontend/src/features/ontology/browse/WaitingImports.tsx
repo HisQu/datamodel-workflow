@@ -22,9 +22,19 @@ export default function WaitingImports({ projectId }: { readonly projectId: stri
       <ul className="list-disc pl-5">
         {state.value.map((waiting) => (
           <li key={waiting.changeSetId}>
-            <WorkspaceLink route={appPaths.review(waiting.changeSetId)} className="app-link underline">{waiting.title}</WorkspaceLink>
-            {" · "}{t("ontologyViewer.upstream.waitingOpened", { when: formatTimeAgo(waiting.openedAt, i18n.resolvedLanguage) })}
-            {waiting.state === "sent_back" ? <>{" · "}{t("ontologyViewer.upstream.waitingSentBack")}</> : null}
+            <WorkspaceLink route={appPaths.review(waiting.changeSetId)} className="app-link underline">
+              {waiting.title}
+            </WorkspaceLink>
+            {" · "}
+            {t("ontologyViewer.upstream.waitingOpened", {
+              when: formatTimeAgo(waiting.openedAt, i18n.resolvedLanguage),
+            })}
+            {waiting.state === "sent_back" ? (
+              <>
+                {" · "}
+                {t("ontologyViewer.upstream.waitingSentBack")}
+              </>
+            ) : null}
           </li>
         ))}
       </ul>

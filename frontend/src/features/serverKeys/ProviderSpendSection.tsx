@@ -36,17 +36,23 @@ export default function ProviderSpendSection() {
 
 function SpendRow({ spend }: { spend: ProviderSpend }) {
   const { t, i18n } = useTranslation();
-  const dollars = (amount: string) => new Intl.NumberFormat(i18n.language, { style: "currency", currency: "USD" }).format(Number(amount));
+  const dollars = (amount: string) =>
+    new Intl.NumberFormat(i18n.language, { style: "currency", currency: "USD" }).format(Number(amount));
   const limit =
     spend.limitUsd !== null
-      ? t(spend.limitSource === "stated" ? "serverKeys.spend.limitStated" : "serverKeys.spend.limit", { amount: dollars(spend.limitUsd) })
+      ? t(spend.limitSource === "stated" ? "serverKeys.spend.limitStated" : "serverKeys.spend.limit", {
+          amount: dollars(spend.limitUsd),
+        })
       : spend.limitProblem !== null
         ? t("serverKeys.spend.limitNotRead", { reason: spend.limitProblem })
         : t("serverKeys.spend.noLimit");
   return (
     <li className="space-y-0.5 py-2 text-sm">
       <p className="font-semibold">
-        {t(`serverKeys.api.${spend.provider}`)} <span className="app-text-muted font-normal">· {spend.scope === "organization" ? t("serverKeys.spend.organization") : spend.scope}</span>
+        {t(`serverKeys.api.${spend.provider}`)}{" "}
+        <span className="app-text-muted font-normal">
+          · {spend.scope === "organization" ? t("serverKeys.spend.organization") : spend.scope}
+        </span>
       </p>
       <p>
         {spend.spentUsd !== null
@@ -54,7 +60,9 @@ function SpendRow({ spend }: { spend: ProviderSpend }) {
           : t("serverKeys.spend.notRead", { reason: spend.spendProblem ?? "" })}
       </p>
       <p>{limit}</p>
-      <p className="app-text-muted text-xs">{t("serverKeys.spend.readAt", { time: formatDateTime(spend.readAt, i18n.language) })}</p>
+      <p className="app-text-muted text-xs">
+        {t("serverKeys.spend.readAt", { time: formatDateTime(spend.readAt, i18n.language) })}
+      </p>
     </li>
   );
 }

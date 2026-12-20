@@ -26,8 +26,16 @@ function item(offerId: string, state: IncomingHostOffer["state"]): IncomingHostO
 }
 
 const inbox = vi.hoisted(() => ({ offers: [] as IncomingHostOffer[] }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: Record<string, string>) => `${key} ${JSON.stringify(values ?? {})}`, i18n: { resolvedLanguage: "en" } }) }));
-vi.mock("./incomingHostOffers", () => ({ useHostOfferInbox: () => inbox, openHostOffers: (value: typeof inbox) => value.offers }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: Record<string, string>) => `${key} ${JSON.stringify(values ?? {})}`,
+    i18n: { resolvedLanguage: "en" },
+  }),
+}));
+vi.mock("./incomingHostOffers", () => ({
+  useHostOfferInbox: () => inbox,
+  openHostOffers: (value: typeof inbox) => value.offers,
+}));
 
 function rendered(): string {
   const router = createMemoryRouter([{ path: "*", element: createElement(HostOfferInbox) }]);

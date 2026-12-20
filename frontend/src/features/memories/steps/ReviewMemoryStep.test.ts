@@ -12,7 +12,10 @@ import ReviewMemoryStep from "./ReviewMemoryStep";
 
 const api = vi.hoisted(() => ({ readMemory: vi.fn(), answerHumanStep: vi.fn() }));
 vi.mock("../../../api/threads/memoriesApi", () => ({ readMemory: api.readMemory }));
-vi.mock("../../../api/threads/threadsApi", () => ({ answerHumanStep: api.answerHumanStep, newClientKey: () => "fictional-key" }));
+vi.mock("../../../api/threads/threadsApi", () => ({
+  answerHumanStep: api.answerHumanStep,
+  newClientKey: () => "fictional-key",
+}));
 vi.mock("./MemoryWording", () => ({ default: () => null }));
 vi.mock("../keep/PassageList", () => ({ default: () => null }));
 
@@ -47,13 +50,18 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
 async function show(payload: HumanStepRequestedPayload): Promise<void> {
   await act(async () => {
-    root.render(createElement(ReviewMemoryStep, { threadId: "thread-1", projectId: "fictional-project", entry, payload }));
+    root.render(
+      createElement(ReviewMemoryStep, { threadId: "thread-1", projectId: "fictional-project", entry, payload }),
+    );
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -83,20 +91,37 @@ async function typeComment(text: string): Promise<void> {
   });
 }
 
-it.each(["confirm", "discard"] as const)("asks for the comment its review requires, and sends it with %s", async (choice) => {
-  await show(request("required"));
-  expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe(i18n.t("threads.humanStep.commentRequired"));
-  const label = i18n.t(`memories.action.${choice}`);
-  expect(isOff(button(label))).toBe(true);
+it.each(["confirm", "discard"] as const)(
+  "asks for the comment its review requires, and sends it with %s",
+  async (choice) => {
+    await show(request("required"));
+    expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe(
+      i18n.t("threads.humanStep.commentRequired"),
+    );
+    const label = i18n.t(`memories.action.${choice}`);
+    expect(isOff(button(label))).toBe(true);
 
-  await typeComment("Matches the fictional letters.");
-  await act(async () => { button(label).click(); await Promise.resolve(); });
-  expect(api.answerHumanStep).toHaveBeenCalledWith("thread-1", expect.objectContaining({ choice, comment: "Matches the fictional letters." }));
-});
+    await typeComment("Matches the fictional letters.");
+    await act(async () => {
+      button(label).click();
+      await Promise.resolve();
+    });
+    expect(api.answerHumanStep).toHaveBeenCalledWith(
+      "thread-1",
+      expect.objectContaining({ choice, comment: "Matches the fictional letters." }),
+    );
+  },
+);
 
 it("keeps today's form, with no comment field, where the review names no rule", async () => {
   await show(request(null));
   expect(container.querySelector("textarea")).toBeNull();
-  await act(async () => { confirmButton().click(); await Promise.resolve(); });
-  expect(api.answerHumanStep).toHaveBeenCalledWith("thread-1", expect.objectContaining({ choice: "confirm", comment: null }));
+  await act(async () => {
+    confirmButton().click();
+    await Promise.resolve();
+  });
+  expect(api.answerHumanStep).toHaveBeenCalledWith(
+    "thread-1",
+    expect.objectContaining({ choice: "confirm", comment: null }),
+  );
 });

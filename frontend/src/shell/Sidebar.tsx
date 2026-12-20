@@ -38,25 +38,38 @@ export default function Sidebar({ open, section, onOpenChange, overlay = false }
   const widthAt = useCallback((clientX: number) => clientX - (aside.current?.getBoundingClientRect().left ?? 0), []);
   // Never more than half its pane, also as stored, so the handle holds the width it shows (Sol S1);
   // CSS keeps the half when the window narrows later. A pane not laid out yet sets no limit.
-  const setWidth = useCallback((next: number) => {
-    const paneWidth = aside.current?.parentElement?.getBoundingClientRect().width ?? 0;
-    const half = paneWidth > 0 ? Math.floor(paneWidth / 2) : SIDEBAR_WIDTH.max;
-    setStoredWidth(Math.max(SIDEBAR_WIDTH.min, Math.min(next, half)));
-  }, [setStoredWidth]);
+  const setWidth = useCallback(
+    (next: number) => {
+      const paneWidth = aside.current?.parentElement?.getBoundingClientRect().width ?? 0;
+      const half = paneWidth > 0 ? Math.floor(paneWidth / 2) : SIDEBAR_WIDTH.max;
+      setStoredWidth(Math.max(SIDEBAR_WIDTH.min, Math.min(next, half)));
+    },
+    [setStoredWidth],
+  );
 
   // Closed, the content stays mounted, so a list keeps its place and filter.
   return (
     <>
       {open ? null : (
         <div className="app-sidebar flex shrink-0 flex-col items-center border-r py-2">
-          <IconButton onClick={() => { onOpenChange(true); }} label={t("shell.openSidebar")} className="h-8 w-8">
+          <IconButton
+            onClick={() => {
+              onOpenChange(true);
+            }}
+            label={t("shell.openSidebar")}
+            className="h-8 w-8"
+          >
             <Bars3Icon className="h-5 w-5" />
           </IconButton>
         </div>
       )}
       <aside
         ref={aside}
-        className={classNames("app-sidebar flex shrink-0 flex-col border-r", overlay ? "absolute inset-y-0 left-0 z-30 max-w-[85%] shadow-lg" : "relative max-w-[50%]", !open && "hidden")}
+        className={classNames(
+          "app-sidebar flex shrink-0 flex-col border-r",
+          overlay ? "absolute inset-y-0 left-0 z-30 max-w-[85%] shadow-lg" : "relative max-w-[50%]",
+          !open && "hidden",
+        )}
         style={{ width: `${String(width)}px` }}
         aria-label={t("shell.sidebar")}
         aria-hidden={!open}
@@ -64,7 +77,13 @@ export default function Sidebar({ open, section, onOpenChange, overlay = false }
       >
         <div className="app-surface flex h-12 shrink-0 items-center justify-between border-b px-3">
           <p className="app-title truncate text-sm font-semibold">{t(`sections.${section}`)}</p>
-          <IconButton onClick={() => { onOpenChange(false); }} label={t("shell.closeSidebar")} className="h-8 w-8 shrink-0">
+          <IconButton
+            onClick={() => {
+              onOpenChange(false);
+            }}
+            label={t("shell.closeSidebar")}
+            className="h-8 w-8 shrink-0"
+          >
             <ChevronLeftIcon className="h-5 w-5" />
           </IconButton>
         </div>

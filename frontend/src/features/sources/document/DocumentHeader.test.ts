@@ -39,7 +39,9 @@ async function shown(render: (root: ReturnType<typeof createRoot>) => void, root
     render(root);
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
 }
 
 // Spec: F77 (Johannes, 28 Oct: a version by its release number, or its date before it has one,
@@ -55,22 +57,32 @@ it("says the open version is the latest, then older once the corpus has a newer 
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await shown((r) => { r.render(header("a".repeat(40))); }, root);
+    await shown((r) => {
+      r.render(header("a".repeat(40)));
+    }, root);
     expect(readable(host)).toContain("Latest version");
     // The corpora list reloading (its version unknown, then the same again) asks nothing again.
-    await shown((r) => { r.render(header(null)); }, root);
+    await shown((r) => {
+      r.render(header(null));
+    }, root);
     expect(readable(host)).toContain("Latest version");
-    await shown((r) => { r.render(header("a".repeat(40))); }, root);
+    await shown((r) => {
+      r.render(header("a".repeat(40)));
+    }, root);
     expect(corpus.asked).toBe(1);
 
     corpus.latest = "f".repeat(40);
-    await shown((r) => { r.render(header("b".repeat(40))); }, root);
+    await shown((r) => {
+      r.render(header("b".repeat(40)));
+    }, root);
     expect(readable(host)).toContain("Older version");
     expect(readable(host)).not.toContain("Latest version");
     expect(corpus.asked).toBe(2);
     for (const hash of ["e".repeat(7), "f".repeat(7)]) expect(readable(host)).not.toContain(hash);
   } finally {
-    act(() => { root.unmount(); });
+    act(() => {
+      root.unmount();
+    });
     vi.unstubAllGlobals();
   }
 });
@@ -83,10 +95,23 @@ it("shows no document ID as its title while the document loads", async () => {
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await shown((r) => { r.render(createElement(DocumentHeader, { reference: LETTER, documentKey: null, corpusVersion: null, segmentFocused: false, onStartThread: null, starting: ALLOWED })); }, root);
+    await shown((r) => {
+      r.render(
+        createElement(DocumentHeader, {
+          reference: LETTER,
+          documentKey: null,
+          corpusVersion: null,
+          segmentFocused: false,
+          onStartThread: null,
+          starting: ALLOWED,
+        }),
+      );
+    }, root);
     expect(readable(host)).not.toContain(LETTER.documentId);
   } finally {
-    act(() => { root.unmount(); });
+    act(() => {
+      root.unmount();
+    });
     vi.unstubAllGlobals();
   }
 });

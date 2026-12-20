@@ -40,17 +40,33 @@ export default function PickList({ label, options, value, empty, choose, onPick 
           {options.map((option) => (
             <li key={option.key}>
               <OptionLabel align="start">
-                <input type="radio" name={group} checked={value === option.key} disabled={option.refusal !== null} onChange={() => { onPick(option.key); }} />
+                <input
+                  type="radio"
+                  name={group}
+                  checked={value === option.key}
+                  disabled={option.refusal !== null}
+                  onChange={() => {
+                    onPick(option.key);
+                  }}
+                />
                 <span>
                   {option.text}
-                  {option.refusal === null ? null : <span className="app-text-muted block text-xs">{option.refusal}</span>}
+                  {option.refusal === null ? null : (
+                    <span className="app-text-muted block text-xs">{option.refusal}</span>
+                  )}
                 </span>
               </OptionLabel>
             </li>
           ))}
         </ul>
       )}
-      {!pickable ? <EmptyState size="small">{empty}</EmptyState> : choose !== null && !picked ? <Chip tone="warning" size="compact">{choose}</Chip> : null}
+      {!pickable ? (
+        <EmptyState size="small">{empty}</EmptyState>
+      ) : choose !== null && !picked ? (
+        <Chip tone="warning" size="compact">
+          {choose}
+        </Chip>
+      ) : null}
     </>
   );
 }

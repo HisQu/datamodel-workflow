@@ -20,14 +20,26 @@ const ACTION_GAP = 8;
  * fork inherited names the Thread that holds it); Start there makes the memory's own small
  * Thread. Preparing writes nothing. Only a selection in `log`, this Thread's log, counts.
  */
-export default function KeepAsMemory({ projectId, threadId, entries, log }: { projectId: string; threadId: string; entries: readonly ThreadEntry[]; log: RefObject<HTMLElement | null> }) {
+export default function KeepAsMemory({
+  projectId,
+  threadId,
+  entries,
+  log,
+}: {
+  projectId: string;
+  threadId: string;
+  entries: readonly ThreadEntry[];
+  log: RefObject<HTMLElement | null>;
+}) {
   const { t } = useTranslation();
   const preparation = useThreadPreparation();
   const byNumber = useMemo(() => new Map(entries.map((entry) => [entry.number, entry])), [entries]);
   const [selection, setSelection] = useState<SelectedPassages | null>(null);
 
   useEffect(() => {
-    const read = () => { setSelection(selectedPassages(log.current, byNumber)); };
+    const read = () => {
+      setSelection(selectedPassages(log.current, byNumber));
+    };
     document.addEventListener("selectionchange", read);
     // The log scrolls inside the page, so the action follows the selection it belongs to.
     document.addEventListener("scroll", read, { capture: true, passive: true });
@@ -59,10 +71,17 @@ export default function KeepAsMemory({ projectId, threadId, entries, log }: { pr
       variant="primary"
       size="sm"
       className="fixed z-40 shadow-lg"
-      style={{ left: Math.max(ACTION_GAP, Math.min(selection.end.x, window.innerWidth - ACTION_WIDTH - ACTION_GAP)), top: selection.end.y + ACTION_GAP }}
+      style={{
+        left: Math.max(ACTION_GAP, Math.min(selection.end.x, window.innerWidth - ACTION_WIDTH - ACTION_GAP)),
+        top: selection.end.y + ACTION_GAP,
+      }}
       // Pressing it must not clear the selection it quotes.
-      onMouseDown={(event) => { event.preventDefault(); }}
-      onClick={() => { keep(selection); }}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      onClick={() => {
+        keep(selection);
+      }}
     >
       <BookmarkIcon className="h-4 w-4" aria-hidden="true" />
       {t("memories.keepAction")}

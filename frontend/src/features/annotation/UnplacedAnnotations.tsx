@@ -26,7 +26,12 @@ export default function UnplacedAnnotations({ annotations, labelNames, problems 
           return (
             <li key={index}>
               {labelNames.get(annotation.label) ?? annotation.label}: <q>{annotation.quote}</q>
-              {segmentPath === null ? null : <span className="app-text-muted" title={annotation.segment}> ({segmentDisplayName(segmentPath)})</span>}
+              {segmentPath === null ? null : (
+                <span className="app-text-muted" title={annotation.segment}>
+                  {" "}
+                  ({segmentDisplayName(segmentPath)})
+                </span>
+              )}
               {annotation.note === "" ? null : <span className="app-text-muted"> {annotation.note}</span>}
               <SpanProblems reasons={problems.get(index)} />
             </li>

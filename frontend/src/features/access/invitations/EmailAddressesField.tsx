@@ -33,16 +33,36 @@ export default function EmailAddressesField({ addresses, typing, onChange, hint,
           {addresses.map((address) => (
             <span key={address} className={chipClassName("neutral", "regular")}>
               {address}
-              <IconButton label={t("access.invite.removeAddress", { address })} disabled={disabled} className="h-4 w-4"
-                onClick={() => { onChange(addresses.filter((other) => other !== address), typing); }}>
+              <IconButton
+                label={t("access.invite.removeAddress", { address })}
+                disabled={disabled}
+                className="h-4 w-4"
+                onClick={() => {
+                  onChange(
+                    addresses.filter((other) => other !== address),
+                    typing,
+                  );
+                }}
+              >
                 <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </IconButton>
             </span>
           ))}
-          <input {...control} type="text" inputMode="email" autoComplete="off" spellCheck={false} disabled={disabled}
-            className="min-w-[12rem] flex-1 bg-transparent outline-none" value={typing}
-            onChange={(event) => { type(event.target.value); }}
-            onBlur={() => { if (typing.trim() !== "") type(`${typing} `); }}
+          <input
+            {...control}
+            type="text"
+            inputMode="email"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={disabled}
+            className="min-w-[12rem] flex-1 bg-transparent outline-none"
+            value={typing}
+            onChange={(event) => {
+              type(event.target.value);
+            }}
+            onBlur={() => {
+              if (typing.trim() !== "") type(`${typing} `);
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter" && typing.trim() !== "") {
                 event.preventDefault();
@@ -50,7 +70,8 @@ export default function EmailAddressesField({ addresses, typing, onChange, hint,
               } else if (event.key === "Backspace" && typing === "" && addresses.length > 0) {
                 onChange(addresses.slice(0, -1), "");
               }
-            }} />
+            }}
+          />
         </div>
       )}
     </Field>

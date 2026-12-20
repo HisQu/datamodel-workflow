@@ -30,13 +30,21 @@ const PATTERNS = {
 // Owner labels: sources/johannes-intent-2026-10-27-frontend.md:139,624; intent-map IM-SHELL.
 // The same seven keys in both languages are the inventory's 14 explicit keepers.
 const OWNER_KEYS = new Set([
-  "ontologyViewer.title", "reviews.collaboration.inbox.sections.waitingForMe.title",
-  "sections.ontology", "sections.threads", "sections.workflows",
-  "threads.status.input.label", "threads.stepStates.input",
+  "ontologyViewer.title",
+  "reviews.collaboration.inbox.sections.waitingForMe.title",
+  "sections.ontology",
+  "sections.threads",
+  "sections.workflows",
+  "threads.status.input.label",
+  "threads.stepStates.input",
 ]);
 const STRUCTURE = [
-  /\{\{[^}]*\}\}/g, /<\/?[\w-]+\s*\/?>/g, /`[^`]*`/g,
-  /\]\([^)]*\)/g, /\{#[\w-]+\}/g, /\b[a-z_]+(?:\.[a-z_]+)+\b/gi,
+  /\{\{[^}]*\}\}/g,
+  /<\/?[\w-]+\s*\/?>/g,
+  /`[^`]*`/g,
+  /\]\([^)]*\)/g,
+  /\{#[\w-]+\}/g,
+  /\b[a-z_]+(?:\.[a-z_]+)+\b/gi,
 ];
 
 const found = new Map();
@@ -44,7 +52,9 @@ const problems = [];
 const helpTexts = [];
 for (const [language, pattern] of Object.entries(PATTERNS)) {
   for (const [key, text] of readLocale(language)) {
-    const wording = STRUCTURE.reduce((value, part) => value.replace(part, " "), text).replace(/\s+/g, " ").trim();
+    const wording = STRUCTURE.reduce((value, part) => value.replace(part, " "), text)
+      .replace(/\s+/g, " ")
+      .trim();
     for (const { rule, use } of retiredNames(wording)) {
       problems.push(`${language} ${key} ${rule}: use ${use}; no baseline allowed.`);
     }

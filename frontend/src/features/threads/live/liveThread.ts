@@ -31,7 +31,11 @@ export interface LiveThreadChanges {
 
 /** A Thread just watched, its log starting after `startAfter`. */
 export function watchedThread(threadId: string, startAfter: number): LiveThread {
-  return { entries: { log: emptyThreadLog(threadId, startAfter), delivery: "subscribing", error: null, loadingEarlier: false }, state: null, progress: NO_PROGRESS };
+  return {
+    entries: { log: emptyThreadLog(threadId, startAfter), delivery: "subscribing", error: null, loadingEarlier: false },
+    state: null,
+    progress: NO_PROGRESS,
+  };
 }
 
 /** `live` with `changes`; each slice keeps its identity unless one of its own values moves. Pure. */

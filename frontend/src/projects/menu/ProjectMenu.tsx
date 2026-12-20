@@ -1,4 +1,10 @@
-import { ChatBubbleLeftRightIcon, Cog6ToothIcon, LockClosedIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import {
+  ChatBubbleLeftRightIcon,
+  Cog6ToothIcon,
+  LockClosedIcon,
+  PlusIcon,
+  Squares2X2Icon,
+} from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -18,7 +24,13 @@ import { useProjects } from "../projectContext";
  * only (F62), and the trigger carries the same lock while a tab is in it. It names the project of the tab worked in, and choosing another moves that tab
  * there (`moveTo`); the other tabs stay in their projects (Q-37).
  */
-export default function ProjectMenu({ className, moveTo }: { className?: string; moveTo: (projectId: string) => void }) {
+export default function ProjectMenu({
+  className,
+  moveTo,
+}: {
+  className?: string;
+  moveTo: (projectId: string) => void;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { session } = useSession();
@@ -30,7 +42,9 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
   }
   const current = projects.value.find((project) => project.projectId === selectedProjectId) ?? null;
   const others = projects.value.filter((project) => project.projectId !== selectedProjectId && mayChoose(project));
-  const settingsOf = (projectId: string) => () => { void navigate(placeAddress(projectId, appPaths.projectSettings())); };
+  const settingsOf = (projectId: string) => () => {
+    void navigate(placeAddress(projectId, appPaths.projectSettings()));
+  };
   const gear = <Cog6ToothIcon className="h-4 w-4" />;
 
   const sections: MenuSection[] = [
@@ -42,8 +56,23 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
         current === null
           ? []
           : [
-              { id: "current-settings", label: t("projects.menu.settings"), icon: gear, action: { kind: "select", onSelect: settingsOf(current.projectId) } },
-              { id: "current-issues", label: t("projects.menu.issues"), icon: <ChatBubbleLeftRightIcon className="h-4 w-4" />, action: { kind: "select", onSelect: () => { void navigate(placeAddress(current.projectId, appPaths.projectIssues())); } } },
+              {
+                id: "current-settings",
+                label: t("projects.menu.settings"),
+                icon: gear,
+                action: { kind: "select", onSelect: settingsOf(current.projectId) },
+              },
+              {
+                id: "current-issues",
+                label: t("projects.menu.issues"),
+                icon: <ChatBubbleLeftRightIcon className="h-4 w-4" />,
+                action: {
+                  kind: "select",
+                  onSelect: () => {
+                    void navigate(placeAddress(current.projectId, appPaths.projectIssues()));
+                  },
+                },
+              },
             ],
     },
     {
@@ -52,8 +81,15 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
       items: others.map((project) => ({
         id: `project-${project.projectId}`,
         label: project.name,
-        icon: project.installationOwned ? <LockClosedIcon className="h-4 w-4" aria-label={t("projects.basis.core")} /> : undefined,
-        action: { kind: "select", onSelect: () => { moveTo(project.projectId); } },
+        icon: project.installationOwned ? (
+          <LockClosedIcon className="h-4 w-4" aria-label={t("projects.basis.core")} />
+        ) : undefined,
+        action: {
+          kind: "select",
+          onSelect: () => {
+            moveTo(project.projectId);
+          },
+        },
         rowAction: {
           id: `settings-${project.projectId}`,
           label: t("projects.menu.settingsOf", { project: project.name }),
@@ -65,9 +101,30 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
     {
       id: "all",
       items: [
-        { id: "all-projects", label: t("projects.menu.allProjects"), icon: <Squares2X2Icon className="h-4 w-4" />, action: { kind: "select", onSelect: () => { void navigate(appPaths.projects()); } } },
+        {
+          id: "all-projects",
+          label: t("projects.menu.allProjects"),
+          icon: <Squares2X2Icon className="h-4 w-4" />,
+          action: {
+            kind: "select",
+            onSelect: () => {
+              void navigate(appPaths.projects());
+            },
+          },
+        },
         // Refused, it stays in view with why: installation refusals appear where the action is (R3-5).
-        { id: "new-project", label: t("projects.menu.newProject"), icon: <PlusIcon className="h-4 w-4" />, requires: sessionDecision(session, "create_project"), action: { kind: "select", onSelect: () => { setCreating(true); } } },
+        {
+          id: "new-project",
+          label: t("projects.menu.newProject"),
+          icon: <PlusIcon className="h-4 w-4" />,
+          requires: sessionDecision(session, "create_project"),
+          action: {
+            kind: "select",
+            onSelect: () => {
+              setCreating(true);
+            },
+          },
+        },
       ],
     },
   ];
@@ -79,15 +136,27 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
         width="md"
         sections={sections}
         renderTrigger={(trigger, open) => (
-          <TopbarControl {...trigger} className="max-w-[min(14rem,100%)] gap-1 px-2" title={current?.name ?? t("projects.menu.label")}>
+          <TopbarControl
+            {...trigger}
+            className="max-w-[min(14rem,100%)] gap-1 px-2"
+            title={current?.name ?? t("projects.menu.label")}
+          >
             <span className="sr-only">{t("projects.menu.label")}: </span>
-            {current?.installationOwned === true ? <LockClosedIcon className="h-4 w-4 shrink-0" aria-label={t("projects.basis.core")} /> : null}
+            {current?.installationOwned === true ? (
+              <LockClosedIcon className="h-4 w-4 shrink-0" aria-label={t("projects.basis.core")} />
+            ) : null}
             <span className="truncate">{current?.name ?? t("projects.picker.choose")}</span>
             <DropdownChevron open={open} />
           </TopbarControl>
         )}
       />
-      {creating ? <NewProjectDialog onClose={() => { setCreating(false); }} /> : null}
+      {creating ? (
+        <NewProjectDialog
+          onClose={() => {
+            setCreating(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }

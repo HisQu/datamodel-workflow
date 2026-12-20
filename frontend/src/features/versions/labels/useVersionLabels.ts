@@ -11,7 +11,11 @@ const knownLabels = new Map<string, VersionLabel>();
 const cacheKey = (projectId: string, reference: string) => `${projectId} ${reference}`;
 
 /** The label of each reference, `null` where it has none; read outside React too (a Workflow's catalogue). */
-export async function resolveVersionLabels(projectId: string, query: LabelQuery, signal: AbortSignal): Promise<ReadonlyMap<string, VersionLabel | null>> {
+export async function resolveVersionLabels(
+  projectId: string,
+  query: LabelQuery,
+  signal: AbortSignal,
+): Promise<ReadonlyMap<string, VersionLabel | null>> {
   const labels = new Map<string, VersionLabel | null>();
   const unknown = (references: readonly string[]) =>
     [...new Set(references)].filter((reference) => {
@@ -37,7 +41,10 @@ const NOTHING_TO_LABEL: ReadonlyMap<string, VersionLabel | null> = new Map();
  * The labels of exact versions, for showing them by name. A failed or unfinished lookup
  * leaves the caller to show names without versions; the exact references stay in Details.
  */
-export function useVersionLabels(projectId: string, query: LabelQuery): LoadState<ReadonlyMap<string, VersionLabel | null>> {
+export function useVersionLabels(
+  projectId: string,
+  query: LabelQuery,
+): LoadState<ReadonlyMap<string, VersionLabel | null>> {
   // The lists by value, so a new array with the same references doesn't load again.
   const itemKey = query.itemVersions.join("\n");
   const collectionKey = query.collectionVersions.join("\n");
@@ -54,7 +61,10 @@ export function useVersionLabels(projectId: string, query: LabelQuery): LoadStat
 }
 
 /** The reference's label once the lookup has it; `null` before, on failure, or without one. */
-export function labelOf(labels: LoadState<ReadonlyMap<string, VersionLabel | null>>, reference: string | null): VersionLabel | null {
+export function labelOf(
+  labels: LoadState<ReadonlyMap<string, VersionLabel | null>>,
+  reference: string | null,
+): VersionLabel | null {
   if (reference === null || labels.status !== "loaded") return null;
   return labels.value.get(reference) ?? null;
 }

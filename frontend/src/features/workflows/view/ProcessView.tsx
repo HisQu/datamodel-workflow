@@ -2,7 +2,12 @@ import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepPlan } from "../../../api/content/stepPlans";
 import type { ThreadDetail } from "../../../api/threads/liveMessages";
-import { WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS, type WorkflowGraphDensity, type WorkflowGraphLayout } from "../../../api/userPreferencesApi";
+import {
+  WORKFLOW_GRAPH_DENSITIES,
+  WORKFLOW_GRAPH_LAYOUTS,
+  type WorkflowGraphDensity,
+  type WorkflowGraphLayout,
+} from "../../../api/userPreferencesApi";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { editIntent, useHerePath, useNewThread, useThreadPreparation, type ItemAtVersion } from "../../threads/prepare";
@@ -58,7 +63,20 @@ const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
  * every input open at the detailed density. The user opens inputs one by one, or all at
  * once, opens a card on its settings, and can switch to the list view.
  */
-export default function ProcessView({ process, plans, display, onDisplayChange, density, onDensityChange, layout: orientation, onLayoutChange, run: shownRun, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
+export default function ProcessView({
+  process,
+  plans,
+  display,
+  onDisplayChange,
+  density,
+  onDensityChange,
+  layout: orientation,
+  onLayoutChange,
+  run: shownRun,
+  stepLinkInThread,
+  canvas,
+  contextProjectId = null,
+}: ProcessViewProps) {
   const { t } = useTranslation();
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
   const [expandedByUser, setExpandedByUser] = useState<ReadonlySet<string> | null>(null);
@@ -74,7 +92,10 @@ export default function ProcessView({ process, plans, display, onDisplayChange, 
   const detail = shownRun?.detail ?? null;
   const waits = shownRun?.waits ?? null;
   const run = useMemo(() => (detail === null ? null : graphRun(graph, detail)), [graph, detail]);
-  const runLines = useMemo(() => (run === null || waits === null ? undefined : runCardLines(run, waits, t)), [run, waits, t]);
+  const runLines = useMemo(
+    () => (run === null || waits === null ? undefined : runCardLines(run, waits, t)),
+    [run, waits, t],
+  );
   const axes = useMemo(() => placementAxes(graph, plans), [graph, plans]);
 
   const toggle = useCallback(
@@ -87,17 +108,29 @@ export default function ProcessView({ process, plans, display, onDisplayChange, 
     setOpened((current) => toggled(current, nodeId));
   }, []);
   const edit = useMemo(
-    () => (contextProjectId === null || !editsHere ? null : (item: ItemAtVersion) => { preparation.prepare(editIntent(contextProjectId, item, here)); }),
+    () =>
+      contextProjectId === null || !editsHere
+        ? null
+        : (item: ItemAtVersion) => {
+            preparation.prepare(editIntent(contextProjectId, item, here));
+          },
     [contextProjectId, editsHere, preparation, here],
   );
-  const actions = useMemo<GraphActions>(() => ({ toggle, toggleCard, stepLinkInThread, edit }), [toggle, toggleCard, stepLinkInThread, edit]);
+  const actions = useMemo<GraphActions>(
+    () => ({ toggle, toggleCard, stepLinkInThread, edit }),
+    [toggle, toggleCard, stepLinkInThread, edit],
+  );
   const allOpen = allExpandable.size > 0 && [...allExpandable].every((id) => expanded.has(id));
 
   return (
     <GraphActionsContext.Provider value={actions}>
       <div className="app-process-view space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="app-page-switcher app-flow-display-tabs flex" role="tablist" aria-label={t("workflows.view.display")}>
+          <div
+            className="app-page-switcher app-flow-display-tabs flex"
+            role="tablist"
+            aria-label={t("workflows.view.display")}
+          >
             {PROCESS_DISPLAYS.map((candidate) => (
               <button
                 key={candidate}
@@ -136,16 +169,51 @@ export default function ProcessView({ process, plans, display, onDisplayChange, 
               {allOpen ? t("workflows.view.collapseAll") : t("workflows.view.expandAll")}
             </AppButton>
           )}
-          {display === "graph" ? <GraphViewChoice kind="density" choices={WORKFLOW_GRAPH_DENSITIES} value={density} onChange={onDensityChange} /> : null}
-          {display === "graph" ? <GraphViewChoice kind="layout" choices={WORKFLOW_GRAPH_LAYOUTS} value={orientation} onChange={onLayoutChange} /> : null}
+          {display === "graph" ? (
+            <GraphViewChoice
+              kind="density"
+              choices={WORKFLOW_GRAPH_DENSITIES}
+              value={density}
+              onChange={onDensityChange}
+            />
+          ) : null}
+          {display === "graph" ? (
+            <GraphViewChoice
+              kind="layout"
+              choices={WORKFLOW_GRAPH_LAYOUTS}
+              value={orientation}
+              onChange={onLayoutChange}
+            />
+          ) : null}
           {display === "graph" ? <GraphLegend /> : null}
         </div>
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
             {showContext && contextProjectId !== null ? (
-              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} axes={axes} canvas={canvas} density={density} orientation={orientation} opened={opened} />
+              <ContextGraphView
+                projectId={contextProjectId}
+                process={process}
+                graph={graph}
+                axes={axes}
+                canvas={canvas}
+                density={density}
+                orientation={orientation}
+                opened={opened}
+              />
             ) : (
-              <WorkflowCanvas graph={graph} catalogue={process.catalogue} run={run} axes={axes} className="app-card overflow-hidden" sizing={canvas} density={density} orientation={orientation} opened={opened} cardLines={runLines} stepLinkInThread={stepLinkInThread} />
+              <WorkflowCanvas
+                graph={graph}
+                catalogue={process.catalogue}
+                run={run}
+                axes={axes}
+                className="app-card overflow-hidden"
+                sizing={canvas}
+                density={density}
+                orientation={orientation}
+                opened={opened}
+                cardLines={runLines}
+                stepLinkInThread={stepLinkInThread}
+              />
             )}
           </Suspense>
         ) : (

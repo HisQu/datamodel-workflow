@@ -1,7 +1,15 @@
 import { useSearchParams } from "react-router";
 import type { WorkflowGraphDensity, WorkflowGraphLayout } from "../../../api/userPreferencesApi";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
-import { PROCESS_DENSITY_PARAMETER, PROCESS_DISPLAY_PARAMETER, PROCESS_LAYOUT_PARAMETER, processDensityOf, processDisplayOf, processLayoutOf, type ProcessDisplay } from "./processDisplay";
+import {
+  PROCESS_DENSITY_PARAMETER,
+  PROCESS_DISPLAY_PARAMETER,
+  PROCESS_LAYOUT_PARAMETER,
+  processDensityOf,
+  processDisplayOf,
+  processLayoutOf,
+  type ProcessDisplay,
+} from "./processDisplay";
 
 export interface ProcessViewChoices {
   readonly display: ProcessDisplay;
@@ -36,10 +44,16 @@ export function useProcessViewChoices(): ProcessViewChoices {
   };
   return {
     display: processDisplayOf(searchParams.get(PROCESS_DISPLAY_PARAMETER)),
-    setDisplay: (display) => { set(PROCESS_DISPLAY_PARAMETER, display === "graph" ? null : display); },
+    setDisplay: (display) => {
+      set(PROCESS_DISPLAY_PARAMETER, display === "graph" ? null : display);
+    },
     density: processDensityOf(searchParams.get(PROCESS_DENSITY_PARAMETER), defaults.workflowGraphDensity),
-    setDensity: (density) => { set(PROCESS_DENSITY_PARAMETER, density); },
+    setDensity: (density) => {
+      set(PROCESS_DENSITY_PARAMETER, density);
+    },
     layout: processLayoutOf(searchParams.get(PROCESS_LAYOUT_PARAMETER), defaults.workflowGraphLayout),
-    setLayout: (layout) => { set(PROCESS_LAYOUT_PARAMETER, layout); },
+    setLayout: (layout) => {
+      set(PROCESS_LAYOUT_PARAMETER, layout);
+    },
   };
 }

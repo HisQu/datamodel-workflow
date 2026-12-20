@@ -25,9 +25,18 @@ vi.mock("../../api/accountsApi", async (importOriginal) => ({
 const offer = (email: string, overrides: Partial<InvitationPreview> = {}): InvitationLink => ({
   state: "pending",
   preview: {
-    invitationId: `fictional-${email}`, email, accountRole: "member", state: "pending", expiresAt: "2026-11-07T10:00:00Z",
-    invitedBy: "Ada Fiktiva", projectName: null, groupNames: [], holding: null, joins: [],
-    kindWords: { core: "dmw-process 1.0.0", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} }, ...overrides,
+    invitationId: `fictional-${email}`,
+    email,
+    accountRole: "member",
+    state: "pending",
+    expiresAt: "2026-11-07T10:00:00Z",
+    invitedBy: "Ada Fiktiva",
+    projectName: null,
+    groupNames: [],
+    holding: null,
+    joins: [],
+    kindWords: { core: "dmw-process 1.0.0", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} },
+    ...overrides,
   },
 });
 
@@ -42,7 +51,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   vi.clearAllMocks();
 });
@@ -55,8 +67,13 @@ const type = (id: string, value: string) => {
 };
 
 const renderAt = async (path: string) => {
-  const router = createMemoryRouter([{ path: "/invitation", element: createElement(InvitationAcceptancePage) }], { initialEntries: [path] });
-  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  const router = createMemoryRouter([{ path: "/invitation", element: createElement(InvitationAcceptancePage) }], {
+    initialEntries: [path],
+  });
+  await act(async () => {
+    root.render(createElement(RouterProvider, { router }));
+    await Promise.resolve();
+  });
   return router;
 };
 
@@ -65,24 +82,32 @@ const renderAt = async (path: string) => {
 // by the permissions' full names, as a join link's page does (round 4 of 16 Nov, item 1): a full
 // name may hold a comma ("View, comment and clone"), so a comma-joined line read as more of them.
 it("says which groups an invitation puts the person into, then what they may do there", async () => {
-  vi.mocked(previewInvitation).mockResolvedValue(offer("gus@example.org", {
-    projectName: "Fictional register", joins: ["Contributors", "Historians"],
-    holding: { permissions: ["view", "propose"], curatedKinds: ["tool"], groups: ["Contributors", "Historians"] },
-  }));
+  vi.mocked(previewInvitation).mockResolvedValue(
+    offer("gus@example.org", {
+      projectName: "Fictional register",
+      joins: ["Contributors", "Historians"],
+      holding: { permissions: ["view", "propose"], curatedKinds: ["tool"], groups: ["Contributors", "Historians"] },
+    }),
+  );
   await renderAt("/invitation#token=first");
   const lines = [...container.querySelectorAll("p")].map((line) => line.textContent);
   expect(lines).toContain("Ada Fiktiva invited you to Fictional register.");
   const join = lines.indexOf("You join Contributors, Historians");
   expect(join).toBeGreaterThan(-1);
   expect(lines[join + 1]).toBe(i18n.t("invitation.may"));
-  expect([...container.querySelectorAll("li")].map((line) => line.textContent)).toEqual(
-    ["View, comment and clone", "Propose changes", expect.stringMatching(/^Curate: merge, send back or scrap \(/) as string]);
+  expect([...container.querySelectorAll("li")].map((line) => line.textContent)).toEqual([
+    "View, comment and clone",
+    "Propose changes",
+    expect.stringMatching(/^Curate: merge, send back or scrap \(/) as string,
+  ]);
 });
 
 // Spec: an administrator's invitation is named by its group too: they join the installation's
 // Administrators, not "administrator rights" (permissions revision 3, slice 3: GS-7).
 it("says an administrator's invitation puts the person into Administrators", async () => {
-  vi.mocked(previewInvitation).mockResolvedValue(offer("olga@example.org", { accountRole: "administrator", joins: ["Historians"] }));
+  vi.mocked(previewInvitation).mockResolvedValue(
+    offer("olga@example.org", { accountRole: "administrator", joins: ["Historians"] }),
+  );
   await renderAt("/invitation#token=first");
   const lines = [...container.querySelectorAll("p")].map((line) => line.textContent);
   expect(lines).toContain("You join Administrators, Historians");
@@ -97,11 +122,16 @@ it("says a withdrawn invitation is withdrawn, and offers no way to accept it", a
 });
 
 it("shows and accepts the invitation of the link opened last in the tab", async () => {
-  vi.mocked(previewInvitation).mockImplementation((token) => Promise.resolve(offer(token === "first" ? "gus@example.org" : "ida@example.org")));
+  vi.mocked(previewInvitation).mockImplementation((token) =>
+    Promise.resolve(offer(token === "first" ? "gus@example.org" : "ida@example.org")),
+  );
   const router = await renderAt("/invitation#token=first");
   expect(container.textContent).toContain("gus@example.org");
 
-  await act(async () => { await router.navigate("/invitation#token=second"); await Promise.resolve(); });
+  await act(async () => {
+    await router.navigate("/invitation#token=second");
+    await Promise.resolve();
+  });
   expect(container.textContent).toContain("ida@example.org");
   expect(container.textContent).not.toContain("gus@example.org");
 
@@ -111,6 +141,13 @@ it("shows and accepts the invitation of the link opened last in the tab", async 
     type("invitation-confirmation", "fictional-password-1234");
     await Promise.resolve();
   });
-  await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); });
-  expect(acceptInvitation).toHaveBeenCalledWith({ acceptanceToken: "second", displayName: "Ida Invited", password: "fictional-password-1234" });
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await Promise.resolve();
+  });
+  expect(acceptInvitation).toHaveBeenCalledWith({
+    acceptanceToken: "second",
+    displayName: "Ida Invited",
+    password: "fictional-password-1234",
+  });
 });

@@ -38,15 +38,23 @@ export default function NewThreadBlocked({ status, decision, onChoose, actionLab
   const projects = useProjects();
   if (status === "failed") {
     const chosen = projects.selectedProject;
-    return chosen === null ? null : <LoadStatus state={chosen} loadingLabel={t("common.loading")} onRetry={projects.refreshSelectedProject} compact />;
+    return chosen === null ? null : (
+      <LoadStatus state={chosen} loadingLabel={t("common.loading")} onRetry={projects.refreshSelectedProject} compact />
+    );
   }
   if (status === "notPermitted") return <BlockedState decision={decision} />;
   const toProjects = (
     <p className="app-text-muted text-xs">
-      <Trans i18nKey="threads.start.coreReadOnly" components={{ projects: <Link to={appPaths.projects()} className="app-link underline" /> }} />
+      <Trans
+        i18nKey="threads.start.coreReadOnly"
+        components={{ projects: <Link to={appPaths.projects()} className="app-link underline" /> }}
+      />
     </p>
   );
-  const others = projects.projects.status === "loaded" ? projects.projects.value.filter((project) => !project.installationOwned && projects.mayChoose(project)) : null;
+  const others =
+    projects.projects.status === "loaded"
+      ? projects.projects.value.filter((project) => !project.installationOwned && projects.mayChoose(project))
+      : null;
   if (others?.length === 0) return <NoProjectYet />;
   if (onChoose === undefined || others === null) return toProjects;
   return (
@@ -64,9 +72,23 @@ function NoProjectYet() {
   return (
     <RefusalWords need={t("refusals.dmw_core")} who={t("threads.start.noProject")}>
       <BlockedState decision={sessionDecision(session, "create_project")}>
-        <AppButton variant="primary" size="sm" onClick={() => { setCreating(true); }}>{t("projects.menu.newProject")}</AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            setCreating(true);
+          }}
+        >
+          {t("projects.menu.newProject")}
+        </AppButton>
       </BlockedState>
-      {creating ? <NewProjectDialog onClose={() => { setCreating(false); }} /> : null}
+      {creating ? (
+        <NewProjectDialog
+          onClose={() => {
+            setCreating(false);
+          }}
+        />
+      ) : null}
     </RefusalWords>
   );
 }

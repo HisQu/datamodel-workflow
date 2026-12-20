@@ -11,9 +11,16 @@ it("lets Save propose only once Content answered for the name typed, and says ne
   expect(nameOutcome("  ", { status: "loaded", value: { name: "", held: null } })).toEqual({ kind: "unnamed" });
   expect(savesKnown(nameOutcome("STRASSE lesen", { status: "loading" }))).toBe(false);
   // Content's answer for an earlier name while the new one is asked: still asking.
-  expect(savesKnown(nameOutcome("STRASSE lesen", { status: "loaded", value: { name: "STRASSE", held: null } }))).toBe(false);
-  expect(nameOutcome("STRASSE lesen ", { status: "loaded", value: { name: "STRASSE lesen", held } })).toEqual({ kind: "continues", held });
-  expect(nameOutcome("Read the street", { status: "loaded", value: { name: "Read the street", held: null } })).toEqual({ kind: "new" });
+  expect(savesKnown(nameOutcome("STRASSE lesen", { status: "loaded", value: { name: "STRASSE", held: null } }))).toBe(
+    false,
+  );
+  expect(nameOutcome("STRASSE lesen ", { status: "loaded", value: { name: "STRASSE lesen", held } })).toEqual({
+    kind: "continues",
+    held,
+  });
+  expect(nameOutcome("Read the street", { status: "loaded", value: { name: "Read the street", held: null } })).toEqual({
+    kind: "new",
+  });
   const failed = nameOutcome("STRASSE lesen", { status: "failed", error: UI_ERROR });
   expect(failed).toEqual({ kind: "failed" });
   expect(savesKnown(failed)).toBe(false);

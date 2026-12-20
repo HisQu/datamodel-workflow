@@ -1,6 +1,13 @@
 import { readStringList } from "./contentDecoders";
 import { requestJson } from "../http/httpClient";
-import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readAnnotations } from "../knowledgeData/lensDecoders";
 import type { AnnotationSet } from "../threads/liveMessages";
 
@@ -22,22 +29,27 @@ export interface DocumentAnnotationSet {
 
 const STATES = ["merged", "proposed"] as const;
 
-export function listDocumentAnnotationSets(projectId: string, documentId: string, signal?: AbortSignal): Promise<DocumentAnnotationSet[]> {
+export function listDocumentAnnotationSets(
+  projectId: string,
+  documentId: string,
+  signal?: AbortSignal,
+): Promise<DocumentAnnotationSet[]> {
   return requestJson({
     method: "GET",
     path: `/projects/${encodeURIComponent(projectId)}/content/documents/${encodeURIComponent(documentId)}/annotation-sets`,
     signal,
-    decodeResponse: (body) => readArray(readObject(body, "annotation sets")["items"], "items", (value) => {
-      const item = readObject(value, "annotation set");
-      return {
-        reference: readString(item, "reference"),
-        name: readString(item, "name"),
-        state: readOneOf(item, "state", STATES),
-        changeSetId: readNullableString(item, "change_set_id"),
-        origin: readStringList(item, "origin"),
-        annotationSet: readAnnotationSetContent(item["content"]),
-      };
-    }),
+    decodeResponse: (body) =>
+      readArray(readObject(body, "annotation sets")["items"], "items", (value) => {
+        const item = readObject(value, "annotation set");
+        return {
+          reference: readString(item, "reference"),
+          name: readString(item, "name"),
+          state: readOneOf(item, "state", STATES),
+          changeSetId: readNullableString(item, "change_set_id"),
+          origin: readStringList(item, "origin"),
+          annotationSet: readAnnotationSetContent(item["content"]),
+        };
+      }),
   });
 }
 

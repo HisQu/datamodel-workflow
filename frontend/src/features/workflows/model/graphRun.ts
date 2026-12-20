@@ -26,11 +26,17 @@ export function graphRun(graph: WorkflowGraph, detail: ThreadDetail): GraphRun {
     if ((node.kind !== "step" && node.kind !== "sub_workflow") || node.progressKey === null) continue;
     if (node.kind === "step") {
       const step = steps.get(node.progressKey);
-      if (step !== undefined) run.set(node.id, { state: step.display_state, attempt: step.attempt ?? null, group: null });
+      if (step !== undefined)
+        run.set(node.id, { state: step.display_state, attempt: step.attempt ?? null, group: null });
       continue;
     }
     const group = groups.get(node.progressKey);
-    if (group !== undefined) run.set(node.id, { state: group.display_state, attempt: null, group: { settled: group.settled_steps, steps: group.steps } });
+    if (group !== undefined)
+      run.set(node.id, {
+        state: group.display_state,
+        attempt: null,
+        group: { settled: group.settled_steps, steps: group.steps },
+      });
   }
   return run;
 }

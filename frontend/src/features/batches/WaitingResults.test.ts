@@ -2,7 +2,13 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { decideBatchAcceptances, readBatchAcceptances, type Batch, type BatchAcceptances, type WaitingAcceptance } from "../../api/threads/batchesApi";
+import {
+  decideBatchAcceptances,
+  readBatchAcceptances,
+  type Batch,
+  type BatchAcceptances,
+  type WaitingAcceptance,
+} from "../../api/threads/batchesApi";
 import type * as BatchesApi from "../../api/threads/batchesApi";
 import { UiErrorException } from "../../errors/uiError";
 import { WaitingResults } from "./WaitingResults";
@@ -16,7 +22,11 @@ import { WaitingResults } from "./WaitingResults";
  */
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string, options?: { reason?: string }) => (options?.reason === undefined ? key : `${key}:${options.reason}`), i18n: { resolvedLanguage: "en" } }),
+  useTranslation: () => ({
+    t: (key: string, options?: { reason?: string }) =>
+      options?.reason === undefined ? key : `${key}:${options.reason}`,
+    i18n: { resolvedLanguage: "en" },
+  }),
 }));
 vi.mock("../../api/threads/batchesApi", async (original) => ({
   ...(await original<typeof BatchesApi>()),
@@ -24,19 +34,32 @@ vi.mock("../../api/threads/batchesApi", async (original) => ({
   decideBatchAcceptances: vi.fn(),
 }));
 vi.mock("../../shell/workspace", () => ({
-  WorkspaceLink: ({ route, children }: { route: string; children: string }) => createElement("a", { href: route }, children),
+  WorkspaceLink: ({ route, children }: { route: string; children: string }) =>
+    createElement("a", { href: route }, children),
 }));
 vi.mock("../../api/threads/threadsApi", () => {
   let keys = 0;
   return { newClientKey: () => `key-${String(++keys)}` };
 });
 
-const BATCH = { batchId: "fictional-batch", counts: { pending: 0, running: 0, waiting_for_human: 3, done: 0, failed: 0, cancelled: 0 } } as unknown as Batch;
+const BATCH = {
+  batchId: "fictional-batch",
+  counts: { pending: 0, running: 0, waiting_for_human: 3, done: 0, failed: 0, cancelled: 0 },
+} as unknown as Batch;
 
 const waiting = (threadId: string, bulkRefusal: WaitingAcceptance["bulkRefusal"] = null): WaitingAcceptance => ({
-  threadId, requestEntry: 5, documentKey: `2/${threadId}`, segmentPath: null, statements: 2, commentRequired: false, bulkRefusal,
+  threadId,
+  requestEntry: 5,
+  documentKey: `2/${threadId}`,
+  segmentPath: null,
+  statements: 2,
+  commentRequired: false,
+  bulkRefusal,
 });
-const READ: BatchAcceptances = { results: [waiting("run-1"), waiting("run-2"), waiting("run-3", "uncertain_statement")], waitingElsewhere: 0 };
+const READ: BatchAcceptances = {
+  results: [waiting("run-1"), waiting("run-2"), waiting("run-3", "uncertain_statement")],
+  waitingElsewhere: 0,
+};
 
 let container: HTMLDivElement;
 let root: Root;
@@ -49,25 +72,35 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 
 async function settle(): Promise<void> {
-  for (let turn = 0; turn < 4; turn += 1) await act(async () => { await Promise.resolve(); });
+  for (let turn = 0; turn < 4; turn += 1)
+    await act(async () => {
+      await Promise.resolve();
+    });
 }
 
 async function click(label: string): Promise<void> {
   const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
   expect(button, label).toBeDefined();
-  await act(async () => { button?.click(); await Promise.resolve(); });
+  await act(async () => {
+    button?.click();
+    await Promise.resolve();
+  });
   await settle();
 }
 
 function show(batch: Batch): void {
-  act(() => { root.render(createElement(WaitingResults, { batch, onChanged: () => undefined })); });
+  act(() => {
+    root.render(createElement(WaitingResults, { batch, onChanged: () => undefined }));
+  });
 }
 
 async function openAccept(): Promise<void> {
@@ -102,9 +135,14 @@ it("sends a decision together only for two results or more", async () => {
   await openAccept();
 
   const [, second] = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
-  await act(async () => { second?.click(); await Promise.resolve(); });
+  await act(async () => {
+    second?.click();
+    await Promise.resolve();
+  });
 
-  const confirm = [...container.querySelectorAll("button")].find((button) => button.textContent === "batches.acceptances.confirmAccept");
+  const confirm = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "batches.acceptances.confirmAccept",
+  );
   expect(confirm?.disabled).toBe(true);
   expect(container.textContent).toContain("batches.acceptances.decideAlone");
   expect(decideBatchAcceptances).not.toHaveBeenCalled();
@@ -127,18 +165,27 @@ it("says why each result the decision did not reach stays open", async () => {
   const status = container.querySelector('[role="status"]');
   expect(status?.textContent).toContain("batches.acceptances.leftOut:refusals.fails_its_checks");
   expect(status?.textContent).toContain("batches.acceptances.leftOut:refusals.closes_other_proposals");
-  expect([...(status?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"))).toEqual(["/threads/run-1", "/threads/run-2"]);
+  expect([...(status?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"))).toEqual([
+    "/threads/run-1",
+    "/threads/run-2",
+  ]);
 });
 
 // Spec: #100 ("öffnen von review dialog jeweils") and #180 (a filter for the uncertain ones). A result left out of the
 // decision together is listed under why, each with the way to its own review, where it is decided alone.
 it("lists each result left out under why, each opening its own Run to decide it alone", async () => {
-  vi.mocked(readBatchAcceptances).mockResolvedValue({ ...READ, results: [...READ.results, waiting("run-4", "uncertain_statement")] });
+  vi.mocked(readBatchAcceptances).mockResolvedValue({
+    ...READ,
+    results: [...READ.results, waiting("run-4", "uncertain_statement")],
+  });
   show(BATCH);
   await settle();
 
   const links = [...container.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
-  expect(links).toEqual([["2/run-3", "/threads/run-3"], ["2/run-4", "/threads/run-4"]]);
+  expect(links).toEqual([
+    ["2/run-3", "/threads/run-3"],
+    ["2/run-4", "/threads/run-4"],
+  ]);
   expect(container.textContent).toContain("batches.acceptances.leftOut:refusals.uncertain_statement");
 });
 
@@ -154,7 +201,10 @@ it("keeps the lost decision to send again while a read of the batch fails meanwh
   await settle();
   const retries = [...container.querySelectorAll("button")].filter((button) => button.textContent === "errors.retry");
   expect(retries).toHaveLength(2);
-  await act(async () => { retries[1]?.click(); await Promise.resolve(); });
+  await act(async () => {
+    retries[1]?.click();
+    await Promise.resolve();
+  });
   await settle();
 
   const [first, retry] = vi.mocked(decideBatchAcceptances).mock.calls;
@@ -189,7 +239,10 @@ it("gives the focus back to the offer when the curator cancels a decision whose 
 
 it("forgets a check once the waiting results changed, also when a later read finds the old ones again", async () => {
   await openAccept();
-  vi.mocked(readBatchAcceptances).mockResolvedValue({ results: [...READ.results, waiting("run-4")], waitingElsewhere: 0 });
+  vi.mocked(readBatchAcceptances).mockResolvedValue({
+    results: [...READ.results, waiting("run-4")],
+    waitingElsewhere: 0,
+  });
   show({ ...BATCH, counts: { ...BATCH.counts, waiting_for_human: 4 } });
   await settle();
   vi.mocked(readBatchAcceptances).mockResolvedValue(READ);
@@ -201,7 +254,10 @@ it("forgets a check once the waiting results changed, also when a later read fin
 });
 
 it("closes the open checklist when a new check replaces the one it listed", async () => {
-  vi.mocked(readBatchAcceptances).mockResolvedValue({ ...READ, results: [waiting("run-1"), waiting("run-2"), waiting("run-3", "checks_cannot_run")] });
+  vi.mocked(readBatchAcceptances).mockResolvedValue({
+    ...READ,
+    results: [waiting("run-1"), waiting("run-2"), waiting("run-3", "checks_cannot_run")],
+  });
   show(BATCH);
   await settle();
   await click("batches.acceptances.check");
@@ -215,7 +271,9 @@ it("closes the open checklist when a new check replaces the one it listed", asyn
 });
 
 it("counts the Runs waiting elsewhere by the newest read, a check's included", async () => {
-  vi.mocked(readBatchAcceptances).mockImplementation((_batch, checked) => Promise.resolve(checked ? { ...READ, waitingElsewhere: 1 } : READ));
+  vi.mocked(readBatchAcceptances).mockImplementation((_batch, checked) =>
+    Promise.resolve(checked ? { ...READ, waitingElsewhere: 1 } : READ),
+  );
   show(BATCH);
   await settle();
   expect(container.textContent).not.toContain("batches.acceptances.waitingElsewhere");

@@ -1,6 +1,14 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { CHECK_STATUSES, readCheckResults, type CheckResult, type CheckStatus } from "../content/reviewDecoders";
-import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readNullableInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+} from "../http/jsonDecoding";
 
 /**
  * A release's check report (knowledge-data.md, D4): every member's terms checked against
@@ -13,7 +21,13 @@ export type MemberCheckStatus = ApiSchema<"MemberCheckStatus">;
 export type TermsOutcome = ApiSchema<"TermsOutcome">;
 export type ShapesOutcome = ApiSchema<"ShapesOutcome">;
 
-const MEMBER_CHECK_STATUSES = enumMembers<MemberCheckStatus>({ pass: true, fail: true, cannot_run: true, not_determined: true, no_instance_data: true });
+const MEMBER_CHECK_STATUSES = enumMembers<MemberCheckStatus>({
+  pass: true,
+  fail: true,
+  cannot_run: true,
+  not_determined: true,
+  no_instance_data: true,
+});
 const TERMS_OUTCOMES = enumMembers<TermsOutcome>({ pass: true, fail: true });
 const SHAPES_OUTCOMES = enumMembers<ShapesOutcome>({ pass: true, fail: true, cannot_run: true, not_determined: true });
 

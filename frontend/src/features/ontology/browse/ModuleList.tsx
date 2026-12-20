@@ -17,7 +17,10 @@ interface ModuleListProps {
 export default function ModuleList({ modules, chosenModuleId, onChoose }: ModuleListProps) {
   const { t } = useTranslation();
   const { own, inherited } = moduleGroups(modules);
-  const named = (module: OntologyModule) => (module.release === null ? module.name : `${module.name} · ${t("ontologyViewer.overview.release", { release: module.release })}`);
+  const named = (module: OntologyModule) =>
+    module.release === null
+      ? module.name
+      : `${module.name} · ${t("ontologyViewer.overview.release", { release: module.release })}`;
   const choice = (moduleId: string | null, label: string, title: string) => (
     <li key={moduleId ?? "all"}>
       <button
@@ -52,7 +55,9 @@ export default function ModuleList({ modules, chosenModuleId, onChoose }: Module
           <p className="app-label mb-1 text-xs" title={group.libraryVersion}>
             {t(group.isDmwBasis ? "ontologyViewer.modules.dmwBasis" : "ontologyViewer.modules.library")}
           </p>
-          <ul className="flex flex-wrap gap-1.5">{group.modules.map((module) => choice(module.itemId, named(module), module.reference))}</ul>
+          <ul className="flex flex-wrap gap-1.5">
+            {group.modules.map((module) => choice(module.itemId, named(module), module.reference))}
+          </ul>
         </div>
       ))}
     </nav>

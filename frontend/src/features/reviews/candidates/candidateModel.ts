@@ -1,4 +1,12 @@
-import type { CandidateListing, CandidateView, FieldAction, FieldComparison, ResolutionKind, ResolutionRequest, TermSummary } from "../../../api/content/curationApi";
+import type {
+  CandidateListing,
+  CandidateView,
+  FieldAction,
+  FieldComparison,
+  ResolutionKind,
+  ResolutionRequest,
+  TermSummary,
+} from "../../../api/content/curationApi";
 import { compactIri } from "../../ontology";
 
 /**
@@ -44,7 +52,11 @@ export function predicateKey(iri: string): string | null {
  * A proposal's term or target as the rest of the review names it (P-E): its name in the reader's language first, then
  * the summary's label (English or untagged, from the server); `null` without either, never its IRI (P-F).
  */
-export function candidateTermName(iri: string, summary: TermSummary | null, labels: Readonly<Record<string, string>>): string | null {
+export function candidateTermName(
+  iri: string,
+  summary: TermSummary | null,
+  labels: Readonly<Record<string, string>>,
+): string | null {
   return labels[iri] ?? summary?.label ?? null;
 }
 
@@ -52,7 +64,10 @@ export function candidateTermName(iri: string, summary: TermSummary | null, labe
  * A proposal's term and target by name, told apart where they share one: each then also by the name the ontology viewer
  * gives it (`compactIri`), where that differs from its label. Pure.
  */
-export function distinctNames(term: { readonly iri: string; readonly name: string }, target: { readonly iri: string; readonly name: string }): { readonly term: string; readonly target: string } {
+export function distinctNames(
+  term: { readonly iri: string; readonly name: string },
+  target: { readonly iri: string; readonly name: string },
+): { readonly term: string; readonly target: string } {
   if (term.name !== target.name) return { term: term.name, target: target.name };
   const told = (named: { readonly iri: string; readonly name: string }) => {
     const compact = compactIri(named.iri);
@@ -67,7 +82,10 @@ export function distinctNames(term: { readonly iri: string; readonly name: strin
  */
 export function decidedByPerson(view: CandidateView): boolean {
   const candidate = view.candidate;
-  return candidate.resolution !== null || (candidate.state !== "open" && candidate.history[candidate.history.length - 1]?.actor != null);
+  return (
+    candidate.resolution !== null ||
+    (candidate.state !== "open" && candidate.history[candidate.history.length - 1]?.actor != null)
+  );
 }
 
 /** The proposals for one term: open ones first, best score first. */
@@ -77,7 +95,11 @@ export function candidatesForTerm(listing: CandidateListing | null, term: string
   }
   return listing.candidates
     .filter((view) => view.candidate.term === term)
-    .sort((left, right) => Number(right.candidate.state === "open") - Number(left.candidate.state === "open") || right.candidate.scores.total - left.candidate.scores.total);
+    .sort(
+      (left, right) =>
+        Number(right.candidate.state === "open") - Number(left.candidate.state === "open") ||
+        right.candidate.scores.total - left.candidate.scores.total,
+    );
 }
 
 /** Field choices to start from: the server's defaults; identical fields are skipped. */
@@ -106,7 +128,10 @@ export function resolutionRequest(draft: ResolutionDraft, head: string): Resolut
   return {
     expectedHead: head,
     kind: draft.kind,
-    fieldChoices: draft.kind === "merge_into" ? Object.entries(draft.fieldChoices).map(([predicate, action]) => ({ predicate, action })) : [],
+    fieldChoices:
+      draft.kind === "merge_into"
+        ? Object.entries(draft.fieldChoices).map(([predicate, action]) => ({ predicate, action }))
+        : [],
     narrower: draft.kind === "keep_new" && draft.narrower,
     module: draft.kind === "keep_new" ? draft.module : null,
     reason: draft.reason.trim(),

@@ -13,13 +13,26 @@ const NONE: ThreadActionFacts = {
   forkLeads: false,
 };
 /** A live Run's host, with a Workflow followed and a batch possible. */
-const HOST_LIVE: ThreadActionFacts = { ...NONE, fork: true, saveAsWorkflow: true, runOnManyDocuments: true, handOff: true, leaveWorkflow: true };
+const HOST_LIVE: ThreadActionFacts = {
+  ...NONE,
+  fork: true,
+  saveAsWorkflow: true,
+  runOnManyDocuments: true,
+  handOff: true,
+  leaveWorkflow: true,
+};
 const READER: ThreadActionFacts = { ...NONE, fork: true, forkLeads: true };
 
 describe("the header's actions", () => {
   // Who has which is module C's (W-22 slice 4, tests/threads/domain/test_viewer_actions.py); the header orders them.
   it("shows every action the host has on one row, none hidden (F67)", () => {
-    expect(threadActionLayout(HOST_LIVE).actions).toEqual(["fork", "saveAsWorkflow", "runOnManyDocuments", "handOff", "leaveWorkflow"]);
+    expect(threadActionLayout(HOST_LIVE).actions).toEqual([
+      "fork",
+      "saveAsWorkflow",
+      "runOnManyDocuments",
+      "handOff",
+      "leaveWorkflow",
+    ]);
   });
 
   it("has no Go offline, answering switch or Close: the PC, the agent and settling own them (F69)", () => {
@@ -33,7 +46,10 @@ describe("the header's actions", () => {
     expect(threadActionLayout(READER)).toEqual({ actions: ["fork"], leading: "fork" });
     expect(threadActionLayout(NONE)).toEqual({ actions: [], leading: null });
     expect(threadActionLayout(HOST_LIVE).leading).toBeNull();
-    expect(threadActionLayout({ ...READER, reopen: true, saveAsWorkflow: true })).toEqual({ actions: ["reopen", "fork", "saveAsWorkflow"], leading: "reopen" });
+    expect(threadActionLayout({ ...READER, reopen: true, saveAsWorkflow: true })).toEqual({
+      actions: ["reopen", "fork", "saveAsWorkflow"],
+      leading: "reopen",
+    });
   });
 
   // Johannes, 3 Nov 23:45: he removes a broken Run himself in the app; the erasure is for who may delete the project.

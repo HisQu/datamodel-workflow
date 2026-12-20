@@ -43,13 +43,26 @@ export default function RenameThreadDialog({ threadId, title, lastEntryNumber, o
       >
         <Field label={t("threads.rename.label")}>
           {(control) => (
-            <input {...control} autoFocus maxLength={MAXIMUM_TITLE_CHARACTERS} value={value} onChange={(event) => { setValue(event.target.value); }} className={FORM_CONTROL_CLASS} />
+            <input
+              {...control}
+              autoFocus
+              maxLength={MAXIMUM_TITLE_CHARACTERS}
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value);
+              }}
+              className={FORM_CONTROL_CLASS}
+            />
           )}
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" onClick={onClose}>{t("common.cancel")}</AppButton>
-          <AppButton type="submit" variant="primary" size="sm" disabled={unchanged || state.status === "submitting"}>{t("threads.rename.save")}</AppButton>
+          <AppButton variant="secondary" size="sm" onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
+          <AppButton type="submit" variant="primary" size="sm" disabled={unchanged || state.status === "submitting"}>
+            {t("threads.rename.save")}
+          </AppButton>
         </div>
       </form>
     </ModalShell>

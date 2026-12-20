@@ -15,9 +15,13 @@ export default function ThreadLiveProvider({ children }: { children: ReactNode }
         readEntries: (threadId, after, limit) => readEntries(threadId, after, limit),
         onSessionEnded: reportEndedSession,
         // The server came back after a drop, as after a deploy: look for a newer build of the app at once (F164).
-        onReopened: () => { void servedBuildIsNewer(); },
+        onReopened: () => {
+          void servedBuildIsNewer();
+        },
         // A message this build cannot read: the server may run a newer one, so offer the reload (F89).
-        onUnreadableMessage: () => { void servedBuildIsNewer(); },
+        onUnreadableMessage: () => {
+          void servedBuildIsNewer();
+        },
       }),
   );
 
@@ -31,9 +35,12 @@ export default function ThreadLiveProvider({ children }: { children: ReactNode }
     };
   }, [client]);
 
-  useEffect(() => () => {
-    client.dispose();
-  }, [client]);
+  useEffect(
+    () => () => {
+      client.dispose();
+    },
+    [client],
+  );
 
   return <ThreadLiveContext.Provider value={client}>{children}</ThreadLiveContext.Provider>;
 }

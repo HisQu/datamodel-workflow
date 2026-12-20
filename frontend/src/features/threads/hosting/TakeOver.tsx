@@ -30,7 +30,15 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
  * confirmation, its card, never twice (OW-09). On a Run that runs on no DMW Connector (`placed` false) it says nothing
  * of a PC and leaves the fork to the Run's other ways to it (the header, `WithoutAgent`).
  */
-export default function TakeOver({ overview, lastEntryNumber, placed }: { overview: ThreadOverview; lastEntryNumber: number; placed: boolean }) {
+export default function TakeOver({
+  overview,
+  lastEntryNumber,
+  placed,
+}: {
+  overview: ThreadOverview;
+  lastEntryNumber: number;
+  placed: boolean;
+}) {
   const { t } = useTranslation();
   const { nameOf, onForkAt, addressedHostOffer } = useThreadContext();
   const shownOffer = useShownHostOffer(overview.threadId, addressedHostOffer);
@@ -39,11 +47,22 @@ export default function TakeOver({ overview, lastEntryNumber, placed }: { overvi
   const host = nameOf(overview.host);
   const live = overview.state === "live";
   // "Runs on" says only where; what it runs with is the "Runs with" row's (W-07).
-  const where = live ? t("threads.header.runsOn", { place: t("threads.header.theirPc", { host }) }) : t("threads.header.notRunningTheirs", { host });
+  const where = live
+    ? t("threads.header.runsOn", { place: t("threads.header.theirPc", { host }) })
+    : t("threads.header.notRunningTheirs", { host });
   // The fork leads here only once the host didn't hand it over; elsewhere the held step or the header leads (walk 5, fault B).
-  const fork = !placed || onForkAt === null || forkLead(overview.viewer, true, request.ended) !== "hostingLine" ? null : (
-    <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
-  );
+  const fork =
+    !placed || onForkAt === null || forkLead(overview.viewer, true, request.ended) !== "hostingLine" ? null : (
+      <AppButton
+        variant="primary"
+        size="xs"
+        onClick={() => {
+          onForkAt(lastEntryNumber);
+        }}
+      >
+        {t("threads.header.forkAndRun")}
+      </AppButton>
+    );
   // Module C's decision (W-22 slice 4): asking needs permission to propose changes and what the Run's Workflow needs
   // of its host (RunAdmission); the Workflow's need shows locked with module A's remedy, as the start does.
   const asking = actionOffer(overview.viewer, "request_hosting");
@@ -54,7 +73,9 @@ export default function TakeOver({ overview, lastEntryNumber, placed }: { overvi
       size="xs"
       requires={locked}
       unavailable={locked !== undefined || asking?.refusal == null ? undefined : refusalText(t, asking.refusal)}
-      onClick={() => { setConfirming(true); }}
+      onClick={() => {
+        setConfirming(true);
+      }}
     >
       {t(request.ended ? "threads.header.askAgain" : hostRoleText(overview, "takeOver"))}
     </AppButton>
@@ -72,24 +93,58 @@ export default function TakeOver({ overview, lastEntryNumber, placed }: { overvi
     return (
       <HostingRow>
         <span>{t("threads.header.asked", { host })}</span>
-        <AppButton variant="secondary" size="xs" onClick={() => { request.withdraw(); }}>{t("threads.header.withdraw")}</AppButton>
+        <AppButton
+          variant="secondary"
+          size="xs"
+          onClick={() => {
+            request.withdraw();
+          }}
+        >
+          {t("threads.header.withdraw")}
+        </AppButton>
       </HostingRow>
     );
   }
   return (
     <>
       <HostingRow>
-        {request.ended ? <span>{t("threads.header.notHandedOver", { host })}</span> : placed ? <span>{where}</span> : null}
+        {request.ended ? (
+          <span>{t("threads.header.notHandedOver", { host })}</span>
+        ) : placed ? (
+          <span>{where}</span>
+        ) : null}
         {fork}
         {confirming ? null : takeOver}
       </HostingRow>
-      {confirming ? <AskTheHost overview={overview} host={host} onAsked={(asked) => { setConfirming(false); request.asked(asked); }} onCancel={() => { setConfirming(false); }} /> : null}
+      {confirming ? (
+        <AskTheHost
+          overview={overview}
+          host={host}
+          onAsked={(asked) => {
+            setConfirming(false);
+            request.asked(asked);
+          }}
+          onCancel={() => {
+            setConfirming(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }
 
 /** The confirmation before asking: what taking it over means for this Run (`hostRoleText`); the hosting form when the connector needs choosing. */
-function AskTheHost({ overview, host, onAsked, onCancel }: { overview: ThreadOverview; host: string; onAsked: (request: HostOffer) => void; onCancel: () => void }) {
+function AskTheHost({
+  overview,
+  host,
+  onAsked,
+  onCancel,
+}: {
+  overview: ThreadOverview;
+  host: string;
+  onAsked: (request: HostOffer) => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
   const { state, submit } = useSubmission();
@@ -110,16 +165,29 @@ function AskTheHost({ overview, host, onAsked, onCancel }: { overview: ThreadOve
           <HostingChoiceForm
             threadId={overview.threadId}
             needs={overview.needs}
-            current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null }}
+            current={{
+              route: overview.settings.route,
+              fallbackRoutes: overview.settings.fallback_routes ?? [],
+              permissionProfile: overview.settings.permission_profile,
+              connectorId: null,
+            }}
             submitLabel={t("threads.takeOver.ask", { host })}
             submitting={busy}
-            onSubmit={(choice) => { submit(async () => { onAsked(await askToTakeOver(overview, choice)); }); }}
+            onSubmit={(choice) => {
+              submit(async () => {
+                onAsked(await askToTakeOver(overview, choice));
+              });
+            }}
             onCancel={onCancel}
           />
         ) : (
           <div className="flex gap-2">
-            <AppButton variant="primary" size="sm" disabled={busy} onClick={ask}>{t("threads.takeOver.ask", { host })}</AppButton>
-            <AppButton variant="secondary" size="sm" disabled={busy} onClick={onCancel}>{t("common.cancel")}</AppButton>
+            <AppButton variant="primary" size="sm" disabled={busy} onClick={ask}>
+              {t("threads.takeOver.ask", { host })}
+            </AppButton>
+            <AppButton variant="secondary" size="sm" disabled={busy} onClick={onCancel}>
+              {t("common.cancel")}
+            </AppButton>
           </div>
         )}
       </div>
@@ -146,22 +214,34 @@ function useOwnRequest(threadId: string): OwnRequest {
   const load = useCallback((signal: AbortSignal) => listThreadHostOffers(threadId, signal), [threadId]);
   const { state: listing, refresh } = useLoad(load);
   // What you asked on this page, and the listing it is not in yet; a newer listing decides.
-  const [asked, setAsked] = useState<{ readonly request: HostOffer; readonly before: readonly HostOffer[] | null } | null>(null);
+  const [asked, setAsked] = useState<{
+    readonly request: HostOffer;
+    readonly before: readonly HostOffer[] | null;
+  } | null>(null);
   // The request that ended without the hand-over, as the follow-up below found.
   const [endedId, setEndedId] = useState<string | null>(null);
   const listed = listing.status === "loaded" ? listing.value : null;
-  const mine = listed?.find((candidate) => candidate.state === "requested" && candidate.toUser === currentUserId) ?? null;
+  const mine =
+    listed?.find((candidate) => candidate.state === "requested" && candidate.toUser === currentUserId) ?? null;
   const pending = mine ?? (asked !== null && listed === asked.before ? asked.request : null);
   const open = pending !== null && pending.offerId !== endedId ? pending : null;
   useEffect(() => {
     if (open === null) return undefined;
     const followed = open.offerId;
-    const expiry = window.setTimeout(() => { setEndedId(followed); }, Math.max(0, Date.parse(open.expiresAt) - Date.now()));
+    const expiry = window.setTimeout(
+      () => {
+        setEndedId(followed);
+      },
+      Math.max(0, Date.parse(open.expiresAt) - Date.now()),
+    );
     const answer = window.setInterval(() => {
       if (document.hidden) return;
-      listThreadHostOffers(threadId).then((now) => {
-        if (!now.some((candidate) => candidate.offerId === followed)) setEndedId(followed);
-      }, () => undefined);
+      listThreadHostOffers(threadId).then(
+        (now) => {
+          if (!now.some((candidate) => candidate.offerId === followed)) setEndedId(followed);
+        },
+        () => undefined,
+      );
     }, ANSWER_POLL_MILLISECONDS);
     return () => {
       window.clearTimeout(expiry);
@@ -180,7 +260,12 @@ function useOwnRequest(threadId: string): OwnRequest {
       if (open === null) return;
       const followed = open.offerId;
       // Decided meanwhile (approved, declined or expired): the follow-up finds out.
-      withdrawHostOffer(open.offerId).then(() => { setEndedId(followed); }, () => undefined);
+      withdrawHostOffer(open.offerId).then(
+        () => {
+          setEndedId(followed);
+        },
+        () => undefined,
+      );
     },
   };
 }

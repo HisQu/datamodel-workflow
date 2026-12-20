@@ -72,7 +72,9 @@ export function useElementHeight(element: HTMLElement | null): number {
   useEffect(() => {
     if (element === null || typeof ResizeObserver === "undefined") return undefined;
     // The observer reports the element's first size when it starts observing, then each change.
-    const observer = new ResizeObserver(() => { setHeight(element.offsetHeight); });
+    const observer = new ResizeObserver(() => {
+      setHeight(element.offsetHeight);
+    });
     observer.observe(element);
     return () => {
       observer.disconnect();
@@ -91,7 +93,9 @@ export function useScrollPaneHeight(element: HTMLElement | null): number | null 
     const pane = element === null ? null : scrollPaneOf(element);
     if (pane === null || typeof ResizeObserver === "undefined") return undefined;
     // The observer reports the pane's first size when it starts observing, then each change.
-    const observer = new ResizeObserver(() => { setHeight(pane.clientHeight); });
+    const observer = new ResizeObserver(() => {
+      setHeight(pane.clientHeight);
+    });
     observer.observe(pane);
     return () => {
       observer.disconnect();

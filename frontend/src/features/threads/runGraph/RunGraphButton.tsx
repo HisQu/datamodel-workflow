@@ -12,7 +12,14 @@ export default function RunGraphButton({ threadId }: { readonly threadId: string
   const { t } = useTranslation();
   const workspace = useWorkspace();
   return (
-    <AppButton variant="secondary" size="xs" title={t("threads.steps.openRun")} onClick={() => { workspace.open(appPaths.runGraph(threadId), { placement: "beside" }); }}>
+    <AppButton
+      variant="secondary"
+      size="xs"
+      title={t("threads.steps.openRun")}
+      onClick={() => {
+        workspace.open(appPaths.runGraph(threadId), { placement: "beside" });
+      }}
+    >
       {t("threads.runGraph.label")}
     </AppButton>
   );

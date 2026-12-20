@@ -10,9 +10,10 @@ beforeEach(async () => {
 });
 
 describe("a merge record's wording (app audit F)", () => {
-
   it("names the curators who approved it, never curators in general", async () => {
-    expect(mergeApprovalText(["ada", "ben"], nameOf, i18n.t, "en")).toBe("after approval by Ada Fiktiv and Ben Erdacht");
+    expect(mergeApprovalText(["ada", "ben"], nameOf, i18n.t, "en")).toBe(
+      "after approval by Ada Fiktiv and Ben Erdacht",
+    );
     await i18n.changeLanguage("de");
     expect(mergeApprovalText(["ada"], nameOf, i18n.t, "de")).toBe("nach Freigabe durch Ada Fiktiv");
   });

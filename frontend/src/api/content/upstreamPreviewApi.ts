@@ -53,7 +53,12 @@ function readUpstreamPreview(body: unknown): UpstreamPreview {
 }
 
 /** A dry run of the import of the version the line `named` names at the model version `commit`, the line's read with `preview`: nothing is proposed. */
-export function previewUpstreamImport(projectId: string, commit: string, named: string, signal?: AbortSignal): Promise<UpstreamPreview> {
+export function previewUpstreamImport(
+  projectId: string,
+  commit: string,
+  named: string,
+  signal?: AbortSignal,
+): Promise<UpstreamPreview> {
   return requestJson({
     method: "POST",
     path: withQuery(ontologyPath(projectId, "upstream-version"), { version: commit, preview: "true" }),

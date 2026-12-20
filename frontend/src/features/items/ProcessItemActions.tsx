@@ -8,7 +8,15 @@ import NewThreadBlocked from "../threads/list/NewThreadBlocked";
 import { editIntent, useNewThread, useThreadPreparation } from "../threads/prepare";
 
 /** Kinds the process library holds (AU-7). */
-const PROCESS_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["prompt", "label_list", "step", "workflow", "tool", "skill", "artifact"]);
+const PROCESS_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>([
+  "prompt",
+  "label_list",
+  "step",
+  "workflow",
+  "tool",
+  "skill",
+  "artifact",
+]);
 
 /**
  * A process item's action on its page (SB-16, F37): one Edit, which prepares work on this
@@ -18,19 +26,41 @@ const PROCESS_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["prompt", "label
  * is said in words in its place, with who can give it (the image review of 25 Nov, E2-V1).
  * `label` names the target where the page shows more than one Edit, such as a board's cards.
  */
-export default function ProcessItemActions({ projectId, kind, name, reference, label }: { projectId: string; kind: ItemKind; name: string; reference: string; label?: string }) {
+export default function ProcessItemActions({
+  projectId,
+  kind,
+  name,
+  reference,
+  label,
+}: {
+  projectId: string;
+  kind: ItemKind;
+  name: string;
+  reference: string;
+  label?: string;
+}) {
   const { t } = useTranslation();
   const preparation = useThreadPreparation();
   const newThread = useNewThread(projectId);
   if (!PROCESS_KINDS.has(kind)) {
     return null;
   }
-  if (newThread.status === "coreReadOnly") return <NewThreadBlocked status="coreReadOnly" decision={newThread.decision} />;
+  if (newThread.status === "coreReadOnly")
+    return <NewThreadBlocked status="coreReadOnly" decision={newThread.decision} />;
   const editing = requirementOf(t, newThread.decision);
-  if (editing.shown && editing.blocked !== null) return <BlockedState decision={editing.blocked} action={t("authoring.item.editing")} />;
+  if (editing.shown && editing.blocked !== null)
+    return <BlockedState decision={editing.blocked} action={t("authoring.item.editing")} />;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <AppButton variant="primary" size="sm" title={t("authoring.item.editHint")} requires={newThread.decision} onClick={() => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, appPaths.item(reference))); }}>
+      <AppButton
+        variant="primary"
+        size="sm"
+        title={t("authoring.item.editHint")}
+        requires={newThread.decision}
+        onClick={() => {
+          preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, appPaths.item(reference)));
+        }}
+      >
         {label ?? t("authoring.item.edit")}
       </AppButton>
     </div>

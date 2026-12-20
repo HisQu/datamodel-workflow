@@ -30,7 +30,11 @@ export interface ApprovalTarget {
  * The approval target for the Thread's connector (connector.md TA-4), when that connector is
  * the viewer's own, so the viewer hosts it, and online: the server relays to it. Pure.
  */
-export function approvalTargetOf(ownConnectors: readonly ListedConnector[], connectorId: string | null, mark: ThisPcMark): ApprovalTarget | null {
+export function approvalTargetOf(
+  ownConnectors: readonly ListedConnector[],
+  connectorId: string | null,
+  mark: ThisPcMark,
+): ApprovalTarget | null {
   const connector = ownConnectors.find((candidate) => candidate.connectorId === connectorId && candidate.status.online);
   if (connector === undefined) return null;
   return {
@@ -39,11 +43,15 @@ export function approvalTargetOf(ownConnectors: readonly ListedConnector[], conn
     pageServed: connector.status.approvalPageUrl !== null,
     elsewhere: isAnotherPc(ownConnectors, mark, connector.connectorId),
     agentsAtOnce: connector.status.agentsAtOnce,
-    agentTitles: Object.fromEntries(connector.status.agents.flatMap((agent) => (agent.title === null ? [] : [[agent.agentId, agent.title]]))),
-    testedVersions: new Map(connector.status.agents.flatMap((agent) => {
-      const version = testedVersionOffered(agent.program);
-      return version === null ? [] : [[agent.agentId, version] as const];
-    })),
+    agentTitles: Object.fromEntries(
+      connector.status.agents.flatMap((agent) => (agent.title === null ? [] : [[agent.agentId, agent.title]])),
+    ),
+    testedVersions: new Map(
+      connector.status.agents.flatMap((agent) => {
+        const version = testedVersionOffered(agent.program);
+        return version === null ? [] : [[agent.agentId, version] as const];
+      }),
+    ),
   };
 }
 
@@ -61,14 +69,20 @@ export function useApprovalTarget(connectorId: string | null, refreshWhile = fal
 }
 
 /** The approval target, followed for a while after the person asked its PC for something (F161), as the Connectors page follows its PCs. */
-export function useFollowedApprovalTarget(connectorId: string): { readonly target: ApprovalTarget | null; readonly follow: FollowPc } {
+export function useFollowedApprovalTarget(connectorId: string): {
+  readonly target: ApprovalTarget | null;
+  readonly follow: FollowPc;
+} {
   const { target, refresh } = useLoadedTarget(connectorId);
   const { value, tick } = useFollowing(refresh);
   useRefreshWhileVisible(tick, value.following ? WHILE_WAITING_MILLISECONDS : null);
   return { target, follow: value };
 }
 
-function useLoadedTarget(connectorId: string | null): { readonly target: ApprovalTarget | null; readonly refresh: () => void } {
+function useLoadedTarget(connectorId: string | null): {
+  readonly target: ApprovalTarget | null;
+  readonly refresh: () => void;
+} {
   const { session } = useSession();
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const load = useCallback(
@@ -76,5 +90,11 @@ function useLoadedTarget(connectorId: string | null): { readonly target: Approva
     [connectorId],
   );
   const { state, refresh } = useLoad(load);
-  return { target: state.status === "loaded" ? approvalTargetOf(state.value, connectorId, userId === null ? null : readThisPcMark(userId)) : null, refresh };
+  return {
+    target:
+      state.status === "loaded"
+        ? approvalTargetOf(state.value, connectorId, userId === null ? null : readThisPcMark(userId))
+        : null,
+    refresh,
+  };
 }

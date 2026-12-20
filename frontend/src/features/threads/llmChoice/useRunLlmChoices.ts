@@ -37,11 +37,19 @@ export function useRunLlmChoices(stepKey: string | null, route: TurnRoute | null
   const { threadId, overview } = useThreadContext();
   const choosing = allows(overview.viewer, "change_settings") && overview.needs.llm;
   const connectorId = overview.state === "live" ? overview.attachedConnector : null;
-  const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal, stepKey), [threadId, stepKey]);
-  const { state, refresh, reload } = useLlmChoices(!choosing ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
+  const optionsOf = useCallback(
+    (id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal, stepKey),
+    [threadId, stepKey],
+  );
+  const { state, refresh, reload } = useLlmChoices(
+    !choosing ? [] : connectorId === null ? "online" : [connectorId],
+    optionsOf,
+  );
   const choices = state.status === "loaded" ? state.value : [];
   const offeredBy = route === null ? undefined : choices.find((choice) => offeredOn(route, choice));
-  const settled = state.status === "loading" || (state.status === "loaded" && (route === null ? choices.length > 0 : offeredBy !== undefined));
+  const settled =
+    state.status === "loading" ||
+    (state.status === "loaded" && (route === null ? choices.length > 0 : offeredBy !== undefined));
   useRefreshWhileVisible(refresh, choosing && !settled ? RECHECK_MILLISECONDS : null);
   // Saved, the route is judged on a PC that offers it, never on whichever PC came first (Sol R1 S3).
   const shownOn = connectorId ?? offeredBy?.connector.connectorId ?? choices[0]?.connector.connectorId ?? null;

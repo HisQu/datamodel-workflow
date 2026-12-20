@@ -64,24 +64,38 @@ export function useProjects(): ProjectContextValue {
 /** The name of `projectId` as the person's projects list it; `undefined` until that is read, and where no list is (a form shown alone). */
 export function useProjectName(projectId: string): string | undefined {
   const projects = useContext(ProjectContext)?.projects;
-  return projects?.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.name : undefined;
+  return projects?.status === "loaded"
+    ? projects.value.find((project) => project.projectId === projectId)?.name
+    : undefined;
 }
 
 /** The user's decision on `action` in the page's project (SOT-02); until it has loaded, nothing is offered. */
 export function chosenProjectDecision(context: ProjectContextValue, action: PermittedAction): Decision<AccessRefusal> {
   const chosen = context.selectedProject;
-  return chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, chosen.value.project.projectId) : unlisted(context.selectedProjectId);
+  return chosen?.status === "loaded"
+    ? decisionOn(chosen.value.decisions, action, chosen.value.project.projectId)
+    : unlisted(context.selectedProjectId);
 }
 
 /** The user's decision on `action` in `projectId`, which a view in another project may show: known for the
  * page's own project only, so in any other it isn't offered. */
-export function projectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> {
+export function projectDecision(
+  context: ProjectContextValue,
+  projectId: string,
+  action: PermittedAction,
+): Decision<AccessRefusal> {
   return servedProjectDecision(context, projectId, action) ?? unlisted(projectId);
 }
 
 /** The same, or `null` while it isn't known: the page's project still loading, or another project's. A control
  * that is offered until refused waits on `null` rather than reading it as a refusal. */
-export function servedProjectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> | null {
+export function servedProjectDecision(
+  context: ProjectContextValue,
+  projectId: string,
+  action: PermittedAction,
+): Decision<AccessRefusal> | null {
   const chosen = context.selectedProject;
-  return context.selectedProjectId === projectId && chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, projectId) : null;
+  return context.selectedProjectId === projectId && chosen?.status === "loaded"
+    ? decisionOn(chosen.value.decisions, action, projectId)
+    : null;
 }

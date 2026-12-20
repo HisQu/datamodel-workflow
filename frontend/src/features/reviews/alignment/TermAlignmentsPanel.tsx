@@ -36,7 +36,9 @@ export default function TermAlignmentsPanel({ changeSetId }: { changeSetId: stri
       <h3 id={headingId} className="app-title text-base font-semibold">
         {t("reviews.alignment.title")}
       </h3>
-      <p className="app-text-muted text-xs">{t("reviews.alignment.note", { vocabularies: value.vocabularies.join(", ") })}</p>
+      <p className="app-text-muted text-xs">
+        {t("reviews.alignment.note", { vocabularies: value.vocabularies.join(", ") })}
+      </p>
       {value.problems.map((problem) => (
         <p key={problem}>
           <Chip tone="warning">{t("reviews.alignment.unreadable", { problem })}</Chip>
@@ -58,18 +60,24 @@ function TermAlignmentView({ alignment }: { alignment: TermAlignment }) {
       </h4>
       {alignment.mappings.length === 0 ? (
         alignment.noReferenceMatch === null ? (
-          <p><Chip tone="danger">{t("reviews.alignment.noDecision")}</Chip></p>
+          <p>
+            <Chip tone="danger">{t("reviews.alignment.noDecision")}</Chip>
+          </p>
         ) : (
           <p className="text-sm">
-            <span className="app-text-muted text-xs">{t("reviews.alignment.noReferenceMatch")}</span> {alignment.noReferenceMatch}
+            <span className="app-text-muted text-xs">{t("reviews.alignment.noReferenceMatch")}</span>{" "}
+            {alignment.noReferenceMatch}
           </p>
         )
       ) : (
-        alignment.mappings.map((mapping) => <MappedPair key={`${mapping.relation} ${mapping.target}`} term={alignment.term} mapping={mapping} />)
+        alignment.mappings.map((mapping) => (
+          <MappedPair key={`${mapping.relation} ${mapping.target}`} term={alignment.term} mapping={mapping} />
+        ))
       )}
       {alignment.parentDifference === null ? null : (
         <p className="text-sm">
-          <span className="app-text-muted text-xs">{t("reviews.alignment.parentDifference")}</span> {alignment.parentDifference}
+          <span className="app-text-muted text-xs">{t("reviews.alignment.parentDifference")}</span>{" "}
+          {alignment.parentDifference}
         </p>
       )}
       {alignment.triggers.length === 0 ? null : (
@@ -104,14 +112,15 @@ function MappedPair({ term, mapping }: { term: TermCard; mapping: TermMapping })
   return (
     <div className="space-y-1">
       <p className="app-text-muted text-xs">
-        <Chip>skos:{mapping.relation}</Chip>{" "}
-        <span title={mapping.target}>{compactIri(mapping.target)}</span>
+        <Chip>skos:{mapping.relation}</Chip> <span title={mapping.target}>{compactIri(mapping.target)}</span>
         {mapping.concept === null ? null : ` · ${mapping.concept.vocabulary}`}
       </p>
       <div className="grid gap-2 md:grid-cols-2">
         <TermColumn heading={t("reviews.alignment.proposed")} term={term} />
         {mapping.concept === null ? (
-          <p><Chip tone="warning">{t("reviews.alignment.unknownConcept")}</Chip></p>
+          <p>
+            <Chip tone="warning">{t("reviews.alignment.unknownConcept")}</Chip>
+          </p>
         ) : (
           <TermColumn heading={t("reviews.alignment.reference")} term={mapping.concept.term} />
         )}
@@ -126,7 +135,11 @@ function TermColumn({ heading, term }: { heading: string; term: TermCard }) {
   return (
     <div className="space-y-1 rounded border p-2 text-sm">
       <p className="app-text-muted text-xs">{heading}</p>
-      <p className="font-semibold">{term.labels.map((label) => (label.language === null ? label.text : `${label.text} (${label.language})`)).join(" · ") || compactIri(term.iri)}</p>
+      <p className="font-semibold">
+        {term.labels
+          .map((label) => (label.language === null ? label.text : `${label.text} (${label.language})`))
+          .join(" · ") || compactIri(term.iri)}
+      </p>
       <p>{definition ?? <span className="app-text-muted">{t("reviews.alignment.noDefinition")}</span>}</p>
       <p className="app-text-muted text-xs">
         {t("reviews.alignment.parents", { parents: term.parents.map(compactIri).join(", ") || "—" })}

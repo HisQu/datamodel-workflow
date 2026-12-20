@@ -1,6 +1,16 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readOptionalString,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import type { UiError } from "../../errors/uiError";
 import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
@@ -78,7 +88,9 @@ const THREAD_BINDINGS = enumMembers<ThreadBinding>({ subject: true, corpus: true
 
 /** An input's `binding`; `null` where it has none. */
 export function readThreadBinding(input: JsonObject): ThreadBinding | null {
-  return input["binding"] === undefined || input["binding"] === null ? null : readOneOf(input, "binding", THREAD_BINDINGS);
+  return input["binding"] === undefined || input["binding"] === null
+    ? null
+    : readOneOf(input, "binding", THREAD_BINDINGS);
 }
 
 /** A more general Workflow, at the version the listing's content version sees. */
@@ -95,26 +107,52 @@ export interface ParentWorkflow {
 
 export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
 
-export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, change_process: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true, import_upstream: true, import_document_records: true, take_over_versions: true });
+export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({
+  edit_item: true,
+  change_process: true,
+  keep_memory: true,
+  review_memories: true,
+  draft_questions: true,
+  accept_results: true,
+  present_documents: true,
+  import_upstream: true,
+  import_document_records: true,
+  take_over_versions: true,
+});
 
 /** The work area a Workflow serves, as its file names it (processes.md P-20). */
 export type WorkArea = ApiSchema<"WorkArea">;
 
-export const WORK_AREAS = enumMembers<WorkArea>({ corpus: true, ontology: true, knowledge_data: true, memories: true, process: true });
+export const WORK_AREAS = enumMembers<WorkArea>({
+  corpus: true,
+  ontology: true,
+  knowledge_data: true,
+  memories: true,
+  process: true,
+});
 
 /** The project's model versions, newest first. */
-export function listContentVersions(projectId: string, signal?: AbortSignal, commit?: string): Promise<readonly ContentVersion[]> {
+export function listContentVersions(
+  projectId: string,
+  signal?: AbortSignal,
+  commit?: string,
+): Promise<readonly ContentVersion[]> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/versions`, { version: commit ?? null }),
     signal,
-    decodeResponse: (body) => readArray(body, "model versions", (item) => readCollectionVersionSummary(item, "model version")),
+    decodeResponse: (body) =>
+      readArray(body, "model versions", (item) => readCollectionVersionSummary(item, "model version")),
   });
 }
 
 /** A project gets its content with its first change set; before that, its content routes answer with this. */
 export function hasNoContentYet(error: UiError): boolean {
-  return error.kind === "problem" && error.problem.code === "resource_not_found" && error.problem.details["resource_kind"] === "project_content";
+  return (
+    error.kind === "problem" &&
+    error.problem.code === "resource_not_found" &&
+    error.problem.details["resource_kind"] === "project_content"
+  );
 }
 
 /**
@@ -134,10 +172,18 @@ export function openProjectContent(projectId: string): Promise<string> {
  * The Workflows a model version offers, one per name. With `named`, only the one offered under
  * that name as the server compares names: the Workflow a new one saved under it continues (WN-4).
  */
-export function listWorkflows(projectId: string, commit: string | null, signal?: AbortSignal, named?: string): Promise<WorkflowListing> {
+export function listWorkflows(
+  projectId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+  named?: string,
+): Promise<WorkflowListing> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows`, { version: commit, named: named ?? null }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows`, {
+      version: commit,
+      named: named ?? null,
+    }),
     signal,
     decodeResponse: decodeWorkflowListing,
   });
@@ -172,12 +218,20 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
         library: workflow["library"] === undefined ? null : readNullableString(workflow, "library"),
         fromBasis: workflow["from_basis"] === true,
-        partOf: workflow["part_of"] === undefined ? [] : readArray(workflow["part_of"], "parent Workflows", (item) => {
-          const parent = readObject(item, "parent Workflow");
-          return { reference: readString(parent, "reference"), name: readString(parent, "name") };
-        }),
+        partOf:
+          workflow["part_of"] === undefined
+            ? []
+            : readArray(workflow["part_of"], "parent Workflows", (item) => {
+                const parent = readObject(item, "parent Workflow");
+                return { reference: readString(parent, "reference"), name: readString(parent, "name") };
+              }),
         kindClass: readString(workflow, "kind_class"),
-        generalWorkflows: workflow["general_items"] === undefined ? [] : readArray(workflow["general_items"], "general Workflows", (item) => readGeneralWorkflow(readObject(item, "general Workflow"))),
+        generalWorkflows:
+          workflow["general_items"] === undefined
+            ? []
+            : readArray(workflow["general_items"], "general Workflows", (item) =>
+                readGeneralWorkflow(readObject(item, "general Workflow")),
+              ),
         theme: workflow["theme"] == null ? null : readString(workflow, "theme"),
         searchText: readString(workflow, "search_text"),
         lifecycle: lifecycleIn(workflow),
@@ -192,13 +246,23 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
  * give the wanted data type or a subclass of it (`prepare`'s `wanted_output`, ADR-0032 D3, D7):
  * their `VersionRef`s. A view offers these; B fits. Writes nothing.
  */
-export function listWorkflowsGiving(projectId: string, version: string, wanted: string, signal?: AbortSignal): Promise<ReadonlySet<string>> {
+export function listWorkflowsGiving(
+  projectId: string,
+  version: string,
+  wanted: string,
+  signal?: AbortSignal,
+): Promise<ReadonlySet<string>> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/prepare`,
     body: jsonBody({ version: parseCollectionVersionRef(version)?.commit ?? null, wanted_output: { type: wanted } }),
     signal,
-    decodeResponse: (body) => new Set(readArray(readObject(body, "preparation")["workflows"], "prepared Workflows", (item) => readString(readObject(item, "prepared Workflow"), "reference"))),
+    decodeResponse: (body) =>
+      new Set(
+        readArray(readObject(body, "preparation")["workflows"], "prepared Workflows", (item) =>
+          readString(readObject(item, "prepared Workflow"), "reference"),
+        ),
+      ),
   });
 }
 
@@ -265,7 +329,10 @@ export function readTypeRef(value: unknown): DataTypeRef {
     type: readString(reference, "type"),
     many: reference["many"] === true,
     segmentType: readOptionalString(reference, "segment_type") ?? null,
-    holds: reference["holds"] === undefined ? [] : readArray(reference["holds"], "held classes", (held) => readString({ held }, "held")),
+    holds:
+      reference["holds"] === undefined
+        ? []
+        : readArray(reference["holds"], "held classes", (held) => readString({ held }, "held")),
   };
 }
 
@@ -275,7 +342,12 @@ const STEP_KINDS = ["agent", "human", "tool"] as const;
  * The steps of one model version (its commit), or of the latest with `null`, optionally
  * only those whose name or description matches `query`.
  */
-export function listSteps(projectId: string, commit: string | null, query: string | null, signal?: AbortSignal): Promise<StepListing> {
+export function listSteps(
+  projectId: string,
+  commit: string | null,
+  query: string | null,
+  signal?: AbortSignal,
+): Promise<StepListing> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/steps`, { version: commit, query }),
@@ -292,7 +364,11 @@ export interface ListedTalkStep {
 }
 
 /** The talk steps of one model version, or of the latest with `null`: the project's own and its libraries'. A Workflow never places one. */
-export function listTalkSteps(projectId: string, commit: string | null, signal?: AbortSignal): Promise<readonly ListedTalkStep[]> {
+export function listTalkSteps(
+  projectId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<readonly ListedTalkStep[]> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/steps`, { version: commit, kind: "talk" }),
@@ -336,7 +412,10 @@ export function decodeStepListing(body: unknown): StepListing {
         }),
         outputs: readArray(step["outputs"], "step outputs", (value) => {
           const output = readObject(value, "step output");
-          return { name: readString(output, "name"), produces: readArray(output["produces"], "produced types", readTypeRef) };
+          return {
+            name: readString(output, "name"),
+            produces: readArray(output["produces"], "produced types", readTypeRef),
+          };
         }),
       };
     }),

@@ -23,11 +23,24 @@ export interface RunlessItem {
  * 23:27). A Run the person `settled` keeps the item it decides, the request they set aside (1 Dec 13:15: "not being able
  * to settle them clutters the left sidebar"), but a review it only came from, decided elsewhere, keeps its row (Sol, 1 Dec).
  */
-export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>, settled: ReadonlySet<string> = new Set()): readonly RunlessItem[] {
-  const owned = (runs: readonly string[], deciding: string | null) => runs.some((run) => inView.has(run)) || (deciding !== null && settled.has(deciding));
+export function runlessWaiting(
+  inbox: Inbox,
+  inView: ReadonlySet<string>,
+  settled: ReadonlySet<string> = new Set(),
+): readonly RunlessItem[] {
+  const owned = (runs: readonly string[], deciding: string | null) =>
+    runs.some((run) => inView.has(run)) || (deciding !== null && settled.has(deciding));
   return [
-    ...reviewItems([...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(madeBy(entry), decidingRunOfReview(entry)))),
-    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned([decidingRunOfResult(entry)], decidingRunOfResult(entry)))),
+    ...reviewItems(
+      [...inbox.waitingForMe, ...inbox.sentBackToMe].filter(
+        (entry) => !owned(madeBy(entry), decidingRunOfReview(entry)),
+      ),
+    ),
+    ...resultItems(
+      inbox.knowledgeData.waitingForMe.filter(
+        (entry) => !owned([decidingRunOfResult(entry)], decidingRunOfResult(entry)),
+      ),
+    ),
   ];
 }
 
@@ -47,11 +60,25 @@ export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
 }
 
 function reviewItems(entries: readonly InboxEntry[]): RunlessItem[] {
-  return entries.map(({ review }) => ({ kind: "changeSet" as const, key: review.changeSet.changeSetId, title: review.changeSet.title, document: null, href: reviewAddress(review), at: review.lastDecisionAt ?? review.changeSet.openedAt }));
+  return entries.map(({ review }) => ({
+    kind: "changeSet" as const,
+    key: review.changeSet.changeSetId,
+    title: review.changeSet.title,
+    document: null,
+    href: reviewAddress(review),
+    at: review.lastDecisionAt ?? review.changeSet.openedAt,
+  }));
 }
 
 function resultItems(entries: readonly KnowledgeInboxEntry[]): RunlessItem[] {
-  return entries.map((entry) => ({ kind: "knowledgeData" as const, key: entry.source, title: null, document: entry.document, href: proposalPath(entry.source), at: entry.recordedAt }));
+  return entries.map((entry) => ({
+    kind: "knowledgeData" as const,
+    key: entry.source,
+    title: null,
+    document: entry.document,
+    href: proposalPath(entry.source),
+    at: entry.recordedAt,
+  }));
 }
 
 /** The Runs a proposal came from: the Run whose step decides it, and those it was made in. */

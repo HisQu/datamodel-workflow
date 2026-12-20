@@ -27,7 +27,11 @@ const CLEAR: StartCheck = { status: "clear" };
 const CHECKING: StartCheck = { status: "checking" };
 
 /** The check for `workflow` from the server's decision (`null`: not asked yet); a free Thread asks nothing. */
-export function startCheck(workflow: string | null, decision: LoadState<Decision | null>, retry: () => void): StartCheck {
+export function startCheck(
+  workflow: string | null,
+  decision: LoadState<Decision | null>,
+  retry: () => void,
+): StartCheck {
   return workflow === null ? CLEAR : decisionCheck(decision, retry);
 }
 
@@ -58,7 +62,10 @@ export function useStartHold(projectId: string) {
 /** The check of a start of `workflow` in `projectId` on `bindings`; without bindings yet, still checking. */
 export function useStartCheck(projectId: string, bindings: ThreadBindings | null, workflow: string | null): StartCheck {
   const load = useCallback(
-    (signal: AbortSignal): Promise<Decision | null> => (workflow === null || bindings === null ? Promise.resolve(null) : readStartDecision(projectId, workflow, bindings, signal)),
+    (signal: AbortSignal): Promise<Decision | null> =>
+      workflow === null || bindings === null
+        ? Promise.resolve(null)
+        : readStartDecision(projectId, workflow, bindings, signal),
     [projectId, workflow, bindings],
   );
   const { state, reload } = useLoad(load);
@@ -66,7 +73,8 @@ export function useStartCheck(projectId: string, bindings: ThreadBindings | null
 }
 
 /** What an entry to a Run of a Workflow offers: a Run with the start route's decision, or none for a retired one (#251). */
-export type EntryStart = { readonly startsNewWork: true; readonly decision: Decision } | { readonly startsNewWork: false };
+export type EntryStart =
+  { readonly startsNewWork: true; readonly decision: Decision } | { readonly startsNewWork: false };
 
 /**
  * The start route's decision on a Run of `workflow` from its entry, such as "Start a Run…" on its page (the image
@@ -76,13 +84,19 @@ export type EntryStart = { readonly startsNewWork: true; readonly decision: Deci
  * or the read failed: the entry stays offered, and its preparation asks again.
  */
 export function useEntryStartDecision(projectId: string, workflow: string): EntryStart | null {
-  const load = useCallback(async (signal: AbortSignal): Promise<EntryStart | null> => {
-    const listing = await listWorkflows(projectId, null, signal);
-    const started = listing.workflows.find((candidate) => itemIdOf(candidate.reference) === itemIdOf(workflow));
-    if (started === undefined) return null;
-    if (!started.startsNewWork) return { startsNewWork: false };
-    return { startsNewWork: true, decision: await readStartDecision(projectId, started.reference, contentBindings(listing.version), signal) };
-  }, [projectId, workflow]);
+  const load = useCallback(
+    async (signal: AbortSignal): Promise<EntryStart | null> => {
+      const listing = await listWorkflows(projectId, null, signal);
+      const started = listing.workflows.find((candidate) => itemIdOf(candidate.reference) === itemIdOf(workflow));
+      if (started === undefined) return null;
+      if (!started.startsNewWork) return { startsNewWork: false };
+      return {
+        startsNewWork: true,
+        decision: await readStartDecision(projectId, started.reference, contentBindings(listing.version), signal),
+      };
+    },
+    [projectId, workflow],
+  );
   const { state } = useLoad(load);
   return state.status === "loaded" ? state.value : null;
 }
@@ -92,7 +106,11 @@ export function useEntryStartDecision(projectId: string, workflow: string): Entr
  * change, which its start needs (`_start_action`; audit C4); `checking` until the project is read, `failed` with its
  * retry where that read failed.
  */
-export function freeStartCheck(project: LoadState<unknown> | null, decision: Decision | null, retry: () => void): StartCheck {
+export function freeStartCheck(
+  project: LoadState<unknown> | null,
+  decision: Decision | null,
+  retry: () => void,
+): StartCheck {
   if (project?.status === "failed") return { status: "failed", error: project.error, retry };
   return decisionCheck({ status: "loaded", value: decision }, retry);
 }
@@ -101,5 +119,9 @@ export function freeStartCheck(project: LoadState<unknown> | null, decision: Dec
 export function useFreeStartCheck(projectId: string): StartCheck {
   const projects = useProjects();
   const project = projects.selectedProjectId === projectId ? projects.selectedProject : null;
-  return freeStartCheck(project, servedProjectDecision(projects, projectId, "propose_change"), projects.refreshSelectedProject);
+  return freeStartCheck(
+    project,
+    servedProjectDecision(projects, projectId, "propose_change"),
+    projects.refreshSelectedProject,
+  );
 }

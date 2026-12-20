@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Literal, cast, get_args
 
+from ratchet_baseline import ignore_section
+
 INPUT_FILE: Final = Path("scripts/owner_map.toml")
 CONFIGURATION_DEFAULTS: Final = Path("server/src/dmw/kernel/configuration_defaults.toml")
 ROUTES_ROOT: Final = Path("server/src/dmw/api/routes")
@@ -38,6 +40,9 @@ DECLARATIONS_WITH_BASELINES: Final = (
     "connector/layers.json",
     "frontend/shared-components.json",
 )
+# Ignore files with a baseline section (ratchet_baseline.ignore_section): the files a formatter
+# leaves until they are split (check-line-length).
+IGNORE_FILES_WITH_BASELINES: Final = ("frontend/.prettierignore",)
 SKIPPED_FOLDERS: Final = frozenset({"node_modules", "dist", "build", "__pycache__"})
 FINDING: Final = re.compile(r"^(?:SC|SRD|WEB|EDGES|ARCH)-\d+$|^P\d+$")
 COLLECTION: Final = re.compile(
@@ -238,7 +243,13 @@ def _declared_entries(value: object) -> int:
 def baseline_entries(path: Path, table: str | None = None) -> int:
     """The entries a ratchet baseline holds. A TOML file counts the tables in its top-level
     arrays (only `table`, where the file also keeps records that may grow); a JSON baseline its
-    keys or items; a declaration (`layers.json`, `shared-components.json`) its `baseline` lists."""
+    keys or items; a declaration (`layers.json`, `shared-components.json`) its `baseline` lists;
+    an ignore file the entries of its section `table`."""
+    if path.as_posix().endswith(IGNORE_FILES_WITH_BASELINES):
+        if not table:
+            message = f"{path.name}: its ceiling in [baselines] must name its section (`table`)"
+            raise ValueError(message)
+        return len(ignore_section(path, table))
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".toml":
         data = tomllib.loads(text)
@@ -261,7 +272,11 @@ def baseline_files(repository: Path) -> list[str]:
         and BASELINE_NAME.search(path.name)
         and not any(part in SKIPPED_FOLDERS for part in path.parts)
     }
-    found |= {name for name in DECLARATIONS_WITH_BASELINES if (repository / name).is_file()}
+    found |= {
+        name
+        for name in (*DECLARATIONS_WITH_BASELINES, *IGNORE_FILES_WITH_BASELINES)
+        if (repository / name).is_file()
+    }
     return sorted(found)
 
 

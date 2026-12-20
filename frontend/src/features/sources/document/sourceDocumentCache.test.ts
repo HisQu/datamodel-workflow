@@ -4,7 +4,16 @@ import type { DocumentVersionRef } from "../../../shared/references/contentRefer
 import { SourceDocumentCache } from "./sourceDocumentCache";
 
 // Fictional documents; sharing, bounds and aborts are covered by SharedReads's tests.
-const documentOf = (reference: DocumentVersionRef): SourceDocument => ({ ref: reference, corpusId: "letters", key: `key-${reference.documentId}`, metadata: {}, fullText: "", unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [] });
+const documentOf = (reference: DocumentVersionRef): SourceDocument => ({
+  ref: reference,
+  corpusId: "letters",
+  key: `key-${reference.documentId}`,
+  metadata: {},
+  fullText: "",
+  unitContexts: new Map(),
+  tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] },
+  segments: [],
+});
 const ref = (documentId: string): DocumentVersionRef => ({ documentId, version: "v1" });
 const signal = () => new AbortController().signal;
 const loader = () => vi.fn((reference: DocumentVersionRef) => Promise.resolve(documentOf(reference)));

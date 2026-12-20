@@ -54,9 +54,12 @@ export function usePairingFlow(codeFromAddress: string | null): PairingFlowHandl
     if (openExpiresAt === null) {
       return;
     }
-    const timer = window.setTimeout(() => {
-      dispatch({ type: "codeExpired" });
-    }, Math.max(0, Date.parse(openExpiresAt) - Date.now()));
+    const timer = window.setTimeout(
+      () => {
+        dispatch({ type: "codeExpired" });
+      },
+      Math.max(0, Date.parse(openExpiresAt) - Date.now()),
+    );
     return () => {
       window.clearTimeout(timer);
     };

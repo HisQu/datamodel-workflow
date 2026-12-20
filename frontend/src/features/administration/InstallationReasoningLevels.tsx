@@ -21,21 +21,39 @@ export default function InstallationReasoningLevels({ levels, onChange }: Instal
   const reported = state.status === "loaded" ? agentLevelsOf(state.value) : [];
   const agents: AgentLevels[] = [
     ...reported,
-    ...Object.keys(levels).filter((agentId) => !reported.some((agent) => agent.agentId === agentId)).map((agentId) => ({ agentId, title: agentId, efforts: [] })),
+    ...Object.keys(levels)
+      .filter((agentId) => !reported.some((agent) => agent.agentId === agentId))
+      .map((agentId) => ({ agentId, title: agentId, efforts: [] })),
   ];
   if (agents.length === 0) return null;
   return (
-    <FieldGroup legend={t("administration.installation.reasoningLevels")} explanation={t("administration.installation.reasoningLevelsHint")} className="space-y-2">
+    <FieldGroup
+      legend={t("administration.installation.reasoningLevels")}
+      explanation={t("administration.installation.reasoningLevelsHint")}
+      className="space-y-2"
+    >
       {agents.map((agent) => (
         <Field key={agent.agentId} label={agent.title} layout="inline">
           {(control) => (
-            <select {...control} className={FORM_COMPACT_CONTROL_CLASS} disabled={onChange === undefined}
+            <select
+              {...control}
+              className={FORM_COMPACT_CONTROL_CLASS}
+              disabled={onChange === undefined}
               value={levels[agent.agentId] ?? STANDARD_LEVEL}
               onChange={(event) => {
-                const others = Object.fromEntries(Object.entries(levels).filter(([agentId]) => agentId !== agent.agentId));
-                onChange?.(event.target.value === STANDARD_LEVEL ? others : { ...others, [agent.agentId]: event.target.value });
-              }}>
-              {levelChoices(agent, undefined, levels[agent.agentId], t).map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+                const others = Object.fromEntries(
+                  Object.entries(levels).filter(([agentId]) => agentId !== agent.agentId),
+                );
+                onChange?.(
+                  event.target.value === STANDARD_LEVEL ? others : { ...others, [agent.agentId]: event.target.value },
+                );
+              }}
+            >
+              {levelChoices(agent, undefined, levels[agent.agentId], t).map((choice) => (
+                <option key={choice.value} value={choice.value}>
+                  {choice.label}
+                </option>
+              ))}
             </select>
           )}
         </Field>

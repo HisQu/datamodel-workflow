@@ -1,6 +1,12 @@
 import { readAuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import type { ArtifactContent } from "../../../../api/content/authoring/processContentDecoders";
-import { artifactDefinitions, BINDINGS_SCHEMA, bindingRolesOf, readItemListing, readRoleBindings } from "../../../../api/content/processItemsApi";
+import {
+  artifactDefinitions,
+  BINDINGS_SCHEMA,
+  bindingRolesOf,
+  readItemListing,
+  readRoleBindings,
+} from "../../../../api/content/processItemsApi";
 import { isJsonObject } from "../../../../api/http/jsonDecoding";
 import type { CommitBuilder } from "../../../changeSets";
 import { itemEditAt } from "../../../processAuthoring";
@@ -24,7 +30,9 @@ export interface DocumentViewChoice {
 
 /** The project's latest content read for the setting: its artifacts, by schema. */
 export async function readDocumentViewChoice(projectId: string, signal: AbortSignal): Promise<DocumentViewChoice> {
-  const artifacts = [...(await readItemListing(projectId, signal)).entries()].filter(([, item]) => item.kind === "artifact");
+  const artifacts = [...(await readItemListing(projectId, signal)).entries()].filter(
+    ([, item]) => item.kind === "artifact",
+  );
   const names = new Map(artifacts.map(([itemId, item]) => [item.reference, { itemId, name: item.name }] as const));
   const views: EligibleView[] = [];
   let bound: string | null = null;
@@ -42,7 +50,14 @@ export async function readDocumentViewChoice(projectId: string, signal: AbortSig
  * generic view); every other binding kept as it is. Without bindings, a project's first.
  */
 export function withDocumentView(bindings: ArtifactContent | null, view: string | null, name: string): ArtifactContent {
-  const stored = bindings ?? { kind: "artifact", name, media_type: "application/json", schema: BINDINGS_SCHEMA, derived_from: [], content: { module: "project" } };
+  const stored = bindings ?? {
+    kind: "artifact",
+    name,
+    media_type: "application/json",
+    schema: BINDINGS_SCHEMA,
+    derived_from: [],
+    content: { module: "project" },
+  };
   const content = isJsonObject(stored.content) ? stored.content : {};
   const { [ABOX_VIEW_ROLE]: _previous, ...roles } = isJsonObject(content["roles"]) ? content["roles"] : {};
   return { ...stored, content: { ...content, roles: view === null ? roles : { ...roles, [ABOX_VIEW_ROLE]: view } } };
@@ -53,10 +68,17 @@ export function withDocumentView(bindings: ArtifactContent | null, view: string 
  * there by its schema, replaced, or, where that tree has none, created as `newBindingsId`. Saved
  * through the ordinary change set, it is reviewed and merged like any edit; nothing else stores it.
  */
-export function documentViewCommit(projectId: string, newBindingsId: string, view: string | null, name: string): CommitBuilder {
+export function documentViewCommit(
+  projectId: string,
+  newBindingsId: string,
+  view: string | null,
+  name: string,
+): CommitBuilder {
   return async (head) => {
     const listed = await readItemListing(projectId, undefined, head);
-    const { reference } = await readRoleBindings([...listed.values()].filter((item) => item.kind === "artifact").map((item) => item.reference));
+    const { reference } = await readRoleBindings(
+      [...listed.values()].filter((item) => item.kind === "artifact").map((item) => item.reference),
+    );
     if (reference === null && view === null) return [];
     const stored = reference === null ? null : (await readAuthoredItem(reference)).content;
     const bindings = stored?.kind === "artifact" ? stored.definition : null;

@@ -8,8 +8,21 @@ import { useDocumentLabel } from "../../sources";
 export default function ThreadSubjectLink({ subject, link = true }: { subject: string; link?: boolean }) {
   const address = parseContentAddress(subject);
   const version = address?.document.version ?? null;
-  const label = useDocumentLabel(address === null || version === null ? null : { documentId: address.document.documentId, version });
+  const label = useDocumentLabel(
+    address === null || version === null ? null : { documentId: address.document.documentId, version },
+  );
   if (address === null) return null;
   const text = `${label}${address.segmentPath === null ? "" : ` #${address.segmentPath}`}`;
-  return link ? <WorkspaceLink className="app-link app-link-cue-away block text-sm" route={appPaths.sourceDocument(address.document, address.segmentPath)}>{text}</WorkspaceLink> : <span className="app-text-muted block truncate text-xs" title={text}>{text}</span>;
+  return link ? (
+    <WorkspaceLink
+      className="app-link app-link-cue-away block text-sm"
+      route={appPaths.sourceDocument(address.document, address.segmentPath)}
+    >
+      {text}
+    </WorkspaceLink>
+  ) : (
+    <span className="app-text-muted block truncate text-xs" title={text}>
+      {text}
+    </span>
+  );
 }

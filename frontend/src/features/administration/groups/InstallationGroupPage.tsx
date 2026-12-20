@@ -22,7 +22,8 @@ export default function InstallationGroupPage() {
   const changes = useAccessChanges(refresh, state);
   const [deleting, setDeleting] = useState(false);
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
   const namer = groupNamer(t, list);
   const group = list.groups.find((listed) => listed.groupId === groupId);
@@ -36,12 +37,31 @@ export default function InstallationGroupPage() {
         namer={namer}
         changes={changes}
         back={{ path: back, label: t("administration.pages.groups") }}
-        removal={group !== undefined && group.manageable && group.system === null ? { label: t("access.delete"), run: () => { setDeleting(true); } } : null}
+        removal={
+          group !== undefined && group.manageable && group.system === null
+            ? {
+                label: t("access.delete"),
+                run: () => {
+                  setDeleting(true);
+                },
+              }
+            : null
+        }
       />
       {changes.feedback}
       {deleting && group !== undefined ? (
-        <ConfirmAction title={t("access.deleteTitle", { group: namer.name(group.groupId) })} confirmLabel={t("access.delete")} tone="danger"
-          onConfirm={async () => { await deleteGroup(group.groupId); void navigate(back); }} onClose={() => { setDeleting(false); }}>
+        <ConfirmAction
+          title={t("access.deleteTitle", { group: namer.name(group.groupId) })}
+          confirmLabel={t("access.delete")}
+          tone="danger"
+          onConfirm={async () => {
+            await deleteGroup(group.groupId);
+            void navigate(back);
+          }}
+          onClose={() => {
+            setDeleting(false);
+          }}
+        >
           <p>{t("access.deleteInstallationExplained")}</p>
         </ConfirmAction>
       ) : null}

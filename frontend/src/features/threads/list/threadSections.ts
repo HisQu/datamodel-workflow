@@ -18,7 +18,14 @@ import { inboxPlace, type InboxPlace } from "./inboxPlacement";
  */
 export type ThreadSection = "pinned" | "active" | "working" | "shared" | "snoozed" | "settled";
 
-export const THREAD_SECTIONS: readonly ThreadSection[] = ["pinned", "active", "working", "shared", "snoozed", "settled"];
+export const THREAD_SECTIONS: readonly ThreadSection[] = [
+  "pinned",
+  "active",
+  "working",
+  "shared",
+  "snoozed",
+  "settled",
+];
 
 /** Which time a row shows: the one its section orders it by. */
 type RowClock = RunsOrder | "settled";
@@ -58,11 +65,15 @@ const time = (iso: string | null | undefined): number => {
 
 /** Newest first by `key`; ties by Thread ID, so the order is stable. */
 function newestFirst(key: (thread: PlacedThread) => number) {
-  return (left: PlacedThread, right: PlacedThread) => key(right) - key(left) || left.summary.threadId.localeCompare(right.summary.threadId);
+  return (left: PlacedThread, right: PlacedThread) =>
+    key(right) - key(left) || left.summary.threadId.localeCompare(right.summary.threadId);
 }
 
 const latest = (...times: readonly (string | null | undefined)[]): string =>
-  times.reduce<string>((found, candidate) => (candidate != null && time(candidate) > time(found) ? candidate : found), "");
+  times.reduce<string>(
+    (found, candidate) => (candidate != null && time(candidate) > time(found) ? candidate : found),
+    "",
+  );
 
 /**
  * A Run's last activity, by module C's activity times (Sol S3), which move only with a turn or
@@ -70,10 +81,26 @@ const latest = (...times: readonly (string | null | undefined)[]): string =>
  * Working by the later of start and what a person last wrote; the others by the latest of start,
  * return, turn requested, turn finished and wake.
  */
-function lastActivity(summary: ThreadSummary, placement: ThreadPlacement | undefined, section: ThreadSection, now: number): string {
+function lastActivity(
+  summary: ThreadSummary,
+  placement: ThreadPlacement | undefined,
+  section: ThreadSection,
+  now: number,
+): string {
   if (section === "working") return latest(summary.createdAt, summary.latestPersonWrittenAt);
-  const woke = placement?.state === "woke" ? placement.wokeAt : placement?.state === "snoozed" && time(placement.snoozedUntil) <= now ? placement.snoozedUntil : null;
-  return latest(summary.createdAt, placement?.returnedAt, summary.latestTurnRequestedAt, summary.latestTurnFinishedAt, woke);
+  const woke =
+    placement?.state === "woke"
+      ? placement.wokeAt
+      : placement?.state === "snoozed" && time(placement.snoozedUntil) <= now
+        ? placement.snoozedUntil
+        : null;
+  return latest(
+    summary.createdAt,
+    placement?.returnedAt,
+    summary.latestTurnRequestedAt,
+    summary.latestTurnFinishedAt,
+    woke,
+  );
 }
 
 /**
@@ -81,7 +108,13 @@ function lastActivity(summary: ThreadSummary, placement: ThreadPlacement | undef
  * person's order's (Johannes, 30 Nov 13:33: "by default sorted by when a Run's first message was
  * sent, not resorted by the last comment; last activity is a sorting option and a personal preference").
  */
-function rowTime(summary: ThreadSummary, placement: ThreadPlacement | undefined, section: ThreadSection, order: RunsOrder, now: number): RowTime {
+function rowTime(
+  summary: ThreadSummary,
+  placement: ThreadPlacement | undefined,
+  section: ThreadSection,
+  order: RunsOrder,
+  now: number,
+): RowTime {
   if (section === "settled" && placement?.settledAt != null) return { clock: "settled", at: placement.settledAt };
   return { clock: order, at: order === "started" ? summary.createdAt : lastActivity(summary, placement, section, now) };
 }
@@ -105,7 +138,8 @@ const ORDER: Readonly<Record<ThreadSection, (left: PlacedThread, right: PlacedTh
   working: byShown,
   shared: byShown,
   snoozed: (left, right) =>
-    time(left.placement?.snoozedUntil) - time(right.placement?.snoozedUntil) || left.summary.threadId.localeCompare(right.summary.threadId),
+    time(left.placement?.snoozedUntil) - time(right.placement?.snoozedUntil) ||
+    left.summary.threadId.localeCompare(right.summary.threadId),
   settled: newestFirst((thread) => time(thread.placement?.settledAt)),
 };
 
@@ -121,7 +155,14 @@ export function threadSections(
   order: RunsOrder,
   waitingForMe: ReadonlySet<string> = new Set(),
 ): ThreadSections {
-  const sections: Record<ThreadSection, PlacedThread[]> = { pinned: [], active: [], working: [], shared: [], snoozed: [], settled: [] };
+  const sections: Record<ThreadSection, PlacedThread[]> = {
+    pinned: [],
+    active: [],
+    working: [],
+    shared: [],
+    snoozed: [],
+    settled: [],
+  };
   for (const summary of threads) {
     const placement = placements.get(summary.threadId);
     const canSettle = summary.canSettle && currentUserId !== null && summary.host === currentUserId;
@@ -129,7 +170,10 @@ export function threadSections(
     const found = sectionOf(placed, currentUserId);
     // Shared waiting work stays with its host (Johannes, 5 Nov 15:35); a pin keeps its place, and a Run the person
     // settled stays settled while it waits (1 Dec 13:15); other waiting Runs retain their wake-to-Active policy.
-    const section = found !== "pinned" && found !== "shared" && found !== "settled" && waitingForMe.has(summary.threadId) ? "active" : found;
+    const section =
+      found !== "pinned" && found !== "shared" && found !== "settled" && waitingForMe.has(summary.threadId)
+        ? "active"
+        : found;
     sections[section].push({ ...placed, shown: rowTime(summary, placement, section, order, now) });
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section]);
@@ -138,8 +182,14 @@ export function threadSections(
 
 /** The Active Runs whose row says Input (`rowStatus`) and that module C lets the person settle: what Settle all takes
  * out of the list, deciding nothing (Johannes, 1 Dec 13:07 with seven waiting Runs, and 13:15). */
-export function waitingForInput(active: readonly PlacedThread[], waitingForMe: ReadonlySet<string>): readonly PlacedThread[] {
-  return active.filter(({ summary, canSettle }) => canSettle && rowStatus(summary.projection.display_status, waitingForMe.has(summary.threadId)) === "input");
+export function waitingForInput(
+  active: readonly PlacedThread[],
+  waitingForMe: ReadonlySet<string>,
+): readonly PlacedThread[] {
+  return active.filter(
+    ({ summary, canSettle }) =>
+      canSettle && rowStatus(summary.projection.display_status, waitingForMe.has(summary.threadId)) === "input",
+  );
 }
 
 /** The confirmed Runs split by whether they wait for input still: one answered while the dialog was open isn't settled. */

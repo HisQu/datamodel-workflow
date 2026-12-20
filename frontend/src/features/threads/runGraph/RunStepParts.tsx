@@ -29,10 +29,14 @@ export default function RunStepParts({ threadId, projectId, plan, beforeItRuns, 
   const { t } = useTranslation();
   const agent = plan !== undefined && plan.stepKind === "agent" && beforeItRuns;
   const parts = usePromptParts(threadId, agent ? plan.stepKey : null, NO_VALUES, lastEntryNumber);
-  const items = useItemFacts(projectId, (parts?.parts ?? []).flatMap((part) => partItemReference(part) ?? []));
+  const items = useItemFacts(
+    projectId,
+    (parts?.parts ?? []).flatMap((part) => partItemReference(part) ?? []),
+  );
   if (parts === null || parts.parts.length === 0) return null;
   const titleOf = (part: PromptPart) => {
-    if (part.input !== null) return plan?.inputs.find((input) => input.name === part.input)?.label ?? spaced(part.input);
+    if (part.input !== null)
+      return plan?.inputs.find((input) => input.name === part.input)?.label ?? spaced(part.input);
     const reference = partItemReference(part);
     return promptPartTitle(part, reference === null ? null : (items.get(reference)?.name ?? null), t);
   };

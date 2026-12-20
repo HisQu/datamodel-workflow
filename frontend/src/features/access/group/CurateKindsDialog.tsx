@@ -28,25 +28,47 @@ export default function CurateKindsDialog({ title, itemKinds, chosen, onSave, on
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" onClick={onClose}>{t("common.cancel")}</AppButton>
-          <AppButton variant="primary" size="sm" disabled={ordered.length === 0} onClick={() => { onSave(ordered); onClose(); }}>{t("access.kinds.save")}</AppButton>
+          <AppButton variant="secondary" size="sm" onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="sm"
+            disabled={ordered.length === 0}
+            onClick={() => {
+              onSave(ordered);
+              onClose();
+            }}
+          >
+            {t("access.kinds.save")}
+          </AppButton>
         </div>
       }
     >
       <div className="space-y-2 text-sm">
         <OptionLabel>
-          <input type="checkbox" checked={all} onChange={(event) => { setKinds(new Set(event.target.checked ? itemKinds : [])); }} />
+          <input
+            type="checkbox"
+            checked={all}
+            onChange={(event) => {
+              setKinds(new Set(event.target.checked ? itemKinds : []));
+            }}
+          />
           {t("access.kinds.every")}
         </OptionLabel>
         <div className="grid gap-1 sm:grid-cols-2">
           {itemKinds.map((kind) => (
             <OptionLabel key={kind}>
-              <input type="checkbox" checked={kinds.has(kind)}
+              <input
+                type="checkbox"
+                checked={kinds.has(kind)}
                 onChange={(event) => {
                   const next = new Set(kinds);
-                  if (event.target.checked) next.add(kind); else next.delete(kind);
+                  if (event.target.checked) next.add(kind);
+                  else next.delete(kind);
                   setKinds(next);
-                }} />
+                }}
+              />
               {itemKindText(kind, t)}
             </OptionLabel>
           ))}

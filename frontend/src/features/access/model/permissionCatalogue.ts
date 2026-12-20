@@ -41,7 +41,9 @@ export const PROJECT_PERMISSIONS_BY_CATEGORY: readonly CategoryPermissions[] = P
 }));
 
 /** The installation's own permissions, as an installation group's screen lists them first. */
-export const INSTALLATION_PERMISSIONS: readonly Permission[] = ORDERED.filter((permission) => CATEGORY_OF[permission] === "installation");
+export const INSTALLATION_PERMISSIONS: readonly Permission[] = ORDERED.filter(
+  (permission) => CATEGORY_OF[permission] === "installation",
+);
 
 export function isInstallationPermission(permission: Permission): boolean {
   return CATEGORY_OF[permission] === "installation";

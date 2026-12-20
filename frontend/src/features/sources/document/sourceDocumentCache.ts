@@ -28,7 +28,10 @@ export class SourceDocumentCache implements SourceDocumentReader {
   private readonly names = new SharedReads<string>(NAMES);
 
   constructor(
-    private readonly load: (reference: DocumentVersionRef, signal: AbortSignal) => Promise<SourceDocument> = readSourceDocument,
+    private readonly load: (
+      reference: DocumentVersionRef,
+      signal: AbortSignal,
+    ) => Promise<SourceDocument> = readSourceDocument,
   ) {}
 
   read(reference: DocumentVersionRef, signal: AbortSignal): Promise<SourceDocument> {
@@ -36,13 +39,21 @@ export class SourceDocumentCache implements SourceDocumentReader {
   }
 
   name(reference: DocumentVersionRef, signal: AbortSignal): Promise<string> {
-    return this.names.read(formatDocumentVersionRef(reference), (shared) => this.read(reference, shared).then(documentDisplayName), signal);
+    return this.names.read(
+      formatDocumentVersionRef(reference),
+      (shared) => this.read(reference, shared).then(documentDisplayName),
+      signal,
+    );
   }
 
   watch(reference: DocumentVersionRef, listener: () => void): () => void {
     const key = formatDocumentVersionRef(reference);
     const stops = [this.texts.watch(key, listener), this.names.watch(key, listener)];
-    return () => { stops.forEach((stop) => { stop(); }); };
+    return () => {
+      stops.forEach((stop) => {
+        stop();
+      });
+    };
   }
 
   clear(): void {

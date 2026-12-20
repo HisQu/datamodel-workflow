@@ -19,7 +19,9 @@ describe("copy reference", () => {
     expect(description).toBe(REFERENCE);
     // takes a caller's accessible name.
     {
-      const html = renderToStaticMarkup(createElement(CopyReference, { value: REFERENCE, label: "Copy the item reference" }));
+      const html = renderToStaticMarkup(
+        createElement(CopyReference, { value: REFERENCE, label: "Copy the item reference" }),
+      );
       expect(html).toContain('aria-label="Copy the item reference"');
     }
   });

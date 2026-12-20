@@ -23,8 +23,31 @@ beforeAll(async () => {
 });
 
 const key = `term:${EX}Monk`;
-const unit: ReviewUnit = { key, kind: "term", digest: key, items: [{ kind: "ontology_module", itemId: "core" }], change: "changed", term: `${EX}Monk`, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null } as unknown as ReviewUnit;
-const row = (myMark: OutlineRow["myMark"]): OutlineRow => ({ key, unit, group: "terms", name: "Monk", level: null, candidatesToResolve: 0, myMark, markedBy: [], needsMe: true });
+const unit: ReviewUnit = {
+  key,
+  kind: "term",
+  digest: key,
+  items: [{ kind: "ontology_module", itemId: "core" }],
+  change: "changed",
+  term: `${EX}Monk`,
+  termKind: null,
+  addedTriples: [],
+  removedTriples: [],
+  addedCount: 0,
+  removedCount: 0,
+  bulkRefusal: null,
+} as unknown as ReviewUnit;
+const row = (myMark: OutlineRow["myMark"]): OutlineRow => ({
+  key,
+  unit,
+  group: "terms",
+  name: "Monk",
+  level: null,
+  candidatesToResolve: 0,
+  myMark,
+  markedBy: [],
+  needsMe: true,
+});
 const mergeReady = fictionalReview({ openDecisions: { nextStep: "merge", approvalItems: [] } });
 
 let container: HTMLDivElement;
@@ -35,15 +58,30 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
 function show(review: Review, myMark: OutlineRow["myMark"] = null) {
   act(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReviewLead, {
-      review, rows: [row(myMark)], canMark: true, onMarkUnit: () => undefined, onMarkAll: () => undefined, onOpenUnit: () => undefined,
-    }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(ReviewLead, {
+            review,
+            rows: [row(myMark)],
+            canMark: true,
+            onMarkUnit: () => undefined,
+            onMarkAll: () => undefined,
+            onOpenUnit: () => undefined,
+          }),
+        ),
+      ),
+    );
   });
 }
 const labels = () => [...container.querySelectorAll("button")].map((button) => button.textContent.trim());
@@ -51,7 +89,11 @@ const labels = () => [...container.querySelectorAll("button")].map((button) => b
 it("hides the per-term marks until asked for, and shows them after Mark terms one by one", () => {
   show(mergeReady);
   expect(labels()).not.toContain("Reviewed");
-  act(() => { [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Mark terms one by one")?.click(); });
+  act(() => {
+    [...container.querySelectorAll("button")]
+      .find((button) => button.textContent.trim() === "Mark terms one by one")
+      ?.click();
+  });
   expect(labels()).toContain("Reviewed");
   expect(labels()).not.toContain("Mark terms one by one");
 });
@@ -67,19 +109,45 @@ it("shows the marks at once where the viewer's mark exists or an approval is due
 // marked in one step, those with something open after one confirmation that names their count; marks are said to be
 // the reader's own aid where they show.
 it("marks every term at once, after one confirmation that names how many have something open", () => {
-  const abbey: OutlineRow = { ...row(null), key: `term:${EX}Abbey`, name: "Abbey", unit: { ...unit, key: `term:${EX}Abbey`, term: `${EX}Abbey`, bulkRefusal: "finding" } };
+  const abbey: OutlineRow = {
+    ...row(null),
+    key: `term:${EX}Abbey`,
+    name: "Abbey",
+    unit: { ...unit, key: `term:${EX}Abbey`, term: `${EX}Abbey`, bulkRefusal: "finding" },
+  };
   const marked: (readonly string[])[] = [];
   act(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReviewLead, {
-      review: fictionalReview({ openDecisions: { nextStep: "approvals", approvalItems: [] } }), rows: [row(null), abbey], canMark: true,
-      onMarkUnit: () => undefined, onMarkAll: (keys: readonly string[]) => { marked.push(keys); }, onOpenUnit: () => undefined,
-    }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(ReviewLead, {
+            review: fictionalReview({ openDecisions: { nextStep: "approvals", approvalItems: [] } }),
+            rows: [row(null), abbey],
+            canMark: true,
+            onMarkUnit: () => undefined,
+            onMarkAll: (keys: readonly string[]) => {
+              marked.push(keys);
+            },
+            onOpenUnit: () => undefined,
+          }),
+        ),
+      ),
+    );
   });
   expect(container.textContent).toContain("no approval or merge needs them");
-  const markAll = () => [...container.querySelectorAll("button")].filter((button) => button.textContent.trim() === "Mark all 2 as reviewed");
-  act(() => { markAll()[0]?.click(); });
+  const markAll = () =>
+    [...container.querySelectorAll("button")].filter(
+      (button) => button.textContent.trim() === "Mark all 2 as reviewed",
+    );
+  act(() => {
+    markAll()[0]?.click();
+  });
   expect(marked).toEqual([]);
   expect(container.textContent).toContain("1 of the 2 have something open");
-  act(() => { markAll()[0]?.click(); });
+  act(() => {
+    markAll()[0]?.click();
+  });
   expect(marked).toEqual([[key, `term:${EX}Abbey`]]);
 });

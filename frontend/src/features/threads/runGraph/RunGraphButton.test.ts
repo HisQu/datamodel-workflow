@@ -24,7 +24,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
   await i18n.changeLanguage("en");
 });
@@ -34,11 +36,15 @@ it.each([
   ["de", "Graph des Durchlaufs"],
 ])("is named as the Run's graph (%s) and opens it beside the Run", async (language, name) => {
   await i18n.changeLanguage(language);
-  act(() => { root.render(createElement(RunGraphButton, { threadId: "thread-1" })); });
+  act(() => {
+    root.render(createElement(RunGraphButton, { threadId: "thread-1" }));
+  });
   const button = container.querySelector("button");
   expect(button?.textContent).toBe(name);
   expect(button?.textContent).toBe(i18n.t("threads.runGraph.label"));
 
-  act(() => { button?.click(); });
+  act(() => {
+    button?.click();
+  });
   expect(workspace.open).toHaveBeenCalledExactlyOnceWith(appPaths.runGraph("thread-1"), { placement: "beside" });
 });

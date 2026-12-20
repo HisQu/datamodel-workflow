@@ -21,9 +21,20 @@ export interface OverridePrefill {
   readonly value: OverrideValue;
 }
 
-const QUERY = { routeKind: "route_kind", routeMatch: "route_match", modelMatch: "model_match", key: "key", value: "value" } as const;
+const QUERY = {
+  routeKind: "route_kind",
+  routeMatch: "route_match",
+  modelMatch: "model_match",
+  key: "key",
+  value: "value",
+} as const;
 
-export const NEW_OVERRIDES: CapabilityOverridesContent = { kind: "capability_overrides", name: "", description: "", entries: [] };
+export const NEW_OVERRIDES: CapabilityOverridesContent = {
+  kind: "capability_overrides",
+  name: "",
+  description: "",
+  entries: [],
+};
 
 export function emptyEntry(): CapabilityOverrideEntry {
   return { route_kind: "agent", route_match: "*", model_match: "*", key: "", value: true, note: "" };

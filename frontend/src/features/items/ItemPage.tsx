@@ -38,8 +38,13 @@ export default function ItemPage() {
   const load = useCallback((signal: AbortSignal) => getItemVersion(itemReference, signal), [itemReference]);
   const { state, reload } = useLoad(load);
   // A Workflow opened as an item is still a Workflow (IM-SHELL: "Workflow: …").
-  useTabTitle(state.status === "loaded" ? { kind: state.value.kind === "workflow" ? "workflow" : "other", name: state.value.name } : null);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
+  useTabTitle(
+    state.status === "loaded"
+      ? { kind: state.value.kind === "workflow" ? "workflow" : "other", name: state.value.name }
+      : null,
+  );
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const item = state.value;
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
@@ -66,9 +71,16 @@ export default function ItemPage() {
         <>
           <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
           <details className="app-card p-3">
-            <summary className="app-title cursor-pointer text-sm font-semibold">{t("authoring.artifactPage.storedFile")}</summary>
+            <summary className="app-title cursor-pointer text-sm font-semibold">
+              {t("authoring.artifactPage.storedFile")}
+            </summary>
             {/* The light view: a closed disclosure still mounts its content, and the editor loads only when opened in full. */}
-            <SourceView label={t("authoring.artifactPage.storedFile")} language="json" value={item.text} className="mt-2" />
+            <SourceView
+              label={t("authoring.artifactPage.storedFile")}
+              language="json"
+              value={item.text}
+              className="mt-2"
+            />
           </details>
         </>
       ) : item.kind === "tool" ? (
@@ -79,12 +91,19 @@ export default function ItemPage() {
         <>
           <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
           <details className="app-card p-3">
-            <summary className="app-title cursor-pointer text-sm font-semibold">{t("workflows.view.definition")}</summary>
+            <summary className="app-title cursor-pointer text-sm font-semibold">
+              {t("workflows.view.definition")}
+            </summary>
             <SourceView label={item.name} language="json" value={item.text} className="mt-2" />
           </details>
         </>
       ) : (
-        <SourceView label={item.name} language={item.textIsTurtle ? "turtle" : "json"} value={item.text} presentation="full" />
+        <SourceView
+          label={item.name}
+          language={item.textIsTurtle ? "turtle" : "json"}
+          value={item.text}
+          presentation="full"
+        />
       )}
       {projectId !== null ? (
         <DiscussionPanel

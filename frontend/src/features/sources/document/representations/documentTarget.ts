@@ -22,13 +22,23 @@ export const SET_PARAMETER = "set";
 export const SPAN_PARAMETER = "span";
 
 export function documentTargetOf(search: URLSearchParams): DocumentTarget {
-  return { shown: representationOf(search.get(SHOWN_PARAMETER)), statement: search.get(STATEMENT_PARAMETER), set: search.get(SET_PARAMETER), span: search.get(SPAN_PARAMETER) };
+  return {
+    shown: representationOf(search.get(SHOWN_PARAMETER)),
+    statement: search.get(STATEMENT_PARAMETER),
+    set: search.get(SET_PARAMETER),
+    span: search.get(SPAN_PARAMETER),
+  };
 }
 
 /** `search` with `change` applied; a `null` value removes its parameter, other parameters stay. */
 export function withDocumentTarget(search: URLSearchParams, change: Partial<DocumentTarget>): URLSearchParams {
   const updated = new URLSearchParams(search);
-  const names: Record<keyof DocumentTarget, string> = { shown: SHOWN_PARAMETER, statement: STATEMENT_PARAMETER, set: SET_PARAMETER, span: SPAN_PARAMETER };
+  const names: Record<keyof DocumentTarget, string> = {
+    shown: SHOWN_PARAMETER,
+    statement: STATEMENT_PARAMETER,
+    set: SET_PARAMETER,
+    span: SPAN_PARAMETER,
+  };
   for (const [field, value] of Object.entries(change) as [keyof DocumentTarget, string | null][]) {
     if (value === null) updated.delete(names[field]);
     else updated.set(names[field], value);

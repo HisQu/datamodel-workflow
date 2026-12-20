@@ -183,36 +183,61 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const top = node.ports.filter((port) => port.side === "top");
   const bottom = node.ports.filter((port) => port.side === "bottom");
   const baseWidth = options.open ? CARD.openWidth : node.band === "main" ? CARD.mainWidth : CARD.inputWidth;
-  const needs = options.words === undefined ? { width: baseWidth, headerLines: 1 as const } : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
+  const needs =
+    options.words === undefined
+      ? { width: baseWidth, headerLines: 1 as const }
+      : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
   const tabWidths = top.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length));
-  const width = Math.max(baseWidth, needs.width, tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1));
+  const width = Math.max(
+    baseWidth,
+    needs.width,
+    tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1),
+  );
   // On the run graph a card's line takes a third line when two can't hold it at the card's width (taste r2 T1-1): the
   // card grows down, never wider, so a narrow pane beside the Run still frames it (taste r3 T3-1).
   const perLine = Math.floor((width - 2 * CARD.paddingX) / CARD.words.characterWidth);
   const line = options.words?.line;
   const longLine = base > 0 && line !== undefined && line > 2 * perLine - CARD.words.wrapSlack;
   const lines = base + (longLine ? 1 : 0);
-  const body = BODY_TOP + CARD.header * needs.headerLines + CARD.titleGap + CARD.titleLine * CARD.titleLines + (lines === 0 ? 0 : CARD.factGap + CARD.factLine * lines);
+  const body =
+    BODY_TOP +
+    CARD.header * needs.headerLines +
+    CARD.titleGap +
+    CARD.titleLine * CARD.titleLines +
+    (lines === 0 ? 0 : CARD.factGap + CARD.factLine * lines);
   const rows = Math.max(left.length, right.length);
   const portsTop = rows === 0 ? null : body + CARD.portsGap;
   const rowY = (index: number) => (portsTop ?? 0) + CARD.portsInset + CARD.portRow * index + CARD.portRow / 2;
   const contentBottom = portsTop === null ? body : portsTop + CARD.portsInset + CARD.portRow * rows + CARD.portsBottom;
   // Only an artifact has links above its settings (the Workflow and Thread that made it); Edit is in the header.
-  const detailsHeight = options.open ? CARD.details[detailsKind(node)] + (node.kind === "artifact" ? CARD.actions : 0) : 0;
+  const detailsHeight = options.open
+    ? CARD.details[detailsKind(node)] + (node.kind === "artifact" ? CARD.actions : 0)
+    : 0;
   const details = options.open ? { top: contentBottom + CARD.portsBottom, height: detailsHeight } : null;
-  const height = details === null ? contentBottom + CARD.paddingBottom + CARD.border : details.top + details.height + CARD.border;
+  const height =
+    details === null ? contentBottom + CARD.paddingBottom + CARD.border : details.top + details.height + CARD.border;
 
   const anchors = new Map<string, Point>();
   const name = (port: GraphPort) => (options.words?.ports.get(port.id) ?? port.name.length) * CARD.words.characterWidth;
-  const leftRows = left.map((port, index): PortRow => ({ port, y: rowY(index), width: rowWidth(name(port), right[index], name, width) }));
-  const rightRows = right.map((port, index): PortRow => ({ port, y: rowY(index), width: rowWidth(name(port), left[index], name, width) }));
+  const leftRows = left.map((port, index): PortRow => ({
+    port,
+    y: rowY(index),
+    width: rowWidth(name(port), right[index], name, width),
+  }));
+  const rightRows = right.map((port, index): PortRow => ({
+    port,
+    y: rowY(index),
+    width: rowWidth(name(port), left[index], name, width),
+  }));
   for (const row of leftRows) {
     anchors.set(row.port.id, { x: -CARD.dotRadius, y: row.y });
   }
   // In the vertical layout a pipeline card's outputs keep their named rows, and their dots go to its bottom edge
   // (Johannes, 5 Nov 07:26); the edges leave from there.
   const below = options.orientation === "vertical" && node.band === "main";
-  const outputRows = rightRows.map((row, index): PortRow => (below ? { ...row, dot: { x: (width * (index + 1)) / (rightRows.length + 1), y: height } } : row));
+  const outputRows = rightRows.map((row, index): PortRow =>
+    below ? { ...row, dot: { x: (width * (index + 1)) / (rightRows.length + 1), y: height } } : row,
+  );
   for (const row of outputRows) {
     anchors.set(row.port.id, row.dot ?? { x: width, y: row.y });
   }
@@ -224,7 +249,21 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }
-  return { width, height, headerLines: needs.headerLines, factLines: lines, factShown: Math.min(base, 2) + (longLine ? 1 : 0), portsTop, left: leftRows, right: outputRows, tabs, bottom: dots, details, anchors, thenY: THEN_Y };
+  return {
+    width,
+    height,
+    headerLines: needs.headerLines,
+    factLines: lines,
+    factShown: Math.min(base, 2) + (longLine ? 1 : 0),
+    portsTop,
+    left: leftRows,
+    right: outputRows,
+    tabs,
+    bottom: dots,
+    details,
+    anchors,
+    thenY: THEN_Y,
+  };
 }
 
 /**
@@ -232,17 +271,30 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
  * and chips in one line if that fits, else the chips on a second line; and each row's port
  * names, a shared row holding both names side by side (`rowWidth`).
  */
-function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly GraphPort[], widest: number): { width: number; headerLines: 1 | 2 } {
+function wordsNeed(
+  words: CardWords,
+  left: readonly GraphPort[],
+  right: readonly GraphPort[],
+  widest: number,
+): { width: number; headerLines: 1 | 2 } {
   const { characterWidth, chipCharacterWidth, chip, chevron, icon, rowGap } = CARD.words;
-  const kindLine = 2 * CARD.paddingX + words.header * characterWidth + (words.icons ?? 0) * icon + (words.chevron ? chevron : 0) + (words.edit === true ? chevron : 0);
+  const kindLine =
+    2 * CARD.paddingX +
+    words.header * characterWidth +
+    (words.icons ?? 0) * icon +
+    (words.chevron ? chevron : 0) +
+    (words.edit === true ? chevron : 0);
   const chips = words.chips.reduce((sum, chars) => sum + chars * chipCharacterWidth + chip, 0);
   const oneLine = kindLine + chips;
   const headerLines = oneLine <= widest ? 1 : 2;
   const header = headerLines === 1 ? oneLine : Math.max(kindLine, 2 * CARD.paddingX + chips);
-  const name = (port: GraphPort | undefined) => (port === undefined ? 0 : (words.ports.get(port.id) ?? 0) * characterWidth);
+  const name = (port: GraphPort | undefined) =>
+    port === undefined ? 0 : (words.ports.get(port.id) ?? 0) * characterWidth;
   const rows = Array.from({ length: Math.max(left.length, right.length) }, (_, index) => {
     const [input, output] = [left[index], right[index]];
-    return input !== undefined && output !== undefined ? name(input) + name(output) + 2 * CARD.paddingX + rowGap : Math.max(name(input), name(output)) + 2 * CARD.paddingX;
+    return input !== undefined && output !== undefined
+      ? name(input) + name(output) + 2 * CARD.paddingX + rowGap
+      : Math.max(name(input), name(output)) + 2 * CARD.paddingX;
   });
   return { width: Math.min(widest, Math.ceil(Math.max(header, ...rows))), headerLines };
 }
@@ -251,7 +303,12 @@ function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly
  * A side row's label width: the whole card, or, when the other side has a port in the same
  * row, a share by what each name needs, so a long type is not cut to half the card (F40).
  */
-function rowWidth(own: number, other: GraphPort | undefined, name: (port: GraphPort) => number, cardWidth: number): number {
+function rowWidth(
+  own: number,
+  other: GraphPort | undefined,
+  name: (port: GraphPort) => number,
+  cardWidth: number,
+): number {
   if (other === undefined) {
     return cardWidth;
   }

@@ -48,7 +48,10 @@ export default function ReviewLead({
   // Units with something open are marked with the rest after one confirmation that names their count (CU-9, 16 Dec).
   const open = openAmong(markable);
   const [confirming, setConfirming] = useState(false);
-  const markAll = () => { setConfirming(false); onMarkAll(markable.map((row) => row.key)); };
+  const markAll = () => {
+    setConfirming(false);
+    onMarkAll(markable.map((row) => row.key));
+  };
   const curated = new Set(review.summary.callerCurates.map((item) => item.itemId));
   if (lead.terms.length === 0) return null;
   const markAllLabel = t("reviews.lead.markAll", { count: markable.length });
@@ -56,17 +59,48 @@ export default function ReviewLead({
     <ListCard
       title={t("reviews.lead.terms")}
       actions={
-        canMark && !marking ? <AppButton size="xs" variant="ghost" onClick={() => { setAsked(true); }}>{t("reviews.lead.markOneByOne")}</AppButton>
-          : markable.length > 1 && !confirming ? <AppButton size="xs" onClick={() => { if (open.length > 0) setConfirming(true); else markAll(); }}>{markAllLabel}</AppButton> : null
+        canMark && !marking ? (
+          <AppButton
+            size="xs"
+            variant="ghost"
+            onClick={() => {
+              setAsked(true);
+            }}
+          >
+            {t("reviews.lead.markOneByOne")}
+          </AppButton>
+        ) : markable.length > 1 && !confirming ? (
+          <AppButton
+            size="xs"
+            onClick={() => {
+              if (open.length > 0) setConfirming(true);
+              else markAll();
+            }}
+          >
+            {markAllLabel}
+          </AppButton>
+        ) : null
       }
     >
       {/* Said once, where the marks are: no one needs them (CU-5; 16 Dec, about 200 units marked one by one). */}
       {marking ? <p className="app-text-muted px-4 pb-2 text-xs">{t("reviews.lead.marksOptional")}</p> : null}
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-2 text-sm" role="group">
-          <p className="basis-full">{t("reviews.lead.markAllConfirm", { open: open.length, total: markable.length })}</p>
-          <AppButton size="xs" onClick={markAll}>{markAllLabel}</AppButton>
-          <AppButton size="xs" variant="ghost" onClick={() => { setConfirming(false); }}>{t("common.cancel")}</AppButton>
+          <p className="basis-full">
+            {t("reviews.lead.markAllConfirm", { open: open.length, total: markable.length })}
+          </p>
+          <AppButton size="xs" onClick={markAll}>
+            {markAllLabel}
+          </AppButton>
+          <AppButton
+            size="xs"
+            variant="ghost"
+            onClick={() => {
+              setConfirming(false);
+            }}
+          >
+            {t("common.cancel")}
+          </AppButton>
         </div>
       ) : null}
       <ul className="app-divide-y">
@@ -77,8 +111,12 @@ export default function ReviewLead({
             fields={termFieldChanges(row.unit, names).fields}
             meaningChanged={lead.meaningChanged.includes(row)}
             canMark={marking && row.unit.items.some((item) => curated.has(item.itemId))}
-            onMark={(verdict) => { onMarkUnit(row.key, verdict); }}
-            onOpen={() => { onOpenUnit(row.key); }}
+            onMark={(verdict) => {
+              onMarkUnit(row.key, verdict);
+            }}
+            onOpen={() => {
+              onOpenUnit(row.key);
+            }}
           />
         ))}
       </ul>
@@ -87,17 +125,41 @@ export default function ReviewLead({
 }
 
 /** One changed term: its name, its level only where its meaning changed, and each field before and after per language. */
-function TermRow({ row, fields, meaningChanged, canMark, onMark, onOpen }: { row: OutlineRow; fields: readonly FieldChange[]; meaningChanged: boolean; canMark: boolean; onMark: (verdict: MarkVerdict | "cleared") => void; onOpen: () => void }) {
+function TermRow({
+  row,
+  fields,
+  meaningChanged,
+  canMark,
+  onMark,
+  onOpen,
+}: {
+  row: OutlineRow;
+  fields: readonly FieldChange[];
+  meaningChanged: boolean;
+  canMark: boolean;
+  onMark: (verdict: MarkVerdict | "cleared") => void;
+  onOpen: () => void;
+}) {
   const { t } = useTranslation();
-  const languages = [...new Set(fields.flatMap((field) => [...field.before, ...field.after].map(languageOf)))].sort(byLanguage);
+  const languages = [...new Set(fields.flatMap((field) => [...field.before, ...field.after].map(languageOf)))].sort(
+    byLanguage,
+  );
   return (
     <li className="space-y-1 px-4 py-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="app-link font-medium underline [overflow-wrap:anywhere]" onClick={onOpen}>{row.name}</button>
+        <button type="button" className="app-link font-medium underline [overflow-wrap:anywhere]" onClick={onOpen}>
+          {row.name}
+        </button>
         {meaningChanged && row.level !== null ? <ConflictLevelBadge level={row.level} /> : null}
         {canMark ? (
           <span className="ml-auto flex flex-wrap gap-1">
-            <AppButton size="xs" variant={row.myMark === "ok" ? "primary" : "secondary"} onClick={() => { onMark(row.myMark === "ok" ? "cleared" : "ok"); }}>
+            <AppButton
+              size="xs"
+              variant={row.myMark === "ok" ? "primary" : "secondary"}
+              onClick={() => {
+                onMark(row.myMark === "ok" ? "cleared" : "ok");
+              }}
+            >
               {row.myMark === "ok" ? t("reviews.curation.marks.clearOk") : t("reviews.curation.marks.ok")}
             </AppButton>
             {/* A needed change is written where the term is open, with its note and its Turtle (CU-3). */}
@@ -120,7 +182,9 @@ function TermRow({ row, fields, meaningChanged, canMark, onMark, onOpen }: { row
                     {language === null ? null : ` · ${language}`}
                   </dt>
                   <dd className="[overflow-wrap:anywhere]">
-                    {before.length > 0 ? <del className="app-text-muted">{before.map(valueText).join(", ")}</del> : null}
+                    {before.length > 0 ? (
+                      <del className="app-text-muted">{before.map(valueText).join(", ")}</del>
+                    ) : null}
                     {before.length > 0 && after.length > 0 ? " → " : null}
                     {after.length > 0 ? <ins className="no-underline">{after.map(valueText).join(", ")}</ins> : null}
                   </dd>

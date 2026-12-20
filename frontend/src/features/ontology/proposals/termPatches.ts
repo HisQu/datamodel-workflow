@@ -113,7 +113,8 @@ export function isAbsoluteIri(text: string): boolean {
   return (
     /^[A-Za-z][A-Za-z0-9+.-]*:\S+$/u.test(text) &&
     Array.from(text).every(
-      (character) => (character.codePointAt(0) ?? 0) > LAST_CONTROL_OR_SPACE && !IRI_FORBIDDEN_CHARACTERS.has(character),
+      (character) =>
+        (character.codePointAt(0) ?? 0) > LAST_CONTROL_OR_SPACE && !IRI_FORBIDDEN_CHARACTERS.has(character),
     )
   );
 }
@@ -153,7 +154,11 @@ export function turtleLiteral(text: string, language: string | null, datatype: s
  */
 export function suggestedTermIri(relativeTo: string, label: string, taken: ReadonlySet<string>): string {
   const namespace = iriNamespace(relativeTo) || relativeTo;
-  const words = label.normalize("NFKD").replace(/[̀-ͯ]/gu, "").match(/[A-Za-z0-9]+/gu) ?? [];
+  const words =
+    label
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/gu, "")
+      .match(/[A-Za-z0-9]+/gu) ?? [];
   const localName = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("") || "NewClass";
   const start = /^[0-9]/u.test(localName) ? `C${localName}` : localName;
   let candidate = `${namespace}${start}`;

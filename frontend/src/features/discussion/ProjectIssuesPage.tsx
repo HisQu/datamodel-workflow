@@ -28,13 +28,19 @@ function ProjectIssues({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listIssues(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (state.value.length === 0) return <EmptyState>{t("discussion.noIssues")}</EmptyState>;
   return (
     <div className="space-y-6">
       {subjectsOf(state.value).map((subject) => (
         // A change refreshes in place, so a reply still being written in another panel stays.
-        <DiscussionPanel key={`${subject.kind}:${subject.value}`} projectId={projectId} subject={subject} onChanged={refresh} />
+        <DiscussionPanel
+          key={`${subject.kind}:${subject.value}`}
+          projectId={projectId}
+          subject={subject}
+          onChanged={refresh}
+        />
       ))}
     </div>
   );

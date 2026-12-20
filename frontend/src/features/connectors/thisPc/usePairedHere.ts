@@ -8,7 +8,11 @@ import { readPairingTicketId, writePairingTicketId } from "./thisPc";
  * when the page shows its PCs and again whenever they change, as when that PC appears. A ticket
  * that paired nothing and never will is forgotten; one still waiting is asked about next time.
  */
-export function usePairedHere(userId: string, pcs: readonly ListedConnector[], onPaired: (connectorId: string) => void): void {
+export function usePairedHere(
+  userId: string,
+  pcs: readonly ListedConnector[],
+  onPaired: (connectorId: string) => void,
+): void {
   const pcIds = pcs.map((pc) => pc.connectorId).join(" ");
   useEffect(() => {
     const ticketId = readPairingTicketId(userId);
@@ -23,6 +27,8 @@ export function usePairedHere(userId: string, pcs: readonly ListedConnector[], o
       // Not answered now (offline, or gone); asked again next time, until it expires there.
       () => undefined,
     );
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [userId, pcIds, onPaired]);
 }

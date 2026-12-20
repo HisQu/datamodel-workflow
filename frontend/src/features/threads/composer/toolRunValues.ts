@@ -10,7 +10,10 @@ export type ToolRunValues =
  * The tool's inputs as values: plain text for an input that accepts `text`, JSON for any
  * other kind; an empty optional input is left out. The server checks each value's kind.
  */
-export function toolInputValues(declared: Readonly<Record<string, ApiSchema<"ToolInput">>>, typed: Readonly<Record<string, string>>): ToolRunValues {
+export function toolInputValues(
+  declared: Readonly<Record<string, ApiSchema<"ToolInput">>>,
+  typed: Readonly<Record<string, string>>,
+): ToolRunValues {
   const values: Record<string, unknown> = {};
   for (const [name, input] of Object.entries(declared)) {
     const text = typed[name] ?? "";

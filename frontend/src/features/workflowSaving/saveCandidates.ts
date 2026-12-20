@@ -37,7 +37,8 @@ export function saveCandidates(entries: readonly ThreadEntry[]): readonly SaveCa
     const payload = entry.payload;
     if (payload.kind === "turn_requested" && completedTurns.has(payload.turn_id)) {
       const reply = payload.turn_kind === "reply";
-      const firstCovered = payload.covers.map((number) => messages.get(number)).find((text) => text !== undefined) ?? "";
+      const firstCovered =
+        payload.covers.map((number) => messages.get(number)).find((text) => text !== undefined) ?? "";
       candidates.push({
         entryNumber: entry.number,
         kind: reply ? "reply_turn" : "step_turn",
@@ -46,7 +47,13 @@ export function saveCandidates(entries: readonly ThreadEntry[]): readonly SaveCa
         defaultStart: "on_request",
       });
     } else if (payload.kind === "human_step_requested" && answeredSteps.has(entry.number)) {
-      candidates.push({ entryNumber: entry.number, kind: "human_step", stepKey: payload.step_key, preview: "", defaultStart: "automatic" });
+      candidates.push({
+        entryNumber: entry.number,
+        kind: "human_step",
+        stepKey: payload.step_key,
+        preview: "",
+        defaultStart: "automatic",
+      });
     }
   }
   return candidates;

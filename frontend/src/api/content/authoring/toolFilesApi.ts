@@ -11,7 +11,9 @@ import { JsonContractError, readArray, readObject, readString, type JsonObject }
 export type ToolContent = ApiSchema<"ToolContent">;
 
 /** What a file's text holds: the tool, or why it holds none yet, in the file format's own words. */
-export type ToolFileReading = { readonly kind: "tool"; readonly content: ToolContent } | { readonly kind: "problems"; readonly problems: readonly string[] };
+export type ToolFileReading =
+  | { readonly kind: "tool"; readonly content: ToolContent }
+  | { readonly kind: "problems"; readonly problems: readonly string[] };
 
 export function readStarterToolFile(projectId: string, itemId: string, signal?: AbortSignal): Promise<string> {
   return requestJson({
@@ -32,7 +34,10 @@ export function readToolFile(projectId: string, text: string, signal?: AbortSign
       const reading = readObject(body, "tool file reading");
       const content = reading["content"];
       if (content === null || content === undefined) {
-        return { kind: "problems", problems: readArray(reading["problems"], "problems", (problem) => readString({ problem }, "problem")) };
+        return {
+          kind: "problems",
+          problems: readArray(reading["problems"], "problems", (problem) => readString({ problem }, "problem")),
+        };
       }
       const tool = readObject(content, "tool");
       if (!isToolContent(tool)) throw new JsonContractError("A tool file read into something other than a tool.");

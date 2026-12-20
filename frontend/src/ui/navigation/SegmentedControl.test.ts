@@ -15,19 +15,32 @@ it("shows an option's hint when it gets keyboard focus, in the shared tooltip", 
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(SegmentedControl<string>, {
-        label: "Kind of entity",
-        selected: "classes",
-        onSelect: vi.fn(),
-        options: [{ key: "classes", label: "Classes" }, { key: "data", label: "Data properties", title: "Values a thing has, such as a date or a name" }],
-      }));
+      root.render(
+        createElement(SegmentedControl<string>, {
+          label: "Kind of entity",
+          selected: "classes",
+          onSelect: vi.fn(),
+          options: [
+            { key: "classes", label: "Classes" },
+            { key: "data", label: "Data properties", title: "Values a thing has, such as a date or a name" },
+          ],
+        }),
+      );
       await Promise.resolve();
     });
     const data = [...container.querySelectorAll("button")].find((button) => button.textContent === "Data properties");
-    await act(async () => { data?.focus(); await Promise.resolve(); });
-    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Values a thing has, such as a date or a name");
+    await act(async () => {
+      data?.focus();
+      await Promise.resolve();
+    });
+    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe(
+      "Values a thing has, such as a date or a name",
+    );
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     container.remove();
   }
 });
@@ -39,24 +52,44 @@ it("takes an option's hint away once the option no longer has one", async () => 
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const render = (selected: string) => { root.render(createElement(SegmentedControl<string>, {
-    label: "Permissions",
-    selected,
-    onSelect: vi.fn(),
-    options: [
-      { key: "ask", label: "Ask first", ...(selected === "ask" ? {} : { title: "Asks before it acts" }) },
-      { key: "auto", label: "Auto", ...(selected === "auto" ? {} : { title: "Asks only for what it judges unsafe" }) },
-    ],
-  })); };
+  const render = (selected: string) => {
+    root.render(
+      createElement(SegmentedControl<string>, {
+        label: "Permissions",
+        selected,
+        onSelect: vi.fn(),
+        options: [
+          { key: "ask", label: "Ask first", ...(selected === "ask" ? {} : { title: "Asks before it acts" }) },
+          {
+            key: "auto",
+            label: "Auto",
+            ...(selected === "auto" ? {} : { title: "Asks only for what it judges unsafe" }),
+          },
+        ],
+      }),
+    );
+  };
   try {
-    await act(async () => { render("ask"); await Promise.resolve(); });
+    await act(async () => {
+      render("ask");
+      await Promise.resolve();
+    });
     const auto = [...container.querySelectorAll("button")].find((button) => button.textContent === "Auto");
-    await act(async () => { auto?.focus(); await Promise.resolve(); });
+    await act(async () => {
+      auto?.focus();
+      await Promise.resolve();
+    });
     expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Asks only for what it judges unsafe");
-    await act(async () => { render("auto"); await Promise.resolve(); });
+    await act(async () => {
+      render("auto");
+      await Promise.resolve();
+    });
     expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     container.remove();
   }
 });

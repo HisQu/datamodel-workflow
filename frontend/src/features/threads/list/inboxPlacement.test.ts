@@ -3,7 +3,15 @@ import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import { inboxPlace, nextWakeAt, snoozePresets } from "./inboxPlacement";
 
 const snoozed: ThreadPlacement = {
-  threadId: "t1", state: "snoozed", settledAt: null, snoozedAt: "2026-10-27T11:00:00Z", snoozedUntil: "2026-10-27T15:00:00Z", wokeAt: null, pinnedAt: null, pinRank: null, returnedAt: null,
+  threadId: "t1",
+  state: "snoozed",
+  settledAt: null,
+  snoozedAt: "2026-10-27T11:00:00Z",
+  snoozedUntil: "2026-10-27T15:00:00Z",
+  wokeAt: null,
+  pinnedAt: null,
+  pinRank: null,
+  returnedAt: null,
 };
 const NOON = Date.parse("2026-10-27T12:00:00Z");
 
@@ -13,7 +21,9 @@ it("wakes a snoozed Thread at its time, and keeps a recorded early wake", () => 
   expect(inboxPlace(snoozed, NOON)).toBe("snoozed");
   expect(inboxPlace(snoozed, Date.parse("2026-10-27T15:00:00Z"))).toBe("woke");
   expect(inboxPlace({ ...snoozed, state: "woke", wokeAt: "2026-10-27T11:30:00Z" }, NOON)).toBe("woke");
-  expect(inboxPlace({ ...snoozed, state: "settled", settledAt: "2026-10-27T11:00:00Z", snoozedUntil: null }, NOON)).toBe("settled");
+  expect(
+    inboxPlace({ ...snoozed, state: "settled", settledAt: "2026-10-27T11:00:00Z", snoozedUntil: null }, NOON),
+  ).toBe("settled");
 });
 
 it("names the next snooze to end, so the list wakes it on time", () => {

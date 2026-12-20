@@ -25,5 +25,10 @@ export function useFocusOnInputs(loaded: boolean): FocusOnInputs {
     handled.current = request;
     (region.querySelector<HTMLElement>(FIRST_FIELD) ?? region).focus();
   }, [loaded, request]);
-  return { inputsRef, picked: () => { setRequest((current) => current + 1); } };
+  return {
+    inputsRef,
+    picked: () => {
+      setRequest((current) => current + 1);
+    },
+  };
 }

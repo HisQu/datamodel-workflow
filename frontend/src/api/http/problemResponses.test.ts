@@ -15,9 +15,7 @@ const READINESS_PROBLEM = {
 
 describe("uiErrorFromFailedResponseBody", () => {
   it("reads DMW problem details into a typed problem error", () => {
-    expect(
-      uiErrorFromFailedResponseBody(503, "application/problem+json", JSON.stringify(READINESS_PROBLEM)),
-    ).toEqual({
+    expect(uiErrorFromFailedResponseBody(503, "application/problem+json", JSON.stringify(READINESS_PROBLEM))).toEqual({
       kind: "problem",
       problem: {
         type: READINESS_PROBLEM.type,

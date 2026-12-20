@@ -1,4 +1,9 @@
-import { WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS, type WorkflowGraphDensity, type WorkflowGraphLayout } from "../../../api/userPreferencesApi";
+import {
+  WORKFLOW_GRAPH_DENSITIES,
+  WORKFLOW_GRAPH_LAYOUTS,
+  type WorkflowGraphDensity,
+  type WorkflowGraphLayout,
+} from "../../../api/userPreferencesApi";
 
 /** How a Workflow is shown: as a graph, or as nested lists. View state: `?display=list`. */
 export type ProcessDisplay = "graph" | "list";

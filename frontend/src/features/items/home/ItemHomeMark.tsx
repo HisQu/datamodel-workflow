@@ -17,8 +17,12 @@ export default function ItemHomeMark({ home, projectId }: ItemHomeMarkProps) {
   return (
     <>
       {/* The DMW basis is the project's inherited part, not a part of its own: the hover says so (P-C). */}
-      <Chip size="compact" title={home.kind === "basis" ? t("projects.basis.inheritedHint") : undefined}>{text}</Chip>
-      {home.kind === "project" && projectId !== undefined && projectName !== undefined ? <span className="app-title">{projectName}</span> : null}
+      <Chip size="compact" title={home.kind === "basis" ? t("projects.basis.inheritedHint") : undefined}>
+        {text}
+      </Chip>
+      {home.kind === "project" && projectId !== undefined && projectName !== undefined ? (
+        <span className="app-title">{projectName}</span>
+      ) : null}
     </>
   );
 }

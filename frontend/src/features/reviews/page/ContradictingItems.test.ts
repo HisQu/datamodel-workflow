@@ -16,7 +16,10 @@ import ContradictingItems from "./ContradictingItems";
 
 const { commits } = vi.hoisted(() => ({ commits: [] as unknown[][] }));
 vi.mock("../../../api/content/changeSetsApi", () => ({
-  commitItemEdits: (...args: unknown[]) => { commits.push(args); return Promise.resolve(); },
+  commitItemEdits: (...args: unknown[]) => {
+    commits.push(args);
+    return Promise.resolve();
+  },
 }));
 vi.mock("../conflicts/conflictTermNames", () => ({ useReviewTermNames: () => ({}) }));
 
@@ -33,15 +36,30 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
 const ITEM_ID = "019a0000-0000-7000-8000-000000000323";
-const contradiction = { message: `<${EX}gerold> is an instance of <${EX}Monk> and <${EX}LayBrother>, which are disjoint.`, focus: `<${EX}gerold>`, rule: "cax-dw", severity: "violation" as const };
+const contradiction = {
+  message: `<${EX}gerold> is an instance of <${EX}Monk> and <${EX}LayBrother>, which are disjoint.`,
+  focus: `<${EX}gerold>`,
+  rule: "cax-dw",
+  severity: "violation" as const,
+};
 const items: readonly ContradictingItem[] = [
-  { item: { kind: "few_shot_example", itemId: ITEM_ID, name: "Gerold of Sonstwo", reference: `${ITEM_ID}@b10b` }, findings: [contradiction], retirable: true },
-  { item: { kind: "label_list", itemId: "list-1", name: "Monastic labels", reference: "list-1@b20b" }, findings: [contradiction], retirable: false },
+  {
+    item: { kind: "few_shot_example", itemId: ITEM_ID, name: "Gerold of Sonstwo", reference: `${ITEM_ID}@b10b` },
+    findings: [contradiction],
+    retirable: true,
+  },
+  {
+    item: { kind: "label_list", itemId: "list-1", name: "Monastic labels", reference: "list-1@b20b" },
+    findings: [contradiction],
+    retirable: false,
+  },
 ];
 
 it("says why the merge is blocked, item by item, then retires an item by name in this change set", async () => {
@@ -49,7 +67,15 @@ it("says why the merge is blocked, item by item, then retires an item by name in
   const review = { ...blocked, mergeBlocks: { ...blocked.mergeBlocks, contradictingItems: items } };
   const changed = vi.fn();
   act(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ContradictingItems, { review, technical: false, onChanged: changed }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(ContradictingItems, { review, technical: false, onChanged: changed }),
+        ),
+      ),
+    );
   });
   const text = container.textContent;
   expect(text).toContain("so the data model contradicts itself");
@@ -57,10 +83,21 @@ it("says why the merge is blocked, item by item, then retires an item by name in
   expect(text).toContain("gerold: gerold is an instance of Monk and LayBrother, which are disjoint.");
   expect(text).toContain("Revise it to fit the new version");
   expect(text).not.toContain(ITEM_ID);
-  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Retire “Gerold of Sonstwo” in this change"]);
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+    "Retire “Gerold of Sonstwo” in this change",
+  ]);
 
-  await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
+  await act(async () => {
+    container.querySelector("button")?.click();
+    await Promise.resolve();
+  });
 
-  expect(commits).toEqual([[review.changeSet.changeSetId, review.head, [{ operation: "remove", kind: "few_shot_example", item_id: ITEM_ID, based_on: "b10b" }]]]);
+  expect(commits).toEqual([
+    [
+      review.changeSet.changeSetId,
+      review.head,
+      [{ operation: "remove", kind: "few_shot_example", item_id: ITEM_ID, based_on: "b10b" }],
+    ],
+  ]);
   expect(changed).toHaveBeenCalledOnce();
 });

@@ -11,10 +11,7 @@ export default function IconButton({ label, className, type = "button", ...props
     <button
       type={type}
       aria-label={label}
-      className={classNames(
-        "app-icon-button disabled:cursor-not-allowed disabled:opacity-40",
-        className
-      )}
+      className={classNames("app-icon-button disabled:cursor-not-allowed disabled:opacity-40", className)}
       {...props}
     />
   );

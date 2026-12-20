@@ -38,18 +38,33 @@ export default function AnnotationSetPicker({ source, label, value, required, on
   const { projectId } = source;
   // By value: a parent may hand the same bindings in a new object on every render.
   const bindings = JSON.stringify(source.bindings);
-  const load = useCallback((signal: AbortSignal) => listAnnotationSetChoices(projectId, JSON.parse(bindings) as ThreadBindings, signal), [projectId, bindings]);
+  const load = useCallback(
+    (signal: AbortSignal) => listAnnotationSetChoices(projectId, JSON.parse(bindings) as ThreadBindings, signal),
+    [projectId, bindings],
+  );
   const { state, reload } = useLoad(load);
   const choices = state.status === "loaded" ? state.value : [];
   // Each row says which set it is: its label list's version and its own date (image check, 1 Dec).
-  const labels = useVersionLabels(projectId, { itemVersions: choices.flatMap((choice) => [choice.reference, choice.labelList]), collectionVersions: [] });
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.current.inputs.annotationSets.loading")} onRetry={reload} />;
+  const labels = useVersionLabels(projectId, {
+    itemVersions: choices.flatMap((choice) => [choice.reference, choice.labelList]),
+    collectionVersions: [],
+  });
+  if (state.status !== "loaded")
+    return (
+      <LoadStatus state={state} loadingLabel={t("threads.current.inputs.annotationSets.loading")} onRetry={reload} />
+    );
   return (
     <PickList
       label={label}
       options={state.value.map((choice) => ({
         key: choice.reference,
-        text: <ChoiceText choice={choice} labelList={labelOf(labels, choice.labelList)} set={labelOf(labels, choice.reference)} />,
+        text: (
+          <ChoiceText
+            choice={choice}
+            labelList={labelOf(labels, choice.labelList)}
+            set={labelOf(labels, choice.reference)}
+          />
+        ),
         refusal: choice.fit === "fits" ? null : t(`threads.current.inputs.annotationSets.refused.${choice.fit}`),
       }))}
       value={value}
@@ -61,7 +76,15 @@ export default function AnnotationSetPicker({ source, label, value, required, on
 }
 
 /** A set by its documents, then its count, its label list's version and its date, where it has a label. */
-function ChoiceText({ choice, labelList, set }: { choice: AnnotationSetChoice; labelList: VersionLabel | null; set: VersionLabel | null }) {
+function ChoiceText({
+  choice,
+  labelList,
+  set,
+}: {
+  choice: AnnotationSetChoice;
+  labelList: VersionLabel | null;
+  set: VersionLabel | null;
+}) {
   const { t, i18n } = useTranslation();
   const [first = "", ...more] = choice.documents;
   const name = useDocumentName(parseDocumentVersionRef(first));
@@ -72,7 +95,9 @@ function ChoiceText({ choice, labelList, set }: { choice: AnnotationSetChoice; l
       <span className="app-text-muted block text-xs">
         {[
           t("data.index.annotations", { count: choice.annotations }),
-          labelList === null ? t("threads.current.inputs.annotationSets.labelListUnlabelled") : t("threads.current.inputs.annotationSets.labelList", { version: labelList.version }),
+          labelList === null
+            ? t("threads.current.inputs.annotationSets.labelListUnlabelled")
+            : t("threads.current.inputs.annotationSets.labelList", { version: labelList.version }),
           set === null ? "" : formatDateTime(set.labelledAt, i18n.language),
         ]
           .filter((part) => part !== "")

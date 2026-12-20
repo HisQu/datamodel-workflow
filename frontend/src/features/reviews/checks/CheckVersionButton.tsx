@@ -10,7 +10,17 @@ import CheckAgainButton from "./CheckAgainButton";
  * no check ran on merges only after this (R-3). The decision bar's first action by default; `quiet` is the card's look.
  * `title`: what its place adds, such as the conflict rules' version.
  */
-export default function CheckVersionButton({ review, onChanged, quiet = false, title }: { review: Review; onChanged: () => void; quiet?: boolean; title?: string }) {
+export default function CheckVersionButton({
+  review,
+  onChanged,
+  quiet = false,
+  title,
+}: {
+  review: Review;
+  onChanged: () => void;
+  quiet?: boolean;
+  title?: string;
+}) {
   const run = useSubmission();
   if (!allows(review, "rerun_conflict_check")) return null;
   return (

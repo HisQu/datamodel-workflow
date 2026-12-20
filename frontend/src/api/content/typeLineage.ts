@@ -27,12 +27,21 @@ export function readTypeLineage(value: unknown): TypeLineage {
     base: readNullableString(lineage, "base"),
     classes: readArray(lineage["classes"], "lineage classes", (item) => {
       const found = readObject(item, "lineage class");
-      return { iri: readString(found, "iri"), extends: readArray(found["extends"], "extended classes", (iri) => readString({ iri }, "iri")) };
+      return {
+        iri: readString(found, "iri"),
+        extends: readArray(found["extends"], "extended classes", (iri) => readString({ iri }, "iri")),
+      };
     }),
   };
 }
 
 /** The lineage the server gave for `type`; without one (an older answer), the type alone. */
 export function lineageOf(type: DataTypeRef, lineages: readonly TypeLineage[]): TypeLineage {
-  return lineages.find((lineage) => lineage.type === type.type) ?? { type: type.type, base: null, classes: [{ iri: type.type, extends: [] }] };
+  return (
+    lineages.find((lineage) => lineage.type === type.type) ?? {
+      type: type.type,
+      base: null,
+      classes: [{ iri: type.type, extends: [] }],
+    }
+  );
 }

@@ -11,7 +11,8 @@ export type LogStart = "loading" | "noConnection" | "started";
  * drop, so the client tries again and the log would otherwise load for good (usability round 4, P1).
  */
 export function logStartOf(snapshot: LiveThreadEntries | undefined, connection: LiveConnectionState): LogStart {
-  if (snapshot !== undefined && (snapshot.log.entries.length > 0 || snapshot.delivery !== "subscribing")) return "started";
+  if (snapshot !== undefined && (snapshot.log.entries.length > 0 || snapshot.delivery !== "subscribing"))
+    return "started";
   return connectionFailed(connection) ? "noConnection" : "loading";
 }
 

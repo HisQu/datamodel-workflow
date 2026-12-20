@@ -13,7 +13,11 @@ export function changeSetName(t: TFunction, name: string): string {
   return name.trim() || t("authoring.changeSet.unnamed");
 }
 
-export function saveWording(t: TFunction, kind: SaveKind, project: string | undefined): { heading?: string; addLabel?: string } {
+export function saveWording(
+  t: TFunction,
+  kind: SaveKind,
+  project: string | undefined,
+): { heading?: string; addLabel?: string } {
   if (kind === "change" || project === undefined) return {};
   return kind === "copy"
     ? { heading: t("authoring.changeSet.copyInto", { project }), addLabel: t("authoring.changeSet.addCopy") }

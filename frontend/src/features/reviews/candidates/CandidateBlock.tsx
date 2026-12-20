@@ -1,13 +1,26 @@
 import { useId, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { dismissCandidate, proposeCandidate, resolveCandidate, type CandidateView, type ResolutionKind } from "../../../api/content/curationApi";
+import {
+  dismissCandidate,
+  proposeCandidate,
+  resolveCandidate,
+  type CandidateView,
+  type ResolutionKind,
+} from "../../../api/content/curationApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import TermSearch from "../../ontology/browse/TermSearch";
 import { isTypingTarget } from "../state/keyboard";
-import { candidateTermName, initialDraft, percent, resolutionRequest, withTarget, type ResolutionDraft } from "./candidateModel";
+import {
+  candidateTermName,
+  initialDraft,
+  percent,
+  resolutionRequest,
+  withTarget,
+  type ResolutionDraft,
+} from "./candidateModel";
 import CompareFields from "./CompareFields";
 import ResolvedCandidate from "./ResolvedCandidate";
 import Chip from "../../../ui/feedback/Chip";
@@ -82,7 +95,8 @@ export default function CandidateBlock({
     };
   }, [draft, canEdit, isActive]);
 
-  const targetName = (view: CandidateView) => candidateTermName(view.candidate.target, view.targetSummary, labels) ?? t("reviews.unnamedTerm");
+  const targetName = (view: CandidateView) =>
+    candidateTermName(view.candidate.target, view.targetSummary, labels) ?? t("reviews.unnamedTerm");
   const apply = () => {
     if (draft === null) {
       return;
@@ -96,13 +110,21 @@ export default function CandidateBlock({
   return (
     <section className="space-y-3" aria-labelledby={headingId}>
       <h4 id={headingId} className="app-subsection-title text-sm">
-        {open.length > 0 ? t("reviews.curation.candidates.title", { count: open.length }) : t("reviews.curation.candidates.none")}
+        {open.length > 0
+          ? t("reviews.curation.candidates.title", { count: open.length })
+          : t("reviews.curation.candidates.none")}
       </h4>
       {open.length > 0 && draft !== null && chosen !== undefined ? (
         <div className="app-card space-y-3 p-3">
           <FieldGroup legend={t("reviews.curation.candidates.target")} className="space-y-1">
             {open.map((view) => (
-              <OptionLabel key={view.candidate.candidateId} className={classNames("flex-wrap items-baseline rounded px-2 py-1", view === chosen && "app-card-muted")}>
+              <OptionLabel
+                key={view.candidate.candidateId}
+                className={classNames(
+                  "flex-wrap items-baseline rounded px-2 py-1",
+                  view === chosen && "app-card-muted",
+                )}
+              >
                 <input
                   type="radio"
                   name={`target-${termIri}`}
@@ -114,8 +136,14 @@ export default function CandidateBlock({
                 <span className="font-semibold">{targetName(view)}</span>
                 <Chip>{percent(view.candidate.scores.total)}</Chip>
                 <ScoreBreakdown view={view} />
-                {view.suggestsMerge ? <Chip tone="warning">{t("reviews.curation.candidates.suggestsMerge")}</Chip> : null}
-                {view.targetSummary !== null ? <span className="app-text-muted text-xs">{t("reviews.curation.candidates.inModule", { name: view.targetSummary.moduleName })}</span> : null}
+                {view.suggestsMerge ? (
+                  <Chip tone="warning">{t("reviews.curation.candidates.suggestsMerge")}</Chip>
+                ) : null}
+                {view.targetSummary !== null ? (
+                  <span className="app-text-muted text-xs">
+                    {t("reviews.curation.candidates.inModule", { name: view.targetSummary.moduleName })}
+                  </span>
+                ) : null}
               </OptionLabel>
             ))}
           </FieldGroup>
@@ -126,13 +154,19 @@ export default function CandidateBlock({
               </li>
             ))}
             {chosen.candidate.sources.map((source) => (
-              <li key={`${source.kind}:${source.threadEntry ?? source.person ?? ""}`}>{t(`reviews.curation.sources.${source.kind}`)}</li>
+              <li key={`${source.kind}:${source.threadEntry ?? source.person ?? ""}`}>
+                {t(`reviews.curation.sources.${source.kind}`)}
+              </li>
             ))}
           </ul>
           {/* The decision and Apply before the comparison, so they are in view without scrolling past it. */}
           {canEdit ? (
             <div className="space-y-2">
-              <div role="radiogroup" aria-label={t("reviews.curation.candidates.resolution")} className="flex flex-wrap gap-2">
+              <div
+                role="radiogroup"
+                aria-label={t("reviews.curation.candidates.resolution")}
+                className="flex flex-wrap gap-2"
+              >
                 {KINDS.map((kind, index) => (
                   <AppButton
                     key={kind}
@@ -163,14 +197,17 @@ export default function CandidateBlock({
                   </OptionLabel>
                   <Field layout="inline" label={t("reviews.curation.keep.module")} className="gap-1">
                     {(control) => (
-                      <select {...control}
+                      <select
+                        {...control}
                         className={FORM_SELECT_CLASS}
                         value={draft.module ?? ""}
                         onChange={(event) => {
                           setDraft({ ...draft, module: event.target.value === "" ? null : event.target.value });
                         }}
                       >
-                        <option value="">{t("reviews.curation.keep.moduleUnchanged", { name: chosen.termSummary?.moduleName ?? "" })}</option>
+                        <option value="">
+                          {t("reviews.curation.keep.moduleUnchanged", { name: chosen.termSummary?.moduleName ?? "" })}
+                        </option>
                         {modules
                           .filter((module) => module.itemId !== chosen.termSummary?.module)
                           .map((module) => (
@@ -183,7 +220,9 @@ export default function CandidateBlock({
                   </Field>
                 </div>
               ) : null}
-              <p className="app-text-muted text-xs">{t(`reviews.curation.explain.${draft.kind}`, { target: targetName(chosen), term: termName })}</p>
+              <p className="app-text-muted text-xs">
+                {t(`reviews.curation.explain.${draft.kind}`, { target: targetName(chosen), term: termName })}
+              </p>
               <TextArea
                 className={FORM_COMPACT_CONTROL_CLASS}
                 rows={1}
@@ -240,7 +279,13 @@ export default function CandidateBlock({
         </div>
       ) : null}
       {closed.map((view) => (
-        <ResolvedCandidate key={view.candidate.candidateId} view={view} targetName={targetName(view)} labels={labels} projectId={projectId} />
+        <ResolvedCandidate
+          key={view.candidate.candidateId}
+          view={view}
+          targetName={targetName(view)}
+          labels={labels}
+          projectId={projectId}
+        />
       ))}
       {canPropose ? (
         <div className="space-y-1">
@@ -268,7 +313,9 @@ export default function CandidateBlock({
           ) : null}
         </div>
       ) : null}
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} onRetry={onChanged} compact={true} /> : null}
+      {submission.state.status === "failed" ? (
+        <ErrorNotice error={submission.state.error} onRetry={onChanged} compact={true} />
+      ) : null}
     </section>
   );
 }

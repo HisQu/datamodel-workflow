@@ -17,22 +17,37 @@ export default function CandidateDecisions({ review, views }: { review: Review; 
   const headingId = useId();
   const language = i18n.resolvedLanguage ?? "en";
   const labels = useReviewTermNames(review);
-  const decidedAt = useTermCardsByCommit(review.changeSet.projectId, views.flatMap((view) => view.candidate.resolution?.resolvedHead ?? []));
+  const decidedAt = useTermCardsByCommit(
+    review.changeSet.projectId,
+    views.flatMap((view) => view.candidate.resolution?.resolvedHead ?? []),
+  );
   if (views.length === 0) return null;
   const nameOf = (iri: string, summary: TermSummary | null, view: CandidateView) => {
     const decided = view.candidate.resolution?.resolvedHead;
-    const asDecided = decided === undefined ? undefined : labelIn(decidedAt.get(decided)?.get(iri)?.labels ?? [], language);
+    const asDecided =
+      decided === undefined ? undefined : labelIn(decidedAt.get(decided)?.get(iri)?.labels ?? [], language);
     return candidateTermName(iri, summary, labels) ?? asDecided ?? t("reviews.unnamedTerm");
   };
   return (
     <section className="space-y-1" aria-labelledby={headingId}>
-      <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.candidates.title", { count: views.length })}</h4>
+      <h4 id={headingId} className="app-subsection-title text-sm">
+        {t("reviews.curation.candidates.title", { count: views.length })}
+      </h4>
       {views.map((view) => {
         const names = distinctNames(
           { iri: view.candidate.term, name: nameOf(view.candidate.term, view.termSummary, view) },
           { iri: view.candidate.target, name: nameOf(view.candidate.target, view.targetSummary, view) },
         );
-        return <ResolvedCandidate key={view.candidate.candidateId} view={view} termName={names.term} targetName={names.target} labels={labels} projectId={review.changeSet.projectId} />;
+        return (
+          <ResolvedCandidate
+            key={view.candidate.candidateId}
+            view={view}
+            termName={names.term}
+            targetName={names.target}
+            labels={labels}
+            projectId={review.changeSet.projectId}
+          />
+        );
       })}
     </section>
   );

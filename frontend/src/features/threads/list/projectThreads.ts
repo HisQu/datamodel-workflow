@@ -22,12 +22,22 @@ export interface ProjectThreadList {
 }
 
 export function subscribingProjectList(projectId: string, previous?: ProjectThreadList): ProjectThreadList {
-  return { projectId, threads: previous?.threads ?? null, delivery: "subscribing", placementsChanged: previous?.placementsChanged ?? 0 };
+  return {
+    projectId,
+    threads: previous?.threads ?? null,
+    delivery: "subscribing",
+    placementsChanged: previous?.placementsChanged ?? 0,
+  };
 }
 
 /** The list the server sent on (re)subscribing replaces what was held. */
 export function receivedThreadList(list: ProjectThreadList, threads: readonly ThreadSummary[]): ProjectThreadList {
-  return { ...list, threads: [...threads].sort(byRecentActivity), delivery: "following", placementsChanged: list.placementsChanged + 1 };
+  return {
+    ...list,
+    threads: [...threads].sort(byRecentActivity),
+    delivery: "following",
+    placementsChanged: list.placementsChanged + 1,
+  };
 }
 
 /** The server said the person's placements in the project changed. */

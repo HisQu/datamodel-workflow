@@ -8,7 +8,9 @@ export const PERMISSION_MODE_KINDS: readonly PermissionModeKind[] = ["standard",
  * known: not read, someone else's PC (`undefined`), a connector too old to apply the choice (`null`), or before a
  * session showed the agent's modes (empty).
  */
-export function withheldKinds(offered: readonly OfferedPermissionMode[] | null | undefined): readonly PermissionModeKind[] {
+export function withheldKinds(
+  offered: readonly OfferedPermissionMode[] | null | undefined,
+): readonly PermissionModeKind[] {
   if (offered === undefined || offered === null || offered.length === 0) return [];
   return PERMISSION_MODE_KINDS.filter((kind) => !offered.some((mode) => mode.kind === kind));
 }
@@ -18,7 +20,13 @@ export function withheldKinds(offered: readonly OfferedPermissionMode[] | null |
  * another withheld one; `null` when the agent offers it. The Run page says it under the choice; the start form says
  * it as why Start is not offered.
  */
-export function chosenWithheldText(t: TFunction, language: string | undefined, selected: PermissionModeKind, offered: readonly OfferedPermissionMode[] | null | undefined, pc: string | null): string | null {
+export function chosenWithheldText(
+  t: TFunction,
+  language: string | undefined,
+  selected: PermissionModeKind,
+  offered: readonly OfferedPermissionMode[] | null | undefined,
+  pc: string | null,
+): string | null {
   const withheld = withheldKinds(offered);
   if (!withheld.includes(selected)) return null;
   const name = (kind: PermissionModeKind) => t(`threads.permissionMode.${kind}`);

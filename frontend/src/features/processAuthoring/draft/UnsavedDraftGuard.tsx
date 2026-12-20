@@ -30,7 +30,9 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
   const register = useCallback((id: string, editor: DirtyEditor) => {
     const refresh = () => {
       setDirty([...editors.current.values()].some((entry) => entry.dirty));
-      setSaveableDirty(new Set([...editors.current].filter(([, entry]) => entry.dirty && entry.saveable).map(([key]) => key)));
+      setSaveableDirty(
+        new Set([...editors.current].filter(([, entry]) => entry.dirty && entry.saveable).map(([key]) => key)),
+      );
     };
     editors.current.set(id, editor);
     refresh();
@@ -56,7 +58,9 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
       event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
-    return () => { window.removeEventListener("beforeunload", warn); };
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+    };
   }, [dirty]);
 
   const keep = () => {
@@ -68,7 +72,11 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
     setSaveFailed(false);
     setPending(null);
     bypass.current = true;
-    try { active?.close(); } finally { bypass.current = false; }
+    try {
+      active?.close();
+    } finally {
+      bypass.current = false;
+    }
   };
   const save = async () => {
     if (active === null) return;
@@ -79,13 +87,15 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
     for (const id of ids) {
       const editor = editors.current.get(id);
       if (editor?.dirty && (!("id" in active) || active.id === id)) {
-        if (!await editor.save()) {
+        if (!(await editor.save())) {
           setSaveFailed(true);
           setSaving(false);
           return;
         }
         // Let the saved callback and any parent changes render before reading the next editor.
-        flushSync(() => { setSaving(true); });
+        flushSync(() => {
+          setSaving(true);
+        });
       }
     }
     if ([...editors.current].some(([id, editor]) => editor.dirty && (!("id" in active) || active.id === id))) {
@@ -97,25 +107,59 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
     setSaveFailed(false);
     setPending(null);
     bypass.current = true;
-    try { active.close(); } finally { bypass.current = false; }
+    try {
+      active.close();
+    } finally {
+      bypass.current = false;
+    }
   };
 
   // "Save as draft" only where an editor in question can save; a report can be kept or dropped.
-  const canSave = active !== null && ("id" in active && active.id !== undefined ? saveableDirty.has(active.id) : saveableDirty.size > 0);
+  const canSave =
+    active !== null &&
+    ("id" in active && active.id !== undefined ? saveableDirty.has(active.id) : saveableDirty.size > 0);
 
   return (
     <DraftGuardContext.Provider value={context}>
-      <fieldset disabled={saving} className="contents">{children}</fieldset>
+      <fieldset disabled={saving} className="contents">
+        {children}
+      </fieldset>
       {active === null ? null : (
-        <ModalShell title={t("authoring.unsaved.title")} onClose={keep} closeDisabled={saving} size="md" zIndexClassName="z-[60]"
-          footer={<div className="flex justify-end gap-2">
-            <AppButton variant="secondary" size="sm" disabled={saving} onClick={keep}>{t("authoring.unsaved.keep")}</AppButton>
-            <AppButton variant="danger" size="sm" disabled={saving} onClick={discard}>{t("authoring.unsaved.drop")}</AppButton>
-            {canSave ? <AppButton variant="primary" size="sm" disabled={saving} onClick={() => { void save(); }}>{t("authoring.unsaved.save")}</AppButton> : null}
-          </div>}
+        <ModalShell
+          title={t("authoring.unsaved.title")}
+          onClose={keep}
+          closeDisabled={saving}
+          size="md"
+          zIndexClassName="z-[60]"
+          footer={
+            <div className="flex justify-end gap-2">
+              <AppButton variant="secondary" size="sm" disabled={saving} onClick={keep}>
+                {t("authoring.unsaved.keep")}
+              </AppButton>
+              <AppButton variant="danger" size="sm" disabled={saving} onClick={discard}>
+                {t("authoring.unsaved.drop")}
+              </AppButton>
+              {canSave ? (
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => {
+                    void save();
+                  }}
+                >
+                  {t("authoring.unsaved.save")}
+                </AppButton>
+              ) : null}
+            </div>
+          }
         >
           <p className="text-sm">{t("authoring.unsaved.body")}</p>
-          {saveFailed ? <p role="alert" className="app-error-text text-sm">{t("authoring.unsaved.saveFailed")}</p> : null}
+          {saveFailed ? (
+            <p role="alert" className="app-error-text text-sm">
+              {t("authoring.unsaved.saveFailed")}
+            </p>
+          ) : null}
         </ModalShell>
       )}
     </DraftGuardContext.Provider>

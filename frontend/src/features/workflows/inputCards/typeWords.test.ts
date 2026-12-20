@@ -39,7 +39,9 @@ describe("typesText (ADR-0032 D1, V23)", () => {
   });
 
   it("names a project's class by its local name in words", () => {
-    expect(typesText([ref("https://example.org/fictional/reports#AnnualReport", true)], english)).toBe("Several: Annual report");
+    expect(typesText([ref("https://example.org/fictional/reports#AnnualReport", true)], english)).toBe(
+      "Several: Annual report",
+    );
   });
 });
 

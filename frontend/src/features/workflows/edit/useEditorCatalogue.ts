@@ -3,7 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
-import { builtInToolName, type ProcessCatalogue, type StepPorts, type StepSummary, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import {
+  builtInToolName,
+  type ProcessCatalogue,
+  type StepPorts,
+  type StepSummary,
+  type ToolSummary,
+  type WorkflowDefinition,
+} from "../../../api/content/processDefinitions";
 import { readProcessItem } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { reportUiError, toUiError } from "../../../errors/uiError";
@@ -26,11 +33,21 @@ interface Read {
  * made in the step form is read when it appears, and every one again when the person's language
  * changes. `pending` counts reads under way.
  */
-export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogue, stepCatalogue: StepCatalogue | null): { readonly catalogue: ProcessCatalogue; readonly ports: PortCatalogue; readonly pending: number } {
+export function useEditorCatalogue(
+  draft: WorkflowContent,
+  base: ProcessCatalogue,
+  stepCatalogue: StepCatalogue | null,
+): { readonly catalogue: ProcessCatalogue; readonly ports: PortCatalogue; readonly pending: number } {
   const [reads, setReads] = useState<ReadonlyMap<string, Read>>(() => new Map());
   const [requested, setRequested] = useState<ReadonlySet<string>>(() => new Set());
   // An abstract step pins nothing to read (ADR-0043).
-  const wanted = useMemo(() => [...new Set(draft.steps.map(referenceOf))].filter((reference): reference is string => reference !== null && !requested.has(reference)), [draft, requested]);
+  const wanted = useMemo(
+    () =>
+      [...new Set(draft.steps.map(referenceOf))].filter(
+        (reference): reference is string => reference !== null && !requested.has(reference),
+      ),
+    [draft, requested],
+  );
 
   // Render-time bookkeeping: each version is requested once.
   if (wanted.length > 0) {
@@ -68,7 +85,9 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
         (caught: unknown) => {
           if (!controller.signal.aborted && !isAbortError(caught)) {
             reportUiError(toUiError(caught));
-            setReads((current) => new Map(current).set(reference, { step: null, workflow: null, ports: null, tool: null }));
+            setReads((current) =>
+              new Map(current).set(reference, { step: null, workflow: null, ports: null, tool: null }),
+            );
           }
         },
       );
@@ -114,24 +133,44 @@ async function readVersion(reference: string, stepCatalogue: StepCatalogue | nul
   if (content?.kind === "step" && summary.kind === "step") {
     const definition = content.definition;
     // An unreadable interface leaves the tool unknown; a cancelled read stays cancelled.
-    const tool = definition.kind === "tool"
-      ? await readToolInterface(definition.tool, stepCatalogue, signal).catch((caught: unknown) => {
-          if (isAbortError(caught)) throw caught;
-          return null;
-        })
-      : null;
-    const outputs = tool === null ? null : Object.fromEntries(Object.entries(tool.outputs).map(([name, output]) => [name, output.kind]));
+    const tool =
+      definition.kind === "tool"
+        ? await readToolInterface(definition.tool, stepCatalogue, signal).catch((caught: unknown) => {
+            if (isAbortError(caught)) throw caught;
+            return null;
+          })
+        : null;
+    const outputs =
+      tool === null
+        ? null
+        : Object.fromEntries(Object.entries(tool.outputs).map(([name, output]) => [name, output.kind]));
     const summaryOfTool: ToolSummary | null =
-      definition.kind === "tool" && outputs !== null ? { reference: definition.tool, name: builtInToolName(definition.tool) ?? tool?.name ?? definition.tool, outputs, modelUse: null } : null;
+      definition.kind === "tool" && outputs !== null
+        ? {
+            reference: definition.tool,
+            name: builtInToolName(definition.tool) ?? tool?.name ?? definition.tool,
+            outputs,
+            modelUse: null,
+          }
+        : null;
     return { step: summary.step, workflow: null, ports: summary.step.ports, tool: summaryOfTool };
   }
   if (content?.kind === "workflow" && summary.kind === "workflow") {
-    return { step: null, workflow: summary.workflow, ports: await workflowPortsOf(content.definition, stepCatalogue, signal), tool: null };
+    return {
+      step: null,
+      workflow: summary.workflow,
+      ports: await workflowPortsOf(content.definition, stepCatalogue, signal),
+      tool: null,
+    };
   }
   return { step: null, workflow: null, ports: null, tool: null };
 }
 
-async function workflowPortsOf(workflow: WorkflowContent, stepCatalogue: StepCatalogue | null, signal: AbortSignal): Promise<StepPorts> {
+async function workflowPortsOf(
+  workflow: WorkflowContent,
+  stepCatalogue: StepCatalogue | null,
+  signal: AbortSignal,
+): Promise<StepPorts> {
   const exported = new Set(Object.values(workflow.exports).map((binding) => binding.from_step));
   const inner = await Promise.all(
     workflow.steps
@@ -141,6 +180,8 @@ async function workflowPortsOf(workflow: WorkflowContent, stepCatalogue: StepCat
       })
       .map(async (reference) => [reference, (await readVersion(reference, stepCatalogue, signal)).ports] as const),
   );
-  const ports: PortCatalogue = new Map(inner.flatMap(([reference, found]) => (found === null ? [] : [[reference, found] as const])));
+  const ports: PortCatalogue = new Map(
+    inner.flatMap(([reference, found]) => (found === null ? [] : [[reference, found] as const])),
+  );
   return subWorkflowPorts(workflow, ports);
 }

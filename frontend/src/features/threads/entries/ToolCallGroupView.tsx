@@ -38,15 +38,29 @@ function GroupContents({ block, highlightedEntry, display }: ToolCallGroupViewPr
       {block.calls.map((entry) => {
         const failed = entry.payload.outcome !== "ok";
         return (
-          <li key={entry.number} id={entryAnchor(entry.number)} className={classNames("scroll-mt-4", entry.number === highlightedEntry && "app-warning-highlight")}>
+          <li
+            key={entry.number}
+            id={entryAnchor(entry.number)}
+            className={classNames("scroll-mt-4", entry.number === highlightedEntry && "app-warning-highlight")}
+          >
             <details open={display === "detailed" || entry.number === highlightedEntry}>
               <summary className="cursor-pointer">
                 <span className="inline-flex w-[calc(100%_-_1.25rem)] items-baseline gap-2 align-top">
-                  <span role="img" aria-label={t(failed ? "threads.toolCall.failureStatus" : "threads.toolCall.ok")} className={failed ? "app-status-text-error" : "app-text-muted"}>
+                  <span
+                    role="img"
+                    aria-label={t(failed ? "threads.toolCall.failureStatus" : "threads.toolCall.ok")}
+                    className={failed ? "app-status-text-error" : "app-text-muted"}
+                  >
                     {failed ? "!" : "✓"}
                   </span>
-                  <span className={classNames("min-w-0 flex-1 break-words", failed ? "app-status-text-error" : "app-text")}>{callLine(entry.payload, i18n.resolvedLanguage, t)}</span>
-                  <span className="app-text-muted shrink-0 text-right tabular-nums">{formatDuration(entry.payload.duration_milliseconds, i18n.resolvedLanguage)}</span>
+                  <span
+                    className={classNames("min-w-0 flex-1 break-words", failed ? "app-status-text-error" : "app-text")}
+                  >
+                    {callLine(entry.payload, i18n.resolvedLanguage, t)}
+                  </span>
+                  <span className="app-text-muted shrink-0 text-right tabular-nums">
+                    {formatDuration(entry.payload.duration_milliseconds, i18n.resolvedLanguage)}
+                  </span>
                 </span>
               </summary>
               <ToolCallDetails payload={entry.payload} threadId={entry.thread_id} />
@@ -60,7 +74,15 @@ function GroupContents({ block, highlightedEntry, display }: ToolCallGroupViewPr
     <li className="app-text-muted px-2 py-1 text-xs">
       {display === "hidden" ? (
         <>
-          <AppButton variant="ghost" size="xs" aria-expanded={hiddenOpen} aria-controls={listId} onClick={() => { setHiddenOpen(!hiddenOpen); }}>
+          <AppButton
+            variant="ghost"
+            size="xs"
+            aria-expanded={hiddenOpen}
+            aria-controls={listId}
+            onClick={() => {
+              setHiddenOpen(!hiddenOpen);
+            }}
+          >
             {t("threads.toolCalls.count", { count: stats.count })}
           </AppButton>
           <div hidden={!hiddenOpen}>{list}</div>
@@ -68,8 +90,16 @@ function GroupContents({ block, highlightedEntry, display }: ToolCallGroupViewPr
       ) : (
         <details open={display === "detailed" || highlighted}>
           <summary className="cursor-pointer">
-            {t("threads.toolCalls.worked", { duration: formatDuration(stats.milliseconds, i18n.resolvedLanguage), count: stats.count })}
-            {stats.failed === 0 ? null : <span className="app-status-text-error">{" · "}{t("threads.toolCalls.failed", { count: stats.failed })}</span>}
+            {t("threads.toolCalls.worked", {
+              duration: formatDuration(stats.milliseconds, i18n.resolvedLanguage),
+              count: stats.count,
+            })}
+            {stats.failed === 0 ? null : (
+              <span className="app-status-text-error">
+                {" · "}
+                {t("threads.toolCalls.failed", { count: stats.failed })}
+              </span>
+            )}
           </summary>
           {list}
         </details>
