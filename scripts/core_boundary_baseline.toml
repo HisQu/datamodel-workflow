@@ -272,12 +272,12 @@ reason = "Repository tooling (EDGES-1, EDGES-6): sandbox walks and recipes name 
 
 [[folders]]
 folder = "scripts/sandbox_runner"
-count = 1
-reason = "Repository tooling (EDGES-1, EDGES-6): sandbox walks and recipes name the genre's documents and the document view. Wave 3 of the consolidation plan renames it; walks become fictional."
+count = 7
+reason = "Repository tooling (EDGES-1, EDGES-6): sandbox walks and recipes name the genre's documents and the document view. Wave 3 of the consolidation plan renames it; walks become fictional. 6 of the 7 are file names README.md's walk index cites once per walk (regest-search.json, regest-vita.json; the worlds regest_start_world, regest_search_world, vita_world); its descriptions use the generic names (tidy-edges, 20 Dec)."
 
 [[folders]]
 folder = "scripts/sandbox_runner/walks"
-count = 39
+count = 36
 reason = "Repository tooling (EDGES-1, EDGES-6): sandbox walks and recipes name the genre's documents and the document view. Wave 3 of the consolidation plan renames it; walks become fictional."
 
 [[folders]]
@@ -537,7 +537,7 @@ reason = "Tests (SC-7): they test code that still carries the genre's names, or 
 
 [[folders]]
 folder = "server/tests/e2e"
-count = 238
+count = 234
 reason = "End-to-end tests (SC-7): scenarios use the genre's documents. Wave 3 of the consolidation plan renames it; scenarios become fictional."
 
 [[folders]]
