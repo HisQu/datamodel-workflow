@@ -61,6 +61,12 @@ BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
 # for links into a retiring tree looks there and no deeper.
 SCOPED_PACKAGE: Final = "@"
 COMMIT_ID: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+# Names Windows reads as a device, also with an extension (`aux`, `nul.txt`), though Git Bash makes
+# real folders of them (review r3 fix check A).
+DEVICES: Final = frozenset(
+    {"con", "prn", "aux", "nul", "conin$", "conout$"}
+    | {f"{port}{number}" for port in ("com", "lpt") for number in "0123456789\u00b9\u00b2\u00b3"}
+)
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
@@ -180,12 +186,19 @@ def registered_here(repository: Path, tree: Path) -> bool:
     return (admin / backlink).resolve() == git_file.resolve()
 
 
+def read_as_another(name: str) -> bool:
+    """A name Windows reads as something else: ending in a dot or a space, as its trimmed twin, or
+    a device's. Git and the guards then see nothing of what it holds, while a delete through a
+    long path (`long_path`) removes it (review r3 F1 and its fix check A)."""
+    stem = name.split(".", maxsplit=1)[0].rstrip(" ").casefold()
+    return name != name.rstrip(". ") or stem in DEVICES
+
+
 def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     """What a delete must not touch (a link it could follow, another repository: a `.git`, or a
-    bare one's HEAD, objects and refs, a name ending in a dot or a space, which git and this walk
-    would read as its trimmed twin while a delete removes it: review r3 F1), in the tree and beside
-    it, whether or not the tree is there still. The tree's `.git` is exempt only as this
-    repository's registration."""
+    bare one's HEAD, objects and refs, a name Windows reads as another: `read_as_another`), in
+    the tree and beside it, whether or not the tree is there still. The tree's `.git` is exempt
+    only as this repository's registration."""
     found: list[str] = []
     files: list[str] = []
     size = 0
@@ -198,8 +211,9 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
             for entry in entries:
                 name = entry.name.casefold()
                 names.add(name)
-                if entry.name != entry.name.rstrip(". "):
-                    found.append(f"a name Windows trims (rename it by hand): {entry.path}")
+                if read_as_another(entry.name):
+                    rename = "a name Windows reads as another (rename it by hand)"
+                    found.append(f'{rename}: "{entry.path}"')
                 elif is_link(Path(entry.path)):
                     found.append(f"a link: {entry.path}")
                 elif name == ".git" and not (own_git and current == tree):

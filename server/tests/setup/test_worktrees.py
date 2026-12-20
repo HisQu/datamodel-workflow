@@ -197,12 +197,13 @@ def test_retire_refuses_whatever_could_be_lost_and_removes_nothing(
 
 
 # Spec: review r3 F1 (wt-retire, 20 Dec 2026): Windows reads a name ending in a dot or a space as
-# its trimmed twin, so beside an empty build folder neither git nor the scan saw what it holds,
-# while a purge's delete removed it. A retire refuses such a name, as a purge does in a tree that
-# gained one after its retire; what it holds stays. Elsewhere git sees it as untracked.
-@pytest.mark.parametrize("name", ["node_modules.", "node_modules "])
+# its trimmed twin, and a device's name (`aux`, which Git Bash makes a folder of) as the device
+# (its fix check A), so neither git nor the scan saw what it holds, while a purge's delete removed
+# it. A retire refuses such a name, as a purge does in a tree that gained one after its retire;
+# what it holds stays. Elsewhere git sees it as untracked.
+@pytest.mark.parametrize("name", ["node_modules.", "node_modules ", "aux", "con"])
 @pytest.mark.parametrize("after_retire", [False, True])
-def test_a_name_windows_trims_keeps_the_tree_from_retire_and_purge(
+def test_a_name_windows_reads_as_another_keeps_the_tree_from_retire_and_purge(
     worktrees: ModuleType,
     shared: Path,
     capsys: pytest.CaptureFixture[str],
@@ -217,7 +218,7 @@ def test_a_name_windows_trims_keeps_the_tree_from_retire_and_purge(
     twin = GUARDS.long_path(tree / name)
     twin.mkdir()
     (twin / "notes.txt").write_text("a person's notes\n", encoding="utf-8")
-    reason = "a name Windows trims" if sys.platform == "win32" else "untracked"
+    reason = "a name Windows reads as another" if sys.platform == "win32" else "untracked"
 
     try:
         if after_retire:
