@@ -37,9 +37,14 @@ if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderResponse
 
-pytest_plugins = ("tests.api.shipped_library", "tests.api.seeded_library", "tests.time_limits")
-"""Session fixtures that tests in several folders share, and each test's time bound. Only the
-root conftest may load them."""
+pytest_plugins = (
+    "tests.api.shipped_library",
+    "tests.api.seeded_library",
+    "tests.time_limits",
+    "tests.coroutine_marks",
+)
+"""Session fixtures that tests in several folders share, each test's time bound, and the check
+that an asyncio test is a coroutine. Only the root conftest may load them."""
 
 _SHORT_TEMPORARY_ROOT: Final = pytest.StashKey[Path]()
 
