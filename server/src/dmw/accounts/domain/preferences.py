@@ -84,7 +84,7 @@ class SettleWaiting(StrEnum):
     """What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
     input threads and autoamtically have it just settled by rejecting without giving areason";
     15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
-    decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec)."""
+    decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec; PRV-150)."""
 
     END = "end"
     KEEP_WAITING = "keep_waiting"

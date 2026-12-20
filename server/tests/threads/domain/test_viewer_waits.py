@@ -26,8 +26,8 @@ def _projection(own: ThreadDisplayStatus) -> ThreadProjection:
     )
 
 
-# Spec: 5 Nov 08:49, on Johannes's 08:45 words ("when there is action to do, it halts the run
-# anyways"): a ready Run shows Input to the person it waits on; Working and the rest stay.
+# Spec: 5 Nov 08:49, on Johannes's 08:45 words: a ready Run shows Input to the person it waits
+# on; Working and the rest stay.
 @pytest.mark.parametrize(
     ("own", "shown"),
     [
@@ -66,7 +66,7 @@ def test_settling_the_deciding_run_sets_its_item_aside_and_no_other_run_does() -
     assert not set_aside(WaitingWork(deciding_run=None, made_in=(MADE_IN,)), {MADE_IN})
 
 
-# Spec: Johannes, 1 Dec 13:07 and 15 Dec; 30 Nov 13:40 ("we don'T want to settle them"): only
+# Spec: Johannes, 1 Dec 13:07 and 15 Dec, and 30 Nov 13:40: only
 # the person's own Run that may be settled and shows them Input waits for their input; a ready
 # Run shows it only to a person it waits on.
 def test_only_the_persons_own_settleable_run_showing_input_waits_for_their_input() -> None:

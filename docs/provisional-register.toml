@@ -115,6 +115,14 @@ source = "See others' Runs"
 exit = "The owner is told that readers seeing only their own Runs by default is the orchestrator's reading"
 
 [[open]]
+id = "PRV-150"
+date = 2026-12-15
+owner = "Johannes"
+decision = "Ending a Run closes it without deciding its content; Reopen undoes it."
+source = "the orchestrator, 15 Dec, on the owner's words of 1 Dec 13:07 and 15 Dec, which ask for declining; ending is a reversible departure from them"
+exit = "The owner confirms that ending (close, which Reopen undoes) is what Settle does to a waiting Run, or Settle declines the waiting request"
+
+[[open]]
 id = "PRV-153"
 date = 2026-12-18
 owner = "Johannes"
@@ -419,7 +427,7 @@ decision = "The installation merges its own system changes in a project unless t
 [[closed]]
 id = "PRV-049"
 closed = 2026-12-20
-by = "confirmed by the orchestrator, 20 Dec 2026"
+by = "confirmed by the orchestrator, 20 Dec 2026, as display; a candidate for the rule that the web app words and does not decide, once the server serves one state for it"
 decision = "In the browser, a merged content set reads as accepted."
 
 [[closed]]
@@ -551,7 +559,7 @@ decision = "Which built-in turns resume after an interruption, and which are rec
 [[closed]]
 id = "PRV-072"
 closed = 2026-12-20
-by = "confirmed by the orchestrator, 20 Dec 2026"
+by = "confirmed by the orchestrator, 20 Dec 2026, until the two review entry paths become one (owner map SC-1, decision P3), which decides where the step's refusal lives"
 decision = "Module C's refusal of a review answer lives in the kernel, because module B may not import C."
 
 [[closed]]
@@ -743,7 +751,7 @@ decision = "Problem reports and reading verdicts own their writes outside any Ru
 [[closed]]
 id = "PRV-108"
 closed = 2026-12-20
-by = "confirmed by the orchestrator, 20 Dec 2026"
+by = "the owner's answer of 29 Oct 2026 to the open point of IM-THREADS (intent map, F107 addendum)"
 decision = "The sentences of a blocked New Thread."
 
 [[closed]]
@@ -949,12 +957,6 @@ id = "PRV-149"
 closed = 2026-12-20
 by = "rule.dmw-product-defaults"
 decision = "A library Workflow's unbound role is its Run's to name."
-
-[[closed]]
-id = "PRV-150"
-closed = 2026-12-20
-by = "confirmed by the orchestrator, 20 Dec 2026"
-decision = "Ending a Run closes it without deciding its content; Reopen undoes it."
 
 [[closed]]
 id = "PRV-151"
