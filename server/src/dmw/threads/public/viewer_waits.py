@@ -3,9 +3,9 @@
 
 from dmw.threads.domain.viewer_waits import (
     SettleOutcome,
-    WaitingWork,
     runs_waiting,
     set_aside,
+    waiting_run,
     waits_for_input,
 )
 from dmw.threads.services.thread_actions.settling import Settled
@@ -13,8 +13,8 @@ from dmw.threads.services.thread_actions.settling import Settled
 __all__ = [
     "SettleOutcome",
     "Settled",
-    "WaitingWork",
     "runs_waiting",
     "set_aside",
+    "waiting_run",
     "waits_for_input",
 ]

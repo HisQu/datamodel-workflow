@@ -279,7 +279,7 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
       openCandidateCount: 0,
       sentBack: null,
       setAside: false,
-      runs: ["bo-review"],
+      run: "bo-review",
     },
   ];
   // Module C says the Run the proposal was made in waits for Ada.

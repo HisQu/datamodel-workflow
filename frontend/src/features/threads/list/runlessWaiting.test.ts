@@ -15,7 +15,8 @@ function review(
     origins = [],
     state = "open",
     setAside = false,
-  }: { origins?: readonly string[]; state?: string; setAside?: boolean } = {},
+    run = subject,
+  }: { origins?: readonly string[]; state?: string; setAside?: boolean; run?: string | null } = {},
 ): InboxEntry {
   return {
     review: {
@@ -30,8 +31,8 @@ function review(
       reviewSubject: subject === null ? null : { threadId: subject, stepKey: "review" },
     },
     setAside,
-    // As module C serves them: the deciding Run, then the Runs it was made in.
-    runs: [...(subject === null ? [] : [subject]), ...origins.map((origin) => origin.split("#")[0])],
+    // The one Run module C says it waits in: by default the deciding one.
+    run,
   } as unknown as InboxEntry;
 }
 
@@ -45,7 +46,7 @@ function result(source: string, setAside = false): KnowledgeInboxEntry {
     recordedAt: "2026-11-04T21:00:00Z",
     newerPendingCount: 0,
     setAside,
-    runs: [source.split("#")[0] ?? source],
+    run: source.split("#")[0] ?? source,
   };
 }
 
@@ -75,7 +76,7 @@ it("lists nothing of its own for a review its deciding Run's row in view shows: 
         [],
         [result("run-extract#12")],
         [],
-        [review("cs-questions", null, { origins: ["run-model#40"], state: "sent_back" })],
+        [review("cs-questions", null, { origins: ["run-model#40"], state: "sent_back", run: "run-model" })],
       ),
       new Set(["run-model", "run-extract"]),
     );
@@ -83,7 +84,22 @@ it("lists nothing of its own for a review its deciding Run's row in view shows: 
   }
   // Spec: P4: a follow-on MCP proposal retains its producing Run before a review subject is claimed.
   // leaves a linked proposal without a review subject to its producing Run's row.
-  expect(runlessWaiting(inbox([review("second", null, { origins: ["run-1#7"] })]), new Set(["run-1"]))).toEqual([]);
+  expect(
+    runlessWaiting(inbox([review("second", null, { origins: ["run-1#7"], run: "run-1" })]), new Set(["run-1"])),
+  ).toEqual([]);
+});
+
+// Spec: the orchestrator's rule of 20 Dec: an item is the row of the one Run module C says it waits in, never a second
+// one. A batch's change set, made in many item Runs and waiting in none, is one row of its own that opens the review,
+// though its item Runs are in view; a change set made in one Run and decided in another is only the deciding Run's.
+it("leaves an item to the one Run it waits in, and keeps a batch's change set a row of its own", () => {
+  const batch = review("cs-batch", null, { origins: ["run-item-1#3", "run-item-2#5"], run: null });
+  const decidedElsewhere = review("cs-moved", "run-deciding", { origins: ["run-made#2"] });
+  const inView = new Set(["run-item-1", "run-item-2", "run-made"]);
+  expect(runlessWaiting(inbox([batch, decidedElsewhere]), inView).map((item) => [item.key, item.href])).toEqual([
+    ["cs-batch", appPaths.review("cs-batch")],
+    ["cs-moved", appPaths.threadStep("run-deciding", "review")],
+  ]);
 });
 
 it("keeps a waiting item no Run row in view owns, as a row that opens the decision", () => {
