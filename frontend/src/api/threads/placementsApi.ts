@@ -67,7 +67,8 @@ export function listThreadPlacements(projectId: string, signal?: AbortSignal): P
   });
 }
 
-/** What one Settle did (module C's `SettleOutcome`): settled, also ended, settled though its end was refused, or refused. */
+/** What one Settle did (module C's `SettleOutcome`): settled, also ended, settled though its end was refused, or
+ * refused. */
 export type SettleOutcome = ApiSchema<"SettleOutcome">;
 const SETTLE_OUTCOMES = enumMembers<SettleOutcome>({ settled: true, ended: true, end_refused: true, refused: true });
 
@@ -102,7 +103,8 @@ export function settleRuns(projectId: string, threadIds: readonly string[]): Pro
   });
 }
 
-/** Un-settle, snooze (until `snoozedUntil`), wake, pin or unpin a Thread in the person's list; Settle is `settleRuns`. */
+/** Un-settle, snooze (until `snoozedUntil`), wake, pin or unpin a Thread in the person's list; Settle is
+ * `settleRuns`. */
 export function placeThread(
   threadId: string,
   event: PersonPlacementEvent,

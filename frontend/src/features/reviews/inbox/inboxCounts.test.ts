@@ -24,9 +24,9 @@ function result(source: string, setAside: boolean): KnowledgeInboxEntry {
   };
 }
 
-// Spec: WEB-1 (the orchestrator, 20 Dec): module C says which item the person set aside by settling the Run that decides
-// it (the orchestrator's decision of 1 Dec, on Johannes's 13:15 words); the top bar counts the rest of what waits for them
-// to decide, sent back to them and knowledge data to review, and decides nothing itself.
+// Spec: WEB-1 (the orchestrator, 20 Dec): module C says which item the person set aside by settling the Run that
+// decides it (the orchestrator's decision of 1 Dec, on Johannes's 13:15 words); the top bar counts the rest of what
+// waits for them to decide, sent back to them and knowledge data to review, and decides nothing itself.
 it("counts what waits for the person, leaving out what module C says they set aside", () => {
   const inbox: Inbox = {
     waitingForMe: [review("cs-1", true), review("cs-2", false)],
