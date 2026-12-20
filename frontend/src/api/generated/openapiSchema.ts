@@ -8527,7 +8527,8 @@ export interface components {
         ClassifiedOntology: {
             /**
              * Left Out
-             * @description What the engine read past, in its own words: its answer holds without it.
+             * @description What the OWL 2 DL engines left out, in the engine's words; where the answer still
+             *     claims completeness, another procedure answered past it (NRESE's `outside_profile`).
              * @default []
              */
             left_out: string[];

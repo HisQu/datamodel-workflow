@@ -4340,7 +4340,7 @@
         "properties": {
           "left_out": {
             "default": [],
-            "description": "What the engine read past, in its own words: its answer holds without it.",
+            "description": "What the OWL 2 DL engines left out, in the engine's words; where the answer still\nclaims completeness, another procedure answered past it (NRESE's `outside_profile`).",
             "items": {"type": "string"},
             "title": "Left Out",
             "type": "array"
