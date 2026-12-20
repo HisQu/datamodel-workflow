@@ -179,7 +179,11 @@ def _pinning_an_older_version(store: UpgradedStore, library: str, project: str) 
         _wait_for(
             partial(_kept_by_the_previous_release, store.log, log_from, project),
             within=_RECONCILED_WITHIN_SECONDS,
-            failure=f"The previous release's start logged no pin of {project}; see {store.log}.",
+            failure=(
+                f"The previous release's start logged no '{_PIN_UPDATED}' line for {project} "
+                f"within {_RECONCILED_WITHIN_SECONDS}s, so its own reconciliation may still move "
+                f"the pin; see {store.log}."
+            ),
         )
         older = _version_before(client, headers, library)
         _pin(client, headers, project, {library: older})
