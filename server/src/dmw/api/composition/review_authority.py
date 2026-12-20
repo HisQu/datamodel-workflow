@@ -7,8 +7,7 @@ themselves stay pure in module A (`accounts/domain/project_settings.py`)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from dmw.accounts import Action, ItemKindName, ItemResource, ProjectResource
 from dmw.api.merge_rules import second_reviewer_required
@@ -28,27 +27,31 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId
 
 
-@dataclass(frozen=True, slots=True)
+@final
 class ReviewAuthority:
     """The review-authority policy: curator coverage, own work under the merge rules, the
     corpus "merge alone" rule, the second-reviewer rule and the refusal. Each answer is for one
     `principal`, whom the caller has authenticated or found active."""
 
-    accounts: AccountsModule
-    content: ContentModule
+    __slots__ = ("_accounts", "_content")
+
+    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
+        self._accounts = accounts
+        self._content = content
 
     async def require_corpus_curation(
         self, principal: Principal, project_id: ProjectId, corpus_id: CollectionId
     ) -> None:
         """Return if the principal curates the corpus (Q-30); otherwise `PERMISSION_DENIED`."""
-        await self.accounts.access.require(
+        await self._accounts.access.require(
             principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
         )
 
     async def curates_corpus(
         self, principal: Principal, project_id: ProjectId, corpus_id: CollectionId
     ) -> bool:
-        return await self.accounts.access.can(
+        """Whether the principal curates the corpus (Q-30)."""
+        return await self._accounts.access.can(
             principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
         )
 
@@ -59,16 +62,16 @@ class ReviewAuthority:
         default": "the people in the project are trusted ... curation is a necessary exactra
         setting for projects that don#T trust their memebers"). The Reviews page's merge and
         an import Run's merge both ask this."""
-        record, corpus = await self.content.corpus_change_sets.corpus_change_set(change_set_id)
+        record, corpus = await self._content.corpus_change_sets.corpus_change_set(change_set_id)
         project_id, corpus_id = corpus.project_id, corpus.collection_id
         if await self.curates_corpus(principal, project_id, corpus_id):
             return True
         user = principal.user_id
-        if record.opened_by != user or not await self.accounts.access.can(
+        if record.opened_by != user or not await self._accounts.access.can(
             principal, Action.PROPOSE_CHANGE, ProjectResource(project_id)
         ):
             return False
-        counts = await self.accounts.project_settings.own_work_rule(project_id)
+        counts = await self._accounts.project_settings.own_work_rule(project_id)
         corpus_item = ItemId.parse(str(corpus_id))
         return counts(user, ChangeKind.CORPUS, ItemKindName(CORPUS_CURATION_KIND), corpus_item)
 
@@ -78,7 +81,7 @@ class ReviewAuthority:
         A answers per author and item from the project's merge rules, their column, the
         member count and the item's other curators (ST-2). The caller has checked
         `read_project` in the project."""
-        return await second_reviewer_required(self.accounts.project_settings, project_id)
+        return await second_reviewer_required(self._accounts.project_settings, project_id)
 
     async def coverage_of(
         self, principal: Principal, project_id: ProjectId, items: Sequence[ItemLocation]
@@ -87,7 +90,7 @@ class ReviewAuthority:
         module A only compares them."""
         covered: set[ItemLocation] = set()
         for item in items:
-            if await self.accounts.access.can(
+            if await self._accounts.access.can(
                 principal, Action.REVIEW_CHANGE, _item_resource(project_id, item)
             ):
                 covered.add(item)
@@ -105,9 +108,9 @@ class ReviewAuthority:
         if change_set_id is None:
             return frozenset()
         user = principal.user_id
-        change_sets = self.content.project_change_sets
+        change_sets = self._content.project_change_sets
         if user not in await change_sets.authors(change_set_id) or not (
-            await self.accounts.access.can(
+            await self._accounts.access.can(
                 principal, Action.PROPOSE_CHANGE, ProjectResource(project_id)
             )
         ):
@@ -115,7 +118,7 @@ class ReviewAuthority:
         own = await change_sets.own_work(change_set_id)
         if not own:
             return frozenset()
-        counts = await self.accounts.project_settings.own_work_rule(project_id)
+        counts = await self._accounts.project_settings.own_work_rule(project_id)
         return frozenset(
             item
             for item, kind in own.items()
@@ -136,7 +139,7 @@ class ReviewAuthority:
         touches nothing needs `propose_change` instead. The review routes and a Thread's
         review step both ask this (ADR-0026-D7)."""
         if not touched and kind is ReviewDecisionKind.SCRAP:
-            await self.accounts.access.require(
+            await self._accounts.access.require(
                 principal, Action.PROPOSE_CHANGE, ProjectResource(project_id)
             )
             return frozenset()
@@ -167,7 +170,7 @@ class ReviewAuthority:
         (Q-67): their curator assignments' IDs and their groups' curation."""
         grants: set[str] = set()
         for item in items:
-            covering = await self.accounts.access.covering_grants(
+            covering = await self._accounts.access.covering_grants(
                 principal, _item_resource(project_id, item)
             )
             grants.update(str(grant) for grant in covering)
