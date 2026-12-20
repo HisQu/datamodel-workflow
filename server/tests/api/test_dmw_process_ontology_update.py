@@ -4,8 +4,9 @@ upgraded to this release (47c503dda: relations layer, held PROV-O/P-Plan/SKOS, f
 renames with aliases, review-chain terms, 24 CQs), updates cleanly and repeatably through
 `dmw-seed-processes --replace-seeded` (`just seed-dmw-process-ontology-update`).
 
-Uses `upgraded_store` (MongoDB + real previous-release subprocesses + real candidate ASGI app).
-Fictional people only."""
+A historical scenario: it starts the release of 10 Dec (RELEASE_OF_10_DEC) by name, never the
+previous release of the deploy record, so a deploy does not move it. Uses `upgraded_store`
+(MongoDB + real earlier-release subprocesses + real candidate ASGI app). Fictional people only."""
 
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ from dmw.kernel.checks import OPEN_CHECK_STATUSES
 from dmw.kernel.released_ontologies import ReleasedOntology, released_ontology
 from dmw.seeding import command as seeding_command
 from dmw.seeding.api_client import DmwApiClient
-from tests.api.previous_release import PREVIOUS_RELEASE, upgraded_store
+from tests.api.previous_release import upgraded_store
 from tests.api.process_ontology_upgrade_support import (
     BINDINGS_ID,
     CHANGE_SET_ID_RE,
@@ -51,7 +52,9 @@ if TYPE_CHECKING:
 
     from dmw.seeding.http_wire import HttpTransport
 
-LIVE_RELEASE: Final = "503443dc57cff13320896e3625b75d0bb0d469ae"
+RELEASE_OF_10_DEC: Final = "503443dc57cff13320896e3625b75d0bb0d469ae"
+"""The release live ran on 10 Dec 2026, whose project this test reproduces. A fixed past state,
+not the previous release: it never moves with a deploy."""
 PINS_ID: Final = "01a25845-275d-7201-a033-e0003365f2f8"
 PROCESS_DRAFT_ID: Final = "01a1812f-c444-7725-a8a7-438cab785b4b"
 TERMS_DRAFT_ID: Final = "01a1812f-c444-7725-a8a7-438d52a62dd8"
@@ -352,8 +355,7 @@ def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
     capsys: pytest.CaptureFixture[str],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    assert PREVIOUS_RELEASE == LIVE_RELEASE
-    with upgraded_store(tmp_path) as store:
+    with upgraded_store(tmp_path, RELEASE_OF_10_DEC) as store:
         library, project_id = stage_live_state(tmp_path, store)
 
         with caplog.at_level(logging.INFO, logger=LIBRARY_LOGGER), store.candidate() as client:
