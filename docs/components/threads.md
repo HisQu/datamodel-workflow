@@ -1212,10 +1212,12 @@ Thread, its log and the other participants' lists don't change.
   item whose deciding Run the person settled is `set_aside`: it leaves the count and needs no
   row of its own until that Run asks them again. Settle is one command for every caller
   (`RunSettling`; `POST /projects/{id}/threads/settle` for many Runs, and the `settle` event
-  of the placement route): it ends the Run first (Close, which Reopen undoes) when the Run is
-  the person's own, may be settled, shows them Input, and their `settle_waiting` preference
-  says end (Johannes, 15 Dec). Each Run's outcome says what it did: `settled`, `ended`,
-  `end_refused` (settled, its end refused, with the problem) or `refused`.
+  of the placement route, whose answer carries `settle_outcome` and `end_problem`). It
+  settles, then ends the Run (Close, which Reopen undoes) when the Run is the person's own,
+  may be settled, shows them Input, and their `settle_waiting` preference says end (Johannes,
+  15 Dec); Close is refused once the log moved past the entry that decision read. Each Run's
+  outcome says what it did: `settled`, `ended`, `end_refused` (settled and waiting on, with
+  the problem) or `refused` (nothing done).
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
   snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
   by a message to the agent, an automatic step, or the host's connector coming back to a due
