@@ -124,9 +124,9 @@ down:
 deploy-archive commit="HEAD":
     {{script}} scripts/deploy_archive.py {{quote(commit)}}
 
-# Build NRESE's binary at versions.toml's pin as a fleet job (owned by FLEET_OWNER), from the image the exchange lane runs, once per pin: the binary, its SHA-256, OWL-RS's licences and build.json, kept on this PC in ~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/ beside the pin before it. Run it whenever the pin moves.
-nrese-artefact:
-    {{script}} scripts/nrese_artefact.py submit
+# Build NRESE's binary at the pin of a commit's versions.toml (default HEAD) as a fleet job (owned by FLEET_OWNER), from the image the exchange lane runs, once per pin: the binary, its SHA-256, OWL-RS's licences and build.json, kept on this PC in ~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/ beside the build made before it. Run it whenever the pin moves, and for an older commit whose build is gone from the store.
+nrese-artefact commit="HEAD":
+    {{script}} scripts/nrese_artefact.py submit {{quote(commit)}}
 
 # Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. Then the front: the ACME email address, or `internal` for Caddy's own CA; or `--behind-proxy 127.0.0.1:3012` when the host's own proxy ends https. Keeps what it wrote before.
 deploy-configure domain *options:
@@ -375,9 +375,9 @@ qlever-down:
     docker compose -f compose.exchange.yml rm --stop --force --volumes qlever
     docker volume rm dmw-exchange_qlever-data
 
-# Build the official NRESE Dockerfile from the upstream OWL-RS checkout, naming the pinned commit as its revision (`/version`'s `build_revision`, which the server's NRESE child checks) and the CPU level it is built for: x86-64-v3 (AVX2), performance first; NRESE refuses, in its own words, to start on a CPU without it.
-nrese-build source=(nrese_source + "#" + nrese_commit):
-    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} --build-arg NRESE_BUILD_REVISION={{nrese_commit}} --build-arg NRESE_TARGET_CPU={{nrese_target_cpu}} -t {{nrese_image}} "{{source}}"
+# Build the official NRESE Dockerfile from the upstream OWL-RS repository at the pinned commit, and only there, naming that commit as its revision (`/version`'s `build_revision`, which the server's NRESE child checks) and the CPU level it is built for: x86-64-v3 (AVX2), performance first; NRESE refuses, in its own words, to start on a CPU without it.
+nrese-build:
+    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} --build-arg NRESE_BUILD_REVISION={{nrese_commit}} --build-arg NRESE_TARGET_CPU={{nrese_target_cpu}} -t {{nrese_image}} "{{nrese_source}}#{{nrese_commit}}"
 
 nrese-up $DMW_NRESE_IMAGE=nrese_image:
     docker compose -f compose.exchange.yml up --detach nrese

@@ -7,10 +7,11 @@ comes from this PC's mirror, fetched if missing, as the gate's fleet jobs get it
 (gate_runner/gta_input.py). Nothing of GTA is committed to DMW.
 
 NRESE's build of the pin the commit's versions.toml names goes under `dmw/server/nrese/`, from
-this PC's store of builds (`just nrese-artefact`), each part read once and checked, when the commit's server image installs
-it (its server/Dockerfile reads `NRESE_CONTEXT`; an older commit's image installs none, so its
-archive, a rollback's, carries none). Without the build, or with one of another pin or a changed
-binary, the archive is refused and the message names that recipe.
+this PC's store of builds (`just nrese-artefact`), each part read once and checked, when the
+commit's server image installs it (its server/Dockerfile reads `NRESE_CONTEXT`; an older commit's
+image installs none, so its archive, a rollback's, carries none). Without the build, or with one
+of another pin or a changed binary, the archive is refused and the message names the command
+that builds that commit's pin.
 
 It also names its commit in `dmw/server/build.json`, which the server image carries to the help
 menu (dmw.api.routes.server_build, F160): the deployed server says which commit it runs."""
@@ -90,7 +91,7 @@ def _nrese_entries(commit: str) -> list[tuple[str, bytes]]:
     if NRESE_CONTEXT not in _git(REPOSITORY_ROOT, "show", f"{commit}:server/Dockerfile").decode():
         return []
     pins = parse(_git(REPOSITORY_ROOT, "show", f"{commit}:versions.toml").decode()).built_images
-    parts = verified(ARTEFACTS.expanduser() / pins["nrese"], pins["nrese"])
+    parts = verified(ARTEFACTS.expanduser() / pins["nrese"], pins["nrese"], of=commit[:12])
     return [(NRESE_FOLDER + name, content) for name, content in parts.items()]
 
 

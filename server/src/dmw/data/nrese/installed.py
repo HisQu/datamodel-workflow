@@ -49,7 +49,7 @@ def installed_nrese_problems(installed: Path = INSTALL_DIRECTORY) -> list[str]:
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        return [f"the image's NRESE does not run here ({type(error).__name__})"]
+        return [f"the image's NRESE does not run here ({type(error).__name__}: {error})"]
     said = (done.stderr or done.stdout).strip()
     # NRESE's own refusal, or an illegal instruction before it could print one.
     if done.returncode == -signal.SIGILL or (done.returncode != 0 and _CPU_REFUSAL in said):

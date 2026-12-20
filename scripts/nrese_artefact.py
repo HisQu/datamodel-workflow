@@ -63,6 +63,7 @@ queue the fleet drops it and `submit` says so, rather than building unseen later
 ESTIMATE_MINUTES: Final = 8
 """The measured run above."""
 RECIPE: Final = "just nrese-artefact"
+"""Built in a checkout of the commit it is given, so a build for an older commit is its pin's."""
 
 
 def copied_binary(
@@ -96,7 +97,9 @@ def _git(*arguments: str) -> bytes:
     """A bounded git call that asks for no credential (OWL-RS is read anonymously)."""
     argv = [tool("git"), "-c", "credential.helper=", *arguments]
     try:
-        done = subprocess.run(argv, capture_output=True, check=False, timeout=GIT_SECONDS)  # noqa: S603
+        done = subprocess.run(  # noqa: S603 - git with our own arguments
+            argv, capture_output=True, check=False, timeout=GIT_SECONDS
+        )
     except subprocess.TimeoutExpired:
         message = f"`git {' '.join(arguments)}` did not end within {GIT_SECONDS} s."
         raise GateError(message) from None
@@ -136,39 +139,41 @@ def collect(out: Path) -> None:
     (out / BUILD_FILE).write_text(text + "\n", encoding="utf-8")
 
 
-def verified(folder: Path, pin: str) -> dict[str, bytes]:
+def verified(folder: Path, pin: str, *, of: str = "HEAD") -> dict[str, bytes]:
     """Each part of the build of `pin` in `folder`, read once: the whole build, of that pin, its
-    binary the one built; else GateError naming the recipe that builds it."""
+    binary the one built; else GateError naming the command that builds it for commit `of`."""
+    remedy = f"run `{RECIPE} {of}` (a fleet job, about {ESTIMATE_MINUTES} minutes)"
     if missing := [name for name in PARTS if not (folder / name).is_file()]:
-        message = (
-            f"No NRESE build for pin {pin[:7]} ({folder} lacks {', '.join(missing)}): "
-            f"run `{RECIPE}` (a fleet job, about {ESTIMATE_MINUTES} minutes)."
-        )
+        lacks = ", ".join(missing)
+        message = f"No NRESE build for pin {pin[:7]} ({folder} lacks {lacks}): {remedy}."
         raise GateError(message)
     parts = {name: (folder / name).read_bytes() for name in PARTS}
     try:
         build = json.loads(parts[BUILD_FILE])
-        commit, recorded = build["commit"], build["sha256"]
+        built, recorded = build["commit"], build["sha256"]
+        listed = parts[DIGEST_FILE].decode().split()[:1]
     except (ValueError, TypeError, KeyError):
-        message = f"The NRESE build record in {folder} cannot be read: run `{RECIPE}`."
+        message = f"The NRESE build record in {folder} cannot be read: {remedy}."
         raise GateError(message) from None
-    if commit != pin:
-        message = f"The NRESE build in {folder} is of {commit}, not the pin {pin}: run `{RECIPE}`."
+    if built != pin:
+        message = f"The NRESE build in {folder} is of {built}, not the pin {pin}: {remedy}."
         raise GateError(message)
     digest = hashlib.sha256(parts[BINARY]).hexdigest()
-    if recorded != digest or parts[DIGEST_FILE].decode().split()[:1] != [digest]:
-        message = f"The NRESE binary in {folder} is not the one built: run `{RECIPE}`."
+    if recorded != digest or listed != [digest]:
+        message = f"The NRESE binary in {folder} is not the one built: {remedy}."
         raise GateError(message)
     return parts
 
 
-def submit() -> int:
-    """`just nrese-artefact`: the pin of HEAD's versions.toml built by a fleet job, kept here."""
+def submit(revision: str) -> int:
+    """`just nrese-artefact [commit]`: the pin of the commit's versions.toml built by a fleet job
+    in a checkout of that commit, kept here."""
     cli, owner = fleet.fleet_cli(), fleet.owner()
     if cli is None or owner is None:
         _say("Set FLEET_OWNER and put `fleet` on PATH (or FLEET_CLI).")
         return 1
-    commit = run([tool("git"), "rev-parse", "HEAD"], REPOSITORY_ROOT, quiet=True).strip()
+    resolve = [tool("git"), "rev-parse", "--verify", f"{revision}^{{commit}}"]
+    commit = run(resolve, REPOSITORY_ROOT, quiet=True).strip()
     shown = run([tool("git"), "show", f"{commit}:versions.toml"], REPOSITORY_ROOT, quiet=True)
     pin = pinned_versions.parse(shown).built_images["nrese"]
     ask = LANES["exchange"].ask  # the lane that builds the same image where its host lacks it
@@ -201,13 +206,13 @@ def submit() -> int:
     if (state := fleet.wait(cli, job_id, deadline).get("state")) != fleet.DONE:
         _say(f"{job_id} ended {state}: `fleet why {job_id}` says why.")
         return 1
-    kept = _kept(pin, _fetched(cli, job_id, pin))
+    kept = _kept(pin, _fetched(cli, job_id, pin, commit))
     keep_recent(pin)
     print(kept)  # noqa: T201 - a command's answer
     return 0
 
 
-def _fetched(cli: str, job_id: str, pin: str) -> dict[str, bytes]:
+def _fetched(cli: str, job_id: str, pin: str, commit: str) -> dict[str, bytes]:
     """The job's build of `pin`, fetched and checked."""
     with tempfile.TemporaryDirectory(prefix="dmw-nrese-artefact-") as fetched:
         try:
@@ -218,7 +223,7 @@ def _fetched(cli: str, job_id: str, pin: str) -> dict[str, bytes]:
         if answer is None or answer.returncode or found is None:
             message = f"The results of {job_id} could not be fetched: `fleet results {job_id}`."
             raise GateError(message)
-        return verified(found.parent, pin)
+        return verified(found.parent, pin, of=commit[:12])
 
 
 def _kept(pin: str, parts: dict[str, bytes]) -> Path:
@@ -236,13 +241,17 @@ def keep_recent(pin: str) -> None:
     """Record `pin` as made; remove the folders of pins made before the kept ones."""
     store = ARTEFACTS.expanduser()
     made_file = store / MADE_FILE
-    text = made_file.read_text(encoding="utf-8") if made_file.is_file() else "[]"
-    recorded = json.loads(text)
+    try:
+        recorded = json.loads(made_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        recorded = []  # no record, or a cut one: nothing is known made, so nothing is removed
     made = [each for each in recorded if isinstance(each, str) and PIN_FORM.fullmatch(each)]
     made = [*(each for each in made if each != pin), pin]
     for old in made[:-KEPT_PINS]:
         shutil.rmtree(store / old, ignore_errors=True)
-    made_file.write_text(json.dumps(made[-KEPT_PINS:]) + "\n", encoding="utf-8")  # noqa: TID251
+    writing = made_file.with_name(f"{MADE_FILE}.partial")
+    writing.write_text(json.dumps(made[-KEPT_PINS:]) + "\n", encoding="utf-8")  # noqa: TID251
+    writing.replace(made_file)
 
 
 def _say(text: str) -> None:
@@ -252,7 +261,8 @@ def _say(text: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("submit", help="build the pin's artefact as a fleet job and keep it here")
+    submitted = commands.add_parser("submit", help="build a commit's pin as a fleet job, kept here")
+    submitted.add_argument("commit", nargs="?", default="HEAD")
     commands.add_parser("collect", help="the fleet job's step: the artefact into its results")
     arguments = parser.parse_args(argv)
     try:
@@ -261,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
             out.mkdir(parents=True, exist_ok=True)
             collect(out)
             return 0
-        return submit()
+        return submit(arguments.commit)
     except GateError as error:
         _say(str(error))
         return 1

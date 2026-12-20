@@ -130,8 +130,9 @@ It also carries, in `server/nrese/`, NRESE's server binary built from the OWL-RS
 decision 4). The server image installs it in `/opt/nrese` once its SHA-256 holds. `just
 nrese-artefact` builds it once per pin as a fleet job (about 8 minutes where the host lacks the
 image) and keeps it on the PC that packs, in `~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/`,
-beside the pin before it. Run it whenever the pin moves: without the pin's build, `just
-deploy-archive` refuses and says so. The binary is built for x86-64-v3 (AVX2); `just
+beside the build made before it on that PC. Run it whenever the pin moves: without the pin's
+build, `just deploy-archive` refuses and names the command that builds it, `just nrese-artefact
+<commit>` for an older commit whose build is gone. The binary is built for x86-64-v3 (AVX2); `just
 deploy-check` runs it in the built image and refuses a host whose CPU lacks that, in NRESE's own
 words.
 
