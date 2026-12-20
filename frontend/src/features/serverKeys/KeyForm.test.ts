@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Spec: F124's contract (PRV-059) accepts a readable name, explains its saved ID live,
+// Spec: F124's contract accepts a readable name, explains its saved ID live,
 // refuses unusable names in its own words before sending, and shows existing conflict errors.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

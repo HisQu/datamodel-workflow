@@ -1,4 +1,4 @@
-"""The built-in tool `propose_upstream_change@1` (M6, the ontology loop; PRV-127):
+"""The built-in tool `propose_upstream_change@1` (M6, the ontology loop):
 its interface, permission and call-line status. It runs in
 `upstream_proposal_effects.py`."""
 

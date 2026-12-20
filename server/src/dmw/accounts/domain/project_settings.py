@@ -84,7 +84,7 @@ class ProjectSettings:
     """The installation merges the system change it proposes here, such as a move to a new
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
     "accepted as default and configurable in permissions"). Off: the change stays open for
-    the project's curators, and the project waits for it. PRV-048."""
+    the project's curators, and the project waits for it."""
     new_member_group: GroupId | None = None
     """The group a new join link and Add people start at (Johannes, 17 Nov: "join links being
     reader by default makese sense b4 any adjustments"): one of the project's own groups;
@@ -236,7 +236,7 @@ def own_work_counts(  # noqa: PLR0913 - the rules, the class, and the facts of t
     it (ADR-0028 amendments of 25 Nov and 14 Dec; Johannes, 14 Dec 13:18: "the people in the
     project are trusted"): the row of that class in the author's column says so, the `process`
     row for a routine class, and nobody else curates that item by an item-specific assignment
-    (`protected`), the explicit way a project keeps a shared item for its curator."""
+    (`protected`; PRV-163), the explicit way a project keeps a shared item for its curator."""
     row = ChangeKind.PROCESS if kind in ROUTINE_CHANGE_KINDS else kind
     value = _column(settings.merge_rules[row], administrator=administrator)
     return not protected and author_coverage_counts(

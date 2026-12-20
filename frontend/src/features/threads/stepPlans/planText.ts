@@ -23,7 +23,7 @@ export type StepNameOf = (stepKey: string) => string;
 export function sourceText(input: PlannedInput, t: TFunction, stepName: StepNameOf): string {
   const step = input.wiredFrom === null ? "" : stepName(input.wiredFrom.stepKey);
   // The project's item the step reads (Q1 option A): by its role, or the item the step names, its own default. A role
-  // reads as its label (`threads.plan.roles`, PRV-091); one without a label as its key, spaced.
+  // reads as its label (`threads.plan.roles`); one without a label as its key, spaced.
   if (input.source === "project_item") {
     const role = roleOf(input.value ?? input.default);
     if (role === null) return t("threads.plan.sources.step_default");

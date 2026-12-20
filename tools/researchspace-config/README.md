@@ -177,7 +177,7 @@ A release-scoped label service would need a change in DMW's ResearchSpace fork.
 v4.1.0 WAR: **30 occurrences in 22 files** (26 in HTML, four in LDP configurations).
 The trial's 38 is not the count in that release artifact. These overrides replace
 Blazegraph SERVICE calls with QLever `contains-word` and `contains-entity`, retaining
-prefix and all-word matching. Scores are constant (PRV-001), so Blazegraph's fuzzy
+prefix and all-word matching. Scores are constant, so Blazegraph's fuzzy
 relevance cutoff/ranking is not reproduced. Tutorial snippets are rewritten too.
 
 The repository stores only rewrite rules and raw upstream SHA-256 digests.

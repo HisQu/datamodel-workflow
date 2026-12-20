@@ -1,4 +1,4 @@
-"""One pinned closure per content version (AR-04; M-3, M-4, F73; PRV-050):
+"""One pinned closure per content version (AR-04; M-3, M-4, F73):
 when the core is replaced through the seam, the process checks, the
 type model and the agents' MCP tools all read the same replaced term. A `process` module that
 is a version of the DMW process ontology is the closure's core, recognised by the ontology's

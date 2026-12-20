@@ -1,5 +1,5 @@
 """A curator's import of a newer upstream version pins new files and retires the items they
-replace in the same change set (PRV-142): a new worked example takes its
+replace in the same change set: a new worked example takes its
 input from the corpus entry it names, a new shapes graph its file, and a replaced example leaves
 the project with its pin; the next import follows the new files, keeping a curator's edit beside
 them (an example's name, a shapes graph's inference), and a step selects every pinned example by

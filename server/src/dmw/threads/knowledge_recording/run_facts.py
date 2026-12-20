@@ -1,4 +1,4 @@
-"""A Thread's path as a run, folded into module D's `RunFacts` (K-3, extended; PRV-135).
+"""A Thread's path as a run, folded into module D's `RunFacts` (K-3, extended).
 Pure: entries in, facts out; no model text enters.
 
 Each step run is one request on the path that names a step: an agent turn, a tool turn, or

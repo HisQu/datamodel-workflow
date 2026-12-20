@@ -1,4 +1,4 @@
-"""Input values on a requested human step (ADR-0032 D7 extended to human steps; PRV-031):
+"""Input values on a requested human step (ADR-0032 D7 extended to human steps):
 a value fills the human step's declared input and the
 `human_step_requested` entry freezes it; a value for no declared input is refused as a
 field problem, and a required input the Workflow exposes (ADR-0032 D3) but the run leaves

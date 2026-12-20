@@ -1,7 +1,7 @@
 """What an import's review names first (3 Dec, IM-DATA-MODEL: the review page says first what
 to do now, and the version shows as data, not in an item name): each moved module with its
 repository, branch, commit before and after, the release its file names before and after, and
-the pin's licence before and after (PRV-143). Pure; fictional pins and
+the pin's licence before and after. Pure; fictional pins and
 modules."""
 
 from __future__ import annotations

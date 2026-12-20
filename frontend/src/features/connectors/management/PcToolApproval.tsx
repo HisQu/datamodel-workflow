@@ -8,7 +8,7 @@ import SegmentedControl from "../../../ui/navigation/SegmentedControl";
  * A PC's New tool versions setting, in the app as in T3 Code (Johannes, 3 Nov 18:47): new tool
  * versions run without asking, or the Run asks its host. It is named apart from each agent's own
  * permission mode on the connector's page, and says where that one is (#205). The server keeps it and sends it with
- * each run; the PC prompts nothing either way. PRV-092.
+ * each run; the PC prompts nothing either way.
  */
 export default function PcToolApproval({
   connector,

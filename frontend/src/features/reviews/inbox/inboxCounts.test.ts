@@ -30,7 +30,7 @@ function result(source: string): KnowledgeInboxEntry {
   };
 }
 
-// Spec: the orchestrator, 1 Dec (PRV-121), on Johannes's 13:15 "not being able to settle them clutters the left
+// Spec: the orchestrator, 1 Dec, on Johannes's 13:15 "not being able to settle them clutters the left
 // sidebar": the top bar's count leaves out what a Run the person settled decides; a review no Run decides still counts.
 it("counts what waits for the person, leaving out what their settled Runs decide", () => {
   const inbox: Inbox = {

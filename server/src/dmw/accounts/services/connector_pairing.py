@@ -12,7 +12,7 @@ creates the device; a poll after approval creates it if the server stopped in be
 A revoked device keeps its record, so a late poll never brings it back. Revoking publishes
 `ConnectorRevoked`, on which module C closes the connection and revokes its tokens.
 
-A pairing ticket (F122; PRV-058) moves step 2 ahead: the
+A pairing ticket (F122) moves step 2 ahead: the
 user, logged in, makes one in the page whose "Connect this PC" link hands it to the
 connector app on that PC. The app shows the server and the ticket's account, the person
 connects, and the connector starts its authorization with the ticket, which approves it for
@@ -300,7 +300,7 @@ class ConnectorPairingService:
         self, principal: Principal, connector_id: ConnectorId, mode: ToolApprovalMode
     ) -> ConnectorDevice:
         """Set whether new tool and SDK versions run on one of the principal's own active PCs
-        without asking (Johannes, 3 Nov 18:47; PRV-092). Only its
+        without asking (Johannes, 3 Nov 18:47). Only its
         owner may, as for its name."""
         devices = self._storage.connector_devices
         return await self._change_active(

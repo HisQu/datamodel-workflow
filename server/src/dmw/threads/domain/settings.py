@@ -194,7 +194,7 @@ class ThreadSettings(ThreadsModel):
     stop_before_agent_steps: bool = False
     """"Stop before agent steps": an agent step that would start by itself waits until a
     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
-    design proposal, section 0.8; PRV-081). Tool and person
+    design proposal, section 0.8). Tool and person
     steps start as before. A start that doesn't say takes it from its Workflow (`proven`)."""
 
     @model_validator(mode="before")

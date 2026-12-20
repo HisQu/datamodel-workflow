@@ -17,9 +17,9 @@ of a version on the way, the root's included, is replaced on the version the tre
 nothing is copied twice and the root runs the latest copy.
 
 Workflows and steps record their source (`derived_from`); other kinds are copied without
-it (PK12-J2, PRV-063).
+it (PK12-J2).
 
-A carry (`CarryCopies`; WD-1+3 D-8b, PRV-068) runs the same
+A carry (`CarryCopies`; WD-1+3 D-8b) runs the same
 walk down from a Workflow's draft: copies made while editing it, each checked to be held in the
 tree as a copy of exactly its source, take every placement of their sources inside the draft's
 tree, as a derivation's copy does. Where the draft kept a placement as the editor last saved it

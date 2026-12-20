@@ -99,7 +99,7 @@ class RoleWord(DefinitionModel):
 
 
 class RoleWords(DefinitionModel):
-    """PRV-093 (Johannes, 4 Nov 16:37-16:39): the words belong
+    """Interim (Johannes, 4 Nov 16:37-16:39): the words belong
     to the data model, as labels of its role terms; until it has them, a project's profile words
     a role the data gives as an individual, and `interim` says so in the profile itself."""
 

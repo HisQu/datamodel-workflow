@@ -73,7 +73,7 @@ class StepDisplayState(StrEnum):
     APPROVAL = "approval"
     OFFLINE = "offline"
     """Its turn waits for the host's PC to reconnect: the Run is saved, so it can't start yet,
-    a free slot or not (WD-4 L-2a, taste r1 T1-2; PRV-066)."""
+    a free slot or not (WD-4 L-2a, taste r1 T1-2)."""
     SLOT = "slot"
     """Its turn waits for a free slot on the host's PC."""
     QUEUED = "queued"
@@ -86,7 +86,7 @@ class StepDisplayState(StrEnum):
     SKIPPED = "skipped"
     DEFERRED = "deferred"
     """A review passed over that a later step takes up: the step that accepts the result
-    reviews it there (ADR-0047, D3; PRV-096)."""
+    reviews it there (ADR-0047, D3)."""
 
 
 class WaitKind(StrEnum):

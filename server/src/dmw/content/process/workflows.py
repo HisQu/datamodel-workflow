@@ -253,7 +253,7 @@ class WorkflowContent(DefinitionModel):
     proven: bool | None = Field(default=None, exclude_if=is_unset)
     """Whether it is proven working (WI-2.7); `None`, left out of the file, while nobody has
     said. A Run of one not yet proven (`False`) starts with "Stop before agent steps" on (O4 of
-    the workflow design proposal, section 0.8; PRV-081)."""
+    the workflow design proposal, section 0.8)."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:

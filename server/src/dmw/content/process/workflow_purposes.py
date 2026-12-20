@@ -25,14 +25,14 @@ class WorkflowPurpose(StrEnum):
     """"Review memories": a person confirms or discards a proposed memory (D5)."""
     DRAFT_QUESTIONS = "draft_questions"
     """"Draft competency questions": a Thread forked at reviewed annotations drafts questions
-    from those entries (D-05; PRV-043)."""
+    from those entries (D-05)."""
     ACCEPT_RESULTS = "accept_results"
     """"Accept the knowledge data": curators accept or reject one result that no Workflow's
     own acceptance step decides (ADR-0026 slice 3a, D3)."""
     IMPORT_DOCUMENT_RECORDS = "import_document_records"
     """"Update the corpus from document records": a corpus's uploaded JSON Lines file (content
     D-7, D-18) is imported as it is, for curator review; an upload of documents is refused for
-    a corpus whose uploads run it (PRV-125, the orchestrator, 3 Dec)."""
+    a corpus whose uploads run it (the orchestrator, 3 Dec)."""
     PRESENT_DOCUMENTS = "present_documents"
     """A project's presentation of a document with what was added to it, as the hosted HTML
     page its `page` output renders: an export run on request (F84 K-07, PC-2). Documents
@@ -40,8 +40,8 @@ class WorkflowPurpose(StrEnum):
     IMPORT_UPSTREAM = "import_upstream"
     """"Import pinned upstream files": a newer version of the files the project's ontology
     modules are pinned to, proposed for review; what "Check for a new version" on the Data
-    model page starts (PRV-126)."""
+    model page starts."""
     TAKE_OVER_VERSIONS = "take_over_versions"
     """"Take over new versions": the pins around one item move to the versions its project
     holds, proposed for review; what "Take over new versions" on an item's page starts (his
-    19 Dec 12:20 word; PRV-158)."""
+    19 Dec 12:20 word)."""

@@ -1,5 +1,5 @@
 """A reviewed change to pinned modules, proposed back to their upstream repository as a draft
-pull request (M6, the ontology loop; Johannes, 3 Dec: "Draft PR now"; PRV-127).
+pull request (M6, the ontology loop; Johannes, 3 Dec: "Draft PR now").
 Pure: what the proposal holds and its text.
 
 The proposal is cut from the one commit the modules were imported from, so it carries only

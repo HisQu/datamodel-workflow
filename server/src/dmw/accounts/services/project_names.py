@@ -3,8 +3,8 @@
 Without a unique index this is a check before writing, not a cross-process uniqueness
 constraint. Deleted projects release their names.
 
-PRV-089 (PRN-01): the orchestrator accepted concurrent collisions for this
-small-project-count installation on 3 Nov 2026; a persisted reservation awaits acceptance.
+Concurrent collisions are accepted for a small installation (PRN-01); a name is checked
+before writing.
 """
 
 from __future__ import annotations

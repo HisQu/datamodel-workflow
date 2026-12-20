@@ -317,7 +317,7 @@ class ConnectorDeviceEvent(StrEnum):
 
 class ToolApprovalMode(StrEnum):
     """Whether a new tool or SDK version runs on the PC without asking: its owner's setting in
-    the web app (Johannes, 3 Nov 18:47). PRV-092."""
+    the web app (Johannes, 3 Nov 18:47)."""
 
     AUTOMATIC = "automatic"
     """Runs without asking; a version its owner declined stays declined. The default."""

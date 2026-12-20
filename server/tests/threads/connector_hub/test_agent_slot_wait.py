@@ -1,4 +1,4 @@
-"""A free agent slot, or an honest wait (X-2, connector.md CN-14; PRV-055).
+"""A free agent slot, or an honest wait (X-2, connector.md CN-14).
 A turn the host's connector has no free slot for waits in the queue,
 and its record, overview and list line say since when, until the connector accepts it. A
 session the connector gave up for another Thread (`evicted`) is closed on the server, so its

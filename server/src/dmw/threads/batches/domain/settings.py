@@ -42,7 +42,7 @@ def defers_waiting_step(  # noqa: PLR0913 - the setting, the unit, and the step'
     handed_on: bool = False,
 ) -> bool:
     """Whether a batch item's waiting step is deferred ("review at the end"; the draft record
-    "A step can be skipped only when no later step needs what it delivers", D3, PRV-096).
+    "A step can be skipped only when no later step needs what it delivers", D3).
     It is written as today's skip.
 
     `decides_results`: the step accepts knowledge data. It is never deferred: it is where a

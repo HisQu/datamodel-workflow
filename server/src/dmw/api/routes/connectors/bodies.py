@@ -301,7 +301,7 @@ class ConnectorUpdateRequestBody(_Body):
     )
     tool_approval: ToolApprovalMode | None = Field(
         default=None,
-        description="Its tool approval setting (PRV-092). Left out: unchanged.",
+        description="Its tool approval setting. Left out: unchanged.",
     )
     switched_off_tools: list[SwitchedOffToolBody] | None = Field(
         default=None,

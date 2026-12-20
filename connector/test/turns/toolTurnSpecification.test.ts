@@ -35,7 +35,7 @@ describe("the tool run of a tool turn (Q-81)", () => {
     expect(specification.limits.maximumResultBytes).toBeLessThan(configuration.limits.maximum_frame_bytes);
   });
 
-  // Spec: #207's last box, slice 9 of the connector-setup draft (PRV-100): a tool
+  // Spec: #207's last box, slice 9 of the connector-setup draft: a tool
   // gets as many threads as its step has cores, its share of this PC's cores among the tool runs it allows at once.
   it("gives each tool run its share of this PC's cores as its thread count", () => {
     const cores = os.availableParallelism();

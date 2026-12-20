@@ -1,4 +1,4 @@
-"""Adopting an Agent Skills folder from an upstream repository as a pinned skill (M6, PRV-132;
+"""Adopting an Agent Skills folder from an upstream repository as a pinned skill (M6;
 the pins are `upstream_modules.py`'s).
 
 Adopting a folder at one commit makes one skill item from `SKILL.md` (`skill_from_file`)

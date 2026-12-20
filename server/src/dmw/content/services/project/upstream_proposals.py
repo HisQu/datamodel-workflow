@@ -1,5 +1,5 @@
 """Preparing a reviewed change set's draft pull request to the upstream repository of the
-modules it changes (M6, the ontology loop; PRV-127).
+modules it changes (M6, the ontology loop).
 The pure parts are `upstream_proposals.py` and `upstream_patches.py` in
 `dmw.content.term_alignment`.
 

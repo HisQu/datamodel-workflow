@@ -2,7 +2,7 @@ import type { Path, RouteObject } from "react-router";
 import type { ClosedTab } from "./recentlyClosed";
 
 /**
- * The workspace owner's public contract (web-app.md WA-10, F90; PRV-053).
+ * The workspace owner's public contract (web-app.md WA-10, F90).
  * One owner places every page: features ask it to open a route, and
  * never render another app route beside their own or write layout state. The tab layout,
  * its library and the window's history stay private to `shell/workspace/`.

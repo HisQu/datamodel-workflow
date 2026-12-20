@@ -7,8 +7,8 @@ import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 /**
  * What was added to a document (F84 D-02, §9), from its two owners: module B's content
  * annotation sets and module D's extraction results. Annotations come first, then
- * statements, each in its state. A merged content set reads as accepted (PRV-049,
- * documents-and-lenses P-1): both mean it is part of the project's data.
+ * statements, each in its state. A merged content set reads as accepted
+ * (documents-and-lenses P-1): both mean it is part of the project's data.
  */
 
 /** Where an added item opens: a result's page, a proposed set's review, a merged set's item page. */
