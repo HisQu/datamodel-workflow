@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import APIRouter, Query, Request, Response
 
 from dmw.accounts import Action, ProjectResource
+from dmw.api.composition.persons_inbox import INBOX_PAGE_SIZE, persons_inbox
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.curation_bodies import CandidateListingBody, UnitsBody
 from dmw.api.routes.content.dependencies import (
@@ -22,7 +23,6 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.api.routes.content.reviews.persons_inbox import persons_inbox
 from dmw.api.routes.content.reviews.review_collaboration_bodies import (
     BulkKeepBody,
     BulkMarkBody,
@@ -33,8 +33,7 @@ from dmw.api.routes.content.reviews.review_collaboration_bodies import (
     PresenceBody,
     ReviewRequestBody,
 )
-from dmw.api.routes.content.reviews.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRITE_RESPONSES
-from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
+from dmw.api.routes.content.reviews.reviews import REVIEW_WRITE_RESPONSES
 from dmw.content.public.reviews import CandidateId, ReviewRequestId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
@@ -56,14 +55,13 @@ async def read_inbox(
     project_id: str,
     request: Request,
     caller: Caller,
-    data_caller: DataCallerDependency,
-    limit: Annotated[int, Query(ge=1, le=200)] = DEFAULT_PAGE_SIZE,
+    limit: Annotated[int, Query(ge=1, le=200)] = INBOX_PAGE_SIZE,
 ) -> InboxBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    threads = application_resources(request).threads
-    persons = await persons_inbox(caller, data_caller, threads, project, limit=limit)
-    placements = await threads.placements.of_project(caller.principal.user_id, project)
+    resources = application_resources(request)
+    persons = await persons_inbox(resources, caller.principal, project, limit=limit)
+    placements = await resources.threads.placements.of_project(caller.principal.user_id, project)
     settled = {
         listed.placement.thread_id
         for listed in placements

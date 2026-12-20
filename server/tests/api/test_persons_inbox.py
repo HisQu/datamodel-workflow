@@ -8,13 +8,13 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
-from dmw.api.routes.content.reviews.persons_inbox import result_work, review_work
+from dmw.api.composition.persons_inbox import result_work, review_work
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.public.viewer_waits import WaitingWork
 
 if TYPE_CHECKING:
-    from dmw.api.routes.data.knowledge_inbox import KnowledgeInboxEntryBody
+    from dmw.api.knowledge_inbox import KnowledgeInboxEntryBody
     from dmw.content.public.reviews import InboxEntry
 
 

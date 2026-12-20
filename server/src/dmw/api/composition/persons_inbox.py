@@ -1,25 +1,26 @@
-"""What waits for the caller in a project, from modules B and D, and which of their Runs that
+"""What waits for one person in a project, from modules B and D, and which of their Runs that
 makes wait for them by module C's rule (CU-10, ADR-0031 D4; `viewer_waits`). The review inbox
-serves it; the one Settle reads it to know whether a Run waits for its host's input.
+serves it; the one Settle reads it to know whether a Run waits for its host's input."""
 
-No `from __future__ import annotations`: FastAPI-facing module, kept like its routes.
-"""
+from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
+from typing import TYPE_CHECKING, Final
 
-from dmw.api.routes.content.dependencies import ContentCaller
-from dmw.api.routes.content.reviews.reviews import DEFAULT_PAGE_SIZE
-from dmw.api.routes.data.dependencies import DataCaller
-from dmw.api.routes.data.knowledge_inbox import (
-    KnowledgeInboxBody,
-    KnowledgeInboxEntryBody,
-    knowledge_inbox,
-)
+from dmw.api.knowledge_inbox import KnowledgeInboxBody, KnowledgeInboxEntryBody, knowledge_inbox
 from dmw.content.public.reviews import InboxEntry, ReviewInbox, asked_by_open_runs
-from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.refs import ResultKey
-from dmw.threads import ThreadsModule
 from dmw.threads.public.viewer_waits import WaitingWork, runs_waiting
+
+if TYPE_CHECKING:
+    from dmw.accounts import Principal
+    from dmw.api.resources import ApplicationResources
+    from dmw.kernel.ids import ProjectId, ThreadId
+
+INBOX_PAGE_SIZE: Final = 50
+"""How many change sets the inbox reads, as the web app asks for: the Runs Settle counts as
+waiting are those the person's sidebar shows waiting."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,7 +28,7 @@ class PersonsInbox:
     reviews: ReviewInbox
     knowledge: KnowledgeInboxBody
     waiting: frozenset[ThreadId]
-    """The Runs that wait for the caller (`runs_waiting`)."""
+    """The Runs that wait for the person (`runs_waiting`)."""
 
 
 def review_work(entry: InboxEntry) -> WaitingWork:
@@ -46,28 +47,28 @@ def result_work(entry: KnowledgeInboxEntryBody) -> WaitingWork:
 
 
 async def persons_inbox(
-    caller: ContentCaller,
-    data_caller: DataCaller,
-    threads: ThreadsModule,
+    resources: ApplicationResources,
+    principal: Principal,
     project: ProjectId,
     *,
-    limit: int = DEFAULT_PAGE_SIZE,
+    limit: int = INBOX_PAGE_SIZE,
 ) -> PersonsInbox:
-    """What waits for the caller, without what a closed Run asks: a closed Run asks no one for
+    """What waits for the person, without what a closed Run asks: a closed Run asks no one for
     anything, and Reopen brings it back (the orchestrator, 15 Dec, on Johannes's 1 Dec 13:07
-    and 15 Dec words)."""
-    inbox = await caller.content.review_inbox.inbox(
+    and 15 Dec words). The caller has checked `read_project`."""
+    authority = resources.review_authority
+    inbox = await resources.content.review_inbox.inbox(
         project,
-        caller=caller.principal.user_id,
-        coverage_of=caller.coverage_of,
+        caller=principal.user_id,
+        coverage_of=partial(authority.coverage_of, principal),
         limit=limit,
-        second_reviewer_required=await caller.second_reviewer_required(project),
+        second_reviewer_required=await authority.second_reviewer_required(project),
     )
-    knowledge = await knowledge_inbox(data_caller, project)
+    knowledge = await knowledge_inbox(resources, principal, project)
     asking = (*inbox.waiting_for_me, *inbox.sent_back_to_me)
     runs = {entry.review.subject.thread_id for entry in asking if entry.review.subject}
     runs |= {ResultKey.parse(entry.source).thread_id for entry in knowledge.waiting_for_me}
-    closed = await threads.reads.closed_among(list(runs))
+    closed = await resources.threads.reads.closed_among(list(runs))
     knowledge.waiting_for_me = [
         entry
         for entry in knowledge.waiting_for_me

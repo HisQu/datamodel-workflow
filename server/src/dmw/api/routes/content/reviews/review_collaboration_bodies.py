@@ -8,16 +8,16 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.reviews.persons_inbox import result_work, review_work
+from dmw.api.composition.persons_inbox import result_work, review_work
+from dmw.api.knowledge_inbox import KnowledgeInboxBody
 from dmw.api.routes.content.reviews.review_bodies import ReviewListEntryBody
-from dmw.api.routes.data.knowledge_inbox import KnowledgeInboxBody
 from dmw.content.public.reviews import ReviewRequestState
 from dmw.threads.public.viewer_waits import set_aside
 
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-    from dmw.api.routes.content.reviews.persons_inbox import PersonsInbox
+    from dmw.api.composition.persons_inbox import PersonsInbox
     from dmw.content.public.reviews import InboxEntry, ReviewRequest
     from dmw.content.public.services import PresenceView
     from dmw.kernel.ids import ProjectId, ThreadId
