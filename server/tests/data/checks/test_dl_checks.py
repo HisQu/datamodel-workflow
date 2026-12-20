@@ -70,6 +70,7 @@ def test_an_unsatisfiable_class_listed_by_an_incomplete_answer_still_fails() -> 
     )
     assert classes.status is CheckStatus.FAILED
     assert [finding.focus for finding in classes.findings] == [f"<{CAT_DOG}>"]
+    assert "There may be more: dl: the time budget ran out." in classes.summary
 
 
 @pytest.mark.parametrize(
