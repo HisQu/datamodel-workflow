@@ -33,11 +33,20 @@ export default function RetireFields({ projectId, itemId, base, draft, onChange 
   const { state, reload } = useLoad(load);
   if (!retirable(base)) return null;
   // The project's own Workflows: its page links a replacement it holds (Sol P2-3).
-  const others = state.status === "loaded" ? state.value.workflows.filter((workflow) => workflow.library === null && itemIdOf(workflow.reference) !== itemId) : [];
+  const others =
+    state.status === "loaded"
+      ? state.value.workflows.filter((workflow) => workflow.library === null && itemIdOf(workflow.reference) !== itemId)
+      : [];
   return (
     <div className="space-y-2">
       <OptionLabel>
-        <input type="checkbox" checked={lifecycle !== null} onChange={(event) => { onChange(event.target.checked ? retired(draft, null, "") : withBaseLifecycle(base, draft)); }} />
+        <input
+          type="checkbox"
+          checked={lifecycle !== null}
+          onChange={(event) => {
+            onChange(event.target.checked ? retired(draft, null, "") : withBaseLifecycle(base, draft));
+          }}
+        />
         {t("workflows.edit.retire.label")}
       </OptionLabel>
       {lifecycle === null ? null : (
@@ -45,14 +54,32 @@ export default function RetireFields({ projectId, itemId, base, draft, onChange 
           <LoadStatus state={state} loadingLabel={t("workflows.view.loading")} onRetry={reload} compact />
           <Field label={t("workflows.edit.retire.replacement")}>
             {(control) => (
-              <select {...control} className={FORM_CONTROL_CLASS} value={lifecycle.replaced_by ?? ""} onChange={(event) => { onChange(retired(draft, event.target.value === "" ? null : event.target.value, lifecycle.reason ?? "")); }}>
+              <select
+                {...control}
+                className={FORM_CONTROL_CLASS}
+                value={lifecycle.replaced_by ?? ""}
+                onChange={(event) => {
+                  onChange(
+                    retired(draft, event.target.value === "" ? null : event.target.value, lifecycle.reason ?? ""),
+                  );
+                }}
+              >
                 <option value="">{t("workflows.edit.retire.choose")}</option>
-                {others.map((workflow) => <option key={workflow.reference} value={itemIdOf(workflow.reference)}>{workflow.name}</option>)}
+                {others.map((workflow) => (
+                  <option key={workflow.reference} value={itemIdOf(workflow.reference)}>
+                    {workflow.name}
+                  </option>
+                ))}
                 <option value={NO_REPLACEMENT}>{t("workflows.edit.retire.none")}</option>
               </select>
             )}
           </Field>
-          <ReasonField value={lifecycle.reason ?? ""} onChange={(reason) => { onChange(retired(draft, lifecycle.replaced_by ?? null, reason)); }} />
+          <ReasonField
+            value={lifecycle.reason ?? ""}
+            onChange={(reason) => {
+              onChange(retired(draft, lifecycle.replaced_by ?? null, reason));
+            }}
+          />
         </>
       )}
     </div>

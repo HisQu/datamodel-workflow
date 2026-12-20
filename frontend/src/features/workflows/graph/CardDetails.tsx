@@ -15,9 +15,21 @@ import { RunStepDetails } from "./runStepDetails";
  * that scrolls inside, under an artifact's links to what made it. Viewing only (F51): the
  * card's Edit, in its header, opens the edit Thread; the card's title opens what it names.
  */
-export default function CardDetails({ node, title, context, style }: { node: GraphNode; title: string; context: Omit<DetailContext, "promptSections">; style: CSSProperties }) {
+export default function CardDetails({
+  node,
+  title,
+  context,
+  style,
+}: {
+  node: GraphNode;
+  title: string;
+  context: Omit<DetailContext, "promptSections">;
+  style: CSSProperties;
+}) {
   const { t } = useTranslation();
-  const sections = usePromptSections(node.kind === "step" && node.step?.definition.kind === "agent" ? node.step.definition.prompt : null);
+  const sections = usePromptSections(
+    node.kind === "step" && node.step?.definition.kind === "agent" ? node.step.definition.prompt : null,
+  );
   const lines = cardDetails(node, { ...context, promptSections: sections }, t);
   // On the run graph, the step's own part of its Run (F148).
   const runDetails = useContext(RunStepDetails);
@@ -33,7 +45,9 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
           <div key={line.key} className="contents">
             <dt>{t(`workflows.details.labels.${line.key}`)}</dt>
             <dd>
-              {line.values.length === 1 ? <Value value={line.values[0] ?? { text: "" }} /> : (
+              {line.values.length === 1 ? (
+                <Value value={line.values[0] ?? { text: "" }} />
+              ) : (
                 <ul>
                   {line.values.map((value, index) => (
                     <li key={`${value.text}-${String(index)}`}>
@@ -54,8 +68,16 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
 
 function Value({ value }: { value: DetailValue }) {
   const text: ReactNode = value.code === true ? <code>{value.text}</code> : value.text;
-  let shown: ReactNode = value.link === undefined ? text : <WorkspaceLink route={value.link} className="app-link underline">{text}</WorkspaceLink>;
-  if (value.item !== undefined) shown = <ItemReferenceName reference={value.item} showVersion={false} fallback={value.text} />;
+  let shown: ReactNode =
+    value.link === undefined ? (
+      text
+    ) : (
+      <WorkspaceLink route={value.link} className="app-link underline">
+        {text}
+      </WorkspaceLink>
+    );
+  if (value.item !== undefined)
+    shown = <ItemReferenceName reference={value.item} showVersion={false} fallback={value.text} />;
   return (
     <>
       {shown}
@@ -75,7 +97,9 @@ function usePromptSections(prompt: string | null): number | null {
     let count = sectionCounts.get(prompt);
     if (count === undefined) {
       // Not tied to one card's lifetime: every card of this prompt shares the read.
-      count = readAuthoredItem(prompt).then((item) => (item.content?.kind === "prompt" ? promptSections(item.content.definition.text).length : 0));
+      count = readAuthoredItem(prompt).then((item) =>
+        item.content?.kind === "prompt" ? promptSections(item.content.definition.text).length : 0,
+      );
       count.catch(() => sectionCounts.delete(prompt));
       sectionCounts.set(prompt, count);
     }

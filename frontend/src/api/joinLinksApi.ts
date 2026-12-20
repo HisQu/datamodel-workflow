@@ -2,7 +2,15 @@ import { SYSTEM_GROUPS, type SystemGroup } from "./access/accessModel";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/processTermWords";
 import { jsonBody, requestJson, withQuery } from "./http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import {
+  readArray,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "./http/jsonDecoding";
 import { decodeOfferedHolding, type OfferedHolding } from "./invitationsApi";
 import { appPaths } from "../shared/routing/appPaths";
 
@@ -163,7 +171,8 @@ function decodeOffer(offer: JsonObject): JoinLinkOffer {
     projectId: readString(offer, "project_id"),
     projectName: readString(offer, "project_name"),
     groupName: readString(offer, "group_name"),
-    groupSystem: readNullableString(offer, "group_system") === null ? null : readOneOf(offer, "group_system", SYSTEM_GROUPS),
+    groupSystem:
+      readNullableString(offer, "group_system") === null ? null : readOneOf(offer, "group_system", SYSTEM_GROUPS),
     madeBy: readString(offer, "made_by_name"),
     expiresAt: readString(offer, "expires_at"),
     holding: decodeOfferedHolding(readObject(offer["holding"], "offered holding")),

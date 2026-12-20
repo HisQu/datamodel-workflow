@@ -15,7 +15,12 @@ export default function ProjectBasis({ project }: { project: ProjectSummary }) {
   const { t } = useTranslation();
   if (project.installationOwned) {
     return (
-      <Chip tone="warning" className="shrink-0 font-normal" title={t("projects.basis.coreHint")} icon={<LockClosedIcon className="h-3 w-3" aria-hidden="true" />}>
+      <Chip
+        tone="warning"
+        className="shrink-0 font-normal"
+        title={t("projects.basis.coreHint")}
+        icon={<LockClosedIcon className="h-3 w-3" aria-hidden="true" />}
+      >
         {t("projects.basis.core")}
       </Chip>
     );
@@ -25,7 +30,9 @@ export default function ProjectBasis({ project }: { project: ProjectSummary }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       <Chip className="font-normal" title={t("projects.basis.inheritedHint")}>
-        {basis.release === null ? t("projects.basis.inherited") : t("projects.basis.inheritedRelease", { release: basis.release })}
+        {basis.release === null
+          ? t("projects.basis.inherited")
+          : t("projects.basis.inheritedRelease", { release: basis.release })}
       </Chip>
       {basis.updateChangeSetId === null ? null : (
         <WorkspaceLink route={appPaths.review(basis.updateChangeSetId)} className="app-link text-xs">

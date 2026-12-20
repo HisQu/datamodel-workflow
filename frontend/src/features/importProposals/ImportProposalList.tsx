@@ -15,22 +15,30 @@ export default function ImportProposalList({ projectId, state }: { projectId: st
   const headingId = useId();
   const load = useCallback((signal: AbortSignal) => listImportProposals(projectId, state, signal), [projectId, state]);
   const { state: loaded, reload } = useLoad(load);
-  if (loaded.status !== "loaded") return <LoadStatus state={loaded} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  if (loaded.status !== "loaded")
+    return <LoadStatus state={loaded} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   if (loaded.value.length === 0) {
     return null;
   }
   return (
     <section className="space-y-2" aria-labelledby={headingId}>
-      <h3 id={headingId} className="app-title text-base font-semibold">{t("importProposals.list.title")}</h3>
+      <h3 id={headingId} className="app-title text-base font-semibold">
+        {t("importProposals.list.title")}
+      </h3>
       <ul className="space-y-2">
         {loaded.value.map((changeSet) => (
           <li key={changeSet.changeSetId}>
-            <WorkspaceLink route={appPaths.importProposal(changeSet.changeSetId)} className="app-card block space-y-1 p-3 hover:shadow">
+            <WorkspaceLink
+              route={appPaths.importProposal(changeSet.changeSetId)}
+              className="app-card block space-y-1 p-3 hover:shadow"
+            >
               <span className="flex items-center gap-2">
                 <span className="app-title flex-1 text-sm font-semibold">{changeSet.title}</span>
                 <ReviewStateBadge state={changeSet.state} />
               </span>
-              <span className="app-text-muted block text-xs">{formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage)}</span>
+              <span className="app-text-muted block text-xs">
+                {formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage)}
+              </span>
             </WorkspaceLink>
           </li>
         ))}

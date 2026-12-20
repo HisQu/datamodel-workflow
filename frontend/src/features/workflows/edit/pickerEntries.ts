@@ -11,7 +11,10 @@ import type { PickerItems, ProposedIn } from "./pickerItems";
  * sub-workflows. Each entry says what it takes and gives, with types, so a step that fits
  * can be found by its name, by a type in words, or by the type it takes and the one it gives. Pure.
  */
-export type PickerSource = { readonly kind: "own" } | { readonly kind: "library"; readonly projectId: string; readonly fromBasis: boolean } | { readonly kind: "workflows" };
+export type PickerSource =
+  | { readonly kind: "own" }
+  | { readonly kind: "library"; readonly projectId: string; readonly fromBasis: boolean }
+  | { readonly kind: "workflows" };
 
 export interface PickerPort {
   readonly name: string;
@@ -49,7 +52,11 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
       item: { kind: "step", reference: step.reference, name: step.name },
       stepKind: step.stepKind,
       description: step.description,
-      takes: step.inputs.map((input) => ({ name: input.label === "" ? input.name : input.label, types: input.accepts, need: input.required ? "required" : "optional" })),
+      takes: step.inputs.map((input) => ({
+        name: input.label === "" ? input.name : input.label,
+        types: input.accepts,
+        need: input.required ? "required" : "optional",
+      })),
       gives: step.outputs.map((output) => ({ name: output.name, types: output.produces, need: null })),
       stepCount: null,
       proposedIn: step.proposedIn,
@@ -64,10 +71,24 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
   }
   const workflows = items.workflows
     .filter((workflow) => itemIdOf(workflow.reference) !== selfItemId)
-    .map((workflow): PickerEntry => ({ item: { kind: "workflow", reference: workflow.reference, name: workflow.name }, stepKind: null, description: workflow.description, takes: [], gives: [], stepCount: workflow.stepCount, proposedIn: workflow.proposedIn, searchText: workflow.searchText }));
+    .map((workflow): PickerEntry => ({
+      item: { kind: "workflow", reference: workflow.reference, name: workflow.name },
+      stepKind: null,
+      description: workflow.description,
+      takes: [],
+      gives: [],
+      stepCount: workflow.stepCount,
+      proposedIn: workflow.proposedIn,
+      searchText: workflow.searchText,
+    }));
   const groups: PickerGroup[] = [
     { source: { kind: "own" }, entries: sorted(own) },
-    ...[...libraries.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([projectId, entries]): PickerGroup => ({ source: { kind: "library", projectId, fromBasis: basis.has(projectId) }, entries: sorted(entries) })),
+    ...[...libraries.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([projectId, entries]): PickerGroup => ({
+        source: { kind: "library", projectId, fromBasis: basis.has(projectId) },
+        entries: sorted(entries),
+      })),
     { source: { kind: "workflows" }, entries: sorted(workflows) },
   ];
   return groups.filter((group) => group.entries.length > 0);
@@ -82,9 +103,19 @@ export interface PickerTypeFilter {
 export const ANY_TYPES: PickerTypeFilter = { takes: null, gives: null };
 
 /** The data types the entries take (or give), once each and sorted by their words: a filter offers only types that find a step. */
-export function pickerPortTypes(groups: readonly PickerGroup[], side: keyof PickerTypeFilter, t: TFunction): readonly { readonly iri: string; readonly label: string }[] {
-  const iris = new Set(groups.flatMap((group) => group.entries.flatMap((entry) => entry[side].flatMap((port) => port.types.map((reference) => reference.type)))));
-  return [...iris].map((iri) => ({ iri, label: classText(iri, t) })).sort((left, right) => left.label.localeCompare(right.label));
+export function pickerPortTypes(
+  groups: readonly PickerGroup[],
+  side: keyof PickerTypeFilter,
+  t: TFunction,
+): readonly { readonly iri: string; readonly label: string }[] {
+  const iris = new Set(
+    groups.flatMap((group) =>
+      group.entries.flatMap((entry) => entry[side].flatMap((port) => port.types.map((reference) => reference.type))),
+    ),
+  );
+  return [...iris]
+    .map((iri) => ({ iri, label: classText(iri, t) }))
+    .sort((left, right) => left.label.localeCompare(right.label));
 }
 
 /**
@@ -94,18 +125,42 @@ export function pickerPortTypes(groups: readonly PickerGroup[], side: keyof Pick
  * finds the steps that take or give Annotations). A type filter keeps the steps with a port
  * of that type on its side, so "takes Report" leaves out a step that only gives one (#192).
  */
-export function searchPicker(groups: readonly PickerGroup[], query: string, t: TFunction, types: PickerTypeFilter = ANY_TYPES): readonly PickerGroup[] {
-  const words = query.trim().toLocaleLowerCase().split(/\s+/).filter((word) => word !== "");
+export function searchPicker(
+  groups: readonly PickerGroup[],
+  query: string,
+  t: TFunction,
+  types: PickerTypeFilter = ANY_TYPES,
+): readonly PickerGroup[] {
+  const words = query
+    .trim()
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== "");
   if (words.length === 0 && types.takes === null && types.gives === null) {
     return groups;
   }
   const text = (entry: PickerEntry) =>
-    [entry.searchText ?? `${entry.item.name} ${entry.description}`, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)])].join(" ").toLocaleLowerCase();
-  const fits = (ports: readonly PickerPort[], iri: string | null) => iri === null || ports.some((port) => port.types.some((reference) => reference.type === iri));
-  const matches = (entry: PickerEntry) => fits(entry.takes, types.takes) && fits(entry.gives, types.gives) && words.every((word) => text(entry).includes(word));
-  return groups.map((group) => ({ ...group, entries: group.entries.filter(matches) })).filter((group) => group.entries.length > 0);
+    [
+      entry.searchText ?? `${entry.item.name} ${entry.description}`,
+      ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)]),
+    ]
+      .join(" ")
+      .toLocaleLowerCase();
+  const fits = (ports: readonly PickerPort[], iri: string | null) =>
+    iri === null || ports.some((port) => port.types.some((reference) => reference.type === iri));
+  const matches = (entry: PickerEntry) =>
+    fits(entry.takes, types.takes) &&
+    fits(entry.gives, types.gives) &&
+    words.every((word) => text(entry).includes(word));
+  return groups
+    .map((group) => ({ ...group, entries: group.entries.filter(matches) }))
+    .filter((group) => group.entries.length > 0);
 }
 
 function sorted(entries: readonly PickerEntry[]): PickerEntry[] {
-  return [...entries].sort((left, right) => left.item.name.localeCompare(right.item.name) || Number(left.proposedIn !== null) - Number(right.proposedIn !== null));
+  return [...entries].sort(
+    (left, right) =>
+      left.item.name.localeCompare(right.item.name) ||
+      Number(left.proposedIn !== null) - Number(right.proposedIn !== null),
+  );
 }

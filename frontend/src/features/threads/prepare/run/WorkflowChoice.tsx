@@ -44,7 +44,20 @@ interface WorkflowChoiceProps {
  * (`WorkflowGroupList`, F97, F111), then a free Thread (`""`). Each card says what the
  * Workflow takes to start (F28, F123), and at a switch what it uses and still misses (F126).
  */
-export default function WorkflowChoice({ projectId, listing, pending, fitted, workflow, cameWithWorkflow, requestKey, disabled, onPick, detailOf, offersFree = true, emptyText }: WorkflowChoiceProps) {
+export default function WorkflowChoice({
+  projectId,
+  listing,
+  pending,
+  fitted,
+  workflow,
+  cameWithWorkflow,
+  requestKey,
+  disabled,
+  onPick,
+  detailOf,
+  offersFree = true,
+  emptyText,
+}: WorkflowChoiceProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const [listOpen, setListOpen] = useState(false);
@@ -54,9 +67,18 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
     return (
       <section className="space-y-2" aria-labelledby={headingId}>
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id={headingId} className="app-title text-sm font-semibold">{t("threads.prepare.run.workflow")}</h3>
+          <h3 id={headingId} className="app-title text-sm font-semibold">
+            {t("threads.prepare.run.workflow")}
+          </h3>
           {/* The step back to the choice (#209 3.1): Cancel leaves the preparation, this only reopens the list. */}
-          <AppButton variant="ghost" size="xs" disabled={disabled} onClick={() => { setListOpen(true); }}>
+          <AppButton
+            variant="ghost"
+            size="xs"
+            disabled={disabled}
+            onClick={() => {
+              setListOpen(true);
+            }}
+          >
             <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
             {t("threads.prepare.run.backToSelection")}
           </AppButton>
@@ -64,11 +86,17 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
         <div className="app-choice-card app-choice-card-selected flex items-start gap-3 p-3">
           <span className="min-w-0 space-y-0.5">
             <span className="app-choice-title block text-sm">{`${workflow.name} · ${t("threads.prepare.run.steps", { count: workflow.stepCount })}`}</span>
-            {workflow.description === "" ? null : <span className="app-choice-description block text-xs">{workflow.description}</span>}
+            {workflow.description === "" ? null : (
+              <span className="app-choice-description block text-xs">{workflow.description}</span>
+            )}
             {takes === null ? null : <span className="app-choice-description block text-xs">{takes}</span>}
-            {detailOf === undefined ? null : <span className="app-choice-description block text-xs">{detailOf(workflow)}</span>}
+            {detailOf === undefined ? null : (
+              <span className="app-choice-description block text-xs">{detailOf(workflow)}</span>
+            )}
           </span>
-          <WorkspaceLink route={appPaths.workflow(workflow.reference)} className="app-link ml-auto shrink-0 text-xs">{t("threads.prepare.run.openWorkflow")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.workflow(workflow.reference)} className="app-link ml-auto shrink-0 text-xs">
+            {t("threads.prepare.run.openWorkflow")}
+          </WorkspaceLink>
         </div>
       </section>
     );
@@ -83,7 +111,10 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
       checked={workflow?.reference === candidate.reference}
       marks={marks}
       detail={detailOf?.(candidate) ?? null}
-      onChoose={() => { setListOpen(false); onPick(itemIdOf(candidate.reference)); }}
+      onChoose={() => {
+        setListOpen(false);
+        onPick(itemIdOf(candidate.reference));
+      }}
     />
   );
   return (
@@ -93,12 +124,22 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
           <p>{t("threads.prepare.run.chosenMissingBody")}</p>
         </StatusMessage>
       ) : null}
-      {pending ?? <WorkflowGroupList projectId={projectId} workflows={listing?.workflows ?? []} row={card} current={workflow?.reference ?? null} />}
+      {pending ?? (
+        <WorkflowGroupList
+          projectId={projectId}
+          workflows={listing?.workflows ?? []}
+          row={card}
+          current={workflow?.reference ?? null}
+        />
+      )}
       {offersFree ? (
         <ChoiceCard
           name={`${requestKey}-workflow`}
           checked={workflow === null && !missing}
-          onChoose={() => { setListOpen(true); onPick(""); }}
+          onChoose={() => {
+            setListOpen(true);
+            onPick("");
+          }}
           title={t("threads.prepare.run.free")}
           description={t("threads.prepare.run.freeHint")}
         />
@@ -108,7 +149,9 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
           <p>{t("threads.prepare.run.noContentBody")}</p>
         </StatusMessage>
       ) : pending === null && listing.workflows.length === 0 ? (
-        <EmptyState size="small">{emptyText ?? t(fitted ? "threads.prepare.run.noFittingWorkflows" : "threads.prepare.run.noWorkflows")}</EmptyState>
+        <EmptyState size="small">
+          {emptyText ?? t(fitted ? "threads.prepare.run.noFittingWorkflows" : "threads.prepare.run.noWorkflows")}
+        </EmptyState>
       ) : null}
     </FieldGroup>
   );
@@ -144,7 +187,11 @@ function WorkflowCard({ candidate, name, checked, marks, detail, onChoose }: Wor
           <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1">{marks}</span>
         </>
       }
-      aside={<WorkspaceLink route={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</WorkspaceLink>}
+      aside={
+        <WorkspaceLink route={appPaths.workflow(candidate.reference)} className="app-link text-xs">
+          {t("threads.prepare.run.openWorkflow")}
+        </WorkspaceLink>
+      }
     />
   );
 }

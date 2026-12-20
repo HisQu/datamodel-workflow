@@ -2,8 +2,14 @@ import type { TFunction } from "i18next";
 import type { BatchSettings, HumanStepHandling, SourceScope } from "../../../../../api/threads/batchesApi";
 
 /** The "Runs" choice as the form names it: one Run per document, or per unit of a type, named by `nameSegment`. */
-export function runsChoiceLabel(unitType: string | null, nameSegment: (segmentType: string) => string, t: TFunction): string {
-  return unitType === null ? t("batches.start.perDocument") : t("batches.start.eachUnit", { unit: nameSegment(unitType) });
+export function runsChoiceLabel(
+  unitType: string | null,
+  nameSegment: (segmentType: string) => string,
+  t: TFunction,
+): string {
+  return unitType === null
+    ? t("batches.start.perDocument")
+    : t("batches.start.eachUnit", { unit: nameSegment(unitType) });
 }
 
 /**
@@ -26,12 +32,25 @@ export interface BatchForm {
   readonly keepsVetted: boolean;
 }
 
-export const NEW_BATCH: BatchForm = { documents: "chosen", field: "", value: "", unitType: null, concurrency: "", humanSteps: "queue", grouping: "per_item", chunkSize: "10", keepsVetted: true };
+export const NEW_BATCH: BatchForm = {
+  documents: "chosen",
+  field: "",
+  value: "",
+  unitType: null,
+  concurrency: "",
+  humanSteps: "queue",
+  grouping: "per_item",
+  chunkSize: "10",
+  keepsVetted: true,
+};
 
 export type BatchProblem = "noDocuments" | "noMetadata" | "settings";
 
 /** The scope (`source_scope@1`, V-1) and settings the form names, or the reason it names none yet. */
-export function batchPlanOf(form: BatchForm, chosenKeys: readonly string[]): { readonly scope: SourceScope; readonly settings: BatchSettings } | { readonly problem: BatchProblem } {
+export function batchPlanOf(
+  form: BatchForm,
+  chosenKeys: readonly string[],
+): { readonly scope: SourceScope; readonly settings: BatchSettings } | { readonly problem: BatchProblem } {
   let base: SourceScope;
   switch (form.documents) {
     case "corpus":
@@ -58,7 +77,8 @@ export function batchPlanOf(form: BatchForm, chosenKeys: readonly string[]): { r
     settings: {
       concurrency,
       human_steps: form.humanSteps,
-      change_sets: form.grouping === "per_item" ? { mode: "per_item" } : { mode: "chunked", items_per_change_set: chunk },
+      change_sets:
+        form.grouping === "per_item" ? { mode: "per_item" } : { mode: "chunked", items_per_change_set: chunk },
     },
   };
 }

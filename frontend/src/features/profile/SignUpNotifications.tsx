@@ -25,7 +25,10 @@ export default function SignUpNotifications() {
           options={SIGN_UP_EMAILS.map((choice) => ({ value: choice, label: t(`profile.signUpEmails.${choice}`) }))}
           disabled={submission.state.status === "submitting"}
           onChange={(choice) => {
-            submission.submit(async () => { await setSignUpNotifications(choice === "on"); reload(); });
+            submission.submit(async () => {
+              await setSignUpNotifications(choice === "on");
+              reload();
+            });
           }}
         />
       ) : null}

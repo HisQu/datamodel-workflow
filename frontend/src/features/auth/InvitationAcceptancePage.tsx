@@ -47,16 +47,25 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
 
   return (
     <AuthCardPage title={t("invitation.title")}>
-      {accepted !== null ? <AcceptedMessage waitsFor={accepted.waitsFor} /> : (
+      {accepted !== null ? (
+        <AcceptedMessage waitsFor={accepted.waitsFor} />
+      ) : (
         <>
           <LoadStatus state={link} loadingLabel={t("common.loading")} onRetry={reload} />
           {link.status === "loaded" ? (
             link.value !== null && link.value.state !== "pending" ? (
-              <StatusMessage tone="info" className="mb-4">{t(`invitation.notPending.${link.value.state}`)}</StatusMessage>
+              <StatusMessage tone="info" className="mb-4">
+                {t(`invitation.notPending.${link.value.state}`)}
+              </StatusMessage>
             ) : (
               <>
                 {link.value?.preview ? <OfferSummary offer={link.value.preview} /> : null}
-                <AcceptanceForm linkToken={linkToken} onAccepted={(waitsFor) => { setAccepted({ waitsFor }); }} />
+                <AcceptanceForm
+                  linkToken={linkToken}
+                  onAccepted={(waitsFor) => {
+                    setAccepted({ waitsFor });
+                  }}
+                />
               </>
             )
           ) : null}
@@ -73,7 +82,8 @@ function OfferSummary({ offer }: { offer: InvitationPreview }) {
   // What they get, as the server works it out: the groups they join, an administrator's the
   // installation's Administrators first (GS-7), then what those let them do there and curate, a
   // line each by the permissions' full names, as a join link's page says it.
-  const joins = offer.accountRole === "administrator" ? [systemGroupName(t, "administrators"), ...offer.joins] : offer.joins;
+  const joins =
+    offer.accountRole === "administrator" ? [systemGroupName(t, "administrators"), ...offer.joins] : offer.joins;
   return (
     <div className="mb-4 space-y-1 text-sm">
       <p>
@@ -82,7 +92,13 @@ function OfferSummary({ offer }: { offer: InvitationPreview }) {
           : t("invitation.offerProject", { name: offer.invitedBy, project: offer.projectName })}
       </p>
       {joins.length === 0 ? null : <p>{t("invitation.join", { groups: joins.join(", ") })}</p>}
-      {holding === null ? null : <HeldPermissions lead={t("invitation.may")} permissions={holding.permissions} curatedKinds={holding.curatedKinds} />}
+      {holding === null ? null : (
+        <HeldPermissions
+          lead={t("invitation.may")}
+          permissions={holding.permissions}
+          curatedKinds={holding.curatedKinds}
+        />
+      )}
       <p className="app-text-muted">{t("invitation.forEmail", { email: offer.email })}</p>
     </div>
   );
@@ -97,7 +113,13 @@ function AcceptedMessage({ waitsFor }: { waitsFor: AccountWait | null }) {
   );
 }
 
-function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccepted: (waitsFor: AccountWait | null) => void }) {
+function AcceptanceForm({
+  linkToken,
+  onAccepted,
+}: {
+  linkToken: string;
+  onAccepted: (waitsFor: AccountWait | null) => void;
+}) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [typedToken, setTypedToken] = useState("");
@@ -114,7 +136,11 @@ function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccept
     }
     setMismatch(false);
     submit(async () => {
-      const waitsFor = await acceptInvitation({ acceptanceToken: (linkToken === "" ? typedToken : linkToken).trim(), displayName, password });
+      const waitsFor = await acceptInvitation({
+        acceptanceToken: (linkToken === "" ? typedToken : linkToken).trim(),
+        displayName,
+        password,
+      });
       setPassword("");
       setConfirmation("");
       onAccepted(waitsFor);
@@ -127,15 +153,32 @@ function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccept
         {linkToken === "" ? (
           <Field id="invitation-token" label={t("invitation.token")}>
             {(control) => (
-              <input {...control} type="password" className={`mb-3 ${FORM_CONTROL_CLASS}`} value={typedToken}
-                onChange={(event) => { setTypedToken(event.target.value); }} autoComplete="off" required />
+              <input
+                {...control}
+                type="password"
+                className={`mb-3 ${FORM_CONTROL_CLASS}`}
+                value={typedToken}
+                onChange={(event) => {
+                  setTypedToken(event.target.value);
+                }}
+                autoComplete="off"
+                required
+              />
             )}
           </Field>
         ) : null}
         <Field id="invitation-name" label={t("newAccount.displayName")}>
           {(control) => (
-            <input {...control} className={`mb-3 ${FORM_CONTROL_CLASS}`} value={displayName}
-              onChange={(event) => { setDisplayName(event.target.value); }} autoComplete="name" required />
+            <input
+              {...control}
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
+              value={displayName}
+              onChange={(event) => {
+                setDisplayName(event.target.value);
+              }}
+              autoComplete="name"
+              required
+            />
           )}
         </Field>
         <NewPasswordFields
@@ -145,7 +188,11 @@ function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccept
           onPasswordChange={setPassword}
           onConfirmationChange={setConfirmation}
         />
-        {mismatch ? <StatusMessage tone="error" className="mb-3">{t("newAccount.passwordMismatch")}</StatusMessage> : null}
+        {mismatch ? (
+          <StatusMessage tone="error" className="mb-3">
+            {t("newAccount.passwordMismatch")}
+          </StatusMessage>
+        ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mb-3" /> : null}
         <AppButton type="submit" className="w-full" variant="primary">
           {state.status === "submitting" ? t("login.pleaseWait") : t("invitation.submit")}

@@ -34,7 +34,10 @@ export default function ResolvedCandidate({
           ? t(`reviews.curation.states.${candidate.state}`, { target: targetName })
           : resolution.actor === people.currentUserId
             ? t(`reviews.curation.resolved.byYou.${resolution.kind}`, { target: targetName })
-            : t(`reviews.curation.resolved.${resolution.kind}`, { target: targetName, name: people.nameOf(resolution.actor) })}
+            : t(`reviews.curation.resolved.${resolution.kind}`, {
+                target: targetName,
+                name: people.nameOf(resolution.actor),
+              })}
         {last !== undefined && last.reason !== "" ? <span className="app-text-muted"> · {last.reason}</span> : null}
       </summary>
       {resolution !== null ? (
@@ -66,7 +69,12 @@ export default function ResolvedCandidate({
             </p>
           ) : null}
           {resolution.droppedTripleCount > 0 ? (
-            <TripleList title={t("reviews.curation.resolved.dropped", { count: resolution.droppedTripleCount })} lines={resolution.droppedTriples} labels={labels} tone="removed" />
+            <TripleList
+              title={t("reviews.curation.resolved.dropped", { count: resolution.droppedTripleCount })}
+              lines={resolution.droppedTriples}
+              labels={labels}
+              tone="removed"
+            />
           ) : null}
         </div>
       ) : null}

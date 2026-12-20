@@ -28,14 +28,25 @@ export async function loadReleaseContext(projectId: string, signal: AbortSignal)
     listDatasets(projectId, signal),
     getResearchSpaceProject(projectId, signal),
   ]);
-  return { versions, current: contentVersions[0]?.commit ?? null, choices, summaries, series: datasets[0] ?? null, researchSpace };
+  return {
+    versions,
+    current: contentVersions[0]?.commit ?? null,
+    choices,
+    summaries,
+    series: datasets[0] ?? null,
+    researchSpace,
+  };
 }
 
 /** How the chosen content version's data model relates to the current content version's. */
 export type DataModelRelation = "current" | "sameDataModel" | "earlierDataModel";
 
 /** `versions` newest first, as listed; `null` while either is unknown. Pure. */
-export function dataModelRelation(versions: readonly DataModelChange[], chosen: string | null, current: string | null): DataModelRelation | null {
+export function dataModelRelation(
+  versions: readonly DataModelChange[],
+  chosen: string | null,
+  current: string | null,
+): DataModelRelation | null {
   if (chosen === null || current === null) return null;
   if (chosen === current) return "current";
   return versions[0]?.commit === chosen ? "sameDataModel" : "earlierDataModel";
@@ -57,7 +68,10 @@ export function releaseBlocker(dataModelChanges: number, acceptedResults: number
  * preparation then says what went wrong, so the button never blocks on a failed hint. */
 export async function loadReleaseBlocker(projectId: string, signal: AbortSignal): Promise<ReleaseBlocker | null> {
   try {
-    const [changes, accepted] = await Promise.all([listDataModelChanges(projectId, signal), listExtractions(projectId, "accepted", signal)]);
+    const [changes, accepted] = await Promise.all([
+      listDataModelChanges(projectId, signal),
+      listExtractions(projectId, "accepted", signal),
+    ]);
     return releaseBlocker(changes.length, accepted.length);
   } catch {
     return null;

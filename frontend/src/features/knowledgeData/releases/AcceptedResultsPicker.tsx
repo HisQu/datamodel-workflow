@@ -35,13 +35,24 @@ export default function AcceptedResultsPicker({
         {choices.map((choice) => {
           const summary = summaries.get(choice.source);
           if (summary === undefined) return null;
-          const select = { checked: overrides.get(choice.source) ?? choice.defaultIncluded, onChange: (checked: boolean) => { onChange(withInclusion(choices, overrides, choice, checked)); } };
+          const select = {
+            checked: overrides.get(choice.source) ?? choice.defaultIncluded,
+            onChange: (checked: boolean) => {
+              onChange(withInclusion(choices, overrides, choice, checked));
+            },
+          };
           return (
             <li key={choice.source}>
               <ResultSummaryView projectId={projectId} summary={summary} select={select} />
               <div className="space-y-0.5 pl-6">
-                {choice.replaces.length > 0 ? <p className="app-text-muted text-xs">{t("data.dataset.replaces", { sources: choice.replaces.join(", ") })}</p> : null}
-                {!choice.defaultIncluded ? <p className="app-text-muted text-xs">{t("data.dataset.earlierRevision")}</p> : null}
+                {choice.replaces.length > 0 ? (
+                  <p className="app-text-muted text-xs">
+                    {t("data.dataset.replaces", { sources: choice.replaces.join(", ") })}
+                  </p>
+                ) : null}
+                {!choice.defaultIncluded ? (
+                  <p className="app-text-muted text-xs">{t("data.dataset.earlierRevision")}</p>
+                ) : null}
               </div>
             </li>
           );

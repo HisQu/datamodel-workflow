@@ -9,7 +9,14 @@ import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
 import CopyButton from "../../ui/content/CopyButton";
 import CommandLine from "./CommandLine";
-import { browserSystem, connectorPairingLink, installCommand, offerFor, otherSystemsInstallers, type SystemOffer } from "./connectorLinks";
+import {
+  browserSystem,
+  connectorPairingLink,
+  installCommand,
+  offerFor,
+  otherSystemsInstallers,
+  type SystemOffer,
+} from "./connectorLinks";
 
 const SYSTEM_NAMES: Readonly<Record<string, string>> = { windows: "Windows", darwin: "macOS", linux: "Linux" };
 
@@ -28,33 +35,49 @@ const APP_LINK_WAIT_MILLISECONDS = 2_000;
  * installs it (RE-7). Without a release, it says so in one line with the next step, the
  * administrator's (D-03, TR-A1-01); a list that couldn't be read says that, never an empty step.
  */
-export default function GetTheConnector({ downloads, reload }: { downloads: LoadState<ConnectorDownloads>; reload: () => void }) {
+export default function GetTheConnector({
+  downloads,
+  reload,
+}: {
+  downloads: LoadState<ConnectorDownloads>;
+  reload: () => void;
+}) {
   const { t } = useTranslation();
   const isAdministrator = useIsAdministrator();
-  if (downloads.status !== "loaded") return <LoadStatus state={downloads} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  if (downloads.status !== "loaded")
+    return <LoadStatus state={downloads} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const { version, installScript } = downloads.value;
   const offered = downloads.value.downloads;
   if (version === null || offered.length === 0) {
     return (
       <p className="app-text text-sm">
-        {t("connectors.download.none")} {t(isAdministrator ? "connectors.download.noneAdministrator" : "connectors.download.noneMember")}
+        {t("connectors.download.none")}{" "}
+        {t(isAdministrator ? "connectors.download.noneAdministrator" : "connectors.download.noneMember")}
       </p>
     );
   }
   const system = browserSystem(navigator.userAgent);
   const offer = offerFor(downloads.value, system);
   const others = otherSystemsInstallers(offered, system, offer);
-  const commandElsewhere = offer.kind !== "command" && installScript !== null && offered.some((download) => download.kind === "package");
+  const commandElsewhere =
+    offer.kind !== "command" && installScript !== null && offered.some((download) => download.kind === "package");
   return (
     <div className="space-y-3">
-      <ReleaseOffer offer={offer} version={version} commandNote={t("connectors.download.commandNote")} noneText={t("connectors.download.noneForSystem")} />
+      <ReleaseOffer
+        offer={offer}
+        version={version}
+        commandNote={t("connectors.download.commandNote")}
+        noneText={t("connectors.download.noneForSystem")}
+      />
       {others.length === 0 ? null : (
         <p className="app-text-muted text-xs">
           {t("connectors.download.otherSystems")}{" "}
           {others.map((download, index) => (
             <span key={download.file}>
               {index > 0 ? ", " : ""}
-              <a className="app-link" href={download.url} download={download.file}>{systemName(download.os, download.arch)}</a>
+              <a className="app-link" href={download.url} download={download.file}>
+                {systemName(download.os, download.arch)}
+              </a>
             </span>
           ))}
         </p>
@@ -92,12 +115,26 @@ function Installer({ download, version }: { download: ConnectorDownload; version
   return (
     <div className="space-y-1">
       <ButtonLink href={download.url} download={download.file} variant="primary">
-        {t("connectors.download.button", { system: systemName(download.os, download.arch), version, size: Math.max(1, Math.round(download.size / 1e6)) })}
+        {t("connectors.download.button", {
+          system: systemName(download.os, download.arch),
+          version,
+          size: Math.max(1, Math.round(download.size / 1e6)),
+        })}
       </ButtonLink>
-      <p className="app-help-text text-xs">{t(download.os === "darwin" ? "connectors.download.macNote" : download.os === "windows" ? "connectors.download.windowsNote" : "connectors.download.linuxNote")}</p>
+      <p className="app-help-text text-xs">
+        {t(
+          download.os === "darwin"
+            ? "connectors.download.macNote"
+            : download.os === "windows"
+              ? "connectors.download.windowsNote"
+              : "connectors.download.linuxNote",
+        )}
+      </p>
       <details className="app-text-muted text-xs">
         <summary className="cursor-pointer">{t("connectors.list.details")}</summary>
-        <p className="mt-1 break-all">SHA-256 <code className="font-mono">{download.sha256}</code></p>
+        <p className="mt-1 break-all">
+          SHA-256 <code className="font-mono">{download.sha256}</code>
+        </p>
       </details>
     </div>
   );
@@ -143,13 +180,18 @@ function ConnectThisPcButton({ origin }: { origin: string }) {
   const { t } = useTranslation();
   const [nothingOpened, setNothingOpened] = useState(false);
   const waiting = useRef<number | null>(null);
-  useEffect(() => () => {
-    if (waiting.current !== null) window.clearTimeout(waiting.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (waiting.current !== null) window.clearTimeout(waiting.current);
+    },
+    [],
+  );
   const tryApp = () => {
     setNothingOpened(false);
     let left = false;
-    const leave = () => { left = true; };
+    const leave = () => {
+      left = true;
+    };
     window.addEventListener("blur", leave, { once: true });
     // Paused (29 Oct): every ticket was refused on the live server, cause not yet known, so
     // the link pairs with the approval in the browser until it is fixed (F122).
@@ -162,8 +204,14 @@ function ConnectThisPcButton({ origin }: { origin: string }) {
   };
   return (
     <>
-      <AppButton type="button" variant="secondary" size="sm" onClick={tryApp}>{t("connectors.download.connect")}</AppButton>
-      {nothingOpened ? <p role="status" className="app-help-text text-xs">{t("connectors.download.nothingOpened")}</p> : null}
+      <AppButton type="button" variant="secondary" size="sm" onClick={tryApp}>
+        {t("connectors.download.connect")}
+      </AppButton>
+      {nothingOpened ? (
+        <p role="status" className="app-help-text text-xs">
+          {t("connectors.download.nothingOpened")}
+        </p>
+      ) : null}
     </>
   );
 }

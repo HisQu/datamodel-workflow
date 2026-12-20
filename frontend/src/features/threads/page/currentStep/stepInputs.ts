@@ -27,16 +27,20 @@ export interface StepInputs {
  * answers it while they type. `current` gives the values: the plan for the values given.
  */
 export function stepInputs(base: StepPlan, current: StepPlan): StepInputs {
-  const unfit = new Set(base.reasons.flatMap((reason) => (reason.code === "invalid_value" && reason.input !== null ? [reason.input] : [])));
+  const unfit = new Set(
+    base.reasons.flatMap((reason) => (reason.code === "invalid_value" && reason.input !== null ? [reason.input] : [])),
+  );
   // A value given for this Run is the person's own, as after a failed attempt: never "Filled automatically" (#230).
-  const isAsked = (input: PlannedInput) => input.asksPerson || input.source === "run_value" || (input.takesValue && unfit.has(input.name));
+  const isAsked = (input: PlannedInput) =>
+    input.asksPerson || input.source === "run_value" || (input.takesValue && unfit.has(input.name));
   const isEntry = (input: PlannedInput) => input.asksEntry;
   const askedNames = new Set(base.inputs.filter(isAsked).map((input) => input.name));
   const entryNames = new Set(base.inputs.filter(isEntry).map((input) => input.name));
   const asked = current.inputs.filter((input) => askedNames.has(input.name));
   const folded = current.inputs.filter((input) => !askedNames.has(input.name) && !entryNames.has(input.name));
   const answered = (reason: DisabledReason) =>
-    (reason.code === "missing_input" && reason.input !== null && askedNames.has(reason.input)) || (reason.code === "missing_context" && reason.input !== null && entryNames.has(reason.input));
+    (reason.code === "missing_input" && reason.input !== null && askedNames.has(reason.input)) ||
+    (reason.code === "missing_context" && reason.input !== null && entryNames.has(reason.input));
   return {
     asked,
     entry: current.inputs.find((input) => entryNames.has(input.name)) ?? null,

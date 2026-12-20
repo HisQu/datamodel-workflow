@@ -22,14 +22,59 @@ export default function HelpMenu({ className, article }: { className?: string; a
     {
       id: "help",
       items: [
-        ...(article === null ? [] : [{ id: "page", label: t("help.thisPage"), action: { kind: "select", onSelect: () => { open(HELP_ARTICLES[article]); } } } as const]),
-        { id: "guide", label: t("help.guide"), action: { kind: "select", onSelect: () => { open(HELP_START); } } },
-        { id: "glossary", label: t("help.glossary"), action: { kind: "select", onSelect: () => { open(HELP_GLOSSARY); } } },
+        ...(article === null
+          ? []
+          : [
+              {
+                id: "page",
+                label: t("help.thisPage"),
+                action: {
+                  kind: "select",
+                  onSelect: () => {
+                    open(HELP_ARTICLES[article]);
+                  },
+                },
+              } as const,
+            ]),
+        {
+          id: "guide",
+          label: t("help.guide"),
+          action: {
+            kind: "select",
+            onSelect: () => {
+              open(HELP_START);
+            },
+          },
+        },
+        {
+          id: "glossary",
+          label: t("help.glossary"),
+          action: {
+            kind: "select",
+            onSelect: () => {
+              open(HELP_GLOSSARY);
+            },
+          },
+        },
       ],
     },
     {
       id: "report",
-      items: openIssueReport === null ? [] : [{ id: "report", label: t("issueReports.menuItem"), action: { kind: "select", onSelect: () => { openIssueReport(); } } }],
+      items:
+        openIssueReport === null
+          ? []
+          : [
+              {
+                id: "report",
+                label: t("issueReports.menuItem"),
+                action: {
+                  kind: "select",
+                  onSelect: () => {
+                    openIssueReport();
+                  },
+                },
+              },
+            ],
     },
   ];
   return (
@@ -60,7 +105,10 @@ function BuildLine() {
     <>
       <div aria-hidden="true" className="app-menu-separator" />
       <p className="app-text-muted px-3 py-2 text-xs" title={commit}>
-        {t("help.build", { commit: shortReference("gitObject", commit), started: formatDateTime(startedAt, i18n.resolvedLanguage) })}
+        {t("help.build", {
+          commit: shortReference("gitObject", commit),
+          started: formatDateTime(startedAt, i18n.resolvedLanguage),
+        })}
       </p>
     </>
   );

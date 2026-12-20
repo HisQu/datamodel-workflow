@@ -20,10 +20,34 @@ const CONTENT_VERSION = `0192f0c6-0000-7000-8000-0000000000c0@${"a".repeat(40)}`
 
 /** The Workflow's declared inputs as its listing gives them, labels in the reader's language. */
 const DECLARED = [
-  { name: "subject", destination: "annotate.subject", label: "Regesteneintrag", accepts: [{ type: processTerm("Document") }], required: true },
-  { name: "intent", destination: "propose.intent", label: "Forschungsanliegen", accepts: [{ type: literalType("string") }], required: true },
-  { name: "limit", destination: "propose.limit", label: "Höchstzahl", accepts: [{ type: literalType("integer") }], required: false },
-  { name: "guide", destination: "propose.guide", label: "Richtlinie", accepts: [{ type: processTerm("Document") }], required: false },
+  {
+    name: "subject",
+    destination: "annotate.subject",
+    label: "Regesteneintrag",
+    accepts: [{ type: processTerm("Document") }],
+    required: true,
+  },
+  {
+    name: "intent",
+    destination: "propose.intent",
+    label: "Forschungsanliegen",
+    accepts: [{ type: literalType("string") }],
+    required: true,
+  },
+  {
+    name: "limit",
+    destination: "propose.limit",
+    label: "Höchstzahl",
+    accepts: [{ type: literalType("integer") }],
+    required: false,
+  },
+  {
+    name: "guide",
+    destination: "propose.guide",
+    label: "Richtlinie",
+    accepts: [{ type: processTerm("Document") }],
+    required: false,
+  },
 ];
 
 vi.mock("../page/threadPageContext", () => ({
@@ -39,12 +63,17 @@ vi.mock("../page/threadPageContext", () => ({
     workflowInputsOf: (reference: string) => (reference === WORKFLOW ? DECLARED : null),
     // A later step's own input the start form asked, by the step's declaration (the 16:32 list, item 2).
     stepInputIn: (reference: string, destination: string) =>
-      reference === WORKFLOW && destination === "review.notes" ? { label: "Hinweise für die Prüfung", accepts: [{ type: literalType("string") }] } : null,
+      reference === WORKFLOW && destination === "review.notes"
+        ? { label: "Hinweise für die Prüfung", accepts: [{ type: literalType("string") }] }
+        : null,
   }),
 }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 
-function started(inputValues: Record<string, unknown>, author: ThreadEntry["author"] = { kind: "user", user_id: STARTER }): ThreadEntry {
+function started(
+  inputValues: Record<string, unknown>,
+  author: ThreadEntry["author"] = { kind: "user", user_id: STARTER },
+): ThreadEntry {
   const first = entry(1, {
     kind: "thread_started",
     title: "rv d1 10701617",
@@ -55,7 +84,8 @@ function started(inputValues: Record<string, unknown>, author: ThreadEntry["auth
   return { ...first, author };
 }
 
-const render = (shown: ThreadEntry) => renderToStaticMarkup(createElement(ThreadEntryView, { entry: shown, turnStep: null }));
+const render = (shown: ThreadEntry) =>
+  renderToStaticMarkup(createElement(ThreadEntryView, { entry: shown, turnStep: null }));
 
 beforeAll(async () => {
   await i18n.changeLanguage("de");
@@ -74,7 +104,12 @@ describe("the start's text inputs in a Run's log", () => {
   });
 
   it("keeps a start without text inputs one line, as today, with item references and numbers left out", () => {
-    const markup = render(started({ "propose.limit": 5, "propose.guide": "0192f0c6-0000-7000-8000-0000000000c1@2222222222222222222222222222222222222222" }));
+    const markup = render(
+      started({
+        "propose.limit": 5,
+        "propose.guide": "0192f0c6-0000-7000-8000-0000000000c1@2222222222222222222222222222222222222222",
+      }),
+    );
 
     expect(markup).not.toContain("app-card");
     expect(markup).not.toContain("app-avatar");
@@ -91,10 +126,14 @@ describe("the start's text inputs in a Run's log", () => {
   });
 
   it("shows what the start form asked for a later step under that step input's label, after the Workflow's own", () => {
-    const markup = render(started({ "review.notes": "Check the dates against the register.", "propose.intent": INTENT }));
+    const markup = render(
+      started({ "review.notes": "Check the dates against the register.", "propose.intent": INTENT }),
+    );
 
     expect(markup).toContain("Hinweise für die Prüfung");
     expect(markup.indexOf("Forschungsanliegen")).toBeLessThan(markup.indexOf("Hinweise für die Prüfung"));
-    expect(markup.indexOf("Hinweise für die Prüfung")).toBeLessThan(markup.indexOf("Check the dates against the register."));
+    expect(markup.indexOf("Hinweise für die Prüfung")).toBeLessThan(
+      markup.indexOf("Check the dates against the register."),
+    );
   });
 });

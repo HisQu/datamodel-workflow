@@ -21,7 +21,9 @@ export default function HelpTopBar() {
   const close = useHelpClose();
   return (
     <header className="app-topbar sticky top-0 z-50 flex h-16 items-center gap-3 px-4">
-      <a href="#help-content" className="sr-only focus:not-sr-only">{t("help.skipToContent")}</a>
+      <a href="#help-content" className="sr-only focus:not-sr-only">
+        {t("help.skipToContent")}
+      </a>
       <HelpPageLink place={HELP_START} className="flex shrink-0 items-baseline gap-2 text-xl font-semibold">
         {t("app.title")}
         <span className="text-base font-normal opacity-85">{t("help.title")}</span>

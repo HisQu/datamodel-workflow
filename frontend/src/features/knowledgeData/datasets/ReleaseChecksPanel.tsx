@@ -25,10 +25,11 @@ export default function ReleaseChecksPanel({ checks }: { checks: ReleaseChecks }
   return (
     <div className="space-y-2 text-sm">
       <p>
-        {t("data.releaseChecks.against")}{" "}
-        <span className="break-all font-mono text-xs">{checks.contentVersion}</span>
+        {t("data.releaseChecks.against")} <span className="break-all font-mono text-xs">{checks.contentVersion}</span>
       </p>
-      {!checks.attributionComplete ? <p className="app-text-muted text-xs">{t("data.releaseChecks.attributionPartial")}</p> : null}
+      {!checks.attributionComplete ? (
+        <p className="app-text-muted text-xs">{t("data.releaseChecks.attributionPartial")}</p>
+      ) : null}
       {checks.shortened ? <p className="app-text-muted text-xs">{t("data.releaseChecks.shortened")}</p> : null}
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.members")}</h5>
       <ul className="space-y-2">
@@ -37,7 +38,11 @@ export default function ReleaseChecksPanel({ checks }: { checks: ReleaseChecks }
         ))}
       </ul>
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.mergedShapes")}</h5>
-      {checks.shapes.length === 0 ? <EmptyState size="small">{t("data.releaseChecks.noShapes")}</EmptyState> : <CheckResultList results={checks.shapes} />}
+      {checks.shapes.length === 0 ? (
+        <EmptyState size="small">{t("data.releaseChecks.noShapes")}</EmptyState>
+      ) : (
+        <CheckResultList results={checks.shapes} />
+      )}
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.merged")}</h5>
       <CheckResultList results={checks.consistency} />
       <p className="app-text-muted text-xs">{t("data.releaseChecks.engine", { engine: checks.engine })}</p>
@@ -49,26 +54,40 @@ function MemberRow({ member, contentVersion }: { member: MemberCheck; contentVer
   const { t } = useTranslation();
   const checked = member.status !== "no_instance_data";
   const older = checked && member.writtenAgainst !== null && member.writtenAgainst !== contentVersion;
-  const unlisted = checked && member.status !== "pass" && member.status !== "not_determined" && member.problems.length === 0;
+  const unlisted =
+    checked && member.status !== "pass" && member.status !== "not_determined" && member.problems.length === 0;
   return (
     <li className="flex flex-wrap items-start gap-2">
       <Chip tone={STATUS_TONE[member.status]}>{t(`data.releaseChecks.status.${member.status}`)}</Chip>
       <span className="min-w-0 flex-1 space-y-1">
         <span className="block break-all font-mono text-xs">{member.extraction}</span>
-        {older ? <span className="app-text-muted block break-all text-xs">{t("data.releaseChecks.older", { version: member.writtenAgainst })}</span> : null}
-        {member.status === "no_instance_data" ? <span className="app-text-muted block text-xs">{t("data.releaseChecks.noInstanceData")}</span> : null}
-        {member.terms !== null && member.shapes !== null ? (
-          <span className="app-text-muted block text-xs">
-            {t("data.releaseChecks.outcomes", { terms: t(`data.releaseChecks.status.${member.terms}`), shapes: t(`data.releaseChecks.status.${member.shapes}`) })}
+        {older ? (
+          <span className="app-text-muted block break-all text-xs">
+            {t("data.releaseChecks.older", { version: member.writtenAgainst })}
           </span>
         ) : null}
-        {member.shapes === "not_determined" ? <span className="app-text-muted block text-xs">{t("data.releaseChecks.notDetermined")}</span> : null}
+        {member.status === "no_instance_data" ? (
+          <span className="app-text-muted block text-xs">{t("data.releaseChecks.noInstanceData")}</span>
+        ) : null}
+        {member.terms !== null && member.shapes !== null ? (
+          <span className="app-text-muted block text-xs">
+            {t("data.releaseChecks.outcomes", {
+              terms: t(`data.releaseChecks.status.${member.terms}`),
+              shapes: t(`data.releaseChecks.status.${member.shapes}`),
+            })}
+          </span>
+        ) : null}
+        {member.shapes === "not_determined" ? (
+          <span className="app-text-muted block text-xs">{t("data.releaseChecks.notDetermined")}</span>
+        ) : null}
         {member.problems.length > 0 ? (
           <ul className="list-disc pl-5 text-xs">
             {member.problems.map((problem, index) => (
               // The checker may give the same reason for several statements.
               <li key={`${String(index)}:${problem.reason}`}>
-                {problem.statement === null ? problem.reason : t("data.releaseChecks.statementProblem", { number: problem.statement + 1, reason: problem.reason })}
+                {problem.statement === null
+                  ? problem.reason
+                  : t("data.releaseChecks.statementProblem", { number: problem.statement + 1, reason: problem.reason })}
               </li>
             ))}
           </ul>

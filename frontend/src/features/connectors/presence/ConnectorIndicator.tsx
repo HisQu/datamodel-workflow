@@ -13,14 +13,23 @@ import { WAITING_POLL_MILLISECONDS } from "../setup/useConnectorSetup";
 import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { readThisPcMark } from "../thisPc/thisPc";
 import { useConnectorDownloads } from "../useConnectorDownloads";
-import { connectorPresenceOf, presenceStatusOf, type ConnectorPresence, type PresenceStatus } from "./connectorPresence";
+import {
+  connectorPresenceOf,
+  presenceStatusOf,
+  type ConnectorPresence,
+  type PresenceStatus,
+} from "./connectorPresence";
 
 /** As often as the server's readiness check; every 3 seconds while an update it asked for runs (F161). */
 const PRESENCE_POLL_MILLISECONDS = 30_000;
 /** A release published while the app stays open is offered within ten minutes. */
 const RELEASE_POLL_MILLISECONDS = 600_000;
 
-const TONE: Record<PresenceStatus, TopbarStatusTone> = { connected: "connected", outdated: "degraded", offline: "offline" };
+const TONE: Record<PresenceStatus, TopbarStatusTone> = {
+  connected: "connected",
+  outdated: "degraded",
+  offline: "offline",
+};
 
 /**
  * The connector's presence in the top bar, beside the server's readiness (#229): Linux has no
@@ -33,7 +42,10 @@ export default function ConnectorIndicator({ className }: { className?: string }
   const { state, refresh } = useLoad(load);
   const { downloads, refresh: refreshRelease } = useConnectorDownloads();
   const following = useFollowing(refresh);
-  useRefreshWhileVisible(following.tick, following.value.following ? WAITING_POLL_MILLISECONDS : PRESENCE_POLL_MILLISECONDS);
+  useRefreshWhileVisible(
+    following.tick,
+    following.value.following ? WAITING_POLL_MILLISECONDS : PRESENCE_POLL_MILLISECONDS,
+  );
   useRefreshWhileVisible(refreshRelease, RELEASE_POLL_MILLISECONDS);
   // A failed re-read changes nothing a person sees: the last answers stay until the next one.
   const connectors = useLastLoaded(state);
@@ -50,7 +62,13 @@ export default function ConnectorIndicator({ className }: { className?: string }
         <span className="hidden sm:inline-flex">
           <FollowPcProvider value={following.value}>
             {/* Keyed by PC: a tray's answer about one PC never carries over to another marked as this one. */}
-            <PcUpdate key={presence.pc.connectorId} connectorId={presence.pc.connectorId} pcName={presence.pc.name} offer={presence.update} align="right" />
+            <PcUpdate
+              key={presence.pc.connectorId}
+              connectorId={presence.pc.connectorId}
+              pcName={presence.pc.name}
+              offer={presence.update}
+              align="right"
+            />
           </FollowPcProvider>
         </span>
       ) : null}
@@ -69,9 +87,18 @@ function PresenceControl({ presence }: { presence: Exclude<ConnectorPresence, { 
   const { t } = useTranslation();
   const status = presenceStatusOf(presence);
   const label = t(`connectors.presence.status.${status}`);
-  const explanation = presence.kind === "unknown_pc"
-    ? t(presence.anyOnline ? "connectors.presence.explanation.someConnected" : "connectors.presence.explanation.noneConnected")
-    : t(`connectors.presence.explanation.${status}`, { pc: presence.pc.name, running: presence.pc.status.runningVersion, version: presence.update?.version });
+  const explanation =
+    presence.kind === "unknown_pc"
+      ? t(
+          presence.anyOnline
+            ? "connectors.presence.explanation.someConnected"
+            : "connectors.presence.explanation.noneConnected",
+        )
+      : t(`connectors.presence.explanation.${status}`, {
+          pc: presence.pc.name,
+          running: presence.pc.status.runningVersion,
+          version: presence.update?.version,
+        });
   return (
     <TopbarStatus
       icon={ComputerDesktopIcon}

@@ -31,7 +31,10 @@ export default function PlannedValueField({ input, value, onChange, pickedIn, it
   const pickSetFor = input.takesAnnotationSet ? pickedIn.annotationSets : undefined;
   const reference = input.takesItem && typeof value === "string" ? value : null;
   // Beside the library picker, a field only for the types it doesn't pick: an item is never typed (#230).
-  const typed = pickIn === undefined ? input.accepts : input.accepts.filter((type) => !pickViewsOf([type], input.lineages).has("library"));
+  const typed =
+    pickIn === undefined
+      ? input.accepts
+      : input.accepts.filter((type) => !pickViewsOf([type], input.lineages).has("library"));
   return (
     <>
       {pickIn === undefined ? null : (
@@ -49,12 +52,31 @@ export default function PlannedValueField({ input, value, onChange, pickedIn, it
         />
       )}
       {pickResultIn !== undefined ? (
-        <ResultPicker projectId={pickResultIn} label={input.label} value={value} required={input.required} onPick={onChange} />
+        <ResultPicker
+          projectId={pickResultIn}
+          label={input.label}
+          value={value}
+          required={input.required}
+          onPick={onChange}
+        />
       ) : pickSetFor !== undefined ? (
-        <AnnotationSetPicker source={pickSetFor} label={input.label} value={value} required={input.required} onPick={onChange} />
+        <AnnotationSetPicker
+          source={pickSetFor}
+          label={input.label}
+          value={value}
+          required={input.required}
+          onPick={onChange}
+        />
       ) : typed.length === 0 ? null : (
         // An item input that also takes another type keeps a field for that type beside the picker.
-        <ValueEditor label={input.label} accepts={typed} lineages={input.lineages} domain={input.domain} value={value} onChange={onChange} />
+        <ValueEditor
+          label={input.label}
+          accepts={typed}
+          lineages={input.lineages}
+          domain={input.domain}
+          value={value}
+          onChange={onChange}
+        />
       )}
     </>
   );

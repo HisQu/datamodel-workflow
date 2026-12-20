@@ -20,13 +20,27 @@ const ICONS: Readonly<Record<StepKind, ComponentType<SVGProps<SVGSVGElement>>>> 
  * kinds says it (`stepKindAxes`): a raised hand on a step that needs a person's input although
  * its kind doesn't, its words on hover. Before the table arrives it adds nothing.
  */
-export default function StepKindMark({ kind, needsPerson = false, className = "" }: { kind: StepDefinitionKind; needsPerson?: boolean; className?: string }) {
+export default function StepKindMark({
+  kind,
+  needsPerson = false,
+  className = "",
+}: {
+  kind: StepDefinitionKind;
+  needsPerson?: boolean;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const shown = stepKindOfDefinition(kind);
   if (shown === null) return null;
   const Icon = ICONS[shown];
   return (
-    <span className={classNames("app-step-kind-mark inline-flex items-center gap-1 text-xs", `app-step-kind-${shown}`, className)}>
+    <span
+      className={classNames(
+        "app-step-kind-mark inline-flex items-center gap-1 text-xs",
+        `app-step-kind-${shown}`,
+        className,
+      )}
+    >
       <Icon className="app-step-kind-icon h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span className="truncate">{stepKindText(kind, t)}</span>
       {addsPersonInputMark(kind, needsPerson) ? <PersonInputMark words={t("workflows.axes.needsPerson")} /> : null}
@@ -36,5 +50,12 @@ export default function StepKindMark({ kind, needsPerson = false, className = ""
 
 /** "Person input needed": a raised hand, its words on hover and for screen readers. The legend draws the same mark. */
 export function PersonInputMark({ words }: { words: string }) {
-  return <HandRaisedIcon className="app-step-person-input h-3.5 w-3.5 shrink-0" role="img" aria-label={words} title={words} />;
+  return (
+    <HandRaisedIcon
+      className="app-step-person-input h-3.5 w-3.5 shrink-0"
+      role="img"
+      aria-label={words}
+      title={words}
+    />
+  );
 }

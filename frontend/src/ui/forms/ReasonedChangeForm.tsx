@@ -62,8 +62,12 @@ export default function ReasonedChangeForm<T>({ value, requires, children, onSav
       <ReasonField value={reason} hint={t("common.settings.reasonHint")} onChange={setReason} />
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex gap-2">
-        <AppButton type="submit" variant="primary" size="sm" disabled={pending || reason.trim() === ""}>{t("common.settings.save")}</AppButton>
-        <AppButton variant="secondary" size="sm" disabled={pending} onClick={cancel}>{t("common.cancel")}</AppButton>
+        <AppButton type="submit" variant="primary" size="sm" disabled={pending || reason.trim() === ""}>
+          {t("common.settings.save")}
+        </AppButton>
+        <AppButton variant="secondary" size="sm" disabled={pending} onClick={cancel}>
+          {t("common.cancel")}
+        </AppButton>
       </div>
     </form>
   );

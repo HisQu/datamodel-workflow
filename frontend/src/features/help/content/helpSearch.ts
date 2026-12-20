@@ -41,10 +41,26 @@ function excerptOf(text: string): string {
 
 function documentsOf(language: HelpLanguage): SearchDocument[] {
   return [...helpContent(language).values()].flatMap((page) => [
-    { id: page.id, page: page.id, section: null, pageTitle: page.title, heading: null, text: plainText(page.lead), excerpt: excerptOf(plainText(page.lead)) },
+    {
+      id: page.id,
+      page: page.id,
+      section: null,
+      pageTitle: page.title,
+      heading: null,
+      text: plainText(page.lead),
+      excerpt: excerptOf(plainText(page.lead)),
+    },
     ...page.sections.map((section) => {
       const text = plainText(section.body);
-      return { id: `${page.id}#${section.id}`, page: page.id, section: section.id, pageTitle: page.title, heading: section.heading, text, excerpt: excerptOf(text) };
+      return {
+        id: `${page.id}#${section.id}`,
+        page: page.id,
+        section: section.id,
+        pageTitle: page.title,
+        heading: section.heading,
+        text,
+        excerpt: excerptOf(text),
+      };
     }),
   ]);
 }
@@ -77,8 +93,21 @@ const MAXIMUM_HITS = 8;
 export function searchHelp(language: HelpLanguage, query: string): HelpSearchHit[] {
   if (query.trim() === "") return [];
   const { search, documents } = indexOf(language);
-  return search.search(query).slice(0, MAXIMUM_HITS).flatMap((result) => {
-    const document = documents.get(String(result.id));
-    return document === undefined ? [] : [{ page: document.page, section: document.section, pageTitle: document.pageTitle, heading: document.heading, excerpt: document.excerpt }];
-  });
+  return search
+    .search(query)
+    .slice(0, MAXIMUM_HITS)
+    .flatMap((result) => {
+      const document = documents.get(String(result.id));
+      return document === undefined
+        ? []
+        : [
+            {
+              page: document.page,
+              section: document.section,
+              pageTitle: document.pageTitle,
+              heading: document.heading,
+              excerpt: document.excerpt,
+            },
+          ];
+    });
 }

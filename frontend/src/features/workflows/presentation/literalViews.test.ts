@@ -17,12 +17,28 @@ import ValueEditor from "../../threads/stepPlans/ValueEditor";
 const INTEGER = literalType("integer");
 const DECIMAL = literalType("decimal");
 const LINEAGES: readonly TypeLineage[] = [
-  { type: literalType("boolean"), base: literalType("boolean"), classes: [{ iri: literalType("boolean"), extends: [] }] },
+  {
+    type: literalType("boolean"),
+    base: literalType("boolean"),
+    classes: [{ iri: literalType("boolean"), extends: [] }],
+  },
   { type: literalType("string"), base: literalType("string"), classes: [{ iri: literalType("string"), extends: [] }] },
   { type: DECIMAL, base: DECIMAL, classes: [{ iri: DECIMAL, extends: [] }] },
-  { type: INTEGER, base: INTEGER, classes: [{ iri: INTEGER, extends: [DECIMAL] }, { iri: DECIMAL, extends: [] }] },
+  {
+    type: INTEGER,
+    base: INTEGER,
+    classes: [
+      { iri: INTEGER, extends: [DECIMAL] },
+      { iri: DECIMAL, extends: [] },
+    ],
+  },
 ];
-const ref = (name: LiteralTypeName): DataTypeRef => ({ type: literalType(name), many: false, segmentType: null, holds: [] });
+const ref = (name: LiteralTypeName): DataTypeRef => ({
+  type: literalType(name),
+  many: false,
+  segmentType: null,
+  holds: [],
+});
 
 let container: HTMLDivElement;
 let root: Root;
@@ -33,13 +49,21 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
 });
 
-function field(name: LiteralTypeName, value: unknown, onChange: (value: string | number | boolean | null) => void = () => undefined): HTMLInputElement {
+function field(
+  name: LiteralTypeName,
+  value: unknown,
+  onChange: (value: string | number | boolean | null) => void = () => undefined,
+): HTMLInputElement {
   act(() => {
-    root.render(createElement(ValueEditor, { label: "Value", accepts: [ref(name)], lineages: LINEAGES, value, onChange }));
+    root.render(
+      createElement(ValueEditor, { label: "Value", accepts: [ref(name)], lineages: LINEAGES, value, onChange }),
+    );
   });
   const input = container.querySelector("input");
   if (input === null) throw new Error("No field");
@@ -59,7 +83,9 @@ describe("controls for plain values (AR-05)", () => {
     const input = field("boolean", true, onChange);
     expect(input.type).toBe("checkbox");
     expect(input.checked).toBe(true);
-    act(() => { input.click(); });
+    act(() => {
+      input.click();
+    });
     expect(onChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
@@ -82,13 +108,24 @@ describe("controls for plain values (AR-05)", () => {
   it("enters text in a text area that takes sentences and keeps their line breaks", () => {
     const onChange = vi.fn();
     act(() => {
-      root.render(createElement(ValueEditor, { label: "Forschungsanliegen", accepts: [ref("string")], lineages: LINEAGES, value: "", onChange }));
+      root.render(
+        createElement(ValueEditor, {
+          label: "Forschungsanliegen",
+          accepts: [ref("string")],
+          lineages: LINEAGES,
+          value: "",
+          onChange,
+        }),
+      );
     });
     // Whatever control holds it, typed as a browser types into it: a one-line field drops the line break.
     const field = container.querySelector<HTMLInputElement | HTMLTextAreaElement>('[aria-label="Forschungsanliegen"]');
     if (field === null) throw new Error("No field for Forschungsanliegen");
     act(() => {
-      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set?.call(field, "Erster Satz.\nZweiter Satz.");
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set?.call(
+        field,
+        "Erster Satz.\nZweiter Satz.",
+      );
       field.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(onChange).toHaveBeenLastCalledWith("Erster Satz.\nZweiter Satz.");

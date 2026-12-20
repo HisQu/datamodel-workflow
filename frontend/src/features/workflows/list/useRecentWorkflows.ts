@@ -18,7 +18,8 @@ export function useRecentWorkflows(projectId: string, among: readonly string[]):
   // One question per set of candidates, whatever array holds them.
   const question = among.join(" ");
   const load = useCallback(
-    (signal: AbortSignal) => (question === "" ? NO_CANDIDATES : listRecentWorkflows(projectId, question.split(" "), RECENT_LIMIT, signal)),
+    (signal: AbortSignal) =>
+      question === "" ? NO_CANDIDATES : listRecentWorkflows(projectId, question.split(" "), RECENT_LIMIT, signal),
     [projectId, question],
   );
   const { state, refresh } = useLoad(load);

@@ -10,7 +10,9 @@ import { namesText } from "../../stepPlans/planText";
 export function workflowInputsText(inputs: readonly WorkflowInputSummary[], t: TFunction): string | null {
   if (inputs.length === 0) return null;
   const named = inputs.map((input) =>
-    t(input.required ? "threads.prepare.run.input" : "threads.prepare.run.optionalInput", { label: input.binding === "subject" ? t("threads.prepare.run.subjectInput") : input.label }),
+    t(input.required ? "threads.prepare.run.input" : "threads.prepare.run.optionalInput", {
+      label: input.binding === "subject" ? t("threads.prepare.run.subjectInput") : input.label,
+    }),
   );
   return t("threads.prepare.run.takes", { inputs: namesText(named, t) });
 }

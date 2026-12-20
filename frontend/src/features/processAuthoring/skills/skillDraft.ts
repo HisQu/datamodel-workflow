@@ -62,7 +62,11 @@ export function skillDraftOf(content: SkillContent): SkillDraft | null {
 export function skillContent(draft: SkillDraft): SkillContent {
   const files = [...draft.files]
     .sort((left, right) => left.path.localeCompare(right.path))
-    .map((file): BundledFile => (file.source === "tool" ? { path: file.path, tool: file.item } : { path: file.path, artifact: { item: file.item } }));
+    .map((file): BundledFile =>
+      file.source === "tool"
+        ? { path: file.path, tool: file.item }
+        : { path: file.path, artifact: { item: file.item } },
+    );
   return { kind: "skill", name: draft.name, description: draft.description.trim(), body: draft.body, files };
 }
 

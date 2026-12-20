@@ -53,7 +53,15 @@ interface WorkflowStepsProps {
 const NO_SKIPS: Readonly<Record<string, readonly string[]>> = {};
 const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermined: "neutral" } as const;
 
-export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber, addressKey }: WorkflowStepsProps) {
+export default function WorkflowSteps({
+  focus,
+  progress,
+  runTo,
+  runner,
+  listing,
+  lastEntryNumber,
+  addressKey,
+}: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
   const runRefusal = useRunRefusalText();
@@ -68,7 +76,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   // A step the address names (the Run graph's, #192) opens in its row unless it is the current step, which shows itself.
   const [query] = usePaneQuery();
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
-  const addressedRow = addressedStep !== null && addressedStep !== currentKey && order.includes(addressedStep) ? addressedStep : null;
+  const addressedRow =
+    addressedStep !== null && addressedStep !== currentKey && order.includes(addressedStep) ? addressedStep : null;
   const [openRow, setOpenRow] = useState<string | null>(addressedRow);
   // A new current step closes the rows; a new visit of an address opens its row.
   const [rowsOpenedAt, setRowsOpenedAt] = useState({ current: currentKey, address: addressKey });
@@ -126,7 +135,9 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   const after = current === null ? [] : order.slice(current.position);
   const mayRunThis = (stepKey: string) => allows(overview.viewer, "run_step", stepKey);
   // A step a run skipped runs again like a done one (PC-4).
-  const earlier = order.filter((stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey));
+  const earlier = order.filter(
+    (stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey),
+  );
   /** What a step a row waits for is doing in this Run, as module C shows it (TR-B1-02, W-22). */
   const stateOf = (stepKey: string) => shown[stepKey] ?? null;
   const runToStep = (target: string) => {
@@ -134,12 +145,30 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   };
   /** What a run to `target` skips on the way, named in its button's title. */
   const skipsTitle = (target: string) => {
-    const skipped = (skips[target] ?? []).filter((stepKey) => !(progress[stepKey] === "done" || progress[stepKey] === "skipped") && order.indexOf(stepKey) >= (current?.position ?? 1) - 1);
-    return skipped.length === 0 ? undefined : t("threads.steps.skips", { steps: skipped.map((stepKey) => `${numberOf(stepKey)}. ${stepName(stepKey)}`).join(", ") });
+    const skipped = (skips[target] ?? []).filter(
+      (stepKey) =>
+        !(progress[stepKey] === "done" || progress[stepKey] === "skipped") &&
+        order.indexOf(stepKey) >= (current?.position ?? 1) - 1,
+    );
+    return skipped.length === 0
+      ? undefined
+      : t("threads.steps.skips", {
+          steps: skipped.map((stepKey) => `${numberOf(stepKey)}. ${stepName(stepKey)}`).join(", "),
+        });
   };
   /** A chip that opens the entry showing it, when one does (W-22). */
   const evidence = (entry: number | null | undefined, chip: ReactNode) =>
-    entry == null ? chip : <Link to={appPaths.thread(threadId, entry)} title={t("threads.log.entry", { entry })} className="app-link app-link-cue-up">{chip}</Link>;
+    entry == null ? (
+      chip
+    ) : (
+      <Link
+        to={appPaths.thread(threadId, entry)}
+        title={t("threads.log.entry", { entry })}
+        className="app-link app-link-cue-up"
+      >
+        {chip}
+      </Link>
+    );
   const row = (stepKey: string, runToHere: ActionOffer | null) => (
     <StepRow
       key={stepKey}
@@ -151,14 +180,28 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
       plans={plans}
       bindings={focus.bindings}
       stepName={stepName}
-      onRunTo={runToHere === null ? null : () => { runToStep(stepKey); }}
+      onRunTo={
+        runToHere === null
+          ? null
+          : () => {
+              runToStep(stepKey);
+            }
+      }
       runToUnavailable={runToHere === null ? undefined : refusalWords(runToHere)}
       runToTitle={skipsTitle(stepKey)}
-      onRun={progress[stepKey] === "skipped" && mayRunThis(stepKey) ? (values) => { runner.run(stepKey, values); } : null}
+      onRun={
+        progress[stepKey] === "skipped" && mayRunThis(stepKey)
+          ? (values) => {
+              runner.run(stepKey, values);
+            }
+          : null
+      }
       runBusy={submitting || openTurn !== null}
       busy={submitting}
       open={openRow === stepKey}
-      onToggle={(open) => { setOpenRow(open ? stepKey : openRow === stepKey ? null : openRow); }}
+      onToggle={(open) => {
+        setOpenRow(open ? stepKey : openRow === stepKey ? null : openRow);
+      }}
       stateOf={stateOf}
     />
   );
@@ -169,7 +212,10 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
         <span className="app-text font-semibold">{workflowName ?? t("threads.workflow.unnamed")}</span>
         {followed === null || (followed.active && !followed.completed)
           ? null
-          : evidence(followed.completed ? followed.completed_entry : null, <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>)}
+          : evidence(
+              followed.completed ? followed.completed_entry : null,
+              <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>,
+            )}
         {/* What the run did against what the Workflow promises, apart from its completion; a run of one that promises nothing shows its completion only. */}
         {outcome === null
           ? null
@@ -178,7 +224,12 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
               <Chip
                 tone={OUTCOME_TONES[outcome.state]}
                 title={outcome.conditions
-                  .map((condition) => t("threads.workflow.condition", { step: stepName(condition.condition.step), state: t(`threads.workflow.conditionState.${condition.state}`) }))
+                  .map((condition) =>
+                    t("threads.workflow.condition", {
+                      step: stepName(condition.condition.step),
+                      state: t(`threads.workflow.conditionState.${condition.state}`),
+                    }),
+                  )
                   .join("\n")}
               >
                 {t(`threads.workflow.outcome.${outcome.state}`)}
@@ -189,26 +240,61 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           {[...plans.values()].some((stepPlan) => stepPlan.stepKind === "agent") ? <StopBeforeAgentSteps /> : null}
           {runTo === null ? null : (
             <>
-              <Chip tone="info" size="compact">{t("threads.steps.runningTo", { step: `${numberOf(runTo)}. ${stepName(runTo)}` })}</Chip>
+              <Chip tone="info" size="compact">
+                {t("threads.steps.runningTo", { step: `${numberOf(runTo)}. ${stepName(runTo)}` })}
+              </Chip>
               {stopOffer === null ? null : (
-                <AppButton variant="ghost" size="xs" disabled={submitting} unavailable={refusalWords(stopOffer)} onClick={() => { runner.act("run_to", null); }}>
+                <AppButton
+                  variant="ghost"
+                  size="xs"
+                  disabled={submitting}
+                  unavailable={refusalWords(stopOffer)}
+                  onClick={() => {
+                    runner.act("run_to", null);
+                  }}
+                >
                   {t("threads.steps.stop")}
                 </AppButton>
               )}
             </>
           )}
           {runAll === null || runAllOffer === null ? null : (
-            <AppButton variant="secondary" size="xs" disabled={submitting} title={skipsTitle(runAll)} unavailable={refusalWords(runAllOffer)} onClick={() => { runToStep(runAll); }}>
+            <AppButton
+              variant="secondary"
+              size="xs"
+              disabled={submitting}
+              title={skipsTitle(runAll)}
+              unavailable={refusalWords(runAllOffer)}
+              onClick={() => {
+                runToStep(runAll);
+              }}
+            >
               {t("threads.steps.runAll")}
             </AppButton>
           )}
           {/* With no step current, as when the Workflow is done, earlier steps can still run again. */}
           {current !== null || earlier.length === 0 ? null : (
-            <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
+            <RunAgainMenu
+              earlier={earlier}
+              stepName={stepName}
+              busy={submitting || openTurn !== null}
+              onRunAgainFrom={(stepKey) => {
+                runner.run(stepKey);
+              }}
+            />
           )}
           {/* A switch is the host's entry in the log, as in a saved Thread too; it runs nothing. */}
           {switchOffer !== null && !switching ? (
-            <AppButton variant="ghost" size="xs" unavailable={refusalWords(switchOffer)} onClick={() => { setSwitching(true); }}>{t("threads.switch.open")}</AppButton>
+            <AppButton
+              variant="ghost"
+              size="xs"
+              unavailable={refusalWords(switchOffer)}
+              onClick={() => {
+                setSwitching(true);
+              }}
+            >
+              {t("threads.switch.open")}
+            </AppButton>
           ) : null}
         </span>
       </header>
@@ -218,32 +304,51 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
         const after = departure.afterStep === null ? null : stepNameIn(departure.workflow, departure.afterStep);
         return (
           <p key={`${String(index)}:${departure.workflow}`} className="app-text-muted text-xs">
-            {after === null ? t("threads.switch.earlierUnsettled", { workflow: left }) : t("threads.switch.earlier", { workflow: left, step: after })}
+            {after === null
+              ? t("threads.switch.earlierUnsettled", { workflow: left })
+              : t("threads.switch.earlier", { workflow: left, step: after })}
           </p>
         );
       })}
       {switching ? (
         switchOptions.options === null ? (
-          switchOptions.error === null ? <p className="app-text-muted text-xs">{t("threads.prepare.run.loadingWorkflows")}</p> : <ErrorNotice error={switchOptions.error} compact={true} />
+          switchOptions.error === null ? (
+            <p className="app-text-muted text-xs">{t("threads.prepare.run.loadingWorkflows")}</p>
+          ) : (
+            <ErrorNotice error={switchOptions.error} compact={true} />
+          )
         ) : (
-          <WorkflowSwitch options={switchOptions.options} listing={listing} lastEntryNumber={lastEntryNumber} onClose={() => { setSwitching(false); }} />
+          <WorkflowSwitch
+            options={switchOptions.options}
+            listing={listing}
+            lastEntryNumber={lastEntryNumber}
+            onClose={() => {
+              setSwitching(false);
+            }}
+          />
         )
       ) : null}
       {before.length === 0 ? null : current === null ? (
         <ol className="space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
       ) : (
         <details>
-          <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.before", { count: before.length })}</summary>
+          <summary className="app-text-muted cursor-pointer text-xs">
+            {t("threads.steps.before", { count: before.length })}
+          </summary>
           <ol className="mt-1 space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
         </details>
       )}
       <CurrentStep focus={focus} runner={runner} draft={draft} earlier={earlier} />
       {after.length === 0 ? null : (
         <ol className="space-y-0.5">
-          {after.map((stepKey) => row(stepKey, runTo !== stepKey && reach.runTo.has(stepKey) ? runToOffer(stepKey) : null))}
+          {after.map((stepKey) =>
+            row(stepKey, runTo !== stepKey && reach.runTo.has(stepKey) ? runToOffer(stepKey) : null),
+          )}
         </ol>
       )}
-      {current === null && runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}
+      {current === null && runner.state.status === "failed" ? (
+        <ErrorNotice error={runner.state.error} compact={true} />
+      ) : null}
       <OutputsSoFar made={switchOptions.options?.made ?? []} />
     </section>
   );

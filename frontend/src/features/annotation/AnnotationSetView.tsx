@@ -16,7 +16,13 @@ import { useSourceDocument } from "../sources/document/useSourceDocument";
 import { NO_ANSWER_PROBLEMS, type AnswerProblems } from "./annotationEditing";
 import type { AnnotationLabelOption } from "./annotationLabels";
 import AnnotationTextEditor from "./AnnotationTextEditor";
-import { documentOffsetsOf, groupByDocument, placeAnnotations, type AnnotatedSegment, type IndexedAnnotation } from "./annotationPlacement";
+import {
+  documentOffsetsOf,
+  groupByDocument,
+  placeAnnotations,
+  type AnnotatedSegment,
+  type IndexedAnnotation,
+} from "./annotationPlacement";
 import UnplacedAnnotations from "./UnplacedAnnotations";
 import type { AnnotationSetEditor } from "./useAnnotationSetEditing";
 import { useLabelListNames } from "./useLabelListNames";
@@ -63,7 +69,13 @@ function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, ask
             count={output.annotations.length}
             components={{
               document: <DocumentVersionName reference={output.document} />,
-              labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} showVersion={false} />,
+              labels: (
+                <ItemReferenceName
+                  reference={output.label_list}
+                  knownName={names?.listName ?? null}
+                  showVersion={false}
+                />
+              ),
             }}
           />
         </p>
@@ -72,7 +84,9 @@ function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, ask
       </div>
       {problems.general.length === 0 ? null : (
         <ul className="app-error-text list-disc pl-5 text-xs">
-          {problems.general.map((reason) => <li key={reason}>{reason}</li>)}
+          {problems.general.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
         </ul>
       )}
       {[...groups]
@@ -108,7 +122,16 @@ interface AnnotatedDocumentProps {
   problems: ReadonlyMap<number, readonly string[]>;
 }
 
-function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, named, editing, problems, askInProject }: AnnotatedDocumentProps) {
+function AnnotatedDocument({
+  reference,
+  annotations,
+  labelNames,
+  labelOptions,
+  named,
+  editing,
+  problems,
+  askInProject,
+}: AnnotatedDocumentProps) {
   const { t } = useTranslation();
   const segmentDisplayName = useSegmentNamer();
   const version = parseDocumentVersionRef(reference);
@@ -132,48 +155,84 @@ function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, n
   }, [document, annotations, problems]);
   return (
     <div className="space-y-3">
-      {named ? <h4 className="text-xs font-semibold"><DocumentVersionName reference={reference} /></h4> : null}
-      <LoadStatus state={state} loadingLabel={t("threads.output.annotationsLoading")} loadingClassName="justify-start" onRetry={reload} compact />
+      {named ? (
+        <h4 className="text-xs font-semibold">
+          <DocumentVersionName reference={reference} />
+        </h4>
+      ) : null}
+      <LoadStatus
+        state={state}
+        loadingLabel={t("threads.output.annotationsLoading")}
+        loadingClassName="justify-start"
+        onRetry={reload}
+        compact
+      />
       {/* A part without text, such as an entry's own part around its head and subentries, draws nothing (#209 5.2). */}
-      {placement?.segments.filter((segment) => segment.text.trim() !== "").map((segment) => {
-        const name = segment.segmentPath === "" ? null : segmentDisplayName(segment.segmentPath);
-        // A span is added in a segment the server can name; a document without segments has none.
-        const editProps: Partial<ComponentProps<typeof AnnotationTextEditor>> = editing === undefined || version === null || segment.segmentPath === "" ? {} : {
-          editable: true,
-          selectedId: editing.selectedId,
-          onSelectAnnotation: editing.select,
-          onUpdateAnnotationType: editing.relabel,
-          onDeleteAnnotation: editing.remove,
-          onAddAnnotation: (added) => {
-            const offsets = documentOffsetsOf(segment, added);
-            editing.add({ segment: formatSegmentRef(version, segment.segmentPath), ...offsets, quote: added.value, label: added.type });
-          },
-        };
-        return (
-          <div key={displayKeyOf(segment)}>
-            {name === null || version === null ? null : (
-              <h4 className="mb-1 text-xs font-semibold">
-                <WorkspaceLink route={appPaths.sourceDocument(version, segment.segmentPath)} title={`${reference}#${segment.segmentPath}`} className="app-link">{name}</WorkspaceLink>
-              </h4>
-            )}
-            <AskAboutSegment projectId={askInProject} version={version} segmentPath={segment.segmentPath} name={name}>
-              <AnnotationTextEditor
-                text={segment.text}
-                entities={segment.annotations}
-                labelNames={labelNames}
-                labelOptions={labelOptions}
-                {...editProps}
-                selectLabel={t("threads.output.annotationLabel")}
-                addLabel={t("threads.output.annotationAdd")}
-                deleteLabel={t("threads.output.annotationDelete")}
-                annotationListLabel={name === null ? t("threads.output.annotationsInText") : t("threads.output.annotationsInSegment", { segment: name })}
-              />
-            </AskAboutSegment>
-          </div>
-        );
-      })}
+      {placement?.segments
+        .filter((segment) => segment.text.trim() !== "")
+        .map((segment) => {
+          const name = segment.segmentPath === "" ? null : segmentDisplayName(segment.segmentPath);
+          // A span is added in a segment the server can name; a document without segments has none.
+          const editProps: Partial<ComponentProps<typeof AnnotationTextEditor>> =
+            editing === undefined || version === null || segment.segmentPath === ""
+              ? {}
+              : {
+                  editable: true,
+                  selectedId: editing.selectedId,
+                  onSelectAnnotation: editing.select,
+                  onUpdateAnnotationType: editing.relabel,
+                  onDeleteAnnotation: editing.remove,
+                  onAddAnnotation: (added) => {
+                    const offsets = documentOffsetsOf(segment, added);
+                    editing.add({
+                      segment: formatSegmentRef(version, segment.segmentPath),
+                      ...offsets,
+                      quote: added.value,
+                      label: added.type,
+                    });
+                  },
+                };
+          return (
+            <div key={displayKeyOf(segment)}>
+              {name === null || version === null ? null : (
+                <h4 className="mb-1 text-xs font-semibold">
+                  <WorkspaceLink
+                    route={appPaths.sourceDocument(version, segment.segmentPath)}
+                    title={`${reference}#${segment.segmentPath}`}
+                    className="app-link"
+                  >
+                    {name}
+                  </WorkspaceLink>
+                </h4>
+              )}
+              <AskAboutSegment projectId={askInProject} version={version} segmentPath={segment.segmentPath} name={name}>
+                <AnnotationTextEditor
+                  text={segment.text}
+                  entities={segment.annotations}
+                  labelNames={labelNames}
+                  labelOptions={labelOptions}
+                  {...editProps}
+                  selectLabel={t("threads.output.annotationLabel")}
+                  addLabel={t("threads.output.annotationAdd")}
+                  deleteLabel={t("threads.output.annotationDelete")}
+                  annotationListLabel={
+                    name === null
+                      ? t("threads.output.annotationsInText")
+                      : t("threads.output.annotationsInSegment", { segment: name })
+                  }
+                />
+              </AskAboutSegment>
+            </div>
+          );
+        })}
       {/* Without a text to show them in (still loading, unreadable, or no exact version), its annotations are listed. */}
-      {state.status === "loading" ? null : <UnplacedAnnotations annotations={placement?.unplaced ?? annotations} labelNames={labelNames} problems={problems} />}
+      {state.status === "loading" ? null : (
+        <UnplacedAnnotations
+          annotations={placement?.unplaced ?? annotations}
+          labelNames={labelNames}
+          problems={problems}
+        />
+      )}
     </div>
   );
 }

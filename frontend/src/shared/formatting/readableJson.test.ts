@@ -18,7 +18,9 @@ describe("the readable JSON layout (schema/readable-json/golden.json)", () => {
   });
 
   it("writes the golden file itself as it is stored", () => {
-    expect(`${readableJsonText(JSON.parse(fs.readFileSync(goldenFile, "utf8")))}\n`).toBe(fs.readFileSync(goldenFile, "utf8"));
+    expect(`${readableJsonText(JSON.parse(fs.readFileSync(goldenFile, "utf8")))}\n`).toBe(
+      fs.readFileSync(goldenFile, "utf8"),
+    );
   });
 
   it("leaves out what JSON.stringify leaves out, and refuses NaN", () => {
@@ -35,5 +37,4 @@ describe("the readable JSON layout (schema/readable-json/golden.json)", () => {
       expect(JSON.parse(readableJsonText(sparse))).toEqual([null, 1]);
     }
   });
-
 });

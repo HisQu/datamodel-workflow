@@ -12,12 +12,19 @@ const LISTED = [
   listedWorkflow("prepare", { fromBasis: true, partOf: [{ reference: "modelling@1", name: "modelling" }] }),
   listedWorkflow("own"),
 ];
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
-vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: () => Promise.resolve({ version: "fictional", workflows: LISTED }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
+vi.mock("../../../api/content/workflowsApi", () => ({
+  listWorkflows: () => Promise.resolve({ version: "fictional", workflows: LISTED }),
+}));
 vi.mock("../../../api/threads/threadsApi", () => ({ listRecentWorkflows: () => Promise.resolve([]) }));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
-  return { useUserPreferences: () => ({ status: "loaded", saving: false, preferences: DEFAULT_USER_PREFERENCES }), changePreferences: vi.fn() };
+  return {
+    useUserPreferences: () => ({ status: "loaded", saving: false, preferences: DEFAULT_USER_PREFERENCES }),
+    changePreferences: vi.fn(),
+  };
 });
 
 let container: HTMLDivElement;
@@ -32,11 +39,24 @@ beforeEach(() => {
 /** The sidebar as the shell mounts it: under a router with no routes of its own, at `address`. */
 async function renderAt(address: string) {
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, { initialEntries: [address] }, createElement(WorkflowLibrary, { projectId: "fictional-project" }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          { initialEntries: [address] },
+          createElement(WorkflowLibrary, { projectId: "fictional-project" }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
 }
-afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  container.remove();
+});
 
 // Spec: F111 (F97): the Workflows sidebar is grouped as the Thread view's chooser is, a star on each Workflow; one list
 // (`WorkflowGroupList`, its own test), not a second, flat one. The open Workflow, read from the address, is marked and its folded group open.

@@ -11,7 +11,13 @@ it("opens an app link in a new tab on Ctrl, Cmd or middle click, beside on Alt, 
   const root = createRoot(host);
   const handler = modifiedLinkClick(open);
   await act(async () => {
-    root.render(createElement("div", { onClickCapture: handler, onAuxClickCapture: handler }, createElement("a", { href: "/documents/d-1@v1?x=1#2" }, "Letter")));
+    root.render(
+      createElement(
+        "div",
+        { onClickCapture: handler, onAuxClickCapture: handler },
+        createElement("a", { href: "/documents/d-1@v1?x=1#2" }, "Letter"),
+      ),
+    );
     await Promise.resolve();
   });
   const link = host.querySelector("a");
@@ -24,11 +30,22 @@ it("opens an app link in a new tab on Ctrl, Cmd or middle click, beside on Alt, 
   expect(click("click", { button: 0, metaKey: true })).toBe(true);
   expect(click("auxclick", { button: 1 })).toBe(true);
   expect(click("click", { button: 0, altKey: true })).toBe(true);
-  link?.addEventListener("click", (event) => { event.preventDefault(); }, { once: true });
+  link?.addEventListener(
+    "click",
+    (event) => {
+      event.preventDefault();
+    },
+    { once: true },
+  );
   click("click", { button: 0 });
   expect(open.mock.calls).toEqual([
-    ["/documents/d-1@v1?x=1#2", "newTab"], ["/documents/d-1@v1?x=1#2", "newTab"], ["/documents/d-1@v1?x=1#2", "newTab"], ["/documents/d-1@v1?x=1#2", "beside"],
+    ["/documents/d-1@v1?x=1#2", "newTab"],
+    ["/documents/d-1@v1?x=1#2", "newTab"],
+    ["/documents/d-1@v1?x=1#2", "newTab"],
+    ["/documents/d-1@v1?x=1#2", "beside"],
   ]);
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   host.remove();
 });

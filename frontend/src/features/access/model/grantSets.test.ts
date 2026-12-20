@@ -22,7 +22,9 @@ describe("changing a group's set", () => {
     // An included installation group switches the keys on when 'off here' goes back to 'as the installation'.
     const base: readonly Grant[] = [VIEW, KEYS];
     expect(switchesOnServerKeys(grantedHere(base, [{ ...KEYS, override: "off" }]), grantedHere(base, []))).toBe(true);
-    expect(switchesOnServerKeys(grantedHere([VIEW], [{ ...KEYS, override: "off" }]), grantedHere([VIEW], []))).toBe(false);
+    expect(switchesOnServerKeys(grantedHere([VIEW], [{ ...KEYS, override: "off" }]), grantedHere([VIEW], []))).toBe(
+      false,
+    );
   });
 });
 
@@ -42,7 +44,9 @@ describe("what an included installation group does in one project", () => {
   const installation: readonly Grant[] = [VIEW, { permission: "curate", itemKind: "artifact" }];
 
   it("switches off only what the installation gives, and Curate's kinds together", () => {
-    expect(withInclusionChoice([], "curate", "off", installation, KINDS)).toEqual([{ permission: "curate", itemKind: "artifact", override: "off" }]);
+    expect(withInclusionChoice([], "curate", "off", installation, KINDS)).toEqual([
+      { permission: "curate", itemKind: "artifact", override: "off" },
+    ]);
     // switches on Curate for every kind, and goes back to the installation's choice.
     {
       const on = withInclusionChoice([], "curate", "on", [], KINDS);

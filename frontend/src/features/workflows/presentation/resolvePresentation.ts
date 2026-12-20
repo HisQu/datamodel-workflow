@@ -1,6 +1,15 @@
 import { lineageOf, type TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { PRESENTATION_PREFERENCES, PRESENTATIONS, type EditView, type PickView, type Presentation, type PresentationOperation, type PresentationPreferences, type ViewOf } from "./presentations";
+import {
+  PRESENTATION_PREFERENCES,
+  PRESENTATIONS,
+  type EditView,
+  type PickView,
+  type Presentation,
+  type PresentationOperation,
+  type PresentationPreferences,
+  type ViewOf,
+} from "./presentations";
 
 /**
  * Which view shows a type (ADR-0032 D8, types-tooling R2): its own, else its most specific
@@ -23,13 +32,19 @@ export function resolvePresentation<Operation extends PresentationOperation>(
   registry: readonly Presentation[] = PRESENTATIONS,
   preferences: PresentationPreferences = PRESENTATION_PREFERENCES,
 ): ResolvedPresentation<Operation> | null {
-  const views = new Map(registry.filter((entry): entry is Presentation<Operation> => entry.operation === operation).map((entry) => [entry.target, entry]));
+  const views = new Map(
+    registry
+      .filter((entry): entry is Presentation<Operation> => entry.operation === operation)
+      .map((entry) => [entry.target, entry]),
+  );
   const own = views.get(lineage.type);
   if (own !== undefined) return { presentation: own, via: "own", tied: [] };
   const extendsOf = new Map(lineage.classes.map((found) => [found.iri, new Set(found.extends)]));
   const candidates = lineage.classes.map((found) => found.iri).filter((iri) => views.has(iri));
   // Drop a candidate another candidate extends: it is less specific.
-  const nearest = candidates.filter((iri) => !candidates.some((other) => other !== iri && (extendsOf.get(other)?.has(iri) ?? false)));
+  const nearest = candidates.filter(
+    (iri) => !candidates.some((other) => other !== iri && (extendsOf.get(other)?.has(iri) ?? false)),
+  );
   const viewOf = (iri: string | null | undefined) => (iri === null || iri === undefined ? undefined : views.get(iri));
   const [only] = nearest;
   if (nearest.length === 1 && only !== undefined) {
@@ -55,6 +70,14 @@ export function pickViewsOf(accepts: readonly DataTypeRef[], lineages: readonly 
   return viewsOf(accepts, lineages, "pick");
 }
 
-function viewsOf<Operation extends "edit" | "pick">(accepts: readonly DataTypeRef[], lineages: readonly TypeLineage[], operation: Operation): ReadonlySet<ViewOf[Operation]> {
-  return new Set(accepts.filter((reference) => !reference.many).flatMap((reference) => resolvePresentation(lineageOf(reference, lineages), operation)?.presentation.view ?? []));
+function viewsOf<Operation extends "edit" | "pick">(
+  accepts: readonly DataTypeRef[],
+  lineages: readonly TypeLineage[],
+  operation: Operation,
+): ReadonlySet<ViewOf[Operation]> {
+  return new Set(
+    accepts
+      .filter((reference) => !reference.many)
+      .flatMap((reference) => resolvePresentation(lineageOf(reference, lineages), operation)?.presentation.view ?? []),
+  );
 }

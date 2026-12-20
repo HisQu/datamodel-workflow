@@ -156,7 +156,9 @@ export const NEW_TAB_PROJECT_PARAMETER = "project";
 
 /** The new tab, opened from a tab in `projectId` (or outside every project): the page opens at once, its choices there. */
 export function newTabAddress(projectId: string | null): string {
-  return projectId === null ? ROUTE_PATTERNS.newTab : `${ROUTE_PATTERNS.newTab}?${new URLSearchParams({ [NEW_TAB_PROJECT_PARAMETER]: projectId }).toString()}`;
+  return projectId === null
+    ? ROUTE_PATTERNS.newTab
+    : `${ROUTE_PATTERNS.newTab}?${new URLSearchParams({ [NEW_TAB_PROJECT_PARAMETER]: projectId }).toString()}`;
 }
 
 /** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
@@ -193,7 +195,10 @@ export function returnAfterSignInOf(state: unknown): ReturnAfterSignIn | null {
 }
 
 /** `state` for a page on the way, with the way back after signing in carried on from `from`. */
-export function carryingReturnAfterSignIn<State extends object>(state: State, from: unknown): State & Partial<ReturnAfterSignIn> {
+export function carryingReturnAfterSignIn<State extends object>(
+  state: State,
+  from: unknown,
+): State & Partial<ReturnAfterSignIn> {
   return { ...state, ...returnAfterSignInOf(from) };
 }
 
@@ -212,7 +217,9 @@ export function projectBase(segment: string): string {
 
 /** The address of `place`, a path these builders make for a project page, in project `projectId`. */
 export function placeAddress(projectId: string, place: string): string {
-  return place === "/" ? projectBase(projectId) : `${projectBase(projectId)}${place.startsWith("/") ? place : `/${place}`}`;
+  return place === "/"
+    ? projectBase(projectId)
+    : `${projectBase(projectId)}${place.startsWith("/") ? place : `/${place}`}`;
 }
 
 /** A project address split: which project, and the place in it with its query and fragment. */
@@ -293,7 +300,8 @@ export const appPaths = {
   projectSettingsAccess: (personId: string | null = null) =>
     `${ROUTE_PATTERNS.projectSettingsAccess}${personId === null ? "" : `?${new URLSearchParams({ [ACCESS_PERSON_PARAMETER]: personId }).toString()}`}`,
   /** One of the project's groups, or an installation group it includes, on its own screen. */
-  projectSettingsGroup: (groupId: string) => `${ROUTE_PATTERNS.projectSettingsAccess}/groups/${encodePathSegment(groupId)}`,
+  projectSettingsGroup: (groupId: string) =>
+    `${ROUTE_PATTERNS.projectSettingsAccess}/groups/${encodePathSegment(groupId)}`,
   projectSettingsRules: () => ROUTE_PATTERNS.projectSettingsRules,
   projectSettingsHistory: () => ROUTE_PATTERNS.projectSettingsHistory,
   projectSettingsGeneral: () => ROUTE_PATTERNS.projectSettingsGeneral,
@@ -340,11 +348,14 @@ export const appPaths = {
   threadHostOffer: (threadId: string, offerId: string) =>
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
   /** A batch run: one Workflow over many documents (FR-WF-5). */
-  batchVita: (batchId: string, vita: string) => `/batches/${encodePathSegment(batchId)}/vitae/${encodePathSegment(vita)}`,
+  batchVita: (batchId: string, vita: string) =>
+    `/batches/${encodePathSegment(batchId)}/vitae/${encodePathSegment(vita)}`,
   batch: (batchId: string) => `/batches/${encodePathSegment(batchId)}`,
   /** The process library, on one of its tabs (`?tab=steps`; Workflows by default). */
   workflows: (tab: LibraryTab = "workflows") =>
-    tab === "workflows" ? ROUTE_PATTERNS.workflows : `${ROUTE_PATTERNS.workflows}?${new URLSearchParams({ [LIBRARY_TAB_PARAMETER]: tab }).toString()}`,
+    tab === "workflows"
+      ? ROUTE_PATTERNS.workflows
+      : `${ROUTE_PATTERNS.workflows}?${new URLSearchParams({ [LIBRARY_TAB_PARAMETER]: tab }).toString()}`,
   /** The graph editor on a new, empty Workflow (AU-6, F37). */
   newWorkflow: () => ROUTE_PATTERNS.newWorkflow,
   /** The step form for a new step (authoring-ui.md AU-4). */
@@ -354,7 +365,10 @@ export const appPaths = {
   /** The artifact form for a new artifact (AU-5); with a statement, a modelling issue seen in it. */
   newArtifact: (issueFrom?: { readonly statement: string; readonly quote: string | null }) => {
     if (issueFrom === undefined) return ROUTE_PATTERNS.newArtifact;
-    const query = new URLSearchParams({ [ISSUE_STATEMENT_PARAMETER]: issueFrom.statement, ...(issueFrom.quote === null ? {} : { [ISSUE_QUOTE_PARAMETER]: issueFrom.quote }) });
+    const query = new URLSearchParams({
+      [ISSUE_STATEMENT_PARAMETER]: issueFrom.statement,
+      ...(issueFrom.quote === null ? {} : { [ISSUE_QUOTE_PARAMETER]: issueFrom.quote }),
+    });
     return `${ROUTE_PATTERNS.newArtifact}?${query.toString()}`;
   },
   newSkill: () => ROUTE_PATTERNS.newSkill,
@@ -376,9 +390,13 @@ export const appPaths = {
       ? ROUTE_PATTERNS.issueReport
       : `${ROUTE_PATTERNS.issueReport}?${new URLSearchParams({ [ISSUE_REPORT_REFERENCE_PARAMETER]: reference }).toString()}`,
   /** The form that opens a reading round; `runs` preselects those Runs' results. */
-  newReadingRound: (runs: readonly string[] = []) => (runs.length === 0 ? ROUTE_PATTERNS.newReadingRound : `${ROUTE_PATTERNS.newReadingRound}?${new URLSearchParams({ runs: runs.join(",") }).toString()}`),
+  newReadingRound: (runs: readonly string[] = []) =>
+    runs.length === 0
+      ? ROUTE_PATTERNS.newReadingRound
+      : `${ROUTE_PATTERNS.newReadingRound}?${new URLSearchParams({ runs: runs.join(",") }).toString()}`,
   readingRound: (roundId: string) => `/documents/reading-rounds/${encodePathSegment(roundId)}`,
-  readingRoundDocument: (roundId: string, item: number) => `/documents/reading-rounds/${encodePathSegment(roundId)}/${String(item)}`,
+  readingRoundDocument: (roundId: string, item: number) =>
+    `/documents/reading-rounds/${encodePathSegment(roundId)}/${String(item)}`,
   /** An extraction result, named by the Thread entry that holds its output. */
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.instances}/${encodePathSegment(threadId)}/${String(entry)}`,

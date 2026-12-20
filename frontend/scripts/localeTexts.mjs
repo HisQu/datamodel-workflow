@@ -70,7 +70,8 @@ export function readSeedTexts() {
 function* seedItemFiles(folder, inItems) {
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     const full = path.join(folder, entry.name);
-    if (entry.isDirectory() && entry.name !== "__pycache__") yield* seedItemFiles(full, inItems || entry.name === "items");
+    if (entry.isDirectory() && entry.name !== "__pycache__")
+      yield* seedItemFiles(full, inItems || entry.name === "items");
     else if (entry.isFile() && inItems) yield full;
   }
 }
@@ -93,7 +94,8 @@ function itemScreenTexts(file) {
 
 /** A seed item's own and translated screen texts; JSON that is no DMW item (no `dmw-…` format) gives none. */
 function jsonItemTexts(item) {
-  if (item === null || typeof item !== "object" || typeof item.format !== "string" || !item.format.startsWith("dmw-")) return [];
+  if (item === null || typeof item !== "object" || typeof item.format !== "string" || !item.format.startsWith("dmw-"))
+    return [];
   const texts = shownFields(item, "");
   for (const input of Array.isArray(item.declared_inputs) ? item.declared_inputs : []) {
     if (typeof input?.label === "string") texts.push([`declared_inputs.${input.name}.label`, input.label]);
@@ -109,5 +111,8 @@ function jsonItemTexts(item) {
 }
 
 function shownFields(source, prefix) {
-  return SHOWN_FIELDS.filter((field) => typeof source?.[field] === "string").map((field) => [`${prefix}${field}`, source[field]]);
+  return SHOWN_FIELDS.filter((field) => typeof source?.[field] === "string").map((field) => [
+    `${prefix}${field}`,
+    source[field],
+  ]);
 }

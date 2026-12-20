@@ -9,7 +9,6 @@ import CloudImportForm from "./CloudImportForm";
 import LocalImportForm from "./LocalImportForm";
 import type { ImportFormProps } from "./importSetup";
 
-
 /**
  * The one way in for documents (F4, F16), as the import's input view in the Thread view's
  * preparation (web-app.md WA-12): Lokal (a file or folder from this PC) or Cloud (a Git
@@ -34,7 +33,12 @@ export default function ImportForms({ projectId, corpusId, onStarted }: ImportFo
           size="regular"
           options={[
             { key: "local", label: t("sources.import.kinds.local"), title: t("sources.import.kindHints.local") },
-            { key: "cloud", label: t("sources.import.kinds.cloud"), title: t("sources.import.kindHints.cloud"), requires: chosenProjectDecision(projects, "manage_curators") },
+            {
+              key: "cloud",
+              label: t("sources.import.kinds.cloud"),
+              title: t("sources.import.kindHints.cloud"),
+              requires: chosenProjectDecision(projects, "manage_curators"),
+            },
           ]}
           selected={kind}
           onSelect={setKind}

@@ -25,31 +25,88 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
  * into that group, and a new one starts there. Groups are named as the project's list names them
  * (`groupNamer`).
  */
-export default function JoinLinks({ projectId, list, namer, preset, group, mayMake = true, unavailable }: JoinLinksProps) {
+export default function JoinLinks({
+  projectId,
+  list,
+  namer,
+  preset,
+  group,
+  mayMake = true,
+  unavailable,
+}: JoinLinksProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listJoinLinks(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  const shown = state.status === "loaded" ? state.value.filter((link) => group === undefined || link.groupId === group) : [];
+  const shown =
+    state.status === "loaded" ? state.value.filter((link) => group === undefined || link.groupId === group) : [];
   const [making, setMaking] = useState(false);
   const [revoking, setRevoking] = useState<JoinLink | null>(null);
 
   return (
-    <Section title={t("access.joinLinks.title")} hint={t("access.joinLinks.hint")}
-      actions={mayMake ? <AppButton variant="secondary" size="sm" unavailable={unavailable} onClick={() => { setMaking(true); }}>{t("access.joinLinks.new")}</AppButton> : undefined}>
-      {state.status !== "loaded" ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} /> : (
-        shown.length === 0 ? <EmptyState>{t("access.joinLinks.none")}</EmptyState> : (
-          <ul className="app-divide-y text-sm">
-            {shown.map((link) => (
-              <JoinLinkRow key={link.linkId} link={link} groupName={namer.name(link.groupId, link.groupName)} onRevoke={() => { setRevoking(link); }} />
-            ))}
-          </ul>
-        )
+    <Section
+      title={t("access.joinLinks.title")}
+      hint={t("access.joinLinks.hint")}
+      actions={
+        mayMake ? (
+          <AppButton
+            variant="secondary"
+            size="sm"
+            unavailable={unavailable}
+            onClick={() => {
+              setMaking(true);
+            }}
+          >
+            {t("access.joinLinks.new")}
+          </AppButton>
+        ) : undefined
+      }
+    >
+      {state.status !== "loaded" ? (
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
+      ) : shown.length === 0 ? (
+        <EmptyState>{t("access.joinLinks.none")}</EmptyState>
+      ) : (
+        <ul className="app-divide-y text-sm">
+          {shown.map((link) => (
+            <JoinLinkRow
+              key={link.linkId}
+              link={link}
+              groupName={namer.name(link.groupId, link.groupName)}
+              onRevoke={() => {
+                setRevoking(link);
+              }}
+            />
+          ))}
+        </ul>
       )}
-      {making ? <NewJoinLinkDialog projectId={projectId} list={list} namer={namer} preset={group ?? preset} onMade={refresh} onClose={() => { setMaking(false); }} /> : null}
+      {making ? (
+        <NewJoinLinkDialog
+          projectId={projectId}
+          list={list}
+          namer={namer}
+          preset={group ?? preset}
+          onMade={refresh}
+          onClose={() => {
+            setMaking(false);
+          }}
+        />
+      ) : null}
       {revoking === null ? null : (
-        <ConfirmAction title={t("access.joinLinks.revokeTitle", { group: namer.name(revoking.groupId, revoking.groupName) })} confirmLabel={t("access.joinLinks.revoke")} tone="danger"
-          onConfirm={async () => { await revokeJoinLink(revoking.linkId); refresh(); }} onClose={() => { setRevoking(null); }}>
-          <p>{t(revoking.state === "used_up" ? "access.joinLinks.revokeUsedUp" : "access.joinLinks.revokeExplained")}</p>
+        <ConfirmAction
+          title={t("access.joinLinks.revokeTitle", { group: namer.name(revoking.groupId, revoking.groupName) })}
+          confirmLabel={t("access.joinLinks.revoke")}
+          tone="danger"
+          onConfirm={async () => {
+            await revokeJoinLink(revoking.linkId);
+            refresh();
+          }}
+          onClose={() => {
+            setRevoking(null);
+          }}
+        >
+          <p>
+            {t(revoking.state === "used_up" ? "access.joinLinks.revokeUsedUp" : "access.joinLinks.revokeExplained")}
+          </p>
         </ConfirmAction>
       )}
     </Section>
@@ -85,14 +142,21 @@ function JoinLinkRow({ link, groupName, onRevoke }: { link: JoinLink; groupName:
       <div className="space-y-0.5">
         <p className="font-semibold">{groupName}</p>
         <p className="app-text-muted text-xs">
-          {t("access.joinLinks.made", { name: link.madeBy === "" ? t("access.joinLinks.someone") : link.madeBy, at: formatDateTime(link.madeAt, i18n.language) })}
+          {t("access.joinLinks.made", {
+            name: link.madeBy === "" ? t("access.joinLinks.someone") : link.madeBy,
+            at: formatDateTime(link.madeAt, i18n.language),
+          })}
           {" · "}
           {t("access.joinLinks.placesUsed", { uses: link.uses, count: link.maximumUses })}
           {" · "}
           {stateAndExpiry}
         </p>
       </div>
-      {link.state === "active" || link.state === "used_up" ? <AppButton variant="secondary" size="sm" onClick={onRevoke}>{t("access.joinLinks.revoke")}</AppButton> : null}
+      {link.state === "active" || link.state === "used_up" ? (
+        <AppButton variant="secondary" size="sm" onClick={onRevoke}>
+          {t("access.joinLinks.revoke")}
+        </AppButton>
+      ) : null}
     </li>
   );
 }

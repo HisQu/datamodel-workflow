@@ -50,10 +50,17 @@ export function ModuleReleases({ updates }: { updates: readonly ModuleUpdate[] }
     <ul className="space-y-0.5">
       {updates.map((update) => (
         <li key={update.module} className="[overflow-wrap:anywhere]">
-          <span className="font-medium">{update.name}</span>: {release(update.oldRelease, update.oldCommit, t("reviews.firstLines.none"))} →{" "}
+          <span className="font-medium">{update.name}</span>:{" "}
+          {release(update.oldRelease, update.oldCommit, t("reviews.firstLines.none"))} →{" "}
           {release(update.newRelease, update.newCommit, "")}
           {update.licence === null || update.licence === update.oldLicence ? null : (
-            <span> · {t("reviews.firstLines.licence", { licences: update.oldLicence === null ? update.licence : `${update.oldLicence} → ${update.licence}` })}</span>
+            <span>
+              {" "}
+              ·{" "}
+              {t("reviews.firstLines.licence", {
+                licences: update.oldLicence === null ? update.licence : `${update.oldLicence} → ${update.licence}`,
+              })}
+            </span>
           )}
         </li>
       ))}
@@ -65,19 +72,50 @@ export function ModuleReleases({ updates }: { updates: readonly ModuleUpdate[] }
 export function UpstreamChangeLine({ change }: { change: UpstreamChange }) {
   const { t } = useTranslation();
   const name = <span className="font-medium">{change.name}</span>;
-  const differs = change.licence === null ? t("reviews.firstLines.upstreamChanged") : t("reviews.firstLines.upstreamChangedUnder", { licence: change.licence });
+  const differs =
+    change.licence === null
+      ? t("reviews.firstLines.upstreamChanged")
+      : t("reviews.firstLines.upstreamChangedUnder", { licence: change.licence });
   const permission = change.permission;
-  const recorded = permission === null ? null : t("reviews.firstLines.permission", { grantedBy: permission.grantedBy, date: permission.grantedOn, scope: permission.scope });
-  if (!change.shareable) return <>{name} {differs} {t("reviews.firstLines.notPublished")} {recorded}</>;
-  if (permission === null) return <>{name} {differs}</>;
-  return <>{name} {differs} {permission.allowsPublishingChanges ? t("reviews.firstLines.permitted") : null} {recorded}</>;
+  const recorded =
+    permission === null
+      ? null
+      : t("reviews.firstLines.permission", {
+          grantedBy: permission.grantedBy,
+          date: permission.grantedOn,
+          scope: permission.scope,
+        });
+  if (!change.shareable)
+    return (
+      <>
+        {name} {differs} {t("reviews.firstLines.notPublished")} {recorded}
+      </>
+    );
+  if (permission === null)
+    return (
+      <>
+        {name} {differs}
+      </>
+    );
+  return (
+    <>
+      {name} {differs} {permission.allowsPublishingChanges ? t("reviews.firstLines.permitted") : null} {recorded}
+    </>
+  );
 }
 
 /** The upstream repository and branch, and the commit before and after. */
 function Source({ update }: { update: ModuleUpdate }) {
   const { t } = useTranslation();
   const link = upstreamLink(update.repository);
-  const repository = link === null ? update.repository : <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>;
+  const repository =
+    link === null ? (
+      update.repository
+    ) : (
+      <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">
+        {link.label}
+      </a>
+    );
   const commits = `${update.oldCommit === null ? t("reviews.firstLines.none") : shortReference("gitObject", update.oldCommit)} → ${shortReference("gitObject", update.newCommit)}`;
   return (
     <>
@@ -95,7 +133,9 @@ function transition(update: ModuleUpdate): string {
 
 /** The branch it follows, and the one it followed before where the import switches it. */
 function refs(update: ModuleUpdate): string {
-  return update.oldRef === null || update.oldRef === update.ref ? (update.ref ?? "") : `${update.oldRef} → ${update.ref ?? ""}`;
+  return update.oldRef === null || update.oldRef === update.ref
+    ? (update.ref ?? "")
+    : `${update.oldRef} → ${update.ref ?? ""}`;
 }
 
 /** A module's release as its file names it, else its commit. */

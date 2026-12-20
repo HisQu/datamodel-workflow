@@ -20,17 +20,29 @@ interface SidebarShelfProps {
  * in this browser (F44, F108): the Runs sidebar's shelves and the categories of a Workflow
  * list (#251). Closed, the rows a caller still shows, such as the open one, stay.
  */
-export default function SidebarShelf({ storageKey, title, dropZone, children, openByDefault = false }: SidebarShelfProps) {
+export default function SidebarShelf({
+  storageKey,
+  title,
+  dropZone,
+  children,
+  openByDefault = false,
+}: SidebarShelfProps) {
   const [open, setOpen] = useStoredOpen(storageKey, openByDefault);
   return (
     <section {...dropZone} className={dropZone === undefined ? undefined : "rounded outline-dashed outline-1"}>
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => { setOpen(!open); }}
+        onClick={() => {
+          setOpen(!open);
+        }}
         className="app-text-muted flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs font-semibold hover:underline"
       >
-        {open ? <ChevronDownIcon className="h-3 w-3" aria-hidden="true" /> : <ChevronRightIcon className="h-3 w-3" aria-hidden="true" />}
+        {open ? (
+          <ChevronDownIcon className="h-3 w-3" aria-hidden="true" />
+        ) : (
+          <ChevronRightIcon className="h-3 w-3" aria-hidden="true" />
+        )}
         {title}
       </button>
       {children(open)}

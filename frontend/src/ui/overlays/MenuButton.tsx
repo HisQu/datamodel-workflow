@@ -8,8 +8,7 @@ import DropdownPopover from "./DropdownPopover";
 
 /** What choosing a menu item does: run an action, or open a page in its own window. */
 export type MenuItemAction =
-  | { readonly kind: "select"; readonly onSelect: () => void }
-  | { readonly kind: "open"; readonly href: string };
+  { readonly kind: "select"; readonly onSelect: () => void } | { readonly kind: "open"; readonly href: string };
 
 /** A second action on an item's row, such as a gear for that item's settings. It is its own
  * menu item, so the keyboard and screen readers reach it; the eye sees it on hover or focus. */
@@ -88,7 +87,15 @@ type StopProps = (key: string) => { ref: (element: HTMLElement | null) => void; 
  * closes it. Choosing an item closes the menu first. No submenus: they fail on touch and
  * are fiddly with a mouse (web-app.md WA-5).
  */
-export default function MenuButton({ sections: given, renderTrigger, align = "left", width = "sm", className, header, footer }: MenuButtonProps) {
+export default function MenuButton({
+  sections: given,
+  renderTrigger,
+  align = "left",
+  width = "sm",
+  className,
+  header,
+  footer,
+}: MenuButtonProps) {
   const { t } = useTranslation();
   const sections = given.map((section) => ({ ...section, items: section.items.flatMap((item) => decided(t, item)) }));
   const [open, setOpen] = useState(false);
@@ -159,10 +166,18 @@ export default function MenuButton({ sections: given, renderTrigger, align = "le
   };
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, () => void> = {
-      ArrowDown: () => { step(1); },
-      ArrowUp: () => { step(-1); },
-      Home: () => { setFocused(enabled[0] ?? focused); },
-      End: () => { setFocused(enabled.at(-1) ?? focused); },
+      ArrowDown: () => {
+        step(1);
+      },
+      ArrowUp: () => {
+        step(-1);
+      },
+      Home: () => {
+        setFocused(enabled[0] ?? focused);
+      },
+      End: () => {
+        setFocused(enabled.at(-1) ?? focused);
+      },
       Escape: close,
     };
     const move = moves[event.key];
@@ -179,7 +194,9 @@ export default function MenuButton({ sections: given, renderTrigger, align = "le
   };
 
   const stopProps: StopProps = (key) => ({
-    ref: (element) => { stopRefs.current.set(key, element); },
+    ref: (element) => {
+      stopRefs.current.set(key, element);
+    },
     role: "menuitem",
     tabIndex: key === activeKey ? 0 : -1,
   });
@@ -192,29 +209,49 @@ export default function MenuButton({ sections: given, renderTrigger, align = "le
           "aria-haspopup": "menu",
           "aria-expanded": open,
           "aria-controls": open ? menuId : undefined,
-          onClick: () => { if (open) { setOpen(false); } else { openAt(enabled[0]); } },
+          onClick: () => {
+            if (open) {
+              setOpen(false);
+            } else {
+              openAt(enabled[0]);
+            }
+          },
           onKeyDown: onTriggerKeyDown,
         },
         open,
       )}
       <DropdownPopover open={open} align={align} width={width}>
-        {header === undefined ? null : <>{header}<div aria-hidden="true" className="app-menu-separator" /></>}
+        {header === undefined ? null : (
+          <>
+            {header}
+            <div aria-hidden="true" className="app-menu-separator" />
+          </>
+        )}
         <div id={menuId} role="menu" aria-labelledby={buttonId} className="p-1" onKeyDown={onMenuKeyDown}>
-          {sections.filter((section) => section.items.length > 0).map((section, sectionIndex) => (
-            <Fragment key={section.id}>
-              {sectionIndex > 0 ? <div role="separator" className="app-menu-separator my-1" /> : null}
-              <div role="group" aria-label={section.heading}>
-                {section.heading === undefined ? null : (
-                  <p aria-hidden="true" className={section.headingIsTitle === true ? "app-title truncate px-3 pb-0.5 pt-1.5 text-sm font-semibold" : "app-label px-3 pb-0.5 pt-1.5 text-xs"}>
-                    {section.heading}
-                  </p>
-                )}
-                {section.items.map((item) => (
-                  <MenuRow key={item.id} item={item} stopProps={stopProps} choose={choose} close={close} />
-                ))}
-              </div>
-            </Fragment>
-          ))}
+          {sections
+            .filter((section) => section.items.length > 0)
+            .map((section, sectionIndex) => (
+              <Fragment key={section.id}>
+                {sectionIndex > 0 ? <div role="separator" className="app-menu-separator my-1" /> : null}
+                <div role="group" aria-label={section.heading}>
+                  {section.heading === undefined ? null : (
+                    <p
+                      aria-hidden="true"
+                      className={
+                        section.headingIsTitle === true
+                          ? "app-title truncate px-3 pb-0.5 pt-1.5 text-sm font-semibold"
+                          : "app-label px-3 pb-0.5 pt-1.5 text-xs"
+                      }
+                    >
+                      {section.heading}
+                    </p>
+                  )}
+                  {section.items.map((item) => (
+                    <MenuRow key={item.id} item={item} stopProps={stopProps} choose={choose} close={close} />
+                  ))}
+                </div>
+              </Fragment>
+            ))}
         </div>
         {footer}
       </DropdownPopover>
@@ -222,7 +259,8 @@ export default function MenuButton({ sections: given, renderTrigger, align = "le
   );
 }
 
-const ITEM_CLASS = "app-nav-item flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed";
+const ITEM_CLASS =
+  "app-nav-item flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed";
 
 interface MenuRowProps {
   item: MenuItem;
@@ -235,7 +273,11 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
   const { action, rowAction } = item;
   const content = (
     <>
-      {item.icon === undefined ? null : <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
+      {item.icon === undefined ? null : (
+        <span className="shrink-0" aria-hidden="true">
+          {item.icon}
+        </span>
+      )}
       {item.unavailable === undefined ? (
         <span className={item.wrap === true ? "min-w-0 break-words" : "truncate"}>{item.label}</span>
       ) : (
@@ -250,7 +292,16 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
   return (
     <div role="none" className="group flex items-center">
       {action.kind === "open" && item.unavailable === undefined ? (
-        <a {...stopProps(item.id)} href={action.href} target="_blank" rel="noopener" className={classNames(ITEM_CLASS, item.className)} onClick={() => { close(); }}>
+        <a
+          {...stopProps(item.id)}
+          href={action.href}
+          target="_blank"
+          rel="noopener"
+          className={classNames(ITEM_CLASS, item.className)}
+          onClick={() => {
+            close();
+          }}
+        >
           {content}
         </a>
       ) : (
@@ -260,7 +311,13 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
           disabled={item.unavailable === undefined ? item.disabled : undefined}
           aria-disabled={item.unavailable === undefined ? undefined : "true"}
           className={classNames(ITEM_CLASS, item.className)}
-          onClick={item.unavailable !== undefined || action.kind === "open" ? undefined : () => { choose(action.onSelect); }}
+          onClick={
+            item.unavailable !== undefined || action.kind === "open"
+              ? undefined
+              : () => {
+                  choose(action.onSelect);
+                }
+          }
         >
           {content}
         </button>
@@ -272,7 +329,9 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
           aria-label={rowAction.label}
           title={rowAction.label}
           className="app-nav-item mr-1 shrink-0 p-1.5 opacity-0 focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
-          onClick={() => { choose(rowAction.onSelect); }}
+          onClick={() => {
+            choose(rowAction.onSelect);
+          }}
         >
           {rowAction.icon}
         </button>

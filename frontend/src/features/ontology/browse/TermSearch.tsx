@@ -39,7 +39,8 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
   }, [text]);
 
   const load = useCallback(
-    (signal: AbortSignal) => (query === "" ? Promise.resolve(NO_RESULTS) : searchOntologyTerms(projectId, commit, query, signal)),
+    (signal: AbortSignal) =>
+      query === "" ? Promise.resolve(NO_RESULTS) : searchOntologyTerms(projectId, commit, query, signal),
     [projectId, commit, query],
   );
   const { state, reload } = useLoad(load);
@@ -89,8 +90,13 @@ export default function TermSearch({ projectId, commit, onPick, moduleName }: Te
               {state.value.map((hit) => {
                 const { term } = hit;
                 const shown = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
-                const replaced = term.replacedBy.length === 0 ? null : `${t("reviews.lifecycle.replacedBy")} ${term.replacedBy.map(compactIri).join(", ")}`;
-                const why = [moduleName?.(term.module), replaced, reason(hit, shown)].filter((part) => part != null && part !== "");
+                const replaced =
+                  term.replacedBy.length === 0
+                    ? null
+                    : `${t("reviews.lifecycle.replacedBy")} ${term.replacedBy.map(compactIri).join(", ")}`;
+                const why = [moduleName?.(term.module), replaced, reason(hit, shown)].filter(
+                  (part) => part != null && part !== "",
+                );
                 return (
                   <li key={term.iri}>
                     <button

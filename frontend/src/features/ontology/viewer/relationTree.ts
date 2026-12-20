@@ -1,11 +1,5 @@
-import type {
-  OntologyEntity,
-  OntologyEntityType,
-  OntologyViewerModel,
-} from "./types";
-import {
-  entityDisplayName,
-} from "./types";
+import type { OntologyEntity, OntologyEntityType, OntologyViewerModel } from "./types";
+import { entityDisplayName } from "./types";
 
 export type RelationPropertyType = "objectProperties" | "dataProperties";
 
@@ -21,10 +15,7 @@ export interface OntologyEntityIndexes {
   entityTypeByIri: Map<string, OntologyEntityType>;
 }
 
-export const RELATION_PROPERTY_TYPES: RelationPropertyType[] = [
-  "objectProperties",
-  "dataProperties",
-];
+export const RELATION_PROPERTY_TYPES: RelationPropertyType[] = ["objectProperties", "dataProperties"];
 
 export function buildOntologyEntityIndexes(model: OntologyViewerModel): OntologyEntityIndexes {
   const entitiesByIri = new Map<string, OntologyEntity>();
@@ -45,7 +36,7 @@ export function buildOntologyEntityIndexes(model: OntologyViewerModel): Ontology
 export function buildOntologyRelations(
   model: OntologyViewerModel,
   entitiesByIri: Map<string, OntologyEntity>,
-  entityTypeByIri: Map<string, OntologyEntityType>
+  entityTypeByIri: Map<string, OntologyEntityType>,
 ): OntologyRelation[] {
   const relations: OntologyRelation[] = [];
 
@@ -80,18 +71,14 @@ export function buildOntologyRelations(
   return relations.sort((left, right) => {
     const leftSource = entitiesByIri.get(left.sourceIri);
     const rightSource = entitiesByIri.get(right.sourceIri);
-    const sourceCompare = entityDisplayName(leftSource).localeCompare(
-      entityDisplayName(rightSource)
-    );
+    const sourceCompare = entityDisplayName(leftSource).localeCompare(entityDisplayName(rightSource));
     if (sourceCompare !== 0) {
       return sourceCompare;
     }
 
     const leftProperty = entitiesByIri.get(left.propertyIri);
     const rightProperty = entitiesByIri.get(right.propertyIri);
-    const propertyCompare = entityDisplayName(leftProperty).localeCompare(
-      entityDisplayName(rightProperty)
-    );
+    const propertyCompare = entityDisplayName(leftProperty).localeCompare(entityDisplayName(rightProperty));
     if (propertyCompare !== 0) {
       return propertyCompare;
     }
@@ -102,9 +89,7 @@ export function buildOntologyRelations(
   });
 }
 
-export function groupRelationsBySource(
-  relations: OntologyRelation[]
-): Map<string, OntologyRelation[]> {
+export function groupRelationsBySource(relations: OntologyRelation[]): Map<string, OntologyRelation[]> {
   const relationsBySource = new Map<string, OntologyRelation[]>();
   relations.forEach((relation) => {
     const sourceRelations = relationsBySource.get(relation.sourceIri) || [];
@@ -114,9 +99,7 @@ export function groupRelationsBySource(
   return relationsBySource;
 }
 
-export function groupRelationsByTarget(
-  relations: OntologyRelation[]
-): Map<string, OntologyRelation[]> {
+export function groupRelationsByTarget(relations: OntologyRelation[]): Map<string, OntologyRelation[]> {
   const relationsByTarget = new Map<string, OntologyRelation[]>();
   relations.forEach((relation) => {
     const targetRelations = relationsByTarget.get(relation.targetIri) || [];

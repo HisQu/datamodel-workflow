@@ -61,20 +61,32 @@ export function answeringStep(
       }
       const unanswered = memory.unanswered;
       const target: ChangeSetChoice = unanswered === null ? choice : { kind: "existing", changeSetId: unanswered };
-      const reviewedIn = unanswered === null && target.kind === "existing" ? ((await getReview(target.changeSetId)).reviewSubject?.threadId ?? null) : null;
+      const reviewedIn =
+        unanswered === null && target.kind === "existing"
+          ? ((await getReview(target.changeSetId)).reviewSubject?.threadId ?? null)
+          : null;
       const started = unanswered === null && (reviewedIn === null || reviewedIn === shownIn) ? await before() : null;
       if (started !== null && "savedBefore" in started) return { kind: "savedBefore", threadId: started.threadId };
       const key = started === null ? undefined : proposalKey(started);
       const sent: { edits: readonly ItemEdit[] | null } = { edits: null };
-      const recorded = target.kind === "new" ? builders.map((build, index): CommitBuilder => (index > 0 ? build : async (head) => {
-        const edits = await build(head);
-        sent.edits = edits;
-        return edits;
-      })) : builders;
+      const recorded =
+        target.kind === "new"
+          ? builders.map((build, index): CommitBuilder =>
+              index > 0
+                ? build
+                : async (head) => {
+                    const edits = await build(head);
+                    sent.edits = edits;
+                    return edits;
+                  },
+            )
+          : builders;
       let outcome;
       const opened: { changeSetId: string | null } = { changeSetId: null };
       try {
-        outcome = await commitToChangeSet(projectId, target, recorded, key, (changeSetId) => { opened.changeSetId = changeSetId; });
+        outcome = await commitToChangeSet(projectId, target, recorded, key, (changeSetId) => {
+          opened.changeSetId = changeSetId;
+        });
       } catch (caught) {
         // A later commit failed after the first opened the change set: the next save goes on in it, so a revised
         // draft replaces what stands there instead of the first proposal being replayed (Sol on 1c37973bb, P2-2).
@@ -85,7 +97,8 @@ export function answeringStep(
         // No answer at all, or the server's own failure: the proposal may stand, so the next save recovers it first.
         const failure = toUiError(caught);
         const unknown = failure.kind !== "problem" || failure.problem.status >= 500;
-        if (unknown && key !== undefined && sent.edits !== null && target.kind === "new") memory.lost = { key, title: target.title, edits: sent.edits };
+        if (unknown && key !== undefined && sent.edits !== null && target.kind === "new")
+          memory.lost = { key, title: target.title, edits: sent.edits };
         throw caught;
       }
       const changeSetId = outcome.kind === "proposed" ? outcome.changeSetId : unanswered;

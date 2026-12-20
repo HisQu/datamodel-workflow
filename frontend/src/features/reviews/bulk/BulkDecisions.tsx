@@ -29,8 +29,10 @@ export default function BulkDecisions({
   const names = useReviewTermNames(review);
   // As the outline names a term (P-E): the review's names in the reader's language first, then the candidate summary's
   // label (English or untagged, from the server), then that it has none, never its IRI's end (P-F).
-  const termName = (iri: string, summaryLabel: string | null | undefined) => names[iri] ?? summaryLabel ?? t("reviews.unnamedTerm");
-  const keepable = canEdit && candidates !== null ? bulkKeepableCandidates(candidates.candidates, candidates.bulkKeepThreshold) : [];
+  const termName = (iri: string, summaryLabel: string | null | undefined) =>
+    names[iri] ?? summaryLabel ?? t("reviews.unnamedTerm");
+  const keepable =
+    canEdit && candidates !== null ? bulkKeepableCandidates(candidates.candidates, candidates.bulkKeepThreshold) : [];
   // Nothing safe to decide in bulk says nothing (Johannes, 14 Dec 14:22: an element only saying something is absent goes).
   if (keepable.length === 0 || candidates === null) {
     return null;

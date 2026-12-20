@@ -3,7 +3,13 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LABEL, servedRegest, text, type FixtureStatement, type Said } from "../../../../vendor/regest-view/testing/servedRegest";
+import {
+  LABEL,
+  servedRegest,
+  text,
+  type FixtureStatement,
+  type Said,
+} from "../../../../vendor/regest-view/testing/servedRegest";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
@@ -12,9 +18,19 @@ import TextWithStatements from "./TextWithStatements";
 const { readRole } = vi.hoisted(() => ({ readRole: vi.fn() }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
 vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
-vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
-vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
-vi.mock("../../../chatReferences", async (original) => ({ ...await original(), SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
+vi.mock("../../../../api/content/ontologyApi", async (original) => ({
+  ...(await original()),
+  listOntologyTerms: () => Promise.resolve({ terms: [] }),
+}));
+vi.mock("../../../../shell/workspace", () => ({
+  WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children),
+  useWorkspace: () => ({ open: vi.fn() }),
+}));
+vi.mock("../../../chatReferences", async (original) => ({
+  ...(await original()),
+  SelectionToChat: ({ children }: { children: ReactNode }) => children,
+  AskInChatButton: () => null,
+}));
 
 // A fictional single-line font for the measured lanes.
 beforeEach(() => {
@@ -23,39 +39,96 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
   vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
     const width = (this.endOffset - this.startOffset) * 10;
-    return (width > 0 ? [{ left: this.startOffset * 10, right: this.endOffset * 10, top: 0, bottom: 16, width, height: 16 }] : []) as unknown as DOMRectList;
+    return (width > 0
+      ? [{ left: this.startOffset * 10, right: this.endOffset * 10, top: 0, bottom: 16, width, height: 16 }]
+      : []) as unknown as DOMRectList;
   });
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
 });
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); window.localStorage.clear(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
 
 // Fictional terms and text of two parts; no real person, source or term.
 const MODEL = "https://example.invalid/fictional#";
 const ENTITY = "https://example.invalid/entities/";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const triple = (subject: string, predicate: string, object: Said[2]): Said => [`${ENTITY}${subject}`, predicate, object];
+const triple = (subject: string, predicate: string, object: Said[2]): Said => [
+  `${ENTITY}${subject}`,
+  predicate,
+  object,
+];
 const at = (start: number, end: number) => [{ start, end, quote: "" }];
-const statement = (number: number, says: Said[], words: FixtureStatement["words"]): FixtureStatement => ({ number, says, note: "", words });
-const source = { ref: { documentId: "document", version: "version" }, fullText: "Ada petitions. Bea answers.", metadata: {}, segments: [
-  { segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 15, text: "Ada petitions. " },
-  { segmentPath: "paragraph.2", segmentType: "paragraph", start: 15, end: 27, text: "Bea answers." },
-] };
-const profile = (content: Record<string, unknown>) => { readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content } })); };
-const petition = (number: number, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`), triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}e${String(number)}`), triple(`e${String(number)}`, TYPE, `${MODEL}Petition`)], at(start, end));
+const statement = (number: number, says: Said[], words: FixtureStatement["words"]): FixtureStatement => ({
+  number,
+  says,
+  note: "",
+  words,
+});
+const source = {
+  ref: { documentId: "document", version: "version" },
+  fullText: "Ada petitions. Bea answers.",
+  metadata: {},
+  segments: [
+    { segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 15, text: "Ada petitions. " },
+    { segmentPath: "paragraph.2", segmentType: "paragraph", start: 15, end: 27, text: "Bea answers." },
+  ],
+};
+const profile = (content: Record<string, unknown>) => {
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content } }));
+};
+const petition = (number: number, start: number, end: number) =>
+  statement(
+    number,
+    [
+      triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`),
+      triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}e${String(number)}`),
+      triple(`e${String(number)}`, TYPE, `${MODEL}Petition`),
+    ],
+    at(start, end),
+  );
 
 // Each test reads its own project, whose view the page keeps once read.
 async function shown(root: Root, project: string, statements: FixtureStatement[]) {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-      document: source, project, regest: servedRegest([{ source: "result-r", model: `model@${project.slice(-1).repeat(40)}`, statements }]), accepted: true,
-      annotations: null, askInProject: undefined, askWith: null,
-    })));
+    root.render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(TextWithStatements, {
+          document: source,
+          project,
+          regest: servedRegest([{ source: "result-r", model: `model@${project.slice(-1).repeat(40)}`, statements }]),
+          accepted: true,
+          annotations: null,
+          askInProject: undefined,
+          askWith: null,
+        }),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 }
-const click = async (element: Element | null | undefined) => { await act(async () => { (element as HTMLElement | null)?.click(); await Promise.resolve(); }); };
-const button = (container: HTMLElement, name: string) => [...container.querySelectorAll("button")].find((each) => each.textContent === name);
+const click = async (element: Element | null | undefined) => {
+  await act(async () => {
+    (element as HTMLElement | null)?.click();
+    await Promise.resolve();
+  });
+};
+const button = (container: HTMLElement, name: string) =>
+  [...container.querySelectorAll("button")].find((each) => each.textContent === name);
 
 it("pins the text by default, unpins and pins it again, and remembers the reader's choice", async () => {
   // Spec: IM-THREAD 2 Dec 14:15, "pinned by default and unpinnable so that you can always have the current context within
@@ -73,7 +146,10 @@ it("pins the text by default, unpins and pins it again, and remembers the reader
     await click(button(container, "Unpin text"));
     expect(container.querySelector(".app-regest-controls")).toBeNull();
     expect(pinnedParts()).toBe(0);
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     root = createRoot(container);
     await shown(root, "project-p", [petition(1, 0, 3), petition(2, 15, 18)]);
     expect(pinnedParts()).toBe(0);
@@ -81,7 +157,10 @@ it("pins the text by default, unpins and pins it again, and remembers the reader
     expect(pinnedParts()).toBe(2);
     expect(button(container, "Unpin text")).toBeDefined();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
   }
 });
 
@@ -90,20 +169,54 @@ it("marks entities part by part, and the row's box ticks all parts, shows a mixe
   // subentries at once (#265). Daniel's viewer starts with none marked.
   await i18n.changeLanguage("en");
   profile({
-    evidence: { classes: [`${MODEL}Attestation`] }, mentions: [`${MODEL}Mention`], entity_links: [`${MODEL}attests`],
-    entities: [{ classes: [`${MODEL}Person`] }], statements: { content: [`${MODEL}asserts`], participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` } },
+    evidence: { classes: [`${MODEL}Attestation`] },
+    mentions: [`${MODEL}Mention`],
+    entity_links: [`${MODEL}attests`],
+    entities: [{ classes: [`${MODEL}Person`] }],
+    statements: {
+      content: [`${MODEL}asserts`],
+      participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` },
+    },
   });
   // A petition by each person, who is attested on their own words (an entity has words only where a statement names it).
-  const by = (number: number, who: string, start: number, end: number) => statement(number, [triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`), triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}e${String(number)}`), triple(`e${String(number)}`, TYPE, `${MODEL}Petition`),
-    triple(`e${String(number)}`, `${MODEL}participation`, `${ENTITY}p${String(number)}`), triple(`p${String(number)}`, `${MODEL}actor`, `${ENTITY}${who}`), triple(who, TYPE, `${MODEL}Person`)], at(start, end));
-  const attested = (number: number, who: string, start: number, end: number) => statement(number, [triple(`a${String(number)}`, TYPE, `${MODEL}Attestation`), triple(`a${String(number)}`, `${MODEL}attests`, `${ENTITY}${who}`), triple(who, TYPE, `${MODEL}Person`)], at(start, end));
+  const by = (number: number, who: string, start: number, end: number) =>
+    statement(
+      number,
+      [
+        triple(`f${String(number)}`, TYPE, `${MODEL}Factoid`),
+        triple(`f${String(number)}`, `${MODEL}asserts`, `${ENTITY}e${String(number)}`),
+        triple(`e${String(number)}`, TYPE, `${MODEL}Petition`),
+        triple(`e${String(number)}`, `${MODEL}participation`, `${ENTITY}p${String(number)}`),
+        triple(`p${String(number)}`, `${MODEL}actor`, `${ENTITY}${who}`),
+        triple(who, TYPE, `${MODEL}Person`),
+      ],
+      at(start, end),
+    );
+  const attested = (number: number, who: string, start: number, end: number) =>
+    statement(
+      number,
+      [
+        triple(`a${String(number)}`, TYPE, `${MODEL}Attestation`),
+        triple(`a${String(number)}`, `${MODEL}attests`, `${ENTITY}${who}`),
+        triple(who, TYPE, `${MODEL}Person`),
+      ],
+      at(start, end),
+    );
   const container = document.createElement("div");
   const root = createRoot(container);
-  const entityBars = () => [...container.querySelectorAll("button[data-annotation-id^='evidence:entity:']")].map((bar) => bar.getAttribute("aria-label"));
+  const entityBars = () =>
+    [...container.querySelectorAll("button[data-annotation-id^='evidence:entity:']")].map((bar) =>
+      bar.getAttribute("aria-label"),
+    );
   const master = () => container.querySelector<HTMLInputElement>(".app-regest-controls input[type=checkbox]");
   const partBoxes = () => [...container.querySelectorAll<HTMLInputElement>("section input[type=checkbox]")];
   try {
-    await shown(root, "project-e", [by(1, "ada", 0, 14), by(2, "bea", 15, 27), attested(3, "ada", 0, 3), attested(4, "bea", 15, 18)]);
+    await shown(root, "project-e", [
+      by(1, "ada", 0, 14),
+      by(2, "bea", 15, 27),
+      attested(3, "ada", 0, 3),
+      attested(4, "bea", 15, 18),
+    ]);
     expect(entityBars()).toEqual([]);
     expect(partBoxes().map((box) => box.checked)).toEqual([false, false]);
     await click(partBoxes()[1]);
@@ -117,7 +230,10 @@ it("marks entities part by part, and the row's box ticks all parts, shows a mixe
     expect(entityBars()).toEqual([]);
     expect(master()?.checked).toBe(false);
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
   }
 });
 
@@ -126,14 +242,42 @@ it("names a claim's participant by the person its mention stands for, and lists 
   // shows the person, not the mention record; the view's `mention_path` names the way, over all the page's statements.
   await i18n.changeLanguage("en");
   profile({
-    evidence: { classes: [`${MODEL}Attestation`, `${MODEL}Mention`] }, mentions: [`${MODEL}Mention`], entity_links: [`${MODEL}attests`],
-    mention_path: [`${MODEL}refersTo`, `${MODEL}attests`], entities: [{ classes: [`${MODEL}Person`] }],
-    statements: { content: [`${MODEL}asserts`], participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` } },
+    evidence: { classes: [`${MODEL}Attestation`, `${MODEL}Mention`] },
+    mentions: [`${MODEL}Mention`],
+    entity_links: [`${MODEL}attests`],
+    mention_path: [`${MODEL}refersTo`, `${MODEL}attests`],
+    entities: [{ classes: [`${MODEL}Person`] }],
+    statements: {
+      content: [`${MODEL}asserts`],
+      participation: { property: `${MODEL}participation`, actor: `${MODEL}actor`, role: `${MODEL}role` },
+    },
   });
-  const claim = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Petition`),
-    triple("e1", `${MODEL}participation`, `${ENTITY}p1`), triple("p1", `${MODEL}actor`, `${ENTITY}m1`)], at(0, 14));
-  const mention = statement(2, [triple("m1", TYPE, `${MODEL}Mention`), triple("m1", `${MODEL}refersTo`, `${ENTITY}a1`)], at(0, 3));
-  const person = statement(3, [triple("a1", TYPE, `${MODEL}Attestation`), triple("a1", `${MODEL}attests`, `${ENTITY}ada`), triple("ada", TYPE, `${MODEL}Person`), triple("ada", LABEL, text("Ada Fictional"))], at(0, 3));
+  const claim = statement(
+    1,
+    [
+      triple("f1", TYPE, `${MODEL}Factoid`),
+      triple("f1", `${MODEL}asserts`, `${ENTITY}e1`),
+      triple("e1", TYPE, `${MODEL}Petition`),
+      triple("e1", `${MODEL}participation`, `${ENTITY}p1`),
+      triple("p1", `${MODEL}actor`, `${ENTITY}m1`),
+    ],
+    at(0, 14),
+  );
+  const mention = statement(
+    2,
+    [triple("m1", TYPE, `${MODEL}Mention`), triple("m1", `${MODEL}refersTo`, `${ENTITY}a1`)],
+    at(0, 3),
+  );
+  const person = statement(
+    3,
+    [
+      triple("a1", TYPE, `${MODEL}Attestation`),
+      triple("a1", `${MODEL}attests`, `${ENTITY}ada`),
+      triple("ada", TYPE, `${MODEL}Person`),
+      triple("ada", LABEL, text("Ada Fictional")),
+    ],
+    at(0, 3),
+  );
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -141,7 +285,10 @@ it("names a claim's participant by the person its mention stands for, and lists 
     expect(container.querySelector('li[data-statements~="result-r#1"]')?.textContent).toContain("Ada Fictional");
     expect(container.querySelector(`li[data-entity="${ENTITY}ada"]`)?.textContent).toContain("#1");
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
   }
 });
 
@@ -150,7 +297,17 @@ it("folds a card's evidence closed when 'more' opens it at the essentials, and o
   // details show the evidence folded, technical opens it. A card's "more" opens it to the details.
   await i18n.changeLanguage("en");
   profile({ evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } });
-  const claim = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Petition`), triple("f1", `${MODEL}rests`, `${ENTITY}a1`), triple("a1", TYPE, `${MODEL}Attestation`)], at(0, 3));
+  const claim = statement(
+    1,
+    [
+      triple("f1", TYPE, `${MODEL}Factoid`),
+      triple("f1", `${MODEL}asserts`, `${ENTITY}e1`),
+      triple("e1", TYPE, `${MODEL}Petition`),
+      triple("f1", `${MODEL}rests`, `${ENTITY}a1`),
+      triple("a1", TYPE, `${MODEL}Attestation`),
+    ],
+    at(0, 3),
+  );
   const container = document.createElement("div");
   const root = createRoot(container);
   const evidenceFold = () => container.querySelector<HTMLDetailsElement>("li[data-statements] details");
@@ -162,7 +319,10 @@ it("folds a card's evidence closed when 'more' opens it at the essentials, and o
     await click(button(container, "Technical"));
     expect(evidenceFold()?.open).toBe(true);
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
   }
 });
 
@@ -171,9 +331,31 @@ it("brackets a clause's passage, naming its statement, and leaves its words clea
   // "Resting text is readable. Marks are thin labelled lines"; Johannes, 3 Dec 11:45, "this n.o. clause is not proerly
   // visible". A statement's own words keep the straight line.
   await i18n.changeLanguage("en");
-  profile({ evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`], clause: `${MODEL}hasClause` }, conclusions: { premises: `${MODEL}derivedFrom` } });
-  const owner = statement(1, [triple("f1", TYPE, `${MODEL}Factoid`), triple("f1", `${MODEL}asserts`, `${ENTITY}e1`), triple("e1", TYPE, `${MODEL}Provision`), triple("e1", `${MODEL}hasClause`, `${ENTITY}c1`), triple("c1", TYPE, `${MODEL}NonObstance`)], at(0, 3));
-  const reading = statement(2, [triple("r1", TYPE, `${MODEL}Reading`), triple("r1", `${MODEL}hasBody`, `${ENTITY}c1`), triple("c1", TYPE, `${MODEL}NonObstance`)], at(4, 13));
+  profile({
+    evidence: { classes: [`${MODEL}Attestation`] },
+    statements: { content: [`${MODEL}asserts`], clause: `${MODEL}hasClause` },
+    conclusions: { premises: `${MODEL}derivedFrom` },
+  });
+  const owner = statement(
+    1,
+    [
+      triple("f1", TYPE, `${MODEL}Factoid`),
+      triple("f1", `${MODEL}asserts`, `${ENTITY}e1`),
+      triple("e1", TYPE, `${MODEL}Provision`),
+      triple("e1", `${MODEL}hasClause`, `${ENTITY}c1`),
+      triple("c1", TYPE, `${MODEL}NonObstance`),
+    ],
+    at(0, 3),
+  );
+  const reading = statement(
+    2,
+    [
+      triple("r1", TYPE, `${MODEL}Reading`),
+      triple("r1", `${MODEL}hasBody`, `${ENTITY}c1`),
+      triple("c1", TYPE, `${MODEL}NonObstance`),
+    ],
+    at(4, 13),
+  );
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -181,21 +363,51 @@ it("brackets a clause's passage, naming its statement, and leaves its words clea
     const bars = [...container.querySelectorAll("button[data-annotation-id][aria-pressed]")];
     const bracket = bars.find((bar) => bar.getAttribute("aria-label")?.includes("for statement #1") === true);
     expect(bracket?.classList.contains("app-mark-bracket")).toBe(true);
-    expect(bars.find((bar) => bar.getAttribute("aria-label")?.startsWith("#1") === true)?.classList.contains("app-mark-bracket")).toBe(false);
+    expect(
+      bars
+        .find((bar) => bar.getAttribute("aria-label")?.startsWith("#1") === true)
+        ?.classList.contains("app-mark-bracket"),
+    ).toBe(false);
     expect(container.querySelectorAll(".app-evidence-highlighted")).toHaveLength(0);
     // The bracket leads to its statement, as a statement's line does.
     await click(bracket);
-    expect(container.querySelector('li[data-statements~="result-r#1"]')?.classList.contains("app-evidence-focused")).toBe(true);
+    expect(
+      container.querySelector('li[data-statements~="result-r#1"]')?.classList.contains("app-evidence-focused"),
+    ).toBe(true);
     // Over a line break the bracket closes only at its words' first and last piece, whatever order the lanes draw them in.
     vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
-      const at = (start: number, end: number, line: number) => ({ left: start * 10, right: end * 10, top: line * 40, bottom: line * 40 + 16, width: (end - start) * 10, height: 16 });
+      const at = (start: number, end: number, line: number) => ({
+        left: start * 10,
+        right: end * 10,
+        top: line * 40,
+        bottom: line * 40 + 16,
+        width: (end - start) * 10,
+        height: 16,
+      });
       const { startOffset: start, endOffset: end } = this;
-      return (end <= start ? [] : end - start > 5 ? [at(start, start + 5, 0), at(0, end - start - 5, 1)] : [at(start, end, 0)]) as unknown as DOMRectList;
+      return (end <= start
+        ? []
+        : end - start > 5
+          ? [at(start, start + 5, 0), at(0, end - start - 5, 1)]
+          : [at(start, end, 0)]) as unknown as DOMRectList;
     });
     await shown(root, "project-w", [owner, reading]);
-    const pieces = [...container.querySelectorAll<HTMLElement>(".app-mark-bracket")].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
-    expect(pieces.map((piece) => [piece.classList.contains("app-mark-bracket-from-before"), piece.classList.contains("app-mark-bracket-goes-on")])).toEqual([[false, true], [true, false]]);
+    const pieces = [...container.querySelectorAll<HTMLElement>(".app-mark-bracket")].sort(
+      (a, b) => parseFloat(a.style.top) - parseFloat(b.style.top),
+    );
+    expect(
+      pieces.map((piece) => [
+        piece.classList.contains("app-mark-bracket-from-before"),
+        piece.classList.contains("app-mark-bracket-goes-on"),
+      ]),
+    ).toEqual([
+      [false, true],
+      [true, false],
+    ]);
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
   }
 });

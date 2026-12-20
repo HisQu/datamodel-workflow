@@ -21,27 +21,55 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 it("offers each label by what it means, with its guidelines beneath where the list gives them", async () => {
   const labels = {
     listName: "Error types",
-    labels: new Map([["c5", "C5 value"], ["x0", "X0 other"]]),
-    descriptions: new Map([["c5", "Wrong amount or date."], ["x0", "None of the classes fits."]]),
+    labels: new Map([
+      ["c5", "C5 value"],
+      ["x0", "X0 other"],
+    ]),
+    descriptions: new Map([
+      ["c5", "Wrong amount or date."],
+      ["x0", "None of the classes fits."],
+    ]),
     guidelines: new Map([["c5", "20 florins where the text says 30."]]),
     terms: new Map(),
     options: [],
   };
   const chosen: string[] = [];
   await act(async () => {
-    root.render(createElement(LabelChoice, { legend: "Error type", labels, keys: ["c5", "x0"], chosen: "", onChoose: (key: string) => { chosen.push(key); } }));
+    root.render(
+      createElement(LabelChoice, {
+        legend: "Error type",
+        labels,
+        keys: ["c5", "x0"],
+        chosen: "",
+        onChoose: (key: string) => {
+          chosen.push(key);
+        },
+      }),
+    );
     await Promise.resolve();
   });
   const options = [...container.querySelectorAll("label")];
-  expect(options.map((option) => option.querySelector(".app-choice-title")?.textContent)).toEqual(["Wrong amount or date.", "None of the classes fits."]);
-  expect(options.map((option) => option.querySelector(".app-choice-description")?.textContent ?? null)).toEqual(["20 florins where the text says 30.", null]);
-  await act(async () => { options[1]?.querySelector("input")?.click(); await Promise.resolve(); });
+  expect(options.map((option) => option.querySelector(".app-choice-title")?.textContent)).toEqual([
+    "Wrong amount or date.",
+    "None of the classes fits.",
+  ]);
+  expect(options.map((option) => option.querySelector(".app-choice-description")?.textContent ?? null)).toEqual([
+    "20 florins where the text says 30.",
+    null,
+  ]);
+  await act(async () => {
+    options[1]?.querySelector("input")?.click();
+    await Promise.resolve();
+  });
   expect(chosen).toEqual(["x0"]);
 });

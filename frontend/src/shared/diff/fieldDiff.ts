@@ -47,14 +47,25 @@ function compare(path: string, before: unknown, after: unknown, changes: FieldCh
     }
     return;
   }
-  if (Array.isArray(before) && Array.isArray(after) && isObjectArray(before) && isObjectArray(after) && before.length + after.length > 0) {
+  if (
+    Array.isArray(before) &&
+    Array.isArray(after) &&
+    isObjectArray(before) &&
+    isObjectArray(after) &&
+    before.length + after.length > 0
+  ) {
     compareArrays(path, before, after, changes);
     return;
   }
   changes.push({ path, kind: "changed", before, after });
 }
 
-function compareArrays(path: string, before: readonly Record<string, unknown>[], after: readonly Record<string, unknown>[], changes: FieldChange[]): void {
+function compareArrays(
+  path: string,
+  before: readonly Record<string, unknown>[],
+  after: readonly Record<string, unknown>[],
+  changes: FieldChange[],
+): void {
   const identity = identityMember(before, after);
   if (identity !== null) {
     const beforeByKey = new Map(before.map((member) => [String(member[identity]), member]));
@@ -90,13 +101,21 @@ function isObjectArray(value: readonly unknown[]): value is readonly Record<stri
 }
 
 /** The member both sides' entries are identified by, `key` or `id`, if each is a unique string. */
-function identityMember(before: readonly Record<string, unknown>[], after: readonly Record<string, unknown>[]): "key" | "id" | null {
+function identityMember(
+  before: readonly Record<string, unknown>[],
+  after: readonly Record<string, unknown>[],
+): "key" | "id" | null {
   const unique = (members: readonly Record<string, unknown>[], member: string) => {
     const values = members.map((entry) => entry[member]);
     return values.every((value) => typeof value === "string") && new Set(values).size === values.length;
   };
   for (const member of ["key", "id"] as const) {
-    if (unique(before, member) && unique(after, member) && before.length + after.length > 0 && [...before, ...after].some((entry) => member in entry)) {
+    if (
+      unique(before, member) &&
+      unique(after, member) &&
+      before.length + after.length > 0 &&
+      [...before, ...after].some((entry) => member in entry)
+    ) {
       return member;
     }
   }

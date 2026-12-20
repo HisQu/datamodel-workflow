@@ -10,8 +10,22 @@ export default function WorkspaceAccessLine({ closedOn }: { closedOn: string }) 
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <span className="app-status-text-warning">{t("threads.humanStep.workspaceClosed", { pc: closedOn })}</span>
-      <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t("threads.header.change")}</AppButton>
-      {changing ? <AttachConnectorDialog onClose={() => { setChanging(false); }} /> : null}
+      <AppButton
+        variant="secondary"
+        size="xs"
+        onClick={() => {
+          setChanging(true);
+        }}
+      >
+        {t("threads.header.change")}
+      </AppButton>
+      {changing ? (
+        <AttachConnectorDialog
+          onClose={() => {
+            setChanging(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

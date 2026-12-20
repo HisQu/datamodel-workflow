@@ -20,13 +20,20 @@ export default function ChangeDependents({ review }: { review: Review }) {
   const changed = new Set(review.items.map((item) => item.itemId));
   // Only a rebuild happens in this change by itself; the other fixes wait for the reviewer (ADR-0044).
   const maintained = (rebuild: boolean) =>
-    review.mergeBlocks.maintainedItems.filter((item) => (item.fix === "rebuild") === rebuild).map((item) => item.name ?? t("reviews.unnamedTerm"));
+    review.mergeBlocks.maintainedItems
+      .filter((item) => (item.fix === "rebuild") === rebuild)
+      .map((item) => item.name ?? t("reviews.unnamedTerm"));
   const rebuilt = maintained(true);
   const blocking = maintained(false);
   const check = review.conflictCheck;
-  const readers = (check === null ? [] : conflictRows(check.findings.filter((finding) => finding.kind === "term_used" || finding.kind === "derived_source_changed"), check.dependents)).filter(
-    (row) => !changed.has(rowItemId(row) ?? ""),
-  );
+  const readers = (
+    check === null
+      ? []
+      : conflictRows(
+          check.findings.filter((finding) => finding.kind === "term_used" || finding.kind === "derived_source_changed"),
+          check.dependents,
+        )
+  ).filter((row) => !changed.has(rowItemId(row) ?? ""));
   // An accepted result names the Run that made it (`<thread>#<entry>`), so it can run again; other readers have no producer here.
   const results = readers.filter((row) => row.kind === "dependent_relies_on");
   const others = readers.filter((row) => row.kind !== "dependent_relies_on");
@@ -34,22 +41,40 @@ export default function ChangeDependents({ review }: { review: Review }) {
     <div className="space-y-1">
       <h4 className="app-subsection-title text-sm">{t("reviews.firstLines.dependents.title")}</h4>
       {rebuilt.length === 0 ? null : <p>{t("reviews.firstLines.dependents.rebuilt", { names: rebuilt.join(", ") })}</p>}
-      {blocking.length === 0 ? null : <p>{t("reviews.firstLines.dependents.blocking", { names: blocking.join(", ") })}</p>}
+      {blocking.length === 0 ? null : (
+        <p>{t("reviews.firstLines.dependents.blocking", { names: blocking.join(", ") })}</p>
+      )}
       <Readers rows={results} text={t("reviews.firstLines.dependents.readersRerun")} labels={termNames} />
       <Readers rows={others} text={t("reviews.firstLines.dependents.readersLook")} labels={termNames} />
-      {rebuilt.length + blocking.length + readers.length === 0 ? <EmptyState>{t("reviews.firstLines.dependents.none")}</EmptyState> : null}
+      {rebuilt.length + blocking.length + readers.length === 0 ? (
+        <EmptyState>{t("reviews.firstLines.dependents.none")}</EmptyState>
+      ) : null}
     </div>
   );
 }
 
-function Readers({ rows, text, labels }: { rows: readonly ConflictRow[]; text: string; labels: Readonly<Record<string, string>> }) {
+function Readers({
+  rows,
+  text,
+  labels,
+}: {
+  rows: readonly ConflictRow[];
+  text: string;
+  labels: Readonly<Record<string, string>>;
+}) {
   if (rows.length === 0) return null;
   return (
     <>
       <p>{text}</p>
       <ul className="space-y-1">
         {rows.map((row, index) => (
-          <ConflictRowView key={rowItemId(row) ?? `single-${String(index)}`} row={row} labels={labels} changedItemIds={NO_ITEMS} onFocusItem={() => undefined} />
+          <ConflictRowView
+            key={rowItemId(row) ?? `single-${String(index)}`}
+            row={row}
+            labels={labels}
+            changedItemIds={NO_ITEMS}
+            onFocusItem={() => undefined}
+          />
         ))}
       </ul>
     </>

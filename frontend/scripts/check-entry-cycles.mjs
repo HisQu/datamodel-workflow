@@ -30,7 +30,11 @@ function featureEntries(sourceRoot) {
   const features = path.join(sourceRoot, "features");
   const entries = new Map();
   for (const entry of fs.readdirSync(features, { withFileTypes: true })) {
-    const file = entry.isDirectory() ? EXTENSIONS.map((extension) => path.join(features, entry.name, `index${extension}`)).find((each) => fs.existsSync(each)) : undefined;
+    const file = entry.isDirectory()
+      ? EXTENSIONS.map((extension) => path.join(features, entry.name, `index${extension}`)).find((each) =>
+          fs.existsSync(each),
+        )
+      : undefined;
     if (file !== undefined) entries.set(entry.name, file);
   }
   return entries;
@@ -50,7 +54,10 @@ function entryLinks(from, entries, importsOf) {
         if (!links.has(feature)) links.set(feature, [...pathTo(previous, file), next]);
         continue;
       }
-      if (!previous.has(next)) { previous.set(next, file); queue.push(next); }
+      if (!previous.has(next)) {
+        previous.set(next, file);
+        queue.push(next);
+      }
     }
   }
   return links;
@@ -61,17 +68,30 @@ export function entryCycles(sourceRoot = SOURCE) {
   const entries = featureEntries(sourceRoot);
   const importsOf = cachedImports();
   const links = new Map([...entries].map(([feature, file]) => [feature, entryLinks(file, entries, importsOf)]));
-  const index = new Map(), low = new Map(), stack = [], onStack = new Set(), components = [];
+  const index = new Map(),
+    low = new Map(),
+    stack = [],
+    onStack = new Set(),
+    components = [];
   const visit = (feature) => {
-    index.set(feature, index.size); low.set(feature, index.get(feature)); stack.push(feature); onStack.add(feature);
+    index.set(feature, index.size);
+    low.set(feature, index.get(feature));
+    stack.push(feature);
+    onStack.add(feature);
     for (const next of links.get(feature).keys()) {
-      if (!index.has(next)) { visit(next); low.set(feature, Math.min(low.get(feature), low.get(next))); }
-      else if (onStack.has(next)) low.set(feature, Math.min(low.get(feature), index.get(next)));
+      if (!index.has(next)) {
+        visit(next);
+        low.set(feature, Math.min(low.get(feature), low.get(next)));
+      } else if (onStack.has(next)) low.set(feature, Math.min(low.get(feature), index.get(next)));
     }
     if (low.get(feature) !== index.get(feature)) return;
     const component = [];
     let member;
-    do { member = stack.pop(); onStack.delete(member); component.push(member); } while (member !== feature);
+    do {
+      member = stack.pop();
+      onStack.delete(member);
+      component.push(member);
+    } while (member !== feature);
     if (component.length > 1 || links.get(feature).has(feature)) components.push(component.sort());
   };
   for (const feature of [...entries.keys()].sort()) if (!index.has(feature)) visit(feature);
@@ -89,12 +109,23 @@ function loopPath(features, links) {
   while (last === null && queue.length > 0) {
     const feature = queue.shift();
     for (const next of links.get(feature).keys()) {
-      if (next === start) { last = feature; break; }
-      if (members.has(next) && !previous.has(next)) { previous.set(next, feature); queue.push(next); }
+      if (next === start) {
+        last = feature;
+        break;
+      }
+      if (members.has(next) && !previous.has(next)) {
+        previous.set(next, feature);
+        queue.push(next);
+      }
     }
   }
   const round = [...pathTo(previous, last), start];
-  return round.slice(1).flatMap((feature, step) => links.get(round[step]).get(feature).slice(step === 0 ? 0 : 1));
+  return round.slice(1).flatMap((feature, step) =>
+    links
+      .get(round[step])
+      .get(feature)
+      .slice(step === 0 ? 0 : 1),
+  );
 }
 
 /** What fails against `baseline`: loops it doesn't list, and entries no loop matches. */
@@ -117,15 +148,22 @@ function main() {
   const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
   const { unlisted, stale } = compareWithBaseline(cycles, baseline);
   for (const cycle of unlisted) {
-    console.error(`check-entry-cycles: a new import loop between the entries of ${cycle.features.join(", ")}:\n  ${cycle.path.join("\n  -> ")}\nImport the leaf module the loop needs from a lower owner (shared/, api/, ui/), or let the host pass it down.`);
+    console.error(
+      `check-entry-cycles: a new import loop between the entries of ${cycle.features.join(", ")}:\n  ${cycle.path.join("\n  -> ")}\nImport the leaf module the loop needs from a lower owner (shared/, api/, ui/), or let the host pass it down.`,
+    );
   }
   for (const entry of stale) {
-    console.error(`check-entry-cycles: the baseline lists a loop of ${entry.features.join(", ")} that no longer exists as listed; shrink or remove it (npm run check:entry-cycles -- --list).`);
+    console.error(
+      `check-entry-cycles: the baseline lists a loop of ${entry.features.join(", ")} that no longer exists as listed; shrink or remove it (npm run check:entry-cycles -- --list).`,
+    );
   }
   const missingReason = withoutReason(baseline);
-  for (const entry of missingReason) console.error(`check-entry-cycles: the baseline entry for ${entry.features.join(", ")} gives no reason.`);
+  for (const entry of missingReason)
+    console.error(`check-entry-cycles: the baseline entry for ${entry.features.join(", ")} gives no reason.`);
   if (unlisted.length > 0 || stale.length > 0 || missingReason.length > 0) process.exit(1);
-  console.log(`check-entry-cycles: no import loop between feature entries beyond the ${String(baseline.length)} listed.`);
+  console.log(
+    `check-entry-cycles: no import loop between feature entries beyond the ${String(baseline.length)} listed.`,
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

@@ -76,7 +76,6 @@
   margin-top: 0.25rem;
 }
 
-
 /*
  * A narrow graph view gives its first screen to the graph (T1-5): the view sizes its controls by
  * its own width, not the window's, as a pane beside others is narrow too. Its card and

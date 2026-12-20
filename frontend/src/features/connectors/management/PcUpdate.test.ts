@@ -11,7 +11,9 @@ import type { UpdateOffer } from "./connectorUpdate";
 import PcUpdate from "./PcUpdate";
 
 const installConnectorUpdate = vi.fn<(connectorId: string) => Promise<"sent" | "no_answer" | "update_needed">>();
-vi.mock("../../../api/connectorsApi", () => ({ installConnectorUpdate: (connectorId: string) => installConnectorUpdate(connectorId) }));
+vi.mock("../../../api/connectorsApi", () => ({
+  installConnectorUpdate: (connectorId: string) => installConnectorUpdate(connectorId),
+}));
 
 afterEach(() => {
   installConnectorUpdate.mockReset();
@@ -24,29 +26,62 @@ function Following({ children }: { children: ReactNode }) {
   return createElement(FollowPcProvider, { value: following.value }, children);
 }
 
-const WINDOWS_INSTALLER = { os: "windows", arch: "x86_64", kind: "installer", file: "dmw-connector-0.1.8.exe", size: 2e6, sha256: "ab", url: "https://dmw.example.invalid/0.1.8/windows" } as const;
-const TRAY_OFFER: UpdateOffer = { version: "0.1.8", through: "tray", install: { kind: "installer", download: WINDOWS_INSTALLER } };
+const WINDOWS_INSTALLER = {
+  os: "windows",
+  arch: "x86_64",
+  kind: "installer",
+  file: "dmw-connector-0.1.8.exe",
+  size: 2e6,
+  sha256: "ab",
+  url: "https://dmw.example.invalid/0.1.8/windows",
+} as const;
+const TRAY_OFFER: UpdateOffer = {
+  version: "0.1.8",
+  through: "tray",
+  install: { kind: "installer", download: WINDOWS_INSTALLER },
+};
 const LINUX_COMMAND = "curl -fsSL https://dmw.example.invalid/connector/install.sh | sh";
-const LINUX_OFFER: UpdateOffer = { version: "0.1.8", through: "installer", install: { kind: "command", command: LINUX_COMMAND } };
+const LINUX_OFFER: UpdateOffer = {
+  version: "0.1.8",
+  through: "installer",
+  install: { kind: "command", command: LINUX_COMMAND },
+};
 
 async function rendered(language: string, offer: UpdateOffer) {
   const i18n = createInstance();
-  await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
+  await i18n.init({
+    lng: language,
+    resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } },
+    interpolation: { escapeValue: false },
+  });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
     const line = createElement(PcUpdate, { connectorId: "fictional-pc", pcName: "Fictional laptop", offer });
-    root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(Following, null, line))));
+    root.render(
+      createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(Following, null, line))),
+    );
     await Promise.resolve();
   });
-  return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
+  return {
+    container,
+    unmount: () =>
+      act(async () => {
+        root.unmount();
+        await Promise.resolve();
+      }),
+  };
 }
 
 async function click(container: HTMLElement, label: string) {
   const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
   expect(button, label).toBeDefined();
-  await act(async () => { button?.click(); await Promise.resolve(); await Promise.resolve(); });
+  await act(async () => {
+    button?.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 }
 
 // Spec: F159: one click on Update asks that PC's tray to install the newer release; the line
@@ -86,7 +121,9 @@ it("offers this release's Windows installer when the PC's connector can't be ask
 it("offers a Linux PC, which has no tray, the install command to paste there, with no Update to click", async () => {
   const { container, unmount } = await rendered("de", LINUX_OFFER);
   try {
-    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["0.1.8 herunterladen"]);
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+      "0.1.8 herunterladen",
+    ]);
     expect(container.querySelector("a")).toBeNull();
     await click(container, "0.1.8 herunterladen");
     expect(container.textContent).toContain(LINUX_COMMAND);

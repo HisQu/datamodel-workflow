@@ -25,7 +25,16 @@ export default function WorkflowLibrary({ projectId, landing = false }: { projec
   const workflowAddress = useMatch(ROUTE_PATTERNS.workflow)?.params.workflowAddress ?? null;
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} loadingClassName="px-4 py-3" onRetry={reload} compact={true} />;
+  if (state.status !== "loaded")
+    return (
+      <LoadStatus
+        state={state}
+        loadingLabel={t("workflows.library.loading")}
+        loadingClassName="px-4 py-3"
+        onRetry={reload}
+        compact={true}
+      />
+    );
   return (
     <div className="space-y-2 px-2 py-2">
       {state.value.workflows.length === 0 ? (
@@ -36,7 +45,15 @@ export default function WorkflowLibrary({ projectId, landing = false }: { projec
           workflows={state.value.workflows}
           current={workflowAddress}
           landing={landing}
-          row={(workflow, marks) => <WorkflowRow key={workflow.reference} projectId={projectId} workflow={workflow} current={workflowAddress === workflow.reference} marks={marks} />}
+          row={(workflow, marks) => (
+            <WorkflowRow
+              key={workflow.reference}
+              projectId={projectId}
+              workflow={workflow}
+              current={workflowAddress === workflow.reference}
+              marks={marks}
+            />
+          )}
         />
       )}
     </div>
@@ -45,25 +62,47 @@ export default function WorkflowLibrary({ projectId, landing = false }: { projec
 
 /** One Workflow to open, its marks on their own line below the link, so the star is never inside it and a long "Part of …"
  * never squeezes the name in the narrow sidebar (Sol S4); then what replaces a retired one. */
-function WorkflowRow({ projectId, workflow, current, marks }: { projectId: string; workflow: WorkflowSummary; current: boolean; marks: ReactNode }) {
+function WorkflowRow({
+  projectId,
+  workflow,
+  current,
+  marks,
+}: {
+  projectId: string;
+  workflow: WorkflowSummary;
+  current: boolean;
+  marks: ReactNode;
+}) {
   const { t } = useTranslation();
   // A retired one names what replaces it, as its page does (#251).
   const replacedBy = workflow.startsNewWork ? null : workflow.lifecycle.replacedBy;
   const replacement = replacedBy === NO_REPLACEMENT ? null : replacedBy;
   return (
     <div className={classNames("app-card space-y-1 p-2 hover:shadow", current ? "app-nav-item-active" : "")}>
-      <WorkspaceLink route={appPaths.workflow(workflow.reference)} aria-current={current ? "page" : undefined} className="block space-y-1">
+      <WorkspaceLink
+        route={appPaths.workflow(workflow.reference)}
+        aria-current={current ? "page" : undefined}
+        className="block space-y-1"
+      >
         <span className="flex items-start gap-2">
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{workflow.name}</span>
-          <Chip size="compact" className="shrink-0">{t("workflows.node.steps", { count: workflow.stepCount })}</Chip>
+          <Chip size="compact" className="shrink-0">
+            {t("workflows.node.steps", { count: workflow.stepCount })}
+          </Chip>
         </span>
         {workflow.description === "" ? null : (
           // Two lines, the whole text on hover.
-          <span className="app-text-muted line-clamp-2 block text-xs" title={workflow.description}>{workflow.description}</span>
+          <span className="app-text-muted line-clamp-2 block text-xs" title={workflow.description}>
+            {workflow.description}
+          </span>
         )}
       </WorkspaceLink>
       <span className="flex min-w-0 flex-wrap items-center gap-1">{marks}</span>
-      {replacement === null ? null : <div className="text-xs"><ReplacementLine projectId={projectId} itemId={replacement} /></div>}
+      {replacement === null ? null : (
+        <div className="text-xs">
+          <ReplacementLine projectId={projectId} itemId={replacement} />
+        </div>
+      )}
     </div>
   );
 }

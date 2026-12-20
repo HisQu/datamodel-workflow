@@ -55,7 +55,10 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -86,17 +89,31 @@ async function type(text: string): Promise<void> {
 it("takes no decision without the comment its review asks for, and says it is required", async () => {
   await show(request("required"));
   const accept = button(i18n.t("data.curation.accept"));
-  expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe(i18n.t("threads.humanStep.commentRequired"));
+  expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe(
+    i18n.t("threads.humanStep.commentRequired"),
+  );
   expect(accept.getAttribute("aria-disabled") === "true" || accept.disabled).toBe(true);
 
   await type("Checked against the fictional entry.");
-  await act(async () => { button(i18n.t("data.curation.accept")).click(); await Promise.resolve(); });
-  expect(api.answerHumanStep).toHaveBeenCalledWith("thread-1", expect.objectContaining({ choice: "accept", comment: "Checked against the fictional entry." }));
+  await act(async () => {
+    button(i18n.t("data.curation.accept")).click();
+    await Promise.resolve();
+  });
+  expect(api.answerHumanStep).toHaveBeenCalledWith(
+    "thread-1",
+    expect.objectContaining({ choice: "accept", comment: "Checked against the fictional entry." }),
+  );
 });
 
 it("accepts without a comment where the review names no rule", async () => {
   await show(request(null));
   expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe(i18n.t("data.curation.comment"));
-  await act(async () => { button(i18n.t("data.curation.accept")).click(); await Promise.resolve(); });
-  expect(api.answerHumanStep).toHaveBeenCalledWith("thread-1", expect.objectContaining({ choice: "accept", comment: null }));
+  await act(async () => {
+    button(i18n.t("data.curation.accept")).click();
+    await Promise.resolve();
+  });
+  expect(api.answerHumanStep).toHaveBeenCalledWith(
+    "thread-1",
+    expect.objectContaining({ choice: "accept", comment: null }),
+  );
 });

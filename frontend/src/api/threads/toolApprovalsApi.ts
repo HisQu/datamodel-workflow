@@ -7,10 +7,22 @@ import { threadPath } from "./threadsApi";
 export type ToolApprovalChoice = ApiSchema<"ToolApprovalChoice">;
 /** What the PC's connector made of it; `no_answer` and `update_needed` come from the server. */
 export type ToolApprovalOutcome = ApiSchema<"ToolApprovalAnsweredBody">["outcome"];
-const TOOL_APPROVAL_OUTCOMES = enumMembers<ToolApprovalOutcome>({ recorded: true, not_pending: true, expired: true, not_owner: true, no_answer: true, update_needed: true });
+const TOOL_APPROVAL_OUTCOMES = enumMembers<ToolApprovalOutcome>({
+  recorded: true,
+  not_pending: true,
+  expired: true,
+  not_owner: true,
+  no_answer: true,
+  update_needed: true,
+});
 
 /** Relays the host's answer to the PC holding the request; the connector there decides. */
-export function answerToolApproval(threadId: string, turnId: string, requestId: string, answer: ToolApprovalChoice): Promise<ToolApprovalOutcome> {
+export function answerToolApproval(
+  threadId: string,
+  turnId: string,
+  requestId: string,
+  answer: ToolApprovalChoice,
+): Promise<ToolApprovalOutcome> {
   return requestJson({
     method: "POST",
     path: threadPath(threadId, `/turns/${encodeURIComponent(turnId)}/tool-approval`),

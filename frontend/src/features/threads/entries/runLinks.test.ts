@@ -6,7 +6,18 @@ import { runLinkKind } from "./runLinks";
 const NS = "https://example.invalid/fictional-model#";
 const EXTENSION = "https://example.invalid/fictional-extension#";
 const DOCS = "https://example.invalid/docs/modelling-guide";
-const card = (iri: string): TermCard => ({ iri, kind: "class", labels: [{ text: "Fictional", language: "en" }], definitions: [], parents: [], domain: [], range: [], module: "core@a", deprecated: false, replacedBy: [] });
+const card = (iri: string): TermCard => ({
+  iri,
+  kind: "class",
+  labels: [{ text: "Fictional", language: "en" }],
+  definitions: [],
+  parents: [],
+  domain: [],
+  range: [],
+  module: "core@a",
+  deprecated: false,
+  replacedBy: [],
+});
 const CARDS: TermCards = new Map([`${NS}Person`, `${NS}Place`].map((iri) => [iri, card(iri)]));
 /** The namespaces the model's modules declare: its own, and an extension with no term yet. */
 const DECLARED: ReadonlySet<string> = new Set([NS, EXTENSION]);

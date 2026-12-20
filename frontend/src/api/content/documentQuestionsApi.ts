@@ -10,14 +10,23 @@ export interface DocumentQuestion {
   readonly source: string;
 }
 
-export function listDocumentQuestions(projectId: string, documentId: string, signal?: AbortSignal): Promise<DocumentQuestion[]> {
+export function listDocumentQuestions(
+  projectId: string,
+  documentId: string,
+  signal?: AbortSignal,
+): Promise<DocumentQuestion[]> {
   return requestJson({
     method: "GET",
     path: `/projects/${encodeURIComponent(projectId)}/content/documents/${encodeURIComponent(documentId)}/questions`,
     signal,
-    decodeResponse: (body) => readArray(readObject(body, "document questions")["items"], "items", (value) => {
-      const item = readObject(value, "document question");
-      return { reference: readString(item, "reference"), question: readString(item, "question"), source: readString(item, "source") };
-    }),
+    decodeResponse: (body) =>
+      readArray(readObject(body, "document questions")["items"], "items", (value) => {
+        const item = readObject(value, "document question");
+        return {
+          reference: readString(item, "reference"),
+          question: readString(item, "question"),
+          source: readString(item, "source"),
+        };
+      }),
   });
 }

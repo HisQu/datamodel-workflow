@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { itemKindText } from "../features/workflows/inputCards/typeWords";
 import i18n from "../i18n";
 import type { ApiSchema } from "./apiSchema";
-import { decodeInvitationLink, decodeInvitationOffer, invitationLink, previewInvitation, decodeIssuedInvitation } from "./invitationsApi";
+import {
+  decodeInvitationLink,
+  decodeInvitationOffer,
+  invitationLink,
+  previewInvitation,
+  decodeIssuedInvitation,
+} from "./invitationsApi";
 
 /** The ontology's words for no kind: a preview whose holder curates nothing. */
 const NO_WORDS = { core: "dmw-process 1.0.0", terms: [], item_kinds: {}, step_kinds: {}, step_kind_axes: {} };
@@ -35,7 +41,6 @@ const OFFER = {
 } satisfies ApiSchema<"InvitationOfferBody">;
 
 describe("an invitation (F-11)", () => {
-
   it("keeps the acceptance token the server shows once", () => {
     expect(decodeIssuedInvitation(ISSUED)).toEqual({
       invitationId: ISSUED.invitation.id,
@@ -78,20 +83,41 @@ describe("an invitation (F-11)", () => {
       },
     } satisfies ApiSchema<"InvitationLinkBody">;
     const decoded = decodeInvitationLink(pending);
-    expect(decoded.preview?.holding).toEqual({ permissions: ["view", "propose"], curatedKinds: ["step", "tool"], groups: ["Contributors", "Historians"] });
+    expect(decoded.preview?.holding).toEqual({
+      permissions: ["view", "propose"],
+      curatedKinds: ["step", "tool"],
+      groups: ["Contributors", "Historians"],
+    });
     expect(decoded.preview?.joins).toEqual(["Everyone", "Historians"]);
-    expect(decodeInvitationLink({ state: "revoked", preview: null } satisfies ApiSchema<"InvitationLinkBody">)).toEqual({ state: "revoked", preview: null });
+    expect(decodeInvitationLink({ state: "revoked", preview: null } satisfies ApiSchema<"InvitationLinkBody">)).toEqual(
+      { state: "revoked", preview: null },
+    );
   });
 
   it("names the kinds an invitation offers by the ontology's words in the holder's language, before they sign in", async () => {
     const tool = "https://w3id.org/hisqu/dmw/process#Tool";
     const kindWords = {
       ...NO_WORDS,
-      terms: [{ iri: tool, labels: [{ text: "tool", language: "en" }, { text: "Werkzeug", language: "de" }], definitions: [] }],
+      terms: [
+        {
+          iri: tool,
+          labels: [
+            { text: "tool", language: "en" },
+            { text: "Werkzeug", language: "de" },
+          ],
+          definitions: [],
+        },
+      ],
       item_kinds: { tool },
     };
-    const link = { state: "pending", preview: { ...OFFER, holding: null, joins: [], kind_words: kindWords } } satisfies ApiSchema<"InvitationLinkBody">;
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json(link))));
+    const link = {
+      state: "pending",
+      preview: { ...OFFER, holding: null, joins: [], kind_words: kindWords },
+    } satisfies ApiSchema<"InvitationLinkBody">;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json(link))),
+    );
     try {
       await previewInvitation("fictional-token");
     } finally {

@@ -21,7 +21,12 @@ vi.mock("../session/sessionMachine", async () => {
 });
 
 const CORE: ProjectSummary = { projectId: "dmw", name: "DMW", installationOwned: true, basis: null };
-const WORKSHOP: ProjectSummary = { projectId: "workshop", name: "Fictional workshop", installationOwned: false, basis: null };
+const WORKSHOP: ProjectSummary = {
+  projectId: "workshop",
+  name: "Fictional workshop",
+  installationOwned: false,
+  basis: null,
+};
 
 let root: Root;
 const kept = vi.fn();
@@ -31,7 +36,9 @@ beforeEach(() => {
   root = createRoot(document.createElement("div"));
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   rememberLastProject(null);
   vi.unstubAllGlobals();
 });

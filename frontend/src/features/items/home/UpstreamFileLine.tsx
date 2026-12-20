@@ -11,17 +11,37 @@ import { useLoad } from "../../../shared/loading/useLoad";
  * states, as the module list does (16 Dec 20:42: "the version is not in the filename but in the file itself"). Nothing
  * for an item no pin names, or while the pins can't be read.
  */
-export default function UpstreamFileLine({ projectId, itemId }: { readonly projectId: string; readonly itemId: string }) {
+export default function UpstreamFileLine({
+  projectId,
+  itemId,
+}: {
+  readonly projectId: string;
+  readonly itemId: string;
+}) {
   const { t } = useTranslation();
-  const { state } = useLoad(useCallback((signal: AbortSignal) => readUpstreamFile(projectId, itemId, null, signal), [projectId, itemId]));
+  const { state } = useLoad(
+    useCallback((signal: AbortSignal) => readUpstreamFile(projectId, itemId, null, signal), [projectId, itemId]),
+  );
   if (state.status !== "loaded" || state.value === null) return null;
   const pin = state.value;
   const values = { path: pin.path, repository: pin.repository };
   return (
     <p className="app-text-muted max-w-prose text-xs">
-      {pin.release === null ? null : <>{t("ontologyViewer.overview.release", { release: pin.release })}{" · "}</>}
+      {pin.release === null ? null : (
+        <>
+          {t("ontologyViewer.overview.release", { release: pin.release })}
+          {" · "}
+        </>
+      )}
       {t(pin.modified ? "authoring.item.upstreamFileChanged" : "authoring.item.upstreamFile", values)}
-      {pin.fileLink === null ? null : <>{" "}<a className="app-link underline" href={pin.fileLink} target="_blank" rel="noreferrer">{t("authoring.item.upstreamOpen")}</a></>}
+      {pin.fileLink === null ? null : (
+        <>
+          {" "}
+          <a className="app-link underline" href={pin.fileLink} target="_blank" rel="noreferrer">
+            {t("authoring.item.upstreamOpen")}
+          </a>
+        </>
+      )}
     </p>
   );
 }

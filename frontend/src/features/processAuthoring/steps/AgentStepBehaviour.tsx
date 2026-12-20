@@ -48,13 +48,22 @@ interface AgentStepBehaviourProps {
 }
 
 /** What an agent step may use (tools, skills) and must deliver (output), and how it runs. */
-export default function AgentStepBehaviour({ step, names, options, check, onChange, onLimitsIncomplete }: AgentStepBehaviourProps) {
+export default function AgentStepBehaviour({
+  step,
+  names,
+  options,
+  check,
+  onChange,
+  onLimitsIncomplete,
+}: AgentStepBehaviourProps) {
   const { t } = useTranslation();
   const catalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
   const dmwTools = [...new Set([...(catalogue?.dmwTools.map((tool) => tool.name) ?? []), ...step.tools.dmw])].sort();
   const itemTools = itemsOfKind(options, "tool");
   const skills = itemsOfKind(options, "skill");
-  const compactions = catalogue?.compactionMethods ?? [{ method: step.context_compaction.method, version: step.context_compaction.version, description: "" }];
+  const compactions = catalogue?.compactionMethods ?? [
+    { method: step.context_compaction.method, version: step.context_compaction.version, description: "" },
+  ];
   const [limitsIncomplete, setLimitsIncomplete] = useState(false);
   const holds = (...paths: string[]) => paths.some((path) => problemAt(check, path));
 
@@ -65,7 +74,13 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {dmwTools.map((tool) => (
             <OptionLabel key={tool} size="small">
-              <input type="checkbox" checked={step.tools.dmw.includes(tool)} onChange={(event) => { onChange(withDmwTool(step, tool, event.target.checked)); }} />
+              <input
+                type="checkbox"
+                checked={step.tools.dmw.includes(tool)}
+                onChange={(event) => {
+                  onChange(withDmwTool(step, tool, event.target.checked));
+                }}
+              />
               {tool}
             </OptionLabel>
           ))}
@@ -79,7 +94,10 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
                   checked={step.tools.item_tools.includes(tool.reference)}
                   onChange={(event) => {
                     const others = step.tools.item_tools.filter((reference) => reference !== tool.reference);
-                    onChange({ ...step, tools: { ...step.tools, item_tools: event.target.checked ? [...others, tool.reference] : others } });
+                    onChange({
+                      ...step,
+                      tools: { ...step.tools, item_tools: event.target.checked ? [...others, tool.reference] : others },
+                    });
                   }}
                 />
                 {tool.name}
@@ -104,7 +122,13 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
                   onChange={(event) => {
                     const others = step.skills.filter((candidate) => candidate !== use);
                     const value = event.target.value;
-                    onChange({ ...step, skills: value === "offered" || value === "requested" ? [...others, { skill: use?.skill ?? skill.reference, use: value }] : others });
+                    onChange({
+                      ...step,
+                      skills:
+                        value === "offered" || value === "requested"
+                          ? [...others, { skill: use?.skill ?? skill.reference, use: value }]
+                          : others,
+                    });
                   }}
                 >
                   <option value="none">{t("authoring.step.agent.skillUses.none")}</option>
@@ -118,11 +142,20 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         <FieldProblems check={check} path="skills" />
       </Section>
       <OutputFields step={step} names={names} onChange={onChange} />
-      <ProblemFold title={t("authoring.step.agent.running")} holdsProblem={limitsIncomplete || holds("session", "context_compaction", "requirements", "limits")}>
+      <ProblemFold
+        title={t("authoring.step.agent.running")}
+        holdsProblem={limitsIncomplete || holds("session", "context_compaction", "requirements", "limits")}
+      >
         <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.agent.session")}>
           {(["isolated", "thread"] as const).map((mode) => (
             <OptionLabel key={mode}>
-              <input type="radio" checked={step.session.mode === mode} onChange={() => { onChange({ ...step, session: { mode } }); }} />
+              <input
+                type="radio"
+                checked={step.session.mode === mode}
+                onChange={() => {
+                  onChange({ ...step, session: { mode } });
+                }}
+              />
               {t(`authoring.step.agent.sessions.${mode}`)}
             </OptionLabel>
           ))}
@@ -134,35 +167,72 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
               className={`${FORM_SELECT_CLASS} !w-auto`}
               value={`${step.context_compaction.method}@${String(step.context_compaction.version)}`}
               onChange={(event) => {
-                const chosen = compactions.find((method) => `${method.method}@${String(method.version)}` === event.target.value);
+                const chosen = compactions.find(
+                  (method) => `${method.method}@${String(method.version)}` === event.target.value,
+                );
                 if (chosen !== undefined) {
-                  const parameters = chosen.method === step.context_compaction.method ? step.context_compaction.parameters : {};
-                  onChange({ ...step, context_compaction: { method: chosen.method, version: chosen.version, parameters } });
+                  const parameters =
+                    chosen.method === step.context_compaction.method ? step.context_compaction.parameters : {};
+                  onChange({
+                    ...step,
+                    context_compaction: { method: chosen.method, version: chosen.version, parameters },
+                  });
                 }
               }}
             >
-              {compactions.map((method) => <option key={`${method.method}@${String(method.version)}`} value={`${method.method}@${String(method.version)}`} title={method.description}>{method.method} @{method.version}</option>)}
+              {compactions.map((method) => (
+                <option
+                  key={`${method.method}@${String(method.version)}`}
+                  value={`${method.method}@${String(method.version)}`}
+                  title={method.description}
+                >
+                  {method.method} @{method.version}
+                </option>
+              ))}
             </select>
           )}
         </Field>
         <FieldProblems check={check} path="context_compaction" />
-        <RequirementsEditor requirements={step.requirements} onChange={(requirements) => { onChange({ ...step, requirements }); }} />
+        <RequirementsEditor
+          requirements={step.requirements}
+          onChange={(requirements) => {
+            onChange({ ...step, requirements });
+          }}
+        />
         <FieldProblems check={check} path="requirements" />
-        <StepLimitsFields step={step} onChange={onChange} onIncomplete={(incomplete) => { setLimitsIncomplete(incomplete); onLimitsIncomplete?.(incomplete); }} />
+        <StepLimitsFields
+          step={step}
+          onChange={onChange}
+          onIncomplete={(incomplete) => {
+            setLimitsIncomplete(incomplete);
+            onLimitsIncomplete?.(incomplete);
+          }}
+        />
         <FieldProblems check={check} path="limits" />
       </ProblemFold>
     </>
   );
 }
 
-function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; names: readonly string[]; onChange: (step: AgentStepDefinition) => void }) {
+function OutputFields({
+  step,
+  names,
+  onChange,
+}: {
+  step: AgentStepDefinition;
+  names: readonly string[];
+  onChange: (step: AgentStepDefinition) => void;
+}) {
   const { t } = useTranslation();
   const output = step.output;
   const choose = (kind: ApiSchema<"OutputContract">["kind"]) => {
     if (kind === "text") {
       onChange({ ...step, output: { kind } });
     } else if (kind === "annotations") {
-      onChange({ ...step, output: { kind, label_list_placeholder: names[0] ?? "", required: true, destination: "content_change_set" } });
+      onChange({
+        ...step,
+        output: { kind, label_list_placeholder: names[0] ?? "", required: true, destination: "content_change_set" },
+      });
     } else {
       onChange({ ...step, output: { kind, allowed_item_kinds: ["ontology_module"], required: true } });
     }
@@ -172,7 +242,13 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
       <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.agent.output")}>
         {(["text", "annotations", "change_set"] as const).map((kind) => (
           <OptionLabel key={kind}>
-            <input type="radio" checked={output.kind === kind} onChange={() => { choose(kind); }} />
+            <input
+              type="radio"
+              checked={output.kind === kind}
+              onChange={() => {
+                choose(kind);
+              }}
+            />
             {t(`authoring.step.agent.outputs.${kind}`)}
           </OptionLabel>
         ))}
@@ -181,29 +257,52 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
         <div className={NESTED_OPTIONS_CLASS}>
           <Field layout="inline" label={t("authoring.step.agent.labelListIn")}>
             {(control) => (
-              <select {...control} className={`${FORM_SELECT_CLASS} !w-auto`} value={output.label_list_placeholder} onChange={(event) => { onChange({ ...step, output: { ...output, label_list_placeholder: event.target.value } }); }}>
-                {names.includes(output.label_list_placeholder) ? null : <option value={output.label_list_placeholder}>{output.label_list_placeholder || "—"}</option>}
-                {names.map((name) => <option key={name} value={name}>{`{${name}}`}</option>)}
+              <select
+                {...control}
+                className={`${FORM_SELECT_CLASS} !w-auto`}
+                value={output.label_list_placeholder}
+                onChange={(event) => {
+                  onChange({ ...step, output: { ...output, label_list_placeholder: event.target.value } });
+                }}
+              >
+                {names.includes(output.label_list_placeholder) ? null : (
+                  <option value={output.label_list_placeholder}>{output.label_list_placeholder || "—"}</option>
+                )}
+                {names.map((name) => (
+                  <option key={name} value={name}>{`{${name}}`}</option>
+                ))}
               </select>
             )}
           </Field>
           {ANNOTATION_DESTINATIONS.map((destination) => (
             <OptionLabel key={destination}>
-              <input type="radio" checked={output.destination === destination} onChange={() => { onChange({ ...step, output: { ...output, destination } }); }} />
+              <input
+                type="radio"
+                checked={output.destination === destination}
+                onChange={() => {
+                  onChange({ ...step, output: { ...output, destination } });
+                }}
+              />
               {t(`authoring.step.agent.destinations.${destination}`)}
             </OptionLabel>
           ))}
         </div>
       ) : null}
       {output.kind === "change_set" ? (
-        <FieldGroup legend={t("authoring.step.agent.allowedKinds")} legendHidden className="flex flex-wrap gap-x-4 gap-y-1 border-l-2 pl-3 text-xs">
+        <FieldGroup
+          legend={t("authoring.step.agent.allowedKinds")}
+          legendHidden
+          className="flex flex-wrap gap-x-4 gap-y-1 border-l-2 pl-3 text-xs"
+        >
           {ITEM_KINDS.map((kind) => (
             <OptionLabel key={kind}>
               <input
                 type="checkbox"
                 checked={output.allowed_item_kinds.includes(kind)}
                 onChange={(event) => {
-                  const next = event.target.checked ? [...output.allowed_item_kinds, kind] : output.allowed_item_kinds.filter((allowed) => allowed !== kind);
+                  const next = event.target.checked
+                    ? [...output.allowed_item_kinds, kind]
+                    : output.allowed_item_kinds.filter((allowed) => allowed !== kind);
                   if (next.length > 0) {
                     onChange({ ...step, output: { ...output, allowed_item_kinds: next } });
                   }
@@ -216,7 +315,13 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
       ) : null}
       {output.kind === "text" ? null : (
         <OptionLabel>
-          <input type="checkbox" checked={output.required} onChange={(event) => { onChange({ ...step, output: { ...output, required: event.target.checked } }); }} />
+          <input
+            type="checkbox"
+            checked={output.required}
+            onChange={(event) => {
+              onChange({ ...step, output: { ...output, required: event.target.checked } });
+            }}
+          />
           {t("authoring.step.agent.outputRequired")}
         </OptionLabel>
       )}

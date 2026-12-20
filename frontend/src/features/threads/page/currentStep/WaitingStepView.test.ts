@@ -10,30 +10,72 @@ import WaitingStepView from "./WaitingStepView";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 // The review draws its header and decision first, then what it is given as `evidence`, then its units.
 vi.mock("../../../reviews/page/ReviewWorkspace", () => ({
-  default: ({ changeSetId, place, evidence }: { changeSetId: string; place: { kind: string; threadId?: string }; evidence?: ReactNode }) =>
-    createElement(Fragment, null, `review of ${changeSetId} in ${place.kind} ${place.threadId ?? ""}`, evidence === undefined ? null : createElement(Fragment, null, " | evidence: ", evidence)),
+  default: ({
+    changeSetId,
+    place,
+    evidence,
+  }: {
+    changeSetId: string;
+    place: { kind: string; threadId?: string };
+    evidence?: ReactNode;
+  }) =>
+    createElement(
+      Fragment,
+      null,
+      `review of ${changeSetId} in ${place.kind} ${place.threadId ?? ""}`,
+      evidence === undefined ? null : createElement(Fragment, null, " | evidence: ", evidence),
+    ),
 }));
 const { humanStepInputs } = vi.hoisted(() => ({
-  humanStepInputs: vi.fn((_: { payload: HumanStepRequestedPayload; opened?: (input: HumanStepRequestedPayload["inputs"][number]) => boolean }) => "inputs, to read "),
+  humanStepInputs: vi.fn(
+    (_: {
+      payload: HumanStepRequestedPayload;
+      opened?: (input: HumanStepRequestedPayload["inputs"][number]) => boolean;
+    }) => "inputs, to read ",
+  ),
 }));
-vi.mock("../../entries/HumanStepEntries", () => ({ HumanStepAnswer: () => "answer form", HumanStepInputs: humanStepInputs }));
+vi.mock("../../entries/HumanStepEntries", () => ({
+  HumanStepAnswer: () => "answer form",
+  HumanStepInputs: humanStepInputs,
+}));
 vi.mock("../../../memories/steps/KeepMemoryStep", () => ({ default: () => "keep form" }));
 vi.mock("../../../memories/steps/ReviewMemoryStep", () => ({ default: () => "memory review" }));
 vi.mock("../../talk/TalkAnswer", () => ({
-  default: ({ talk }: { talk: { request: string; answer: string | null } }) => `asked ${talk.request}, answered ${talk.answer ?? ""} | `,
+  default: ({ talk }: { talk: { request: string; answer: string | null } }) =>
+    `asked ${talk.request}, answered ${talk.answer ?? ""} | `,
 }));
 vi.mock("./EditStepView", () => ({ default: () => "edit form" }));
 vi.mock("../ForkLink", () => ({ default: ({ fork }: { fork: { threadId: string } }) => `link to ${fork.threadId}` }));
-vi.mock("../../../../ui/feedback/BlockedState", () => ({ default: ({ decision }: { decision: { remedy: { needs: string } | null; projectId: string } }) => `needs ${decision.remedy?.needs ?? "?"} in ${decision.projectId}` }));
+vi.mock("../../../../ui/feedback/BlockedState", () => ({
+  default: ({ decision }: { decision: { remedy: { needs: string } | null; projectId: string } }) =>
+    `needs ${decision.remedy?.needs ?? "?"} in ${decision.projectId}`,
+}));
 vi.mock("../../talk/TalkWithAgent", () => ({
-  default: ({ reviewEntry, reviewed, unavailable }: { reviewEntry: number; reviewed: string | null; unavailable?: string }) =>
+  default: ({
+    reviewEntry,
+    reviewed,
+    unavailable,
+  }: {
+    reviewEntry: number;
+    reviewed: string | null;
+    unavailable?: string;
+  }) =>
     ` talk about ${reviewed ?? "?"} at ${String(reviewEntry)}${unavailable === undefined ? "" : `, not now: ${unavailable}`}`,
 }));
 
 const entry = { number: 7 } as ThreadEntry;
 
-function request(response: Record<string, unknown>, inputs: HumanStepRequestedPayload["inputs"] = []): HumanStepRequestedPayload {
-  return { kind: "human_step_requested", step_key: "review", instructions: "", response, inputs } as unknown as HumanStepRequestedPayload;
+function request(
+  response: Record<string, unknown>,
+  inputs: HumanStepRequestedPayload["inputs"] = [],
+): HumanStepRequestedPayload {
+  return {
+    kind: "human_step_requested",
+    step_key: "review",
+    instructions: "",
+    response,
+    inputs,
+  } as unknown as HumanStepRequestedPayload;
 }
 
 const changeSetInput = {
@@ -48,15 +90,46 @@ let root: Root;
 
 /** Request 7 waits, entry 9 is the last; module C allows answering it, or refuses with `refusal` (and `remedy`), and asking the
  * agent with `replyRefusal`; `onForkAt` is there when the viewer may fork. */
-async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null, onForkAt: ((entryNumber: number) => void) | null = null, forks: unknown[] | null = null, asHost = false): Promise<void> {
+async function show(
+  payload: HumanStepRequestedPayload,
+  refusal: ViewerRefusal | null,
+  replyRefusal: ActionRefusal | null = null,
+  remedy: unknown = null,
+  onForkAt: ((entryNumber: number) => void) | null = null,
+  forks: unknown[] | null = null,
+  asHost = false,
+): Promise<void> {
   // The host is refused what the Run's process schema needs of its host; anyone else's refusal names no source here.
   const source = asHost ? { concern: "viewer", permission_source: "process_schema" } : {};
-  const viewer = { actions: [{ action: "answer_request", target: "7", refusal, remedy, ...source }, { action: "request_reply", target: null, refusal: replyRefusal }] };
-  const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
-  const overview = { projectId: "fictional-project", host: "host-1", viewer, projection, lastEntryNumber: 9, workflow: "release-workflow@0002" };
-  const context = { threadId: "thread-1", overview, nameOf: () => "Hanna", onForkAt, forks, viewerIsHost: asHost } as unknown as ThreadContextValue;
+  const viewer = {
+    actions: [
+      { action: "answer_request", target: "7", refusal, remedy, ...source },
+      { action: "request_reply", target: null, refusal: replyRefusal },
+    ],
+  };
+  const projection = {
+    open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" },
+  };
+  const overview = {
+    projectId: "fictional-project",
+    host: "host-1",
+    viewer,
+    projection,
+    lastEntryNumber: 9,
+    workflow: "release-workflow@0002",
+  };
+  const context = {
+    threadId: "thread-1",
+    overview,
+    nameOf: () => "Hanna",
+    onForkAt,
+    forks,
+    viewerIsHost: asHost,
+  } as unknown as ThreadContextValue;
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
+    root.render(
+      createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })),
+    );
     await Promise.resolve();
   });
 }
@@ -68,7 +141,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -84,8 +160,18 @@ it("shows what a change set was made from under its decision, its annotations op
   // annotations as evidence, open, their spans visible (Johannes looks for them, 10:46: "I don'T see the spans here?");
   // the check and the question flags folded; the review's long detail below. Not at the review's end, where some
   // 20,000 px down (sandbox, 4 Nov) three folded lines went unseen: the review takes them right under its decision.
-  const annotations = { slot: "annotations", from_entry: 3, text: "", value: { output_kind: "annotations", document: "d@v", label_list: "l@v", annotations: [] } } as unknown as HumanStepRequestedPayload["inputs"][number];
-  const check = { slot: "annotation_check", from_entry: 4, text: "", value: { output_kind: "value", value_kind: "check_report", value: {} } } as unknown as HumanStepRequestedPayload["inputs"][number];
+  const annotations = {
+    slot: "annotations",
+    from_entry: 3,
+    text: "",
+    value: { output_kind: "annotations", document: "d@v", label_list: "l@v", annotations: [] },
+  } as unknown as HumanStepRequestedPayload["inputs"][number];
+  const check = {
+    slot: "annotation_check",
+    from_entry: 4,
+    text: "",
+    value: { output_kind: "value", value_kind: "check_report", value: {} },
+  } as unknown as HumanStepRequestedPayload["inputs"][number];
   await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput, annotations, check]), null);
   expect(container.textContent).toBe("review of cs-fictional in step thread-1 | evidence: inputs, to read ");
   expect(container.querySelector("details")).toBeNull();
@@ -99,12 +185,23 @@ it("offers Talk with the agent below a change set's review whose request offers 
   await show(request({ kind: "review_change_set", input: "change_set", talk: "talk-step@1" }, [changeSetInput]), null);
   expect(container.textContent).toBe("review of cs-fictional in step thread-1 talk about change_set at 7");
   // A curator who may decide but not run the agent (a saved Run they don't host) sees why the talk isn't theirs.
-  await show(request({ kind: "review_change_set", input: "change_set", talk: "talk-step@1" }, [changeSetInput]), null, "saved_not_host");
-  expect(container.textContent).toMatch(/^review of cs-fictional in step thread-1 talk about change_set at 7, not now: .+/);
+  await show(
+    request({ kind: "review_change_set", input: "change_set", talk: "talk-step@1" }, [changeSetInput]),
+    null,
+    "saved_not_host",
+  );
+  expect(container.textContent).toMatch(
+    /^review of cs-fictional in step thread-1 talk about change_set at 7, not now: .+/,
+  );
   // Proposal 0.8, O1, "How E2 is built" (Johannes, 3 Nov): the talk is the common review part's, so a memory review offers it too.
   // offers Talk with the agent below a memory review whose request offers it.
   {
-    const memoryInput = { slot: "memory", from_entry: 5, text: "", value: null } as unknown as HumanStepRequestedPayload["inputs"][number];
+    const memoryInput = {
+      slot: "memory",
+      from_entry: 5,
+      text: "",
+      value: null,
+    } as unknown as HumanStepRequestedPayload["inputs"][number];
     await show(request({ kind: "review_memory", input: "memory", talk: "talk-step@1" }, [memoryInput]), null);
     expect(container.textContent).toBe("memory review talk about ? at 7");
     await show(request({ kind: "review_memory", input: "memory" }, [memoryInput]), null);
@@ -115,14 +212,20 @@ it("offers Talk with the agent below a change set's review whose request offers 
 // Spec: F105, TR-B1b-04, and the orchestrator's web audit of 25 Nov (item A): a review a talk renewed opens on the person's
 // question and the agent's answer, whatever it reviews; a review no talk renewed shows none.
 it.each([
-  ["a change set's review", { kind: "review_change_set", input: "change_set", talk: "talk-step@1" }, "review of cs-fictional"],
+  [
+    "a change set's review",
+    { kind: "review_change_set", input: "change_set", talk: "talk-step@1" },
+    "review of cs-fictional",
+  ],
   ["a result decision", { kind: "decide_results", input: "result", talk: "talk-step@1" }, "data.review.noResult"],
   ["a memory review", { kind: "review_memory", input: "memory", talk: "talk-step@1" }, "memory review"],
   ["an output review", { kind: "review_output", input: "annotations", talk: "talk-step@1" }, "answer form"],
 ])("opens %s a talk renewed on the question and the agent's answer", async (_kind, response, review) => {
   const answeredTalk = { request: "Two benefices, not one.", answer: "Corrected: two benefices." };
   await show({ ...request(response, [changeSetInput]), answered_talk: answeredTalk }, null);
-  expect(container.textContent).toMatch(new RegExp(`^asked Two benefices, not one\\., answered Corrected: two benefices\\. \\| ${review}`));
+  expect(container.textContent).toMatch(
+    new RegExp(`^asked Two benefices, not one\\., answered Corrected: two benefices\\. \\| ${review}`),
+  );
   await show(request(response, [changeSetInput]), null);
   expect(container.textContent).not.toContain("asked");
 });
@@ -147,8 +250,13 @@ it("offers who may answer a saved Run whose host lacks its permission a fork, ne
   // viewer is told why and offered Fork from the latest entry, worded for this case; without fork rights, only the why.
   const onForkAt = vi.fn();
   await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, null, onForkAt);
-  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission threads.waits.forkYourselfthreads.header.forkAndRun");
-  await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
+  expect(container.textContent).toBe(
+    "inputs, to read refusals.host_lacks_permission threads.waits.forkYourselfthreads.header.forkAndRun",
+  );
+  await act(async () => {
+    container.querySelector("button")?.click();
+    await Promise.resolve();
+  });
   expect(onForkAt).toHaveBeenCalledWith(9);
   await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission");
   expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission threads.waits.othersForkUnnamed");
@@ -165,15 +273,32 @@ it("says a fork of the Run completed its process schema, with the way there, and
   // Spec: the orchestrator's walk on d0763d1ea, fault 2: after Bruno's fork released, held-release still said "Fork it
   // to go on yourself." with a primary "Fork and run it yourself"; only the header's "1 fork:" line said otherwise.
   const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
-  const fork = (threadId: string, reference: string, completed: boolean) => ({ threadId, projection: { workflow: { reference, completed, active: !completed } } });
-  const released = [fork("fork-open", "release-workflow@0002", false), fork("fork-done", "release-workflow@0003", true)];
+  const fork = (threadId: string, reference: string, completed: boolean) => ({
+    threadId,
+    projection: { workflow: { reference, completed, active: !completed } },
+  });
+  const released = [
+    fork("fork-open", "release-workflow@0002", false),
+    fork("fork-done", "release-workflow@0003", true),
+  ];
   await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy, vi.fn(), released);
-  expect(container.textContent).toBe("inputs, to read threads.waits.completedInFork link to fork-donethreads.waits.hostLacksthreads.header.forkAndRun");
+  expect(container.textContent).toBe(
+    "inputs, to read threads.waits.completedInFork link to fork-donethreads.waits.hostLacksthreads.header.forkAndRun",
+  );
   expect(container.querySelector("button")?.className).not.toContain("app-button-primary");
 
   const elsewhere = [fork("fork-other", "other-workflow@0001", true)];
-  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy, vi.fn(), elsewhere);
-  expect(container.textContent).toBe("inputs, to read threads.waits.hostLacks threads.waits.forkYourselfthreads.header.forkAndRun");
+  await show(
+    request({ kind: "release_part", part: "what" }),
+    "host_lacks_permission",
+    null,
+    remedy,
+    vi.fn(),
+    elsewhere,
+  );
+  expect(container.textContent).toBe(
+    "inputs, to read threads.waits.hostLacks threads.waits.forkYourselfthreads.header.forkAndRun",
+  );
   expect(container.querySelector("button")?.className).toContain("app-button-primary");
 });
 
@@ -182,9 +307,16 @@ it("tells the held Run's own host first that a fork completed its process schema
   // held-release was told so but Konrad, its host, whose step says what he lacks. A reader who isn't held isn't told.
   // Walk 5 on 09cfe156d, h1: under that line "You need … Ask for it" still led; the line leads, the remedy stays, folded.
   const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
-  const released = [{ threadId: "fork-done", projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } } }];
+  const released = [
+    {
+      threadId: "fork-done",
+      projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } },
+    },
+  ];
   await show(request({ kind: "release_part", part: "what" }), "missing_permission", null, remedy, null, released, true);
-  expect(container.textContent).toBe("inputs, to read threads.waits.completedInFork link to fork-donethreads.waits.remedyHereneeds release in fictional-project");
+  expect(container.textContent).toBe(
+    "inputs, to read threads.waits.completedInFork link to fork-donethreads.waits.remedyHereneeds release in fictional-project",
+  );
   const folded = container.querySelector("details");
   expect(folded?.open).toBe(false);
   expect(folded?.querySelector("summary")?.textContent).toBe("threads.waits.remedyHere");

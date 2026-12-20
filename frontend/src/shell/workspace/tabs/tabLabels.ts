@@ -1,7 +1,20 @@
 import { I18nLabelDefaults } from "flexlayout-react";
 import type { TFunction } from "i18next";
 import { matchPath } from "react-router";
-import { ArchiveBoxIcon, ArrowDownTrayIcon, Cog6ToothIcon, DocumentIcon, ExclamationTriangleIcon, FolderIcon, LinkIcon, PlusIcon, Squares2X2Icon, UserCircleIcon, WrenchScrewdriverIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxIcon,
+  ArrowDownTrayIcon,
+  Cog6ToothIcon,
+  DocumentIcon,
+  ExclamationTriangleIcon,
+  FolderIcon,
+  LinkIcon,
+  PlusIcon,
+  Squares2X2Icon,
+  UserCircleIcon,
+  WrenchScrewdriverIcon,
+  ClipboardDocumentCheckIcon,
+} from "@heroicons/react/24/outline";
 import { APP_SECTIONS, sectionOfPath, type AppSectionId } from "../../appSections";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
@@ -37,7 +50,11 @@ export const PAGE_LABELS: Readonly<Record<string, { readonly labelKey: string; r
 /** The icon of the kind of page a route shows: its section's, else its page's, else a document's. */
 export function routeIcon(route: string): typeof PlusIcon {
   const pathname = placePathnameOf(route);
-  return APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname))?.icon ?? PAGE_LABELS[pathname.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
+  return (
+    APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname))?.icon ??
+    PAGE_LABELS[pathname.split("/")[1] ?? ""]?.icon ??
+    DocumentIcon
+  );
 }
 
 /** A section's thing while its page loads: the kind of thing, never the title of the section's list beside it (visual review of 25 Nov). */
@@ -51,7 +68,8 @@ const SECTION_THING_LABELS: Readonly<Partial<Record<AppSectionId, string>>> = {
 function routeLabel(route: string, t: TFunction): string {
   const pathname = placePathnameOf(route);
   const section = APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname));
-  const thingLabel = section === undefined || thingNamedBy(pathname) === null ? undefined : SECTION_THING_LABELS[section.id];
+  const thingLabel =
+    section === undefined || thingNamedBy(pathname) === null ? undefined : SECTION_THING_LABELS[section.id];
   if (thingLabel !== undefined) return t(thingLabel);
   if (section !== undefined) return t(section.labelKey);
   return t(PAGE_LABELS[pathname.split("/")[1] ?? ""]?.labelKey ?? "app.title");
@@ -72,9 +90,16 @@ export function layoutString(key: string, t: TFunction): string {
  * person can't open is named nowhere (Q-37), also by a title saved before addresses named it
  * (the old settings address `/projects/<project>/settings` names its project too).
  */
-export function closedTabLabel(closed: { readonly route: string; readonly name: string }, projectName: (projectId: string) => string | null, t: TFunction): string {
+export function closedTabLabel(
+  closed: { readonly route: string; readonly name: string },
+  projectName: (projectId: string) => string | null,
+  t: TFunction,
+): string {
   const pathname = placePathnameOf(closed.route);
-  const project = projectOfAddress(closed.route) ?? matchPath(ROUTE_PATTERNS.legacyProjectSettings, pathname)?.params["projectId"] ?? null;
+  const project =
+    projectOfAddress(closed.route) ??
+    matchPath(ROUTE_PATTERNS.legacyProjectSettings, pathname)?.params["projectId"] ??
+    null;
   const named = project === null ? isOutsideProjects(pathname) : projectName(project) !== null;
   return layoutString(named ? closed.name : closed.route, t);
 }

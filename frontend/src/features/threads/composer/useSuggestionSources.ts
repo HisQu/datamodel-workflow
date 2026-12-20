@@ -7,7 +7,13 @@ import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { formatDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext";
-import { MAXIMUM_SUGGESTIONS_PER_KIND, suggestionKey, type Suggestion, type SuggestionQuery, type SuggestionTrigger } from "./suggestions";
+import {
+  MAXIMUM_SUGGESTIONS_PER_KIND,
+  suggestionKey,
+  type Suggestion,
+  type SuggestionQuery,
+  type SuggestionTrigger,
+} from "./suggestions";
 
 export interface LoadedSuggestions {
   /** Library items the trigger offers, and after `@` the writer's own active memories. */
@@ -57,7 +63,9 @@ export function useSuggestionSources(query: SuggestionQuery | null, projectId: s
   const searchedWord = searchedTrigger === null ? null : (query?.query ?? null);
   const loadSearched = useCallback(
     (signal: AbortSignal) =>
-      searchedTrigger === null || searchedWord === null ? NOTHING() : libraryItems(projectId, LIBRARY_KINDS[searchedTrigger], signal, searchedWord),
+      searchedTrigger === null || searchedWord === null
+        ? NOTHING()
+        : libraryItems(projectId, LIBRARY_KINDS[searchedTrigger], signal, searchedWord),
     [searchedTrigger, searchedWord, projectId],
   );
   const loadMemories = useCallback(
@@ -82,9 +90,20 @@ export function useSuggestionSources(query: SuggestionQuery | null, projectId: s
       documentQuery === null || collectionId === null || commit === null
         ? NOTHING()
         : listSourceDocuments(
-            { corpusVersion: { collectionId, commit }, query: documentQuery === "" ? undefined : documentQuery, offset: 0, limit: MAXIMUM_SUGGESTIONS_PER_KIND },
+            {
+              corpusVersion: { collectionId, commit },
+              query: documentQuery === "" ? undefined : documentQuery,
+              offset: 0,
+              limit: MAXIMUM_SUGGESTIONS_PER_KIND,
+            },
             signal,
-          ).then((page) => page.documents.map((document): Suggestion => ({ kind: "document", reference: formatDocumentVersionRef(document.ref), name: document.key }))),
+          ).then((page) =>
+            page.documents.map((document): Suggestion => ({
+              kind: "document",
+              reference: formatDocumentVersionRef(document.ref),
+              name: document.key,
+            })),
+          ),
     [documentQuery, collectionId, commit],
   );
 
@@ -105,12 +124,18 @@ export function useSuggestionSources(query: SuggestionQuery | null, projectId: s
 const SEARCHABLE_WORD = /^[\p{L}\p{N}][\p{L}\p{N}_-]+$/u;
 
 /** The library's items of `kinds` that `word` finds, or by name without one: what the composer matches as the writer types. */
-function libraryItems(projectId: string, kinds: readonly LibraryKind[], signal: AbortSignal, word = ""): Promise<readonly Suggestion[]> {
-  return searchLibrary(projectId, { query: word, kinds, contentTypes: [], limit: LIBRARY_SEARCH_LIMIT }, signal).then((items) =>
-    items.flatMap((item): Suggestion[] => {
-      const kind = kinds.find((asked) => asked === item.kind);
-      return kind === undefined ? [] : [{ kind, reference: item.reference, name: item.name }];
-    }),
+function libraryItems(
+  projectId: string,
+  kinds: readonly LibraryKind[],
+  signal: AbortSignal,
+  word = "",
+): Promise<readonly Suggestion[]> {
+  return searchLibrary(projectId, { query: word, kinds, contentTypes: [], limit: LIBRARY_SEARCH_LIMIT }, signal).then(
+    (items) =>
+      items.flatMap((item): Suggestion[] => {
+        const kind = kinds.find((asked) => asked === item.kind);
+        return kind === undefined ? [] : [{ kind, reference: item.reference, name: item.name }];
+      }),
   );
 }
 

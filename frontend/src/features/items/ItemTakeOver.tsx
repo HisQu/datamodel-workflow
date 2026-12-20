@@ -22,9 +22,19 @@ const ITEM_INPUT = "item";
  * Each Run proposes one change set and its review step decides, so nothing changes without a person; starting one
  * follows the tab's decision on a new Run.
  */
-export default function ItemTakeOver({ projectId, itemId, reference }: { readonly projectId: string; readonly itemId: string; readonly reference: string }) {
+export default function ItemTakeOver({
+  projectId,
+  itemId,
+  reference,
+}: {
+  readonly projectId: string;
+  readonly itemId: string;
+  readonly reference: string;
+}) {
   const { t, i18n } = useTranslation();
-  const { state } = useLoad(useCallback((signal: AbortSignal) => readItemTakeOver(projectId, itemId, signal), [projectId, itemId]));
+  const { state } = useLoad(
+    useCallback((signal: AbortSignal) => readItemTakeOver(projectId, itemId, signal), [projectId, itemId]),
+  );
   // A read refused with a reason (items that pin each other in a cycle) says it. An item the project doesn't hold (a
   // pinned library's) has nothing to take over here: its new versions come with the library update.
   if (state.status === "failed") {
@@ -34,17 +44,29 @@ export default function ItemTakeOver({ projectId, itemId, reference }: { readonl
   if (state.status !== "loaded") return null;
   const { moves, upstream } = state.value;
   // What moves, named as the sentence reads it: this item itself, or another by its name in quotes.
-  const named = moves.map((move) => (move.itemId === itemId ? t("authoring.item.thisItem") : t("authoring.item.quotedName", { name: move.name })));
+  const named = moves.map((move) =>
+    move.itemId === itemId ? t("authoring.item.thisItem") : t("authoring.item.quotedName", { name: move.name }),
+  );
   const listed = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(named);
   return (
     <>
       {moves.length === 0 ? null : (
-        <ShippedRunOffer projectId={projectId} purpose="take_over_versions" inputValues={{ [ITEM_INPUT]: reference }} label={t("authoring.item.takeOver")}>
+        <ShippedRunOffer
+          projectId={projectId}
+          purpose="take_over_versions"
+          inputValues={{ [ITEM_INPUT]: reference }}
+          label={t("authoring.item.takeOver")}
+        >
           {t("authoring.item.takeOverHint", { names: listed })}
         </ShippedRunOffer>
       )}
       {upstream === null ? null : (
-        <ShippedRunOffer projectId={projectId} purpose="import_upstream" inputValues={{}} label={t("ontologyViewer.upstream.check")}>
+        <ShippedRunOffer
+          projectId={projectId}
+          purpose="import_upstream"
+          inputValues={{}}
+          label={t("ontologyViewer.upstream.check")}
+        >
           {t("authoring.item.importUpstreamHint", { repository: upstreamLink(upstream)?.label ?? upstream })}
         </ShippedRunOffer>
       )}
@@ -54,7 +76,19 @@ export default function ItemTakeOver({ projectId, itemId, reference }: { readonl
 
 /** One shipped job's Run, prepared in a new tab with `inputValues`; nothing where the project has no Workflow for it (its
  * library predates it) or in DMW's own read-only project. */
-function ShippedRunOffer({ projectId, purpose, inputValues, label, children }: { readonly projectId: string; readonly purpose: WorkflowPurpose; readonly inputValues: Readonly<Record<string, string>>; readonly label: string; readonly children: ReactNode }) {
+function ShippedRunOffer({
+  projectId,
+  purpose,
+  inputValues,
+  label,
+  children,
+}: {
+  readonly projectId: string;
+  readonly purpose: WorkflowPurpose;
+  readonly inputValues: Readonly<Record<string, string>>;
+  readonly label: string;
+  readonly children: ReactNode;
+}) {
   const shipped = useShippedWorkflow(projectId, purpose);
   const preparation = useThreadPreparation();
   const newThread = useNewThread(projectId);
@@ -67,7 +101,10 @@ function ShippedRunOffer({ projectId, purpose, inputValues, label, children }: {
         size="sm"
         requires={newThread.decision}
         onClick={() => {
-          preparation.prepare({ kind: "run", projectId, returnTo: here, workflow, entries: [], corpusVersion: null, inputValues }, { placement: "newTab" });
+          preparation.prepare(
+            { kind: "run", projectId, returnTo: here, workflow, entries: [], corpusVersion: null, inputValues },
+            { placement: "newTab" },
+          );
         }}
       >
         {label}

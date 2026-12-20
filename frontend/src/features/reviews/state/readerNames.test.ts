@@ -9,7 +9,10 @@ import { withReaderNames } from "./readerNames";
 it("names each item in the reader's language, else by its own name", () => {
   const review = fictionalReview();
   const item = review.items[0] as ItemChange;
-  const translated = { ...review, items: [{ ...item, name: "Extract person names", translatedNames: { de: "Personennamen gewinnen" } }] };
+  const translated = {
+    ...review,
+    items: [{ ...item, name: "Extract person names", translatedNames: { de: "Personennamen gewinnen" } }],
+  };
   expect(withReaderNames(translated, "de-DE").items[0]?.name).toBe("Personennamen gewinnen");
   expect(withReaderNames(translated, "en").items[0]?.name).toBe("Extract person names");
   expect(withReaderNames(review, "de").items[0]?.name).toBe(item.name);

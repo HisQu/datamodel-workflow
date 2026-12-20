@@ -26,7 +26,8 @@ export function partOf(result: Pick<ExtractionSummary, "subject">): string {
 }
 
 /** Whether a round can read the result: instance data, proposed or accepted. */
-const readable = (result: ExtractionSummary) => result.kind === "instance_data" && (result.state === "proposed" || result.state === "accepted");
+const readable = (result: ExtractionSummary) =>
+  result.kind === "instance_data" && (result.state === "proposed" || result.state === "accepted");
 
 /** The results a round can read on a document, by part in the text's order, each part's newest first. */
 export function resultsByPart(results: readonly DocumentResult[]): ReadonlyMap<string, readonly DocumentResult[]> {
@@ -42,7 +43,9 @@ export function resultsByPart(results: readonly DocumentResult[]): ReadonlyMap<s
 export function readResults(ticked: TickedDocument): readonly DocumentResult[] {
   return [...resultsByPart(ticked.results ?? [])]
     .filter(([part]) => !ticked.leftOut.has(part))
-    .flatMap(([part, results]) => results.filter((result) => result.source === (ticked.chosen.get(part) ?? results[0]?.source)));
+    .flatMap(([part, results]) =>
+      results.filter((result) => result.source === (ticked.chosen.get(part) ?? results[0]?.source)),
+    );
 }
 
 /** A vita: a document read through several of its parts' results, as one. */
@@ -78,7 +81,8 @@ export function openingBlocks(choices: OpeningChoices): readonly OpeningBlock[] 
 
 /** The round the choices open; only once `openingBlocks` is empty. */
 export function roundOpening(choices: OpeningChoices): RoundOpening {
-  if (choices.errorTypes === null || choices.slotTypes === null) throw new Error("A round opens with both lists chosen.");
+  if (choices.errorTypes === null || choices.slotTypes === null)
+    throw new Error("A round opens with both lists chosen.");
   return {
     title: choices.title.trim(),
     annotators: [...choices.readers],
@@ -96,16 +100,24 @@ export function roundOpening(choices: OpeningChoices): RoundOpening {
 }
 
 /** What a new round starts with from the newest round the person leads: its two lists' items and the classes it asked a comment for. */
-export function lastRoundChoices(rounds: readonly ReadingRound[], me: string): { readonly errorItem: string; readonly slotItem: string; readonly commentRequiredFor: ReadonlySet<string> } | null {
+export function lastRoundChoices(
+  rounds: readonly ReadingRound[],
+  me: string,
+): { readonly errorItem: string; readonly slotItem: string; readonly commentRequiredFor: ReadonlySet<string> } | null {
   const last = rounds.find((round) => round.leads.includes(me));
   if (last === undefined) return null;
-  return { errorItem: itemIdOf(last.errorTypes), slotItem: itemIdOf(last.slotTypes), commentRequiredFor: new Set(last.commentRequiredFor) };
+  return {
+    errorItem: itemIdOf(last.errorTypes),
+    slotItem: itemIdOf(last.slotTypes),
+    commentRequiredFor: new Set(last.commentRequiredFor),
+  };
 }
 
 /** How many of a list's classes attach to each term, "" for those that attach to none and so apply to anything (the owner, 14 Dec: "each error class can only be at their attached ones, and we have one other that always works"). */
 export function classesByKind(terms: ReadonlyMap<string, readonly string[]>): ReadonlyMap<string, number> {
   const kinds = new Map<string, number>();
-  for (const attached of terms.values()) for (const term of attached.length === 0 ? [""] : attached) kinds.set(term, (kinds.get(term) ?? 0) + 1);
+  for (const attached of terms.values())
+    for (const term of attached.length === 0 ? [""] : attached) kinds.set(term, (kinds.get(term) ?? 0) + 1);
   return kinds;
 }
 
@@ -113,7 +125,10 @@ export function classesByKind(terms: ReadonlyMap<string, readonly string[]>): Re
  * What the Runs door brings (the owner, 15 Dec: "select stuff via boxes … attached to their runs"): each document the Runs'
  * results read, ticked, each part read by those Runs' newest result there; and the Runs that brought none, by ID.
  */
-export function fromRuns(runs: readonly string[], results: readonly ExtractionSummary[]): { documents: ReadonlyMap<string, TickedDocument>; without: readonly string[] } {
+export function fromRuns(
+  runs: readonly string[],
+  results: readonly ExtractionSummary[],
+): { documents: ReadonlyMap<string, TickedDocument>; without: readonly string[] } {
   const documents = new Map<string, TickedDocument & { readonly chosen: Map<string, string> }>();
   const brought = new Set<string>();
   for (const result of results.filter(readable)) {
@@ -122,7 +137,7 @@ export function fromRuns(runs: readonly string[], results: readonly ExtractionSu
     brought.add(run);
     const documentId = itemIdOf(result.document);
     const ticked = documents.get(documentId) ?? { ...NEWLY_TICKED, name: "", chosen: new Map<string, string>() };
-    ticked.chosen.set(partOf(result), result.source);  // oldest first, so the newest stays
+    ticked.chosen.set(partOf(result), result.source); // oldest first, so the newest stays
     documents.set(documentId, ticked);
   }
   return { documents, without: runs.filter((run) => !brought.has(run)) };

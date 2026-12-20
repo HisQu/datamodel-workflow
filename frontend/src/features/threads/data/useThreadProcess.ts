@@ -9,9 +9,16 @@ import { projectProcessReader } from "../../workflows/data/projectProcessReader"
  * `contentCommit`, the Thread's bound content version, roles resolve as the run reads them
  * (F103); without it, at the latest version.
  */
-export function useThreadProcess(workflow: string | null, projectId: string, contentCommit: string | null = null): LoadHandle<LoadedProcess | null> {
+export function useThreadProcess(
+  workflow: string | null,
+  projectId: string,
+  contentCommit: string | null = null,
+): LoadHandle<LoadedProcess | null> {
   const load = useCallback(
-    (signal: AbortSignal) => (workflow === null ? Promise.resolve(null) : loadProcess(workflow, projectProcessReader(projectId, signal, contentCommit))),
+    (signal: AbortSignal) =>
+      workflow === null
+        ? Promise.resolve(null)
+        : loadProcess(workflow, projectProcessReader(projectId, signal, contentCommit)),
     [workflow, projectId, contentCommit],
   );
   return useLoad(load);
@@ -21,14 +28,22 @@ export function useThreadProcess(workflow: string | null, projectId: string, con
  * The Workflows the Thread followed before it switched (F126), by version, read as its own
  * is: their steps name the Thread's earlier entries. Empty while none was left or they load.
  */
-export function useEarlierProcesses(workflows: readonly string[], projectId: string, contentCommit: string | null): ReadonlyMap<string, LoadedProcess> {
+export function useEarlierProcesses(
+  workflows: readonly string[],
+  projectId: string,
+  contentCommit: string | null,
+): ReadonlyMap<string, LoadedProcess> {
   const joined = workflows.join(" ");
   const load = useCallback(
     async (signal: AbortSignal) => {
       const reader = projectProcessReader(projectId, signal, contentCommit);
       const references = joined === "" ? [] : joined.split(" ");
       const processes = await Promise.all(references.map((workflow) => loadProcess(workflow, reader)));
-      return new Map(references.map((workflow, index) => [workflow, processes[index]] as const).filter((pair): pair is readonly [string, LoadedProcess] => pair[1] !== undefined));
+      return new Map(
+        references
+          .map((workflow, index) => [workflow, processes[index]] as const)
+          .filter((pair): pair is readonly [string, LoadedProcess] => pair[1] !== undefined),
+      );
     },
     [joined, projectId, contentCommit],
   );

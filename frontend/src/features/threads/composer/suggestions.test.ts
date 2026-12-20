@@ -1,13 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { insertReferenceAt, insertSuggestion, matchSuggestions, MAXIMUM_SUGGESTIONS_PER_KIND, suggestionQueryAt, type Suggestion, type SuggestionSources } from "./suggestions";
+import {
+  insertReferenceAt,
+  insertSuggestion,
+  matchSuggestions,
+  MAXIMUM_SUGGESTIONS_PER_KIND,
+  suggestionQueryAt,
+  type Suggestion,
+  type SuggestionSources,
+} from "./suggestions";
 
 const VERSION = "0123456789abcdef0123456789abcdef01234567";
-const DOCUMENT: Suggestion = { kind: "document", reference: `0192f0c6-2222-7000-8000-000000000001@${VERSION}`, name: "3/57" };
-const ARTIFACT: Suggestion = { kind: "artifact", reference: `0192f0c6-7777-7000-8000-000000000001@${VERSION}`, name: "Abbey glossary" };
-const TOOL: Suggestion = { kind: "tool", reference: `0192f0c6-3333-7000-8000-000000000001@${VERSION}`, name: "render_guideline" };
-const MEMORY: Suggestion = { kind: "memory", reference: "0192f0c6-4444-7000-8000-000000000001", name: "Guideline names the register" };
-const SKILL: Suggestion = { kind: "skill", reference: `0192f0c6-5555-7000-8000-000000000001@${VERSION}`, name: "annotate-segments" };
-const PROMPT: Suggestion = { kind: "prompt", reference: `0192f0c6-6666-7000-8000-000000000001@${VERSION}`, name: "Annotate a document" };
+const DOCUMENT: Suggestion = {
+  kind: "document",
+  reference: `0192f0c6-2222-7000-8000-000000000001@${VERSION}`,
+  name: "3/57",
+};
+const ARTIFACT: Suggestion = {
+  kind: "artifact",
+  reference: `0192f0c6-7777-7000-8000-000000000001@${VERSION}`,
+  name: "Abbey glossary",
+};
+const TOOL: Suggestion = {
+  kind: "tool",
+  reference: `0192f0c6-3333-7000-8000-000000000001@${VERSION}`,
+  name: "render_guideline",
+};
+const MEMORY: Suggestion = {
+  kind: "memory",
+  reference: "0192f0c6-4444-7000-8000-000000000001",
+  name: "Guideline names the register",
+};
+const SKILL: Suggestion = {
+  kind: "skill",
+  reference: `0192f0c6-5555-7000-8000-000000000001@${VERSION}`,
+  name: "annotate-segments",
+};
+const PROMPT: Suggestion = {
+  kind: "prompt",
+  reference: `0192f0c6-6666-7000-8000-000000000001@${VERSION}`,
+  name: "Annotate a document",
+};
 
 const SOURCES: SuggestionSources = {
   catalogue: [ARTIFACT, TOOL, MEMORY, SKILL, PROMPT],
@@ -43,7 +75,10 @@ describe("composer suggestions", () => {
   });
 
   it("shows only a few of each kind, so every kind stays in view", () => {
-    const tools = Array.from({ length: 9 }, (_, index): Suggestion => ({ ...TOOL, reference: `${TOOL.reference}${String(index)}` }));
+    const tools = Array.from({ length: 9 }, (_, index): Suggestion => ({
+      ...TOOL,
+      reference: `${TOOL.reference}${String(index)}`,
+    }));
     const listed = suggestionsFor("@render", { ...SOURCES, catalogue: tools, documents: [] }) ?? [];
     expect(listed).toHaveLength(MAXIMUM_SUGGESTIONS_PER_KIND);
   });
@@ -64,7 +99,13 @@ describe("composer suggestions", () => {
       expect(insertSuggestion(text, query, 3, SKILL)).toEqual({ text: "/annotate-segments ", caret: 19 });
     }
     // puts a reference picked with Add… at the caret as its own word.
-    expect(insertReferenceAt("Use  please", 4, ARTIFACT.reference)).toEqual({ text: `Use ${ARTIFACT.reference}  please`, caret: 4 + ARTIFACT.reference.length + 1 });
-    expect(insertReferenceAt("Use", 3, ARTIFACT.reference)).toEqual({ text: `Use ${ARTIFACT.reference} `, caret: 3 + ARTIFACT.reference.length + 2 });
+    expect(insertReferenceAt("Use  please", 4, ARTIFACT.reference)).toEqual({
+      text: `Use ${ARTIFACT.reference}  please`,
+      caret: 4 + ARTIFACT.reference.length + 1,
+    });
+    expect(insertReferenceAt("Use", 3, ARTIFACT.reference)).toEqual({
+      text: `Use ${ARTIFACT.reference} `,
+      caret: 3 + ARTIFACT.reference.length + 2,
+    });
   });
 });

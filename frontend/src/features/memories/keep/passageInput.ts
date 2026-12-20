@@ -39,7 +39,12 @@ export function readPassagesInput(text: string): readonly MemorySourceDraft[] | 
   const sources = value.flatMap((item: unknown) => {
     if (!isJsonObject(item)) return [];
     const { entry, quote, occurrence } = item;
-    return typeof entry === "string" && typeof quote === "string" && quote !== "" && typeof occurrence === "number" && Number.isInteger(occurrence) && occurrence >= 1
+    return typeof entry === "string" &&
+      typeof quote === "string" &&
+      quote !== "" &&
+      typeof occurrence === "number" &&
+      Number.isInteger(occurrence) &&
+      occurrence >= 1
       ? [{ entry, quote, occurrence }]
       : [];
   });

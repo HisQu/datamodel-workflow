@@ -1,4 +1,11 @@
-import { placementName, placementsAt, type BoundDefinitions, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import {
+  placementName,
+  placementsAt,
+  type BoundDefinitions,
+  type ProcessCatalogue,
+  type StepSummary,
+  type WorkflowDefinition,
+} from "../../../api/content/processDefinitions";
 import { inLanguage } from "../../../shared/formatting/inLanguage";
 import { FLATTENED_KEY_SEPARATOR } from "../../workflows/model/workflowGraph";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
@@ -35,7 +42,15 @@ function translatedStepName(step: StepSummary, language: string | undefined): st
 }
 
 /** Names by flat key, through the definitions each use binds (ADR-0043 D5), as the runner flattens them. */
-function collectKeys(workflow: WorkflowDefinition, bound: BoundDefinitions | null, catalogue: ProcessCatalogue, prefix: string, byKey: Map<string, string>, seen: Set<string>, language: string | undefined): void {
+function collectKeys(
+  workflow: WorkflowDefinition,
+  bound: BoundDefinitions | null,
+  catalogue: ProcessCatalogue,
+  prefix: string,
+  byKey: Map<string, string>,
+  seen: Set<string>,
+  language: string | undefined,
+): void {
   for (const use of placementsAt(workflow, bound, catalogue)) {
     const key = prefix + use.key;
     const step = use.kind === "step" ? catalogue.steps.get(use.step) : undefined;
@@ -45,7 +60,15 @@ function collectKeys(workflow: WorkflowDefinition, bound: BoundDefinitions | nul
     }
     const inner = use.kind === "workflow" ? catalogue.workflows.get(use.workflow) : undefined;
     if (use.kind === "workflow" && inner !== undefined && !seen.has(use.workflow)) {
-      collectKeys(inner, use.definitions, catalogue, key + FLATTENED_KEY_SEPARATOR, byKey, new Set([...seen, use.workflow]), language);
+      collectKeys(
+        inner,
+        use.definitions,
+        catalogue,
+        key + FLATTENED_KEY_SEPARATOR,
+        byKey,
+        new Set([...seen, use.workflow]),
+        language,
+      );
     }
   }
 }
@@ -69,5 +92,11 @@ export function withEarlierNames(current: StepNames, earlier: readonly StepNames
 
 /** The step's name by its exact version, else by its progress key, else the key itself. */
 export function nameOfStep(names: StepNames, stepKey: string | null, step: string | null = null): string {
-  return (step === null ? undefined : names.byReference.get(step)) ?? (stepKey === null ? undefined : names.byKey.get(stepKey)) ?? stepKey ?? step ?? "";
+  return (
+    (step === null ? undefined : names.byReference.get(step)) ??
+    (stepKey === null ? undefined : names.byKey.get(stepKey)) ??
+    stepKey ??
+    step ??
+    ""
+  );
 }

@@ -42,7 +42,9 @@ export default function NewProjectDialog({ onClose }: { onClose: () => void }) {
       size="md"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>{t("common.cancel")}</AppButton>
+          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
           <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={pending || name.trim() === ""}>
             {pending ? t("login.pleaseWait") : t("projects.create.submit")}
           </AppButton>
@@ -52,7 +54,15 @@ export default function NewProjectDialog({ onClose }: { onClose: () => void }) {
       <form id={formId} onSubmit={handleSubmit} className="space-y-3">
         <Field label={t("projects.create.name")} hint={t("projects.create.next")}>
           {(control) => (
-            <input {...control} className={FORM_CONTROL_CLASS} value={name} required onChange={(event) => { setName(event.target.value); }} />
+            <input
+              {...control}
+              className={FORM_CONTROL_CLASS}
+              value={name}
+              required
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
           )}
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

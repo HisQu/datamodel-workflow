@@ -16,7 +16,9 @@ type Translation = ApiSchema<"Translation">;
 export type Translations = Readonly<Record<string, Translation>>;
 
 /** A text a translation entry can hold. */
-export type TranslatedText = { readonly field: "name" | "description" | "instructions" } | { readonly field: "choice_labels"; readonly key: string };
+export type TranslatedText =
+  | { readonly field: "name" | "description" | "instructions" }
+  | { readonly field: "choice_labels"; readonly key: string };
 
 /** The reader's language, then the other. */
 export function formLanguages(reader: string | undefined): readonly [FormLanguage, FormLanguage] {
@@ -24,19 +26,33 @@ export function formLanguages(reader: string | undefined): readonly [FormLanguag
 }
 
 /** What the translation in `language` says for `text`; `undefined` where it says nothing. */
-export function translatedText(translations: Translations | null | undefined, language: FormLanguage, text: TranslatedText): string | undefined {
+export function translatedText(
+  translations: Translations | null | undefined,
+  language: FormLanguage,
+  text: TranslatedText,
+): string | undefined {
   const entry = translations?.[language];
   if (entry === undefined) return undefined;
-  return text.field === "choice_labels" ? (entry.choice_labels?.[text.key] ?? undefined) : (entry[text.field] ?? undefined);
+  return text.field === "choice_labels"
+    ? (entry.choice_labels?.[text.key] ?? undefined)
+    : (entry[text.field] ?? undefined);
 }
 
 /** An item's name as its reader calls it: the translation in the reader's language where it has one, else its own (primary) name. */
-export function readerName(item: { readonly name: string; readonly translations?: Translations | null }, reader: string | undefined): string {
+export function readerName(
+  item: { readonly name: string; readonly translations?: Translations | null },
+  reader: string | undefined,
+): string {
   return translatedText(item.translations, formLanguages(reader)[0], { field: "name" })?.trim() || item.name;
 }
 
 /** The text a column shows: the translation's; else, in English, the item's own text (`source`); else nothing yet. */
-export function columnText(translations: Translations | null | undefined, language: FormLanguage, text: TranslatedText, source: string): string {
+export function columnText(
+  translations: Translations | null | undefined,
+  language: FormLanguage,
+  text: TranslatedText,
+  source: string,
+): string {
   return translatedText(translations, language, text) ?? (language === "en" ? source : "");
 }
 
@@ -45,7 +61,12 @@ export function columnText(translations: Translations | null | undefined, langua
  * English entry only where one exists (the item's own text is the caller's to write); a German
  * entry is made with its first text and goes once it holds none. `undefined` where none is left.
  */
-export function withColumnText(translations: Translations | null | undefined, language: FormLanguage, text: TranslatedText, value: string): Translations | undefined {
+export function withColumnText(
+  translations: Translations | null | undefined,
+  language: FormLanguage,
+  text: TranslatedText,
+  value: string,
+): Translations | undefined {
   const current = translations?.[language];
   if (language === "en" && current === undefined) return translations ?? undefined;
   const entry = written(current ?? { name: "", description: "" }, text, value);
@@ -62,24 +83,44 @@ export interface TextedItem {
 }
 
 /** The translations to store after a column wrote `next`: where none is left, the item keeps having none as it had none, a field it never had stays away. */
-export function storedTranslations(before: Translations | null | undefined, next: Translations | undefined): Translations | null | undefined {
+export function storedTranslations(
+  before: Translations | null | undefined,
+  next: Translations | undefined,
+): Translations | null | undefined {
   return next ?? (before === undefined ? undefined : null);
 }
 
 /** `item` after `language`'s column wrote its name or description: English writes the item's own text and any English entry. */
-export function withItemText<T extends TextedItem>(item: T, language: FormLanguage, field: "name" | "description", value: string): T {
-  const translations = storedTranslations(item.translations, withColumnText(item.translations, language, { field }, value));
+export function withItemText<T extends TextedItem>(
+  item: T,
+  language: FormLanguage,
+  field: "name" | "description",
+  value: string,
+): T {
+  const translations = storedTranslations(
+    item.translations,
+    withColumnText(item.translations, language, { field }, value),
+  );
   if (language !== "en") return { ...item, translations };
   return field === "name" ? { ...item, name: value, translations } : { ...item, description: value, translations };
 }
 
 /** What a reader of `language` sees where its column is blank: the item's own text, which the server falls back to (Sol 4c r1 C3); `undefined` where the column says it. */
-export function columnFallback(translations: Translations | null | undefined, language: FormLanguage, text: TranslatedText, source: string): string | undefined {
+export function columnFallback(
+  translations: Translations | null | undefined,
+  language: FormLanguage,
+  text: TranslatedText,
+  source: string,
+): string | undefined {
   return language !== "en" && translatedText(translations, language, text) === undefined ? source : undefined;
 }
 
 /** The translations after a choice's key became `to`, or the choice went (`null`): its labels move with it or go, and an entry left with nothing goes. The caller renames only to a free key. */
-export function withChoiceKey(translations: Translations | null | undefined, from: string, to: string | null): Translations | undefined {
+export function withChoiceKey(
+  translations: Translations | null | undefined,
+  from: string,
+  to: string | null,
+): Translations | undefined {
   if (translations === null || translations === undefined) return undefined;
   const entries = Object.entries(translations).flatMap(([language, entry]): [string, Translation][] => {
     const labels = entry.choice_labels;
@@ -120,5 +161,11 @@ function written(entry: Translation, text: TranslatedText, value: string): Trans
 }
 
 function isEmpty(entry: Translation): boolean {
-  return entry.name === "" && entry.description === "" && (entry.instructions ?? null) === null && (entry.choice_labels ?? null) === null && (entry.input_labels ?? null) === null;
+  return (
+    entry.name === "" &&
+    entry.description === "" &&
+    (entry.instructions ?? null) === null &&
+    (entry.choice_labels ?? null) === null &&
+    (entry.input_labels ?? null) === null
+  );
 }

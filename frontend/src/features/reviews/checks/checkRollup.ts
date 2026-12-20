@@ -6,7 +6,11 @@ import { CHECK_STATUS_TONE } from "./checkStatusTone";
 /** The severities in the engine's order, most serious first. Only a violation fails a check; the rest are listed. */
 const SEVERITIES: readonly FindingSeverity[] = ["violation", "warning", "info"];
 
-export const SEVERITY_TONE: Readonly<Record<FindingSeverity, ChipTone>> = { violation: "danger", warning: "warning", info: "info" };
+export const SEVERITY_TONE: Readonly<Record<FindingSeverity, ChipTone>> = {
+  violation: "danger",
+  warning: "warning",
+  info: "info",
+};
 
 /** How many listed findings carry each severity, and how many findings have none stated: unlisted ones, a readiness case's. */
 export interface SeverityCounts {
@@ -58,7 +62,10 @@ export function statusText(status: CheckStatus, counts: SeverityCounts, t: TFunc
 export function findingParts(counts: SeverityCounts, t: TFunction): string[] {
   const parts = severityParts(counts, t);
   if (counts.unstated === 0) return parts;
-  return [...parts, t(parts.length > 0 ? "reviews.checks.moreFindings" : "reviews.checks.findings", { count: counts.unstated })];
+  return [
+    ...parts,
+    t(parts.length > 0 ? "reviews.checks.moreFindings" : "reviews.checks.findings", { count: counts.unstated }),
+  ];
 }
 
 /** The status with all its findings, as `findingParts` counts them ("Fail · 1 violation · 1 warning"). */

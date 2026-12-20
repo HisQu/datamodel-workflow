@@ -15,17 +15,35 @@ export type FirstFetch = { readonly kind: "asked" | "pending" } | { readonly kin
 /** What an import through a source did: the commit that arrived, and the Thread that runs its import Workflow. */
 export type SourceImportOutcome =
   | { readonly kind: "upload"; readonly corpusName: string; readonly upload: SourceUpload }
-  | { readonly kind: "cloud"; readonly corpusName: string; readonly source: ImportedSource; readonly firstFetch: FirstFetch };
+  | {
+      readonly kind: "cloud";
+      readonly corpusName: string;
+      readonly source: ImportedSource;
+      readonly firstFetch: FirstFetch;
+    };
 
 /** How long the form waits for a first fetch it hears nothing of; about 240 MB of Git data took 5 minutes on a server. */
 const FETCH_PATIENCE_MINUTES = 15;
 
 /** A refusal by the repository's connection (a `rule`, not a project permission) in the server's own words; the generic permission text would blame the project. */
 function repositoryRefusal(error: UiError): string | undefined {
-  return error.kind === "problem" && error.problem.code === "permission_denied" && typeof error.problem.details["rule"] === "string" && error.problem.detail !== "" ? error.problem.detail : undefined;
+  return error.kind === "problem" &&
+    error.problem.code === "permission_denied" &&
+    typeof error.problem.details["rule"] === "string" &&
+    error.problem.detail !== ""
+    ? error.problem.detail
+    : undefined;
 }
 
-export default function SourceImportSummary({ projectId, outcome, onStarted }: { projectId: string; outcome: SourceImportOutcome; onStarted: (threadId: string) => void }) {
+export default function SourceImportSummary({
+  projectId,
+  outcome,
+  onStarted,
+}: {
+  projectId: string;
+  outcome: SourceImportOutcome;
+  onStarted: (threadId: string) => void;
+}) {
   const { t } = useTranslation();
   if (outcome.kind === "upload") {
     const { upload } = outcome;
@@ -39,9 +57,16 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
           <p>{t("sources.import.result.uploadUnchanged", { source: upload.sourceName })}</p>
         ) : (
           <>
-            <p>{upload.commit === null
-              ? t("sources.import.result.uploadNotImported", { corpus: outcome.corpusName })
-              : t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
+            <p>
+              {upload.commit === null
+                ? t("sources.import.result.uploadNotImported", { corpus: outcome.corpusName })
+                : t("sources.import.result.uploaded", {
+                    count: upload.fileCount,
+                    commit: shortReference("gitObject", upload.commit),
+                    source: upload.sourceName,
+                    corpus: outcome.corpusName,
+                  })}
+            </p>
             <UploadRun projectId={projectId} upload={upload} onStarted={startsRun ? onStarted : undefined} />
           </>
         )}
@@ -50,13 +75,24 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
   }
   const { firstFetch } = outcome;
   return (
-    <StatusMessage tone={firstFetch.kind === "failed" ? "warning" : "success"} title={t("sources.import.result.connectedTitle")}>
+    <StatusMessage
+      tone={firstFetch.kind === "failed" ? "warning" : "success"}
+      title={t("sources.import.result.connectedTitle")}
+    >
       <p>{t("sources.import.result.connected", { source: outcome.source.sourceName, corpus: outcome.corpusName })}</p>
       <p>{t(`sources.import.result.firstFetch.${firstFetch.kind}`)}</p>
-      {firstFetch.kind === "failed" ? <ErrorNotice error={firstFetch.error} message={repositoryRefusal(firstFetch.error)} compact /> : null}
-      {firstFetch.kind === "asked" || firstFetch.kind === "pending"
-        ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} onStarted={onStarted} firstFetch={firstFetch.kind === "asked" ? "asked" : "unanswered"} patienceMinutes={FETCH_PATIENCE_MINUTES} />
-        : null}
+      {firstFetch.kind === "failed" ? (
+        <ErrorNotice error={firstFetch.error} message={repositoryRefusal(firstFetch.error)} compact />
+      ) : null}
+      {firstFetch.kind === "asked" || firstFetch.kind === "pending" ? (
+        <ImportRunStatus
+          projectId={projectId}
+          sourceId={outcome.source.sourceId}
+          onStarted={onStarted}
+          firstFetch={firstFetch.kind === "asked" ? "asked" : "unanswered"}
+          patienceMinutes={FETCH_PATIENCE_MINUTES}
+        />
+      ) : null}
     </StatusMessage>
   );
 }
@@ -66,7 +102,15 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
  * into it (WA-12); without `onStarted` only linked. No Run: why it can never start by itself, or, while the server
  * starts it at a next round, the Run of the upload's commit followed until it does.
  */
-function UploadRun({ projectId, upload, onStarted }: { projectId: string; upload: SourceUpload; onStarted?: (threadId: string) => void }) {
+function UploadRun({
+  projectId,
+  upload,
+  onStarted,
+}: {
+  projectId: string;
+  upload: SourceUpload;
+  onStarted?: (threadId: string) => void;
+}) {
   const { t } = useTranslation();
   const { threadId, runFailure } = upload;
   // Once per Run: the caller may pass a new handler with each render.
@@ -78,7 +122,14 @@ function UploadRun({ projectId, upload, onStarted }: { projectId: string; upload
     }
   }, [threadId, onStarted]);
   if (threadId === null && runFailure === null) {
-    return <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.importCommit} onStarted={onStarted} />;
+    return (
+      <ImportRunStatus
+        projectId={projectId}
+        sourceId={upload.sourceId}
+        commit={upload.importCommit}
+        onStarted={onStarted}
+      />
+    );
   }
   if (threadId === null) {
     return (
@@ -90,7 +141,9 @@ function UploadRun({ projectId, upload, onStarted }: { projectId: string; upload
   return (
     <p role="status">
       {t("sources.import.run.started")}{" "}
-      <WorkspaceLink className="app-link font-medium underline" route={appPaths.thread(threadId)}>{t("sources.import.run.open")}</WorkspaceLink>
+      <WorkspaceLink className="app-link font-medium underline" route={appPaths.thread(threadId)}>
+        {t("sources.import.run.open")}
+      </WorkspaceLink>
     </p>
   );
 }

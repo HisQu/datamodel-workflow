@@ -10,7 +10,10 @@ export default function HelpOutline({ page }: { page: HelpPage }) {
   const active = useSectionInView(page);
   if (page.sections.length === 0) return null;
   return (
-    <nav aria-label={t("help.onThisPage")} className="sticky top-16 hidden max-h-[calc(100vh-4rem)] w-56 shrink-0 overflow-y-auto py-8 xl:block">
+    <nav
+      aria-label={t("help.onThisPage")}
+      className="sticky top-16 hidden max-h-[calc(100vh-4rem)] w-56 shrink-0 overflow-y-auto py-8 xl:block"
+    >
       <p className="app-text-muted mb-2 text-xs font-semibold uppercase tracking-wide">{t("help.onThisPage")}</p>
       <ul className="space-y-1 border-l text-sm">
         {page.sections.map((section) => (
@@ -21,7 +24,9 @@ export default function HelpOutline({ page }: { page: HelpPage }) {
               className={classNames(
                 "-ml-px block border-l-2 py-0.5 hover:text-[var(--app-accent)]",
                 section.depth === 3 ? "pl-6" : "pl-3",
-                section.id === active ? "border-[var(--app-accent)] text-[var(--app-accent)]" : "app-text-muted border-transparent",
+                section.id === active
+                  ? "border-[var(--app-accent)] text-[var(--app-accent)]"
+                  : "app-text-muted border-transparent",
               )}
             >
               {section.heading}
@@ -37,7 +42,9 @@ export default function HelpOutline({ page }: { page: HelpPage }) {
 function useSectionInView(page: HelpPage): string | null {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
-    const headings = page.sections.map((section) => document.getElementById(section.id)).filter((heading) => heading !== null);
+    const headings = page.sections
+      .map((section) => document.getElementById(section.id))
+      .filter((heading) => heading !== null);
     if (headings.length === 0) return undefined;
     const update = () => {
       // A heading counts as passed once it is above a quarter of the window, below the top bar.
@@ -47,7 +54,9 @@ function useSectionInView(page: HelpPage): string | null {
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => { window.removeEventListener("scroll", update); };
+    return () => {
+      window.removeEventListener("scroll", update);
+    };
   }, [page]);
   return active;
 }

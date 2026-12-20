@@ -26,6 +26,8 @@ genre_skip = [
   # This list, and the baseline that names the folders holding the words.
   "scripts/core_boundary.toml",
   "scripts/core_boundary_baseline.toml",
+  # The line length baseline names existing web files by their paths; a rename shortens it.
+  "scripts/line_length_baseline.toml",
 ]
 
 [forbidden]

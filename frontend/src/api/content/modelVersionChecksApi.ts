@@ -1,5 +1,13 @@
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+} from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 import { ontologyPath } from "./ontologyApi";
 import { CHECK_STATUSES, readCheckResults, type CheckResult, type CheckStatus } from "./reviewDecoders";
@@ -91,7 +99,9 @@ function failingFocuses(value: unknown): string[] {
   return readArray(value, "check results", (item) => {
     const result = readObject(item, "check result");
     if (readString(result, "status") !== "fail") return [];
-    return readArray(result["findings"], "findings", (finding) => readNullableString(readObject(finding, "finding"), "focus"));
+    return readArray(result["findings"], "findings", (finding) =>
+      readNullableString(readObject(finding, "finding"), "focus"),
+    );
   })
     .flat()
     .flatMap((focus) => (focus !== null && focus.startsWith("<") && focus.endsWith(">") ? [focus.slice(1, -1)] : []));

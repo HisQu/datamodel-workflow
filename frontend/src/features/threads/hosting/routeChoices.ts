@@ -58,8 +58,16 @@ export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoi
 }
 
 /** Add a fallback at the end, unless it is the Thread's own route, already listed, or the list is full. */
-export function withFallback(fallbacks: readonly TurnRoute[], own: TurnRoute | null, added: TurnRoute): readonly TurnRoute[] {
-  if (fallbacks.length >= MAXIMUM_FALLBACK_ROUTES || sameRoute(own, added) || fallbacks.some((route) => sameRoute(route, added))) {
+export function withFallback(
+  fallbacks: readonly TurnRoute[],
+  own: TurnRoute | null,
+  added: TurnRoute,
+): readonly TurnRoute[] {
+  if (
+    fallbacks.length >= MAXIMUM_FALLBACK_ROUTES ||
+    sameRoute(own, added) ||
+    fallbacks.some((route) => sameRoute(route, added))
+  ) {
     return fallbacks;
   }
   return [...fallbacks, added];
@@ -133,7 +141,10 @@ export type RouteFit =
   | { readonly kind: "lacks"; readonly gaps: readonly TurnGap[] };
 
 /** The server's option for a route, or `undefined` before its answer or for a route it does not know. */
-export function optionOf(options: readonly RouteOption[] | null, route: AgentRoute | ApiKeyRoute | null): RouteOption | undefined {
+export function optionOf(
+  options: readonly RouteOption[] | null,
+  route: AgentRoute | ApiKeyRoute | null,
+): RouteOption | undefined {
   return route === null ? undefined : options?.find((candidate) => sameRoute(candidate.route, route));
 }
 
@@ -148,8 +159,11 @@ export function routeFitOf(options: readonly RouteOption[] | null, route: AgentR
     return { kind: "unchecked" };
   }
   const gaps = option.fits.flatMap((fit) =>
-    fit.gaps
-      .map((gap) => ({ ...gap, stepKey: fit.stepKey, hint: fit.requirements.find((requirement) => requirement.capability === gap.capability)?.hint ?? null })),
+    fit.gaps.map((gap) => ({
+      ...gap,
+      stepKey: fit.stepKey,
+      hint: fit.requirements.find((requirement) => requirement.capability === gap.capability)?.hint ?? null,
+    })),
   );
   if (!option.runsEveryTurn) {
     return { kind: "lacks", gaps };

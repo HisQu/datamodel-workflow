@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
-import type { ThreadBindings, ThreadFacts, ThreadSettings, ThreadStateMessage } from "../../../api/threads/liveMessages";
+import type {
+  ThreadBindings,
+  ThreadFacts,
+  ThreadSettings,
+  ThreadStateMessage,
+} from "../../../api/threads/liveMessages";
 import { withFacts, type ThreadIdentity } from "../../../api/threads/threadDecoders";
 import { currentOverview } from "./useThreadOverview";
 
-const IDENTITY: ThreadIdentity = { threadId: "0192f0c6-0000-7000-8000-00000000000a", projectId: "project-1", parent: null, firstOwnNumber: 1, importedExample: null };
+const IDENTITY: ThreadIdentity = {
+  threadId: "0192f0c6-0000-7000-8000-00000000000a",
+  projectId: "project-1",
+  parent: null,
+  firstOwnNumber: 1,
+  importedExample: null,
+};
 
-function facts(revision: number, through: number, state: ThreadFacts["state"], status: ThreadFacts["projection"]["display_status"]): ThreadFacts {
+function facts(
+  revision: number,
+  through: number,
+  state: ThreadFacts["state"],
+  status: ThreadFacts["projection"]["display_status"],
+): ThreadFacts {
   return {
     state,
     host: "host-1",
@@ -37,6 +53,8 @@ describe("the Thread's current facts (W-22)", () => {
     const overview = withFacts(IDENTITY, facts(20, 20, "live", "working"), { actions: [] });
     const approval = currentOverview(overview, liveState(facts(21, 20, "live", "approval")));
     expect([approval.projection.display_status, approval.lastEntryNumber]).toEqual(["approval", 20]);
-    expect(currentOverview(overview, liveState(facts(20, 20, "live", "input"))).projection.display_status).toBe("input");
+    expect(currentOverview(overview, liveState(facts(20, 20, "live", "input"))).projection.display_status).toBe(
+      "input",
+    );
   });
 });

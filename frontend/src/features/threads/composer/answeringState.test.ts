@@ -3,7 +3,13 @@ import type { ActionDecision, ViewerRefusal } from "../page/viewerActions";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 
 /** Module C's decision as served: allowed, or refused with why. */
-const decided = (refusal: ViewerRefusal | null): ActionDecision => ({ allowed: refusal === null, refusal, concern: refusal === null ? null : "viewer", remedy: null, source: null });
+const decided = (refusal: ViewerRefusal | null): ActionDecision => ({
+  allowed: refusal === null,
+  refusal,
+  concern: refusal === null ? null : "viewer",
+  remedy: null,
+  source: null,
+});
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
@@ -21,7 +27,6 @@ const LIVE_AND_IDLE: ComposerFacts = {
 const outlook = (changes: Partial<ComposerFacts>) => describeComposer({ ...LIVE_AND_IDLE, ...changes });
 
 describe("composer answering state", () => {
-
   it("queues a message while the agent works", () => {
     expect(outlook({ turnOpen: true })).toMatchObject({ agentOutlook: "joinsNextTurn", agentBusy: true });
     // needs no word when the agent takes the message at once.
@@ -29,9 +34,15 @@ describe("composer answering state", () => {
   });
 
   it("says a message waits for a tool's approval, not for a working agent (TR-B1-01)", () => {
-    expect(outlook({ turnOpen: true, openTurnAwaitsApproval: true })).toMatchObject({ agentOutlook: "joinsAfterApproval", agentBusy: true });
+    expect(outlook({ turnOpen: true, openTurnAwaitsApproval: true })).toMatchObject({
+      agentOutlook: "joinsAfterApproval",
+      agentBusy: true,
+    });
     // A turn waiting for a free slot on the host's PC has not started: no agent works yet (X-2).
-    expect(outlook({ turnOpen: true, openTurnWaitsForSlot: true })).toMatchObject({ agentOutlook: "joinsAfterSlot", agentBusy: true });
+    expect(outlook({ turnOpen: true, openTurnWaitsForSlot: true })).toMatchObject({
+      agentOutlook: "joinsAfterSlot",
+      agentBusy: true,
+    });
   });
 
   it("waits for the host's connector when the Thread is not live on one", () => {
@@ -63,9 +74,15 @@ describe("composer answering state", () => {
   });
 
   it("says why the viewer may not write, as module C decides it (T-8; X01)", () => {
-    expect(outlook({ posting: decided("saved_not_host") })).toMatchObject({ availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null });
+    expect(outlook({ posting: decided("saved_not_host") })).toMatchObject({
+      availability: { canWrite: false, reason: "savedNotHost" },
+      agentOutlook: null,
+    });
     expect(outlook({ posting: decided("closed") }).availability).toEqual({ canWrite: false, reason: "closed" });
     // X01: a reader without COMMENT, whom the web used to offer writing in a live Run; module A's code since GS-8.
-    expect(outlook({ posting: decided("missing_permission") }).availability).toEqual({ canWrite: false, reason: "missingPermission" });
+    expect(outlook({ posting: decided("missing_permission") }).availability).toEqual({
+      canWrite: false,
+      reason: "missingPermission",
+    });
   });
 });

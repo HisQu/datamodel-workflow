@@ -70,15 +70,21 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
   });
   const page = dataModelPageOfPath(pathname);
   const chosenVersion = ontologyVersion ?? null;
-  const shown = page === "terms" && versions.status === "loaded" ? resolveModelVersion(versions.value, chosenVersion) : null;
+  const shown =
+    page === "terms" && versions.status === "loaded" ? resolveModelVersion(versions.value, chosenVersion) : null;
   const shownCommit = shown?.commit ?? null;
   // "Check this version" runs again the checks a kept report says did not finish (checks.md, reuse of a report).
   const checkAgain = useRef(false);
-  const loadChecks = useCallback((signal: AbortSignal): Promise<ModelVersionChecks | null> => {
-    const again = checkAgain.current;
-    checkAgain.current = false;
-    return shownCommit === null ? Promise.resolve(null) : readModelVersionChecks(projectId, shownCommit, signal, again);
-  }, [projectId, shownCommit]);
+  const loadChecks = useCallback(
+    (signal: AbortSignal): Promise<ModelVersionChecks | null> => {
+      const again = checkAgain.current;
+      checkAgain.current = false;
+      return shownCommit === null
+        ? Promise.resolve(null)
+        : readModelVersionChecks(projectId, shownCommit, signal, again);
+    },
+    [projectId, shownCommit],
+  );
   const { state: loadedChecks, reload: reloadChecks } = useLoad(loadChecks);
   const checkChecksAgain = useCallback(() => {
     checkAgain.current = true;
@@ -92,7 +98,8 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
         ? { status: "loading" }
         : { status: "loaded", value: loadedChecks.value };
   const [checksOpen, setChecksOpen] = useState(false);
-  const versionName = (version: ContentVersion) => modelVersionName(labelOf(labels, version.reference), version, i18n.resolvedLanguage);
+  const versionName = (version: ContentVersion) =>
+    modelVersionName(labelOf(labels, version.reference), version, i18n.resolvedLanguage);
   const context: DataModelContext = {
     projectId,
     versions,
@@ -105,15 +112,25 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
     <>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {/* A result or release is a detour: the one Back leaves it (F87, W-11). */}
-        <h2 className="app-title text-xl font-semibold">{page === "terms" ? t("ontologyViewer.title") : t(`ontologyViewer.pages.${page}`)}</h2>
+        <h2 className="app-title text-xl font-semibold">
+          {page === "terms" ? t("ontologyViewer.title") : t(`ontologyViewer.pages.${page}`)}
+        </h2>
         {pageShowsModelVersion(page) && versions.status === "loaded" ? (
           <ModelVersionPicker page={page} versions={versions.value} labels={labels} chosenVersion={chosenVersion} />
         ) : null}
         {shown !== null ? (
-          <VersionChecksChip state={checks} open={checksOpen} onToggle={() => { setChecksOpen((open) => !open); }} />
+          <VersionChecksChip
+            state={checks}
+            open={checksOpen}
+            onToggle={() => {
+              setChecksOpen((open) => !open);
+            }}
+          />
         ) : null}
         {shownCommit === null ? null : (
-          <WorkspaceLink route={appPaths.ontologyVersionOverview(shownCommit)} className="app-link text-sm underline">{t("ontologyViewer.overview.open")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.ontologyVersionOverview(shownCommit)} className="app-link text-sm underline">
+            {t("ontologyViewer.overview.open")}
+          </WorkspaceLink>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ReleasesMenu projectId={projectId} />
@@ -125,7 +142,14 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
           <Outlet context={context} />
         </div>
         {shown !== null && checksOpen ? (
-          <VersionChecksPanel state={checks} onRetry={reloadChecks} onCheckAgain={checkChecksAgain} onClose={() => { setChecksOpen(false); }} />
+          <VersionChecksPanel
+            state={checks}
+            onRetry={reloadChecks}
+            onCheckAgain={checkChecksAgain}
+            onClose={() => {
+              setChecksOpen(false);
+            }}
+          />
         ) : null}
       </div>
     </>

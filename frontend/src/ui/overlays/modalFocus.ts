@@ -40,7 +40,10 @@ export function useModalFocus(overlay: RefObject<HTMLElement | null>, dialog: Re
       for (const element of madeInert) element.inert = false;
       const index = ownDialog === null ? -1 : openDialogs.lastIndexOf(ownDialog);
       if (index !== -1) openDialogs.splice(index, 1);
-      const returnTo = opener instanceof HTMLElement && opener.isConnected && opener.closest("[inert]") === null ? opener : openDialogs.at(-1);
+      const returnTo =
+        opener instanceof HTMLElement && opener.isConnected && opener.closest("[inert]") === null
+          ? opener
+          : openDialogs.at(-1);
       returnTo?.focus();
     };
   }, [overlay, dialog, opener]);
@@ -65,7 +68,9 @@ export function handleModalKeys(event: KeyboardEvent<HTMLElement>, closeDisabled
 
 function trapTab(event: KeyboardEvent<HTMLElement>): void {
   if (event.key !== "Tab") return;
-  const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter((element) => !element.closest("[inert]"));
+  const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (element) => !element.closest("[inert]"),
+  );
   const first = focusable[0];
   const last = focusable.at(-1);
   if (first === undefined || last === undefined) {

@@ -25,7 +25,11 @@ export type SettingsChange = (current: RunSetup) => RunSetup | null;
  * `holds`: what the change was decided on, such as the default a step goes back to; where the
  * Run read anew no longer has it, the conflict is shown instead (Sol r1 S4).
  */
-export async function changeThreadSettings(base: SettingsBase, change: SettingsChange, holds: (current: ThreadOverview) => boolean = () => true): Promise<void> {
+export async function changeThreadSettings(
+  base: SettingsBase,
+  change: SettingsChange,
+  holds: (current: ThreadOverview) => boolean = () => true,
+): Promise<void> {
   try {
     await sendChange(base, change);
   } catch (caught) {
@@ -56,13 +60,19 @@ export function changeToSettings(from: ThreadSettings, chosen: ThreadSettings): 
   const fields = Object.entries(chosen).filter(([field, value]) => !same(value, before.get(field)));
   return settingsChange((settings) => {
     const now = new Map<string, unknown>(Object.entries(settings));
-    const applied = fields.filter(([field, value]) => same(now.get(field), before.get(field)) && !same(now.get(field), value));
+    const applied = fields.filter(
+      ([field, value]) => same(now.get(field), before.get(field)) && !same(now.get(field), value),
+    );
     return applied.length === 0 ? null : { ...settings, ...Object.fromEntries(applied) };
   });
 }
 
 /** Rename the Thread (host only, F68): the title is all it sends, so it goes once more on the server's newest if the log moved on. */
-export async function changeThreadTitle(threadId: string, expectedLastEntryNumber: number, title: string): Promise<void> {
+export async function changeThreadTitle(
+  threadId: string,
+  expectedLastEntryNumber: number,
+  title: string,
+): Promise<void> {
   try {
     await renameThread(threadId, expectedLastEntryNumber, title);
   } catch (caught) {

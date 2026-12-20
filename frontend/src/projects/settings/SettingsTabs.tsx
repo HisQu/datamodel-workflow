@@ -15,14 +15,23 @@ import ProjectNameField from "./ProjectNameField";
 export function OpenAccessTab() {
   const redirect = usePaneRedirect();
   const to = appPaths.projectSettingsAccess();
-  useEffect(() => { redirect(to); }, [redirect, to]);
+  useEffect(() => {
+    redirect(to);
+  }, [redirect, to]);
   return null;
 }
 
 /** Project › Rules: the project's rules and what the installation sets (ST-1). */
 export function RulesTab() {
   const { overview, settings, settingsChanged } = useProjectSettings();
-  return <RulesSections projectId={overview.project.projectId} settings={settings} changing={overviewDecision(overview, "manage_project_settings")} onChanged={settingsChanged} />;
+  return (
+    <RulesSections
+      projectId={overview.project.projectId}
+      settings={settings}
+      changing={overviewDecision(overview, "manage_project_settings")}
+      onChanged={settingsChanged}
+    />
+  );
 }
 
 /** Project › History: which permissions existed when (Q-67), for those who manage people. */
@@ -37,7 +46,13 @@ export function GeneralTab() {
   const { project } = overview;
   return (
     <div className="max-w-4xl space-y-8">
-      <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} renaming={overviewDecision(overview, "manage_project_settings")} onChanged={permissionsChanged} />
+      <ProjectNameField
+        key={project.name}
+        projectId={project.projectId}
+        projectName={project.name}
+        renaming={overviewDecision(overview, "manage_project_settings")}
+        onChanged={permissionsChanged}
+      />
       <DocumentViewField projectId={project.projectId} decision={overviewDecision(overview, "propose_change")} />
       <ExportSection
         projectId={project.projectId}
@@ -45,7 +60,11 @@ export function GeneralTab() {
         downloading={overviewDecision(overview, "read_repository")}
       />
       {isAllowed(overviewDecision(overview, "delete_project")) ? (
-        <DangerZoneSection projectId={project.projectId} projectName={project.name} restoreDays={settings.installation.deletedProjectRestoreDays} />
+        <DangerZoneSection
+          projectId={project.projectId}
+          projectName={project.name}
+          restoreDays={settings.installation.deletedProjectRestoreDays}
+        />
       ) : null}
     </div>
   );

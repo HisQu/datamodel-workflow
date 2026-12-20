@@ -25,7 +25,8 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
   const { state, reload } = useLoad(load);
   // A step that asks to confirm this change set waits until it is shown.
   useReportShown(state);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const review = state.value;
   const decided = review.changeSet.state === "merged" || review.changeSet.state === "scrapped";
   return (
@@ -33,7 +34,9 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
       {/* A decided review reads here, in its Run, with the decisions taken on it (#242; IM-THREAD, F143): read-only, as
           the review's own history shows them; the merge line of the Run's log leads here. */}
       {decided ? <DecidedHistory review={review} /> : null}
-      {review.changeSet.description === "" ? null : <MarkdownRenderer content={review.changeSet.description} className="app-markdown text-sm" />}
+      {review.changeSet.description === "" ? null : (
+        <MarkdownRenderer content={review.changeSet.description} className="app-markdown text-sm" />
+      )}
       <ul className="space-y-2">
         {review.items.map((item) => (
           <li key={item.itemId} className="app-card p-3">
@@ -53,8 +56,13 @@ function DecidedHistory({ review }: { review: Review }) {
   const candidates = useLoad(load);
   return (
     <>
-      <DecisionHistory review={review} candidates={candidates.state.status === "loaded" ? candidates.state.value : null} />
-      {candidates.state.status === "failed" ? <ErrorNotice error={candidates.state.error} onRetry={candidates.reload} compact={true} /> : null}
+      <DecisionHistory
+        review={review}
+        candidates={candidates.state.status === "loaded" ? candidates.state.value : null}
+      />
+      {candidates.state.status === "failed" ? (
+        <ErrorNotice error={candidates.state.error} onRetry={candidates.reload} compact={true} />
+      ) : null}
     </>
   );
 }

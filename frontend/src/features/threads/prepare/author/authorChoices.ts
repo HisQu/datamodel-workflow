@@ -25,8 +25,20 @@ export interface EditRequest {
 }
 
 /** Work on `item`: Open, Edit and Ask lead to this one intent (SB-16); `request` names the way, else the person chooses it. */
-export function editIntent(projectId: string, item: ItemAtVersion, returnTo: AppPath | null, request: EditRequest | null = null): EditIntent {
-  const intent: EditIntent = { kind: "edit", projectId, returnTo, itemKind: item.itemKind, item: item.reference, name: item.name };
+export function editIntent(
+  projectId: string,
+  item: ItemAtVersion,
+  returnTo: AppPath | null,
+  request: EditRequest | null = null,
+): EditIntent {
+  const intent: EditIntent = {
+    kind: "edit",
+    projectId,
+    returnTo,
+    itemKind: item.itemKind,
+    item: item.reference,
+    name: item.name,
+  };
   if (request === null) return intent;
   return {
     ...intent,
@@ -43,14 +55,28 @@ export function editIntent(projectId: string, item: ItemAtVersion, returnTo: App
  * target goes along as the form shows it (`copyIn`, Content's rule, E3), so the agent proposes
  * the same change the form would save.
  */
-export function askFromForm(projectId: string, returnTo: AppPath, itemKind: ItemKind, name: string, base: string | null, draft: unknown, copyIn: string | null): ItemIntent {
+export function askFromForm(
+  projectId: string,
+  returnTo: AppPath,
+  itemKind: ItemKind,
+  name: string,
+  base: string | null,
+  draft: unknown,
+  copyIn: string | null,
+): ItemIntent {
   if (base === null) return { kind: "author", projectId, returnTo, itemKind, draft, name };
-  return { ...editIntent(projectId, { itemKind, name, reference: base }, returnTo, { way: "with_the_agent" }), draft, saveAs: copyIn === null ? "change" : "copy" };
+  return {
+    ...editIntent(projectId, { itemKind, name, reference: base }, returnTo, { way: "with_the_agent" }),
+    draft,
+    saveAs: copyIn === null ? "change" : "copy",
+  };
 }
 
 /** The item an edit intent edits, with the Workflow version it is changed in. */
 export function editedItemOfIntent(intent: EditIntent): EditedItem {
-  return intent.within === undefined ? { kind: "item", reference: intent.item } : { kind: "item", reference: intent.item, within: intent.within };
+  return intent.within === undefined
+    ? { kind: "item", reference: intent.item }
+    : { kind: "item", reference: intent.item, within: intent.within };
 }
 
 const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {
@@ -82,16 +108,35 @@ export function preparedMessage(intent: ItemIntent, t: TFunction): string {
   const kind = t(`authoring.ask.kinds.${intent.itemKind}`);
   if (intent.kind === "edit") {
     if (intent.draft !== undefined) {
-      const target = intent.saveAs === undefined ? "" : t(intent.saveAs === "copy" ? "authoring.ask.saveAsCopy" : "authoring.ask.saveAsChange");
-      return t("authoring.ask.aboutItemDraft", { kind, name: intent.name, reference: intent.item, target, draft: readableJsonText(intent.draft) });
+      const target =
+        intent.saveAs === undefined
+          ? ""
+          : t(intent.saveAs === "copy" ? "authoring.ask.saveAsCopy" : "authoring.ask.saveAsChange");
+      return t("authoring.ask.aboutItemDraft", {
+        kind,
+        name: intent.name,
+        reference: intent.item,
+        target,
+        draft: readableJsonText(intent.draft),
+      });
     }
-    if (intent.within !== undefined) return t("authoring.ask.aboutItemWithin", { kind, name: intent.name, reference: intent.item, within: intent.within });
+    if (intent.within !== undefined)
+      return t("authoring.ask.aboutItemWithin", {
+        kind,
+        name: intent.name,
+        reference: intent.item,
+        within: intent.within,
+      });
     return t("authoring.ask.aboutItem", { kind, name: intent.name, reference: intent.item });
   }
   if (intent.draft === null) {
     return t("authoring.ask.newItem", { kind });
   }
-  return t("authoring.ask.aboutDraft", { kind, name: intent.name.trim() || "—", draft: readableJsonText(intent.draft) });
+  return t("authoring.ask.aboutDraft", {
+    kind,
+    name: intent.name.trim() || "—",
+    draft: readableJsonText(intent.draft),
+  });
 }
 
 /** The generated title (F31). */

@@ -11,7 +11,14 @@ import AddMemberField from "./AddMemberField";
 
 vi.mock("../../../api/invitationsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof InvitationsApi>()),
-  invite: vi.fn(() => Promise.resolve({ invitationId: "invitation", email: "bo@example.org", expiresAt: "2026-11-02T09:00:00Z", acceptanceToken: "fictional-token" })),
+  invite: vi.fn(() =>
+    Promise.resolve({
+      invitationId: "invitation",
+      email: "bo@example.org",
+      expiresAt: "2026-11-02T09:00:00Z",
+      acceptanceToken: "fictional-token",
+    }),
+  ),
 }));
 vi.mock("../../../api/access/accessApi", () => ({ suggestGroupMembers: vi.fn() }));
 const LEA = { userId: "fictional-lea", displayName: "Lea Reader", emailHint: "l…@example.org" };
@@ -26,7 +33,9 @@ const onAddToGroup = vi.fn();
 const render = () =>
   act(async () => {
     await Promise.resolve();
-    root.render(createElement(AddMemberField, { groups: GROUPS, defaultGroupId: "fictional-contributors", onAddToGroup }));
+    root.render(
+      createElement(AddMemberField, { groups: GROUPS, defaultGroupId: "fictional-contributors", onAddToGroup }),
+    );
   });
 const field = () => container.querySelector<HTMLInputElement>('input[role="combobox"]');
 const typeAndPause = (text: string) =>
@@ -37,7 +46,11 @@ const typeAndPause = (text: string) =>
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
   });
-const submit = () => act(async () => { container.querySelector("form")?.requestSubmit(); await vi.runAllTimersAsync(); });
+const submit = () =>
+  act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await vi.runAllTimersAsync();
+  });
 const choose = (select: HTMLSelectElement | null | undefined, value: string) =>
   act(async () => {
     if (select == null) return;
@@ -55,7 +68,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   vi.clearAllMocks();
   vi.useRealTimers();
@@ -72,7 +88,10 @@ describe("AddMemberField", () => {
     expect(suggestGroupMembers).toHaveBeenLastCalledWith("fictional-contributors", "lea", expect.any(AbortSignal));
     const options = container.querySelectorAll('[role="option"]');
     expect([...options].map((option) => option.textContent)).toEqual(["Lea Readerl…@example.org"]);
-    await act(async () => { field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+    await act(async () => {
+      field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await Promise.resolve();
+    });
     expect(field()?.value).toBe("Lea Reader");
     expect(container.querySelector('[role="listbox"]')).toBeNull();
     await choose(container.querySelector("select"), "fictional-reviewers");
@@ -106,16 +125,25 @@ describe("AddMemberField", () => {
     expect(container.querySelectorAll("select")).toHaveLength(1);
     await submit();
 
-    expect(invite).toHaveBeenCalledExactlyOnceWith({ email: "bo@example.org", accountRole: "member", groups: ["fictional-reviewers"] });
+    expect(invite).toHaveBeenCalledExactlyOnceWith({
+      email: "bo@example.org",
+      accountRole: "member",
+      groups: ["fictional-reviewers"],
+    });
     expect(onAddToGroup).not.toHaveBeenCalled();
-    expect(container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value).toContain("fictional-token");
+    expect(
+      container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value,
+    ).toContain("fictional-token");
   });
 
   // Spec: IM-PROJECTS Permissions (F133), a default group for new users: the field never falls
   // back to the top group. Sol review of 70ecf8112: the chosen group removed while the field was
   // open made the next addition go into the first group offered, Administrators.
   it("falls back to the default group, not the top one, when the chosen group is gone", async () => {
-    const withAdministrators = [{ groupId: "fictional-administrators", name: "Administrators", installation: false }, ...GROUPS];
+    const withAdministrators = [
+      { groupId: "fictional-administrators", name: "Administrators", installation: false },
+      ...GROUPS,
+    ];
     const show = (groups: typeof withAdministrators) =>
       act(async () => {
         root.render(createElement(AddMemberField, { groups, defaultGroupId: "fictional-contributors", onAddToGroup }));

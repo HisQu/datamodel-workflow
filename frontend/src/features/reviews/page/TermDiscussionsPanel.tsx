@@ -25,7 +25,13 @@ export default function TermDiscussionsPanel({ review, discussion, onChanged }: 
   if (discussion === null) {
     return null;
   }
-  const terms = [...new Set([...discussion.comments, ...discussion.issues].filter((entry) => entry.subject.kind === "ontology_term").map((entry) => entry.subject.value))].sort();
+  const terms = [
+    ...new Set(
+      [...discussion.comments, ...discussion.issues]
+        .filter((entry) => entry.subject.kind === "ontology_term")
+        .map((entry) => entry.subject.value),
+    ),
+  ].sort();
   if (terms.length === 0) {
     return null;
   }
@@ -36,7 +42,11 @@ export default function TermDiscussionsPanel({ review, discussion, onChanged }: 
       </h3>
       {terms.map((iri) => (
         <div key={iri} className="space-y-1">
-          <WorkspaceLink className="app-action-link text-sm font-semibold" route={appPaths.ontology({ version: review.head, termIri: iri })} title={iri}>
+          <WorkspaceLink
+            className="app-action-link text-sm font-semibold"
+            route={appPaths.ontology({ version: review.head, termIri: iri })}
+            title={iri}
+          >
             {compactIri(iri)}
           </WorkspaceLink>
           <DiscussionPanel

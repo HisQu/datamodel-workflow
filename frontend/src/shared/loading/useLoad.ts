@@ -37,10 +37,17 @@ interface Request<T> {
  * `useCallback` with the values it reads, so it changes exactly when they do. The previous
  * request is aborted, and its result ignored, when a new one starts or the pane unmounts.
  */
-export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, { once = false }: LoadPolicy = {}): LoadHandle<T> {
+export function useLoad<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  { once = false }: LoadPolicy = {},
+): LoadHandle<T> {
   const [request, setRequest] = useState<Request<T>>({ load, sequence: 0 });
   const [state, setState] = useState<LoadState<T>>({ status: "loading" });
-  const sent = useRef<{ readonly request: Request<T>; readonly answer: Promise<T>; readonly controller: AbortController } | null>(null);
+  const sent = useRef<{
+    readonly request: Request<T>;
+    readonly answer: Promise<T>;
+    readonly controller: AbortController;
+  } | null>(null);
   const mounts = useRef(0);
 
   // A new `load` starts a new request; render-time state adjustment, not an effect.

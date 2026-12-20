@@ -7,7 +7,9 @@ describe("the title suggested for a kept passage", () => {
   });
 
   it("cuts a long passage at a word", () => {
-    const title = suggestedMemoryTitle("We model the petitioner as a role, not a subclass, because a person petitions once.");
+    const title = suggestedMemoryTitle(
+      "We model the petitioner as a role, not a subclass, because a person petitions once.",
+    );
     expect(title).toBe("We model the petitioner as a role, not a subclass, because…");
     expect(title.length).toBeLessThanOrEqual(61);
   });

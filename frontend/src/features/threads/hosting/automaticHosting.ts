@@ -1,6 +1,11 @@
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { HostOffer, ThreadOverview } from "../../../api/threads/threadDecoders";
-import { acceptHostOffer, attachConnector, readAutomaticHost, requestHostRole } from "../../../api/threads/threadHostingApi";
+import {
+  acceptHostOffer,
+  attachConnector,
+  readAutomaticHost,
+  requestHostRole,
+} from "../../../api/threads/threadHostingApi";
 import { readThread } from "../../../api/threads/threadsApi";
 import { changeThreadSettings, changeToSettings } from "../data/settingsChanges";
 import { hostOfferDecided } from "./incomingHostOffers";
@@ -23,12 +28,20 @@ import { settingsWithChoice, type HostingChoice } from "./routeChoices";
  * Only the fields the host changed from `chosenFrom`, the settings the choice was made on, are
  * sent: the form carries the rest along, which another tab may have changed since (Sol r1 S2, r2 S2).
  */
-export async function applyHostingChoice(thread: ThreadOverview, choice: HostingChoice, chosenFrom: ThreadSettings = thread.settings): Promise<void> {
+export async function applyHostingChoice(
+  thread: ThreadOverview,
+  choice: HostingChoice,
+  chosenFrom: ThreadSettings = thread.settings,
+): Promise<void> {
   const chosen = settingsWithChoice(chosenFrom, choice);
   const change = chosen === null ? null : changeToSettings(chosenFrom, chosen);
   if (thread.attachedConnector !== choice.connectorId || thread.state !== "live") {
     const changed = change?.({ settings: thread.settings, bindings: thread.bindings })?.settings ?? null;
-    await attachConnector(thread.threadId, choice.connectorId, changed === null ? null : { settings: changed, lastEntryNumber: thread.lastEntryNumber });
+    await attachConnector(
+      thread.threadId,
+      choice.connectorId,
+      changed === null ? null : { settings: changed, lastEntryNumber: thread.lastEntryNumber },
+    );
   } else if (change !== null) {
     await changeThreadSettings(thread, change);
   }
@@ -44,7 +57,10 @@ export async function runOnOwnConnector(threadId: string, connectorId: string | 
   if (thread.state !== "saved" || host === null) return false;
   // One step, as Hosting orders it (TR-B1b-02, Sol R3 S6): the settings are written only if it goes live, conditional on
   // the entry the server chose them at, so a write made meanwhile is refused, never overwritten (Sol on 44488c0f0, item 8).
-  await attachConnector(thread.threadId, host.connectorId, { settings: host.settings, lastEntryNumber: host.lastEntryNumber ?? thread.lastEntryNumber });
+  await attachConnector(thread.threadId, host.connectorId, {
+    settings: host.settings,
+    lastEntryNumber: host.lastEntryNumber ?? thread.lastEntryNumber,
+  });
   return true;
 }
 
@@ -55,12 +71,21 @@ export async function runOnOwnConnector(threadId: string, connectorId: string | 
  */
 export async function takeOver(offerId: string, thread: ThreadOverview, choice: HostingChoice): Promise<void> {
   // The settings with the entry they are as of (T-1): a newer entry number with them could overwrite a change (Sol r1 on e4e54e4ba, R2).
-  await acceptHostOffer(offerId, choice.connectorId, thread.lastEntryNumber, settingsWithChoice(thread.settings, choice));
+  await acceptHostOffer(
+    offerId,
+    choice.connectorId,
+    thread.lastEntryNumber,
+    settingsWithChoice(thread.settings, choice),
+  );
   hostOfferDecided(offerId);
 }
 
 /** Take over where the server says; `false` when that needs your choice. */
-export async function takeOverAutomatically(offerId: string, thread: ThreadOverview, lastEntryNumber: number): Promise<boolean> {
+export async function takeOverAutomatically(
+  offerId: string,
+  thread: ThreadOverview,
+  lastEntryNumber: number,
+): Promise<boolean> {
   const host = await readAutomaticHost(thread.threadId);
   // The server's choice counts only when made on the log the taker confirmed; else they choose.
   if (host === null || (host.lastEntryNumber !== null && host.lastEntryNumber !== lastEntryNumber)) return false;
@@ -75,7 +100,11 @@ export async function takeOverAutomatically(offerId: string, thread: ThreadOverv
  * with one click (T-9). Unanswered, the request expires and you may fork.
  */
 export function askToTakeOver(thread: ThreadOverview, choice: HostingChoice): Promise<HostOffer> {
-  return requestHostRole(thread.threadId, choice.connectorId, settingsWithChoice(thread.settings, choice) ?? thread.settings);
+  return requestHostRole(
+    thread.threadId,
+    choice.connectorId,
+    settingsWithChoice(thread.settings, choice) ?? thread.settings,
+  );
 }
 
 /** Ask to run it where the server says; `null` when that needs your choice. */

@@ -2,7 +2,11 @@ import { expect, it } from "vitest";
 import { addEntry, entryBindings, selectionError, withContext } from "./entrySelection";
 import type { ThreadSubject } from "../threadIntent";
 
-const entry = (id: string, segmentPath?: string): ThreadSubject => ({ document: { documentId: id, version: "v1" }, label: id, ...(segmentPath === undefined ? {} : { segmentPath }) });
+const entry = (id: string, segmentPath?: string): ThreadSubject => ({
+  document: { documentId: id, version: "v1" },
+  label: id,
+  ...(segmentPath === undefined ? {} : { segmentPath }),
+});
 
 it("adds distinct entries and rejects duplicate, parent and child entries", () => {
   const first = entry("a", "part.1");
@@ -33,7 +37,13 @@ it("keeps the order and makes the first entry the subject", () => {
 it("reads each entry with its context, a shared head once, and keeps the head while a regest it leads stays", () => {
   const first = withContext(entry("vita", "subentry.1"), "head");
   const second = withContext(entry("vita", "subentry.2"), "head");
-  expect(entryBindings([first, second])).toEqual({ subject: "vita@v1#subentry.1", selection: ["vita@v1#subentry.1", "vita@v1#head", "vita@v1#subentry.2"] });
-  expect(entryBindings([first, second].filter((each) => each !== first))).toEqual({ subject: "vita@v1#subentry.2", selection: ["vita@v1#subentry.2", "vita@v1#head"] });
+  expect(entryBindings([first, second])).toEqual({
+    subject: "vita@v1#subentry.1",
+    selection: ["vita@v1#subentry.1", "vita@v1#head", "vita@v1#subentry.2"],
+  });
+  expect(entryBindings([first, second].filter((each) => each !== first))).toEqual({
+    subject: "vita@v1#subentry.2",
+    selection: ["vita@v1#subentry.2", "vita@v1#head"],
+  });
   expect(withContext(entry("vita"), null)).toEqual(entry("vita"));
 });

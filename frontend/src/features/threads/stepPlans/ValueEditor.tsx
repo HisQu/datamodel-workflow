@@ -33,7 +33,15 @@ interface ValueEditorProps {
  * (#230): its values are picked, never typed, and a number shows its bounds; a structured
  * value is never typed as text.
  */
-export default function ValueEditor({ label, accepts, lineages = [], domain = OPEN_DOMAIN, value, disabled = false, onChange }: ValueEditorProps) {
+export default function ValueEditor({
+  label,
+  accepts,
+  lineages = [],
+  domain = OPEN_DOMAIN,
+  value,
+  disabled = false,
+  onChange,
+}: ValueEditorProps) {
   const { t } = useTranslation();
   // Text a number field can't take stays in view, with why, while the value forwarded is `null` (review P2-01).
   const [unread, setUnread] = useState<string | null>(null);
@@ -41,27 +49,74 @@ export default function ValueEditor({ label, accepts, lineages = [], domain = OP
   const hint = typesHint(accepts, t) ?? undefined;
   if (control === "none") return <p className="app-text-muted text-xs">{t("threads.current.inputs.notTyped")}</p>;
   if (control === "checkbox") {
-    return <input type="checkbox" aria-label={label} title={hint} checked={value === true} disabled={disabled} onChange={(event) => { onChange(event.target.checked); }} />;
+    return (
+      <input
+        type="checkbox"
+        aria-label={label}
+        title={hint}
+        checked={value === true}
+        disabled={disabled}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+      />
+    );
   }
   if (control === "choice") {
     const picked = typeof value === "string" && domain.choices.includes(value) ? value : "";
     // A choice shows its chevron as the version selector does: the shared select style draws none.
     return (
       <div className="relative max-w-xs">
-        <select aria-label={label} className={FORM_SELECT_CLASS} title={hint} disabled={disabled} value={picked} onChange={(event) => { onChange(event.target.value); }}>
+        <select
+          aria-label={label}
+          className={FORM_SELECT_CLASS}
+          title={hint}
+          disabled={disabled}
+          value={picked}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        >
           {/* Until one is picked, the field says so; a declared value is never typed (#230). */}
-          {picked === "" ? <option value="" disabled={true}>{t("threads.current.inputs.choose")}</option> : null}
-          {domain.choices.map((choice) => <option key={choice} value={choice}>{spaced(choice)}</option>)}
+          {picked === "" ? (
+            <option value="" disabled={true}>
+              {t("threads.current.inputs.choose")}
+            </option>
+          ) : null}
+          {domain.choices.map((choice) => (
+            <option key={choice} value={choice}>
+              {spaced(choice)}
+            </option>
+          ))}
         </select>
-        <ChevronDownIcon aria-hidden="true" className="app-text-muted pointer-events-none absolute inset-y-0 right-2 my-auto h-5 w-5" />
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="app-text-muted pointer-events-none absolute inset-y-0 right-2 my-auto h-5 w-5"
+        />
       </div>
     );
   }
-  const shown = value === null || value === undefined ? "" : typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value);
+  const shown =
+    value === null || value === undefined
+      ? ""
+      : typeof value === "string" || typeof value === "number"
+        ? value
+        : JSON.stringify(value);
   if (control === "text" || control === "line") {
     return (
-      <TextArea aria-label={label} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine={control === "line"} title={hint} placeholder={hint}
-        disabled={disabled} value={shown} onChange={(event) => { onChange(event.target.value); }} />
+      <TextArea
+        aria-label={label}
+        className={FORM_COMPACT_CONTROL_CLASS}
+        rows={1}
+        singleLine={control === "line"}
+        title={hint}
+        placeholder={hint}
+        disabled={disabled}
+        value={shown}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
     );
   }
   const limits = limitsText(domain, t);
@@ -88,7 +143,9 @@ export default function ValueEditor({ label, accepts, lineages = [], domain = OP
           onChange(typed);
         }}
       />
-      {refused ? <p className={`${FORM_ERROR_TEXT_CLASS} text-xs`}>{t(`threads.current.inputs.notNumber.${control}`)}</p> : null}
+      {refused ? (
+        <p className={`${FORM_ERROR_TEXT_CLASS} text-xs`}>{t(`threads.current.inputs.notNumber.${control}`)}</p>
+      ) : null}
       {limits === null ? null : <p className="app-text-muted text-xs">{limits}</p>}
     </>
   );

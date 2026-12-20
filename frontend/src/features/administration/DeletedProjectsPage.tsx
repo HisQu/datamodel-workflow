@@ -28,13 +28,16 @@ export default function DeletedProjectsPage() {
     <div className="max-w-4xl space-y-6">
       <Section title={t("administration.deletedProjects.title")} hint={t("administration.deletedProjects.hint")}>
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-        {state.status === "loaded" && (state.value.length === 0 ? (
-          <EmptyState>{t("administration.deletedProjects.none")}</EmptyState>
-        ) : (
-          <ul className="app-divide-y text-sm">
-            {[...state.value].reverse().map((project) => <DeletedProjectRow key={project.projectId} project={project} onChanged={refresh} />)}
-          </ul>
-        ))}
+        {state.status === "loaded" &&
+          (state.value.length === 0 ? (
+            <EmptyState>{t("administration.deletedProjects.none")}</EmptyState>
+          ) : (
+            <ul className="app-divide-y text-sm">
+              {[...state.value].reverse().map((project) => (
+                <DeletedProjectRow key={project.projectId} project={project} onChanged={refresh} />
+              ))}
+            </ul>
+          ))}
       </Section>
     </div>
   );
@@ -62,15 +65,23 @@ function DeletedProjectRow({ project, onChanged }: { project: DeletedProject; on
         <div className="min-w-0 space-y-0.5">
           <p className="truncate font-semibold">{project.name}</p>
           <p className="app-text-muted text-xs">
-            {t("administration.deletedProjects.deleted", { time: when(project.deletedAt), name: personName(t, project.deletedBy) })}
+            {t("administration.deletedProjects.deleted", {
+              time: when(project.deletedAt),
+              name: personName(t, project.deletedBy),
+            })}
           </p>
           {project.state === "purged" && project.purgedAt !== null && project.purgedBy !== null ? (
             <p className="app-text-muted text-xs">
-              {t("administration.deletedProjects.purged", { time: when(project.purgedAt), name: personName(t, project.purgedBy) })}
+              {t("administration.deletedProjects.purged", {
+                time: when(project.purgedAt),
+                name: personName(t, project.purgedBy),
+              })}
             </p>
           ) : null}
           {project.state === "deleted" ? (
-            <p className="app-text-muted text-xs">{t("administration.deletedProjects.purgeableFrom", { time: when(project.purgeableFrom) })}</p>
+            <p className="app-text-muted text-xs">
+              {t("administration.deletedProjects.purgeableFrom", { time: when(project.purgeableFrom) })}
+            </p>
           ) : null}
           <div className="mt-1 flex flex-wrap gap-2">
             <Chip>{t(`administration.deletedProjects.states.${project.state}`)}</Chip>
@@ -79,19 +90,30 @@ function DeletedProjectRow({ project, onChanged }: { project: DeletedProject; on
         {project.state === "purged" ? null : (
           <div className="flex shrink-0 gap-2">
             {project.state === "deleted" ? (
-              <AppButton size="sm" variant="primary" disabled={state.status === "submitting"}
+              <AppButton
+                size="sm"
+                variant="primary"
+                disabled={state.status === "submitting"}
                 onClick={() => {
                   submit(async () => {
                     await restoreProject(project.projectId);
                     reloadProjects();
                     onChanged();
                   });
-                }}>
+                }}
+              >
                 {t("administration.deletedProjects.restore")}
               </AppButton>
             ) : null}
-            <AppButton size="sm" variant="dangerSolid" disabled={state.status === "submitting"} unavailable={purgeUnavailable}
-              onClick={() => { setPurging(true); }}>
+            <AppButton
+              size="sm"
+              variant="dangerSolid"
+              disabled={state.status === "submitting"}
+              unavailable={purgeUnavailable}
+              onClick={() => {
+                setPurging(true);
+              }}
+            >
               {t("administration.deletedProjects.purge")}
             </AppButton>
           </div>
@@ -108,7 +130,9 @@ function DeletedProjectRow({ project, onChanged }: { project: DeletedProject; on
             await purgeProject(project.projectId, project.name);
             onChanged();
           }}
-          onClose={() => { setPurging(false); }}
+          onClose={() => {
+            setPurging(false);
+          }}
         >
           <p>{t("administration.deletedProjects.purgeMessage")}</p>
         </ConfirmAction>

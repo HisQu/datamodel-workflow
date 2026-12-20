@@ -39,27 +39,55 @@ interface VersionTerms {
   readonly shown: OntologyTermListing | null;
 }
 
-async function readVersionTerms(projectId: string, commit: string, moduleId: string | null, signal: AbortSignal): Promise<VersionTerms> {
+async function readVersionTerms(
+  projectId: string,
+  commit: string,
+  moduleId: string | null,
+  signal: AbortSignal,
+): Promise<VersionTerms> {
   const whole = await listOntologyTerms(projectId, commit, null, signal);
   const chosen = whole.modules.find((module) => module.itemId === moduleId);
-  const shownIds = chosen === undefined ? whole.modules.filter((module) => module.library === null).map((module) => module.itemId) : [chosen.itemId];
+  const shownIds =
+    chosen === undefined
+      ? whole.modules.filter((module) => module.library === null).map((module) => module.itemId)
+      : [chosen.itemId];
   if (shownIds.length === 0) return { whole, shown: null };
-  return { whole, shown: shownIds.length === whole.modules.length ? whole : await listOntologyTerms(projectId, commit, shownIds, signal) };
+  return {
+    whole,
+    shown:
+      shownIds.length === whole.modules.length ? whole : await listOntologyTerms(projectId, commit, shownIds, signal),
+  };
 }
 
 /** One model version: its modules, term search, the term trees and one term's details. The
  * project's own modules show first; what it inherits, such as the DMW basis, is a group of
  * modules to choose (H-09). A version without an ontology module of its own says so, rather
  * than showing OWL's empty roots (F77), and offers a new Run to make one. Terms a failing check names carry a marker. */
-export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange, failingTerms, slice }: OntologyVersionViewProps) {
+export default function OntologyVersionView({
+  projectId,
+  commit,
+  isLatest,
+  selection,
+  onSelectionChange,
+  failingTerms,
+  slice,
+}: OntologyVersionViewProps) {
   const { t, i18n } = useTranslation();
   const moduleId = selection.module;
-  const load = useCallback((signal: AbortSignal) => readVersionTerms(projectId, commit, moduleId, signal), [projectId, commit, moduleId]);
+  const load = useCallback(
+    (signal: AbortSignal) => readVersionTerms(projectId, commit, moduleId, signal),
+    [projectId, commit, moduleId],
+  );
   const { state, reload } = useLoad(load);
   const loaded = state.status === "loaded" ? state.value : null;
   // A slice shows its own terms from every module the version sees, the DMW basis included.
   const shown = useMemo(
-    () => (loaded === null ? null : slice === null ? loaded.shown : { ...loaded.whole, terms: loaded.whole.terms.filter((term) => slice.iris.has(term.iri)) }),
+    () =>
+      loaded === null
+        ? null
+        : slice === null
+          ? loaded.shown
+          : { ...loaded.whole, terms: loaded.whole.terms.filter((term) => slice.iris.has(term.iri)) },
     [loaded, slice],
   );
   const model = useMemo(
@@ -67,7 +95,10 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
     [shown, loaded, i18n.language],
   );
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />;
+  if (state.status !== "loaded")
+    return (
+      <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />
+    );
   const { whole } = state.value;
   if (whole.modules.length === 0) return <NoDataModelYet projectId={projectId} />;
   const chosenModule = whole.modules.find((module) => module.itemId === moduleId) ?? null;
@@ -78,7 +109,8 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
     whole.modules.find((module) => module.library === null) ??
     null;
   // A linked term opens in the tree of its kind.
-  const pane = selectedCard !== null && selection.pane !== "relations" ? entityTypeOfKind(selectedCard.kind) : selection.pane;
+  const pane =
+    selectedCard !== null && selection.pane !== "relations" ? entityTypeOfKind(selectedCard.kind) : selection.pane;
   const select = (termIri: string, nextPane = pane) => {
     onSelectionChange({ ...selection, version: commit, termIri, pane: nextPane });
   };
@@ -108,44 +140,51 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
             onSelectionChange({ ...selection, version: commit, module });
           }}
         />
-        {isLatest && whole.upstreamRepositories.length > 0 ? <UpstreamImport projectId={projectId} commit={commit} contentVersion={whole.version} repositories={whole.upstreamRepositories} /> : null}
+        {isLatest && whole.upstreamRepositories.length > 0 ? (
+          <UpstreamImport
+            projectId={projectId}
+            commit={commit}
+            contentVersion={whole.version}
+            repositories={whole.upstreamRepositories}
+          />
+        ) : null}
       </div>
       {chosenModule === null ? null : <ModuleHeader module={chosenModule} />}
       <MissingImports modules={whole.modules} />
       {model === null ? (
         <NoDataModelYet projectId={projectId} />
       ) : (
-      <OntologyViewer
-        model={model}
-        failingIris={failingTerms}
-        rawPanel={<ModuleTurtle module={turtleModule} />}
-        displayMode={selection.displayMode}
-        entityType={pane}
-        selectedEntityIri={selection.termIri}
-        storageScope={`ontologyViewer:page:${commit}`}
-        onDisplayModeChange={(displayMode) => {
-          onSelectionChange({ ...selection, version: commit, displayMode });
-        }}
-        onEntityTypeChange={(nextPane) => {
-          onSelectionChange({ ...selection, version: commit, pane: nextPane, termIri: null });
-        }}
-        onSelectEntity={(termIri, nextPane) => {
-          select(termIri, nextPane);
-        }}
-        renderTermDetails={(entity, lookup) => (
-          <TermDetailCard
-            key={`${commit}:${entity.iri}`}
-            projectId={projectId}
-            commit={commit}
-            iri={entity.iri}
-            canPropose={isLatest}
-            knownIris={whole.terms.map((term) => term.iri)}
-            modules={whole.modules}
-            lookup={lookup}
-            editStep="beforeThread"
-          />
-        )}
-      />
+        <OntologyViewer
+          model={model}
+          failingIris={failingTerms}
+          rawPanel={<ModuleTurtle module={turtleModule} />}
+          displayMode={selection.displayMode}
+          entityType={pane}
+          selectedEntityIri={selection.termIri}
+          storageScope={`ontologyViewer:page:${commit}`}
+          onDisplayModeChange={(displayMode) => {
+            onSelectionChange({ ...selection, version: commit, displayMode });
+          }}
+          onEntityTypeChange={(nextPane) => {
+            onSelectionChange({ ...selection, version: commit, pane: nextPane, termIri: null });
+          }}
+          onSelectEntity={(termIri, nextPane) => {
+            select(termIri, nextPane);
+          }}
+          renderTermDetails={(entity, lookup) => (
+            <TermDetailCard
+              key={`${commit}:${entity.iri}`}
+              projectId={projectId}
+              commit={commit}
+              iri={entity.iri}
+              canPropose={isLatest}
+              knownIris={whole.terms.map((term) => term.iri)}
+              modules={whole.modules}
+              lookup={lookup}
+              editStep="beforeThread"
+            />
+          )}
+        />
       )}
     </div>
   );

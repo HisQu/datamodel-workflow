@@ -48,7 +48,14 @@ function text(value: unknown, sortKeys: boolean, depth: number, taken: number): 
   return scalar(value);
 }
 
-function container(opening: string, closing: string, members: readonly Member[], sortKeys: boolean, depth: number, taken: number): string {
+function container(
+  opening: string,
+  closing: string,
+  members: readonly Member[],
+  sortKeys: boolean,
+  depth: number,
+  taken: number,
+): string {
   if (members.length === 0) return opening + closing;
   if (members.every(([, member]) => isScalar(member))) {
     const line = opening + members.map(([head, member]) => head + scalar(member)).join(", ") + closing;

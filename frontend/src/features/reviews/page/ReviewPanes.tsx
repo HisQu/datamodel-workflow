@@ -26,18 +26,37 @@ export default function ReviewPanes({ margins, outlineOpen, contextOpen, outline
   // cut-off keeps the focus mounted, with what the person is typing in it (Sol review R5, 4 Nov).
   return (
     <div
-      className={margins === null ? "grid gap-4 pane-md:grid-cols-[var(--review-outline)_minmax(0,1fr)] pane-lg:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]" : undefined}
-      style={margins === null ? { "--review-outline": outlineOpen ? "17rem" : RAIL_WIDTH, "--review-context": contextOpen ? "20rem" : RAIL_WIDTH } as CSSProperties : undefined}
+      className={
+        margins === null
+          ? "grid gap-4 pane-md:grid-cols-[var(--review-outline)_minmax(0,1fr)] pane-lg:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]"
+          : undefined
+      }
+      style={
+        margins === null
+          ? ({
+              "--review-outline": outlineOpen ? "17rem" : RAIL_WIDTH,
+              "--review-context": contextOpen ? "20rem" : RAIL_WIDTH,
+            } as CSSProperties)
+          : undefined
+      }
     >
-      {margins === null ? outline : (
+      {margins === null ? (
+        outline
+      ) : (
         <RenderInSlot slot={margins.left}>
-          <div className="sticky top-2 self-start" style={{ width: outlineOpen ? "100%" : RAIL_WIDTH }}>{outline}</div>
+          <div className="sticky top-2 self-start" style={{ width: outlineOpen ? "100%" : RAIL_WIDTH }}>
+            {outline}
+          </div>
         </RenderInSlot>
       )}
       {focus}
-      {margins === null ? context : (
+      {margins === null ? (
+        context
+      ) : (
         <RenderInSlot slot={margins.right}>
-          <div className="sticky top-2 self-start" style={{ width: contextOpen ? "100%" : RAIL_WIDTH }}>{context}</div>
+          <div className="sticky top-2 self-start" style={{ width: contextOpen ? "100%" : RAIL_WIDTH }}>
+            {context}
+          </div>
         </RenderInSlot>
       )}
     </div>

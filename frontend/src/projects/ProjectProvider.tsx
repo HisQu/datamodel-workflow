@@ -18,25 +18,43 @@ const OVERVIEWS = 16;
  * (`ProjectScopeProvider`); every scope of one project shares its overview's read, and a
  * project the server refused leaves the list for all of them.
  */
-export default function ProjectProvider({ workedIn, onKept, children }: { workedIn: string | null; onKept?: (projectId: string) => void; children: ReactNode }) {
+export default function ProjectProvider({
+  workedIn,
+  onKept,
+  children,
+}: {
+  workedIn: string | null;
+  onKept?: (projectId: string) => void;
+  children: ReactNode;
+}) {
   const { state: listed, reload } = useLoad(listProjects);
   const administrator = isAllowed(sessionDecision(useSession().session, "manage_installation"));
-  const mayChoose = useCallback((project: ProjectSummary) => !project.installationOwned || administrator, [administrator]);
+  const mayChoose = useCallback(
+    (project: ProjectSummary) => !project.installationOwned || administrator,
+    [administrator],
+  );
   const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(new Map());
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const [overviews] = useState(() => new SharedReads<ProjectOverview>(OVERVIEWS));
 
   const projects = useMemo<LoadState<readonly ProjectSummary[]>>(
-    () => (listed.status !== "loaded" || refused.size === 0 ? listed : { status: "loaded", value: listed.value.filter(({ projectId }) => !refused.has(projectId)) }),
+    () =>
+      listed.status !== "loaded" || refused.size === 0
+        ? listed
+        : { status: "loaded", value: listed.value.filter(({ projectId }) => !refused.has(projectId)) },
     [listed, refused],
   );
   const projectRefused = useCallback((projectId: string) => {
     setRefused((current) => (current.has(projectId) ? current : new Set(current).add(projectId)));
   }, []);
   // The server's list is the verdict again once read again.
-  const reloadProjects = useCallback(() => { setRefused(new Set()); reload(); }, [reload]);
+  const reloadProjects = useCallback(() => {
+    setRefused(new Set());
+    reload();
+  }, [reload]);
   const readOverview = useCallback(
-    (projectId: string, revision: number, signal: AbortSignal) => overviews.read(`${projectId}#${String(revision)}`, (read) => readProject(projectId, read), signal),
+    (projectId: string, revision: number, signal: AbortSignal) =>
+      overviews.read(`${projectId}#${String(revision)}`, (read) => readProject(projectId, read), signal),
     [overviews],
   );
 

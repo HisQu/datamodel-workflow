@@ -35,9 +35,14 @@ export default function ToolOnMyPcs({ itemId, name }: { itemId: string; name: st
       <ul className="space-y-1">
         {pcs.map((connector) => (
           <li key={connector.connectorId} className="flex items-center gap-2">
-            <ToggleSwitch checked={!isSwitchedOff(connector, itemId)} disabled={saving.status === "submitting"}
+            <ToggleSwitch
+              checked={!isSwitchedOff(connector, itemId)}
+              disabled={saving.status === "submitting"}
               label={t("authoring.toolPage.runsOn", { tool: name, pc: connector.name })}
-              onChange={(on) => { change(connector, on); }} />
+              onChange={(on) => {
+                change(connector, on);
+              }}
+            />
             <span className="text-sm">{connector.name}</span>
           </li>
         ))}

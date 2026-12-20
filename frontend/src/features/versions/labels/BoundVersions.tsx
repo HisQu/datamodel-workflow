@@ -31,12 +31,32 @@ interface BoundRow {
  * (ADR-0033 D1, F29): "Extract claims 1.2.0 · Better date handling". No exact references:
  * the Thread's Details show no hashes (F67); the log and its export keep them.
  */
-export default function BoundVersions({ projectId, workflow, contentVersion, corpusVersion, step = null, prompt = null }: BoundVersionsProps) {
+export default function BoundVersions({
+  projectId,
+  workflow,
+  contentVersion,
+  corpusVersion,
+  step = null,
+  prompt = null,
+}: BoundVersionsProps) {
   const { t } = useTranslation();
   const items: BoundRow[] = [
-    ...(workflow === null ? [] : [{ key: "workflow" as const, reference: workflow.reference, name: workflow.name ?? t("threads.versions.workflow"), unlabelled: workflow.name }]),
-    ...(step === null ? [] : [{ key: "step" as const, reference: step, name: t("threads.versions.step"), unlabelled: null }]),
-    ...(prompt === null ? [] : [{ key: "prompt" as const, reference: prompt, name: t("threads.versions.prompt"), unlabelled: null }]),
+    ...(workflow === null
+      ? []
+      : [
+          {
+            key: "workflow" as const,
+            reference: workflow.reference,
+            name: workflow.name ?? t("threads.versions.workflow"),
+            unlabelled: workflow.name,
+          },
+        ]),
+    ...(step === null
+      ? []
+      : [{ key: "step" as const, reference: step, name: t("threads.versions.step"), unlabelled: null }]),
+    ...(prompt === null
+      ? []
+      : [{ key: "prompt" as const, reference: prompt, name: t("threads.versions.prompt"), unlabelled: null }]),
   ];
   const labels = useVersionLabels(projectId, {
     itemVersions: items.map((row) => row.reference),
@@ -45,12 +65,21 @@ export default function BoundVersions({ projectId, workflow, contentVersion, cor
   const rows: BoundRow[] = [
     ...items,
     { key: "contentVersion", reference: contentVersion, name: null, unlabelled: null },
-    ...(corpusVersion === null ? [] : [{ key: "corpusVersion" as const, reference: corpusVersion, name: t("versions.corpus"), unlabelled: null }]),
+    ...(corpusVersion === null
+      ? []
+      : [{ key: "corpusVersion" as const, reference: corpusVersion, name: t("versions.corpus"), unlabelled: null }]),
   ];
   return (
     <dl className="space-y-1">
       {rows.map((row) => (
-        <DefinitionListItem key={row.key} term={row.key === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`threads.versions.${row.key}`)}>
+        <DefinitionListItem
+          key={row.key}
+          term={
+            row.key === "contentVersion"
+              ? classText(processTerm("ContentVersion"), t)
+              : t(`threads.versions.${row.key}`)
+          }
+        >
           <VersionLabelText name={row.name} label={labelOf(labels, row.reference)} unlabelled={row.unlabelled} />
         </DefinitionListItem>
       ))}

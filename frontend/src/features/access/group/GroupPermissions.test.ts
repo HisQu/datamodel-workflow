@@ -30,7 +30,10 @@ const contributors = (grants: readonly Grant[]): ListedGroup => ({
   removableMemberIds: [],
 });
 /** The project's list as the server reads it, a new object each time, as every read gives. */
-const listWith = (givable: readonly Permission[], grants: readonly Grant[] = [grant("view"), grant("propose")]): AccessList => {
+const listWith = (
+  givable: readonly Permission[],
+  grants: readonly Grant[] = [grant("view"), grant("propose")],
+): AccessList => {
   const group = contributors(grants);
   return {
     projectId: "fictional-project",
@@ -49,7 +52,12 @@ function Screen({ list }: { list: AccessList }) {
   const changes = useAccessChanges(() => undefined, list);
   const group = list.groups[0];
   if (group === undefined) return null;
-  return createElement(Fragment, null, createElement(GroupPermissions, { group, list, namer: groupNamer(i18n.t, list), changes }), changes.feedback);
+  return createElement(
+    Fragment,
+    null,
+    createElement(GroupPermissions, { group, list, namer: groupNamer(i18n.t, list), changes }),
+    changes.feedback,
+  );
 }
 
 let container: HTMLDivElement;
@@ -62,19 +70,34 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   vi.clearAllMocks();
 });
 
 /** Shows the list, or the list read again after a change. */
-const show = (list: AccessList) => act(async () => { root.render(createElement(Screen, { list })); await Promise.resolve(); });
+const show = (list: AccessList) =>
+  act(async () => {
+    root.render(createElement(Screen, { list }));
+    await Promise.resolve();
+  });
 const switchFor = (permission: Permission) => {
-  const label = [...container.querySelectorAll("span[id]")].find((span) => span.textContent === i18n.t(`access.permissions.${permission}`));
+  const label = [...container.querySelectorAll("span[id]")].find(
+    (span) => span.textContent === i18n.t(`access.permissions.${permission}`),
+  );
   return container.querySelector<HTMLButtonElement>(`button[role="switch"][aria-labelledby="${label?.id ?? ""}"]`);
 };
-const click = (button: HTMLButtonElement | null | undefined) => act(async () => { button?.click(); await Promise.resolve(); await Promise.resolve(); });
-const buttonNamed = (name: string) => [...document.querySelectorAll("button")].find((button) => button.textContent === name);
+const click = (button: HTMLButtonElement | null | undefined) =>
+  act(async () => {
+    button?.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+const buttonNamed = (name: string) =>
+  [...document.querySelectorAll("button")].find((button) => button.textContent === name);
 
 // Spec: redesign R3-2 "Saving" (a grant applies at once, with Undo), accounts.md GS-4 (only
 // what one may give; the server's keys with a reason) and PV3-1.
@@ -83,7 +106,11 @@ describe("a group's permission switches", () => {
     await show(listWith(["view", "propose", "release"]));
 
     await click(switchFor("release"));
-    expect(setGroupGrants).toHaveBeenLastCalledWith("fictional-contributors", [grant("view"), grant("propose"), grant("release")], null);
+    expect(setGroupGrants).toHaveBeenLastCalledWith(
+      "fictional-contributors",
+      [grant("view"), grant("propose"), grant("release")],
+      null,
+    );
 
     await show(listWith(["view", "propose", "release"], [grant("view"), grant("propose"), grant("release")]));
     await click(buttonNamed(i18n.t("access.undo")));
@@ -102,7 +129,11 @@ describe("a group's permission switches", () => {
 
     await show(listWith(["view", "propose", "curate", "release"], [grant("view"), grant("propose"), grant("release")]));
     await click(switchFor("curate"));
-    expect(setGroupGrants).toHaveBeenLastCalledWith("fictional-contributors", [grant("view"), grant("propose"), CURATE_ARTIFACTS, grant("release")], null);
+    expect(setGroupGrants).toHaveBeenLastCalledWith(
+      "fictional-contributors",
+      [grant("view"), grant("propose"), CURATE_ARTIFACTS, grant("release")],
+      null,
+    );
   });
 
   it("asks why before switching on the server's keys, and sends the reason with it", async () => {
@@ -113,13 +144,20 @@ describe("a group's permission switches", () => {
     const reason = document.querySelector<HTMLTextAreaElement>("textarea");
     await act(async () => {
       if (reason === null) return;
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(reason, "Fictional reviewers run the extraction");
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
+        reason,
+        "Fictional reviewers run the extraction",
+      );
       reason.dispatchEvent(new Event("input", { bubbles: true }));
       await Promise.resolve();
     });
     await click(buttonNamed(i18n.t("access.reason.confirm")));
 
-    expect(setGroupGrants).toHaveBeenCalledExactlyOnceWith("fictional-contributors", [grant("view"), grant("propose"), grant("server_keys")], "Fictional reviewers run the extraction");
+    expect(setGroupGrants).toHaveBeenCalledExactlyOnceWith(
+      "fictional-contributors",
+      [grant("view"), grant("propose"), grant("server_keys")],
+      "Fictional reviewers run the extraction",
+    );
   });
 
   it("locks what the viewer may not give", async () => {

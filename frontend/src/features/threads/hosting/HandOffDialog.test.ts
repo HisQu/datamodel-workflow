@@ -5,7 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import HandOffDialog from "./HandOffDialog";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
 vi.mock("../../../api/threads/threadHostingApi", () => ({ listThreadHostOffers: vi.fn(() => Promise.resolve([])) }));
 
 let container: HTMLDivElement;
@@ -19,7 +21,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   container.remove();
   vi.unstubAllGlobals();
 });
@@ -28,9 +33,18 @@ afterEach(async () => {
 async function show(connector: boolean): Promise<void> {
   const overview = { threadId: "thread-1", needs: { connector, llm: connector } };
   const context = { threadId: "thread-1", overview, currentUserId: "bruno" } as unknown as ThreadContextValue;
-  const members = [{ userId: "bruno", displayName: "Bruno Beispiel" }, { userId: "ada", displayName: "Ada Fictional" }];
+  const members = [
+    { userId: "bruno", displayName: "Bruno Beispiel" },
+    { userId: "ada", displayName: "Ada Fictional" },
+  ];
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(HandOffDialog, { members, lastEntryNumber: 4, onClose: () => undefined })));
+    root.render(
+      createElement(
+        ThreadContext.Provider,
+        { value: context },
+        createElement(HandOffDialog, { members, lastEntryNumber: 4, onClose: () => undefined }),
+      ),
+    );
     await Promise.resolve();
   });
 }

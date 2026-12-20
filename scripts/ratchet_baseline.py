@@ -62,6 +62,23 @@ class Baseline:
         return True
 
 
+def ignore_section(path: Path, name: str) -> list[str]:
+    """The entries of a section in an ignore file (`.prettierignore` and its kind): the lines
+    after the comment that starts `# <name>:`, up to the next blank line, comments left out.
+    A baseline kept where its tool reads it; its ceiling is in scripts/owner_map.toml."""
+    entries: list[str] = []
+    inside = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        text = line.strip()
+        if text.startswith(f"# {name}:"):
+            inside = True
+        elif inside and not text:
+            break
+        elif inside and not text.startswith("#"):
+            entries.append(text)
+    return entries
+
+
 def compare(
     counts: Mapping[Key, int], entries: Mapping[Key, Baselined], tighten: bool = False
 ) -> list[Change]:

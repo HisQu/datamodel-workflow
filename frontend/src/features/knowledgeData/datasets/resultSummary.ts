@@ -71,6 +71,10 @@ export function resultOrigin(extraction: Pick<Extraction, "generation" | "decisi
         : { by: "carried", curator: generation.curator };
   const acceptance = extraction.decisions
     .filter((decision) => decision.kind === "accept")
-    .reduce<Extraction["decisions"][number] | undefined>((newest, decision) => (newest === undefined || Date.parse(decision.at) > Date.parse(newest.at) ? decision : newest), undefined);
+    .reduce<Extraction["decisions"][number] | undefined>(
+      (newest, decision) =>
+        newest === undefined || Date.parse(decision.at) > Date.parse(newest.at) ? decision : newest,
+      undefined,
+    );
   return { made, accepted: acceptance === undefined ? null : { curator: acceptance.curator, at: acceptance.at } };
 }

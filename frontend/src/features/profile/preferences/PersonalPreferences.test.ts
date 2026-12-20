@@ -16,14 +16,22 @@ vi.mock("./userPreferences", () => ({
 
 it.each([
   ["en", en, "Agents may save memories", ["Ask me first", "Keep at once", "May not save"]],
-  ["de", de, "Agenten dürfen Erinnerungen speichern", ["Erst mich fragen", "Sofort behalten", "Dürfen nicht speichern"]],
-] as const)("D-4: one personal control names all agent choices in %s, initially off", async (language, profile, label, choices) => {
-  const i18n = createInstance();
-  await i18n.init({ lng: language, resources: { [language]: { translation: { profile } } } });
-  const html = renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(PersonalPreferences)));
-  const control = html.match(new RegExp(`<select[^>]*aria-label="${label}"[^>]*>(.*?)</select>`))?.[1];
-  expect(control).toBeDefined();
-  expect(control?.match(/<option\b/g)).toHaveLength(3);
-  for (const choice of choices) expect(control).toContain(`>${choice}</option>`);
-  expect(control).toContain('<option value="off" selected="">');
-});
+  [
+    "de",
+    de,
+    "Agenten dürfen Erinnerungen speichern",
+    ["Erst mich fragen", "Sofort behalten", "Dürfen nicht speichern"],
+  ],
+] as const)(
+  "D-4: one personal control names all agent choices in %s, initially off",
+  async (language, profile, label, choices) => {
+    const i18n = createInstance();
+    await i18n.init({ lng: language, resources: { [language]: { translation: { profile } } } });
+    const html = renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(PersonalPreferences)));
+    const control = html.match(new RegExp(`<select[^>]*aria-label="${label}"[^>]*>(.*?)</select>`))?.[1];
+    expect(control).toBeDefined();
+    expect(control?.match(/<option\b/g)).toHaveLength(3);
+    for (const choice of choices) expect(control).toContain(`>${choice}</option>`);
+    expect(control).toContain('<option value="off" selected="">');
+  },
+);

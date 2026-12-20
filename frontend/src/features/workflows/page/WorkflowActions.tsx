@@ -9,7 +9,13 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { requirementOf } from "../../../ui/feedback/requirement";
 import { appPaths } from "../../../shared/routing/appPaths";
 import NewThreadBlocked from "../../threads/list/NewThreadBlocked";
-import { editIntent, useEntryStartDecision, useNewThread, useThreadPreparation, type EditWay } from "../../threads/prepare";
+import {
+  editIntent,
+  useEntryStartDecision,
+  useNewThread,
+  useThreadPreparation,
+  type EditWay,
+} from "../../threads/prepare";
 
 interface WorkflowActionsProps {
   projectId: string;
@@ -42,12 +48,30 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   const entry = useEntryStartDecision(projectId, reference);
   const starting = entry?.startsNewWork === true ? entry.decision : null;
   const returnTo = appPaths.workflow(reference);
-  const edit = (way: EditWay, derive = false) => { preparation.prepare(editIntent(projectId, { itemKind: "workflow", name, reference }, returnTo, derive ? { way, within: reference } : { way })); };
-  const loadChoice = useCallback((signal: AbortSignal) => getWorkflowEditChoice(projectId, reference, null, signal), [projectId, reference]);
+  const edit = (way: EditWay, derive = false) => {
+    preparation.prepare(
+      editIntent(
+        projectId,
+        { itemKind: "workflow", name, reference },
+        returnTo,
+        derive ? { way, within: reference } : { way },
+      ),
+    );
+  };
+  const loadChoice = useCallback(
+    (signal: AbortSignal) => getWorkflowEditChoice(projectId, reference, null, signal),
+    [projectId, reference],
+  );
   const { state: choice, reload: readChoiceAgain } = useLoad(loadChoice);
   // Until module B has said whether a new version can be made, New version waits, so it never opens a copy (Sol P2-7).
-  const noNewVersion = choice.status !== "loaded" ? t("versions.edit.loading") : choice.value.updateUnavailable === null ? null : t(`versions.edit.unavailable.${choice.value.updateUnavailable}`);
-  if (newThread.status === "coreReadOnly") return <NewThreadBlocked status="coreReadOnly" decision={newThread.decision} />;
+  const noNewVersion =
+    choice.status !== "loaded"
+      ? t("versions.edit.loading")
+      : choice.value.updateUnavailable === null
+        ? null
+        : t(`versions.edit.unavailable.${choice.value.updateUnavailable}`);
+  if (newThread.status === "coreReadOnly")
+    return <NewThreadBlocked status="coreReadOnly" decision={newThread.decision} />;
   const edits = requirementOf(t, newThread.decision);
   const locked = edits.shown ? edits.blocked : null;
   const run = starting === null ? null : requirementOf(t, starting);
@@ -55,24 +79,80 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   // Refused for one permission, running and editing are one sentence; for two, each says its own (Sol on de7371b62, S5).
   const alike = locked !== null && runLocked !== null && runLocked.remedy?.needs === locked.remedy?.needs;
   // A retired Workflow starts no Run: its page says so and links what replaces it (#251).
-  const runButton = runLocked === null && entry?.startsNewWork !== false ? <AppButton variant="primary" size="sm" requires={starting ?? undefined} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [], corpusVersion: null }); }}>{t("workflows.view.run")}</AppButton> : null;
+  const runButton =
+    runLocked === null && entry?.startsNewWork !== false ? (
+      <AppButton
+        variant="primary"
+        size="sm"
+        requires={starting ?? undefined}
+        onClick={() => {
+          preparation.prepare({
+            kind: "run",
+            projectId,
+            returnTo,
+            workflow: reference,
+            entries: [],
+            corpusVersion: null,
+          });
+        }}
+      >
+        {t("workflows.view.run")}
+      </AppButton>
+    ) : null;
   return (
     <div className="space-y-2 pt-1">
       <div className="flex flex-wrap gap-2">
         {runButton}
         {locked === null ? (
           <>
-            <AppButton variant="secondary" size="sm" requires={newThread.decision} unavailable={noNewVersion ?? undefined} onClick={() => { edit("by_hand"); }}>{t("workflows.edit.newVersion")}</AppButton>
-            <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("by_hand", true); }}>{t("workflows.edit.derive")}</AppButton>
-            <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("with_the_agent"); }}>{t("workflows.edit.inThread")}</AppButton>
+            <AppButton
+              variant="secondary"
+              size="sm"
+              requires={newThread.decision}
+              unavailable={noNewVersion ?? undefined}
+              onClick={() => {
+                edit("by_hand");
+              }}
+            >
+              {t("workflows.edit.newVersion")}
+            </AppButton>
+            <AppButton
+              variant="secondary"
+              size="sm"
+              requires={newThread.decision}
+              onClick={() => {
+                edit("by_hand", true);
+              }}
+            >
+              {t("workflows.edit.derive")}
+            </AppButton>
+            <AppButton
+              variant="secondary"
+              size="sm"
+              requires={newThread.decision}
+              onClick={() => {
+                edit("with_the_agent");
+              }}
+            >
+              {t("workflows.edit.inThread")}
+            </AppButton>
           </>
         ) : null}
         {/* Reading is enough to download a draft crate (GW-11), so it stays when running and editing give way. */}
-        <ButtonLink href={workflowCrateUrl(projectId, reference)} download variant="ghost">{t("workflows.view.downloadCrate")}</ButtonLink>
+        <ButtonLink href={workflowCrateUrl(projectId, reference)} download variant="ghost">
+          {t("workflows.view.downloadCrate")}
+        </ButtonLink>
       </div>
-      {choice.status === "failed" ? <LoadStatus state={choice} loadingLabel={t("versions.edit.loading")} onRetry={readChoiceAgain} compact={true} /> : null}
+      {choice.status === "failed" ? (
+        <LoadStatus state={choice} loadingLabel={t("versions.edit.loading")} onRetry={readChoiceAgain} compact={true} />
+      ) : null}
       {runLocked === null || alike ? null : <BlockedState decision={runLocked} action={t("workflows.view.running")} />}
-      {locked === null ? null : <BlockedState decision={locked} action={t(alike ? "workflows.view.runningOrEditing" : "workflows.view.editing")} />}
+      {locked === null ? null : (
+        <BlockedState
+          decision={locked}
+          action={t(alike ? "workflows.view.runningOrEditing" : "workflows.view.editing")}
+        />
+      )}
     </div>
   );
 }

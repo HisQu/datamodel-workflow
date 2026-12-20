@@ -20,7 +20,11 @@ export function useUnsavedDraft(value: unknown, priority = 0) {
     dirty,
     connectSaver,
     // This closure records the submitted render, including when edits arrive during save.
-    markSaved: () => { setSavedSnapshot(snapshot); },
-    requestClose: (close: () => void, allEditors = false) => { requestClose(close, allEditors ? undefined : id); },
+    markSaved: () => {
+      setSavedSnapshot(snapshot);
+    },
+    requestClose: (close: () => void, allEditors = false) => {
+      requestClose(close, allEditors ? undefined : id);
+    },
   };
 }

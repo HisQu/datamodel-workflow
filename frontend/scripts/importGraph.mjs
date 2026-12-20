@@ -14,30 +14,54 @@ export function valueImports(file, { lazy = false } = {}) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, false);
   const specifiers = [];
   for (const statement of source.statements) {
-    const typeOnly = ts.isImportDeclaration(statement) ? statement.importClause?.isTypeOnly === true
-      : ts.isExportDeclaration(statement) ? statement.isTypeOnly : null;
-    if (typeOnly === false && statement.moduleSpecifier !== undefined && ts.isStringLiteral(statement.moduleSpecifier)) specifiers.push(statement.moduleSpecifier.text);
+    const typeOnly = ts.isImportDeclaration(statement)
+      ? statement.importClause?.isTypeOnly === true
+      : ts.isExportDeclaration(statement)
+        ? statement.isTypeOnly
+        : null;
+    if (typeOnly === false && statement.moduleSpecifier !== undefined && ts.isStringLiteral(statement.moduleSpecifier))
+      specifiers.push(statement.moduleSpecifier.text);
   }
   const visit = (node) => {
-    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] !== undefined && ts.isStringLiteralLike(node.arguments[0])) specifiers.push(node.arguments[0].text);
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments[0] !== undefined &&
+      ts.isStringLiteralLike(node.arguments[0])
+    )
+      specifiers.push(node.arguments[0].text);
     ts.forEachChild(node, visit);
   };
   if (lazy) visit(source);
-  return specifiers.map((specifier) => resolveModule(path.dirname(file), specifier)).filter((resolved) => resolved !== null);
+  return specifiers
+    .map((specifier) => resolveModule(path.dirname(file), specifier))
+    .filter((resolved) => resolved !== null);
 }
 
 function resolveModule(directory, specifier) {
   if (!specifier.startsWith(".")) return null;
   // TypeScript resolves "./x.js" to x.ts or x.tsx.
   const base = path.resolve(directory, specifier.endsWith(".js") ? specifier.slice(0, -3) : specifier);
-  const candidates = [path.resolve(directory, specifier), ...EXTENSIONS.map((extension) => base + extension), ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`))];
-  return candidates.find((candidate) => EXTENSIONS.includes(path.extname(candidate)) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) ?? null;
+  const candidates = [
+    path.resolve(directory, specifier),
+    ...EXTENSIONS.map((extension) => base + extension),
+    ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
+  ];
+  return (
+    candidates.find(
+      (candidate) =>
+        EXTENSIONS.includes(path.extname(candidate)) && fs.existsSync(candidate) && fs.statSync(candidate).isFile(),
+    ) ?? null
+  );
 }
 
 /** `valueImports` with `options`, read once per file. */
 export function cachedImports(options) {
   const cache = new Map();
-  return (file) => { if (!cache.has(file)) cache.set(file, valueImports(file, options)); return cache.get(file); };
+  return (file) => {
+    if (!cache.has(file)) cache.set(file, valueImports(file, options));
+    return cache.get(file);
+  };
 }
 
 /** The files on the way from the search's start to `file`, from a map of each file to the one it was reached from. */

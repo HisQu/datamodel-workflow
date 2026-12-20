@@ -12,13 +12,25 @@ import { WorkspaceLink, useWorkspace } from "../../../shell/workspace";
  * yet gets one when a curator opens it; the server refuses anyone else. Nothing is decided
  * here.
  */
-export default function OpenReview({ source, state, review }: { source: string; state: CurationState; review: AcceptanceStep | null }) {
+export default function OpenReview({
+  source,
+  state,
+  review,
+}: {
+  source: string;
+  state: CurationState;
+  review: AcceptanceStep | null;
+}) {
   const { t } = useTranslation();
   const workspace = useWorkspace();
   const submission = useSubmission();
   if (state !== "proposed") return null;
   if (review !== null) {
-    return <WorkspaceLink className="app-link text-xs" route={appPaths.thread(review.threadId)}>{t("data.review.open")}</WorkspaceLink>;
+    return (
+      <WorkspaceLink className="app-link text-xs" route={appPaths.thread(review.threadId)}>
+        {t("data.review.open")}
+      </WorkspaceLink>
+    );
   }
   const open = () => {
     submission.submit(async () => {
@@ -28,7 +40,12 @@ export default function OpenReview({ source, state, review }: { source: string; 
   };
   return (
     <>
-      <button type="button" className="app-link text-xs" disabled={submission.state.status === "submitting"} onClick={open}>
+      <button
+        type="button"
+        className="app-link text-xs"
+        disabled={submission.state.status === "submitting"}
+        onClick={open}
+      >
         {t("data.review.open")}
       </button>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}

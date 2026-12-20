@@ -26,7 +26,9 @@ export interface LabelListDiff {
 }
 
 function same(left: Label[LabelField], right: Label[LabelField]): boolean {
-  return Array.isArray(left) && Array.isArray(right) ? left.length === right.length && left.every((value, index) => value === right[index]) : left === right;
+  return Array.isArray(left) && Array.isArray(right)
+    ? left.length === right.length && left.every((value, index) => value === right[index])
+    : left === right;
 }
 
 /** The labels added, removed and changed between two versions; `null` for a side that does not exist. */
@@ -62,15 +64,25 @@ export interface BrokenLink {
 }
 
 /** Links of the head's labels to terms the change set removes or renames, from the conflict check. */
-export function brokenLinks(after: LabelListContent | null, itemId: string, findings: readonly ConflictFinding[]): readonly BrokenLink[] {
+export function brokenLinks(
+  after: LabelListContent | null,
+  itemId: string,
+  findings: readonly ConflictFinding[],
+): readonly BrokenLink[] {
   const gone = new Map<string, string | null>();
   for (const finding of findings) {
-    if (finding.item?.itemId === itemId && finding.term !== null && (finding.termChangeKinds.includes("removed") || finding.termChangeKinds.includes("renamed"))) {
+    if (
+      finding.item?.itemId === itemId &&
+      finding.term !== null &&
+      (finding.termChangeKinds.includes("removed") || finding.termChangeKinds.includes("renamed"))
+    ) {
       gone.set(finding.term, finding.renamedTo);
     }
   }
   return (after?.labels ?? []).flatMap((label) =>
-    label.ontology_terms.filter((term) => gone.has(term)).map((term) => ({ labelKey: label.key, labelName: label.name, term, renamedTo: gone.get(term) ?? null })),
+    label.ontology_terms
+      .filter((term) => gone.has(term))
+      .map((term) => ({ labelKey: label.key, labelName: label.name, term, renamedTo: gone.get(term) ?? null })),
   );
 }
 
@@ -79,14 +91,20 @@ export function brokenLinks(after: LabelListContent | null, itemId: string, find
  * dropped (`null`). Works on the definition as stored, so fields the web app does not
  * know (its lifecycle) stay.
  */
-export function relinkedDefinition<T extends { readonly labels: readonly Label[] }>(definition: T, link: BrokenLink, replacement: string | null): T {
+export function relinkedDefinition<T extends { readonly labels: readonly Label[] }>(
+  definition: T,
+  link: BrokenLink,
+  replacement: string | null,
+): T {
   return {
     ...definition,
     labels: definition.labels.map((label) => {
       if (label.key !== link.labelKey) {
         return label;
       }
-      const terms = label.ontology_terms.flatMap((term) => (term !== link.term ? [term] : replacement === null ? [] : [replacement]));
+      const terms = label.ontology_terms.flatMap((term) =>
+        term !== link.term ? [term] : replacement === null ? [] : [replacement],
+      );
       return { ...label, ontology_terms: [...new Set(terms)] };
     }),
   };

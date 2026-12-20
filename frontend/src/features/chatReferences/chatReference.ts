@@ -21,7 +21,11 @@ export const MAXIMUM_QUOTE_CHARACTERS = 1000;
 
 /** The reference for a selection: its text in one line per line, cut to the maximum. */
 export function referenceWithQuote(subject: Omit<ChatReference, "quote">, selected: string): ChatReference {
-  const text = selected.replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+  const text = selected
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
   const quote = text.length > MAXIMUM_QUOTE_CHARACTERS ? `${text.slice(0, MAXIMUM_QUOTE_CHARACTERS - 1)}…` : text;
   return { ...subject, quote: quote === "" ? null : quote };
 }
@@ -38,7 +42,12 @@ export function sameChatReference(left: ChatReference, right: ChatReference): bo
  */
 export function messageWithReferences(text: string, references: readonly ChatReference[]): string {
   const blocks = references.map((reference) =>
-    reference.quote === null ? reference.reference : `${reference.reference}\n${reference.quote.split("\n").map((line) => `> ${line}`).join("\n")}`,
+    reference.quote === null
+      ? reference.reference
+      : `${reference.reference}\n${reference.quote
+          .split("\n")
+          .map((line) => `> ${line}`)
+          .join("\n")}`,
   );
   return [text.trim(), ...blocks].filter((block) => block !== "").join("\n\n");
 }

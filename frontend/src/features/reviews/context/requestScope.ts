@@ -19,11 +19,17 @@ export function requestsForUnit(requests: readonly ReviewRequest[], unit: Review
 export type ItemReviewers = ReadonlyMap<string, readonly string[]>;
 
 /** The IDs of the unit's items `userId` may review now. */
-export function reviewableItemIds(reviewers: ItemReviewers, userId: string, items: ReviewUnit["items"]): readonly string[] {
+export function reviewableItemIds(
+  reviewers: ItemReviewers,
+  userId: string,
+  items: ReviewUnit["items"],
+): readonly string[] {
   return items.filter((item) => reviewers.get(item.itemId)?.includes(userId) === true).map((item) => item.itemId);
 }
 
 /** Open requests first, newest first within each state. */
 export function orderedRequests(requests: readonly ReviewRequest[]): readonly ReviewRequest[] {
-  return [...requests].sort((left, right) => Number(right.state === "open") - Number(left.state === "open") || right.at.localeCompare(left.at));
+  return [...requests].sort(
+    (left, right) => Number(right.state === "open") - Number(left.state === "open") || right.at.localeCompare(left.at),
+  );
 }

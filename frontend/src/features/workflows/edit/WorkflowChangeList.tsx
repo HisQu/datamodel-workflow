@@ -59,7 +59,12 @@ export default function WorkflowChangeList({ changes, before, after, catalogue, 
     const workflow = definitionOfDraft(content, "draft");
     const closed = workflowGraph(workflow, catalogue, new Set(), { allOutputs: true }).nodes;
     // Closed groups name their exported ports; opened groups also name nested input defaults.
-    return nestedDefaults ? [...closed, ...workflowGraph(workflow, catalogue, expandableNodeIds(workflow, catalogue), { allOutputs: true }).nodes] : closed;
+    return nestedDefaults
+      ? [
+          ...closed,
+          ...workflowGraph(workflow, catalogue, expandableNodeIds(workflow, catalogue), { allOutputs: true }).nodes,
+        ]
+      : closed;
   };
   const old = nodesOf(before);
   const now = nodesOf(after);
@@ -76,40 +81,84 @@ export default function WorkflowChangeList({ changes, before, after, catalogue, 
   );
 }
 
-function ChangeText({ change, before, after, planned }: { change: WorkflowChange; before: readonly GraphNode[]; after: readonly GraphNode[]; planned: ReadonlyMap<string, PlannedInput> | undefined }) {
+function ChangeText({
+  change,
+  before,
+  after,
+  planned,
+}: {
+  change: WorkflowChange;
+  before: readonly GraphNode[];
+  after: readonly GraphNode[];
+  planned: ReadonlyMap<string, PlannedInput> | undefined;
+}) {
   const { t } = useTranslation();
   const node = (nodes: readonly GraphNode[], key: string) => nodes.find((candidate) => candidate.id === key);
-  const step = (key: string, nodes = after, showVersion = false) => <StepName node={node(nodes, key)} stepKey={key} showVersion={showVersion} />;
-  const port = (key: string, name: string, direction: "input" | "output", nodes = after) => <StepPortName node={node(nodes, key)} stepKey={key} name={name} direction={direction} />;
-  const source = (from: { from_step: string; part: string }, nodes = after) => port(from.from_step, from.part, "output", nodes);
+  const step = (key: string, nodes = after, showVersion = false) => (
+    <StepName node={node(nodes, key)} stepKey={key} showVersion={showVersion} />
+  );
+  const port = (key: string, name: string, direction: "input" | "output", nodes = after) => (
+    <StepPortName node={node(nodes, key)} stepKey={key} name={name} direction={direction} />
+  );
+  const source = (from: { from_step: string; part: string }, nodes = after) =>
+    port(from.from_step, from.part, "output", nodes);
   const destination = (address: string, nodes = after) => {
     const at = address.lastIndexOf(".");
     return at < 0 ? <code>{address}</code> : port(address.slice(0, at), address.slice(at + 1), "input", nodes);
   };
-  const line = (components: Record<string, ReactElement>, values?: Record<string, unknown>, key: string = change.kind) => <Trans i18nKey={`workflows.changes.${key}`} components={components} values={values} />;
+  const line = (
+    components: Record<string, ReactElement>,
+    values?: Record<string, unknown>,
+    key: string = change.kind,
+  ) => <Trans i18nKey={`workflows.changes.${key}`} components={components} values={values} />;
   switch (change.kind) {
     case "stepAdded":
-      return line({ step: step(change.key) }, { role: t(`workflows.edit.roles.${change.role}`) }, ADDED[change.use.kind]);
+      return line(
+        { step: step(change.key) },
+        { role: t(`workflows.edit.roles.${change.role}`) },
+        ADDED[change.use.kind],
+      );
     case "stepRemoved":
       return line({ step: step(change.key, before) });
     case "stepRepinned":
       return line({ before: step(change.key, before, true), after: step(change.key, after, true) });
     case "definitionBound":
-      return line({ step: step(change.key), abstractStep: abstractStepName(node(after, change.key) ?? node(before, change.key), change.abstractStep), before: <BoundName reference={change.before} />, after: <BoundName reference={change.after} /> });
+      return line({
+        step: step(change.key),
+        abstractStep: abstractStepName(node(after, change.key) ?? node(before, change.key), change.abstractStep),
+        before: <BoundName reference={change.before} />,
+        after: <BoundName reference={change.after} />,
+      });
     case "roleChanged":
-      return line({ step: step(change.key) }, { before: t(`workflows.edit.roles.${change.before}`), after: t(`workflows.edit.roles.${change.after}`) });
+      return line(
+        { step: step(change.key) },
+        { before: t(`workflows.edit.roles.${change.before}`), after: t(`workflows.edit.roles.${change.after}`) },
+      );
     case "startChanged":
-      return line({ step: step(change.key) }, { before: t(`workflows.edit.starts.${change.before}`), after: t(`workflows.edit.starts.${change.after}`) });
+      return line(
+        { step: step(change.key) },
+        { before: t(`workflows.edit.starts.${change.before}`), after: t(`workflows.edit.starts.${change.after}`) },
+      );
     case "stepMoved":
       return line({ step: step(change.key) });
     case "bindingAdded":
     case "bindingRemoved":
-      return line({ target: port(change.key, change.slot, "input", change.kind === "bindingRemoved" ? before : after), source: source(change.from, change.kind === "bindingRemoved" ? before : after) });
+      return line({
+        target: port(change.key, change.slot, "input", change.kind === "bindingRemoved" ? before : after),
+        source: source(change.from, change.kind === "bindingRemoved" ? before : after),
+      });
     case "bindingChanged":
-      return line({ target: port(change.key, change.slot, "input"), before: source(change.before, before), after: source(change.after) });
+      return line({
+        target: port(change.key, change.slot, "input"),
+        before: source(change.before, before),
+        after: source(change.after),
+      });
     case "exportAdded":
     case "exportRemoved":
-      return line({ source: source(change.from, change.kind === "exportRemoved" ? before : after) }, { name: change.name });
+      return line(
+        { source: source(change.from, change.kind === "exportRemoved" ? before : after) },
+        { name: change.name },
+      );
     case "exportChanged":
       return line({ before: source(change.before, before), after: source(change.after) }, { name: change.name });
     case "textsChanged":
@@ -118,15 +167,30 @@ function ChangeText({ change, before, after, planned }: { change: WorkflowChange
       return <LifecycleChangeText state={change.state} replacedBy={change.replacedBy} />;
     case "defaultAdded":
     case "defaultRemoved":
-      return line({ target: destination(change.destination, change.kind === "defaultRemoved" ? before : after) }, { value: shownValue(change.value) });
+      return line(
+        { target: destination(change.destination, change.kind === "defaultRemoved" ? before : after) },
+        { value: shownValue(change.value) },
+      );
     case "defaultChanged":
-      return line({ target: destination(change.destination) }, { before: shownValue(change.before), after: shownValue(change.after) });
+      return line(
+        { target: destination(change.destination) },
+        { before: shownValue(change.before), after: shownValue(change.after) },
+      );
     case "startInputAdded":
     case "startInputRemoved": {
       const nodes = change.kind === "startInputRemoved" ? before : after;
       const label = planned?.get(change.destination)?.label;
       const at = change.destination.lastIndexOf(".");
-      return line({ target: label === undefined || at < 0 ? destination(change.destination, nodes) : <>{step(change.destination.slice(0, at), nodes)}, {label}</> });
+      return line({
+        target:
+          label === undefined || at < 0 ? (
+            destination(change.destination, nodes)
+          ) : (
+            <>
+              {step(change.destination.slice(0, at), nodes)}, {label}
+            </>
+          ),
+      });
     }
   }
 }
@@ -145,7 +209,10 @@ export function PlacedUseName({ use, link = true }: { use: PlacedUse; link?: boo
 
 /** An abstract step a use binds, by its label in the nested process schema; its key, kept technical, where that schema isn't read. */
 function abstractStepName(use: GraphNode | undefined, abstractStep: string): ReactElement {
-  const declared = use?.kind === "sub_workflow" ? use.workflow?.steps.find((step) => step.kind === "abstract" && step.key === abstractStep) : undefined;
+  const declared =
+    use?.kind === "sub_workflow"
+      ? use.workflow?.steps.find((step) => step.kind === "abstract" && step.key === abstractStep)
+      : undefined;
   return declared?.kind === "abstract" ? <>{declared.label}</> : <code>{abstractStep}</code>;
 }
 
@@ -161,7 +228,11 @@ function LifecycleChangeText({ state, replacedBy }: { state: LifecycleState; rep
   return (
     <>
       {t(`reviews.lifecycle.state.${state}`)}
-      {replacedBy === NO_REPLACEMENT ? <> · {t("reviews.lifecycle.noReplacement")}</> : replacedBy === null ? null : <ReplacementLine projectId={projectId} itemId={replacedBy} />}
+      {replacedBy === NO_REPLACEMENT ? (
+        <> · {t("reviews.lifecycle.noReplacement")}</>
+      ) : replacedBy === null ? null : (
+        <ReplacementLine projectId={projectId} itemId={replacedBy} />
+      )}
     </>
   );
 }

@@ -55,7 +55,10 @@ interface Checked {
 
 const CHOICES: readonly Choice[] = ["accept", "reject"];
 const OFFER_WORDS = { accept: "batches.acceptances.offerAccept", reject: "batches.acceptances.offerReject" } as const;
-const CONFIRM_WORDS = { accept: "batches.acceptances.confirmAccept", reject: "batches.acceptances.confirmReject" } as const;
+const CONFIRM_WORDS = {
+  accept: "batches.acceptances.confirmAccept",
+  reject: "batches.acceptances.confirmReject",
+} as const;
 
 /**
  * The batch's results waiting at their acceptance steps (#100, #180), read again as its items move. Checks run only
@@ -64,7 +67,10 @@ const CONFIRM_WORDS = { accept: "batches.acceptances.confirmAccept", reject: "ba
  */
 export function WaitingResults({ batch, onChanged }: { batch: Batch; onChanged: () => void }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => readBatchAcceptances(batch.batchId, false, signal), [batch.batchId]);
+  const load = useCallback(
+    (signal: AbortSignal) => readBatchAcceptances(batch.batchId, false, signal),
+    [batch.batchId],
+  );
   const { state, refresh } = useLoad(load);
   const progressKey = BATCH_ITEM_STATES.map((itemState) => batch.counts[itemState]).join(",");
   useEffect(() => {
@@ -73,9 +79,11 @@ export function WaitingResults({ batch, onChanged }: { batch: Batch; onChanged: 
   // The last read stays shown when a later one fails, so a decision sent meanwhile can still be sent again (Sol S1).
   const [lastRead, setLastRead] = useState<BatchAcceptances | null>(null);
   if (state.status === "loaded" && state.value !== lastRead) setLastRead(state.value);
-  const status = state.status === "failed" || (state.status === "loading" && lastRead === null && batch.counts.waiting_for_human > 0)
-    ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact={true} />
-    : null;
+  const status =
+    state.status === "failed" ||
+    (state.status === "loading" && lastRead === null && batch.counts.waiting_for_human > 0) ? (
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact={true} />
+    ) : null;
   if (lastRead === null) return status;
   return (
     <>
@@ -92,7 +100,15 @@ export function WaitingResults({ batch, onChanged }: { batch: Batch; onChanged: 
   );
 }
 
-function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; waiting: BatchAcceptances; onChanged: () => void }) {
+function DecideTogether({
+  batchId,
+  waiting,
+  onChanged,
+}: {
+  batchId: string;
+  waiting: BatchAcceptances;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const [checked, setChecked] = useState<Checked | null>(null);
   // The offer each choice's checklist folds back to: a cancelled retry gives the focus back there (Sol S10).
@@ -100,7 +116,11 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   const refocus = useRef<Choice | null>(null);
   const [pending, setPending] = useState<Decision | null>(null);
   // With the results it was sent for: one decided meanwhile is no longer read as waiting, and is still named (Sol P2).
-  const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome; chosen: readonly WaitingAcceptance[] } | null>(null);
+  const [outcome, setOutcome] = useState<{
+    choice: Choice;
+    outcome: BulkOutcome;
+    chosen: readonly WaitingAcceptance[];
+  } | null>(null);
   const checking = useSubmission();
   const deciding = useSubmission();
   // The check holds while the same results wait, also across a read that finds them again; once they change it is gone,
@@ -119,14 +139,27 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   const decidable = shown.results.filter((result) => result.bulkRefusal === null);
   // A result the last decision left open is counted there, not again here.
   const reported = new Set(outcome?.outcome.leftOpen.map((left) => left.threadId));
-  const leftOut = groupBy(shown.results.flatMap((result) => (result.bulkRefusal === null || reported.has(result.threadId) ? [] : [[result.bulkRefusal, leftResult(result)] as const])));
+  const leftOut = groupBy(
+    shown.results.flatMap((result) =>
+      result.bulkRefusal === null || reported.has(result.threadId)
+        ? []
+        : [[result.bulkRefusal, leftResult(result)] as const],
+    ),
+  );
   const checkable = waiting.results.filter((result) => result.bulkRefusal === null).length;
-  const mayCheck = current === null || current.read.results.some((result) => result.bulkRefusal === "checks_cannot_run");
+  const mayCheck =
+    current === null || current.read.results.some((result) => result.bulkRefusal === "checks_cannot_run");
   if (shown.results.length === 0 && elsewhere === 0 && outcome === null && pending === null) return null;
   const send = (decision: Decision) => {
     setPending(decision);
     deciding.submit(async () => {
-      const decided = await decideBatchAcceptances(batchId, decision.chosen, decision.choice, decision.comment, decision.key);
+      const decided = await decideBatchAcceptances(
+        batchId,
+        decision.chosen,
+        decision.choice,
+        decision.comment,
+        decision.key,
+      );
       setPending(null);
       setOutcome({ choice: decision.choice, outcome: decided, chosen: decision.chosen });
       onChanged();
@@ -139,11 +172,16 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   };
   const options = decidable.map((result) => {
     const unit = unitOf(result);
-    return { id: result.threadId, label: result.statements === null ? unit : t("batches.acceptances.row", { unit, count: result.statements }) };
+    return {
+      id: result.threadId,
+      label: result.statements === null ? unit : t("batches.acceptances.row", { unit, count: result.statements }),
+    };
   });
   const minimum = { count: 2, note: t("batches.acceptances.decideAlone") };
   // Where one chosen review asks for a comment with every decision, the one decision carries one.
-  const acceptComment = decidable.some((result) => result.commentRequired) ? t("threads.humanStep.commentRequired") : null;
+  const acceptComment = decidable.some((result) => result.commentRequired)
+    ? t("threads.humanStep.commentRequired")
+    : null;
   return (
     <Section
       title={t("batches.acceptances.title", { count: shown.results.length })}
@@ -157,7 +195,13 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
             onClick={() => {
               checking.submit(async () => {
                 const read = await readBatchAcceptances(batchId, true);
-                setChecked((previous) => ({ of: waitingKey(waiting), read, from: waiting, sequence: (previous?.sequence ?? 0) + 1, opened: null }));
+                setChecked((previous) => ({
+                  of: waitingKey(waiting),
+                  read,
+                  from: waiting,
+                  sequence: (previous?.sequence ?? 0) + 1,
+                  opened: null,
+                }));
               });
             }}
           >
@@ -196,7 +240,13 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
       ) : current !== null && decidable.length > 1 ? (
         <div className="flex flex-wrap items-start gap-2">
           {CHOICES.filter((choice) => openChoice === null || openChoice === choice).map((choice) => (
-            <div key={choice} ref={(element) => { offers.current[choice] = element; }} className="contents">
+            <div
+              key={choice}
+              ref={(element) => {
+                offers.current[choice] = element;
+              }}
+              className="contents"
+            >
               <ConfirmChecklist
                 key={`${choice}:${String(current.sequence)}`}
                 options={options}
@@ -217,8 +267,19 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
       <LeftOpen groups={leftOut} waitingElsewhere={elsewhere} />
       {outcome === null ? null : (
         <div role="status" className="space-y-1">
-          <p>{t(outcome.choice === "accept" ? "batches.acceptances.accepted" : "batches.acceptances.rejected", { count: outcome.outcome.decided })}</p>
-          <LeftOpen groups={groupBy(outcome.outcome.leftOpen.map((left) => [leftOpenReason(left), sentResult(outcome.chosen, left.threadId)] as const))} waitingElsewhere={0} />
+          <p>
+            {t(outcome.choice === "accept" ? "batches.acceptances.accepted" : "batches.acceptances.rejected", {
+              count: outcome.outcome.decided,
+            })}
+          </p>
+          <LeftOpen
+            groups={groupBy(
+              outcome.outcome.leftOpen.map(
+                (left) => [leftOpenReason(left), sentResult(outcome.chosen, left.threadId)] as const,
+              ),
+            )}
+            waitingElsewhere={0}
+          />
         </div>
       )}
     </Section>
@@ -227,7 +288,9 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
 
 /** The waiting results as a read lists them: the same key means the same results, each still left out or not. */
 function waitingKey(waiting: BatchAcceptances): string {
-  return waiting.results.map((result) => `${result.threadId}:${result.requestEntry}:${result.bulkRefusal ?? ""}`).join("|");
+  return waiting.results
+    .map((result) => `${result.threadId}:${result.requestEntry}:${result.bulkRefusal ?? ""}`)
+    .join("|");
 }
 
 /** The entry a result is about, and its segment. */
@@ -251,7 +314,9 @@ function leftOpenReason(left: BulkOutcome["leftOpen"][number]): LeftOpenReason {
   return left.code === "acceptance_blocked_by_checks" ? "fails_its_checks" : "step_refused";
 }
 
-function groupBy<Key extends string>(entries: readonly (readonly [Key, LeftResult])[]): ReadonlyMap<Key, readonly LeftResult[]> {
+function groupBy<Key extends string>(
+  entries: readonly (readonly [Key, LeftResult])[],
+): ReadonlyMap<Key, readonly LeftResult[]> {
   const groups = new Map<Key, LeftResult[]>();
   for (const [key, result] of entries) groups.set(key, [...(groups.get(key) ?? []), result]);
   return groups;
@@ -261,7 +326,13 @@ function groupBy<Key extends string>(entries: readonly (readonly [Key, LeftResul
  * What stays open, by why (#180: the uncertain ones listed apart), each result with the way to its own review, where it
  * is decided alone (#100).
  */
-function LeftOpen({ groups, waitingElsewhere }: { groups: ReadonlyMap<LeftOpenReason, readonly LeftResult[]>; waitingElsewhere: number }) {
+function LeftOpen({
+  groups,
+  waitingElsewhere,
+}: {
+  groups: ReadonlyMap<LeftOpenReason, readonly LeftResult[]>;
+  waitingElsewhere: number;
+}) {
   const { t } = useTranslation();
   if (groups.size === 0 && waitingElsewhere === 0) return null;
   return (
@@ -269,12 +340,16 @@ function LeftOpen({ groups, waitingElsewhere }: { groups: ReadonlyMap<LeftOpenRe
       {[...groups].map(([reason, results]) => (
         <li key={reason}>
           {t("batches.acceptances.leftOut", { count: results.length, reason: t(`refusals.${reason}`) })}
-          {results.filter((result) => result.unit !== null).map((result) => (
-            <span key={result.threadId}>
-              {" "}
-              <WorkspaceLink route={appPaths.thread(result.threadId)} className="app-link underline">{result.unit}</WorkspaceLink>
-            </span>
-          ))}
+          {results
+            .filter((result) => result.unit !== null)
+            .map((result) => (
+              <span key={result.threadId}>
+                {" "}
+                <WorkspaceLink route={appPaths.thread(result.threadId)} className="app-link underline">
+                  {result.unit}
+                </WorkspaceLink>
+              </span>
+            ))}
         </li>
       ))}
       {waitingElsewhere > 0 ? <li>{t("batches.acceptances.waitingElsewhere", { count: waitingElsewhere })}</li> : null}

@@ -25,7 +25,9 @@ export default function WorkflowsIndexPage() {
         {projectId === null ? null : <NewItemMenu projectId={projectId} />}
       </div>
       {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link px-2 text-sm underline">{t("projects.needed.title")}</Link>
+        <Link to={appPaths.projects()} className="app-link px-2 text-sm underline">
+          {t("projects.needed.title")}
+        </Link>
       ) : (
         <WorkflowLibrary projectId={projectId} landing />
       )}
@@ -41,12 +43,32 @@ function NewItemMenu({ projectId }: { projectId: string }) {
   const here = useHerePath();
   const newThread = useNewThread(projectId);
   const label = t("workflows.index.new");
-  if (newThread.status === "notPermitted") return <AppButton size="sm" requires={newThread.decision}>{label}</AppButton>;
-  const items = NEW_ITEMS.map((item) => ({
-    id: item.key,
-    label: t(`authoring.library.new.${item.key}`),
-    action: { kind: "select", onSelect: () => { preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: item.kind, draft: null, name: "" }); } },
-  } as const));
+  if (newThread.status === "notPermitted")
+    return (
+      <AppButton size="sm" requires={newThread.decision}>
+        {label}
+      </AppButton>
+    );
+  const items = NEW_ITEMS.map(
+    (item) =>
+      ({
+        id: item.key,
+        label: t(`authoring.library.new.${item.key}`),
+        action: {
+          kind: "select",
+          onSelect: () => {
+            preparation.prepare({
+              kind: "author",
+              projectId,
+              returnTo: here,
+              itemKind: item.kind,
+              draft: null,
+              name: "",
+            });
+          },
+        },
+      }) as const,
+  );
   return (
     <MenuButton
       align="right"

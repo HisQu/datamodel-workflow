@@ -52,7 +52,10 @@ function curateRow(lines: readonly PanelLine[]): PanelRow {
     sources: uniqueSources(allowed.flatMap((line) => line.sources)),
     allowedBy: allowed.find((line) => line.allowedBy !== null)?.allowedBy ?? null,
     withIt: allowed.length > 0 ? [] : [...new Set(counted.flatMap((line) => line.withIt))],
-    block: allowed.length > 0 ? null : (lines.map((line) => line.refusal?.block ?? null).find((block) => block !== null) ?? null),
+    block:
+      allowed.length > 0
+        ? null
+        : (lines.map((line) => line.refusal?.block ?? null).find((block) => block !== null) ?? null),
   };
 }
 

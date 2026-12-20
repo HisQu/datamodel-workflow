@@ -13,7 +13,9 @@ export function parseToolCallDisplay(value: string | null): ToolCallDisplay {
 
 let profileDisplay: ToolCallDisplay | undefined;
 const listeners = new Set<() => void>();
-const notify = () => { for (const listener of listeners) listener(); };
+const notify = () => {
+  for (const listener of listeners) listener();
+};
 
 export function getToolCallDisplay(): ToolCallDisplay {
   return profileDisplay ?? parseToolCallDisplay(readStoredString(TOOL_CALL_DISPLAY_STORAGE_KEY));
@@ -35,7 +37,10 @@ function subscribe(listener: () => void): () => void {
     }
   };
   window.addEventListener("storage", onStorage);
-  return () => { listeners.delete(listener); window.removeEventListener("storage", onStorage); };
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 /** All Thread views update together. */

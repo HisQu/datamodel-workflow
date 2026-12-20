@@ -12,18 +12,10 @@ import { parseProblemDetails, PROBLEM_JSON_MEDIA_TYPE, type ProblemDetails } fro
  */
 export async function uiErrorFromFailedResponse(response: Response): Promise<UiError> {
   const bodyText = await response.text();
-  return uiErrorFromFailedResponseBody(
-    response.status,
-    response.headers.get("content-type"),
-    bodyText,
-  );
+  return uiErrorFromFailedResponseBody(response.status, response.headers.get("content-type"), bodyText);
 }
 
-export function uiErrorFromFailedResponseBody(
-  status: number,
-  contentType: string | null,
-  bodyText: string,
-): UiError {
+export function uiErrorFromFailedResponseBody(status: number, contentType: string | null, bodyText: string): UiError {
   const problem = isJsonMediaType(contentType) ? parseJsonProblem(bodyText) : null;
   if (problem === INVALID_JSON) {
     return { kind: "unexpectedResponse", status, reason: "invalidJson" };

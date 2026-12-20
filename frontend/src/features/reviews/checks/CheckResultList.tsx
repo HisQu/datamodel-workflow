@@ -37,7 +37,11 @@ function shownTitle(result: CheckResult): string | null {
  * lists what the change brought and folds, counted, what was already there; `terms` links each
  * term to the Data model at the checked version.
  */
-export default function CheckResultList({ results, split, terms = null }: {
+export default function CheckResultList({
+  results,
+  split,
+  terms = null,
+}: {
   results: readonly CheckResult[];
   split?: ReadonlyMap<string, CheckSplit>;
   terms?: CheckedTerms | null;
@@ -46,13 +50,16 @@ export default function CheckResultList({ results, split, terms = null }: {
   // The checks whose every listed finding the person opened: "5 shown · 7 listed" without a way to the other two gave
   // nothing (14 Dec image check).
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const listed = (findings: readonly ResultFinding[], limit = SHOWN_FINDINGS) => findings.length === 0 ? null : (
-    <ul className="app-text-muted list-disc pl-5 text-xs">
-      {findings.slice(0, limit).map((finding, index) => (
-        <li key={index}><CheckFindingView finding={finding} severity={finding.severity} terms={terms} /></li>
-      ))}
-    </ul>
-  );
+  const listed = (findings: readonly ResultFinding[], limit = SHOWN_FINDINGS) =>
+    findings.length === 0 ? null : (
+      <ul className="app-text-muted list-disc pl-5 text-xs">
+        {findings.slice(0, limit).map((finding, index) => (
+          <li key={index}>
+            <CheckFindingView finding={finding} severity={finding.severity} terms={terms} />
+          </li>
+        ))}
+      </ul>
+    );
   // The questions a query checked: a consolidation's row relates a question to the model's, and checks nothing.
   const questions = results.filter((result) => result.kind === QUESTION_KIND && result.consolidation === null);
   const notChecked = questions.filter((result) => result.status === "not_checked").length;
@@ -64,8 +71,17 @@ export default function CheckResultList({ results, split, terms = null }: {
       {questions.length > 0 ? (
         <p className="app-text-muted text-xs">
           {asked
-            ? t("reviews.checks.questionAnswers", { count: questions.length, answered: answered("answered"), unanswered: answered("unanswered"), notRunnable: answered("not_runnable") })
-            : t("reviews.checks.questionCoverage", { count: questions.length, checked: questions.length - notChecked, notChecked })}
+            ? t("reviews.checks.questionAnswers", {
+                count: questions.length,
+                answered: answered("answered"),
+                unanswered: answered("unanswered"),
+                notRunnable: answered("not_runnable"),
+              })
+            : t("reviews.checks.questionCoverage", {
+                count: questions.length,
+                checked: questions.length - notChecked,
+                notChecked,
+              })}
         </p>
       ) : null}
       <ul className="space-y-1">
@@ -73,7 +89,8 @@ export default function CheckResultList({ results, split, terms = null }: {
           // B's split only where it placed every listed finding: a listed one it could not place (a cut list) is
           // never hidden or claimed; the check then reads as the plain list (Sol r1).
           const placed = split?.get(result.checkId);
-          const placedCount = placed === undefined ? 0 : placed.introduced.length + placed.preExisting.length + placed.upstream.length;
+          const placedCount =
+            placed === undefined ? 0 : placed.introduced.length + placed.preExisting.length + placed.upstream.length;
           const compared = placed !== undefined && placedCount === result.findings.length ? placed : undefined;
           const brought = shownFindings(compared?.introduced.map((entry) => entry.finding) ?? []);
           const already = shownFindings(compared?.preExisting.map((entry) => entry.finding) ?? []);
@@ -81,7 +98,12 @@ export default function CheckResultList({ results, split, terms = null }: {
           const lines = shownFindings(result.findings);
           // A compared check lists all B listed, new and already there; the rest are only counted.
           const open = opened.has(result.checkId);
-          const shown = compared !== undefined ? brought.length + already.length + theirs.length : open ? lines.length : Math.min(lines.length, SHOWN_FINDINGS);
+          const shown =
+            compared !== undefined
+              ? brought.length + already.length + theirs.length
+              : open
+                ? lines.length
+                : Math.min(lines.length, SHOWN_FINDINGS);
           const counts = severityCounts([result]);
           const title = shownTitle(result);
           const summary = checkSummaryText(result, t);
@@ -90,73 +112,94 @@ export default function CheckResultList({ results, split, terms = null }: {
           // (P-B), so a stopped check's sentence sits under the technical details, as the rules' codes do for whoever
           // reads the reasoner (round 6, P1); a stopped check ran no rules, so a row has one fold at most.
           const engineWords = summary !== result.summary && result.summary !== "" ? result.summary : undefined;
-          const technical = result.ruleSet?.rules.join(", ") ?? (result.status === "cannot_run" ? engineWords : undefined);
+          const technical =
+            result.ruleSet?.rules.join(", ") ?? (result.status === "cannot_run" ? engineWords : undefined);
           return (
-          // A readiness example and its evidence share the example's ID; kind and ID name one row.
-          <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
-            <Chip tone={statusTone(result.status, counts)}>{result.answer !== null ? t(`reviews.checks.answer.${result.answer}`) : statusText(result.status, counts, t)}</Chip>
-            {/* At least 14rem beside the chip, else below it: a status with its severities squeezed the text at 360 px. */}
-            <span className="min-w-0 flex-1 basis-56">
-              <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
-              {title !== null ? <span className="font-medium">{title}</span> : null}
-              <span title={engineWords} className={title !== null ? "app-text-muted block text-xs" : undefined}>{summary}</span>
-              {result.ruleSet !== null ? (
-                <span className="app-text-muted block text-xs">
-                  {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length })}
+            // A readiness example and its evidence share the example's ID; kind and ID name one row.
+            <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
+              <Chip tone={statusTone(result.status, counts)}>
+                {result.answer !== null
+                  ? t(`reviews.checks.answer.${result.answer}`)
+                  : statusText(result.status, counts, t)}
+              </Chip>
+              {/* At least 14rem beside the chip, else below it: a status with its severities squeezed the text at 360 px. */}
+              <span className="min-w-0 flex-1 basis-56">
+                <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
+                {title !== null ? <span className="font-medium">{title}</span> : null}
+                <span title={engineWords} className={title !== null ? "app-text-muted block text-xs" : undefined}>
+                  {summary}
                 </span>
-              ) : null}
-              {technical !== undefined ? (
-                <details className="app-text-muted text-xs">
-                  <summary className="cursor-pointer">{t("reviews.curation.technical")}</summary>
-                  {technical}
-                </details>
-              ) : null}
-              {compared !== undefined ? (
-                <>
-                  {listed(brought, Infinity)}
-                  {brought.length === 0 && placedCount === result.findingCount ? <span className="app-text-muted block text-xs">{t("reviews.checks.nothingNew")}</span> : null}
-                  {/* Already at the base: folded and counted apart, never read as this change's (3 Dec 12:05). */}
-                  {already.length > 0 ? (
-                    <details className="app-text-muted text-xs">
-                      <summary className="cursor-pointer">{t("reviews.checks.alreadyThere", { count: compared.preExisting.length })}</summary>
-                      {listed(already, Infinity)}
-                    </details>
-                  ) : null}
-                  {/* A vocabulary this change pins brings its own faults: its owner's, folded apart, never blocking. */}
-                  {theirs.length > 0 ? (
-                    <details className="app-text-muted text-xs">
-                      <summary className="cursor-pointer">{t("reviews.checks.upstreamOwners", { count: compared.upstream.length })}</summary>
-                      {listed(theirs, Infinity)}
-                    </details>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  {listed(lines, open ? Infinity : SHOWN_FINDINGS)}
-                  {lines.length > SHOWN_FINDINGS ? (
-                    <AppButton size="xs" variant="ghost" aria-expanded={open} onClick={() => {
-                      setOpened((before) => {
-                        const after = new Set(before);
-                        if (open) after.delete(result.checkId); else after.add(result.checkId);
-                        return after;
-                      });
-                    }}>
-                      {open ? t("reviews.checks.showFewerFindings") : t("reviews.checks.showAllFindings", { count: lines.length })}
-                    </AppButton>
-                  ) : null}
-                </>
-              )}
-              {result.findingCount > shown ? (
-                <span className="app-text-muted block text-xs">
-                  {t("reviews.checks.findingCounts", {
-                    shown,
-                    listed: result.findings.length,
-                    total: result.findingCount,
-                  })}
-                </span>
-              ) : null}
-            </span>
-          </li>
+                {result.ruleSet !== null ? (
+                  <span className="app-text-muted block text-xs">
+                    {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length })}
+                  </span>
+                ) : null}
+                {technical !== undefined ? (
+                  <details className="app-text-muted text-xs">
+                    <summary className="cursor-pointer">{t("reviews.curation.technical")}</summary>
+                    {technical}
+                  </details>
+                ) : null}
+                {compared !== undefined ? (
+                  <>
+                    {listed(brought, Infinity)}
+                    {brought.length === 0 && placedCount === result.findingCount ? (
+                      <span className="app-text-muted block text-xs">{t("reviews.checks.nothingNew")}</span>
+                    ) : null}
+                    {/* Already at the base: folded and counted apart, never read as this change's (3 Dec 12:05). */}
+                    {already.length > 0 ? (
+                      <details className="app-text-muted text-xs">
+                        <summary className="cursor-pointer">
+                          {t("reviews.checks.alreadyThere", { count: compared.preExisting.length })}
+                        </summary>
+                        {listed(already, Infinity)}
+                      </details>
+                    ) : null}
+                    {/* A vocabulary this change pins brings its own faults: its owner's, folded apart, never blocking. */}
+                    {theirs.length > 0 ? (
+                      <details className="app-text-muted text-xs">
+                        <summary className="cursor-pointer">
+                          {t("reviews.checks.upstreamOwners", { count: compared.upstream.length })}
+                        </summary>
+                        {listed(theirs, Infinity)}
+                      </details>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {listed(lines, open ? Infinity : SHOWN_FINDINGS)}
+                    {lines.length > SHOWN_FINDINGS ? (
+                      <AppButton
+                        size="xs"
+                        variant="ghost"
+                        aria-expanded={open}
+                        onClick={() => {
+                          setOpened((before) => {
+                            const after = new Set(before);
+                            if (open) after.delete(result.checkId);
+                            else after.add(result.checkId);
+                            return after;
+                          });
+                        }}
+                      >
+                        {open
+                          ? t("reviews.checks.showFewerFindings")
+                          : t("reviews.checks.showAllFindings", { count: lines.length })}
+                      </AppButton>
+                    ) : null}
+                  </>
+                )}
+                {result.findingCount > shown ? (
+                  <span className="app-text-muted block text-xs">
+                    {t("reviews.checks.findingCounts", {
+                      shown,
+                      listed: result.findings.length,
+                      total: result.findingCount,
+                    })}
+                  </span>
+                ) : null}
+              </span>
+            </li>
           );
         })}
       </ul>

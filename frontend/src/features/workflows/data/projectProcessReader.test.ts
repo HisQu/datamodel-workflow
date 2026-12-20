@@ -2,17 +2,33 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ListedItem } from "../../../api/content/processItemsApi";
 
 const listing = new Map<string, ListedItem>([
-  ["0192f0e2-bbbb-7000-8000-000000000010", { kind: "artifact", reference: "0192f0e2-bbbb-7000-8000-000000000010@d00d002", name: "Corpus description" }],
-  ["0192f0e2-bbbb-7000-8000-000000000011", { kind: "label_list", reference: "0192f0e2-bbbb-7000-8000-000000000011@d00d003", name: "Core labels" }],
-  ["0192f0e2-bbbb-7000-8000-000000000012", { kind: "competency_question", reference: "0192f0e2-bbbb-7000-8000-000000000012@d00d004", name: "Who petitioned?" }],
+  [
+    "0192f0e2-bbbb-7000-8000-000000000010",
+    { kind: "artifact", reference: "0192f0e2-bbbb-7000-8000-000000000010@d00d002", name: "Corpus description" },
+  ],
+  [
+    "0192f0e2-bbbb-7000-8000-000000000011",
+    { kind: "label_list", reference: "0192f0e2-bbbb-7000-8000-000000000011@d00d003", name: "Core labels" },
+  ],
+  [
+    "0192f0e2-bbbb-7000-8000-000000000012",
+    { kind: "competency_question", reference: "0192f0e2-bbbb-7000-8000-000000000012@d00d004", name: "Who petitioned?" },
+  ],
 ]);
 
 const readItemListing = vi.fn(() => Promise.resolve(listing));
 const readRoleBindings = vi.fn((artifacts: readonly string[]) =>
-  Promise.resolve({ reference: artifacts[0] ?? null, roles: new Map(artifacts.map((artifact) => ["corpus_description", artifact.split("@")[0] ?? ""])) }),
+  Promise.resolve({
+    reference: artifacts[0] ?? null,
+    roles: new Map(artifacts.map((artifact) => ["corpus_description", artifact.split("@")[0] ?? ""])),
+  }),
 );
 
-vi.mock("../../../api/content/processItemsApi", () => ({ readItemListing, readRoleBindings, readProcessItem: vi.fn() }));
+vi.mock("../../../api/content/processItemsApi", () => ({
+  readItemListing,
+  readRoleBindings,
+  readProcessItem: vi.fn(),
+}));
 vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: vi.fn() }));
 vi.mock("../../../api/content/authoring/stepCatalogueApi", () => ({ readStepCatalogue: vi.fn() }));
 

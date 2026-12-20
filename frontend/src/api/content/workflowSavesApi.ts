@@ -33,7 +33,10 @@ export function saveAsWorkflow(threadId: string, save: WorkflowSave): Promise<st
       steps: save.steps.map((step) => ({ entry: step.entry, key: step.key, start: step.start })),
     }),
     decodeResponse: (body) => {
-      const changeSet = readObject(readObject(readObject(body, "saved Workflow")["change_set"], "change set view")["change_set"], "change set");
+      const changeSet = readObject(
+        readObject(readObject(body, "saved Workflow")["change_set"], "change set view")["change_set"],
+        "change set",
+      );
       return readString(changeSet, "change_set_id");
     },
   });

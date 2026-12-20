@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isAbortError, jsonBody, requestJson, requestWithoutContent } from "./httpClient";
 import { apiWebSocketUrl, browserApiUrl } from "./apiConfiguration";
-import { CSRF_TOKEN_HEADER, csrfHeaderFor, listenForEndedSession, rememberSession, SESSION_TAG_HEADER } from "./sessionCredentials";
+import {
+  CSRF_TOKEN_HEADER,
+  csrfHeaderFor,
+  listenForEndedSession,
+  rememberSession,
+  SESSION_TAG_HEADER,
+} from "./sessionCredentials";
 
 const CSRF_TOKEN = "fictional-csrf-token";
 const SESSION_TAG = "fictional-session-tag";
@@ -12,7 +18,9 @@ describe("csrfHeaderFor", () => {
   });
 
   it.each([
-    ["GET", CSRF_TOKEN], ["HEAD", CSRF_TOKEN], ["OPTIONS", CSRF_TOKEN],
+    ["GET", CSRF_TOKEN],
+    ["HEAD", CSRF_TOKEN],
+    ["OPTIONS", CSRF_TOKEN],
     // Without a session.
     ["POST", null],
   ] as const)("sends nothing on the safe method %s, or with the token %j", (method, token) => {
@@ -60,9 +68,15 @@ describe("requests of the cookie session", () => {
     rememberSession({ csrfToken: CSRF_TOKEN, sessionTag: SESSION_TAG });
     await requestWithoutContent({ method: "GET", path: "/projects" });
     expect(sentHeaders().get(SESSION_TAG_HEADER)).toBe(SESSION_TAG);
-    expect(browserApiUrl("/projects/fiktiv/checkpoint")).toBe(`/api/projects/fiktiv/checkpoint?dmw_session=${SESSION_TAG}`);
-    expect(browserApiUrl("/avatars/fiktiv/picture?version=2")).toBe(`/api/avatars/fiktiv/picture?version=2&dmw_session=${SESSION_TAG}`);
-    expect(new URL(apiWebSocketUrl("/threads/live", "https://dmw.example.invalid/")).searchParams.get("dmw_session")).toBe(SESSION_TAG);
+    expect(browserApiUrl("/projects/fiktiv/checkpoint")).toBe(
+      `/api/projects/fiktiv/checkpoint?dmw_session=${SESSION_TAG}`,
+    );
+    expect(browserApiUrl("/avatars/fiktiv/picture?version=2")).toBe(
+      `/api/avatars/fiktiv/picture?version=2&dmw_session=${SESSION_TAG}`,
+    );
+    expect(
+      new URL(apiWebSocketUrl("/threads/live", "https://dmw.example.invalid/")).searchParams.get("dmw_session"),
+    ).toBe(SESSION_TAG);
 
     fetchMock.mockClear();
     rememberSession(null);
@@ -95,9 +109,20 @@ describe("requests of the cookie session", () => {
   /** Sends a GET whose answer waits until the returned function gives it. */
   function waitingRequest(): { readonly result: Promise<unknown>; readonly answer: (response: Response) => void } {
     let answer: (response: Response) => void = () => undefined;
-    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { answer = resolve; }));
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const result = requestJson({ method: "GET", path: "/projects", decodeResponse: (body) => body });
-    return { result: result.then((value) => value, (error: unknown) => error), answer };
+    return {
+      result: result.then(
+        (value) => value,
+        (error: unknown) => error,
+      ),
+      answer,
+    };
   }
 
   // Spec: review P2 (composer collapse, 30 Nov) and Sol r1 S1: a late refusal of a request of an earlier session, signed in
@@ -105,25 +130,43 @@ describe("requests of the cookie session", () => {
   // The last case answers after the sign-in was dispatched but before the provider handed the new session over.
   const NEW_SESSION = { csrfToken: "fictional-csrf-new", sessionTag: "fictional-csrf-new-tag" };
   it.each([
-    ["signed in, answered after sign-out and a new sign-in", { csrfToken: "fictional-csrf-old", sessionTag: "fictional-csrf-old-tag" }, [null, NEW_SESSION]],
+    [
+      "signed in, answered after sign-out and a new sign-in",
+      { csrfToken: "fictional-csrf-old", sessionTag: "fictional-csrf-old-tag" },
+      [null, NEW_SESSION],
+    ],
     ["signed out, answered after a sign-in", null, [NEW_SESSION]],
     ["signed out, answered before the sign-in is handed over", null, []],
-  ] as const)("end only the session that sent the request when a late answer says authentication_required (sent %s)", async (_sent, before, meanwhile) => {
-    const sessionEnded = vi.fn();
-    listenForEndedSession(sessionEnded);
-    rememberSession(before);
-    const late = waitingRequest();
-    for (const session of meanwhile) rememberSession(session);
-    late.answer(new Response(JSON.stringify(AUTHENTICATION_REQUIRED), { status: 401, headers: { "Content-Type": "application/problem+json" } }));
-    await late.result;
-    expect(sessionEnded).not.toHaveBeenCalled();
-  });
+  ] as const)(
+    "end only the session that sent the request when a late answer says authentication_required (sent %s)",
+    async (_sent, before, meanwhile) => {
+      const sessionEnded = vi.fn();
+      listenForEndedSession(sessionEnded);
+      rememberSession(before);
+      const late = waitingRequest();
+      for (const session of meanwhile) rememberSession(session);
+      late.answer(
+        new Response(JSON.stringify(AUTHENTICATION_REQUIRED), {
+          status: 401,
+          headers: { "Content-Type": "application/problem+json" },
+        }),
+      );
+      await late.result;
+      expect(sessionEnded).not.toHaveBeenCalled();
+    },
+  );
 
   // Spec: Sol re-checks 4 and 5: the server refuses a cookie request that names no session as malformed (so a tab of a
   // build from before tags offers the newer build's reload); the signed-in tab hears that as its own being out of step
   // ("untagged"), not as a session that ended.
   it("report a refusal for naming no session as untagged", async () => {
-    const malformed = { ...AUTHENTICATION_REQUIRED, type: "urn:dmw:error:malformed_request", title: "Malformed request", status: 400, code: "malformed_request" };
+    const malformed = {
+      ...AUTHENTICATION_REQUIRED,
+      type: "urn:dmw:error:malformed_request",
+      title: "Malformed request",
+      status: 400,
+      code: "malformed_request",
+    };
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ ...malformed, details: { reason: "session_tag_required" } }), {
         status: 400,
@@ -152,7 +195,9 @@ describe("requests of the cookie session", () => {
         };
       },
     });
-    fetchMock.mockResolvedValueOnce(new Response(body, { status: 401, headers: { "Content-Type": "application/problem+json" } }));
+    fetchMock.mockResolvedValueOnce(
+      new Response(body, { status: 401, headers: { "Content-Type": "application/problem+json" } }),
+    );
     const refused = requestJson({ method: "GET", path: "/projects", decodeResponse: (value) => value }).then(
       () => null,
       (error: unknown) => error,
@@ -171,12 +216,22 @@ describe("requests of the cookie session", () => {
     rememberSession({ csrfToken: "fictional-csrf-old", sessionTag: "fictional-csrf-old-tag" });
     const late = waitingRequest();
     rememberSession(null);
-    late.answer(new Response(JSON.stringify({ name: "Fiktiv" }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    late.answer(
+      new Response(JSON.stringify({ name: "Fiktiv" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
     expect(isAbortError(await late.result)).toBe(true);
 
     const signedOut = waitingRequest();
     rememberSession({ csrfToken: "fictional-csrf-new", sessionTag: "fictional-csrf-new-tag" });
-    signedOut.answer(new Response(JSON.stringify({ name: "Öffentlich" }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    signedOut.answer(
+      new Response(JSON.stringify({ name: "Öffentlich" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
     expect(await signedOut.result).toEqual({ name: "Öffentlich" });
   });
 });

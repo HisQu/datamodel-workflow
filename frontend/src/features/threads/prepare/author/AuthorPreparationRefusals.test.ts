@@ -36,33 +36,99 @@ vi.mock("../../../../session/sessionContext", () => ({ useSession: () => ({ sess
 vi.mock("../../../../session/sessionMachine", () => ({ sessionDecision: () => creating.decision }));
 // Every project here pins "Improve this process", which proposes steps: the agent's way.
 vi.mock("../../../../api/content/workflowsApi", () => ({
-  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "improve@1", name: "Improve this process", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "change_process", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", generalWorkflows: [], theme: null, searchText: "" }] }),
+  listWorkflows: vi.fn().mockResolvedValue({
+    version: "project@model",
+    workflows: [
+      {
+        reference: "improve@1",
+        name: "Improve this process",
+        description: "",
+        stepCount: 5,
+        readsSourceVersion: false,
+        runsInProject: true,
+        abstract: false,
+        inputs: [],
+        purpose: "change_process",
+        library: null,
+        fromBasis: false,
+        partOf: [],
+        kindClass: "https://w3id.org/hisqu/dmw/process#Workflow",
+        generalWorkflows: [],
+        theme: null,
+        searchText: "",
+      },
+    ],
+  }),
   listWorkflowsGiving: vi.fn().mockResolvedValue(new Set(["improve@1"])),
 }));
-vi.mock("../../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: () => "https://w3id.org/hisqu/dmw/process#Step" }));
-vi.mock("../../../../api/threads/threadsApi", () => ({ newClientKey: () => "fresh-key", startThread: vi.fn(), postMessage: vi.fn().mockResolvedValue({}) }));
+vi.mock("../../../../api/content/processTermWords", async (original) => ({
+  ...(await original()),
+  requireProcessTerms: vi.fn().mockResolvedValue(undefined),
+  itemKindClass: () => "https://w3id.org/hisqu/dmw/process#Step",
+}));
+vi.mock("../../../../api/threads/threadsApi", () => ({
+  newClientKey: () => "fresh-key",
+  startThread: vi.fn(),
+  postMessage: vi.fn().mockResolvedValue({}),
+}));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
 // The project chosen pins an older version of the DMW item than DMW's own project shows.
-vi.mock("../../../../api/content/itemsApi", async (original) => ({ ...await original(), getItemVersionById: vi.fn().mockResolvedValue({ reference: "step-1@pinned" }) }));
+vi.mock("../../../../api/content/itemsApi", async (original) => ({
+  ...(await original()),
+  getItemVersionById: vi.fn().mockResolvedValue({ reference: "step-1@pinned" }),
+}));
 
 const CORE: ProjectSummary = { projectId: "dmw", name: "DMW", installationOwned: true, basis: null };
-const WORKSHOP: ProjectSummary = { projectId: "workshop", name: "Fictional workshop", installationOwned: false, basis: null };
-const READING: ProjectSummary = { projectId: "reading", name: "Fictional reading room", installationOwned: false, basis: null };
+const WORKSHOP: ProjectSummary = {
+  projectId: "workshop",
+  name: "Fictional workshop",
+  installationOwned: false,
+  basis: null,
+};
+const READING: ProjectSummary = {
+  projectId: "reading",
+  name: "Fictional reading room",
+  installationOwned: false,
+  basis: null,
+};
 
-const allowed = (projectId: string): Decision<AccessRefusal> => ({ refusal: null, concern: null, remedy: null, projectId });
-const coreRefusal: Decision<AccessRefusal> = { refusal: "dmw_core", concern: "state", remedy: null, projectId: CORE.projectId };
-const readerRefusal: Decision<AccessRefusal> = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: READING.projectId };
+const allowed = (projectId: string): Decision<AccessRefusal> => ({
+  refusal: null,
+  concern: null,
+  remedy: null,
+  projectId,
+});
+const coreRefusal: Decision<AccessRefusal> = {
+  refusal: "dmw_core",
+  concern: "state",
+  remedy: null,
+  projectId: CORE.projectId,
+};
+const readerRefusal: Decision<AccessRefusal> = {
+  refusal: "missing_permission",
+  concern: "viewer",
+  remedy: { needs: "propose", holders: [], deciders: [], canRequest: false },
+  projectId: READING.projectId,
+};
 /** What each project lets this person do, as Accounts serves it: an installation administrator, a reader of one project. */
-const PROPOSE: Record<string, Decision<AccessRefusal>> = { dmw: coreRefusal, workshop: allowed("workshop"), reading: readerRefusal };
+const PROPOSE: Record<string, Decision<AccessRefusal>> = {
+  dmw: coreRefusal,
+  workshop: allowed("workshop"),
+  reading: readerRefusal,
+};
 
-const author = (projectId: string) => ({ kind: "author", projectId, returnTo: null, itemKind: "step", draft: null, name: "" }) as const;
+const author = (projectId: string) =>
+  ({ kind: "author", projectId, returnTo: null, itemKind: "step", draft: null, name: "" }) as const;
 
 /** A tab in `project`, as `ProjectScopeProvider` gives it, with its served decision on proposing changes. */
 function tabIn(project: ProjectSummary, projects: readonly ProjectSummary[], children: ReactNode): ReactNode {
   const value: ProjectContextValue = {
     projects: { status: "loaded", value: projects },
     selectedProjectId: project.projectId,
-    selectedProject: { status: "loaded", value: { project, decisions: new Map([["propose_change", PROPOSE[project.projectId] ?? readerRefusal]]) } },
+    selectedProject: {
+      status: "loaded",
+      value: { project, decisions: new Map([["propose_change", PROPOSE[project.projectId] ?? readerRefusal]]) },
+    },
     mayChoose: () => true,
     reloadProjects: () => undefined,
     refreshSelectedProject: () => undefined,
@@ -70,8 +136,20 @@ function tabIn(project: ProjectSummary, projects: readonly ProjectSummary[], chi
   return createElement(ProjectContext.Provider, { value }, children);
 }
 
-const preparationIn = (project: ProjectSummary, projects: readonly ProjectSummary[], intentProject = project.projectId) =>
-  tabIn(project, projects, createElement(AuthorPreparation, { intent: author(intentProject), requestKey: `request-${project.projectId}`, onStarted: () => undefined }));
+const preparationIn = (
+  project: ProjectSummary,
+  projects: readonly ProjectSummary[],
+  intentProject = project.projectId,
+) =>
+  tabIn(
+    project,
+    projects,
+    createElement(AuthorPreparation, {
+      intent: author(intentProject),
+      requestKey: `request-${project.projectId}`,
+      onStarted: () => undefined,
+    }),
+  );
 
 let host: HTMLDivElement;
 let root: Root;
@@ -83,7 +161,10 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -94,8 +175,12 @@ async function show(...tabs: ReactNode[]) {
   });
 }
 
-const buttons = (label: string) => [...host.querySelectorAll("button")].filter((candidate) => candidate.textContent.includes(label));
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+const buttons = (label: string) =>
+  [...host.querySelectorAll("button")].filter((candidate) => candidate.textContent.includes(label));
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 it("in DMW's own project, says it is read-only and offers the person's other projects by name, never DMW's own", async () => {
   const projects = [CORE, WORKSHOP, READING];
@@ -105,8 +190,14 @@ it("in DMW's own project, says it is read-only and offers the person's other pro
   expect(buttons("Fictional reading room")).toHaveLength(1);
   expect(buttons("DMW")).toHaveLength(0);
   expect(buttons("threads.prepare.author.startAgent")).toHaveLength(0);
-  await act(async () => { buttons("Fictional workshop")[0]?.click(); await Promise.resolve(); });
-  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...author(WORKSHOP.projectId), message: "authoring.ask.newItem" }, { inPlace: true });
+  await act(async () => {
+    buttons("Fictional workshop")[0]?.click();
+    await Promise.resolve();
+  });
+  expect(prepare).toHaveBeenCalledExactlyOnceWith(
+    { ...author(WORKSHOP.projectId), message: "authoring.ask.newItem" },
+    { inPlace: true },
+  );
   expect(startThread).not.toHaveBeenCalled();
 });
 
@@ -114,7 +205,10 @@ it("starts the same new step in the project chosen instead, never in DMW's own",
   vi.mocked(startThread).mockResolvedValue({ threadId: "thread-1" } as Awaited<ReturnType<typeof startThread>>);
   const projects = [CORE, WORKSHOP];
   await show(preparationIn(WORKSHOP, projects));
-  await act(async () => { buttons("threads.prepare.author.startAgent")[0]?.click(); await Promise.resolve(); });
+  await act(async () => {
+    buttons("threads.prepare.author.startAgent")[0]?.click();
+    await Promise.resolve();
+  });
   await settle();
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: WORKSHOP.projectId }));
 });
@@ -136,7 +230,12 @@ it("in DMW's own project with no other project, says so and offers New project w
 });
 
 it("with no other project and no right to make one, says who can give it instead of New project", async () => {
-  creating.decision = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "create_project", holders: [], deciders: [], canRequest: false }, projectId: null };
+  creating.decision = {
+    refusal: "missing_permission",
+    concern: "viewer",
+    remedy: { needs: "create_project", holders: [], deciders: [], canRequest: false },
+    projectId: null,
+  };
   await show(preparationIn(CORE, [CORE]));
   expect(host.textContent).toContain("threads.start.noProject");
   expect(host.textContent).toContain("refusals.blocked.administrator");
@@ -144,7 +243,16 @@ it("with no other project and no right to make one, says who can give it instead
 });
 
 it("turns the server's DMW-core refusal of a direct address or a stale tab into the same choice, not a request for rights", async () => {
-  const problem = { type: "urn:dmw:error:permission_denied", title: "", status: 403, instance: "/", code: "permission_denied", requestId: "fictional-request", detail: "", details: { refusal: "dmw_core", concern: "state", remedy: null, resource_kind: "project" } };
+  const problem = {
+    type: "urn:dmw:error:permission_denied",
+    title: "",
+    status: 403,
+    instance: "/",
+    code: "permission_denied",
+    requestId: "fictional-request",
+    detail: "",
+    details: { refusal: "dmw_core", concern: "state", remedy: null, resource_kind: "project" },
+  };
   vi.mocked(startThread).mockRejectedValue(new UiErrorException({ kind: "problem", problem }));
   const projects = [CORE, WORKSHOP];
   // The tab's decision was read before; the address names DMW's own project.
@@ -155,14 +263,23 @@ it("turns the server's DMW-core refusal of a direct address or a stale tab into 
     textarea?.dispatchEvent(new Event("input", { bubbles: true }));
     await Promise.resolve();
   });
-  await act(async () => { buttons("threads.prepare.author.startAgent")[0]?.click(); await Promise.resolve(); });
+  await act(async () => {
+    buttons("threads.prepare.author.startAgent")[0]?.click();
+    await Promise.resolve();
+  });
   await settle();
   expect(host.textContent).toContain("refusals.dmw_core");
   expect(host.textContent).not.toContain("errors.permission_denied");
   expect(buttons("threads.prepare.author.startAgent")).toHaveLength(0);
   // The person's own message goes along; the refused preparation is replaced, not left open.
-  await act(async () => { buttons("Fictional workshop")[0]?.click(); await Promise.resolve(); });
-  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...author(WORKSHOP.projectId), message: "My own request" }, { inPlace: true });
+  await act(async () => {
+    buttons("Fictional workshop")[0]?.click();
+    await Promise.resolve();
+  });
+  expect(prepare).toHaveBeenCalledExactlyOnceWith(
+    { ...author(WORKSHOP.projectId), message: "My own request" },
+    { inPlace: true },
+  );
 });
 
 it("follows each tab's own project: DMW's own offers the choice while a writable one offers Start", async () => {
@@ -176,10 +293,30 @@ it("follows each tab's own project: DMW's own offers the choice while a writable
 // audit E3: changing a DMW item from DMW's own project is not a dead end. The same change moves, item and way kept,
 // to the project the person names, where its save makes that project's copy of the version that project pins (Sol R1 S2).
 it("moves a change to a DMW item from DMW's own project to the project chosen, at the version it pins, keeping the way", async () => {
-  const edit = { kind: "edit", projectId: CORE.projectId, returnTo: null, itemKind: "step", item: "step-1@a", name: "Fictional step", way: "by_hand" } as const;
-  await show(tabIn(CORE, [CORE, WORKSHOP], createElement(AuthorPreparation, { intent: edit, requestKey: "request-edit", onStarted: () => undefined })));
+  const edit = {
+    kind: "edit",
+    projectId: CORE.projectId,
+    returnTo: null,
+    itemKind: "step",
+    item: "step-1@a",
+    name: "Fictional step",
+    way: "by_hand",
+  } as const;
+  await show(
+    tabIn(
+      CORE,
+      [CORE, WORKSHOP],
+      createElement(AuthorPreparation, { intent: edit, requestKey: "request-edit", onStarted: () => undefined }),
+    ),
+  );
   expect(host.textContent).toContain("refusals.dmw_core");
-  await act(async () => { buttons("Fictional workshop")[0]?.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
-  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...edit, projectId: WORKSHOP.projectId, item: "step-1@pinned" }, { inPlace: true });
+  await act(async () => {
+    buttons("Fictional workshop")[0]?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(prepare).toHaveBeenCalledExactlyOnceWith(
+    { ...edit, projectId: WORKSHOP.projectId, item: "step-1@pinned" },
+    { inPlace: true },
+  );
   expect(startThread).not.toHaveBeenCalled();
 });

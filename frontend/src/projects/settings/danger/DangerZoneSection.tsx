@@ -33,7 +33,13 @@ export default function DangerZoneSection({ projectId, projectName, restoreDays 
           <p className="app-title font-semibold">{t("projects.settings.danger.delete")}</p>
           <p className="app-help-text text-xs">{t("projects.settings.danger.deleteHint", { count: restoreDays })}</p>
         </div>
-        <AppButton variant="dangerSolid" size="sm" onClick={() => { setConfirming(true); }}>
+        <AppButton
+          variant="dangerSolid"
+          size="sm"
+          onClick={() => {
+            setConfirming(true);
+          }}
+        >
           {t("projects.settings.danger.delete")}
         </AppButton>
       </div>
@@ -48,7 +54,9 @@ export default function DangerZoneSection({ projectId, projectName, restoreDays 
             reloadProjects();
             void navigate(appPaths.projects());
           }}
-          onClose={() => { setConfirming(false); }}
+          onClose={() => {
+            setConfirming(false);
+          }}
         >
           <p>{t("projects.settings.danger.confirmMessage", { count: restoreDays })}</p>
         </ConfirmAction>

@@ -45,7 +45,15 @@ function RunGraph({ threadId }: { threadId: string }) {
     setStartAfter(overview.value.lastEntryNumber);
   }
   if (overview.status !== "loaded") {
-    return <LoadStatus state={overview} loadingLabel={t("threads.page.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="p-4" />;
+    return (
+      <LoadStatus
+        state={overview}
+        loadingLabel={t("threads.page.loading")}
+        loadingClassName="py-10"
+        onRetry={reload}
+        failedClassName="p-4"
+      />
+    );
   }
   return <LoadedRunGraph overview={overview.value} />;
 }
@@ -58,14 +66,24 @@ function LoadedRunGraph({ overview }: { overview: ThreadOverview }) {
   const { state: process, reload } = useThreadProcess(overview.workflow, overview.projectId, commit);
   return (
     <div className="space-y-4 py-4">
-      <RunGraphHeader overview={overview} workflowName={process.status === "loaded" ? (process.value?.workflow.name ?? null) : null} />
+      <RunGraphHeader
+        overview={overview}
+        workflowName={process.status === "loaded" ? (process.value?.workflow.name ?? null) : null}
+      />
       {overview.workflow === null ? (
         <p className="app-text-muted text-sm">{t("threads.runGraph.noWorkflow")}</p>
       ) : (
         <>
-          <LoadStatus state={process} loadingLabel={t("workflows.view.loading")} loadingClassName="py-10" onRetry={reload} />
+          <LoadStatus
+            state={process}
+            loadingLabel={t("workflows.view.loading")}
+            loadingClassName="py-10"
+            onRetry={reload}
+          />
           {/* The states are of the Workflow C names now: shown only on that Workflow's graph (X09). */}
-          {process.status === "loaded" && process.value !== null && process.value.workflow.reference === overview.workflow ? (
+          {process.status === "loaded" &&
+          process.value !== null &&
+          process.value.workflow.reference === overview.workflow ? (
             <RunProcessView process={process.value} overview={overview} />
           ) : null}
         </>
@@ -105,28 +123,43 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
   const shown = useMemo(() => stepDisplayStatesOf(overview.detail), [overview.detail]);
   const stepParts = useCallback(
     (progressKey: string) => (
-      <RunStepParts threadId={threadId} projectId={overview.projectId} plan={plans.get(progressKey)} beforeItRuns={!RAN.has(shown[progressKey] ?? "upcoming")} lastEntryNumber={overview.lastEntryNumber} />
+      <RunStepParts
+        threadId={threadId}
+        projectId={overview.projectId}
+        plan={plans.get(progressKey)}
+        beforeItRuns={!RAN.has(shown[progressKey] ?? "upcoming")}
+        lastEntryNumber={overview.lastEntryNumber}
+      />
     ),
     [threadId, overview.projectId, overview.lastEntryNumber, plans, shown],
   );
   return (
     <RunStepDetails.Provider value={stepParts}>
-    <ProcessView
-      process={process}
-      plans={plans}
-      display={choices.display}
-      onDisplayChange={choices.setDisplay}
-      density={choices.density}
-      onDensityChange={choices.setDensity}
-      layout={choices.layout}
-      onLayoutChange={choices.setLayout}
-      run={run}
-      stepLinkInThread={stepLink}
-      canvas="page"
-    />
+      <ProcessView
+        process={process}
+        plans={plans}
+        display={choices.display}
+        onDisplayChange={choices.setDisplay}
+        density={choices.density}
+        onDensityChange={choices.setDensity}
+        layout={choices.layout}
+        onLayoutChange={choices.setLayout}
+        run={run}
+        stepLinkInThread={stepLink}
+        canvas="page"
+      />
     </RunStepDetails.Provider>
   );
 }
 
 /** The states a step has run in, or runs in now: its card shows what it sent through its state, not a fill. */
-const RAN: ReadonlySet<string> = new Set(["running", "done", "skipped", "deferred", "queued", "approval", "slot", "offline"]);
+const RAN: ReadonlySet<string> = new Set([
+  "running",
+  "done",
+  "skipped",
+  "deferred",
+  "queued",
+  "approval",
+  "slot",
+  "offline",
+]);

@@ -10,21 +10,28 @@ import type { TermEdit } from "../proposals/termPatches";
  */
 export type StatementSection = "label" | "definition";
 
-export const statementKey = (statement: TermStatement): string => `${statement.predicate} ${statement.language ?? ""} ${statement.text}`;
+export const statementKey = (statement: TermStatement): string =>
+  `${statement.predicate} ${statement.language ?? ""} ${statement.text}`;
 
 const ADDED_PREFIX = "added:";
 const addedKey = (section: StatementSection, number: number): string => `${ADDED_PREFIX}${section}:${String(number)}`;
 
 /** A key for one more new statement of `section`, never one an unsaved one holds. */
 export function nextAddedKey(session: EditSession<TermEdit>, section: StatementSection): string {
-  const numbers = addedStatements(session, section).map((staged) => Number(staged.key.slice(staged.key.lastIndexOf(":") + 1)));
+  const numbers = addedStatements(session, section).map((staged) =>
+    Number(staged.key.slice(staged.key.lastIndexOf(":") + 1)),
+  );
   return addedKey(section, Math.max(0, ...numbers) + 1);
 }
 
-export const isAddedKey = (key: string, section: StatementSection): boolean => key.startsWith(`${ADDED_PREFIX}${section}:`);
+export const isAddedKey = (key: string, section: StatementSection): boolean =>
+  key.startsWith(`${ADDED_PREFIX}${section}:`);
 
 /** The new statements of `section` waiting to be saved, by key, in the order they were added. */
-export function addedStatements(session: EditSession<TermEdit>, section: StatementSection): readonly { readonly key: string; readonly edit: TermEdit }[] {
+export function addedStatements(
+  session: EditSession<TermEdit>,
+  section: StatementSection,
+): readonly { readonly key: string; readonly edit: TermEdit }[] {
   return session.edits.filter((staged) => isAddedKey(staged.key, section));
 }
 

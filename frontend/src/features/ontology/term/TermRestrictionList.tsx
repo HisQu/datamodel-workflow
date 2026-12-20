@@ -28,7 +28,9 @@ export default function TermRestrictionList({ termName, restrictions, lookup }: 
         }
         return (
           <div key={axiom} className="space-y-1.5">
-            <p className="app-text-muted text-xs">{t(`ontologyViewer.restrictions.axioms.${axiom}`, { name: termName })}</p>
+            <p className="app-text-muted text-xs">
+              {t(`ontologyViewer.restrictions.axioms.${axiom}`, { name: termName })}
+            </p>
             <ul className="space-y-1.5">
               {ofAxiom.map((restriction) => (
                 <li
@@ -36,7 +38,11 @@ export default function TermRestrictionList({ termName, restrictions, lookup }: 
                   className="flex flex-wrap items-center gap-1.5 text-sm"
                 >
                   <EntityChip iri={restriction.onProperty} lookup={lookup} />
-                  <span>{t(`ontologyViewer.restrictions.constraints.${restriction.constraint}`, { count: restriction.cardinality ?? 0 })}</span>
+                  <span>
+                    {t(`ontologyViewer.restrictions.constraints.${restriction.constraint}`, {
+                      count: restriction.cardinality ?? 0,
+                    })}
+                  </span>
                   <RestrictionFiller restriction={restriction} lookup={lookup} />
                 </li>
               ))}
@@ -53,7 +59,9 @@ function RestrictionFiller({ restriction, lookup }: { restriction: TermRestricti
   if (restriction.filler === null) {
     return (
       <span className="app-text-muted text-xs">
-        {restriction.cardinality !== null ? t("ontologyViewer.restrictions.values") : t("ontologyViewer.restrictions.classExpression")}
+        {restriction.cardinality !== null
+          ? t("ontologyViewer.restrictions.values")
+          : t("ontologyViewer.restrictions.classExpression")}
       </span>
     );
   }

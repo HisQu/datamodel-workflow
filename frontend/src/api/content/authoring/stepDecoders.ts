@@ -10,7 +10,14 @@ import {
   readString,
   type JsonObject,
 } from "../../http/jsonDecoding";
-import { decodeInputSlot, decodeItemSelector, decodePlaceholderSource, decodeRecord, oneOf, readStrings } from "./selectorDecoders";
+import {
+  decodeInputSlot,
+  decodeItemSelector,
+  decodePlaceholderSource,
+  decodeRecord,
+  oneOf,
+  readStrings,
+} from "./selectorDecoders";
 import { decodeTranslations, keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
 import { decodeInputDeclaration, decodeOutputDeclaration } from "./declarationDecoders";
 import { ITEM_KINDS } from "../conflictCheckDecoders";
@@ -28,9 +35,15 @@ export type ToolStepDefinition = ApiSchema<"ToolStepDefinition">;
 export type TalkStepDefinition = ApiSchema<"TalkStepDefinition">;
 
 const SESSION_MODES = enumMembers<ApiSchema<"SessionMode">>({ thread: true, isolated: true });
-export function decodeProjectItemKind(value: unknown): ApiSchema<"ProjectItemKind"> { return oneOf(value, ITEM_KINDS, "item kind"); }
+export function decodeProjectItemKind(value: unknown): ApiSchema<"ProjectItemKind"> {
+  return oneOf(value, ITEM_KINDS, "item kind");
+}
 const SKILL_USES = enumMembers<ApiSchema<"SkillUseMode">>({ offered: true, requested: true });
-export const ANNOTATION_DESTINATIONS = enumMembers<ApiSchema<"AnnotationDestination">>({ content_change_set: true, knowledge_data: true, thread_log: true });
+export const ANNOTATION_DESTINATIONS = enumMembers<ApiSchema<"AnnotationDestination">>({
+  content_change_set: true,
+  knowledge_data: true,
+  thread_log: true,
+});
 const COMMENT_RULES = enumMembers<ApiSchema<"CommentRule">>({ optional: true, required: true });
 const RELEASE_PARTS = enumMembers<ApiSchema<"ReleasePart">>({ what: true, metadata: true, where: true });
 const IMPORT_MODES = enumMembers<ApiSchema<"ImportMode">>({ replace_all: true, upsert: true });
@@ -56,7 +69,13 @@ export function decodeStepDefinition(value: unknown): StepDefinition {
     return { ...decodeToolStep(step), ...kept };
   }
   if (kind === "talk") {
-    return { kind, name: readString(step, "name"), description: readString(step, "description"), prompt: readString(step, "prompt"), ...kept };
+    return {
+      kind,
+      name: readString(step, "name"),
+      description: readString(step, "description"),
+      prompt: readString(step, "prompt"),
+      ...kept,
+    };
   }
   throw new JsonContractError('Expected "kind" to be agent, human, tool or talk.');
 }
@@ -70,7 +89,9 @@ function decodeAgentStep(step: JsonObject): AgentStepDefinition {
     description: readString(step, "description"),
     prompt: readString(step, "prompt"),
     // The step's own agent instructions (WD-1+3 D-2): left out when it has none.
-    ...keptMembers(step, { agent_instructions: (instructions) => readString({ agent_instructions: instructions }, "agent_instructions") }),
+    ...keptMembers(step, {
+      agent_instructions: (instructions) => readString({ agent_instructions: instructions }, "agent_instructions"),
+    }),
     placeholders: decodeRecord(step["placeholders"], "placeholders", decodePlaceholderSource),
     inputs: decodeRecord(step["inputs"], "inputs", decodeInputSlot),
     skills: readArray(step["skills"], "skills", (use) => {
@@ -90,7 +111,10 @@ function decodeAgentStep(step: JsonObject): AgentStepDefinition {
       parameters: { ...readObject(compaction["parameters"] ?? {}, "compaction parameters") },
     },
     requirements: decodeRequirements(step["requirements"]),
-    limits: step["limits"] === null || step["limits"] === undefined ? null : decodeAgentLimits(readObject(step["limits"], "limits")),
+    limits:
+      step["limits"] === null || step["limits"] === undefined
+        ? null
+        : decodeAgentLimits(readObject(step["limits"], "limits")),
   };
 }
 
@@ -111,7 +135,9 @@ function decodeOutput(value: unknown): ApiSchema<"OutputContract"> {
   if (kind === "change_set") {
     return {
       kind,
-      allowed_item_kinds: readArray(output["allowed_item_kinds"], "allowed item kinds", (item) => oneOf(item, ITEM_KINDS, "item kind")),
+      allowed_item_kinds: readArray(output["allowed_item_kinds"], "allowed item kinds", (item) =>
+        oneOf(item, ITEM_KINDS, "item kind"),
+      ),
       required: readBoolean(output, "required"),
     };
   }
@@ -132,7 +158,11 @@ export function decodeRequirements(value: unknown): ApiSchema<"CapabilityRequire
       return { capability, at_least: readInteger(requirement, "at_least") };
     }
     const equals = requirement["equals"];
-    if (typeof equals === "boolean" || typeof equals === "string" || (typeof equals === "number" && Number.isInteger(equals))) {
+    if (
+      typeof equals === "boolean" ||
+      typeof equals === "string" ||
+      (typeof equals === "number" && Number.isInteger(equals))
+    ) {
       return { capability, equals };
     }
     throw new JsonContractError('Expected a requirement with "equals" or "at_least".');
@@ -176,7 +206,9 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
     const origin = response["origin"];
     decoded = origin === null || origin === undefined ? { kind } : { kind, origin: readString(response, "origin") };
   } else {
-    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, decide_results, propose_change, release_part, keep_memory or review_memory.');
+    throw new JsonContractError(
+      'Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, decide_results, propose_change, release_part, keep_memory or review_memory.',
+    );
   }
   return {
     kind: "human",
@@ -221,7 +253,11 @@ function decodeToolStep(step: JsonObject): ToolStepDefinition {
 
 function decodePropose(propose: JsonObject): ApiSchema<"ProposeOutput"> {
   const target = readObject(propose["as"], "proposal target");
-  return { output: readString(propose, "output"), title: readString(propose, "title"), as: decodeProposalTarget(target) };
+  return {
+    output: readString(propose, "output"),
+    title: readString(propose, "title"),
+    as: decodeProposalTarget(target),
+  };
 }
 
 /** An item version to propose, or the Thread's bound corpus to replace or update (Q-30). */
@@ -241,6 +277,11 @@ function decodeProposalTarget(target: JsonObject): ApiSchema<"AnyProposalTarget"
 }
 
 function decodeToolStepLimits(limits: JsonObject): ApiSchema<"ToolStepLimits"> {
-  const optional = (member: string) => (limits[member] === null || limits[member] === undefined ? null : readInteger(limits, member));
-  return { timeout_seconds: optional("timeout_seconds"), memory_megabytes: optional("memory_megabytes"), output_megabytes: optional("output_megabytes") };
+  const optional = (member: string) =>
+    limits[member] === null || limits[member] === undefined ? null : readInteger(limits, member);
+  return {
+    timeout_seconds: optional("timeout_seconds"),
+    memory_megabytes: optional("memory_megabytes"),
+    output_megabytes: optional("output_megabytes"),
+  };
 }

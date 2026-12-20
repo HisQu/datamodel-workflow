@@ -14,7 +14,15 @@ const TONE: Readonly<Record<PublicationState, ChipTone>> = {
 
 /** A release's state in ResearchSpace, as a chip; with the reason when it failed. A published
  * release that is no longer the project's live one was replaced by a later publication. */
-export default function ResearchSpaceState({ publication, live, detailed = false }: { publication: Publication | null; live: boolean; detailed?: boolean }) {
+export default function ResearchSpaceState({
+  publication,
+  live,
+  detailed = false,
+}: {
+  publication: Publication | null;
+  live: boolean;
+  detailed?: boolean;
+}) {
   const { t } = useTranslation();
   if (publication === null) return null;
   const replaced = publication.state === "published" && !live;

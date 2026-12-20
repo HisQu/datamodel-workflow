@@ -5,12 +5,20 @@ import { connectionAfterFailedReadinessCheck } from "./serverConnection";
 function problemError(code: string, status: number): UiError {
   return {
     kind: "problem",
-    problem: { type: `urn:dmw:error:${code}`, title: "", status, detail: "", instance: "/health/ready", code, requestId: "", details: {} },
+    problem: {
+      type: `urn:dmw:error:${code}`,
+      title: "",
+      status,
+      detail: "",
+      instance: "/health/ready",
+      code,
+      requestId: "",
+      details: {},
+    },
   };
 }
 
 describe("connectionAfterFailedReadinessCheck", () => {
-
   // Spec (live, 30 Nov; Sol round 4): no answer in time (the shared client's serverTimedOut) reads as
   // just that: neither as an unreachable server nor as one known to run.
   it("reads a check that got no answer in time as that, not as an unreachable server", () => {

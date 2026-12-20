@@ -70,11 +70,13 @@ const contentByLanguage = new Map<HelpLanguage, ReadonlyMap<HelpPageId, HelpPage
 export function helpContent(language: HelpLanguage): ReadonlyMap<HelpPageId, HelpPage> {
   let pages = contentByLanguage.get(language);
   if (pages === undefined) {
-    pages = new Map(HELP_PAGE_IDS.map((id) => {
-      const markdown = helpMarkdown(language, id) ?? helpMarkdown("en", id);
-      if (markdown === null) throw new Error(`Help page ${id} has no English text.`);
-      return [id, parseHelpPage(id, markdown)] as const;
-    }));
+    pages = new Map(
+      HELP_PAGE_IDS.map((id) => {
+        const markdown = helpMarkdown(language, id) ?? helpMarkdown("en", id);
+        if (markdown === null) throw new Error(`Help page ${id} has no English text.`);
+        return [id, parseHelpPage(id, markdown)] as const;
+      }),
+    );
     contentByLanguage.set(language, pages);
   }
   return pages;
@@ -82,7 +84,9 @@ export function helpContent(language: HelpLanguage): ReadonlyMap<HelpPageId, Hel
 
 /** A required section reused outside the Help reader; missing shared content is an error. */
 export function helpSection(language: HelpLanguage, page: HelpPageId, id: string): HelpSection {
-  const section = helpContent(language).get(page)?.sections.find((candidate) => candidate.id === id);
+  const section = helpContent(language)
+    .get(page)
+    ?.sections.find((candidate) => candidate.id === id);
   if (section === undefined) throw new Error(`Help page ${page} has no section ${id} in ${language}.`);
   return section;
 }

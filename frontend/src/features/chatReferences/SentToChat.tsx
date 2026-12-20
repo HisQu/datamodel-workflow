@@ -29,9 +29,17 @@ export default function SentToChat({ projectId }: { projectId: string }) {
       <>
         <span className="app-text-muted inline-flex items-center gap-1 px-2 text-xs" role="status">
           <CheckIcon className="h-4 w-4" aria-hidden="true" />
-          {t("chatReferences.sentTo", { threads: takingMessages.map((destination) => `“${destination.title}”`).join(", ") })}
+          {t("chatReferences.sentTo", {
+            threads: takingMessages.map((destination) => `“${destination.title}”`).join(", "),
+          })}
         </span>
-        <AppButton variant="ghost" size="xs" onClick={() => { workspace.open(appPaths.thread(first.threadId), { placement: "content" }); }}>
+        <AppButton
+          variant="ghost"
+          size="xs"
+          onClick={() => {
+            workspace.open(appPaths.thread(first.threadId), { placement: "content" });
+          }}
+        >
           {t("chatReferences.show")}
         </AppButton>
       </>
@@ -47,7 +55,10 @@ export default function SentToChat({ projectId }: { projectId: string }) {
         size="xs"
         requires={starting}
         onClick={() => {
-          preparation.prepare({ kind: "run", projectId, returnTo: here, workflow: null, entries: [], corpusVersion: null }, { placement: "beside" });
+          preparation.prepare(
+            { kind: "run", projectId, returnTo: here, workflow: null, entries: [], corpusVersion: null },
+            { placement: "beside" },
+          );
         }}
       >
         <PlusIcon className="h-4 w-4" aria-hidden="true" />

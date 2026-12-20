@@ -4,7 +4,12 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-import { layerOrderRule, publicSurfaceRule, readLayerDeclaration, selfContainedRule } from "../scripts/eslint-layer-order.mjs";
+import {
+  layerOrderRule,
+  publicSurfaceRule,
+  readLayerDeclaration,
+  selfContainedRule,
+} from "../scripts/eslint-layer-order.mjs";
 import { readSharedComponents, sharedComponentsRule } from "./scripts/eslint-shared-components.mjs";
 
 export default tseslint.config(
@@ -32,7 +37,15 @@ export default tseslint.config(
   {
     // Imports point down the declared layers (layers.json): only main.tsx imports app/.
     files: ["src/**/*.{ts,tsx}"],
-    plugins: { dmw: { rules: { "layer-order": layerOrderRule, "public-surface": publicSurfaceRule, "self-contained": selfContainedRule } } },
+    plugins: {
+      dmw: {
+        rules: {
+          "layer-order": layerOrderRule,
+          "public-surface": publicSurfaceRule,
+          "self-contained": selfContainedRule,
+        },
+      },
+    },
     rules: {
       "dmw/layer-order": ["error", readLayerDeclaration(import.meta.dirname)],
       "dmw/public-surface": ["error", readLayerDeclaration(import.meta.dirname)],
@@ -66,7 +79,8 @@ export default tseslint.config(
         "error",
         {
           selector: "CallExpression[callee.object.name='JSON'][callee.property.name='stringify'][arguments.length>=3]",
-          message: "Write JSON for people with readableJsonText (src/shared/formatting/readableJson.ts, Q-133), not JSON.stringify's indent.",
+          message:
+            "Write JSON for people with readableJsonText (src/shared/formatting/readableJson.ts, Q-133), not JSON.stringify's indent.",
         },
       ],
     },

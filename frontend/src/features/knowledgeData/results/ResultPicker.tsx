@@ -31,11 +31,16 @@ export default function ResultPicker({ projectId, label, value, required, onPick
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listDecidableResults(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.current.inputs.results.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("threads.current.inputs.results.loading")} onRetry={reload} />;
   return (
     <PickList
       label={label}
-      options={state.value.map((result) => ({ key: result.source, text: <ResultText result={result} />, refusal: null }))}
+      options={state.value.map((result) => ({
+        key: result.source,
+        text: <ResultText result={result} />,
+        refusal: null,
+      }))}
       value={value}
       empty={t("threads.current.inputs.results.none")}
       choose={required ? t("threads.current.inputs.results.choose") : null}
@@ -48,12 +53,18 @@ function ResultText({ result }: { result: ExtractionSummary }) {
   const { t, i18n } = useTranslation();
   const address = parseContentAddress(result.document);
   const version = address?.document.version ?? null;
-  const name = useDocumentName(address === null || version === null ? null : { documentId: address.document.documentId, version });
-  const size = t(result.kind === "annotations" ? "data.index.annotations" : "data.index.statements", { count: result.statements });
+  const name = useDocumentName(
+    address === null || version === null ? null : { documentId: address.document.documentId, version },
+  );
+  const size = t(result.kind === "annotations" ? "data.index.annotations" : "data.index.statements", {
+    count: result.statements,
+  });
   return (
     <span>
       {name ?? "…"}
-      <span className="app-text-muted block text-xs">{size} · {formatDateTime(result.recordedAt, i18n.resolvedLanguage)}</span>
+      <span className="app-text-muted block text-xs">
+        {size} · {formatDateTime(result.recordedAt, i18n.resolvedLanguage)}
+      </span>
     </span>
   );
 }

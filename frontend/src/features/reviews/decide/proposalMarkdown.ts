@@ -17,7 +17,11 @@ export function proposalMarkdown(
 ): string {
   const changeSet = review.changeSet;
   const lines: string[] = [`# ${readableChangeSetTitle(changeSet.title)}`, ""];
-  lines.push(`- State: ${changeSet.state}`, `- Head: ${review.head}`, `- Proposed by ${nameOf(changeSet.openedBy)} at ${changeSet.openedAt}`);
+  lines.push(
+    `- State: ${changeSet.state}`,
+    `- Head: ${review.head}`,
+    `- Proposed by ${nameOf(changeSet.openedBy)} at ${changeSet.openedAt}`,
+  );
   for (const entry of changeSet.originThreadEntries) {
     lines.push(`- Saved from Thread entry ${entry}`);
   }
@@ -33,7 +37,9 @@ export function proposalMarkdown(
     lines.push(`- ${item.kind} “${item.name}”: ${item.change}`);
   }
   // Each changed term, then what a module changes about no term (a widened domain, its header).
-  const statementUnits = units.filter((entry) => entry.kind === "term" || (entry.kind === "item" && entry.addedCount + entry.removedCount > 0));
+  const statementUnits = units.filter(
+    (entry) => entry.kind === "term" || (entry.kind === "item" && entry.addedCount + entry.removedCount > 0),
+  );
   for (const unit of statementUnits) {
     const name = unit.term ?? review.items.find((item) => `item:${item.itemId}` === unit.key)?.name ?? unit.key;
     lines.push("", `### ${name} (${unit.change ?? "changed"})`, "");
@@ -46,14 +52,21 @@ export function proposalMarkdown(
     lines.push("", "## Possible duplicates", "");
     for (const view of proposals) {
       const candidate = view.candidate;
-      const resolution = candidate.resolution === null ? "" : `, ${candidate.resolution.kind}${candidate.resolution.reason !== "" ? `: ${candidate.resolution.reason}` : ""}`;
-      lines.push(`- ${candidate.term} may duplicate ${candidate.target} (${Math.round(candidate.scores.total * 100)}%): ${candidate.state}${resolution}`);
+      const resolution =
+        candidate.resolution === null
+          ? ""
+          : `, ${candidate.resolution.kind}${candidate.resolution.reason !== "" ? `: ${candidate.resolution.reason}` : ""}`;
+      lines.push(
+        `- ${candidate.term} may duplicate ${candidate.target} (${Math.round(candidate.scores.total * 100)}%): ${candidate.state}${resolution}`,
+      );
     }
   }
   if (review.decisions.length > 0) {
     lines.push("", "## Decisions", "");
     for (const decision of review.decisions) {
-      lines.push(`- ${decision.at} · ${decision.kind} · ${nameOf(decision.reviewer)}${decision.comment !== "" ? `: ${decision.comment}` : ""}`);
+      lines.push(
+        `- ${decision.at} · ${decision.kind} · ${nameOf(decision.reviewer)}${decision.comment !== "" ? `: ${decision.comment}` : ""}`,
+      );
     }
   }
   return `${lines.join("\n")}\n`;

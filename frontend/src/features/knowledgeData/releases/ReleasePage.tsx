@@ -37,7 +37,9 @@ async function loadRelease(datasetId: string, signal: AbortSignal): Promise<Rele
   return {
     dataset,
     researchSpace,
-    releases: new Map(releases.filter((release) => release.datasetId === datasetId).map((release) => [release.version.number, release])),
+    releases: new Map(
+      releases.filter((release) => release.datasetId === datasetId).map((release) => [release.version.number, release]),
+    ),
   };
 }
 
@@ -54,7 +56,9 @@ export default function ReleasePage() {
   const { hash } = useLocation();
   const load = useCallback((signal: AbortSignal) => loadRelease(datasetId, signal), [datasetId]);
   const release = useLoad(load);
-  useTabTitle(release.state.status === "loaded" ? { kind: "other", name: release.state.value.dataset.metadata.title } : null);
+  useTabTitle(
+    release.state.status === "loaded" ? { kind: "other", name: release.state.value.dataset.metadata.title } : null,
+  );
   // In this series' list only: another tab may show another series with the same version numbers (ADR-0039).
   const versions = useRef<HTMLElement>(null);
   // Only a version number the address names: any other fragment text never reaches a selector (Sol V1).
@@ -64,7 +68,15 @@ export default function ReleasePage() {
       versions.current?.querySelector(`[id="version-${addressedVersion}"]`)?.scrollIntoView({ block: "nearest" });
     }
   }, [release.state, addressedVersion]);
-  if (release.state.status !== "loaded") return <LoadStatus state={release.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={release.reload} />;
+  if (release.state.status !== "loaded")
+    return (
+      <LoadStatus
+        state={release.state}
+        loadingLabel={t("common.loading")}
+        loadingClassName="py-10"
+        onRetry={release.reload}
+      />
+    );
   const { dataset } = release.state.value;
 
   return (
@@ -76,17 +88,29 @@ export default function ReleasePage() {
         </div>
       </header>
       <section className="app-card space-y-2 p-3" aria-labelledby={metadataHeadingId}>
-        <h3 id={metadataHeadingId} className="app-title text-base font-semibold">{t("data.dataset.metadata")}</h3>
+        <h3 id={metadataHeadingId} className="app-title text-base font-semibold">
+          {t("data.dataset.metadata")}
+        </h3>
         <dl className="space-y-1 text-sm">
-          <DefinitionListItem term={t("data.dataset.fields.description")}>{dataset.metadata.description || "—"}</DefinitionListItem>
+          <DefinitionListItem term={t("data.dataset.fields.description")}>
+            {dataset.metadata.description || "—"}
+          </DefinitionListItem>
           <DefinitionListItem term={t("data.dataset.fields.licence")}>{dataset.metadata.licence}</DefinitionListItem>
         </dl>
         <p className="app-text-muted text-xs">{t("data.release.metadataInDialog")}</p>
       </section>
       <section ref={versions} className="app-card space-y-2 p-3" aria-labelledby={versionsHeadingId}>
-        <h3 id={versionsHeadingId} className="app-title text-base font-semibold">{t("data.release.versions")}</h3>
+        <h3 id={versionsHeadingId} className="app-title text-base font-semibold">
+          {t("data.release.versions")}
+        </h3>
         <p className="app-text-muted text-xs">{t("data.dataset.versionsImmutable")}</p>
-        <VersionList data={release.state.value} onPublished={() => { release.refresh(); notifyReleasesChanged(); }} />
+        <VersionList
+          data={release.state.value}
+          onPublished={() => {
+            release.refresh();
+            notifyReleasesChanged();
+          }}
+        />
       </section>
     </div>
   );
@@ -103,7 +127,11 @@ function VersionList({ data, onPublished }: { data: ReleasePageData; onPublished
   return (
     <ul className="space-y-2">
       {dataset.versions.map((version) => (
-        <li id={`version-${String(version.number)}`} key={version.number} className="app-surface space-y-2 rounded border p-2 text-sm">
+        <li
+          id={`version-${String(version.number)}`}
+          key={version.number}
+          className="app-surface space-y-2 rounded border p-2 text-sm"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex-1">
               <span className="flex items-center gap-1">

@@ -9,15 +9,26 @@ import type { GivenValues } from "./PlannedInputsList";
  * next arrives, so typing does not blank the cards; a failed read keeps it. `null` for no step (`stepKey`), or before
  * the first answer. `values` is compared by content, so a new object with the same values reads nothing again.
  */
-export function usePromptParts(threadId: string, stepKey: string | null, values: GivenValues, lastEntryNumber: number): PromptParts | null {
+export function usePromptParts(
+  threadId: string,
+  stepKey: string | null,
+  values: GivenValues,
+  lastEntryNumber: number,
+): PromptParts | null {
   const request = stepKey === null ? null : JSON.stringify([threadId, stepKey, values, lastEntryNumber]);
-  const [answer, setAnswer] = useState<{ readonly threadId: string; readonly stepKey: string; readonly parts: PromptParts } | null>(null);
+  const [answer, setAnswer] = useState<{
+    readonly threadId: string;
+    readonly stepKey: string;
+    readonly parts: PromptParts;
+  } | null>(null);
   useEffect(() => {
     if (request === null) return undefined;
     const [thread, step, given] = JSON.parse(request) as [string, string, GivenValues];
     return loadAfterTypingPause(
       (signal) => readPromptParts(thread, step, given, signal),
-      (next) => { if (next.status === "loaded") setAnswer({ threadId: thread, stepKey: step, parts: next.value }); },
+      (next) => {
+        if (next.status === "loaded") setAnswer({ threadId: thread, stepKey: step, parts: next.value });
+      },
     );
   }, [request]);
   return answer !== null && answer.threadId === threadId && answer.stepKey === stepKey ? answer.parts : null;

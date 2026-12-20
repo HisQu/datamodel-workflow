@@ -18,7 +18,12 @@ import DecisionBar from "./DecisionBar";
  * who may not check sees the sentence alone; "Check this version" is offered where that start failed. Fictional data.
  */
 
-vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), checkAgain: vi.fn(), mergeReview: vi.fn(), resubmitChangeSet: vi.fn() }));
+vi.mock("../../../api/content/reviewsApi", async (original) => ({
+  ...(await original<object>()),
+  checkAgain: vi.fn(),
+  mergeReview: vi.fn(),
+  resubmitChangeSet: vi.fn(),
+}));
 const merged = vi.mocked(mergeReview);
 const started = vi.mocked(checkAgain);
 const resubmitted = vi.mocked(resubmitChangeSet);
@@ -26,7 +31,10 @@ const resubmitted = vi.mocked(resubmitChangeSet);
 const unchecked = (mayCheck: boolean): Review =>
   fictionalReview({
     openDecisions: { nextStep: "check", approvalItems: [] },
-    actions: servedActions({ merge: "merge_blocked", ...(mayCheck ? {} : { rerun_conflict_check: "missing_permission" }) }),
+    actions: servedActions({
+      merge: "merge_blocked",
+      ...(mayCheck ? {} : { rerun_conflict_check: "missing_permission" }),
+    }),
     mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true },
   });
 
@@ -34,13 +42,31 @@ let container: HTMLDivElement;
 let root: Root;
 const onChanged = vi.fn();
 const bar = (review: Review) =>
-  withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
-    review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
-  })));
+  withWorkspace(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(DecisionBar, {
+        review,
+        state: INITIAL_REVIEW_PAGE_STATE,
+        dispatch: () => undefined,
+        unmarked: 0,
+        prefill: "",
+        requested: null,
+        findings: [],
+        onOpenUnit: () => undefined,
+        onChanged,
+      }),
+    ),
+  );
 const show = async (review: Review) => {
-  await act(async () => { root.render(bar(review)); await Promise.resolve(); });
+  await act(async () => {
+    root.render(bar(review));
+    await Promise.resolve();
+  });
 };
-const buttonNamed = (name: string) => [...container.querySelectorAll("button")].some((button) => button.textContent.trim() === name);
+const buttonNamed = (name: string) =>
+  [...container.querySelectorAll("button")].some((button) => button.textContent.trim() === name);
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -50,7 +76,9 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -58,7 +86,11 @@ afterEach(() => {
 
 it("checks an unchecked version as it opens, once, and says so instead of counting decisions", async () => {
   let finish: () => void = () => undefined;
-  started.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+  started.mockReturnValue(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
   const review = unchecked(true);
   await show(review);
   expect(container.textContent).toContain("Checking this version");
@@ -66,7 +98,10 @@ it("checks an unchecked version as it opens, once, and says so instead of counti
   expect(buttonNamed("Check this version")).toBe(false);
 
   await show({ ...review });
-  await act(async () => { finish(); await Promise.resolve(); });
+  await act(async () => {
+    finish();
+    await Promise.resolve();
+  });
   await show({ ...review });
   expect(started).toHaveBeenCalledTimes(1);
   expect(started).toHaveBeenCalledWith(review.changeSet.changeSetId, { once: true });
@@ -75,13 +110,20 @@ it("checks an unchecked version as it opens, once, and says so instead of counti
 
 it("checks a newer unchecked version that arrives while the older one is checked, once that check ends", async () => {
   let finish: () => void = () => undefined;
-  started.mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+  started.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
   const older = unchecked(true);
   await show(older);
   await show({ ...older, head: "b".repeat(40) });
   expect(started).toHaveBeenCalledTimes(1);
 
-  await act(async () => { finish(); await Promise.resolve(); });
+  await act(async () => {
+    finish();
+    await Promise.resolve();
+  });
   expect(started).toHaveBeenCalledTimes(2);
 });
 
@@ -95,7 +137,9 @@ it("starts nothing for a reader who may not check, and offers no button", async 
 it("offers Check this version where the version's own check failed", async () => {
   started.mockRejectedValueOnce(new Error("The fictional check engine stopped."));
   await show(unchecked(true));
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
   expect(started).toHaveBeenCalledTimes(1);
   expect(buttonNamed("Check this version")).toBe(true);
 });
@@ -103,13 +147,33 @@ it("offers Check this version where the version's own check failed", async () =>
 it("names the sections the one confirmation covers, without a number, and leads with the merge", async () => {
   const review = fictionalReview({ openDecisions: { nextStep: "confirm", approvalItems: [] } });
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
-      review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null,
-      findings: [{ key: "term:a", name: "petitioner" }, { key: "affected:b", name: "A fictional petition" }], onOpenUnit: () => undefined, onChanged,
-    }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(DecisionBar, {
+            review,
+            state: INITIAL_REVIEW_PAGE_STATE,
+            dispatch: () => undefined,
+            unmarked: 0,
+            prefill: "",
+            requested: null,
+            findings: [
+              { key: "term:a", name: "petitioner" },
+              { key: "affected:b", name: "A fictional petition" },
+            ],
+            onOpenUnit: () => undefined,
+            onChanged,
+          }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  expect(container.textContent).toContain("Before merging, confirm once what is still open: petitioner, A fictional petition");
+  expect(container.textContent).toContain(
+    "Before merging, confirm once what is still open: petitioner, A fictional petition",
+  );
   expect(container.textContent).not.toMatch(/\d+ (open decision|finding)/);
   expect(buttonNamed("Next unresolved section")).toBe(false);
   expect(started).not.toHaveBeenCalled();
@@ -120,11 +184,24 @@ it("names the sections the one confirmation covers, without a number, and leads 
 it("says a sent-back change set waits for its revision, and resubmits in one click", async () => {
   resubmitted.mockResolvedValue(undefined);
   const base = fictionalReview();
-  const review = fictionalReview({ changeSet: { ...base.changeSet, state: "sent_back" }, actions: servedActions({ merge: "change_set_state", approve: "change_set_state", request_changes: "change_set_state", resubmit: null }) });
+  const review = fictionalReview({
+    changeSet: { ...base.changeSet, state: "sent_back" },
+    actions: servedActions({
+      merge: "change_set_state",
+      approve: "change_set_state",
+      request_changes: "change_set_state",
+      resubmit: null,
+    }),
+  });
   await show(review);
   expect(container.textContent).toContain("Sent back: it is in review again once its revision arrives.");
-  const resubmit = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Resubmit for review");
-  await act(async () => { resubmit?.click(); await Promise.resolve(); });
+  const resubmit = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent.trim() === "Resubmit for review",
+  );
+  await act(async () => {
+    resubmit?.click();
+    await Promise.resolve();
+  });
   expect(resubmitted).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.any(String));
   expect(container.querySelector("textarea")).toBeNull();
 });
@@ -135,26 +212,61 @@ it("says a sent-back change set waits for its revision, and resubmits in one cli
 it("merges in one click, and opens the form only behind More, Merge with a note", async () => {
   merged.mockResolvedValue(fictionalReview());
   const base = fictionalReview();
-  const review = fictionalReview({ actions: servedActions({ merge: null }), openFindings: { ...base.openFindings, needsAcknowledgement: false }, openDecisions: { nextStep: "merge", approvalItems: [] } });
+  const review = fictionalReview({
+    actions: servedActions({ merge: null }),
+    openFindings: { ...base.openFindings, needsAcknowledgement: false },
+    openDecisions: { nextStep: "merge", approvalItems: [] },
+  });
   const opened = { ...INITIAL_REVIEW_PAGE_STATE, head: review.head };
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
-      review, state: opened, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
-    }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(DecisionBar, {
+            review,
+            state: opened,
+            dispatch: () => undefined,
+            unmarked: 0,
+            prefill: "",
+            requested: null,
+            findings: [],
+            onOpenUnit: () => undefined,
+            onChanged,
+          }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  const merge = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Merge this version");
-  await act(async () => { merge?.click(); await Promise.resolve(); });
-  expect(merged).toHaveBeenCalledExactlyOnceWith(review.changeSet.changeSetId, expect.objectContaining({ reviewedHead: review.head, reason: "Merged as proposed.", versionBump: null }));
+  const merge = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent.trim() === "Merge this version",
+  );
+  await act(async () => {
+    merge?.click();
+    await Promise.resolve();
+  });
+  expect(merged).toHaveBeenCalledExactlyOnceWith(
+    review.changeSet.changeSetId,
+    expect.objectContaining({ reviewedHead: review.head, reason: "Merged as proposed.", versionBump: null }),
+  );
   expect(container.querySelector("textarea")).toBeNull();
 
-  const button = (text: string) => [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent.trim() === text);
+  const button = (text: string) =>
+    [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent.trim() === text);
   expect(button("Merge with a note…")).toBeUndefined();
   expect(button("Scrap")).toBeUndefined();
-  await act(async () => { button("More")?.click(); await Promise.resolve(); });
+  await act(async () => {
+    button("More")?.click();
+    await Promise.resolve();
+  });
   const withNote = button("Merge with a note…");
   expect(button("Scrap")).toBeDefined();
-  await act(async () => { withNote?.click(); await Promise.resolve(); });
+  await act(async () => {
+    withNote?.click();
+    await Promise.resolve();
+  });
   expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe("Why merge this version? (optional)");
   expect(merged).toHaveBeenCalledTimes(1);
 });
@@ -164,17 +276,43 @@ it("merges in one click, and opens the form only behind More, Merge with a note"
 // primary action, and the bar's button for it reads as the open one.
 it("leaves the open form's submit the only primary action, and marks the bar's button for it as open", async () => {
   const base = fictionalReview();
-  const review = fictionalReview({ actions: servedActions({ merge: null }), openFindings: { ...base.openFindings, needsAcknowledgement: false }, openDecisions: { nextStep: "merge", approvalItems: [] } });
+  const review = fictionalReview({
+    actions: servedActions({ merge: null }),
+    openFindings: { ...base.openFindings, needsAcknowledgement: false },
+    openDecisions: { nextStep: "merge", approvalItems: [] },
+  });
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(DecisionBar, {
-      review, state: { ...INITIAL_REVIEW_PAGE_STATE, head: review.head }, dispatch: () => undefined, unmarked: 0, prefill: "", requested: null, findings: [], onOpenUnit: () => undefined, onChanged,
-    }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(DecisionBar, {
+            review,
+            state: { ...INITIAL_REVIEW_PAGE_STATE, head: review.head },
+            dispatch: () => undefined,
+            unmarked: 0,
+            prefill: "",
+            requested: null,
+            findings: [],
+            onOpenUnit: () => undefined,
+            onChanged,
+          }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  const primaries = () => [...container.querySelectorAll("button.app-button-primary")].map((button) => button.textContent.trim());
+  const primaries = () =>
+    [...container.querySelectorAll("button.app-button-primary")].map((button) => button.textContent.trim());
   expect(primaries()).toEqual(["Merge this version"]);
-  const sendBack = [...container.querySelectorAll("button")].find((button) => button.textContent.trim() === "Send back");
-  await act(async () => { sendBack?.click(); await Promise.resolve(); });
+  const sendBack = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent.trim() === "Send back",
+  );
+  await act(async () => {
+    sendBack?.click();
+    await Promise.resolve();
+  });
   expect(primaries()).toEqual(["Send back"]);
   expect(sendBack?.getAttribute("aria-expanded")).toBe("true");
   expect(sendBack?.classList.contains("app-button-primary")).toBe(false);

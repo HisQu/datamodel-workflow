@@ -28,7 +28,17 @@ function labelList(version: ItemVersion | null): LabelListContent | null {
  * head shown, and the label list's curator approves the result. Rules: this list is
  * written by hand, so there is no rule set to be in step with.
  */
-export default function LabelListUnit({ item, review, canEdit, onChanged }: { item: ItemChange; review: Review; canEdit: boolean; onChanged: () => void }) {
+export default function LabelListUnit({
+  item,
+  review,
+  canEdit,
+  onChanged,
+}: {
+  item: ItemChange;
+  review: Review;
+  canEdit: boolean;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const diffHeadingId = useId();
   const decideHeadingId = useId();
@@ -38,10 +48,14 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
   const before = labelList(versions?.before ?? null);
   const after = labelList(versions?.after ?? null);
   const diff = useMemo(() => labelListDiff(before, after), [before, after]);
-  const links = useMemo(() => brokenLinks(after, item.itemId, review.conflictCheck?.findings ?? []), [after, item.itemId, review.conflictCheck]);
+  const links = useMemo(
+    () => brokenLinks(after, item.itemId, review.conflictCheck?.findings ?? []),
+    [after, item.itemId, review.conflictCheck],
+  );
   const labels = useReviewTermNames(review);
   const termName = (iri: string) => labels[iri] ?? iriLocalName(iri);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
   const stored = versions?.after?.definition ?? null;
   return (
     <div className="space-y-4">
@@ -49,11 +63,14 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
         <h4 id={diffHeadingId} className="app-subsection-title text-sm">
           {t("reviews.collaboration.labels.labels")}
         </h4>
-        {diff.added.length + diff.removed.length + diff.changed.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.noLabelChange")}</p> : null}
+        {diff.added.length + diff.removed.length + diff.changed.length === 0 ? (
+          <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.noLabelChange")}</p>
+        ) : null}
         <ul className="space-y-1 text-sm">
           {diff.added.map((label) => (
             <ChangeRow key={`added:${label.key}`} kind="added" className="py-1">
-              <span className="font-medium">{t("reviews.collaboration.labels.added", { name: label.name })}</span> <span className="app-text-muted text-xs">{label.description}</span>
+              <span className="font-medium">{t("reviews.collaboration.labels.added", { name: label.name })}</span>{" "}
+              <span className="app-text-muted text-xs">{label.description}</span>
             </ChangeRow>
           ))}
           {diff.removed.map((label) => (
@@ -69,7 +86,8 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
                   <div key={field} className="contents">
                     <dt className="app-text-muted">{t(`reviews.collaboration.labels.fields.${field}`)}</dt>
                     <dd>
-                      <span className="line-through opacity-75">{show(change.before[field], field, termName)}</span> <span className="font-medium">{show(change.after[field], field, termName)}</span>
+                      <span className="line-through opacity-75">{show(change.before[field], field, termName)}</span>{" "}
+                      <span className="font-medium">{show(change.after[field], field, termName)}</span>
                     </dd>
                   </div>
                 ))}
@@ -77,7 +95,11 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
             </ChangeRow>
           ))}
         </ul>
-        {diff.unchangedCount > 0 ? <p className="app-text-muted text-xs">{t("reviews.collaboration.labels.unchanged", { count: diff.unchangedCount })}</p> : null}
+        {diff.unchangedCount > 0 ? (
+          <p className="app-text-muted text-xs">
+            {t("reviews.collaboration.labels.unchanged", { count: diff.unchangedCount })}
+          </p>
+        ) : null}
       </section>
       <section className="space-y-2" aria-labelledby={decideHeadingId}>
         <h4 id={decideHeadingId} className="app-subsection-title text-sm">
@@ -92,13 +114,16 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
               termName={termName}
               canEdit={canEdit && stored !== null && item.newReference !== null}
               commit={async (replacement) => {
-                const basedOn = item.newReference === null ? null : parseDocumentVersionRef(item.newReference)?.version ?? null;
+                const basedOn =
+                  item.newReference === null ? null : (parseDocumentVersionRef(item.newReference)?.version ?? null);
                 if (stored === null || basedOn === null) {
                   return;
                 }
                 // The definition as stored, so fields the decoder leaves out (its lifecycle) stay.
                 const content = relinkedDefinition(stored as unknown as LabelListContent, link, replacement);
-                await commitItemEdits(review.changeSet.changeSetId, review.head, [{ operation: "replace", item_id: item.itemId, content, based_on: basedOn }]);
+                await commitItemEdits(review.changeSet.changeSetId, review.head, [
+                  { operation: "replace", item_id: item.itemId, content, based_on: basedOn },
+                ]);
                 onChanged();
               }}
             />
@@ -120,10 +145,22 @@ function show(value: string | readonly string[], field: LabelField, termName: (i
   if (typeof value === "string") {
     return value === "" ? "—" : value;
   }
-  return value.length === 0 ? "—" : value.map((entry) => (field === "ontology_terms" ? termName(entry) : entry)).join(", ");
+  return value.length === 0
+    ? "—"
+    : value.map((entry) => (field === "ontology_terms" ? termName(entry) : entry)).join(", ");
 }
 
-function BrokenLinkRow({ link, termName, canEdit, commit }: { link: BrokenLink; termName: (iri: string) => string; canEdit: boolean; commit: (replacement: string | null) => Promise<void> }) {
+function BrokenLinkRow({
+  link,
+  termName,
+  canEdit,
+  commit,
+}: {
+  link: BrokenLink;
+  termName: (iri: string) => string;
+  canEdit: boolean;
+  commit: (replacement: string | null) => Promise<void>;
+}) {
   const { t } = useTranslation();
   const editing = useSubmission();
   const run = (replacement: string | null) => {
@@ -134,7 +171,11 @@ function BrokenLinkRow({ link, termName, canEdit, commit }: { link: BrokenLink; 
       <p>
         {link.renamedTo === null
           ? t("reviews.collaboration.labels.linkRemoved", { label: link.labelName, term: termName(link.term) })
-          : t("reviews.collaboration.labels.linkRenamed", { label: link.labelName, term: termName(link.term), renamedTo: termName(link.renamedTo) })}
+          : t("reviews.collaboration.labels.linkRenamed", {
+              label: link.labelName,
+              term: termName(link.term),
+              renamedTo: termName(link.renamedTo),
+            })}
       </p>
       {canEdit ? (
         <div className="flex flex-wrap gap-2">

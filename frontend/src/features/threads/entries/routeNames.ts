@@ -10,7 +10,11 @@ import { useThreadContext } from "../page/threadPageContext";
 /** How long one read of the person's PCs names every route the log shows. */
 const NAMES_KEPT_MILLISECONDS = 60_000;
 
-let lastRead: { readonly person: string | null; readonly at: number; readonly connectors: Promise<readonly ListedConnector[]> } | null = null;
+let lastRead: {
+  readonly person: string | null;
+  readonly at: number;
+  readonly connectors: Promise<readonly ListedConnector[]>;
+} | null = null;
 
 /** The person's PCs, read once for all the routes a log names at a time; another person reads their own. */
 function connectorsNamingRoutes(person: string | null): Promise<readonly ListedConnector[]> {
@@ -36,9 +40,15 @@ function reportedModels(route: TurnRoute, connector: ListedConnector): readonly 
  * default, for a route without one), as the "Runs with" row reads it there; else one that names the
  * LLM; else one that has the agent or API route, the Run's own first.
  */
-function reportingConnector(route: TurnRoute, connectors: readonly ListedConnector[], runsOn: string | null): ListedConnector | undefined {
+function reportingConnector(
+  route: TurnRoute,
+  connectors: readonly ListedConnector[],
+  runsOn: string | null,
+): ListedConnector | undefined {
   const reporting = connectors.filter((connector) => reportedModels(route, connector) !== undefined);
-  const namesLlm = (connector: ListedConnector) => route.model_id === null || reportedModels(route, connector)?.some((model) => model.modelId === route.model_id) === true;
+  const namesLlm = (connector: ListedConnector) =>
+    route.model_id === null ||
+    reportedModels(route, connector)?.some((model) => model.modelId === route.model_id) === true;
   const own = (connector: ListedConnector) => connector.connectorId === runsOn;
   return (
     reporting.find((connector) => own(connector) && namesLlm(connector)) ??

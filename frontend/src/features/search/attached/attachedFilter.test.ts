@@ -1,13 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { ANY_ATTACHED, type AttachedChoices } from "../../../api/content/searchApi";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
-import { chosenFacets, facetsOf, findFacets, narrowingCount, placedLabelOf, withFacet, withKindChoice, withLabelPlace, withoutFacet, type AttachedFacet } from "./attachedFilter";
+import {
+  chosenFacets,
+  facetsOf,
+  findFacets,
+  narrowingCount,
+  placedLabelOf,
+  withFacet,
+  withKindChoice,
+  withLabelPlace,
+  withoutFacet,
+  type AttachedFacet,
+} from "./attachedFilter";
 
 const ANNOTATION = "https://w3id.org/hisqu/dmw/process#Annotation";
 const ABBOT = "https://dmw.example.org/model#Abbot";
 const CHOICES: AttachedChoices = {
   kinds: [{ kind: ANNOTATION, documents: 2 }],
-  labels: [{ label: "list-1#person", labelList: `list-1@${"1".repeat(40)}`, key: "person", documents: 2, segments: { head: 2 } }],
+  labels: [
+    {
+      label: "list-1#person",
+      labelList: `list-1@${"1".repeat(40)}`,
+      key: "person",
+      documents: 2,
+      segments: { head: 2 },
+    },
+  ],
   statedDocuments: 0,
   terms: [{ term: ABBOT, documents: 1 }],
   termsNamedAt: null,
@@ -47,7 +66,9 @@ describe("the attached-data filter", () => {
     expect(inHead).toEqual({ ...ANY_ATTACHED, labels: ["head:list-1#person"] });
     expect(placedLabelOf("head:list-1#person")).toEqual({ label: "list-1#person", segmentType: "head" });
     expect(placedLabelOf("list-1#a:b")).toEqual({ label: "list-1#a:b", segmentType: null });
-    expect(chosenFacets(facets, inHead)).toEqual([{ facet: facets[0], value: "head:list-1#person", segmentType: "head" }]);
+    expect(chosenFacets(facets, inHead)).toEqual([
+      { facet: facets[0], value: "head:list-1#person", segmentType: "head" },
+    ]);
     // Placed in the head, Person is offered again, to be required in a subentry as well.
     expect(findFacets(facets, inHead, "").map((facet) => facet.name)).toEqual(["Person", "Abbot"]);
     const both = withLabelPlace(withFacet(inHead, facets[0]), "list-1#person", "subentry");
@@ -58,11 +79,33 @@ describe("the attached-data filter", () => {
 
   it("names a model term by its label and finds it by label or local name", () => {
     const issuer = "https://dmw.example.org/model#issuer";
-    const choices: AttachedChoices = { kinds: [], labels: [], statedDocuments: 0, terms: [{ term: issuer, documents: 3 }], termsNamedAt: null };
-    const cards: TermCards = new Map([[issuer, {
-      iri: issuer, kind: "object_property", labels: [{ text: "issuer", language: "en" }, { text: "Aussteller", language: "de" }],
-      definitions: [], parents: [], domain: [], range: [], module: `module-1@${"1".repeat(40)}`, deprecated: false, replacedBy: [],
-    }]]);
+    const choices: AttachedChoices = {
+      kinds: [],
+      labels: [],
+      statedDocuments: 0,
+      terms: [{ term: issuer, documents: 3 }],
+      termsNamedAt: null,
+    };
+    const cards: TermCards = new Map([
+      [
+        issuer,
+        {
+          iri: issuer,
+          kind: "object_property",
+          labels: [
+            { text: "issuer", language: "en" },
+            { text: "Aussteller", language: "de" },
+          ],
+          definitions: [],
+          parents: [],
+          domain: [],
+          range: [],
+          module: `module-1@${"1".repeat(40)}`,
+          deprecated: false,
+          replacedBy: [],
+        },
+      ],
+    ]);
     const facets = facetsOf(choices, new Map(), (iri) => termName(iri, cards, "de"));
     expect(facets.map((facet) => facet.name)).toEqual(["Aussteller"]);
     expect(findFacets(facets, ANY_ATTACHED, "Aus").map((facet) => facet.value)).toEqual([issuer]);

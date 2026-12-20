@@ -2,7 +2,18 @@ import type { SourceConnection } from "./sourceConnectionsApi";
 import type { ThreadState } from "../../../api/threads/threadDecoders";
 import type { ThreadDisplayStatus } from "../../threads/status/threadStatus";
 
-export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "waiting_for_approval" | "running" | "waiting_for_you" | "proposed" | "failed" | "fetching" | "fetch_failed";
+export type UpdateStatus =
+  | "up_to_date"
+  | "update_available"
+  | "pending"
+  | "waiting_for_host"
+  | "waiting_for_approval"
+  | "running"
+  | "waiting_for_you"
+  | "proposed"
+  | "failed"
+  | "fetching"
+  | "fetch_failed";
 
 export interface UpdateThread {
   /** The update Thread's one status, as the Thread list shows it: a failed step or a waiting human step counts. */
@@ -18,7 +29,12 @@ const idle = (thread: UpdateThread): UpdateStatus =>
 
 /** Whether "Update now" asks for something: nothing requested yet, or a failed request or fetch again. */
 export function mayRequestUpdate(connection: SourceConnection, status: UpdateStatus): boolean {
-  return status === "update_available" || status === "up_to_date" || status === "fetch_failed" || latestUpdateRequest(connection)?.state === "failed";
+  return (
+    status === "update_available" ||
+    status === "up_to_date" ||
+    status === "fetch_failed" ||
+    latestUpdateRequest(connection)?.state === "failed"
+  );
 }
 
 /** Only the request for the current upstream describes this update; older runs are history. */
@@ -35,7 +51,10 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
       return connection.state;
     case "update_available": {
       // An automatic connection's new head waits for the server's sweep, not for a person.
-      const waitsForPerson = connection.importedSelection != null || connection.policy === "on_demand" || connection.available === connection.upstream;
+      const waitsForPerson =
+        connection.importedSelection != null ||
+        connection.policy === "on_demand" ||
+        connection.available === connection.upstream;
       return waitsForPerson ? "update_available" : "pending";
     }
     case "update_pending":

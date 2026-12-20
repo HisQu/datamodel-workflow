@@ -26,7 +26,15 @@ const LISTED_FINDINGS = 3;
  * as it stands, through the change set's own commit; else revise it. The change set keeps its key and its review, and
  * its new head is checked again as every write's is.
  */
-export default function ContradictingItems({ review, technical, onChanged }: { review: Review; technical: boolean; onChanged: () => void }) {
+export default function ContradictingItems({
+  review,
+  technical,
+  onChanged,
+}: {
+  review: Review;
+  technical: boolean;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const labels = useReviewTermNames(review);
   const action = useSubmission();
@@ -39,7 +47,12 @@ export default function ContradictingItems({ review, technical, onChanged }: { r
       await commitItemEdits(
         review.changeSet.changeSetId,
         review.head,
-        chosen.map(({ item }) => ({ operation: "remove" as const, kind: item.kind, item_id: item.itemId, based_on: parseDocumentVersionRef(item.reference)?.version ?? null })),
+        chosen.map(({ item }) => ({
+          operation: "remove" as const,
+          kind: item.kind,
+          item_id: item.itemId,
+          based_on: parseDocumentVersionRef(item.reference)?.version ?? null,
+        })),
       );
       onChanged();
     });
@@ -50,27 +63,56 @@ export default function ContradictingItems({ review, technical, onChanged }: { r
       <p>{t("reviews.mergeBlocks.contradicting")}</p>
       <ul className="space-y-2">
         {entries.map((entry) => (
-          <li key={entry.item.itemId} className="app-surface space-y-1 rounded border px-3 py-2 [overflow-wrap:anywhere]">
+          <li
+            key={entry.item.itemId}
+            className="app-surface space-y-1 rounded border px-3 py-2 [overflow-wrap:anywhere]"
+          >
             <p>
               <Chip className="mr-1.5">{itemKindText(entry.item.kind, t)}</Chip>
-              <WorkspaceLink route={appPaths.item(entry.item.reference)} className="app-link font-medium underline">{entry.item.name}</WorkspaceLink>
+              <WorkspaceLink route={appPaths.item(entry.item.reference)} className="app-link font-medium underline">
+                {entry.item.name}
+              </WorkspaceLink>
             </p>
             <ul className="list-disc pl-5">
               {entry.findings.slice(0, LISTED_FINDINGS).map((finding, index) => (
-                <li key={index}><CheckFindingView finding={finding} labels={labels} technical={technical} /></li>
+                <li key={index}>
+                  <CheckFindingView finding={finding} labels={labels} technical={technical} />
+                </li>
               ))}
             </ul>
-            {entry.findings.length > LISTED_FINDINGS ? <p>{t("reviews.mergeBlocks.more", { count: entry.findings.length - LISTED_FINDINGS })}</p> : null}
+            {entry.findings.length > LISTED_FINDINGS ? (
+              <p>{t("reviews.mergeBlocks.more", { count: entry.findings.length - LISTED_FINDINGS })}</p>
+            ) : null}
             {retirable.includes(entry) ? (
-              <AppButton size="xs" disabled={busy} onClick={() => { retire([entry]); }}>{t("reviews.mergeBlocks.retire", { name: entry.item.name })}</AppButton>
+              <AppButton
+                size="xs"
+                disabled={busy}
+                onClick={() => {
+                  retire([entry]);
+                }}
+              >
+                {t("reviews.mergeBlocks.retire", { name: entry.item.name })}
+              </AppButton>
             ) : entry.retirable && !editable ? null : (
               <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.revise")}</p>
             )}
           </li>
         ))}
       </ul>
-      {retirable.length > 1 ? <AppButton size="xs" disabled={busy} onClick={() => { retire(retirable); }}>{t("reviews.mergeBlocks.retireAll")}</AppButton> : null}
-      {retirable.length > 0 ? <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.retireExplained")}</p> : null}
+      {retirable.length > 1 ? (
+        <AppButton
+          size="xs"
+          disabled={busy}
+          onClick={() => {
+            retire(retirable);
+          }}
+        >
+          {t("reviews.mergeBlocks.retireAll")}
+        </AppButton>
+      ) : null}
+      {retirable.length > 0 ? (
+        <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.retireExplained")}</p>
+      ) : null}
       {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>
   );

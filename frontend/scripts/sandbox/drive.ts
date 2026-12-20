@@ -89,7 +89,9 @@ const networkChanged = new Map<Page, string>();
 function steady(page: Page): void {
   const at = networkChanged.get(page);
   if (at !== undefined) {
-    throw new Error(`NETWORK CHANGED: a host network change aborted this page's loads at ${at} (${NETWORK_CHANGED}); rerun the walk once`);
+    throw new Error(
+      `NETWORK CHANGED: a host network change aborted this page's loads at ${at} (${NETWORK_CHANGED}); rerun the walk once`,
+    );
   }
 }
 
@@ -104,7 +106,13 @@ interface Attached {
 }
 /** What a click or hover is aimed at: a text (or /regex/) with an optional role, or a CSS selector. */
 type Aim =
-  | { readonly by: "text"; readonly text: string; readonly role: AriaRole | undefined; readonly exact: boolean; readonly nth: number }
+  | {
+      readonly by: "text";
+      readonly text: string;
+      readonly role: AriaRole | undefined;
+      readonly exact: boolean;
+      readonly nth: number;
+    }
   | { readonly by: "selector"; readonly selector: string; readonly nth: number };
 type Step =
   | { readonly kind: "goto"; readonly path: string }
@@ -116,9 +124,26 @@ type Step =
   | { readonly kind: "fill"; readonly value: string; readonly field: Field }
   | { readonly kind: "select"; readonly option: string; readonly field: Field }
   | { readonly kind: "attach"; readonly files: readonly Attached[]; readonly field: Field; readonly optional: boolean }
-  | { readonly kind: "until"; readonly aim: Aim; readonly within: number; readonly gone: boolean; readonly clicking: string | undefined }
-  | { readonly kind: "drop"; readonly address: string; readonly method: string | undefined; readonly first: string | undefined }
-  | { readonly kind: "respond"; readonly address: string; readonly method: string | undefined; readonly status: number; readonly body: Buffer }
+  | {
+      readonly kind: "until";
+      readonly aim: Aim;
+      readonly within: number;
+      readonly gone: boolean;
+      readonly clicking: string | undefined;
+    }
+  | {
+      readonly kind: "drop";
+      readonly address: string;
+      readonly method: string | undefined;
+      readonly first: string | undefined;
+    }
+  | {
+      readonly kind: "respond";
+      readonly address: string;
+      readonly method: string | undefined;
+      readonly status: number;
+      readonly body: Buffer;
+    }
   | { readonly kind: "whole"; readonly selectors: RowSelectors; readonly gap: number };
 interface Action {
   readonly step: Step;
@@ -217,40 +242,88 @@ function attached(fields: Fields): Attached[] {
   return names.map((name) => {
     if (typeof name !== "string" || name === "") throw new Error(`"attach" names a file, or a list of files`);
     const content = carried[name];
-    if (typeof content !== "string") throw new Error(`"files" carries no ${name}: \`just sandbox walk\` reads it from the walk's folder`);
+    if (typeof content !== "string")
+      throw new Error(`"files" carries no ${name}: \`just sandbox walk\` reads it from the walk's folder`);
     return { name: path.basename(name), content: Buffer.from(content, "base64") };
   });
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "mark", "fill", "select", "attach", "until", "drop", "respond", "whole"] as const;
+const ACTION_KEYS = [
+  "goto",
+  "press",
+  "click",
+  "hover",
+  "mark",
+  "fill",
+  "select",
+  "attach",
+  "until",
+  "drop",
+  "respond",
+  "whole",
+] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
   switch (kind) {
-    case "goto": return { kind, path: text(fields, kind) };
-    case "press": return { kind, key: text(fields, kind) };
-    case "wait": return { kind, ms: count(fields, kind, 0) };
-    case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
-    case "hover": return { kind, aim: aim(fields, kind) };
-    case "mark": return { kind, aim: aim(fields, kind) };
-    case "fill": return { kind, value: text(fields, kind), field: field(fields) };
-    case "select": return { kind, option: text(fields, kind), field: field(fields) };
-    case "attach": return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
-    case "drop": return { kind, address: text(fields, kind), method: optionalText(fields, "method"), first: optionalText(fields, "first") };
+    case "goto":
+      return { kind, path: text(fields, kind) };
+    case "press":
+      return { kind, key: text(fields, kind) };
+    case "wait":
+      return { kind, ms: count(fields, kind, 0) };
+    case "click":
+      return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
+    case "hover":
+      return { kind, aim: aim(fields, kind) };
+    case "mark":
+      return { kind, aim: aim(fields, kind) };
+    case "fill":
+      return { kind, value: text(fields, kind), field: field(fields) };
+    case "select":
+      return { kind, option: text(fields, kind), field: field(fields) };
+    case "attach":
+      return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
+    case "drop":
+      return {
+        kind,
+        address: text(fields, kind),
+        method: optionalText(fields, "method"),
+        first: optionalText(fields, "first"),
+      };
     case "respond": {
       const answer = fields["answer"];
-      if (typeof answer !== "string") throw new Error(`"with" names the file that answers; \`just sandbox walk\` carries it in "answer"`);
-      return { kind, address: text(fields, kind), method: optionalText(fields, "method"), status: count(fields, "status", 200), body: Buffer.from(answer) };
+      if (typeof answer !== "string")
+        throw new Error(`"with" names the file that answers; \`just sandbox walk\` carries it in "answer"`);
+      return {
+        kind,
+        address: text(fields, kind),
+        method: optionalText(fields, "method"),
+        status: count(fields, "status", 200),
+        body: Buffer.from(answer),
+      };
     }
     case "whole": {
-      const selectors = { row: text(fields, kind), items: text(fields, "items"), view: text(fields, "view"), next: text(fields, "next"), nth: count(fields, "nth", 0) };
+      const selectors = {
+        row: text(fields, kind),
+        items: text(fields, "items"),
+        view: text(fields, "view"),
+        next: text(fields, "next"),
+        nth: count(fields, "nth", 0),
+      };
       return { kind, selectors, gap: count(fields, "gap", 24) };
     }
     case "until": {
       const within = count(fields, "within", 0);
       if (within === 0) throw new Error(`"within" is the most milliseconds it waits`);
-      return { kind, aim: aim(fields, kind), within, gone: flag(fields, "gone"), clicking: optionalText(fields, "clicking") };
+      return {
+        kind,
+        aim: aim(fields, kind),
+        within,
+        gone: flag(fields, "gone"),
+        clicking: optionalText(fields, "clicking"),
+      };
     }
   }
 }
@@ -263,7 +336,10 @@ function action(value: unknown, where: string): Action {
     const kind = kinds[0] ?? ("wait" in fields ? "wait" : undefined);
     if (kind === undefined) throw new Error(`no action this driver knows in ${Object.keys(fields).join(", ")}`);
     const clip = optionalText(fields, "clip");
-    if (clip !== undefined && (clip.trim() === "" || flag(fields, "full") || optionalText(fields, "shot") === undefined)) {
+    if (
+      clip !== undefined &&
+      (clip.trim() === "" || flag(fields, "full") || optionalText(fields, "shot") === undefined)
+    ) {
       throw new Error("clip requires a nonempty selector and a shot, without full");
     }
     return {
@@ -298,7 +374,9 @@ function segments(walk: unknown): Segment[] {
       actions: actions.map((entry: unknown, number) => action(entry, `${where}, action ${String(number + 1)}`)),
     };
   });
-  const shots = planned.flatMap((segment) => segment.actions.flatMap((planned) => (planned.shot === undefined ? [] : [planned.shot])));
+  const shots = planned.flatMap((segment) =>
+    segment.actions.flatMap((planned) => (planned.shot === undefined ? [] : [planned.shot])),
+  );
   const twice = shots.find((shot, index) => shots.indexOf(shot) !== index);
   if (twice !== undefined) throw new Error(`the shot "${twice}" is named twice; each names its file`);
   return planned;
@@ -307,10 +385,12 @@ function segments(walk: unknown): Segment[] {
 /** The people the seed made, by the names its walks sign in as. */
 function accounts(file: string): Map<string, Account> {
   const people = fieldsOf(JSON.parse(fs.readFileSync(file, "utf8")), "the accounts");
-  return new Map(Object.keys(people).map((name) => {
-    const person = fieldsOf(people[name], `the account of ${name}`);
-    return [name, { email: text(person, "email"), password: text(person, "password") }];
-  }));
+  return new Map(
+    Object.keys(people).map((name) => {
+      const person = fieldsOf(people[name], `the account of ${name}`);
+      return [name, { email: text(person, "email"), password: text(person, "password") }];
+    }),
+  );
 }
 
 /** The pages a staged seed names (name: path), for "@name" in a goto. */
@@ -337,9 +417,10 @@ function located(page: Page, where: Field): Locator {
 
 function aimed(page: Page, at: Aim): Locator {
   if (at.by === "selector") return page.locator(at.selector).nth(at.nth);
-  const found = at.role === undefined
-    ? page.getByText(matcher(at.text), { exact: at.exact })
-    : page.getByRole(at.role, { name: matcher(at.text), exact: at.exact });
+  const found =
+    at.role === undefined
+      ? page.getByText(matcher(at.text), { exact: at.exact })
+      : page.getByRole(at.role, { name: matcher(at.text), exact: at.exact });
   return found.nth(at.nth);
 }
 
@@ -365,8 +446,22 @@ async function mark(page: Page, at: Aim): Promise<void> {
       }
       return null;
     };
-    const from = wanted === null ? (first === undefined ? null : { node: first, offset: first.data.search(/\S/) }) : start < 0 ? null : place(start + 1);
-    const to = wanted === null ? (first === undefined ? null : { node: first, offset: first.data.trimEnd().length }) : start < 0 ? null : place(start + wanted.length);
+    const from =
+      wanted === null
+        ? first === undefined
+          ? null
+          : { node: first, offset: first.data.search(/\S/) }
+        : start < 0
+          ? null
+          : place(start + 1);
+    const to =
+      wanted === null
+        ? first === undefined
+          ? null
+          : { node: first, offset: first.data.trimEnd().length }
+        : start < 0
+          ? null
+          : place(start + wanted.length);
     if (from === null || to === null) return null;
     const range = document.createRange();
     range.setStart(from.node, wanted === null ? from.offset : from.offset - 1);
@@ -375,7 +470,10 @@ async function mark(page: Page, at: Aim): Promise<void> {
     const head = rects[0];
     const tail = rects[rects.length - 1];
     if (head === undefined || tail === undefined) return null;
-    return { from: { x: head.left + 1, y: head.top + head.height / 2 }, to: { x: tail.right - 1, y: tail.top + tail.height / 2 } };
+    return {
+      from: { x: head.left + 1, y: head.top + head.height / 2 },
+      to: { x: tail.right - 1, y: tail.top + tail.height / 2 },
+    };
   }, words);
   if (ends === null) throw new Error(`nothing to mark in ${JSON.stringify(at)}`);
   await page.mouse.move(ends.from.x, ends.from.y);
@@ -392,9 +490,17 @@ async function controls(page: Page): Promise<void> {
     };
     // The first name that isn't empty, as a person reads the control.
     const name = (element: Element): string =>
-      (element.getAttribute("aria-label") || (element instanceof HTMLElement ? element.innerText : "") || element.getAttribute("placeholder") || "")
-        .trim().replace(/\s+/g, " ").slice(0, 80);
-    const selector = "button, a[href], input, textarea, select, [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio], [role=combobox]";
+      (
+        element.getAttribute("aria-label") ||
+        (element instanceof HTMLElement ? element.innerText : "") ||
+        element.getAttribute("placeholder") ||
+        ""
+      )
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 80);
+    const selector =
+      "button, a[href], input, textarea, select, [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio], [role=combobox]";
     return [...document.querySelectorAll(selector)].filter(visible).map((element) => {
       const disabled = element instanceof HTMLButtonElement && element.disabled ? "(disabled)" : "";
       return `${element.getAttribute("role") ?? element.tagName.toLowerCase()}${disabled}: ${name(element)}`;
@@ -412,7 +518,11 @@ async function compositing(browser: Browser): Promise<string> {
     await session.detach();
     return gpu.featureStatus?.["gpu_compositing"] ?? "not reported";
   };
-  const late = new Promise<string>((resolve) => setTimeout(() => { resolve(`not read within ${String(REPORT_TIMEOUT)} ms`); }, REPORT_TIMEOUT));
+  const late = new Promise<string>((resolve) =>
+    setTimeout(() => {
+      resolve(`not read within ${String(REPORT_TIMEOUT)} ms`);
+    }, REPORT_TIMEOUT),
+  );
   try {
     return await Promise.race([report(), late]);
   } catch (error) {
@@ -446,7 +556,13 @@ async function capture(page: Page, file: string): Promise<void> {
 
 /** The shot; a full one first grows the window to the tallest pane's content, the document's
  * included, so the window holds all of it, then restores the window. */
-async function shoot(page: Page, file: string, full: boolean, segment: Segment, clip: string | undefined): Promise<void> {
+async function shoot(
+  page: Page,
+  file: string,
+  full: boolean,
+  segment: Segment,
+  clip: string | undefined,
+): Promise<void> {
   await page.waitForTimeout(500);
   if (clip !== undefined) {
     const bounds = await panelBounds(page, clip);
@@ -459,8 +575,16 @@ async function shoot(page: Page, file: string, full: boolean, segment: Segment, 
     return;
   }
   const tallest = await page.evaluate(() =>
-    Math.max(...[...document.querySelectorAll("*")].map((element) => element.scrollHeight - element.clientHeight + window.innerHeight)));
-  await page.setViewportSize({ width: segment.width, height: Math.min(Math.max(tallest, segment.height), FULL_HEIGHT_CAP) });
+    Math.max(
+      ...[...document.querySelectorAll("*")].map(
+        (element) => element.scrollHeight - element.clientHeight + window.innerHeight,
+      ),
+    ),
+  );
+  await page.setViewportSize({
+    width: segment.width,
+    height: Math.min(Math.max(tallest, segment.height), FULL_HEIGHT_CAP),
+  });
   await page.waitForTimeout(300);
   await capture(page, file);
   await page.setViewportSize({ width: segment.width, height: segment.height });
@@ -478,9 +602,15 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
     }
     case "press":
       if (todo.key === "Reload") networkChanged.delete(page);
-      await (todo.key === "Back" ? page.goBack() : todo.key === "Reload" ? page.reload({ waitUntil: "networkidle", timeout: GOTO_TIMEOUT }) : page.keyboard.press(todo.key));
+      await (todo.key === "Back"
+        ? page.goBack()
+        : todo.key === "Reload"
+          ? page.reload({ waitUntil: "networkidle", timeout: GOTO_TIMEOUT })
+          : page.keyboard.press(todo.key));
       return;
-    case "wait": await page.waitForTimeout(todo.ms); return;
+    case "wait":
+      await page.waitForTimeout(todo.ms);
+      return;
     case "click":
       try {
         await aimed(page, todo.aim).click({ timeout: CLICK_TIMEOUT });
@@ -489,22 +619,42 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
         say(`optional click went on: ${firstLine(error)}`);
       }
       return;
-    case "hover": await aimed(page, todo.aim).hover(); return;
-    case "mark": await mark(page, todo.aim); return;
-    case "fill": await located(page, todo.field).fill(todo.value); return;
-    case "select": await located(page, todo.field).selectOption({ label: todo.option }); return;
+    case "hover":
+      await aimed(page, todo.aim).hover();
+      return;
+    case "mark":
+      await mark(page, todo.aim);
+      return;
+    case "fill":
+      await located(page, todo.field).fill(todo.value);
+      return;
+    case "select":
+      await located(page, todo.field).selectOption({ label: todo.option });
+      return;
     case "attach":
       try {
-        const files = todo.files.map((file) => ({ name: file.name, mimeType: "application/octet-stream", buffer: file.content }));
+        const files = todo.files.map((file) => ({
+          name: file.name,
+          mimeType: "application/octet-stream",
+          buffer: file.content,
+        }));
         await located(page, todo.field).setInputFiles(files, { timeout: CLICK_TIMEOUT });
       } catch (error) {
         if (!todo.optional) throw error;
         say(`optional attach went on: ${firstLine(error)}`);
       }
       return;
-    case "until": await until(page, todo); return;
-    case "drop": await dropAnswer(page, todo, async () => { if (todo.first !== undefined) await request(page, origin, named, todo.first); }); return;
-    case "respond": await respond(page, todo); return;
+    case "until":
+      await until(page, todo);
+      return;
+    case "drop":
+      await dropAnswer(page, todo, async () => {
+        if (todo.first !== undefined) await request(page, origin, named, todo.first);
+      });
+      return;
+    case "respond":
+      await respond(page, todo);
+      return;
     case "whole": {
       const problems = rowProblems(await rowSpans(page, todo.selectors), todo.gap);
       if (problems.length > 0) throw new Error(`${todo.selectors.row}: ${problems.join("; ")}`);
@@ -520,23 +670,32 @@ const staged = new Set<string>();
 /** Answers every matching request with the walk's file from now on, without the server. */
 async function respond(page: Page, todo: Extract<Step, { kind: "respond" }>): Promise<void> {
   const address = matcher(todo.address);
-  const matches = (url: URL): boolean => (typeof address === "string" ? url.href.includes(address) : address.test(url.href));
+  const matches = (url: URL): boolean =>
+    typeof address === "string" ? url.href.includes(address) : address.test(url.href);
   await page.route(matches, async (route) => {
     if (todo.method !== undefined && route.request().method() !== todo.method) {
       await route.fallback();
       return;
     }
-    if (!staged.has(todo.address)) say(`STAGED the answer to ${route.request().method()} ${route.request().url()}: ${String(todo.status)}, not the server's`);
+    if (!staged.has(todo.address))
+      say(
+        `STAGED the answer to ${route.request().method()} ${route.request().url()}: ${String(todo.status)}, not the server's`,
+      );
     staged.add(todo.address);
     await route.fulfill({ status: todo.status, contentType: "application/json", body: todo.body });
   });
 }
 
 /** Lets the next matching request reach the server, after `first`, and loses its answer, once. */
-async function dropAnswer(page: Page, todo: Extract<Step, { kind: "drop" }>, first: () => Promise<void>): Promise<void> {
+async function dropAnswer(
+  page: Page,
+  todo: Extract<Step, { kind: "drop" }>,
+  first: () => Promise<void>,
+): Promise<void> {
   const address = matcher(todo.address);
   let armed = true;
-  const matches = (url: URL): boolean => armed && (typeof address === "string" ? url.href.includes(address) : address.test(url.href));
+  const matches = (url: URL): boolean =>
+    armed && (typeof address === "string" ? url.href.includes(address) : address.test(url.href));
   await page.route(matches, async (route) => {
     if (!armed || (todo.method !== undefined && route.request().method() !== todo.method)) {
       await route.fallback();
@@ -561,7 +720,8 @@ async function request(page: Page, origin: string, named: Map<string, string>, n
   const token = String(fieldsOf(await session.json(), "the session")["csrf_token"]);
   const answer = await page.request.fetch(target, { method, data: call["body"], headers: { "X-CSRF-Token": token } });
   say(`REQUEST ${method} ${target}: ${String(answer.status())}`);
-  if (!answer.ok()) throw new Error(`${method} ${target} answered ${String(answer.status())}: ${(await answer.text()).slice(0, 300)}`);
+  if (!answer.ok())
+    throw new Error(`${method} ${target} answered ${String(answer.status())}: ${(await answer.text()).slice(0, 300)}`);
 }
 
 /** How often `until` looks again while it waits. */
@@ -571,23 +731,39 @@ const UNTIL_POLL = 2000;
  * shows meanwhile; fails after `within` ms. */
 async function until(page: Page, todo: Extract<Step, { kind: "until" }>): Promise<void> {
   const deadline = Date.now() + todo.within;
-  const button = todo.clicking === undefined ? undefined : page.getByRole("button", { name: todo.clicking, exact: true }).first();
+  const button =
+    todo.clicking === undefined ? undefined : page.getByRole("button", { name: todo.clicking, exact: true }).first();
   for (;;) {
     steady(page);
-    if (await aimed(page, todo.aim).isVisible() !== todo.gone) return;
-    if (button !== undefined && await button.isVisible()) {
+    if ((await aimed(page, todo.aim).isVisible()) !== todo.gone) return;
+    if (button !== undefined && (await button.isVisible())) {
       await button.click({ timeout: CLICK_TIMEOUT });
       say(`UNTIL clicked ${todo.clicking ?? ""} at ${new Date().toISOString()}`);
     }
-    if (Date.now() > deadline) throw new Error(`${todo.gone ? "still shown after" : "not shown within"} ${String(todo.within)} ms`);
+    if (Date.now() > deadline)
+      throw new Error(`${todo.gone ? "still shown after" : "not shown within"} ${String(todo.within)} ms`);
     await page.waitForTimeout(UNTIL_POLL);
   }
 }
 
 /** A page in a new context for the segment, signed in as its person's account if it has one. */
-async function openedPage(browser: Browser, origin: string, account: Account | undefined, segment: Segment): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width: segment.width, height: segment.height }, locale: segment.locale });
-  if (segment.theme !== undefined) await context.addInitScript(([key, theme]) => { window.localStorage.setItem(key, theme); }, ["app.theme", segment.theme] as const);
+async function openedPage(
+  browser: Browser,
+  origin: string,
+  account: Account | undefined,
+  segment: Segment,
+): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: { width: segment.width, height: segment.height },
+    locale: segment.locale,
+  });
+  if (segment.theme !== undefined)
+    await context.addInitScript(
+      ([key, theme]) => {
+        window.localStorage.setItem(key, theme);
+      },
+      ["app.theme", segment.theme] as const,
+    );
   if (account !== undefined) {
     const signIn = await context.request.post(`${origin}/api/accounts/sessions`, {
       data: { email: account.email, password: account.password, transport: "cookie" },
@@ -596,10 +772,15 @@ async function openedPage(browser: Browser, origin: string, account: Account | u
   }
   const page = await context.newPage();
   page.on("requestfailed", (request) => {
-    if (abortedByNetworkChange(request) && !networkChanged.has(page)) networkChanged.set(page, new Date().toISOString());
+    if (abortedByNetworkChange(request) && !networkChanged.has(page))
+      networkChanged.set(page, new Date().toISOString());
   });
-  page.on("pageerror", (error) => { say(`PAGE ERROR: ${error.message.slice(0, 300)}`); });
-  page.on("console", (message) => { if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`); });
+  page.on("pageerror", (error) => {
+    say(`PAGE ERROR: ${error.message.slice(0, 300)}`);
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`);
+  });
   return page;
 }
 
@@ -618,14 +799,22 @@ async function walk(given: Walk, results: SegmentResult[]): Promise<void> {
   const people = accounts(given.accounts);
   const named = pages(given.pages);
   const unseeded = planned.find((segment) => segment.person !== undefined && !people.has(segment.person));
-  if (unseeded?.person !== undefined) throw new Error(`the seed made no ${unseeded.person}, and this walk signs in as one`);
+  if (unseeded?.person !== undefined)
+    throw new Error(`the seed made no ${unseeded.person}, and this walk signs in as one`);
   const shots = path.join(given.out, "shots");
   fs.mkdirSync(shots, { recursive: true });
-  const browser = await chromium.launch({ headless: true, args: BROWSER_ARGS, ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}) });
+  const browser = await chromium.launch({
+    headless: true,
+    args: BROWSER_ARGS,
+    ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}),
+  });
   let closing = false;
   const lost = lostBrowser(browser, () => closing);
   try {
-    await Promise.race([segmentsIn(browser, { origin: given.origin, segments: planned, people, named, shots }, results), lost]);
+    await Promise.race([
+      segmentsIn(browser, { origin: given.origin, segments: planned, people, named, shots }, results),
+      lost,
+    ]);
   } finally {
     closing = true;
     await browser.close();
@@ -647,7 +836,7 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
   for (const [index, segment] of prepared.segments.entries()) {
     const account = segment.person === undefined ? undefined : prepared.people.get(segment.person);
     const context = `${segment.person ?? "signed out"} ${segment.locale} ${String(segment.width)}x${String(segment.height)}${segment.theme === undefined ? "" : ` ${segment.theme}`}`;
-    const page = opened.get(context) ?? await openedPage(browser, prepared.origin, account, segment);
+    const page = opened.get(context) ?? (await openedPage(browser, prepared.origin, account, segment));
     opened.set(context, page);
     say(`SEGMENT ${String(index + 1)}: ${context}`);
     let completed = 0;
@@ -671,7 +860,12 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
       if (error instanceof Error) {
         for (const line of error.message.split("\n").slice(1)) say(`  ${line}`);
       }
-      results.push({ person: segment.person ?? null, actions: segment.actions.length, completed, failed: { action: completed + 1, error: message } });
+      results.push({
+        person: segment.person ?? null,
+        actions: segment.actions.length,
+        completed,
+        failed: { action: completed + 1, error: message },
+      });
       // The failure's evidence, as far as the page still gives it: it never hides the verdict.
       try {
         await capture(page, path.join(prepared.shots, `failed-${String(index + 1)}.png`));
@@ -688,11 +882,23 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { origin: { type: "string" }, accounts: { type: "string" }, out: { type: "string" }, pages: { type: "string" } },
+  options: {
+    origin: { type: "string" },
+    accounts: { type: "string" },
+    out: { type: "string" },
+    pages: { type: "string" },
+  },
 });
 const [walkFile] = positionals;
-if (walkFile === undefined || values.origin === undefined || values.accounts === undefined || values.out === undefined) {
-  console.error("usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder> [--pages <pages.json>]");
+if (
+  walkFile === undefined ||
+  values.origin === undefined ||
+  values.accounts === undefined ||
+  values.out === undefined
+) {
+  console.error(
+    "usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder> [--pages <pages.json>]",
+  );
   process.exit(2);
 }
 const origin = originOrExit(values.origin);
@@ -705,6 +911,14 @@ try {
   walkFailure = firstLine(error);
   say(`WALK FAILED: ${walkFailure}`);
 }
-fs.writeFileSync(path.join(values.out, "walk.json"), JSON.stringify({ segments: results, ...(staged.size === 0 ? {} : { staged: [...staged] }), ...(walkFailure === undefined ? {} : { failed: walkFailure }) }));
-const passed = walkFailure === undefined && results.length > 0 && results.every((result) => result.failed === undefined);
+fs.writeFileSync(
+  path.join(values.out, "walk.json"),
+  JSON.stringify({
+    segments: results,
+    ...(staged.size === 0 ? {} : { staged: [...staged] }),
+    ...(walkFailure === undefined ? {} : { failed: walkFailure }),
+  }),
+);
+const passed =
+  walkFailure === undefined && results.length > 0 && results.every((result) => result.failed === undefined);
 process.exit(passed ? 0 : 1);

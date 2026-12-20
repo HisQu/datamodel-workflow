@@ -22,7 +22,11 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
       <BoundVersions
         projectId={overview.projectId}
         // The Thread's own Workflow by name; another (a fork's origin) by what it is.
-        workflow={versions.workflow === null ? null : { reference: versions.workflow, name: versions.workflow === overview.workflow ? workflowName : null }}
+        workflow={
+          versions.workflow === null
+            ? null
+            : { reference: versions.workflow, name: versions.workflow === overview.workflow ? workflowName : null }
+        }
         contentVersion={versions.content_version}
         corpusVersion={versions.corpus_version}
         step={versions.step}
@@ -32,7 +36,13 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
         {rows
           .filter((row): row is [string, string] => row[1] !== null)
           .map(([name, value]) => (
-            <DefinitionListItem key={name} term={name === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`threads.versions.${name}`)} valueClassName="break-all font-mono">
+            <DefinitionListItem
+              key={name}
+              term={
+                name === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`threads.versions.${name}`)
+              }
+              valueClassName="break-all font-mono"
+            >
               {value}
             </DefinitionListItem>
           ))}
@@ -47,17 +57,27 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
           </DefinitionListItem>
         )}
         {versions.placeholders.map((placeholder) => (
-          <DefinitionListItem key={placeholder.placeholder} term={`{${placeholder.placeholder}}`} valueClassName="break-all font-mono">
+          <DefinitionListItem
+            key={placeholder.placeholder}
+            term={`{${placeholder.placeholder}}`}
+            valueClassName="break-all font-mono"
+          >
             {placeholder.selector_kind === null
               ? placeholder.source
               : `${placeholder.selector_kind}@${String(placeholder.selector_version ?? "")}`}
-            {placeholder.reduction_level > 0 ? ` (${t("threads.versions.reduced", { level: placeholder.reduction_level })})` : null}
+            {placeholder.reduction_level > 0
+              ? ` (${t("threads.versions.reduced", { level: placeholder.reduction_level })})`
+              : null}
           </DefinitionListItem>
         ))}
         {/* Said only where the step's input was shortened to fit its budget; each shortened part says so on its row. */}
-        {versions.compaction === null || versions.compaction.estimated_tokens_after >= versions.compaction.estimated_tokens_before ? null : (
+        {versions.compaction === null ||
+        versions.compaction.estimated_tokens_after >= versions.compaction.estimated_tokens_before ? null : (
           <DefinitionListItem term={t("threads.versions.compaction")}>
-            {t("threads.versions.compactionTokens", { before: versions.compaction.estimated_tokens_before, after: versions.compaction.estimated_tokens_after })}
+            {t("threads.versions.compactionTokens", {
+              before: versions.compaction.estimated_tokens_before,
+              after: versions.compaction.estimated_tokens_after,
+            })}
           </DefinitionListItem>
         )}
       </dl>
@@ -90,7 +110,14 @@ export function CostLine({ usage }: { usage: TurnUsage }) {
   // Cents, unless the turn cost less than one: then enough digits that it doesn't read as free.
   const digits = total.cost !== null && total.cost.amount > 0 && total.cost.amount < 0.01 ? 4 : 2;
   return (
-    <span className="app-text-muted text-[11px]" title={t("threads.usage.tokens", { input: count(total.input_tokens), output: count(total.output_tokens), cached: count(total.cached_input_tokens) })}>
+    <span
+      className="app-text-muted text-[11px]"
+      title={t("threads.usage.tokens", {
+        input: count(total.input_tokens),
+        output: count(total.output_tokens),
+        cached: count(total.cached_input_tokens),
+      })}
+    >
       {t("threads.usage.cost", { cost: cost(digits) })}
     </span>
   );
@@ -105,6 +132,10 @@ function useUsageFormat(usage: TurnUsage) {
     cost: (fractionDigits: number) =>
       usage.total.cost === null
         ? t("threads.usage.unknown")
-        : new Intl.NumberFormat(language, { style: "currency", currency: usage.total.cost.currency, maximumFractionDigits: fractionDigits }).format(usage.total.cost.amount),
+        : new Intl.NumberFormat(language, {
+            style: "currency",
+            currency: usage.total.cost.currency,
+            maximumFractionDigits: fractionDigits,
+          }).format(usage.total.cost.amount),
   };
 }

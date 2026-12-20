@@ -7,7 +7,14 @@ import { runReach } from "./runReach";
 // Spec: decisions-frontend.md F100. "Run all" runs the whole Workflow; "Run to here" once all
 // inputs are set, defaults chosen, and no person's step or input lies before the step.
 
-const KINDS: Readonly<Record<string, StepKind>> = { annotate: "agent", review: "person", slice: "tool", plan: "agent", propose: "agent", check: "tool" };
+const KINDS: Readonly<Record<string, StepKind>> = {
+  annotate: "agent",
+  review: "person",
+  slice: "tool",
+  plan: "agent",
+  propose: "agent",
+  check: "tool",
+};
 
 function plan(stepKey: string, missing = false): StepPlan {
   return {
@@ -48,14 +55,19 @@ function reach(
 
 describe("runReach", () => {
   it("runs to no step past a person's step, and Run all to the last one", () => {
-    const result = reach({ annotate: "due", slice: "not_due", review: "not_due", plan: "not_due", propose: "not_due" }, "annotate");
+    const result = reach(
+      { annotate: "due", slice: "not_due", review: "not_due", plan: "not_due", propose: "not_due" },
+      "annotate",
+    );
     // The run reaches the review, which waits for its person; nothing is offered past it.
     expect([...result.runTo]).toEqual(["slice", "review"]);
     expect(result.runAll).toBe("propose");
   });
 
   it("offers nothing past a step that lacks an input", () => {
-    const result = reach({ annotate: "due", slice: "not_due", plan: "not_due", propose: "not_due" }, "annotate", ["plan"]);
+    const result = reach({ annotate: "due", slice: "not_due", plan: "not_due", propose: "not_due" }, "annotate", [
+      "plan",
+    ]);
     expect([...result.runTo]).toEqual(["slice"]);
     expect(result.runAll).toBeNull();
   });
@@ -68,7 +80,12 @@ describe("runReach", () => {
   });
 
   it("offers the steps after a running step, so the rest can run on when it is done", () => {
-    const result = reach({ annotate: "in_progress", slice: "not_due", plan: "not_due" }, "annotate", ["annotate"], "running");
+    const result = reach(
+      { annotate: "in_progress", slice: "not_due", plan: "not_due" },
+      "annotate",
+      ["annotate"],
+      "running",
+    );
     expect([...result.runTo]).toEqual(["slice", "plan"]);
   });
 

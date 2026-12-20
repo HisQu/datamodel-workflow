@@ -11,7 +11,14 @@ import { moveAbove, moveTargets } from "../model/groupOrder";
  * group it may go above (PV3-3), then what else the viewer may do with it, such as renaming or
  * removing it. Only what the viewer may do shows; nothing shows no menu.
  */
-export function groupMenuSections(t: TFunction, list: AccessList, groupId: string, namer: GroupNamer, changes: AccessChanges, more: readonly MenuItem[]): readonly MenuSection[] {
+export function groupMenuSections(
+  t: TFunction,
+  list: AccessList,
+  groupId: string,
+  namer: GroupNamer,
+  changes: AccessChanges,
+  more: readonly MenuItem[],
+): readonly MenuSection[] {
   const sections: readonly MenuSection[] = [
     {
       id: "move",
@@ -19,7 +26,12 @@ export function groupMenuSections(t: TFunction, list: AccessList, groupId: strin
       items: moveTargets(list.groups, groupId).map((target) => ({
         id: target.groupId,
         label: namer.name(target.groupId),
-        action: { kind: "select", onSelect: () => { moveGroup(t, list, namer, changes, groupId, target.groupId); } },
+        action: {
+          kind: "select",
+          onSelect: () => {
+            moveGroup(t, list, namer, changes, groupId, target.groupId);
+          },
+        },
       })),
     },
     { id: "more", items: more },
@@ -28,8 +40,24 @@ export function groupMenuSections(t: TFunction, list: AccessList, groupId: strin
 }
 
 /** Puts a group directly above another, by a drag or from its menu, if that is a move the viewer may make. */
-export function moveGroup(t: TFunction, list: AccessList, namer: GroupNamer, changes: AccessChanges, movingId: string, targetId: string): void {
+export function moveGroup(
+  t: TFunction,
+  list: AccessList,
+  namer: GroupNamer,
+  changes: AccessChanges,
+  movingId: string,
+  targetId: string,
+): void {
   const order = moveAbove(list.groups, movingId, targetId);
   if (order === null) return;
-  changes.run(orderChange(t, list.projectId, { groupId: movingId, name: namer.name(movingId) }, list.groups.map((group) => group.groupId), order, list.revision));
+  changes.run(
+    orderChange(
+      t,
+      list.projectId,
+      { groupId: movingId, name: namer.name(movingId) },
+      list.groups.map((group) => group.groupId),
+      order,
+      list.revision,
+    ),
+  );
 }

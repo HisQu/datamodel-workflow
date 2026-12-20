@@ -28,7 +28,8 @@ function RelationList({
   if (values.length === 0) {
     return <p className="app-text-muted text-sm">{emptyText}</p>;
   }
-  const directionLabel = direction === "outgoing" ? t("ontologyViewer.relationTarget") : t("ontologyViewer.relationSource");
+  const directionLabel =
+    direction === "outgoing" ? t("ontologyViewer.relationTarget") : t("ontologyViewer.relationSource");
 
   return (
     <div className="space-y-2">
@@ -46,7 +47,12 @@ function RelationList({
   );
 }
 
-export default function OntologyRelationDetails({ entity, incomingRelations, outgoingRelations, lookup }: OntologyRelationDetailsProps) {
+export default function OntologyRelationDetails({
+  entity,
+  incomingRelations,
+  outgoingRelations,
+  lookup,
+}: OntologyRelationDetailsProps) {
   const { t } = useTranslation();
   if (!entity) {
     return (

@@ -17,16 +17,37 @@ interface WorkspaceLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement
  * tab and Alt+click beside, as every link does (F90 Q2, TR-B4-02); the workspace handles those
  * before this click.
  */
-export default function WorkspaceLink({ route, placement = "content", ariaLabel, children, onClick, ...attributes }: WorkspaceLinkProps) {
+export default function WorkspaceLink({
+  route,
+  placement = "content",
+  ariaLabel,
+  children,
+  onClick,
+  ...attributes
+}: WorkspaceLinkProps) {
   const workspace = useWorkspace();
   const openPlain = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || (attributes.target !== undefined && attributes.target !== "_self")) return;
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey ||
+      (attributes.target !== undefined && attributes.target !== "_self")
+    )
+      return;
     event.preventDefault();
     workspace.open(route, { placement });
   };
   return (
-    <a {...attributes} href={workspace.addressOf(route)} aria-label={ariaLabel ?? attributes["aria-label"]} onClick={openPlain}>
+    <a
+      {...attributes}
+      href={workspace.addressOf(route)}
+      aria-label={ariaLabel ?? attributes["aria-label"]}
+      onClick={openPlain}
+    >
       {children}
     </a>
   );

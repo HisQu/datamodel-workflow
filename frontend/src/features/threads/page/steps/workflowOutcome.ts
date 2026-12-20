@@ -20,7 +20,10 @@ export function outcomeView(workflow: ProjectedWorkflow): OutcomeView | null {
   if (outcome === undefined || outcome.state === "not_declared") return null;
   if (outcome.state === "undetermined" && workflow.active && !workflow.completed) return null;
   const conditions = outcome.conditions ?? [];
-  const shown = conditions.filter((condition) => condition.state === outcome.state).flatMap((condition) => (condition.evidence_entry == null ? [] : [condition.evidence_entry]));
-  const evidenceEntry = shown.length === 0 ? null : outcome.state === "satisfied" ? Math.max(...shown) : (shown[0] ?? null);
+  const shown = conditions
+    .filter((condition) => condition.state === outcome.state)
+    .flatMap((condition) => (condition.evidence_entry == null ? [] : [condition.evidence_entry]));
+  const evidenceEntry =
+    shown.length === 0 ? null : outcome.state === "satisfied" ? Math.max(...shown) : (shown[0] ?? null);
   return { state: outcome.state, evidenceEntry, conditions };
 }

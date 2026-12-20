@@ -26,7 +26,9 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -36,18 +38,26 @@ function changeSet(changeSetId: string, title: string, state: ChangeSetSummary["
 
 async function rendered(): Promise<void> {
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(WaitingImports, { projectId: "project" }))));
+    root.render(
+      withWorkspace(createElement(MemoryRouter, null, createElement(WaitingImports, { projectId: "project" }))),
+    );
     await Promise.resolve();
   });
 }
 
 it("links each waiting import to its review by title, and says which was sent back", async () => {
-  waiting.value = [changeSet("change-a", "Import the monastic module 2.0.0", "open"), changeSet("change-b", "Import the monastic module 1.9.0", "sent_back")];
+  waiting.value = [
+    changeSet("change-a", "Import the monastic module 2.0.0", "open"),
+    changeSet("change-b", "Import the monastic module 1.9.0", "sent_back"),
+  ];
 
   await rendered();
 
   const links = [...container.querySelectorAll("a")];
-  expect(links.map((link) => link.textContent)).toEqual(["Import the monastic module 2.0.0", "Import the monastic module 1.9.0"]);
+  expect(links.map((link) => link.textContent)).toEqual([
+    "Import the monastic module 2.0.0",
+    "Import the monastic module 1.9.0",
+  ]);
   expect(links[0]?.getAttribute("href")).toBe("/reviews/change-a");
   expect(container.textContent).toContain("Imports waiting for review.");
   expect(container.textContent).toContain("sent back for revision");

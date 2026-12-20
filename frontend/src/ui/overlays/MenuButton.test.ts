@@ -12,7 +12,23 @@ const chosen = vi.fn<(what: string) => void>();
 
 /** The project menu's shape: a titled group, rows with a gear each, a disabled row, and a last group. */
 const SECTIONS: readonly MenuSection[] = [
-  { id: "current", heading: "Fictional project", headingIsTitle: true, items: [{ id: "settings", label: "Settings", action: { kind: "select", onSelect: () => { chosen("settings"); } } }] },
+  {
+    id: "current",
+    heading: "Fictional project",
+    headingIsTitle: true,
+    items: [
+      {
+        id: "settings",
+        label: "Settings",
+        action: {
+          kind: "select",
+          onSelect: () => {
+            chosen("settings");
+          },
+        },
+      },
+    ],
+  },
   {
     id: "others",
     heading: "Switch to",
@@ -20,10 +36,32 @@ const SECTIONS: readonly MenuSection[] = [
       {
         id: "quellmar",
         label: "Quellmar letters",
-        action: { kind: "select", onSelect: () => { chosen("quellmar"); } },
-        rowAction: { id: "quellmar-gear", label: "Settings of Quellmar letters", icon: "⚙", onSelect: () => { chosen("quellmar-gear"); } },
+        action: {
+          kind: "select",
+          onSelect: () => {
+            chosen("quellmar");
+          },
+        },
+        rowAction: {
+          id: "quellmar-gear",
+          label: "Settings of Quellmar letters",
+          icon: "⚙",
+          onSelect: () => {
+            chosen("quellmar-gear");
+          },
+        },
       },
-      { id: "archive", label: "Archived letters", disabled: true, action: { kind: "select", onSelect: () => { chosen("archive"); } } },
+      {
+        id: "archive",
+        label: "Archived letters",
+        disabled: true,
+        action: {
+          kind: "select",
+          onSelect: () => {
+            chosen("archive");
+          },
+        },
+      },
     ],
   },
   { id: "all", items: [{ id: "help", label: "Guide", action: { kind: "open", href: "/guide/index.html" } }] },
@@ -37,17 +75,26 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 const render = () =>
   act(async () => {
     await Promise.resolve();
-    root.render(createElement(MenuButton, { sections: SECTIONS, renderTrigger: (trigger) => createElement("button", { ...trigger, type: "button" }, "Project") }));
+    root.render(
+      createElement(MenuButton, {
+        sections: SECTIONS,
+        renderTrigger: (trigger) => createElement("button", { ...trigger, type: "button" }, "Project"),
+      }),
+    );
   });
 const trigger = () => container.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]');
-const focusedText = () => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+const focusedText = () =>
+  (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") ?? document.activeElement?.textContent;
 const key = (target: Element | null, init: KeyboardEventInit) =>
   act(async () => {
     await Promise.resolve();
@@ -83,7 +130,10 @@ describe("MenuButton", () => {
 
   it("is named by its button, names its groups, shows a disabled row as disabled, and gives each row action its own menu item", async () => {
     await render();
-    await act(async () => { await Promise.resolve(); trigger()?.click(); });
+    await act(async () => {
+      await Promise.resolve();
+      trigger()?.click();
+    });
     const menu = container.querySelector('[role="menu"]');
     expect(menu?.getAttribute("aria-labelledby")).toBe(trigger()?.id);
     expect(trigger()?.getAttribute("aria-controls")).toBe(menu?.id);
@@ -97,8 +147,14 @@ describe("MenuButton", () => {
 
   it("runs the chosen row action, closes, and returns focus to the button; Escape and a click outside close it too", async () => {
     await render();
-    await act(async () => { await Promise.resolve(); trigger()?.click(); });
-    await act(async () => { await Promise.resolve(); container.querySelector<HTMLElement>('[aria-label="Settings of Quellmar letters"]')?.click(); });
+    await act(async () => {
+      await Promise.resolve();
+      trigger()?.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+      container.querySelector<HTMLElement>('[aria-label="Settings of Quellmar letters"]')?.click();
+    });
     expect(chosen).toHaveBeenCalledWith("quellmar-gear");
     expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger());
@@ -108,23 +164,53 @@ describe("MenuButton", () => {
     expect(container.querySelector('[role="menu"]')).toBeNull();
     expect(document.activeElement).toBe(trigger());
 
-    await act(async () => { await Promise.resolve(); trigger()?.click(); });
-    await act(async () => { await Promise.resolve(); document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+    await act(async () => {
+      await Promise.resolve();
+      trigger()?.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
     expect(container.querySelector('[role="menu"]')).toBeNull();
   });
 
   it("keeps an unavailable item in the keyboard order with its reason, and choosing it does nothing (P-B, W-22)", async () => {
-    const unavailable: MenuSection = { id: "step", items: [{ id: "skip", label: "Skip", disabled: true, unavailable: "Only the host can do this.", action: { kind: "select", onSelect: () => { chosen("skip"); } } }] };
+    const unavailable: MenuSection = {
+      id: "step",
+      items: [
+        {
+          id: "skip",
+          label: "Skip",
+          disabled: true,
+          unavailable: "Only the host can do this.",
+          action: {
+            kind: "select",
+            onSelect: () => {
+              chosen("skip");
+            },
+          },
+        },
+      ],
+    };
     await act(async () => {
       await Promise.resolve();
-      root.render(createElement(MenuButton, { sections: [unavailable], renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Change step") }));
+      root.render(
+        createElement(MenuButton, {
+          sections: [unavailable],
+          renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Change step"),
+        }),
+      );
     });
     trigger()?.focus();
     await key(trigger(), { key: "ArrowDown" });
     const item = document.activeElement as HTMLButtonElement | null;
     expect(item?.textContent).toBe("SkipOnly the host can do this.");
     expect(item?.getAttribute("aria-disabled")).toBe("true");
-    await act(async () => { await Promise.resolve(); item?.click(); });
+    await act(async () => {
+      await Promise.resolve();
+      item?.click();
+    });
     expect(chosen).not.toHaveBeenCalled();
   });
 
@@ -138,13 +224,38 @@ describe("MenuButton", () => {
     const decided: MenuSection = {
       id: "all",
       items: [
-        { id: "new", label: "New project", requires: creating, action: { kind: "select", onSelect: () => { chosen("new"); } } },
-        { id: "core", label: "Into the core", requires: core, action: { kind: "select", onSelect: () => { chosen("core"); } } },
+        {
+          id: "new",
+          label: "New project",
+          requires: creating,
+          action: {
+            kind: "select",
+            onSelect: () => {
+              chosen("new");
+            },
+          },
+        },
+        {
+          id: "core",
+          label: "Into the core",
+          requires: core,
+          action: {
+            kind: "select",
+            onSelect: () => {
+              chosen("core");
+            },
+          },
+        },
       ],
     };
     await act(async () => {
       await Promise.resolve();
-      root.render(createElement(MenuButton, { sections: [decided], renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Projects") }));
+      root.render(
+        createElement(MenuButton, {
+          sections: [decided],
+          renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Projects"),
+        }),
+      );
     });
     trigger()?.focus();
     await key(trigger(), { key: "ArrowDown" });
@@ -152,7 +263,10 @@ describe("MenuButton", () => {
     const items = [...container.querySelectorAll('[role="menuitem"]')];
     expect(items.map((item) => item.textContent)).toEqual(["New project" + "You need “Create projects”"]);
     expect(items[0]?.getAttribute("aria-disabled")).toBe("true");
-    await act(async () => { await Promise.resolve(); (items[0] as HTMLButtonElement | undefined)?.click(); });
+    await act(async () => {
+      await Promise.resolve();
+      (items[0] as HTMLButtonElement | undefined)?.click();
+    });
     expect(chosen).not.toHaveBeenCalled();
   });
 
@@ -161,10 +275,25 @@ describe("MenuButton", () => {
   it("shows a link item its decision refuses as unavailable with why, and no link", async () => {
     await i18n.changeLanguage("en");
     const creating = refused({ needs: "create_projects", holders: [], deciders: [], canRequest: true });
-    const decided: MenuSection = { id: "all", items: [{ id: "guide", label: "Project guide", requires: creating, action: { kind: "open", href: "/guide/projects.html" } }] };
+    const decided: MenuSection = {
+      id: "all",
+      items: [
+        {
+          id: "guide",
+          label: "Project guide",
+          requires: creating,
+          action: { kind: "open", href: "/guide/projects.html" },
+        },
+      ],
+    };
     await act(async () => {
       await Promise.resolve();
-      root.render(createElement(MenuButton, { sections: [decided], renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Help") }));
+      root.render(
+        createElement(MenuButton, {
+          sections: [decided],
+          renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Help"),
+        }),
+      );
     });
     trigger()?.focus();
     await key(trigger(), { key: "ArrowDown" });

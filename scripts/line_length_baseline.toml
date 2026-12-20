@@ -1,0 +1,3392 @@
+# Web app files with lines longer than Prettier's print width (frontend/.prettierrc.json): what
+# the formatter can't wrap (long strings, comments, template literals), and the packed files it
+# leaves until they are split (frontend/.prettierignore).
+# scripts/check_line_length.py: a file listed here may not gain a long line, and no other file
+# may have one. This list only shrinks: after wrapping lines, run
+# `python scripts/check_line_length.py --tighten`.
+# Each entry says why the file still has long lines and what to do.
+
+[[files]]
+path = "frontend/eslint.config.js"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-entry-cycles.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-graph-ports.mjs"
+count = 9
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-model-wording.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-model-wording.test.mjs"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-permission-gates.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-project-routes.mjs"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-run-follow.mjs"
+count = 12
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-screen-wording.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-screen-wording.test.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-stale-translations.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-tab-frames.mjs"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-tab-split.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-tooltip-hoverable.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-ui-boundary.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-ui-boundary.test.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/check-visible-ids.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/copyRules.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/eslint-shared-components.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/eslint-shared-components.test.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/generate-problem-codes.mjs"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/reader-fixture/measure.mjs"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/reader-fixture/seedVitaeHeads.test.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/sandbox/drive.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/sandbox/rowLayout.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/scripts/visibleIds.mjs"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/access/accessModel.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/accountsApi.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/avatarsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/connectorStatus.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/connectorStatus.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/connectorsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/authoring/keptContentMembers.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/authoring/processAuthoringApi.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/authoring/processContentDecoders.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/authoring/processContentDecoders.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/authoring/stepCatalogueApi.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/authoring/stepDecoders.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/authoring/toolFilesApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/checkResultDecoders.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/classDefinitionDecoders.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/conflictCheckDecoders.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/corporaApi.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/curationApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/documentAnnotationsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/documentQuestionsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/itemsApi.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/mergeBlockDecoders.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/modelVersionChecksApi.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/ontologyApi.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/processDefinitions.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/processItemsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/processTermWords.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/processTerms.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/reviewActions.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/reviewDecoders.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/reviewDecoders.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/reviewsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/searchApi.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/sourcesApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/stepPlans.ts"
+count = 8
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/upstreamPreviewApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/versionsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/workItemsApi.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/workItemsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/content/workflowsApi.ts"
+count = 9
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/http/apiConfiguration.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/http/httpClient.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/http/sessionCredentials.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/invitationsApi.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/invitationsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/knowledgeData/knowledgeDataApi.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/knowledgeData/knowledgeDataDecoders.ts"
+count = 7
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/api/knowledgeData/readingRoundsApi.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/knowledgeData/regestApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/knowledgeData/releaseCheckDecoders.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/projectsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/settingsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/threads/batchesApi.ts"
+count = 20
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/api/threads/liveValidators.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/threads/maintainedRebuildsApi.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/threads/placementsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/threads/recordedProblem.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/threads/routeOptions.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/threads/threadDecoders.ts"
+count = 8
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/api/threads/threadsApi.ts"
+count = 32
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/api/userPreferencesApi.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/app/LegacyProjectSettingsRedirect.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/app/PaneRedirect.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/app/WorkingAppRemedies.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/app/detourRoutes.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/app/regestHost.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/app/workTabs.test.ts"
+count = 48
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/errors/ErrorNotice.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/errors/ErrorNotice.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/errors/RefusedNotice.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/errors/definitionProblems.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/errors/errorDescriptions.test.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/errors/errorDescriptions.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/errors/uiError.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/access/changes/useAccessChanges.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/access/group/GroupPermissions.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/access/group/GroupScreen.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/access/joinLinks/NewJoinLinkDialog.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/access/list/GrantChips.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/access/model/groupNames.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/access/people/PeopleList.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/administration/AccountsPage.test.ts"
+count = 32
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/administration/InstallationSettingsPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/administration/accounts/AccountsTable.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/annotation/AnnotationSetView.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/annotation/AnnotationSetView.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/annotation/AnnotationTextEditor.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/annotation/AnnotationTextEditor.tsx"
+count = 23
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/annotation/annotationLabelLayout.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/annotation/annotationSpans.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/annotation/annotationSpans.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/annotation/textEvidence.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/auth/JoinLinkPage.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/auth/JoinLinkPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/auth/LoginForm.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/auth/LoginForm.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/auth/companionLogin.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/batches/WaitingResults.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/chatReferences/SelectionToChat.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/chatReferences/SelectionToChat.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/chatReferences/chatReference.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/chatReferences/statementCorrection.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/ConnectorCommandLine.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/connectorLinks.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/management/ConnectorsPage.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/management/catalogueNote.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/management/connectorUpdate.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/management/pcDiagnostics.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/management/pcDiagnostics.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/pcPage/OpenOnPc.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/providers/ProviderCards.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/providers/providersOfConnectors.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/providers/providersOfConnectors.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/setup/SetupStepBodies.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/thisPc/thisPc.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/connectors/useConnectorServerAddress.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/discussion/DiscussionPanel.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/help/LegacyGuideRedirect.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/help/view/HelpArticle.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/help/view/HelpNavigation.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/help/view/HelpSearch.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/issueReports/IssueReportProvider.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/ItemPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/ItemTakeOver.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/ItemTakeOver.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/artifact/ArtifactContentView.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/artifact/ArtifactDetails.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/artifact/WorkBoardView.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/changes/useItemVersionPair.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/home/ItemOrigin.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/home/UpstreamFileLine.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/home/UpstreamFileLine.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/tool/ToolDeclaration.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/items/tool/ToolDetails.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/abox/ABoxView.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/abox/ABoxView.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/abox/PinnedMention.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/abox/StatementSummary.test.ts"
+count = 67
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/abox/TermLink.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/abox/aboxViewProfile.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/abox/documentView/documentViewChoice.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/datasets/RefusedReleaseChecks.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/datasets/resultSummary.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/extractions/proposalPath.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/provenance/ProvenancePanel.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/provenance/resultProvenance.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/provenance/resultProvenance.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/MissingEntries.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/ReadingRoundDocumentPage.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/ReadingRoundDocumentPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/RoundPeople.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/SentForRerun.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/cardInView.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/opening/DocumentsChoice.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/opening/ListKinds.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/opening/ReadingRoundOpenPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/opening/roundOpening.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/opening/roundOpening.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/readingRounds/unitProgress.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/releases/AcceptedResultsPicker.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/releases/ReleaseButton.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/releases/ReleasePage.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/releases/ReleaseRequestSummary.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/releases/ReleasesMenu.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/releases/releaseContext.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/knowledgeData/releases/releasePermission.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/memories/keep/KeepAsMemory.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/memories/keep/passageQuote.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/memories/steps/MemoryWording.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/memories/steps/ReviewMemoryStep.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/OntologyPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/OntologyVersionView.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/browse/TermSearch.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/browse/WaitingImports.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/checks/VersionChecksChip.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/checks/VersionChecksPanel.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/proposals/termProposals.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/slice/sliceLens.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/slice/sliceLens.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/term/TermInPlaceEditing.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/term/TermRestrictionList.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/term/termEditing.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/terms/termNames.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/viewer/OntologyHierarchyTree.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/viewer/OntologyViewer.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/viewer/ontologyModel.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/ontology/viewer/ontologyModel.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/AuthoringPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/artifacts/ArtifactForm.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/artifacts/JsonContentEditor.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/artifacts/NewArtifactPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/artifacts/artifactTables.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/authoringRoundTrip.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/AddToChangeSet.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/AddToChangeSet.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/BilingualColumns.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/DefinitionPanel.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/bilingualTexts.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/bilingualTexts.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/changeSetStep.test.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/changeSetStep.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/draftGuardContext.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/itemEdits.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/itemEdits.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/draft/useDefinitionCheck.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/index.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/itemEditForms.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/similar/SimilarItemsPanel.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/similar/UseInWorkflow.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/skills/skillDraft.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/HumanStepFields.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/HumanStepFields.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/PromptFields.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/SourceEditor.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/StepForm.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/StepLimitsFields.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/promptDraft.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/selectorChoices.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/steps/stepDefinitions.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/processAuthoring/tools/ToolForm.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/profile/avatar/squareCrop.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/profile/preferences/PreferencesPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/profile/preferences/ReasoningLevelCards.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/profile/preferences/readingWidth.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/profile/preferences/reasoningLevels.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/profile/preferences/userPreferences.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/profile/preferences/userPreferences.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/bulk/BulkDecisions.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/bulk/bulkSelection.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/candidates/CandidateDecisions.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/candidates/ResolvedCandidate.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/candidates/candidateModel.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/checks/CheckResultList.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/checks/CheckResultList.tsx"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/checks/checkFindings.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/checks/checkKinds.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/checks/checkRollup.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/checks/checkSummary.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/conflicts/ConflictRowView.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/conflicts/ConflictsPanel.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/conflicts/conflictTermNames.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/context/ContextPane.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/context/ContextPane.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/context/ReviewRequests.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/context/ReviewRequests.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/decide/proposalMarkdown.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/diff/classExpressionText.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/diff/classExpressionText.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/DefinitionChangeView.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/FocusPane.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/ItemUnit.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/ItemUnit.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/MergedNow.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/ReviewLead.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/ReviewLead.tsx"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/ReviewSummary.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/ReviewSummary.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/focus/leadFacts.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/inbox/inboxRuns.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/inbox/useReviewInbox.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/labels/LabelListUnit.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/outline/OutlinePane.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/outline/reviewOutline.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/outline/reviewOutline.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ChangeDependents.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ContradictingItems.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/DecisionBar.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/DecisionBar.tsx"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/DecisionForm.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/DecisionHistory.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/DocumentViewTerms.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/DocumentViewUpdate.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/MergedVersion.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ReviewFirstLines.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ReviewFirstLines.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ReviewHeader.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ReviewPanes.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ReviewWorkspace.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ReviewWorkspace.tsx"
+count = 27
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/reviews/page/ReviewedChangeSet.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/page/decisionLabels.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/state/decisionRules.test.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/state/decisionRules.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/state/findingUnits.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/state/mergeBlockReport.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/reviews/state/reviewPageState.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/corpus/CorpusSearch.test.ts"
+count = 35
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/search/corpus/CorpusSearch.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/corpus/useCorpusSearch.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/filters/SearchFilterControls.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/filters/SearchFilterControls.tsx"
+count = 27
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/search/filters/searchFilters.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/index.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/library/LibrarySearchControls.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/library/useLibrarySearch.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/picker/LibraryPicker.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/search/query/HighlightedSnippet.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/serverKeys/usageText.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/SourcesIndexPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/connections/SourceConnections.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/connections/connectionState.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/connections/sourceConnectionsApi.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/connections/sourceConnectionsApi.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/DocumentHeader.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/DocumentHeader.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/DocumentView.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/added/DocumentWithAdditions.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/added/DocumentWithAdditions.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/added/addedItems.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/parts/DocumentParts.tsx"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/parts/DocumentPartsComments.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/parts/DocumentPartsLinks.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/parts/DocumentPartsPlacement.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/PartStatements.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/RegestSections.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/TextWithStatements.test.ts"
+count = 80
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/TextWithStatements.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/TextWithStatementsJumps.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/TextWithStatementsMarks.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/TextWithStatementsReading.test.ts"
+count = 9
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/TextWithStatementsRound.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/document/regest/entities/EntityCards.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/import/CloudImportForm.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/import/ImportForms.test.ts"
+count = 55
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/sources/import/ImportRunStatus.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/import/ImportRunStatus.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/import/LocalImportForm.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/import/SourceImportSummary.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/import/importSetup.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/index.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/sidebar/DocumentList.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/sources/sidebar/SourcesSidebar.test.ts"
+count = 32
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/composer/Composer.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/composer/Composer.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/composer/TurnControls.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/composer/TurnControls.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/composer/answeringState.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/composer/mentions.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/composer/suggestions.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/composer/useSuggestionSources.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/data/settingsChanges.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/data/settingsChanges.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/data/useThreadPlacements.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/AgentSetupView.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/ChangeSetOutputOnce.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/EntryFrame.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/EntryLog.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/EntryReferences.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/HumanStepConfirmWaits.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/HumanStepEntries.tsx"
+count = 40
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/entries/HumanStepInstructions.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/HumanStepReviewedData.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/HumanStepSettled.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/LogEventEntries.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/LogEventEntries.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/LongTextFold.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/RankedToolResults.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/RecordedProblemNotice.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/RouteNotReady.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/RouteNotReady.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/RunMarkdown.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/ToolApprovalAnswer.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/ToolApprovalNotice.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/ToolStepBlockView.test.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/ToolStepBlockView.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/ToolTurnEntries.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/ToolValuePreview.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/TurnEntries.tsx"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/VersionsUsedList.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/humanStepResponse.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/humanStepResponse.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/logBlocks.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/logFollow.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/logFollow.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/recordedRequest.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/requestWaitLine.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/routeReadiness.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/routeReadiness.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/structuredOutputs.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/toolApproval.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/toolApproval.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/toolCallLinks.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/turnEnding.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/useApprovalPage.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/useApprovalPage.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/entries/workflowEventWords.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/AttachConnectorDialog.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/HostOfferPanel.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/HostingChoiceForm.test.ts"
+count = 73
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/HostingChoiceForm.tsx"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/HostingLine.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/RouteFitNotice.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/TakeOver.test.ts"
+count = 9
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/TakeOver.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/WorkspaceAccessLine.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/WorkspaceAccessLine.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/automaticHosting.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/automaticHosting.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/hostRoleWords.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/incomingHostOffers.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/routeChoices.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/routeChoices.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/hosting/useClosedWorkspace.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/index.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/NewThreadBlocked.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/RoundFromRuns.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/SettleWaitingRuns.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/ThreadListRow.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/ThreadRowActions.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/ThreadsHome.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/ThreadsSidebar.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/ThreadsSidebar.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/WaitingItemRow.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/WaitingItemRow.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/inboxPlacement.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/projectThreads.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/runlessWaiting.test.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/runlessWaiting.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/threadDrops.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/threadSections.test.ts"
+count = 9
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/threadSections.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/list/workflowRuns.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/live/threadLiveClient.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/live/threadLiveClient.ts"
+count = 10
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/live/threadLiveReopened.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/live/turnProgress.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/LlmPicker.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/PermissionModeChoice.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/PermissionModeChoice.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/RunsWithCard.test.ts"
+count = 45
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/RunsWithCard.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/RunsWithRow.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/StartRoutes.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/StartRoutes.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/llmOptions.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/llmOptions.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/runDefaultRoute.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/startRoutesContext.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/stepRoutes.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/llmChoice/useLlmChoices.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/ActionMenu.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/ThreadActions.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/ThreadHeader.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/ThreadHeader.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/ThreadHeaderHosting.test.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/ThreadView.tsx"
+count = 32
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/page/WithoutAgent.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/CurrentStep.test.ts"
+count = 92
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/CurrentStep.tsx"
+count = 48
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/CurrentStepRetryRoute.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/EditStepView.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/RetryBlockLine.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/WaitingStepView.test.ts"
+count = 14
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/WaitingStepView.tsx"
+count = 10
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/holdStepTop.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/holdStepTop.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/reviewComposer.test.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/reviewComposer.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/stepFocus.test.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/stepFocus.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/stepInputs.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/useDraftStepPlan.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/useReviewComposer.test.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/currentStep/useStepPlans.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/runMargins.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/steps/StepRow.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/steps/WorkflowSteps.test.ts"
+count = 52
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/page/steps/WorkflowSteps.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/switch/switchWords.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/threadActionLayout.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/threadPageContext.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/useRunRefusal.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/viewerActions.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/page/viewerActions.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/ThreadPreparationPage.test.ts"
+count = 45
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/AuthorPreparation.test.ts"
+count = 43
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/AuthorPreparation.tsx"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/AuthorPreparationRefusals.test.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/authorChoices.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/authorChoices.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/editStep.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/editStep.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/author/editedItem.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/fork/questionsFork.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/intentAddress.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/release/ReleasePreparation.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/DocumentSetField.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/EarlierRuns.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/RunPreparation.test.ts"
+count = 76
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/RunPreparation.tsx"
+count = 47
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/StartPlan.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/UnitChoice.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/WorkflowChoice.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/batch/BatchFields.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/batch/batchForm.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/entrySelection.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/run/startCheck.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/startCommands.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/startCommands.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/prepare/threadIntent.ts"
+count = 7
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/runGraph/RunGraphButton.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/status/ThreadStatusBadge.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/status/ThreadStatusBadge.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/status/requestWaitWords.test.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/status/requestWaitWords.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/status/runStateLabels.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/status/turnActivity.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/status/turnActivity.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/AnnotationSetPicker.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/PlannedInputsList.test.ts"
+count = 57
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/PlannedInputsList.tsx"
+count = 8
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/PlannedValueField.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/StepReadiness.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/planText.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/planText.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/threads/stepPlans/valuePicking.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/versions/labels/ContentVersionName.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/versions/labels/ContentVersionName.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflowSaving/nameOutcome.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/context/contextText.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/context/stepContext.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/data/processCatalogue.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/EditGraph.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/NodeInspector.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/StepPicker.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/WorkflowChangeList.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/WorkflowEditor.tsx"
+count = 47
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/editorProblems.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/editorProblems.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/pickerEntries.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/pickerEntries.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/useCarriedItem.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/edit/useEditorCatalogue.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/CardDetails.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/GraphLegend.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/GraphLegend.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/NodeControls.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/NodePorts.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/ProcessCard.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/WorkflowCanvas.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/detailLines.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/graph/nodeText.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/inputCards/typeWords.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/library/WorkflowLibrary.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/library/WorkflowLibrary.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/library/WorkflowsSidebar.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/list/WorkflowGroupList.test.ts"
+count = 9
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/list/WorkflowGroupList.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/list/workflowGroups.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/list/workflowListFixtures.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/cardGeometry.test.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/cardGeometry.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/carriedCopies.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/columnLayout.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/edgeRoutes.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/edgeRoutes.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/graphLayout.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/graphPorts.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/graphSources.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/processFixtures.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/workflowChanges.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/workflowDraft.ts"
+count = 5
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/workflowEditing.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/workflowGraph.test.ts"
+count = 6
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/model/workflowGraph.ts"
+count = 16
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/features/workflows/model/workflowRetirement.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/page/WorkflowActions.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/page/WorkflowActions.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/page/WorkflowPage.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/page/WorkflowPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/features/workflows/view/processDisplay.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/ProjectProvider.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/ProjectScopeProvider.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/ProjectScopeProvider.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/lastProject.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/list/ProjectList.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/menu/ProjectMenu.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/projectContext.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/ProjectNameField.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/ProjectSettingsLayout.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/SettingsTabs.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/access/ProjectAccessPage.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/access/ProjectAccessPage.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/history/PermissionHistoryPanel.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/members/AddMemberField.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/members/AddMemberField.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/rules/LibraryPinningField.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/rules/ProjectRulesFields.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/rules/ProjectRulesFields.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/projects/settings/rules/SecondCuratorRule.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/serverStatus/serverConnection.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/serverStatus/useServerConnection.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/session/SessionProvider.test.ts"
+count = 8
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/session/SessionProvider.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/session/outOfStepReload.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/files/textDownload.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/formatting/dateTimes.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/images/pictures.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/loading/shownToConfirm.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/references/contentReferences.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/routing/appPaths.ts"
+count = 10
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/routing/routeScopes.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/routing/routeScopes.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/state/useSubmission.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shared/state/useSubmission.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/AccountMenu.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/detour/DetourBack.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/detour/detourRoutes.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/NewTabPage.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/PlaceGate.tsx"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/WorkspaceLink.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/projectTabs.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/tabs/TabHost.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/tabs/TabLayoutView.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/tabs/modifiedLinkClick.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/tabs/tabLabels.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/tabs/tabLabels.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/tabs/tabLayout.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/thingProjects.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/useTabTitle.test.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/useWorkspace.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/workspaceAddress.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/workspaceContext.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/workspaceController.test.ts"
+count = 23
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/shell/workspace/workspaceController.ts"
+count = 22
+reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
+
+[[files]]
+path = "frontend/src/shell/workspace/workspaceStart.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/shell/workspace/workspaceTypes.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/theme/base/controls.css"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/theme/base/marks.css"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/theme/base/pinned-reading.css"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/theme/base/workspace-tabs.css"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/buttons/AppButton.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/content/source/monaco/MonacoSource.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/controls/VersionSelector.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/feedback/BlockedState.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/feedback/requirement.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/focusable.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/forms/TextArea.test.ts"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/forms/ToggleSwitch.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/icons/ForkIcon.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/icons/PinIcon.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/layout/CollapsibleColumn.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/layout/ResizeHandle.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/layout/SidebarShelf.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/navigation/PageNav.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/overlays/AnchoredTooltip.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/overlays/MenuButton.test.ts"
+count = 4
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/overlays/MenuButton.tsx"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/overlays/ModalShell.tsx"
+count = 1
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/overlays/useAnchoredTooltip.test.ts"
+count = 3
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
+
+[[files]]
+path = "frontend/src/ui/overlays/useAnchoredTooltip.ts"
+count = 2
+reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."

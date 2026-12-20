@@ -9,9 +9,26 @@
  */
 
 /** The header's actions, in the order shown. */
-export type ThreadAction = "reopen" | "fork" | "saveAsWorkflow" | "runOnManyDocuments" | "handOff" | "leaveWorkflow" | "resumeWorkflow" | "remove";
+export type ThreadAction =
+  | "reopen"
+  | "fork"
+  | "saveAsWorkflow"
+  | "runOnManyDocuments"
+  | "handOff"
+  | "leaveWorkflow"
+  | "resumeWorkflow"
+  | "remove";
 
-const ORDER: readonly ThreadAction[] = ["reopen", "fork", "saveAsWorkflow", "runOnManyDocuments", "handOff", "leaveWorkflow", "resumeWorkflow", "remove"];
+const ORDER: readonly ThreadAction[] = [
+  "reopen",
+  "fork",
+  "saveAsWorkflow",
+  "runOnManyDocuments",
+  "handOff",
+  "leaveWorkflow",
+  "resumeWorkflow",
+  "remove",
+];
 
 /**
  * Whether this viewer has each action now: module C decides the host's (W-22 slice 4), the project's permissions

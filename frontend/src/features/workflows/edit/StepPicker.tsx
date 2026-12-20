@@ -12,7 +12,16 @@ import StepKindMark from "../graph/StepKindMark";
 import type { WorkflowRole } from "../model/workflowDraft";
 import { writePaletteDrag, type PaletteItem } from "./paletteDrag";
 import { usePickerItems } from "./pickerItems";
-import { ANY_TYPES, pickerGroups, pickerPortTypes, searchPicker, type PickerEntry, type PickerGroup, type PickerPort, type PickerTypeFilter } from "./pickerEntries";
+import {
+  ANY_TYPES,
+  pickerGroups,
+  pickerPortTypes,
+  searchPicker,
+  type PickerEntry,
+  type PickerGroup,
+  type PickerPort,
+  type PickerTypeFilter,
+} from "./pickerEntries";
 
 interface StepPickerProps {
   projectId: string;
@@ -36,7 +45,10 @@ export default function StepPicker({ projectId, selfItemId, onAdd, onNewStep }: 
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<PickerTypeFilter>(ANY_TYPES);
   const { state, reload } = usePickerItems(projectId);
-  const groups = useMemo(() => (state.status === "loaded" ? pickerGroups(state.value, selfItemId) : []), [state, selfItemId]);
+  const groups = useMemo(
+    () => (state.status === "loaded" ? pickerGroups(state.value, selfItemId) : []),
+    [state, selfItemId],
+  );
   const shown = useMemo(() => searchPicker(groups, query, t, types), [groups, query, t, types]);
   return (
     <aside className="app-card space-y-3 p-3" aria-label={t("workflows.edit.picker.title")}>
@@ -47,31 +59,57 @@ export default function StepPicker({ projectId, selfItemId, onAdd, onNewStep }: 
         <>
           <Field id={searchId} labelHidden label={t("workflows.edit.picker.search")}>
             {(control) => (
-              <input {...control} type="search" className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("workflows.edit.picker.search")} value={query} onChange={(event) => { setQuery(event.target.value); }} />
+              <input
+                {...control}
+                type="search"
+                className={FORM_COMPACT_CONTROL_CLASS}
+                placeholder={t("workflows.edit.picker.search")}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                }}
+              />
             )}
           </Field>
           <div className="grid grid-cols-2 gap-2">
             {(["takes", "gives"] as const).map((side) => (
               <Field key={side} label={t(`workflows.edit.picker.${side}`)}>
                 {(control) => (
-                  <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={types[side] ?? ""} onChange={(event) => { setTypes({ ...types, [side]: event.target.value === "" ? null : event.target.value }); }}>
+                  <select
+                    {...control}
+                    className={FORM_COMPACT_CONTROL_CLASS}
+                    value={types[side] ?? ""}
+                    onChange={(event) => {
+                      setTypes({ ...types, [side]: event.target.value === "" ? null : event.target.value });
+                    }}
+                  >
                     <option value="">{t("workflows.edit.picker.anyType")}</option>
-                    {pickerPortTypes(groups, side, t).map((type) => <option key={type.iri} value={type.iri}>{type.label}</option>)}
+                    {pickerPortTypes(groups, side, t).map((type) => (
+                      <option key={type.iri} value={type.iri}>
+                        {type.label}
+                      </option>
+                    ))}
                   </select>
                 )}
               </Field>
             ))}
           </div>
           {shown.length === 0 ? (
-            <EmptyState size="small">{groups.length === 0 ? t("workflows.edit.picker.empty") : t("workflows.edit.picker.noMatch")}</EmptyState>
+            <EmptyState size="small">
+              {groups.length === 0 ? t("workflows.edit.picker.empty") : t("workflows.edit.picker.noMatch")}
+            </EmptyState>
           ) : (
             <div className="max-h-[32rem] space-y-3 overflow-y-auto">
-              {shown.map((group) => <Group key={groupKey(group)} group={group} onAdd={onAdd} />)}
+              {shown.map((group) => (
+                <Group key={groupKey(group)} group={group} onAdd={onAdd} />
+              ))}
             </div>
           )}
         </>
       )}
-      <AppButton variant="secondary" size="sm" fullWidth={true} onClick={onNewStep}>{t("workflows.edit.newStep")}</AppButton>
+      <AppButton variant="secondary" size="sm" fullWidth={true} onClick={onNewStep}>
+        {t("workflows.edit.newStep")}
+      </AppButton>
       <p className="app-help-text text-xs">{t("workflows.edit.paletteHint")}</p>
     </aside>
   );
@@ -82,7 +120,13 @@ function Group({ group, onAdd }: { group: PickerGroup; onAdd: StepPickerProps["o
   const headingId = useId();
   const source = group.source;
   // The project's own steps and a library's are headed by their home's one wording (`ItemHomeMark`).
-  const homeText = useItemHomeText(source.kind !== "library" ? { kind: "project" } : source.fromBasis ? { kind: "basis" } : { kind: "library", projectId: source.projectId, name: null });
+  const homeText = useItemHomeText(
+    source.kind !== "library"
+      ? { kind: "project" }
+      : source.fromBasis
+        ? { kind: "basis" }
+        : { kind: "library", projectId: source.projectId, name: null },
+  );
   const heading = source.kind === "workflows" ? t("workflows.edit.picker.groups.workflows") : homeText;
   return (
     <section className="space-y-1" aria-labelledby={headingId}>
@@ -90,7 +134,13 @@ function Group({ group, onAdd }: { group: PickerGroup; onAdd: StepPickerProps["o
         {heading} <span className="app-text-muted">({group.entries.length})</span>
       </h4>
       <ul className="space-y-1">
-        {group.entries.map((entry) => <Entry key={`${entry.item.reference} ${entry.proposedIn?.changeSetId ?? "latest"}`} entry={entry} onAdd={onAdd} />)}
+        {group.entries.map((entry) => (
+          <Entry
+            key={`${entry.item.reference} ${entry.proposedIn?.changeSetId ?? "latest"}`}
+            entry={entry}
+            onAdd={onAdd}
+          />
+        ))}
       </ul>
     </section>
   );
@@ -111,22 +161,48 @@ function Entry({ entry, onAdd }: { entry: PickerEntry; onAdd: StepPickerProps["o
       <span className="flex flex-wrap items-center gap-1">
         <span className="min-w-0 flex-1 truncate font-semibold">{item.name}</span>
         {/* A step's kind as the cards and the legend show it (F61, F112); a sub-workflow, its count of steps. */}
-        {entry.stepKind === null ? <Chip size="compact">{t("workflows.node.steps", { count: entry.stepCount ?? 0 })}</Chip> : <StepKindMark kind={entry.stepKind} />}
-        {entry.proposedIn === null ? null : <Chip size="compact" title={entry.proposedIn.title}>{t("workflows.edit.proposed")}</Chip>}
+        {entry.stepKind === null ? (
+          <Chip size="compact">{t("workflows.node.steps", { count: entry.stepCount ?? 0 })}</Chip>
+        ) : (
+          <StepKindMark kind={entry.stepKind} />
+        )}
+        {entry.proposedIn === null ? null : (
+          <Chip size="compact" title={entry.proposedIn.title}>
+            {t("workflows.edit.proposed")}
+          </Chip>
+        )}
       </span>
       {entry.stepKind === null ? null : (
         <dl className="app-text-muted grid grid-cols-[auto_1fr] gap-x-1.5">
           <dt>{t("workflows.edit.picker.takes")}</dt>
-          <dd><Ports ports={entry.takes} /></dd>
+          <dd>
+            <Ports ports={entry.takes} />
+          </dd>
           <dt>{t("workflows.edit.picker.gives")}</dt>
-          <dd><Ports ports={entry.gives} /></dd>
+          <dd>
+            <Ports ports={entry.gives} />
+          </dd>
         </dl>
       )}
       <span className="flex gap-1">
-        <AppButton variant="ghost" size="xs" aria-label={t("workflows.edit.addMainNamed", { name: item.name })} onClick={() => { onAdd(item, "main"); }}>
+        <AppButton
+          variant="ghost"
+          size="xs"
+          aria-label={t("workflows.edit.addMainNamed", { name: item.name })}
+          onClick={() => {
+            onAdd(item, "main");
+          }}
+        >
           {t("workflows.edit.addMain")}
         </AppButton>
-        <AppButton variant="ghost" size="xs" aria-label={t("workflows.edit.addInputNamed", { name: item.name })} onClick={() => { onAdd(item, "input"); }}>
+        <AppButton
+          variant="ghost"
+          size="xs"
+          aria-label={t("workflows.edit.addInputNamed", { name: item.name })}
+          onClick={() => {
+            onAdd(item, "input");
+          }}
+        >
           {t("workflows.edit.addInput")}
         </AppButton>
       </span>
@@ -145,7 +221,10 @@ function Ports({ ports }: { ports: readonly PickerPort[] }) {
       {ports.map((port, index) => (
         <span key={port.name}>
           {index === 0 ? null : ", "}
-          <span className="app-title">{port.name}</span> · <span className="app-flow-port-type" title={typesHint(port.types, t) ?? undefined}>{typesText(port.types, t)}</span>
+          <span className="app-title">{port.name}</span> ·{" "}
+          <span className="app-flow-port-type" title={typesHint(port.types, t) ?? undefined}>
+            {typesText(port.types, t)}
+          </span>
           {port.need === "optional" ? ` (${t("workflows.node.port.needs.optional")})` : null}
         </span>
       ))}

@@ -7,10 +7,23 @@ import { isOutsideProjects, scopeOfPattern, thingNamedBy } from "./routeScopes";
 // of: outside, a project's section, or a thing of a named kind.
 describe("where routes live (Q-37)", () => {
   it("tells the pages outside every project from the places in one", () => {
-    for (const outside of [appPaths.profile(), appPaths.projects(), appPaths.administrationGroups(), appPaths.connectorPairing(), "/projects/p1/settings/rules"]) {
+    for (const outside of [
+      appPaths.profile(),
+      appPaths.projects(),
+      appPaths.administrationGroups(),
+      appPaths.connectorPairing(),
+      "/projects/p1/settings/rules",
+    ]) {
       expect(isOutsideProjects(outside)).toBe(true);
     }
-    for (const place of [appPaths.sources(), appPaths.thread("run-1"), appPaths.item("item@v1"), appPaths.projectSettings(), appPaths.ontology(), appPaths.profileMemories()]) {
+    for (const place of [
+      appPaths.sources(),
+      appPaths.thread("run-1"),
+      appPaths.item("item@v1"),
+      appPaths.projectSettings(),
+      appPaths.ontology(),
+      appPaths.profileMemories(),
+    ]) {
       expect(isOutsideProjects(place)).toBe(false);
     }
   });
@@ -32,14 +45,24 @@ describe("where routes live (Q-37)", () => {
     ];
     for (const [path, kind, id] of named) expect(thingNamedBy(path)).toEqual({ kind, id });
     // Work in preparation is no Run yet: its query names its project.
-    expect(thingNamedBy("/threads/new/", "?intent=%7B%7D&request=r1")).toEqual({ kind: "preparation", id: "?intent=%7B%7D&request=r1" });
+    expect(thingNamedBy("/threads/new/", "?intent=%7B%7D&request=r1")).toEqual({
+      kind: "preparation",
+      id: "?intent=%7B%7D&request=r1",
+    });
     // Spec: the fix check of 19 Nov (P2): the Data model showing a Run's slice (F95) is that Run's place, whichever data model version it names.
     for (const path of ["/data-model", "/data-model/c0ffee", "/data-model/c0ffee/terms/term"]) {
       expect(thingNamedBy(path, "?slice=run-1.4")).toEqual({ kind: "run", id: "run-1" });
     }
     expect(thingNamedBy("/data-model", "?slice=not-a-slice")).toBeNull();
     // A router prefers a fixed segment to a parameter, and so does this.
-    for (const section of ["/documents/import", "/data-model/instances", "/workflows/new/step", "/threads", "/documents", "/profile/memories"]) {
+    for (const section of [
+      "/documents/import",
+      "/data-model/instances",
+      "/workflows/new/step",
+      "/threads",
+      "/documents",
+      "/profile/memories",
+    ]) {
       expect(thingNamedBy(section)).toBeNull();
     }
   });

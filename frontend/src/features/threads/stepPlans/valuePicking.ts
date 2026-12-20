@@ -14,5 +14,9 @@ export interface PickedIn {
 
 /** Whether the input's own picker edits it, and so states its need there. */
 export function picksItsValue(input: PlannedInput, pickedIn: PickedIn): boolean {
-  return (input.takesItem && pickedIn.items !== undefined) || (pickViewsOf(input.accepts, input.lineages).has("result") && pickedIn.results !== undefined) || (input.takesAnnotationSet && pickedIn.annotationSets !== undefined);
+  return (
+    (input.takesItem && pickedIn.items !== undefined) ||
+    (pickViewsOf(input.accepts, input.lineages).has("result") && pickedIn.results !== undefined) ||
+    (input.takesAnnotationSet && pickedIn.annotationSets !== undefined)
+  );
 }

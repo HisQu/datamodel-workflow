@@ -1,10 +1,15 @@
-import { commitItemEdits, proposeItemEdits, readChangeSetHead, type ItemEdit, type ProposalOutcome } from "../../api/content/changeSetsApi";
+import {
+  commitItemEdits,
+  proposeItemEdits,
+  readChangeSetHead,
+  type ItemEdit,
+  type ProposalOutcome,
+} from "../../api/content/changeSetsApi";
 import { notifyChangeSetsChanged } from "./changeSetEvents";
 
 /** Where a proposal goes: a new change set, or one the user already has open. */
 export type ChangeSetChoice =
-  | { readonly kind: "new"; readonly title: string }
-  | { readonly kind: "existing"; readonly changeSetId: string };
+  { readonly kind: "new"; readonly title: string } | { readonly kind: "existing"; readonly changeSetId: string };
 
 /**
  * The edits of one commit, built for the head they apply to: `null` for the first commit
@@ -22,7 +27,13 @@ export type CommitBuilder = (head: string | null) => Promise<readonly ItemEdit[]
  * of the change set a new one opened as soon as it stands, so a caller whose later commit fails
  * can go on in it.
  */
-export async function commitToChangeSet(projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[], retryKey?: string, onOpened?: (changeSetId: string) => void): Promise<ProposalOutcome> {
+export async function commitToChangeSet(
+  projectId: string,
+  choice: ChangeSetChoice,
+  builders: readonly CommitBuilder[],
+  retryKey?: string,
+  onOpened?: (changeSetId: string) => void,
+): Promise<ProposalOutcome> {
   let changeSetId: string | null = choice.kind === "existing" ? choice.changeSetId : null;
   for (const build of builders) {
     if (changeSetId === null && choice.kind === "new") {

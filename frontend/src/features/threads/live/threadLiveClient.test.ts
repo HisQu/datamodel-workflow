@@ -20,13 +20,26 @@ function server(last: number, page = SERVER_PAGE) {
   return { reads, readEntries };
 }
 
-function client(readEntries: (threadId: string, after: number, limit: number) => Promise<EntriesPage>): ThreadLiveClient {
+function client(
+  readEntries: (threadId: string, after: number, limit: number) => Promise<EntriesPage>,
+): ThreadLiveClient {
   // A socket that never opens: these watchers read history over HTTP only.
-  const socket = { readyState: 0, addEventListener: () => undefined, close: () => undefined, send: () => undefined } as unknown as WebSocket;
-  return new ThreadLiveClient({ socketUrl: () => "ws://dmw.example.invalid/live", readEntries, onSessionEnded: () => undefined, createSocket: () => socket });
+  const socket = {
+    readyState: 0,
+    addEventListener: () => undefined,
+    close: () => undefined,
+    send: () => undefined,
+  } as unknown as WebSocket;
+  return new ThreadLiveClient({
+    socketUrl: () => "ws://dmw.example.invalid/live",
+    readEntries,
+    onSessionEnded: () => undefined,
+    createSocket: () => socket,
+  });
 }
 
-const numbers = (live: ThreadLiveClient) => live.thread("run-1")?.entries.log.entries.map((entry) => entry.number) ?? [];
+const numbers = (live: ThreadLiveClient) =>
+  live.thread("run-1")?.entries.log.entries.map((entry) => entry.number) ?? [];
 
 describe("a second watcher of a Run", () => {
   it("gets every entry after its start, in adjoining pages the server serves whole", async () => {
@@ -36,7 +49,9 @@ describe("a second watcher of a Run", () => {
 
     live.watch("run-1", 750);
 
-    await vi.waitFor(() => { expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false); });
+    await vi.waitFor(() => {
+      expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false);
+    });
     expect(live.thread("run-1")?.entries.log.base).toBe(750);
     expect(numbers(live)).toEqual(Array.from({ length: 250 }, (_, index) => 751 + index));
     expect(reads.every(([, limit]) => limit <= SERVER_PAGE)).toBe(true);
@@ -50,7 +65,9 @@ describe("a second watcher of a Run", () => {
 
     live.watch("run-1", 750);
 
-    await vi.waitFor(() => { expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false); });
+    await vi.waitFor(() => {
+      expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false);
+    });
     expect(numbers(live)).toEqual(Array.from({ length: 250 }, (_, index) => 751 + index));
     expect(live.thread("run-1")?.entries.log.violations).toEqual([]);
   });
@@ -63,7 +80,9 @@ describe("a second watcher of a Run", () => {
 
     live.watch("run-1", 805);
 
-    await vi.waitFor(() => { expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false); });
+    await vi.waitFor(() => {
+      expect(live.thread("run-1")?.entries.loadingEarlier).toBe(false);
+    });
     expect(live.thread("run-1")?.entries.log.base).toBe(805);
   });
 

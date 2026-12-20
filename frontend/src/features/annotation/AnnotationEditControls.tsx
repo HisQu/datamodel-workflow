@@ -17,7 +17,16 @@ interface AnnotationEditControlsProps {
 }
 
 /** Below the span editor in edit mode: the chosen text, its label, and what to do with it. */
-export default function AnnotationEditControls({ value, type, options, nameOf, selectLabel, disabled = false, onChangeType, children }: AnnotationEditControlsProps) {
+export default function AnnotationEditControls({
+  value,
+  type,
+  options,
+  nameOf,
+  selectLabel,
+  disabled = false,
+  onChangeType,
+  children,
+}: AnnotationEditControlsProps) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <span className="app-text-muted max-w-[18rem] truncate text-xs" title={value}>
@@ -27,7 +36,9 @@ export default function AnnotationEditControls({ value, type, options, nameOf, s
         aria-label={selectLabel}
         value={type}
         disabled={disabled}
-        onChange={(event) => { onChangeType(event.target.value); }}
+        onChange={(event) => {
+          onChangeType(event.target.value);
+        }}
         className={classNames(FORM_SELECT_CLASS, "h-8 py-1 pr-8 text-xs")}
         style={{ width: "12rem" }}
       >

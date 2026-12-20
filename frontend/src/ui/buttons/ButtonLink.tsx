@@ -17,7 +17,8 @@ interface ButtonLook {
 }
 
 /** An app route (`to`), or an address outside the router, such as a download (`href`). */
-type ButtonLinkProps = ButtonLook & (Omit<LinkProps, "className"> | (Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className"> & { href: string }));
+type ButtonLinkProps = ButtonLook &
+  (Omit<LinkProps, "className"> | (Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className"> & { href: string }));
 
 /**
  * A link that looks like a button (F48): a call to action that goes to another page, such as
@@ -25,9 +26,19 @@ type ButtonLinkProps = ButtonLook & (Omit<LinkProps, "className"> | (Omit<Anchor
  * action that does something on the page is an `AppButton`, and a plain text link only goes
  * to a page or document, never several in a row.
  */
-export default function ButtonLink({ variant = "secondary", size = "sm", className, requires, ...props }: ButtonLinkProps) {
+export default function ButtonLink({
+  variant = "secondary",
+  size = "sm",
+  className,
+  requires,
+  ...props
+}: ButtonLinkProps) {
   if (requires !== undefined && requires.refusal !== null) {
-    return <AppButton requires={requires} variant={variant} size={size} className={className}>{props.children}</AppButton>;
+    return (
+      <AppButton requires={requires} variant={variant} size={size} className={className}>
+        {props.children}
+      </AppButton>
+    );
   }
   const look = classNames(buttonClassName(variant, size), className);
   return "to" in props ? <Link {...props} className={look} /> : <a {...props} className={look} />;

@@ -14,13 +14,21 @@ it("reads a document's metadata as one line of names and values, under no headin
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await act(async () => { root.render(createElement(DocumentMetadata, { metadata: { volume: "3", [PAGES_METADATA_KEY]: "{}" } })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(DocumentMetadata, { metadata: { volume: "3", [PAGES_METADATA_KEY]: "{}" } }));
+      await Promise.resolve();
+    });
     expect(host.querySelector("h1, h2, h3, h4")).toBeNull();
     expect(host.textContent).not.toContain("Metadata");
-    const pairs = [...host.querySelectorAll("dt")].map((term) => `${term.textContent} ${term.nextElementSibling?.textContent ?? ""}`);
+    const pairs = [...host.querySelectorAll("dt")].map(
+      (term) => `${term.textContent} ${term.nextElementSibling?.textContent ?? ""}`,
+    );
     expect(pairs).toEqual(["volume 3"]);
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     vi.unstubAllGlobals();
   }
 });

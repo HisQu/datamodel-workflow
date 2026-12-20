@@ -31,7 +31,10 @@ export default function SourceDocumentPage() {
     return <LatestDocumentVersion documentId={address.documentId} segmentPath={segmentPath} />;
   }
   return (
-    <DocumentAtVersion reference={{ documentId: address.documentId, version: address.version }} segmentPath={segmentPath} />
+    <DocumentAtVersion
+      reference={{ documentId: address.documentId, version: address.version }}
+      segmentPath={segmentPath}
+    />
   );
 }
 

@@ -20,13 +20,22 @@ interface RunGraphHeaderProps {
  */
 export default function RunGraphHeader({ overview, workflowName }: RunGraphHeaderProps) {
   const { t } = useTranslation();
-  const labels = useVersionLabels(overview.projectId, { itemVersions: overview.workflow === null ? [] : [overview.workflow], collectionVersions: [] });
+  const labels = useVersionLabels(overview.projectId, {
+    itemVersions: overview.workflow === null ? [] : [overview.workflow],
+    collectionVersions: [],
+  });
   const label = labelOf(labels, overview.workflow);
-  const workflow = workflowName === null || label === null ? workflowName : versionLabelText(t, workflowName, label.version);
+  const workflow =
+    workflowName === null || label === null ? workflowName : versionLabelText(t, workflowName, label.version);
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h2 className="app-title text-xl font-bold">
-        <WorkspaceLink route={appPaths.thread(overview.threadId)} placement="beside" className="app-link" title={t("threads.runGraph.openRun")}>
+        <WorkspaceLink
+          route={appPaths.thread(overview.threadId)}
+          placement="beside"
+          className="app-link"
+          title={t("threads.runGraph.openRun")}
+        >
           {overview.title}
         </WorkspaceLink>
       </h2>

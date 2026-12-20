@@ -60,11 +60,17 @@ export default function DecisionForm({
     const unnamed = unnamedItemVersions(review.items, [...shapes.introduced, ...shapes.preExisting]);
     if (itemNames === null || unnamed.length === 0 || action !== "request_changes") return;
     let current = true;
-    void Promise.all(unnamed.map(({ iri, reference }) => itemNames.nameOf(reference).then((name) => [iri, name] as const))).then((found) => {
+    void Promise.all(
+      unnamed.map(({ iri, reference }) => itemNames.nameOf(reference).then((name) => [iri, name] as const)),
+    ).then((found) => {
       if (!current) return;
       const named = Object.fromEntries(found.flatMap(([iri, name]) => (name === null ? [] : [[iri, name] as const])));
       const first = decisionComment(action, review, prefill, t, language);
-      setInput((previous) => (previous.comment === first ? { ...previous, comment: decisionComment(action, review, prefill, t, language, named) } : previous));
+      setInput((previous) =>
+        previous.comment === first
+          ? { ...previous, comment: decisionComment(action, review, prefill, t, language, named) }
+          : previous,
+      );
     });
     return () => {
       current = false;
@@ -79,7 +85,10 @@ export default function DecisionForm({
     if (!actionReady(action, review, state, input)) return;
     const versionPlan = plan.state.status === "loaded" ? plan.state.value : null;
     submission.submit(async () => {
-      await sendDecision(action, review, input, versionPlan, { resubmitReason: t("reviews.decisions.resubmitReason"), mergeReason: t("reviews.decisions.mergeReason") });
+      await sendDecision(action, review, input, versionPlan, {
+        resubmitReason: t("reviews.decisions.resubmitReason"),
+        mergeReason: t("reviews.decisions.mergeReason"),
+      });
       onSent();
     });
   };
@@ -135,7 +144,9 @@ export default function DecisionForm({
         </>
       ) : null}
       {needsNote ? comment : null}
-      {action === "approve" && unmarked > 0 ? <p className="app-status-text-warning text-sm">{t("reviews.curation.decide.unmarked", { count: unmarked })}</p> : null}
+      {action === "approve" && unmarked > 0 ? (
+        <p className="app-status-text-warning text-sm">{t("reviews.curation.decide.unmarked", { count: unmarked })}</p>
+      ) : null}
       {action === "merge" ? (
         // Folded, and when open no taller than part of the pane: the bar stays compact and never covers the open decision
         // the reader is on (Johannes, 4 Nov 19:22, of Daniel: "the field above was big"). DMW's proposal stands as shown.
@@ -162,7 +173,12 @@ export default function DecisionForm({
         <AppButton size="sm" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
         </AppButton>
-        <AppButton type="submit" size="sm" variant={action === "scrap" ? "danger" : "primary"} disabled={busy || planPending || !actionReady(action, review, state, input)}>
+        <AppButton
+          type="submit"
+          size="sm"
+          variant={action === "scrap" ? "danger" : "primary"}
+          disabled={busy || planPending || !actionReady(action, review, state, input)}
+        >
           {t(ACTION_LABEL_KEYS[action])}
         </AppButton>
       </div>

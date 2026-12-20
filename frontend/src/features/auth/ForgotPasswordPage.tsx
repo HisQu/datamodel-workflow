@@ -27,7 +27,9 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCardPage title={t("forgot.title")}>
       {status.status === "loaded" && !status.value.emailDelivery ? (
-        <StatusMessage tone="info" className="mb-4">{t("forgot.noEmailDelivery")}</StatusMessage>
+        <StatusMessage tone="info" className="mb-4">
+          {t("forgot.noEmailDelivery")}
+        </StatusMessage>
       ) : null}
       <form onSubmit={handleSubmit}>
         <Field id="forgot-email" label={t("forgot.email")}>
@@ -49,7 +51,9 @@ export default function ForgotPasswordPage() {
           {state.status === "submitting" ? t("login.pleaseWait") : t("forgot.requestLink")}
         </AppButton>
         {state.status === "succeeded" ? (
-          <StatusMessage tone="success" className="mt-3">{t("forgot.sent")}</StatusMessage>
+          <StatusMessage tone="success" className="mt-3">
+            {t("forgot.sent")}
+          </StatusMessage>
         ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mt-3" /> : null}
         <BackToSignInLink />

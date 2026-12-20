@@ -40,7 +40,12 @@ export default function SegmentFocus({ document, segmentPath }: SegmentFocusProp
           <h3 className="app-title text-base font-semibold">{title}</h3>
           {segment.status === "loaded" ? <CopyReference value={segment.value.reference} /> : null}
         </div>
-        <AppButton variant="ghost" size="sm" className="shrink-0" onClick={() => void navigate(appPaths.sourceDocument({ documentId, version }), { replace: true })}>
+        <AppButton
+          variant="ghost"
+          size="sm"
+          className="shrink-0"
+          onClick={() => void navigate(appPaths.sourceDocument({ documentId, version }), { replace: true })}
+        >
           <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
           {t("sources.segment.wholeDocument")}
         </AppButton>

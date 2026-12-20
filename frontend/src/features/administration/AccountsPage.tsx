@@ -28,21 +28,50 @@ export default function AccountsPage() {
   const { state: accounts, reload: reloadAccounts, refresh: refreshAccounts } = useLoad(loadAccounts);
   const loadGroups = useCallback((signal: AbortSignal) => readAccessList(null, signal), []);
   const { state: groups, reload: reloadGroups, refresh: refreshGroups } = useLoad(loadGroups);
-  const changed = () => { refreshPending(); refreshAccounts(); refreshGroups(); };
+  const changed = () => {
+    refreshPending();
+    refreshAccounts();
+    refreshGroups();
+  };
   return (
     <div className="w-full max-w-4xl space-y-4">
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={() => { setInviting(true); }}>{t("access.invite.people")}</AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            setInviting(true);
+          }}
+        >
+          {t("access.invite.people")}
+        </AppButton>
       </div>
-      {inviting ? <InvitePeopleDialog onInvited={refreshInvitations} onClose={() => { setInviting(false); }} /> : null}
+      {inviting ? (
+        <InvitePeopleDialog
+          onInvited={refreshInvitations}
+          onClose={() => {
+            setInviting(false);
+          }}
+        />
+      ) : null}
       {groups.status === "loaded" ? (
-        <RequestsToDecide projectId={null} namer={groupNamer(t, groups.value)} onGranted={() => { refreshGroups(); refreshAccounts(); }} />
+        <RequestsToDecide
+          projectId={null}
+          namer={groupNamer(t, groups.value)}
+          onGranted={() => {
+            refreshGroups();
+            refreshAccounts();
+          }}
+        />
       ) : null}
       <LoadStatus state={pending} loadingLabel={t("common.loading")} onRetry={reloadPending} />
       <LoadStatus state={invitations} loadingLabel={t("common.loading")} onRetry={reloadInvitations} />
       <LoadStatus state={accounts} loadingLabel={t("common.loading")} onRetry={reloadAccounts} />
       <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reloadGroups} />
-      {accounts.status === "loaded" && groups.status === "loaded" && pending.status === "loaded" && invitations.status === "loaded" ? (
+      {accounts.status === "loaded" &&
+      groups.status === "loaded" &&
+      pending.status === "loaded" &&
+      invitations.status === "loaded" ? (
         <AccountsTable
           accounts={accounts.value}
           pending={pending.value}

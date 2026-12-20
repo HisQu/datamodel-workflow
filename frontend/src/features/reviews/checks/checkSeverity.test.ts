@@ -10,7 +10,11 @@ import i18n from "../../../i18n";
 import CheckReportChip from "./CheckReportChip";
 import CheckResultList from "./CheckResultList";
 
-const shapes = (status: CheckResult["status"], findings: readonly ResultFinding[], findingCount = findings.length): CheckResult => ({
+const shapes = (
+  status: CheckResult["status"],
+  findings: readonly ResultFinding[],
+  findingCount = findings.length,
+): CheckResult => ({
   checkId: "fictional-shapes@1",
   kind: "shapes",
   status,
@@ -20,7 +24,9 @@ const shapes = (status: CheckResult["status"], findings: readonly ResultFinding[
   findingCount,
   ruleSet: null,
   consolidation: null,
-  answer: null, cannotRunReason: null, solutionCount: null,
+  answer: null,
+  cannotRunReason: null,
+  solutionCount: null,
 });
 
 const visibleText = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -34,70 +40,111 @@ beforeEach(async () => {
 });
 
 describe("check findings by severity (#236)", () => {
-  it.each(["en", "de"])("names each finding's severity in a mixed failure, and keeps the failure look (%s)", async (language) => {
-    await i18n.changeLanguage(language);
-    const markup = list([shapes("fail", [
-      { message: "A fictional benefice names no diocese.", severity: "violation" },
-      { message: "A fictional benefice has no label in German.", severity: "warning" },
-    ])]);
-    const text = visibleText(markup);
+  it.each(["en", "de"])(
+    "names each finding's severity in a mixed failure, and keeps the failure look (%s)",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const markup = list([
+        shapes("fail", [
+          { message: "A fictional benefice names no diocese.", severity: "violation" },
+          { message: "A fictional benefice has no label in German.", severity: "warning" },
+        ]),
+      ]);
+      const text = visibleText(markup);
 
-    expect(statusChip(markup)).toContain("app-chip-danger");
-    expect(statusChip(markup)).toContain(i18n.t("reviews.checks.status.fail"));
-    expect(text).toContain(`${i18n.t("reviews.checks.severity.violation")} A fictional benefice names no diocese.`);
-    expect(text).toContain(`${i18n.t("reviews.checks.severity.warning")} A fictional benefice has no label in German.`);
-  })
+      expect(statusChip(markup)).toContain("app-chip-danger");
+      expect(statusChip(markup)).toContain(i18n.t("reviews.checks.status.fail"));
+      expect(text).toContain(`${i18n.t("reviews.checks.severity.violation")} A fictional benefice names no diocese.`);
+      expect(text).toContain(
+        `${i18n.t("reviews.checks.severity.warning")} A fictional benefice has no label in German.`,
+      );
+    },
+  );
 
   it("shows a pass with only info in the info look where the findings fold away", () => {
-    const markup = rollup({ status: "pass", summary: null, results: [shapes("pass", [{ message: "Fictional note.", severity: "info" }])], processResults: null });
+    const markup = rollup({
+      status: "pass",
+      summary: null,
+      results: [shapes("pass", [{ message: "Fictional note.", severity: "info" }])],
+      processResults: null,
+    });
 
     expect(markup).toContain("app-chip-info");
-    expect(visibleText(markup)).toContain(`${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`);
+    expect(visibleText(markup)).toContain(
+      `${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`,
+    );
   });
 
   it("shows a passing check with warnings in the warning look, and one with info only in the info look", () => {
-    const warned = list([shapes("pass", [{ message: "A fictional label is long.", severity: "warning" }, { message: "A fictional note.", severity: "info" }])]);
+    const warned = list([
+      shapes("pass", [
+        { message: "A fictional label is long.", severity: "warning" },
+        { message: "A fictional note.", severity: "info" },
+      ]),
+    ]);
     const informed = list([shapes("pass", [{ message: "A fictional note.", severity: "info" }])]);
     const clean = list([shapes("pass", [])]);
 
     expect(statusChip(warned)).toContain("app-chip-warning");
     expect(statusChip(informed)).toContain("app-chip-info");
     // Their chips say which in words, not by tone alone (#236 visual review, V3).
-    expect(visibleText(statusChip(warned)).trim()).toBe([
-      i18n.t("reviews.checks.status.pass"),
-      i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
-      i18n.t("reviews.checks.severityCounts.info", { count: 1 }),
-    ].join(" · "));
-    expect(visibleText(statusChip(informed)).trim()).toBe(`${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`);
+    expect(visibleText(statusChip(warned)).trim()).toBe(
+      [
+        i18n.t("reviews.checks.status.pass"),
+        i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
+        i18n.t("reviews.checks.severityCounts.info", { count: 1 }),
+      ].join(" · "),
+    );
+    expect(visibleText(statusChip(informed)).trim()).toBe(
+      `${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`,
+    );
     expect(visibleText(statusChip(clean)).trim()).toBe(i18n.t("reviews.checks.status.pass"));
     expect(visibleText(informed)).toContain(`${i18n.t("reviews.checks.severity.info")} A fictional note.`);
     expect(statusChip(clean)).toContain("app-chip-success");
-  });;
+  });
 
   it("lists an equal message once per severity, never merging a warning into a violation", () => {
     const message = "A fictional benefice repeats its holder.";
-    const text = visibleText(list([shapes("fail", [
-      { message, severity: "violation" }, { message, severity: "violation" }, { message, severity: "warning" },
-    ])]));
+    const text = visibleText(
+      list([
+        shapes("fail", [
+          { message, severity: "violation" },
+          { message, severity: "violation" },
+          { message, severity: "warning" },
+        ]),
+      ]),
+    );
 
     expect(text.split(message)).toHaveLength(3);
     expect(text).toContain(`${i18n.t("reviews.checks.severity.violation")} ${message}`);
     expect(text).toContain(`${i18n.t("reviews.checks.severity.warning")} ${message}`);
   });
 
-  it.each(["en", "de"])("counts the findings by severity where they fold away, and the unlisted ones apart (%s)", async (language) => {
-    await i18n.changeLanguage(language);
-    // The engine listed two of five findings; a readiness case lists its problems without a severity.
-    const truncated = shapes("fail", [{ message: "Fictional A.", severity: "violation" }, { message: "Fictional B.", severity: "warning" }], 5);
-    const readiness = { ...shapes("fail", [{ message: "Fictional C.", severity: null }]), kind: "shape_terms" };
-    const markup = rollup({ status: "fail", summary: null, results: [truncated], processResults: [readiness] });
+  it.each(["en", "de"])(
+    "counts the findings by severity where they fold away, and the unlisted ones apart (%s)",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      // The engine listed two of five findings; a readiness case lists its problems without a severity.
+      const truncated = shapes(
+        "fail",
+        [
+          { message: "Fictional A.", severity: "violation" },
+          { message: "Fictional B.", severity: "warning" },
+        ],
+        5,
+      );
+      const readiness = { ...shapes("fail", [{ message: "Fictional C.", severity: null }]), kind: "shape_terms" };
+      const markup = rollup({ status: "fail", summary: null, results: [truncated], processResults: [readiness] });
 
-    expect(markup).toContain("app-chip-danger");
-    expect(visibleText(markup).trim()).toBe([
-      i18n.t("reviews.checks.status.fail"),
-      i18n.t("reviews.checks.severityCounts.violation", { count: 1 }),
-      i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
-      i18n.t("reviews.checks.moreFindings", { count: 4 }),
-    ].join(" · "));
-  });
+      expect(markup).toContain("app-chip-danger");
+      expect(visibleText(markup).trim()).toBe(
+        [
+          i18n.t("reviews.checks.status.fail"),
+          i18n.t("reviews.checks.severityCounts.violation", { count: 1 }),
+          i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
+          i18n.t("reviews.checks.moreFindings", { count: 4 }),
+        ].join(" · "),
+      );
+    },
+  );
 });

@@ -18,21 +18,37 @@ export default function UpstreamPreviewResult({ preview }: { readonly preview: U
   const { t, i18n } = useTranslation();
   if (preview.current) return <p className="app-text-muted text-xs">{t("ontologyViewer.upstream.preview.current")}</p>;
   const language = i18n.resolvedLanguage ?? "en";
-  const names = Object.fromEntries(preview.termChanges.flatMap((change) => {
-    const label = labelIn(change.labels, language);
-    return label === undefined ? [] : [[change.iri, label] as const];
-  }));
+  const names = Object.fromEntries(
+    preview.termChanges.flatMap((change) => {
+      const label = labelIn(change.labels, language);
+      return label === undefined ? [] : [[change.iri, label] as const];
+    }),
+  );
   const name = (iri: string) => names[iri] ?? iriLocalName(iri);
-  const removed = preview.termChanges.filter((change) => change.kinds.includes("removed")).map((change) => name(change.iri));
-  const renamed = new Map(preview.broken.flatMap((broken) => broken.terms.flatMap((term, index) => {
-    const to = broken.renamedTo[index];
-    return to === null || to === undefined ? [] : [[term, to] as const];
-  })));
+  const removed = preview.termChanges
+    .filter((change) => change.kinds.includes("removed"))
+    .map((change) => name(change.iri));
+  const renamed = new Map(
+    preview.broken.flatMap((broken) =>
+      broken.terms.flatMap((term, index) => {
+        const to = broken.renamedTo[index];
+        return to === null || to === undefined ? [] : [[term, to] as const];
+      }),
+    ),
+  );
   const breaks = preview.broken.length > 0 || preview.documentView.length > 0;
   return (
-    <StatusMessage tone={breaks ? "warning" : "info"} title={t("ontologyViewer.upstream.preview.title")} className="max-w-prose space-y-1 text-xs">
+    <StatusMessage
+      tone={breaks ? "warning" : "info"}
+      title={t("ontologyViewer.upstream.preview.title")}
+      className="max-w-prose space-y-1 text-xs"
+    >
       <ModuleReleases updates={preview.moduleUpdates} />
-      {removed.length === 0 ? null : <p className="[overflow-wrap:anywhere]">{t("ontologyViewer.upstream.preview.removes", { terms: removed.join(", ") })}</p>}
+      {removed.length === 0 ? null : (
+        <p className="[overflow-wrap:anywhere]">
+          {t("ontologyViewer.upstream.preview.removes", { terms: removed.join(", ") })}
+        </p>
+      )}
       {preview.broken.length === 0 ? null : (
         <>
           <p>{t("ontologyViewer.upstream.preview.broken")}</p>
@@ -40,9 +56,20 @@ export default function UpstreamPreviewResult({ preview }: { readonly preview: U
             {preview.broken.map((broken) => (
               <li key={broken.item.itemId} className="[overflow-wrap:anywhere]">
                 <Chip className="mr-1.5">{itemKindText(broken.item.kind, t)}</Chip>
-                <WorkspaceLink route={appPaths.item(broken.item.reference)} className="app-link underline">{broken.item.name}</WorkspaceLink>
+                <WorkspaceLink route={appPaths.item(broken.item.reference)} className="app-link underline">
+                  {broken.item.name}
+                </WorkspaceLink>
                 {": "}
-                {broken.terms.map((term) => (renamed.has(term) ? t("ontologyViewer.upstream.preview.renamedTerm", { term: name(term), to: name(renamed.get(term) ?? term) }) : name(term))).join(", ")}
+                {broken.terms
+                  .map((term) =>
+                    renamed.has(term)
+                      ? t("ontologyViewer.upstream.preview.renamedTerm", {
+                          term: name(term),
+                          to: name(renamed.get(term) ?? term),
+                        })
+                      : name(term),
+                  )
+                  .join(", ")}
               </li>
             ))}
           </ul>
@@ -54,8 +81,14 @@ export default function UpstreamPreviewResult({ preview }: { readonly preview: U
           <DocumentViewTerms blocks={preview.documentView} names={names} renamed={renamed} />
         </>
       )}
-      {breaks ? <p className="app-text-muted">{t("ontologyViewer.upstream.preview.revise")}</p> : <p>{t("ontologyViewer.upstream.preview.nothingBreaks")}</p>}
-      {preview.otherUses === 0 ? null : <p className="app-text-muted">{t("ontologyViewer.upstream.preview.otherUses", { count: preview.otherUses })}</p>}
+      {breaks ? (
+        <p className="app-text-muted">{t("ontologyViewer.upstream.preview.revise")}</p>
+      ) : (
+        <p>{t("ontologyViewer.upstream.preview.nothingBreaks")}</p>
+      )}
+      {preview.otherUses === 0 ? null : (
+        <p className="app-text-muted">{t("ontologyViewer.upstream.preview.otherUses", { count: preview.otherUses })}</p>
+      )}
     </StatusMessage>
   );
 }

@@ -1,0 +1,40 @@
+# What Prettier leaves as it is (besides .gitignore's entries, which it also skips).
+# Generated from the server's schemas; scripts/check_generated.py compares them byte for byte.
+src/api/generated
+# Code another repository owns, pinned byte for byte; change it upstream (src/vendor/README.md).
+src/vendor
+
+# packed: files that pass 500 lines once Prettier wraps them, left as they are until each is
+# split by job (wave 4 of the consolidation plan); delete a file's line when it is split. Single
+# files only, and the list only shrinks: scripts/check_line_length.py and the ceiling in
+# scripts/owner_map.toml [baselines]. Their long lines stay bounded by check-line-length.
+src/api/knowledgeData/knowledgeDataDecoders.ts
+src/api/threads/batchesApi.ts
+src/api/threads/threadsApi.ts
+src/app/workTabs.test.ts
+src/features/administration/AccountsPage.test.ts
+src/features/annotation/AnnotationTextEditor.tsx
+src/features/knowledgeData/abox/StatementSummary.test.ts
+src/features/reviews/page/ReviewWorkspace.tsx
+src/features/search/corpus/CorpusSearch.test.ts
+src/features/search/filters/SearchFilterControls.tsx
+src/features/sources/document/regest/TextWithStatements.test.ts
+src/features/sources/import/ImportForms.test.ts
+src/features/sources/sidebar/SourcesSidebar.test.ts
+src/features/threads/entries/HumanStepEntries.tsx
+src/features/threads/hosting/HostingChoiceForm.test.ts
+src/features/threads/live/threadLiveClient.ts
+src/features/threads/llmChoice/RunsWithCard.test.ts
+src/features/threads/page/ThreadView.tsx
+src/features/threads/page/currentStep/CurrentStep.test.ts
+src/features/threads/page/currentStep/CurrentStep.tsx
+src/features/threads/page/steps/WorkflowSteps.test.ts
+src/features/threads/prepare/ThreadPreparationPage.test.ts
+src/features/threads/prepare/author/AuthorPreparation.test.ts
+src/features/threads/prepare/run/RunPreparation.test.ts
+src/features/threads/prepare/run/RunPreparation.tsx
+src/features/threads/stepPlans/PlannedInputsList.test.ts
+src/features/workflows/edit/WorkflowEditor.tsx
+src/features/workflows/model/workflowGraph.ts
+src/shell/workspace/workspaceController.test.ts
+src/shell/workspace/workspaceController.ts

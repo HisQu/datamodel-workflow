@@ -21,7 +21,12 @@ export default function ThreadsHome() {
     if (status === "may") startInPlace();
   }, [status, startInPlace]);
 
-  if (projectId === null) return <div className="mx-auto max-w-3xl p-4"><ProjectNeeded /></div>;
+  if (projectId === null)
+    return (
+      <div className="mx-auto max-w-3xl p-4">
+        <ProjectNeeded />
+      </div>
+    );
   if (status === "may" || status === "checking") return null;
   return (
     <div className="mx-auto max-w-3xl space-y-2 p-4">

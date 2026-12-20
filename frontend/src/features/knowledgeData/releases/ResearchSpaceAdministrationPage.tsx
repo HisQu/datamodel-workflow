@@ -26,7 +26,9 @@ export default function ResearchSpaceAdministrationPage() {
           {available ? t("data.researchSpace.administration.connected") : t("data.release.noResearchSpace")}
         </DefinitionListItem>
         {status !== null ? (
-          <DefinitionListItem term={t("data.researchSpace.administration.running")}>{t(`data.researchSpace.runtime.${status}`)}</DefinitionListItem>
+          <DefinitionListItem term={t("data.researchSpace.administration.running")}>
+            {t(`data.researchSpace.runtime.${status}`)}
+          </DefinitionListItem>
         ) : null}
       </dl>
     </Section>

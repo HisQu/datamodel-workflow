@@ -24,13 +24,15 @@ export interface ConnectorSetupView {
 
 /** Read the guide's stored state and the facts its progress is derived from, in one load. */
 export function loadConnectorSetup(isAdministrator: boolean, signal?: AbortSignal): Promise<ConnectorSetupView> {
-  return Promise.all([readConnectorSetupGuide(signal), listConnectors(signal), readConnectorServerAddress(signal)]).then(
-    ([guide, connectors, address]) => ({
-      guide,
-      connectors,
-      progress: setupProgressOf({ isAdministrator, serverAddressConfigured: address !== null, connectors }),
-    }),
-  );
+  return Promise.all([
+    readConnectorSetupGuide(signal),
+    listConnectors(signal),
+    readConnectorServerAddress(signal),
+  ]).then(([guide, connectors, address]) => ({
+    guide,
+    connectors,
+    progress: setupProgressOf({ isAdministrator, serverAddressConfigured: address !== null, connectors }),
+  }));
 }
 
 /**
@@ -69,7 +71,10 @@ export const GUIDE_STARTS_AT_PAIRING = { connectorGuide: "pair" } as const;
 
 /** Where a button asked the guide to start: at the current step, at pairing, or nowhere. */
 export function guideStartOf(navigationState: unknown): "current" | "pair" | null {
-  const asked = typeof navigationState === "object" && navigationState !== null ? (navigationState as { connectorGuide?: unknown }).connectorGuide : undefined;
+  const asked =
+    typeof navigationState === "object" && navigationState !== null
+      ? (navigationState as { connectorGuide?: unknown }).connectorGuide
+      : undefined;
   return asked === "start" ? "current" : asked === "pair" ? "pair" : null;
 }
 

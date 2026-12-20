@@ -17,7 +17,11 @@ export default function ThreadFiledUnder({ summary, className }: { summary: Thre
         <ThreadSubjectLink subject={summary.subject} link={false} />
       ) : edited !== null ? (
         <span className="app-text-muted block truncate text-xs">
-          <ItemReferenceName reference={edited.kind === "item" ? edited.reference : edited.module} link={false} showVersion={false} />
+          <ItemReferenceName
+            reference={edited.kind === "item" ? edited.reference : edited.module}
+            link={false}
+            showVersion={false}
+          />
         </span>
       ) : null}
     </span>

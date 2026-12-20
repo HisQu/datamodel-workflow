@@ -27,7 +27,12 @@ export default function StopBeforeAgentSteps() {
         disabled={state.status === "submitting"}
         requires={asDecision(actionDecision(overview.viewer, "change_settings"), overview.projectId)}
         onChange={(stops) => {
-          submit(() => changeThreadSettings(overview, settingsChange((settings) => ({ ...settings, stop_before_agent_steps: stops }))));
+          submit(() =>
+            changeThreadSettings(
+              overview,
+              settingsChange((settings) => ({ ...settings, stop_before_agent_steps: stops })),
+            ),
+          );
         }}
       />
       <span aria-hidden="true">{label}</span>

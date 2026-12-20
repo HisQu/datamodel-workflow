@@ -81,13 +81,21 @@ export function glossaryRows(content: unknown): readonly GlossaryTerm[] | null {
     if (!isRecord(term)) {
       return null;
     }
-    rows.push({ key: text(term["key"]), label: text(term["label"]), de: texts(term["de"]), en: texts(term["en"]), note: text(term["note"]) });
+    rows.push({
+      key: text(term["key"]),
+      label: text(term["label"]),
+      de: texts(term["de"]),
+      en: texts(term["en"]),
+      note: text(term["note"]),
+    });
   }
   return rows;
 }
 
 export function glossaryContent(rows: readonly GlossaryTerm[]): { terms: GlossaryTerm[] } {
-  return { terms: rows.map((row) => ({ key: row.key, label: row.label, de: [...row.de], en: [...row.en], note: row.note })) };
+  return {
+    terms: rows.map((row) => ({ key: row.key, label: row.label, de: [...row.de], en: [...row.en], note: row.note })),
+  };
 }
 
 export function checklistRows(content: unknown): readonly ChecklistItem[] | null {
@@ -160,7 +168,10 @@ export function glossaryHints(rows: readonly GlossaryTerm[], labelKeys: readonly
   return hints;
 }
 
-export function checklistHints(rows: readonly ChecklistItem[], labelKeys: readonly string[] | null): readonly RowHint[] {
+export function checklistHints(
+  rows: readonly ChecklistItem[],
+  labelKeys: readonly string[] | null,
+): readonly RowHint[] {
   const hints: RowHint[] = [...keyHints(rows.map((row) => row.id))];
   if (labelKeys !== null) {
     for (const row of rows) {

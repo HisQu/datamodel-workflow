@@ -17,7 +17,9 @@ export default function WaitingForApprovalPage() {
   const wait = waitFromState(useLocation().state);
   return (
     <AuthCardPage title={t("waitingApproval.title")}>
-      <p className="app-text-muted mb-4">{wait === null ? t("waitingApproval.message") : t(`waitingApproval.waitsFor.${wait}`)}</p>
+      <p className="app-text-muted mb-4">
+        {wait === null ? t("waitingApproval.message") : t(`waitingApproval.waitsFor.${wait}`)}
+      </p>
       <BackToSignInLink />
     </AuthCardPage>
   );

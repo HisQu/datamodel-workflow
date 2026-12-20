@@ -27,7 +27,12 @@ export default function ReleasesMenu({ projectId }: { projectId: string }) {
   const items: MenuItem[] = listed.map((release) => ({
     id: `${release.datasetId}/${String(release.version.number)}`,
     label: `${t("data.release.numberWithTitle", { number: release.version.number, title: release.title })} · ${formatTimeAgo(release.version.createdAt, i18n.resolvedLanguage)}`,
-    action: { kind: "select", onSelect: () => { void navigate(appPaths.release(release.datasetId, release.version.number)); } },
+    action: {
+      kind: "select",
+      onSelect: () => {
+        void navigate(appPaths.release(release.datasetId, release.version.number));
+      },
+    },
   }));
   return (
     <MenuButton

@@ -7,7 +7,11 @@ import { reviewedMemoryOf } from "../threads/entries/humanStepResponse";
  * of a Thread not closed, if it reviews a memory. While it waits, that step is the one place
  * to word, confirm or discard the memory (OW-07); `null` otherwise.
  */
-export function memoryUnderReview(entries: readonly ThreadEntry[], openHumanStepEntry: number | null, closed: boolean): string | null {
+export function memoryUnderReview(
+  entries: readonly ThreadEntry[],
+  openHumanStepEntry: number | null,
+  closed: boolean,
+): string | null {
   if (closed || openHumanStepEntry === null) return null;
   const request = entries.find((entry) => entry.number === openHumanStepEntry);
   return request?.payload.kind === "human_step_requested" ? reviewedMemoryOf(request.payload) : null;

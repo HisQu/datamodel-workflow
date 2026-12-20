@@ -41,10 +41,13 @@ export default function AnnotationSpanList({ entities, nameOf, optionOf, label, 
           <span className="sr-only">: </span>
           <q className="ml-1">{span.value}</q>
           {shown(span) ? (
-            <> <span id={noteIdOf(span)}>
-              {span.note ? <span className="app-text-muted">{span.note}</span> : null}
-              <SpanProblems reasons={span.problems} />
-            </span></>
+            <>
+              {" "}
+              <span id={noteIdOf(span)}>
+                {span.note ? <span className="app-text-muted">{span.note}</span> : null}
+                <SpanProblems reasons={span.problems} />
+              </span>
+            </>
           ) : null}
         </li>
       ))}
@@ -69,5 +72,11 @@ export function AnnotationTooltipText({ spans, nameOf }: { spans: readonly Span[
 
 /** Why the server refused a span, one reason per line. */
 export function SpanProblems({ reasons }: { reasons: readonly string[] | undefined }) {
-  return reasons?.map((reason) => <span key={reason} className="app-error-text block">{reason}</span>) ?? null;
+  return (
+    reasons?.map((reason) => (
+      <span key={reason} className="app-error-text block">
+        {reason}
+      </span>
+    )) ?? null
+  );
 }

@@ -36,7 +36,8 @@ export default function UnitChoice({ subject, corpus, onChoose, disabled }: Unit
   const load = useCallback((signal: AbortSignal) => documents.read(reference, signal), [documents, reference]);
   const { state, reload } = useLoad(load);
   const nameSegment = segmentNamer([corpus], i18n.language);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("sources.document.loading")} onRetry={reload} compact />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("sources.document.loading")} onRetry={reload} compact />;
   const document = state.value;
   // From the segment tree, not the shown segments, which leave out a unit its children cover (Sol r1).
   const units = unitsOf(document.tree, corpus.unitTypes);
@@ -45,17 +46,34 @@ export default function UnitChoice({ subject, corpus, onChoose, disabled }: Unit
   const points = Array.from(document.fullText);
   const choose = (path: string) => {
     const whole = { document: subject.document, label: subject.label };
-    onChoose([path === WHOLE_DOCUMENT ? whole : withContext({ ...whole, segmentPath: path }, document.unitContexts.get(path) ?? null)]);
+    onChoose([
+      path === WHOLE_DOCUMENT
+        ? whole
+        : withContext({ ...whole, segmentPath: path }, document.unitContexts.get(path) ?? null),
+    ]);
   };
 
   return (
     <Field label={t("threads.prepare.documents.part")}>
       {(control) => (
-        <select {...control} className={FORM_SELECT_CLASS} value={subject.segmentPath ?? WHOLE_DOCUMENT} disabled={disabled} onChange={(event) => { choose(event.target.value); }}>
+        <select
+          {...control}
+          className={FORM_SELECT_CLASS}
+          value={subject.segmentPath ?? WHOLE_DOCUMENT}
+          disabled={disabled}
+          onChange={(event) => {
+            choose(event.target.value);
+          }}
+        >
           <option value={WHOLE_DOCUMENT}>{t("threads.prepare.documents.wholeDocument")}</option>
           {units.map((unit) => {
             const excerpt = Array.from(points.slice(unit.start, unit.end).join("").trim());
-            return <option key={unit.path} value={unit.path}>{`${nameSegment(unit.path)}: ${excerpt.slice(0, EXCERPT).join("")}${excerpt.length > EXCERPT ? "…" : ""}`}</option>;
+            return (
+              <option
+                key={unit.path}
+                value={unit.path}
+              >{`${nameSegment(unit.path)}: ${excerpt.slice(0, EXCERPT).join("")}${excerpt.length > EXCERPT ? "…" : ""}`}</option>
+            );
           })}
         </select>
       )}
@@ -65,5 +83,8 @@ export default function UnitChoice({ subject, corpus, onChoose, disabled }: Unit
 
 /** The tree's segments of the unit kinds, in document order. */
 function unitsOf(node: SegmentNode, unitTypes: readonly string[]): SegmentNode[] {
-  return [...(unitTypes.includes(node.segmentType) ? [node] : []), ...node.children.flatMap((child) => unitsOf(child, unitTypes))];
+  return [
+    ...(unitTypes.includes(node.segmentType) ? [node] : []),
+    ...node.children.flatMap((child) => unitsOf(child, unitTypes)),
+  ];
 }

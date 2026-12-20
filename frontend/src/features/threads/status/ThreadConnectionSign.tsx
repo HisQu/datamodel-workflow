@@ -16,10 +16,16 @@ export default function ThreadConnectionSign({ state, className }: ThreadConnect
   const { t } = useTranslation();
   if (state === "closed") return null;
   return (
-    <span className={classNames("inline-flex shrink-0 items-center", className)} title={t(`threads.connection.${state}.explanation`)}>
+    <span
+      className={classNames("inline-flex shrink-0 items-center", className)}
+      title={t(`threads.connection.${state}.explanation`)}
+    >
       <span
         aria-hidden="true"
-        className={classNames("h-1.5 w-1.5 rounded-full", state === "live" ? "bg-[var(--app-success)]" : "border border-[var(--app-text-muted)]")}
+        className={classNames(
+          "h-1.5 w-1.5 rounded-full",
+          state === "live" ? "bg-[var(--app-success)]" : "border border-[var(--app-text-muted)]",
+        )}
       />
       <span className="sr-only">{t(`threads.connection.${state}.label`)}</span>
     </span>

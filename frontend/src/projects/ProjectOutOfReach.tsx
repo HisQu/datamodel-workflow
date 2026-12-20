@@ -15,7 +15,9 @@ export default function ProjectOutOfReach() {
     <div className="max-w-lg p-4">
       <StatusMessage tone="warning" title={t("projects.outOfReach.title")}>
         <p>{t("projects.outOfReach.text")}</p>
-        <WorkspaceLink route={appPaths.projects()} className="app-link underline">{t("projects.outOfReach.action")}</WorkspaceLink>
+        <WorkspaceLink route={appPaths.projects()} className="app-link underline">
+          {t("projects.outOfReach.action")}
+        </WorkspaceLink>
       </StatusMessage>
     </div>
   );

@@ -12,5 +12,7 @@ it("refuses an input the server would not take, rather than keeping part of it",
   expect(readPassagesInput("not json")).toBeNull();
   expect(readPassagesInput("[]")).toBeNull();
   expect(readPassagesInput(JSON.stringify([{ entry: "thread-1#4", quote: "", occurrence: 1 }]))).toBeNull();
-  expect(readPassagesInput(JSON.stringify([{ entry: "thread-1#4", quote: "a", occurrence: 1 }, { entry: 5 }]))).toBeNull();
+  expect(
+    readPassagesInput(JSON.stringify([{ entry: "thread-1#4", quote: "a", occurrence: 1 }, { entry: 5 }])),
+  ).toBeNull();
 });

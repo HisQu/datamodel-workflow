@@ -28,19 +28,34 @@ interface RulesSectionsProps {
 export default function RulesSections({ projectId, settings, changing, onChanged }: RulesSectionsProps) {
   const { t } = useTranslation();
   const { projects } = useProjects();
-  const pinningChoices = projects.status === "loaded" ? projects.value.filter((project) => project.projectId !== projectId) : [];
+  const pinningChoices =
+    projects.status === "loaded" ? projects.value.filter((project) => project.projectId !== projectId) : [];
   return (
     <div className="max-w-4xl space-y-8">
       <Section title={t("projects.settings.rules.title")}>
         <ReasonedChangeForm
           value={settings.rules}
           requires={changing}
-          onSave={async (rules, reason) => { await changeProjectRules(projectId, rules, reason); onChanged(); }}
+          onSave={async (rules, reason) => {
+            await changeProjectRules(projectId, rules, reason);
+            onChanged();
+          }}
         >
-          {(rules, onChange) => <ProjectRulesFields rules={rules} defaults={settings.installation.newProjects} pinningChoices={pinningChoices}
-            largeBatchPilotAboveWhenOn={settings.largeBatchPilotAboveWhenOn} onChange={onChange} />}
+          {(rules, onChange) => (
+            <ProjectRulesFields
+              rules={rules}
+              defaults={settings.installation.newProjects}
+              pinningChoices={pinningChoices}
+              largeBatchPilotAboveWhenOn={settings.largeBatchPilotAboveWhenOn}
+              onChange={onChange}
+            />
+          )}
         </ReasonedChangeForm>
-        <p className="text-sm"><Link className="app-link" to={appPaths.projectSettingsAccess()}>{t("projects.settings.rules.newMembersOnAccess")}</Link></p>
+        <p className="text-sm">
+          <Link className="app-link" to={appPaths.projectSettingsAccess()}>
+            {t("projects.settings.rules.newMembersOnAccess")}
+          </Link>
+        </p>
         <RuleHistory projectId={projectId} lastChanges={settings.lastChanges} />
       </Section>
     </div>

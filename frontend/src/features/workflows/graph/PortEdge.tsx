@@ -20,13 +20,17 @@ export function PortEdge({ id, data, source, target, sourceHandleId, targetHandl
   if (data === undefined) {
     return null;
   }
-  const moved = (at: Point | undefined, origin: Point) => (at === undefined ? { x: 0, y: 0 } : { x: at.x - origin.x, y: at.y - origin.y });
+  const moved = (at: Point | undefined, origin: Point) =>
+    at === undefined ? { x: 0, y: 0 } : { x: at.x - origin.x, y: at.y - origin.y };
   const sourceMoved = moved(sourceAt, data.sourceOrigin);
   const targetMoved = moved(targetAt, data.targetOrigin);
   const still = [sourceMoved, targetMoved].every((delta) => Math.abs(delta.x) < 0.5 && Math.abs(delta.y) < 0.5);
   const path = still
     ? data.route.path
-    : pathBetween({ x: data.route.source.x + sourceMoved.x, y: data.route.source.y + sourceMoved.y }, { x: data.route.target.x + targetMoved.x, y: data.route.target.y + targetMoved.y });
+    : pathBetween(
+        { x: data.route.source.x + sourceMoved.x, y: data.route.source.y + sourceMoved.y },
+        { x: data.route.target.x + targetMoved.x, y: data.route.target.y + targetMoved.y },
+      );
   return (
     <EdgeLine
       id={id}
@@ -47,12 +51,26 @@ export function PortEdge({ id, data, source, target, sourceHandleId, targetHandl
  * sits where the line ends. The arrowhead is the line's own marker, so it follows the
  * line's direction and takes its colour.
  */
-export function EdgeLine({ d, kind, waitsForRun, ...ends }: { d: string; kind: GraphEdgeKind; waitsForRun: boolean } & Omit<SVGProps<SVGPathElement>, "d" | "markerEnd">) {
+export function EdgeLine({
+  d,
+  kind,
+  waitsForRun,
+  ...ends
+}: { d: string; kind: GraphEdgeKind; waitsForRun: boolean } & Omit<SVGProps<SVGPathElement>, "d" | "markerEnd">) {
   const marker = `app-flow-arrow-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <g className={edgeClassName(kind, waitsForRun)}>
       <defs>
-        <marker id={marker} viewBox="0 0 10 10" refX="10" refY="5" markerWidth={ARROWHEAD.length} markerHeight={ARROWHEAD.width} markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <marker
+          id={marker}
+          viewBox="0 0 10 10"
+          refX="10"
+          refY="5"
+          markerWidth={ARROWHEAD.length}
+          markerHeight={ARROWHEAD.width}
+          markerUnits="userSpaceOnUse"
+          orient="auto-start-reverse"
+        >
           <path d="M0 0L10 5L0 10z" className="app-flow-arrowhead" />
         </marker>
       </defs>

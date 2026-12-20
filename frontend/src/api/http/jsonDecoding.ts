@@ -42,11 +42,7 @@ export function readOptionalString(object: JsonObject, member: string): string |
   return value;
 }
 
-export function readLiteral<const T extends string>(
-  object: JsonObject,
-  member: string,
-  expected: T,
-): T {
+export function readLiteral<const T extends string>(object: JsonObject, member: string, expected: T): T {
   const value = readString(object, member);
   if (value !== expected) {
     throw new JsonContractError(`Expected "${member}" to be "${expected}".`);
@@ -87,11 +83,7 @@ export function readBoolean(object: JsonObject, member: string): boolean {
 }
 
 /** One of a closed set of strings, such as an OpenAPI enum. */
-export function readOneOf<const T extends string>(
-  object: JsonObject,
-  member: string,
-  allowed: readonly T[],
-): T {
+export function readOneOf<const T extends string>(object: JsonObject, member: string, allowed: readonly T[]): T {
   const value = readString(object, member);
   const match = allowed.find((candidate) => candidate === value);
   if (match === undefined) {

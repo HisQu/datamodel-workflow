@@ -15,20 +15,36 @@ const LISTED = [
 /** Two kinds of the DMW basis: categories. */
 const CATEGORIES = [
   listedWorkflow("own"),
-  listedWorkflow("places", { fromBasis: true, generalWorkflows: [{ reference: "annotate@1", name: "Annotate entities" }] }),
-  listedWorkflow("persons", { fromBasis: true, generalWorkflows: [{ reference: "annotate@1", name: "Annotate entities" }] }),
+  listedWorkflow("places", {
+    fromBasis: true,
+    generalWorkflows: [{ reference: "annotate@1", name: "Annotate entities" }],
+  }),
+  listedWorkflow("persons", {
+    fromBasis: true,
+    generalWorkflows: [{ reference: "annotate@1", name: "Annotate entities" }],
+  }),
 ];
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
 /** The person's settings: their starred Workflows by item ID, whether they are read, and whether a change is saving. */
 const settings = vi.hoisted(() => ({ starred: new Set<string>(), status: "loaded", saving: false }));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
-  return { useUserPreferences: () => ({ status: settings.status, saving: settings.saving, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: settings.starred } }), changePreferences: vi.fn() };
+  return {
+    useUserPreferences: () => ({
+      status: settings.status,
+      saving: settings.saving,
+      preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: settings.starred },
+    }),
+    changePreferences: vi.fn(),
+  };
 });
 /** The Workflows started most recently in the project, by item; module C answers only about those asked. */
 const recent = vi.hoisted(() => ({ items: [] as string[] }));
 vi.mock("../../../api/threads/threadsApi", () => ({
-  listRecentWorkflows: (_project: string, among: readonly string[], limit: number) => Promise.resolve(recent.items.filter((item) => among.includes(item)).slice(0, limit)),
+  listRecentWorkflows: (_project: string, among: readonly string[], limit: number) =>
+    Promise.resolve(recent.items.filter((item) => among.includes(item)).slice(0, limit)),
 }));
 
 let container: HTMLDivElement;
@@ -41,12 +57,26 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
 });
-afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  container.remove();
+});
 
 /** The list with a plain row per Workflow that places its marks, as each caller's row does. */
 async function render(workflows = LISTED, current: string | null = null, landing = false) {
   await act(async () => {
-    root.render(createElement(WorkflowGroupList, { projectId: "fictional-project", workflows, current, landing, row: (workflow, marks) => createElement("p", { key: workflow.reference, "data-workflow": workflow.name }, workflow.name, marks) }));
+    root.render(
+      createElement(WorkflowGroupList, {
+        projectId: "fictional-project",
+        workflows,
+        current,
+        landing,
+        row: (workflow, marks) =>
+          createElement("p", { key: workflow.reference, "data-workflow": workflow.name }, workflow.name, marks),
+      }),
+    );
     await Promise.resolve();
   });
 }
@@ -58,16 +88,25 @@ async function search(words: string) {
     await Promise.resolve();
   });
 }
-const headings = () => [...container.querySelectorAll("h4, button[aria-expanded]")].map((heading) => heading.textContent);
+const headings = () =>
+  [...container.querySelectorAll("h4, button[aria-expanded]")].map((heading) => heading.textContent);
 /** The folded group's toggle: open or not. */
 const shelf = () => container.querySelector<HTMLButtonElement>("button[aria-expanded]");
 const row = (name: string) => container.querySelector(`[data-workflow="${name}"]`);
-const recentRows = () => [...container.querySelectorAll('section[aria-label="workflows.list.groups.recent"] [data-workflow]')].map((shown) => shown.getAttribute("data-workflow"));
+const recentRows = () =>
+  [...container.querySelectorAll('section[aria-label="workflows.list.groups.recent"] [data-workflow]')].map((shown) =>
+    shown.getAttribute("data-workflow"),
+  );
 
 // Spec: F97, RL-4: favourites, the project's, the DMW basis, then the parts of other Workflows folded away, one part alone named in its heading.
 it("folds the parts away, naming the only one", async () => {
   await render();
-  expect(headings()).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.basis", "workflows.list.groups.parts · prepare"]);
+  expect(headings()).toEqual([
+    "workflows.list.groups.favourites",
+    "workflows.list.groups.project",
+    "workflows.list.groups.basis",
+    "workflows.list.groups.parts · prepare",
+  ]);
   expect(shelf()?.getAttribute("aria-expanded")).toBe("false");
   expect(row("prepare")).toBeNull();
 });
@@ -78,7 +117,10 @@ it("folds each category, keeping the open Workflow's row, and opens it on reques
   await render(CATEGORIES, "persons@1");
   expect(headings()).toEqual(["workflows.list.groups.project", "workflows.list.groups.kind"]);
   expect([row("own") !== null, row("places") !== null, row("persons") !== null]).toEqual([true, false, true]);
-  await act(async () => { shelf()?.click(); await Promise.resolve(); });
+  await act(async () => {
+    shelf()?.click();
+    await Promise.resolve();
+  });
   expect(shelf()?.getAttribute("aria-expanded")).toBe("true");
   expect(row("places")).not.toBeNull();
 });
@@ -109,14 +151,21 @@ it.each([
   { status: "loaded", saving: false, held: false },
   { status: "loading", saving: false, held: true },
   { status: "loaded", saving: true, held: false },
-] as const)("stars each Workflow, pressed for a favourite; settings $status, saving $saving: held $held", async ({ status, saving, held }) => {
-  await render();
-  Object.assign(settings, { status, saving });
-  await render();
-  const stars = [...container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
-  // The folded parts show no rows, so no stars, until opened.
-  expect(stars.map((star) => [star.getAttribute("aria-pressed"), star.disabled])).toEqual([["true", held], ["false", held], ["false", held]]);
-});
+] as const)(
+  "stars each Workflow, pressed for a favourite; settings $status, saving $saving: held $held",
+  async ({ status, saving, held }) => {
+    await render();
+    Object.assign(settings, { status, saving });
+    await render();
+    const stars = [...container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+    // The folded parts show no rows, so no stars, until opened.
+    expect(stars.map((star) => [star.getAttribute("aria-pressed"), star.disabled])).toEqual([
+      ["true", held],
+      ["false", held],
+      ["false", held],
+    ]);
+  },
+);
 
 // Spec: F123 (F97, F111): every list leads with the three Workflows started most recently in the project, after the favourites, never a
 // starred one (Sol F123 grouping S4), and reads them again when the project's Threads change (Sol S3: a start in another tab).
@@ -126,13 +175,20 @@ it("leads with the recently started Workflows that aren't starred, after the fav
   expect(headings().slice(0, 2)).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.recent"]);
   expect(recentRows()).toEqual(["own", "modelling", "prepare"]);
   recent.items = ["prepare"];
-  await act(async () => { notifyThreadListChanged(); await Promise.resolve(); await Promise.resolve(); });
+  await act(async () => {
+    notifyThreadListChanged();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
   expect(recentRows()).toEqual(["prepare"]);
 });
 
 // Spec: #251: a list shows a retired Workflow as retired; an active one carries no state.
 it("marks a retired Workflow as retired", async () => {
-  const retired = listedWorkflow("old", { startsNewWork: false, lifecycle: { state: "retired", reason: "Fictional: merged.", replacedBy: "own" } });
+  const retired = listedWorkflow("old", {
+    startsNewWork: false,
+    lifecycle: { state: "retired", reason: "Fictional: merged.", replacedBy: "own" },
+  });
   await render([listedWorkflow("own"), retired]);
   expect(row("old")?.textContent).toContain("reviews.lifecycle.state.retired");
   expect(row("own")?.textContent).not.toContain("reviews.lifecycle.state");
@@ -151,7 +207,9 @@ it("opens the project's own categories on the landing page, not the DMW basis's"
   expect(row("letters")).not.toBeNull();
   expect(row("places")).toBeNull();
   // The sidebar is a list of its own, mounted apart from the landing page.
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   root = createRoot(container);
   await render(workflows, null, false);
   expect(row("letters")).toBeNull();

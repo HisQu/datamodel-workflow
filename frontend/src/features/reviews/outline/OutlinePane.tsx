@@ -71,31 +71,61 @@ export default function OutlinePane({
                 <li key={row.key} role="treeitem" aria-selected={row.key === current}>
                   <button
                     type="button"
-                    className={classNames("app-nav-item flex w-full flex-wrap items-center gap-1 rounded px-2 py-1 text-left text-sm", row.key === current ? "app-nav-item-active" : "")}
+                    className={classNames(
+                      "app-nav-item flex w-full flex-wrap items-center gap-1 rounded px-2 py-1 text-left text-sm",
+                      row.key === current ? "app-nav-item-active" : "",
+                    )}
                     aria-current={row.key === current ? "true" : undefined}
                     onClick={() => {
                       onSelect(row.key);
                     }}
                   >
                     {/* The whole name, wrapped, even in a narrow margin (usability round 4: "D…", "Dispensat…" said nothing). */}
-                    <span className="min-w-[8rem] flex-1 font-medium [overflow-wrap:anywhere]" title={row.unit.term ?? row.name}>
+                    <span
+                      className="min-w-[8rem] flex-1 font-medium [overflow-wrap:anywhere]"
+                      title={row.unit.term ?? row.name}
+                    >
                       {row.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : row.name}
                     </span>
-                    {row.unit.change !== null ? <span className="app-text-muted text-xs">{t(`reviews.curation.changes.${row.unit.change}`)}</span> : null}
+                    {row.unit.change !== null ? (
+                      <span className="app-text-muted text-xs">{t(`reviews.curation.changes.${row.unit.change}`)}</span>
+                    ) : null}
                     {row.level !== null && row.level !== "info" ? <ConflictLevelBadge level={row.level} /> : null}
-                    {row.candidatesToResolve > 0 ? <Chip tone="warning">{t("reviews.curation.outline.duplicate")}</Chip> : null}
+                    {row.candidatesToResolve > 0 ? (
+                      <Chip tone="warning">{t("reviews.curation.outline.duplicate")}</Chip>
+                    ) : null}
                     {row.myMark !== null ? (
-                      <span className={classNames("text-xs font-semibold", row.myMark === "ok" ? "app-status-text-success" : "app-status-text-warning")}>
+                      <span
+                        className={classNames(
+                          "text-xs font-semibold",
+                          row.myMark === "ok" ? "app-status-text-success" : "app-status-text-warning",
+                        )}
+                      >
                         {t(`reviews.curation.marks.short.${row.myMark}`)}
                       </span>
                     ) : null}
                     {presentAt(row.key).length > 0 ? (
-                      <Chip tone="info" title={t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}>
+                      <Chip
+                        tone="info"
+                        title={t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}
+                      >
                         {t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}
                       </Chip>
                     ) : null}
-                    {row.needsMe ? <span className="app-status-text-warning text-xs" title={t("reviews.curation.outline.needsMe")} aria-label={t("reviews.curation.outline.needsMe")}>●</span> : null}
-                    {approverNames(row).length > 0 ? <span className="app-status-text-success basis-full text-xs">✓ {approverNames(row).join(", ")}</span> : null}
+                    {row.needsMe ? (
+                      <span
+                        className="app-status-text-warning text-xs"
+                        title={t("reviews.curation.outline.needsMe")}
+                        aria-label={t("reviews.curation.outline.needsMe")}
+                      >
+                        ●
+                      </span>
+                    ) : null}
+                    {approverNames(row).length > 0 ? (
+                      <span className="app-status-text-success basis-full text-xs">
+                        ✓ {approverNames(row).join(", ")}
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               ))}

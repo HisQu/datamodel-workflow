@@ -9,7 +9,11 @@ function pc(connectorId: string): ListedConnector {
 describe("which PC this browser is on (F78, F86; W-06 design B)", () => {
   it("is the one paired PC, as F78 settled, or the PC that marked this browser at pairing", () => {
     expect(thisPcViewOf([pc("a")], null)).toMatchObject({ kind: "this_pc", pc: { connectorId: "a" }, others: [] });
-    expect(thisPcViewOf([pc("a"), pc("b")], "b")).toMatchObject({ kind: "this_pc", pc: { connectorId: "b" }, others: [{ connectorId: "a" }] });
+    expect(thisPcViewOf([pc("a"), pc("b")], "b")).toMatchObject({
+      kind: "this_pc",
+      pc: { connectorId: "b" },
+      others: [{ connectorId: "a" }],
+    });
     // asks once among several PCs with no mark, and takes a revoked PC's mark for none.
     expect(thisPcViewOf([pc("a"), pc("b")], null).kind).toBe("ask");
     expect(thisPcViewOf([pc("a"), pc("b")], "gone").kind).toBe("ask");

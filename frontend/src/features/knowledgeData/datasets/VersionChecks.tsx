@@ -20,8 +20,20 @@ export default function VersionChecks({ datasetId, version }: { datasetId: strin
   }
   return (
     <div className="space-y-1">
-      <AppButton variant="ghost" size="xs" aria-expanded={open} onClick={() => { setOpen(!open); }}>
-        {open ? t("data.releaseChecks.hide") : t("data.releaseChecks.show", { status: t(`data.releaseChecks.status.${version.checksStatus}`), version: version.checkedAgainst ?? "" })}
+      <AppButton
+        variant="ghost"
+        size="xs"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        {open
+          ? t("data.releaseChecks.hide")
+          : t("data.releaseChecks.show", {
+              status: t(`data.releaseChecks.status.${version.checksStatus}`),
+              version: version.checkedAgainst ?? "",
+            })}
       </AppButton>
       {open ? <LoadedChecks datasetId={datasetId} number={version.number} /> : null}
     </div>
@@ -32,7 +44,8 @@ function LoadedChecks({ datasetId, number }: { datasetId: string; number: number
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => getDatasetVersion(datasetId, number, signal), [datasetId, number]);
   const version = useLoad(load);
-  if (version.state.status !== "loaded") return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
+  if (version.state.status !== "loaded")
+    return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
   const checks = version.state.value.checks;
   return checks === null ? null : <ReleaseChecksPanel checks={checks} />;
 }

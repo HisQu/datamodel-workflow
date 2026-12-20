@@ -61,41 +61,96 @@ const FIXTURES = {
 };
 
 const bundle = await build({
-  stdin: { contents: PAGE, resolveDir: frontend, loader: "tsx" }, bundle: true, write: false, format: "iife", jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" }, logLevel: "error",
-  plugins: [{ name: "fictional-bodies", setup(builder) {
-    builder.onResolve({ filter: /^(react-i18next|\.\/ThreadEntryView|\.\/ToolCallGroupView|\.\/ToolStepBlockView|\.\.\/live\/threadLiveContext)$/ }, (args) => ({ path: args.path, namespace: "fixture" }));
-    builder.onLoad({ filter: /.*/, namespace: "fixture" }, (args) => ({ contents: FIXTURES[args.path], loader: "tsx", resolveDir: frontend }));
-  } }],
+  stdin: { contents: PAGE, resolveDir: frontend, loader: "tsx" },
+  bundle: true,
+  write: false,
+  format: "iife",
+  jsx: "automatic",
+  define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
+  logLevel: "error",
+  plugins: [
+    {
+      name: "fictional-bodies",
+      setup(builder) {
+        builder.onResolve(
+          {
+            filter:
+              /^(react-i18next|\.\/ThreadEntryView|\.\/ToolCallGroupView|\.\/ToolStepBlockView|\.\.\/live\/threadLiveContext)$/,
+          },
+          (args) => ({ path: args.path, namespace: "fixture" }),
+        );
+        builder.onLoad({ filter: /.*/, namespace: "fixture" }, (args) => ({
+          contents: FIXTURES[args.path],
+          loader: "tsx",
+          resolveDir: frontend,
+        }));
+      },
+    },
+  ],
 });
 const css = await postcss([tailwindcss({ content: [log] })]).process("@tailwind utilities;", { from: undefined });
-const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--disable-software-rasterizer", "--in-process-gpu", "--disable-smooth-scrolling"], ...(process.env.CHECK_CHROMIUM ? { executablePath: process.env.CHECK_CHROMIUM } : {}) });
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--disable-gpu", "--disable-software-rasterizer", "--in-process-gpu", "--disable-smooth-scrolling"],
+  ...(process.env.CHECK_CHROMIUM ? { executablePath: process.env.CHECK_CHROMIUM } : {}),
+});
 
 /** A fresh Run page with 30 entries, scrolled to its end. */
 async function open() {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   page.setDefaultTimeout(5000);
-  page.on("pageerror", (error) => { console.log("PAGE ERROR", error.message); });
-  await page.route("http://localhost/run", (route) => route.fulfill({ contentType: "text/html", body: '<body style="margin:0;overflow:clip"><div id="pane" style="position:fixed;top:8px;left:8px;right:8px;height:500px;overflow-y:auto"><div id="root"></div></div></body>' }));
+  page.on("pageerror", (error) => {
+    console.log("PAGE ERROR", error.message);
+  });
+  await page.route("http://localhost/run", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<body style="margin:0;overflow:clip"><div id="pane" style="position:fixed;top:8px;left:8px;right:8px;height:500px;overflow-y:auto"><div id="root"></div></div></body>',
+    }),
+  );
   await page.goto("http://localhost/run");
   await page.addStyleTag({ content: css.css });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await show(page, { last: 30 });
-  await page.waitForFunction(() => { const pane = document.getElementById("pane"); return pane.scrollHeight - pane.clientHeight - pane.scrollTop < 2; });
+  await page.waitForFunction(() => {
+    const pane = document.getElementById("pane");
+    return pane.scrollHeight - pane.clientHeight - pane.scrollTop < 2;
+  });
   return page;
 }
-const settle = (page, ms = 50) => page.evaluate((wait) => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, wait))); }), ms);
-async function show(page, change) { await page.evaluate((next) => { window.show(next); }, change); await settle(page); }
-async function wheel(page, deltaY, settled = true) { await page.mouse.move(500, 150); await page.mouse.wheel(0, deltaY); if (settled) await settle(page); }
+const settle = (page, ms = 50) =>
+  page.evaluate(
+    (wait) =>
+      new Promise((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, wait)));
+      }),
+    ms,
+  );
+async function show(page, change) {
+  await page.evaluate((next) => {
+    window.show(next);
+  }, change);
+  await settle(page);
+}
+async function wheel(page, deltaY, settled = true) {
+  await page.mouse.move(500, 150);
+  await page.mouse.wheel(0, deltaY);
+  if (settled) await settle(page);
+}
 const top = (page) => page.locator("#pane").evaluate((pane) => pane.scrollTop);
-const fromEnd = (page) => page.locator("#pane").evaluate((pane) => pane.scrollHeight - pane.clientHeight - pane.scrollTop);
+const fromEnd = (page) =>
+  page.locator("#pane").evaluate((pane) => pane.scrollHeight - pane.clientHeight - pane.scrollTop);
 const offer = (page, key) => page.getByRole("button", { name: `threads.log.${key}` });
 /** Whether the explanation of problem entry `number`, below its tall output, is in sight: inside the pane and above the message box. */
-const inSight = (page, number) => page.evaluate((anchor) => {
-  const pane = document.getElementById("pane").getBoundingClientRect();
-  const shown = document.getElementById(anchor)?.getBoundingClientRect();
-  return shown !== undefined && shown.top >= pane.top - 1 && shown.bottom <= pane.bottom - 80 + 1;
-}, `explanation-${String(number)}`);
+const inSight = (page, number) =>
+  page.evaluate(
+    (anchor) => {
+      const pane = document.getElementById("pane").getBoundingClientRect();
+      const shown = document.getElementById(anchor)?.getBoundingClientRect();
+      return shown !== undefined && shown.top >= pane.top - 1 && shown.bottom <= pane.bottom - 80 + 1;
+    },
+    `explanation-${String(number)}`,
+  );
 function expect(holds, claim, seen) {
   if (!holds) throw new Error(`${claim} (saw ${JSON.stringify(seen)})`);
 }
@@ -103,27 +158,45 @@ function expect(holds, claim, seen) {
 const CASES = {
   "1. a reader at the end follows new entries and streamed output": async (page) => {
     await show(page, { last: 31 });
-    expect(await fromEnd(page) < 2, "a new entry is followed", await fromEnd(page));
-    await page.evaluate(() => { window.stream(true); });
+    expect((await fromEnd(page)) < 2, "a new entry is followed", await fromEnd(page));
+    await page.evaluate(() => {
+      window.stream(true);
+    });
     await page.waitForTimeout(300);
-    await page.evaluate(() => { window.stream(false); });
+    await page.evaluate(() => {
+      window.stream(false);
+    });
     await settle(page);
-    expect(await fromEnd(page) < 2, "streamed output is followed", await fromEnd(page));
+    expect((await fromEnd(page)) < 2, "streamed output is followed", await fromEnd(page));
   },
   "2. a reader a few lines above the end stays; New entries takes them back, and following resumes": async (page) => {
     await wheel(page, -60);
     const before = await top(page);
     await show(page, { last: 31 });
     await show(page, { last: 32 });
-    expect(await top(page) === before, "a reader 60 px above the end is not moved by new entries", { before, after: await top(page) });
-    expect(await offer(page, "newEntries").count() === 1, "New entries is offered once", await offer(page, "newEntries").count());
+    expect((await top(page)) === before, "a reader 60 px above the end is not moved by new entries", {
+      before,
+      after: await top(page),
+    });
+    expect(
+      (await offer(page, "newEntries").count()) === 1,
+      "New entries is offered once",
+      await offer(page, "newEntries").count(),
+    );
     await offer(page, "newEntries").click();
-    await page.waitForFunction(() => { const pane = document.getElementById("pane"); return pane.scrollHeight - pane.clientHeight - pane.scrollTop < 2; });
+    await page.waitForFunction(() => {
+      const pane = document.getElementById("pane");
+      return pane.scrollHeight - pane.clientHeight - pane.scrollTop < 2;
+    });
     await show(page, { last: 33 });
-    expect(await fromEnd(page) < 2, "after New entries, the next entry is followed", await fromEnd(page));
+    expect((await fromEnd(page)) < 2, "after New entries, the next entry is followed", await fromEnd(page));
   },
-  "3. a reader scrolling up while output streams is not pulled back; back at the end, following resumes": async (page) => {
-    await page.evaluate(() => { window.stream(true); });
+  "3. a reader scrolling up while output streams is not pulled back; back at the end, following resumes": async (
+    page,
+  ) => {
+    await page.evaluate(() => {
+      window.stream(true);
+    });
     for (let notch = 0; notch < 5; notch += 1) {
       await wheel(page, -80, false);
       await page.waitForTimeout(40);
@@ -132,11 +205,17 @@ const CASES = {
     const after = await top(page);
     await page.waitForTimeout(400);
     const later = await top(page);
-    await page.evaluate(() => { window.stream(false); });
-    expect(Math.abs(later - after) <= 1 && await fromEnd(page) > 200, "streamed output never pulls the reader back", { after, later, fromEnd: await fromEnd(page) });
+    await page.evaluate(() => {
+      window.stream(false);
+    });
+    expect(Math.abs(later - after) <= 1 && (await fromEnd(page)) > 200, "streamed output never pulls the reader back", {
+      after,
+      later,
+      fromEnd: await fromEnd(page),
+    });
     await wheel(page, 100_000);
     await show(page, { last: 31 });
-    expect(await fromEnd(page) < 2, "back at the end, the next entry is followed", await fromEnd(page));
+    expect((await fromEnd(page)) < 2, "back at the end, the next entry is followed", await fromEnd(page));
   },
   "4. a following reader sees a recorded problem's explanation": async (page) => {
     await show(page, { last: 31, problems: [31] });
@@ -146,8 +225,15 @@ const CASES = {
     await wheel(page, -400);
     const before = await top(page);
     await show(page, { last: 31, problems: [31] });
-    expect(await top(page) === before, "a reader 400 px above the end is not moved by a problem", { before, after: await top(page) });
-    expect(await offer(page, "newProblem").count() === 1, "the button names the problem", await offer(page, "newProblem").count());
+    expect((await top(page)) === before, "a reader 400 px above the end is not moved by a problem", {
+      before,
+      after: await top(page),
+    });
+    expect(
+      (await offer(page, "newProblem").count()) === 1,
+      "the button names the problem",
+      await offer(page, "newProblem").count(),
+    );
     await offer(page, "newProblem").click();
     await page.waitForFunction((anchor) => {
       const pane = document.getElementById("pane").getBoundingClientRect();
@@ -168,12 +254,17 @@ try {
       failed += 1;
       console.log(`FAIL ${name}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
-      if (process.env.CHECK_SHOTS) await page.screenshot({ path: path.join(process.env.CHECK_SHOTS, `${name.slice(0, 1)}.png`) });
+      if (process.env.CHECK_SHOTS)
+        await page.screenshot({ path: path.join(process.env.CHECK_SHOTS, `${name.slice(0, 1)}.png`) });
       await page.close();
     }
   }
 } finally {
   await browser.close();
 }
-console.log(failed === 0 ? "Run follow: every case holds." : `Run follow: ${String(failed)} of ${String(Object.keys(CASES).length)} cases fail.`);
+console.log(
+  failed === 0
+    ? "Run follow: every case holds."
+    : `Run follow: ${String(failed)} of ${String(Object.keys(CASES).length)} cases fail.`,
+);
 process.exit(failed === 0 ? 0 : 1);

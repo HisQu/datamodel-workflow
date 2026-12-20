@@ -50,9 +50,13 @@ describe("buildOntologyViewerModel", () => {
     expect(classes.find((entity) => entity.iri === `${EX}Monk`)?.parents).toEqual([`${EX}Person`, `${EX}External`]);
     expect(classes.find((entity) => entity.iri === `${EX}External`)?.notHeld).toBe(true);
     // A parent declared as another kind (a class named as a property's parent) is no stub in the property tree.
-    expect(childrenOf(model.entitiesByType.objectProperties, ONTOLOGY_ROOT_IRIS.objectProperties)).toEqual([`${EX}livesIn`]);
+    expect(childrenOf(model.entitiesByType.objectProperties, ONTOLOGY_ROOT_IRIS.objectProperties)).toEqual([
+      `${EX}livesIn`,
+    ]);
     expect(childrenOf(model.entitiesByType.individuals, ONTOLOGY_ROOT_IRIS.individuals)).toEqual([`${EX}gerold`]);
-    expect(model.entitiesByType.dataProperties.map((entity) => entity.iri)).toEqual([ONTOLOGY_ROOT_IRIS.dataProperties]);
+    expect(model.entitiesByType.dataProperties.map((entity) => entity.iri)).toEqual([
+      ONTOLOGY_ROOT_IRIS.dataProperties,
+    ]);
   });
 
   // Spec: F29 (orchestrator, 10 Dec) and IM-DATA-MODEL: a term's definition shows in the viewer's language first,
@@ -66,7 +70,9 @@ describe("buildOntologyViewerModel", () => {
       ],
     };
     const definitionIn = (language: string) =>
-      buildOntologyViewerModel(listing([monk]), language).entitiesByType.classes.find((entity) => entity.iri === monk.iri)?.definition;
+      buildOntologyViewerModel(listing([monk]), language).entitiesByType.classes.find(
+        (entity) => entity.iri === monk.iri,
+      )?.definition;
 
     expect(definitionIn("de")).toEqual([
       { value: "Ein Ordensangehöriger.", language: "de" },
@@ -121,13 +127,21 @@ describe("orderedLabels", () => {
 // Spec: #240: a change set's terms show in the existing hierarchy, placed by their ancestors, not as raw triples.
 describe("narrowedTree", () => {
   const classes = buildOntologyViewerModel(
-    listing([card("Person", "class"), card("Monk", "class", ["Person"]), card("Abbot", "class", ["Monk"]), card("Nun", "class", ["Person"]), card("Abbey", "class")]),
+    listing([
+      card("Person", "class"),
+      card("Monk", "class", ["Person"]),
+      card("Abbot", "class", ["Monk"]),
+      card("Nun", "class", ["Person"]),
+      card("Abbey", "class"),
+    ]),
     "en",
   ).entitiesByType.classes;
 
   it("keeps the changed terms, their ancestors and the root, and only the children that stay", () => {
     const tree = narrowedTree(classes, new Set([`${EX}Abbot`, `${EX}Abbey`]));
-    expect(tree.map((entity) => entity.iri).toSorted()).toEqual([ONTOLOGY_ROOT_IRIS.classes, `${EX}Abbey`, `${EX}Abbot`, `${EX}Monk`, `${EX}Person`].toSorted());
+    expect(tree.map((entity) => entity.iri).toSorted()).toEqual(
+      [ONTOLOGY_ROOT_IRIS.classes, `${EX}Abbey`, `${EX}Abbot`, `${EX}Monk`, `${EX}Person`].toSorted(),
+    );
     expect(childrenOf(tree, `${EX}Person`)).toEqual([`${EX}Monk`]);
     expect(childrenOf(tree, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}Abbey`, `${EX}Person`]);
     // is empty when no changed term is of this kind.
@@ -135,7 +149,10 @@ describe("narrowedTree", () => {
   });
 
   it("keeps the root that holds a cycle of parents, so a term in it still shows", () => {
-    const cycle = buildOntologyViewerModel(listing([card("Alpha", "class", ["Beta"]), card("Beta", "class", ["Alpha"])]), "en").entitiesByType.classes;
+    const cycle = buildOntologyViewerModel(
+      listing([card("Alpha", "class", ["Beta"]), card("Beta", "class", ["Alpha"])]),
+      "en",
+    ).entitiesByType.classes;
     const tree = narrowedTree(cycle, new Set([`${EX}Alpha`]));
     expect(tree.some((entity) => entity.iri === ONTOLOGY_ROOT_IRIS.classes)).toBe(true);
     expect(childrenOf(tree, ONTOLOGY_ROOT_IRIS.classes)?.length).toBe(1);

@@ -17,7 +17,11 @@ export type ConnectorPresence =
 
 export type PresenceStatus = "connected" | "outdated" | "offline";
 
-export function connectorPresenceOf(connectors: readonly ListedConnector[], mark: ThisPcMark, offered: ConnectorDownloads | null): ConnectorPresence {
+export function connectorPresenceOf(
+  connectors: readonly ListedConnector[],
+  mark: ThisPcMark,
+  offered: ConnectorDownloads | null,
+): ConnectorPresence {
   const view = thisPcViewOf(pcConnectorsOf(connectors), mark);
   if (view.kind === "no_pc") return { kind: "no_pc" };
   if (view.kind === "this_pc") return { kind: "this_pc", pc: view.pc, update: updateOffer(view.pc, offered) };

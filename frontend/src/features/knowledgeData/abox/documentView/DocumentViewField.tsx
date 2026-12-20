@@ -22,7 +22,8 @@ export default function DocumentViewField({ projectId, decision }: { projectId: 
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readDocumentViewChoice(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   // A project with no view to choose and none bound has nothing to set here.
   if (state.value.views.length === 0 && state.value.bound === null) return null;
   const requirement = requirementOf(t, decision);
@@ -31,27 +32,62 @@ export default function DocumentViewField({ projectId, decision }: { projectId: 
 }
 
 /** `refused`: why the person may not change the view, `null` where they may. */
-function DocumentViewChooser({ projectId, choice, refused }: { projectId: string; choice: DocumentViewChoice; refused: string | null }) {
+function DocumentViewChooser({
+  projectId,
+  choice,
+  refused,
+}: {
+  projectId: string;
+  choice: DocumentViewChoice;
+  refused: string | null;
+}) {
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<string | null>(choice.bound);
   // Bindings made for a project without any get their ID once, so a save tried again commits the same item.
   const [newBindingsId] = useState(() => newItemId());
   // A binding whose view is gone, or no view, is named as such and can be cleared to Generic.
   const unavailable = choice.bound !== null && !choice.views.some((view) => view.itemId === choice.bound);
-  const name = chosen === null ? t("projects.settings.documentView.generic") : (choice.views.find((view) => view.itemId === chosen)?.name ?? t("projects.settings.documentView.unavailable"));
-  const commits = useCallback(() => [documentViewCommit(projectId, newBindingsId, chosen, t("projects.settings.documentView.bindingsName"))], [projectId, newBindingsId, chosen, t]);
+  const name =
+    chosen === null
+      ? t("projects.settings.documentView.generic")
+      : (choice.views.find((view) => view.itemId === chosen)?.name ?? t("projects.settings.documentView.unavailable"));
+  const commits = useCallback(
+    () => [documentViewCommit(projectId, newBindingsId, chosen, t("projects.settings.documentView.bindingsName"))],
+    [projectId, newBindingsId, chosen, t],
+  );
   return (
     <section className="space-y-3">
       <Field label={t("projects.settings.documentView.label")} {...(refused === null ? {} : { hint: refused })}>
         {(control) => (
-          <select {...control} className={FORM_SELECT_CLASS} value={chosen ?? ""} disabled={refused !== null} onChange={(event) => { setChosen(event.target.value === "" ? null : event.target.value); }}>
+          <select
+            {...control}
+            className={FORM_SELECT_CLASS}
+            value={chosen ?? ""}
+            disabled={refused !== null}
+            onChange={(event) => {
+              setChosen(event.target.value === "" ? null : event.target.value);
+            }}
+          >
             <option value="">{t("projects.settings.documentView.generic")}</option>
-            {unavailable ? <option value={choice.bound}>{t("projects.settings.documentView.unavailable")}</option> : null}
-            {choice.views.map((view) => <option key={view.itemId} value={view.itemId}>{view.name}</option>)}
+            {unavailable ? (
+              <option value={choice.bound}>{t("projects.settings.documentView.unavailable")}</option>
+            ) : null}
+            {choice.views.map((view) => (
+              <option key={view.itemId} value={view.itemId}>
+                {view.name}
+              </option>
+            ))}
           </select>
         )}
       </Field>
-      {chosen === choice.bound ? null : <AddToChangeSet projectId={projectId} defaultTitle={t("projects.settings.documentView.changeTitle", { view: name })} commits={commits} blockedBy={null} />}
+      {chosen === choice.bound ? null : (
+        <AddToChangeSet
+          projectId={projectId}
+          defaultTitle={t("projects.settings.documentView.changeTitle", { view: name })}
+          commits={commits}
+          blockedBy={null}
+        />
+      )}
     </section>
   );
 }

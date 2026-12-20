@@ -107,7 +107,12 @@ to_merge = [
 "connector/layers.json" = 0
 "frontend/shared-components.json" = 0
 "frontend/scripts/gates-baseline.json" = 1
+"frontend/.prettierignore" = { entries = 1, table = "packed" }
 """
+PRETTIER_IGNORE: Final = (
+    "src/api/generated\n\n# packed: files left unformatted until split.\n# More words.\n"
+    "src/Big.tsx\n\nsrc/vendor\n"
+)
 CATALOGUE: Final = (
     "# UI\n\nThe standard.\n\n<!-- catalogue:begin -->\n<!-- catalogue:end -->\n\nTheme.\n"
 )
@@ -143,6 +148,7 @@ def repository(tmp_path: Path) -> Path:
     _write(tmp_path, "scripts/code_map.toml", INPUTS)
     _write(tmp_path, "scripts/owner_map.toml", OWNER_MAP)
     _write(tmp_path, "frontend/scripts/gates-baseline.json", compact_json_text(GATES))
+    _write(tmp_path, "frontend/.prettierignore", PRETTIER_IGNORE)
     _write(tmp_path, "server/src/dmw/content/records.py", 'COLLECTION_NAME = "content_records"\n')
     _write(tmp_path, "docs/architecture.md", ARCHITECTURE)
     _write(tmp_path, "server/pyproject.toml", CONTRACTS)
@@ -325,6 +331,14 @@ LAYERS_WITH_A_NESTED_EXCEPTION: Final = {
         ),
         (
             {
+                "frontend/.prettierignore": PRETTIER_IGNORE.replace(
+                    "Big.tsx\n", "Big.tsx\nsrc/X.ts\n"
+                )
+            },
+            "baseline frontend/.prettierignore grew: 2 entries, ceiling 1",
+        ),
+        (
+            {
                 "server/src/dmw/accounts/store.py": (
                     'due = connection.document_collection("billing_due")\n'
                 )
@@ -351,6 +365,7 @@ LAYERS_WITH_A_NESTED_EXCEPTION: Final = {
         "a nested baseline that grew",
         "an allowance count that grew",
         "a baseline that shrank under its ceiling",
+        "a file added to the formatter's packed list",
         "a collection opened by name that no row claims",
         "a field the map does not know",
     ],

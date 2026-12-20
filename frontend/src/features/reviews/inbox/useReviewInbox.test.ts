@@ -15,12 +15,27 @@ const inboxWith = (waiting: number): Inbox => ({
   waitingForMe: [],
   sentBackToMe: [],
   myOpenProposals: [],
-  knowledgeData: { waitingForMe: Array.from({ length: waiting }, (_, index) => ({ source: `s${String(index)}`, iri: "i", document: "d", statements: 1, by: "u", recordedAt: "2026-10-29T01:00:00Z", newerPendingCount: 0 })), myProposals: [] },
+  knowledgeData: {
+    waitingForMe: Array.from({ length: waiting }, (_, index) => ({
+      source: `s${String(index)}`,
+      iri: "i",
+      document: "d",
+      statements: 1,
+      by: "u",
+      recordedAt: "2026-10-29T01:00:00Z",
+      newerPendingCount: 0,
+    })),
+    myProposals: [],
+  },
 });
 
 function Shows({ name }: { name: string }) {
   const state = useReviewInbox("project");
-  return createElement("span", { "data-name": name }, state?.status === "loaded" ? String(state.value.knowledgeData.waitingForMe.length) : "-");
+  return createElement(
+    "span",
+    { "data-name": name },
+    state?.status === "loaded" ? String(state.value.knowledgeData.waitingForMe.length) : "-",
+  );
 }
 
 let host: HTMLDivElement;
@@ -33,36 +48,61 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
 it("reads the inbox again when a change set changes, so a saved proposal shows in My open proposals (TR-B3-04)", async () => {
-  await act(async () => { root.render(createElement(Shows, { name: "sidebar" })); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(Shows, { name: "sidebar" }));
+    await Promise.resolve();
+  });
   expect(getInbox).toHaveBeenCalledTimes(1);
-  await act(async () => { notifyChangeSetsChanged(); await Promise.resolve(); });
+  await act(async () => {
+    notifyChangeSetsChanged();
+    await Promise.resolve();
+  });
   expect(getInbox).toHaveBeenCalledTimes(2);
 });
 
 it("reads once for every place that shows it, and a refresh reaches them all (F108, Sol r1 S3)", async () => {
   getInbox.mockResolvedValueOnce(inboxWith(0)).mockResolvedValueOnce(inboxWith(1));
   await act(async () => {
-    root.render(createElement("div", null, createElement(Shows, { name: "sidebar" }), createElement(Shows, { name: "badge" })));
+    root.render(
+      createElement("div", null, createElement(Shows, { name: "sidebar" }), createElement(Shows, { name: "badge" })),
+    );
     await Promise.resolve();
   });
   expect(getInbox).toHaveBeenCalledOnce();
   expect(host.textContent).toBe("00");
-  await act(async () => { notifyChangeSetsChanged(); await Promise.resolve(); });
+  await act(async () => {
+    notifyChangeSetsChanged();
+    await Promise.resolve();
+  });
   expect(host.textContent).toBe("11");
 });
 
 it("reads once when a view asks again while the first read is on its way, and again once it is back (Sol r2b M2)", async () => {
   let answer: (inbox: Inbox) => void = () => undefined;
-  getInbox.mockImplementationOnce(() => new Promise<Inbox>((resolve) => { answer = resolve; }));
-  await act(async () => { root.render(createElement(Shows, { name: "sidebar" })); await Promise.resolve(); });
+  getInbox.mockImplementationOnce(
+    () =>
+      new Promise<Inbox>((resolve) => {
+        answer = resolve;
+      }),
+  );
+  await act(async () => {
+    root.render(createElement(Shows, { name: "sidebar" }));
+    await Promise.resolve();
+  });
   revalidateReviewInbox("project");
   expect(getInbox).toHaveBeenCalledOnce();
-  await act(async () => { answer(inboxWith(0)); await Promise.resolve(); });
+  await act(async () => {
+    answer(inboxWith(0));
+    await Promise.resolve();
+  });
   revalidateReviewInbox("project");
   expect(getInbox).toHaveBeenCalledTimes(2);
 });

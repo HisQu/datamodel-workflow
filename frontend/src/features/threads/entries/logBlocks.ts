@@ -1,4 +1,11 @@
-import type { StepOutputPayload, StructuredOutput, ThreadEntry, ToolCallPayload, ToolTurnFinishedPayload, ToolTurnRequestedPayload } from "../../../api/threads/liveMessages";
+import type {
+  StepOutputPayload,
+  StructuredOutput,
+  ThreadEntry,
+  ToolCallPayload,
+  ToolTurnFinishedPayload,
+  ToolTurnRequestedPayload,
+} from "../../../api/threads/liveMessages";
 import { agentMemorySave } from "../../memories/agentSave";
 import { reviewedInputOf } from "./humanStepResponse";
 
@@ -38,8 +45,15 @@ export interface ToolCallGroupStats {
 export function toolCallGroupStats(calls: ToolCallsBlock["calls"]): ToolCallGroupStats {
   const first = calls[0];
   const start = first === undefined ? 0 : Date.parse(first.payload.started_at);
-  const end = calls.reduce((latest, call) => Math.max(latest, Date.parse(call.payload.started_at) + call.payload.duration_milliseconds), start);
-  return { milliseconds: Math.max(0, end - start), count: calls.length, failed: calls.filter((call) => call.payload.outcome !== "ok").length };
+  const end = calls.reduce(
+    (latest, call) => Math.max(latest, Date.parse(call.payload.started_at) + call.payload.duration_milliseconds),
+    start,
+  );
+  return {
+    milliseconds: Math.max(0, end - start),
+    count: calls.length,
+    failed: calls.filter((call) => call.payload.outcome !== "ok").length,
+  };
 }
 
 /** The step a turn ran, from its request, so its outputs can be named. */
@@ -102,7 +116,13 @@ export function logView(entries: readonly ThreadEntry[]): LogView {
       }
     } else if (payload.kind === "tool_turn_requested") {
       release();
-      blocks.push({ kind: "toolStep", turnId: payload.turn_id, request: { ...entry, payload }, outputs: [], finished: null });
+      blocks.push({
+        kind: "toolStep",
+        turnId: payload.turn_id,
+        request: { ...entry, payload },
+        outputs: [],
+        finished: null,
+      });
     } else if (open !== null && payload.kind === "step_output" && payload.turn_id === open.turnId) {
       blocks[blocks.length - 1] = { ...open, outputs: [...open.outputs, { ...entry, payload }] };
     } else if (open !== null && payload.kind === "tool_turn_finished" && payload.turn_id === open.turnId) {

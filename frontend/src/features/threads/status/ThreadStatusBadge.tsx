@@ -26,13 +26,39 @@ interface ThreadStatusBadgeProps {
  * One status per Thread, the same in the list and on the page: module C's status, shown as the one table of Run state
  * labels says (`RUN_STATE_LABELS`); nothing where it shows no label. The hover keeps module C's exact explanation.
  */
-export default function ThreadStatusBadge({ status, waiting = null, hostName = null, blocked = null, completedInFork = false, seen = true, compact = false, className }: ThreadStatusBadgeProps) {
+export default function ThreadStatusBadge({
+  status,
+  waiting = null,
+  hostName = null,
+  blocked = null,
+  completedInFork = false,
+  seen = true,
+  compact = false,
+  className,
+}: ThreadStatusBadgeProps) {
   const { t } = useTranslation();
   if (completedInFork) {
-    return <Chip tone="success" size={compact ? "compact" : "small"} className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}>{t("threads.waits.completedInForkBadge")}</Chip>;
+    return (
+      <Chip
+        tone="success"
+        size={compact ? "compact" : "small"}
+        className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}
+      >
+        {t("threads.waits.completedInForkBadge")}
+      </Chip>
+    );
   }
   if (blocked !== null) {
-    return <Chip tone="warning" size={compact ? "compact" : "small"} title={blocked} className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}>{t("threads.waits.blocked")}</Chip>;
+    return (
+      <Chip
+        tone="warning"
+        size={compact ? "compact" : "small"}
+        title={blocked}
+        className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}
+      >
+        {t("threads.waits.blocked")}
+      </Chip>
+    );
   }
   const label = RUN_STATE_LABELS[status];
   const shown = label === null || (label.unseenOnly === true && seen) ? null : label;
@@ -42,7 +68,11 @@ export default function ThreadStatusBadge({ status, waiting = null, hostName = n
     <Chip
       tone={shown?.tone ?? "info"}
       size={compact ? "compact" : "small"}
-      title={status === "input" && waiting !== null ? requestWaitText(waiting, null, hostName, t) : t(`threads.status.${status}.explanation`)}
+      title={
+        status === "input" && waiting !== null
+          ? requestWaitText(waiting, null, hostName, t)
+          : t(`threads.status.${status}.explanation`)
+      }
       icon={shown?.spinning === true ? <SpinnerIcon className="h-3 w-3" /> : null}
       className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}
     >

@@ -23,8 +23,12 @@ function blockedStatements(error: UiError, results: readonly Extraction[]): Bloc
     if (!isJsonObject(problem) || typeof problem["reason"] !== "string") return [];
     const { extraction, index } = problem;
     // The server's statement numbers count from 1 in the stored order (`bodies.py`).
-    const statement = typeof index !== "number" ? undefined
-      : results.find((result) => result.source === extraction)?.instanceStatements.find((candidate) => candidate.number === index + 1);
+    const statement =
+      typeof index !== "number"
+        ? undefined
+        : results
+            .find((result) => result.source === extraction)
+            ?.instanceStatements.find((candidate) => candidate.number === index + 1);
     return [{ words: statement === undefined ? null : wordsOf(statement), reason: problem["reason"] }];
   });
 }
@@ -45,7 +49,12 @@ export default function BlockedStatements({ error, results }: { error: UiError; 
       {blocked.map((statement, position) => (
         // The checker may give the same reason for several statements.
         <li key={`${String(position)}:${statement.reason}`} className="break-words">
-          {statement.words === null ? null : <><q className="font-semibold">{statement.words}</q>{" — "}</>}
+          {statement.words === null ? null : (
+            <>
+              <q className="font-semibold">{statement.words}</q>
+              {" — "}
+            </>
+          )}
           {statement.reason}
         </li>
       ))}

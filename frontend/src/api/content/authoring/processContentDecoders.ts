@@ -81,7 +81,18 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
     case "artifact":
       return { kind, definition: decodeArtifactContent(content) };
     case "prompt":
-      return { kind, definition: { kind, name: readString(content, "name"), text: readString(content, "text"), ...keptMembers(content, { ...PROCESS_MEMBERS, description: (description) => readString({ description }, "description") }) } };
+      return {
+        kind,
+        definition: {
+          kind,
+          name: readString(content, "name"),
+          text: readString(content, "text"),
+          ...keptMembers(content, {
+            ...PROCESS_MEMBERS,
+            description: (description) => readString({ description }, "description"),
+          }),
+        },
+      };
     case "tool":
       return { kind, definition: decodeToolScript(content) };
     case "skill":
@@ -127,14 +138,22 @@ type ReadWorkflowMembers = "kind" | "name" | "description" | "structure" | "step
 const LABEL_LIST_KEPT_READERS = {
   ...PROCESS_MEMBERS,
   translations: decodeLabelListTranslations,
-} satisfies { readonly [K in Exclude<keyof LabelListContent, "kind" | "name" | "description" | "labels">]-?: (value: unknown) => NonNullable<LabelListContent[K]> };
+} satisfies {
+  readonly [K in Exclude<keyof LabelListContent, "kind" | "name" | "description" | "labels">]-?: (
+    value: unknown,
+  ) => NonNullable<LabelListContent[K]>;
+};
 
 /**
  * A reader for every other member of the schema's `WorkflowContent`, optional ones included (`-?`):
  * a member the server adds fails the typecheck here until it is read or kept, so saving can't drop
  * it silently (WD-1+3; W-22 landing 2 lost a declaration that way).
  */
-type WorkflowKeptReaders = { readonly [K in Exclude<keyof WorkflowContent, ReadWorkflowMembers>]-?: (value: unknown) => NonNullable<WorkflowContent[K]> };
+type WorkflowKeptReaders = {
+  readonly [K in Exclude<keyof WorkflowContent, ReadWorkflowMembers>]-?: (
+    value: unknown,
+  ) => NonNullable<WorkflowContent[K]>;
+};
 
 const WORKFLOW_KEPT_READERS = {
   ...PROCESS_MEMBERS,
@@ -157,7 +176,12 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
     structure: { kind: "sequence" },
     steps: readArray(content["steps"], "Workflow steps", decodeWorkflowStep),
     exports: decodeRecord(content["exports"], "exports", decodeBinding),
-    derived_from: typeof derivedFrom === "string" ? derivedFrom : Array.isArray(derivedFrom) ? readStrings(derivedFrom, "derived from") : null,
+    derived_from:
+      typeof derivedFrom === "string"
+        ? derivedFrom
+        : Array.isArray(derivedFrom)
+          ? readStrings(derivedFrom, "derived from")
+          : null,
     ...keptMembers(content, WORKFLOW_KEPT_READERS),
   };
 }
@@ -172,7 +196,12 @@ function decodeOutcomeCondition(value: unknown): ApiSchema<"OutcomeCondition"> {
       return { kind: condition["kind"], step, part: readString(condition, "part") };
     case "choice_made":
       // `part`: the export holding the choice, where `step` names a sub-workflow use (ADR-0043 D7).
-      return { kind: "choice_made", step, choice: readString(condition, "choice"), ...keptMembers(condition, { part: (part) => readString({ part }, "part") }) };
+      return {
+        kind: "choice_made",
+        step,
+        choice: readString(condition, "choice"),
+        ...keptMembers(condition, { part: (part) => readString({ part }, "part") }),
+      };
     default:
       throw new JsonContractError("Unknown outcome condition kind.");
   }
@@ -182,7 +211,11 @@ function decodeOutcomeCondition(value: unknown): ApiSchema<"OutcomeCondition"> {
 const SUB_WORKFLOW_KEPT_READERS = {
   input_bindings: (bindings: unknown) => decodeRecord(bindings, "input bindings", decodeBinding),
   definitions: (definitions: unknown) => decodeRecord(definitions, "definitions", decodeDefinitionBinding),
-} satisfies { readonly [K in Exclude<keyof ApiSchema<"SubWorkflowUse">, "key" | "role" | "workflow">]-?: (value: unknown) => NonNullable<ApiSchema<"SubWorkflowUse">[K]> };
+} satisfies {
+  readonly [K in Exclude<keyof ApiSchema<"SubWorkflowUse">, "key" | "role" | "workflow">]-?: (
+    value: unknown,
+  ) => NonNullable<ApiSchema<"SubWorkflowUse">[K]>;
+};
 
 /**
  * A placement of a Workflow (P-13, ADR-0043 D1): a pinned step, a pinned sub-workflow or an
@@ -222,7 +255,9 @@ function decodeDefinitionBinding(value: unknown): ApiSchema<"DefinitionBinding">
   const binding = readObject(value, "definition binding");
   return {
     definition: readString(binding, "definition"),
-    ...keptMembers(binding, { input_bindings: (bindings: unknown) => decodeRecord(bindings, "input bindings", decodeBinding) }),
+    ...keptMembers(binding, {
+      input_bindings: (bindings: unknown) => decodeRecord(bindings, "input bindings", decodeBinding),
+    }),
   };
 }
 
@@ -261,10 +296,18 @@ export function decodeArtifactContent(content: JsonObject): ArtifactContent {
     kind: "artifact",
     name: readString(content, "name"),
     media_type: readOneOf(content, "media_type", MEDIA_TYPES),
-    ...keptMembers(content, { ...PROCESS_MEMBERS, description: (description) => readString({ description }, "description") }),
+    ...keptMembers(content, {
+      ...PROCESS_MEMBERS,
+      description: (description) => readString({ description }, "description"),
+    }),
     schema: readString(content, "schema"),
-    derived_from: content["derived_from"] === null || content["derived_from"] === undefined ? [] : readStrings(content["derived_from"], "derived from"),
-    ...(content["built"] === null || content["built"] === undefined ? {} : { built: decodeBuiltRecord(content["built"]) }),
+    derived_from:
+      content["derived_from"] === null || content["derived_from"] === undefined
+        ? []
+        : readStrings(content["derived_from"], "derived from"),
+    ...(content["built"] === null || content["built"] === undefined
+      ? {}
+      : { built: decodeBuiltRecord(content["built"]) }),
     content: content["content"],
   };
 }

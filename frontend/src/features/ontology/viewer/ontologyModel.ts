@@ -34,7 +34,11 @@ export function entityTypeOfKind(kind: TermKind): OntologyEntityType {
 
 /** `whole` is the listing of every module the version sees: a parent it declares is held even
  * when `listing` shows only one module or a slice. */
-export function buildOntologyViewerModel(listing: OntologyTermListing, preferredLanguage: string, whole: OntologyTermListing = listing): OntologyViewerModel {
+export function buildOntologyViewerModel(
+  listing: OntologyTermListing,
+  preferredLanguage: string,
+  whole: OntologyTermListing = listing,
+): OntologyViewerModel {
   const declaredAnywhere = new Set(whole.terms.map((term) => term.iri));
   const entitiesByType = Object.fromEntries(
     ONTOLOGY_ENTITY_TYPES.map((type) => [
@@ -50,7 +54,12 @@ export function buildOntologyViewerModel(listing: OntologyTermListing, preferred
   return { source: { version: listing.version }, entitiesByType };
 }
 
-function buildTree(type: OntologyEntityType, terms: readonly TermCard[], preferredLanguage: string, declaredAnywhere: ReadonlySet<string>): OntologyEntity[] {
+function buildTree(
+  type: OntologyEntityType,
+  terms: readonly TermCard[],
+  preferredLanguage: string,
+  declaredAnywhere: ReadonlySet<string>,
+): OntologyEntity[] {
   const rootIri = ONTOLOGY_ROOT_IRIS[type];
   const declared = new Set(terms.map((term) => term.iri));
   const entities = new Map<string, OntologyEntity>(
@@ -64,7 +73,10 @@ function buildTree(type: OntologyEntityType, terms: readonly TermCard[], preferr
           label: orderedLabels(term.labels, preferredLanguage),
           definition: orderedLabels(term.definitions, preferredLanguage),
           // A parent declared as another kind of term belongs to another tree.
-          parents: term.parents.filter((parent) => parent !== term.iri && (declared.has(parent) || parent === rootIri || !declaredAnywhere.has(parent))),
+          parents: term.parents.filter(
+            (parent) =>
+              parent !== term.iri && (declared.has(parent) || parent === rootIri || !declaredAnywhere.has(parent)),
+          ),
           children: [],
           domain: [...term.domain],
           range: [...term.range],
@@ -75,7 +87,17 @@ function buildTree(type: OntologyEntityType, terms: readonly TermCard[], preferr
   );
   for (const parent of new Set(terms.flatMap((term) => term.parents))) {
     if (declaredAnywhere.has(parent) || parent === rootIri) continue;
-    entities.set(parent, { iri: parent, type, label: [], definition: [], parents: [], children: [], domain: [], range: [], notHeld: true });
+    entities.set(parent, {
+      iri: parent,
+      type,
+      label: [],
+      definition: [],
+      parents: [],
+      children: [],
+      domain: [],
+      range: [],
+      notHeld: true,
+    });
   }
   const root: OntologyEntity = {
     iri: rootIri,
@@ -134,7 +156,9 @@ export function orderedLabels(labels: readonly TermLabel[], preferredLanguage: s
   };
   return [...labels]
     .sort((left, right) => rank(left) - rank(right))
-    .map((label) => (label.language === null ? { value: label.text } : { value: label.text, language: label.language }));
+    .map((label) =>
+      label.language === null ? { value: label.text } : { value: label.text, language: label.language },
+    );
 }
 
 function primaryLanguage(tag: string): string {
@@ -155,5 +179,7 @@ export function narrowedTree(entities: readonly OntologyEntity[], iris: Readonly
     // Where the tree hangs it: below its declared parents, or below the root for a term with none or caught in a cycle.
     pending.push(...entities.filter((other) => other.children.includes(iri)).map((other) => other.iri));
   }
-  return entities.filter((entity) => kept.has(entity.iri)).map((entity) => ({ ...entity, children: entity.children.filter((child) => kept.has(child)) }));
+  return entities
+    .filter((entity) => kept.has(entity.iri))
+    .map((entity) => ({ ...entity, children: entity.children.filter((child) => kept.has(child)) }));
 }

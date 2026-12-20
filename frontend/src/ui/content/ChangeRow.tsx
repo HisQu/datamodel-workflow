@@ -8,7 +8,9 @@ export function ChangeMark({ kind }: { kind: ChangeKind }) {
   const { t } = useTranslation();
   return (
     <>
-      <span aria-hidden={true} className="select-none">{CHANGE_SIGN[kind]} </span>
+      <span aria-hidden={true} className="select-none">
+        {CHANGE_SIGN[kind]}{" "}
+      </span>
       {kind === "unchanged" ? null : <span className="sr-only">{t(`common.changes.${kind}`)} </span>}
     </>
   );

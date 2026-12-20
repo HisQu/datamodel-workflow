@@ -159,11 +159,7 @@
 
 [data-theme="retro"] .app-button-danger-solid {
   border-color: color-mix(in srgb, var(--app-danger) 72%, #5b382d);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--app-danger) 78%, #f2ddd4) 0%,
-    var(--app-danger) 100%
-  );
+  background: linear-gradient(180deg, color-mix(in srgb, var(--app-danger) 78%, #f2ddd4) 0%, var(--app-danger) 100%);
   color: var(--app-text);
 }
 

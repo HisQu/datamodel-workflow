@@ -11,7 +11,13 @@ const prepare = vi.hoisted(() => vi.fn());
 vi.mock("../../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }) }));
 
 const message = (threadId: string, number: number, text: string): ThreadEntry =>
-  ({ thread_id: threadId, number, at: "2026-10-28T20:00:00Z", author: { kind: "user", user_id: "fictional-user" }, payload: { kind: "message", text, mentions: [] } }) as unknown as ThreadEntry;
+  ({
+    thread_id: threadId,
+    number,
+    at: "2026-10-28T20:00:00Z",
+    author: { kind: "user", user_id: "fictional-user" },
+    payload: { kind: "message", text, mentions: [] },
+  }) as unknown as ThreadEntry;
 
 /** One Thread as its view mounts it: its log, and Keep as memory reading that log. */
 function Thread({ threadId, entries }: { threadId: string; entries: readonly ThreadEntry[] }) {
@@ -23,7 +29,13 @@ function Thread({ threadId, entries }: { threadId: string; entries: readonly Thr
     createElement(
       "div",
       { ref: setElement },
-      entries.map((entry) => createElement("div", { key: entry.number, [ENTRY_BODY_ATTRIBUTE]: entry.number }, (entry.payload as { text: string }).text)),
+      entries.map((entry) =>
+        createElement(
+          "div",
+          { key: entry.number, [ENTRY_BODY_ATTRIBUTE]: entry.number },
+          (entry.payload as { text: string }).text,
+        ),
+      ),
     ),
     createElement(KeepAsMemory, { projectId: "fictional-project", threadId, entries, log }),
   );
@@ -51,13 +63,17 @@ async function select(threadId: string, text: string) {
     range.setEnd(node, at + text.length);
     window.getSelection()?.removeAllRanges();
     window.getSelection()?.addRange(range);
-    await act(async () => { document.dispatchEvent(new Event("selectionchange")); await Promise.resolve(); });
+    await act(async () => {
+      document.dispatchEvent(new Event("selectionchange"));
+      await Promise.resolve();
+    });
     return;
   }
   throw new Error(`No text ${text}`);
 }
 
-const keepButtons = () => [...host.querySelectorAll("button")].filter((button) => button.textContent === i18n.t("memories.keepAction"));
+const keepButtons = () =>
+  [...host.querySelectorAll("button")].filter((button) => button.textContent === i18n.t("memories.keepAction"));
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -68,7 +84,10 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   window.getSelection()?.removeAllRanges();
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
   prepare.mockReset();
 });
@@ -76,18 +95,33 @@ afterEach(async () => {
 describe("keeping a selection as a memory (memory.md MEM-2, BA16-01)", () => {
   it("cites the Thread it was selected in, with another Thread beside it showing the same entry number and text", async () => {
     const shared = "Use the shared glossary.";
-    await show({ threadId: "thread-a", entries: [message("thread-a", 4, shared)] }, { threadId: "thread-b", entries: [message("thread-b", 4, shared)] });
+    await show(
+      { threadId: "thread-a", entries: [message("thread-a", 4, shared)] },
+      { threadId: "thread-b", entries: [message("thread-b", 4, shared)] },
+    );
     await select("thread-a", shared);
     expect(keepButtons()).toHaveLength(1);
-    await act(async () => { keepButtons()[0]?.click(); await Promise.resolve(); });
+    await act(async () => {
+      keepButtons()[0]?.click();
+      await Promise.resolve();
+    });
     expect(prepare).toHaveBeenCalledOnce();
-    expect(prepare.mock.calls[0]?.[0]).toMatchObject({ threadId: "thread-a", passages: [{ entry: "thread-a#4", quote: shared }] });
+    expect(prepare.mock.calls[0]?.[0]).toMatchObject({
+      threadId: "thread-a",
+      passages: [{ entry: "thread-a#4", quote: shared }],
+    });
   });
 
   it("cites an entry a fork inherited by the Thread that holds it, the fork staying the memory's origin", async () => {
-    await show({ threadId: "fork", entries: [message("origin", 2, "Witness lists follow the dating clause."), message("fork", 3, "Agreed.")] });
+    await show({
+      threadId: "fork",
+      entries: [message("origin", 2, "Witness lists follow the dating clause."), message("fork", 3, "Agreed.")],
+    });
     await select("fork", "Witness lists follow the dating clause.");
-    await act(async () => { keepButtons()[0]?.click(); await Promise.resolve(); });
+    await act(async () => {
+      keepButtons()[0]?.click();
+      await Promise.resolve();
+    });
     expect(prepare.mock.calls[0]?.[0]).toMatchObject({ threadId: "fork", passages: [{ entry: "origin#2" }] });
   });
 });

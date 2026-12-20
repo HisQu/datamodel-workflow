@@ -8,11 +8,30 @@ import ReviewRequests from "./ReviewRequests";
 
 /** The requests section hides from someone who can't ask while there is none to read (P-B, W-09e). Fictional data only. */
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
-vi.mock("../../../api/content/reviewCollaborationApi", () => ({ askForReview: vi.fn(), declineReviewRequest: vi.fn(), withdrawReviewRequest: vi.fn() }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
+vi.mock("../../../api/content/reviewCollaborationApi", () => ({
+  askForReview: vi.fn(),
+  declineReviewRequest: vi.fn(),
+  withdrawReviewRequest: vi.fn(),
+}));
 vi.mock("../../../api/access/accessApi", () => ({ listItemReviewers: vi.fn().mockResolvedValue([]) }));
 
-const UNIT: ReviewUnit = { key: "unit-1", kind: "conversation", digest: "d", items: [], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
+const UNIT: ReviewUnit = {
+  key: "unit-1",
+  kind: "conversation",
+  digest: "d",
+  items: [],
+  change: null,
+  term: null,
+  termKind: null,
+  addedTriples: [],
+  removedTriples: [],
+  addedCount: 0,
+  removedCount: 0,
+  bulkRefusal: null,
+};
 const REQUEST: ReviewRequest = {
   requestId: "request-1",
   changeSetId: "change-set-1",
@@ -34,23 +53,27 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   host.remove();
   vi.unstubAllGlobals();
 });
 
 function show(requests: readonly ReviewRequest[], canAsk: boolean) {
   act(() => {
-    root.render(createElement(ReviewRequests, {
-      changeSetId: "change-set-1",
-      projectId: "project",
-      unit: UNIT,
-      requests,
-      people: { members: [], currentUserId: "reader-1", nameOf: (userId: string) => userId },
-      itemName: (itemId: string) => itemId,
-      canAsk,
-      onChanged: () => undefined,
-    }));
+    root.render(
+      createElement(ReviewRequests, {
+        changeSetId: "change-set-1",
+        projectId: "project",
+        unit: UNIT,
+        requests,
+        people: { members: [], currentUserId: "reader-1", nameOf: (userId: string) => userId },
+        itemName: (itemId: string) => itemId,
+        canAsk,
+        onChanged: () => undefined,
+      }),
+    );
   });
 }
 

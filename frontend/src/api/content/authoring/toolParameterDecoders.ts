@@ -10,16 +10,33 @@ export function decodeToolParameter(value: unknown): ApiSchema<"ToolParameter"> 
   const type = readString(parameter, "type");
   switch (type) {
     case "boolean":
-      return { type, ...kept, ...keptMembers(parameter, { default: (defaultValue) => readBoolean({ default: defaultValue }, "default") }) };
+      return {
+        type,
+        ...kept,
+        ...keptMembers(parameter, { default: (defaultValue) => readBoolean({ default: defaultValue }, "default") }),
+      };
     case "integer":
     case "number": {
-      const number = (value: unknown) => type === "integer" ? readInteger({ number: value }, "number") : readNumber(value);
+      const number = (value: unknown) =>
+        type === "integer" ? readInteger({ number: value }, "number") : readNumber(value);
       return { type, ...kept, ...keptMembers(parameter, { minimum: number, maximum: number, default: number }) };
     }
     case "string":
-      return { type, ...kept, ...keptMembers(parameter, { pattern: (pattern) => readString({ pattern }, "pattern"), default: (defaultValue) => readString({ default: defaultValue }, "default") }) };
+      return {
+        type,
+        ...kept,
+        ...keptMembers(parameter, {
+          pattern: (pattern) => readString({ pattern }, "pattern"),
+          default: (defaultValue) => readString({ default: defaultValue }, "default"),
+        }),
+      };
     case "enum":
-      return { type, values: readStrings(parameter["values"], "enum values"), ...kept, ...keptMembers(parameter, { default: (defaultValue) => readString({ default: defaultValue }, "default") }) };
+      return {
+        type,
+        values: readStrings(parameter["values"], "enum values"),
+        ...kept,
+        ...keptMembers(parameter, { default: (defaultValue) => readString({ default: defaultValue }, "default") }),
+      };
     default:
       throw new JsonContractError(`Unknown tool parameter type "${type}".`);
   }

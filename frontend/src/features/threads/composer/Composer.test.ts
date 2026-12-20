@@ -16,34 +16,72 @@ describe("a Run whose route the host's connector can't run now", () => {
     ["not_logged_in", "not logged in"],
     ["model_unavailable", "this LLM is not offered"],
   ] as const)("says the agent can't answer: %s", async (reason, words) => {
-    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, routeUnavailableBecause: reason }, onFork: vi.fn() })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(
+        createElement(Composer, { facts: { ...LIVE_AND_IDLE, routeUnavailableBecause: reason }, onFork: vi.fn() }),
+      );
+      await Promise.resolve();
+    });
     expect(container.textContent).toContain(`The agent can't answer on the PC this Run runs on: ${words}.`);
   });
 });
 
-const TOOL = vi.hoisted(() => ({ kind: "tool", reference: "0190c2d4-1c2a-7b1e-9f00-0000000000a1@fictional", name: "expand_abbreviations" }) as const);
+const TOOL = vi.hoisted(
+  () =>
+    ({
+      kind: "tool",
+      reference: "0190c2d4-1c2a-7b1e-9f00-0000000000a1@fictional",
+      name: "expand_abbreviations",
+    }) as const,
+);
 
 const KEYS = vi.hoisted(() => ({ made: 0 }));
-vi.mock("../../../api/threads/threadsApi", () => ({ postMessage: vi.fn(() => Promise.resolve()), newClientKey: () => `fictional-key-${String(++KEYS.made)}` }));
+vi.mock("../../../api/threads/threadsApi", () => ({
+  postMessage: vi.fn(() => Promise.resolve()),
+  newClientKey: () => `fictional-key-${String(++KEYS.made)}`,
+}));
 /** The Run as the page has it: module C's viewer decisions, and the fork's way to its preparation where it is opened. */
 const PAGE = vi.hoisted(() => {
-  const page: { onForkAt: ((entryNumber: number) => void) | null; forkAtLatest: Record<string, unknown> } = { onForkAt: () => undefined, forkAtLatest: { refusal: null } };
+  const page: { onForkAt: ((entryNumber: number) => void) | null; forkAtLatest: Record<string, unknown> } = {
+    onForkAt: () => undefined,
+    forkAtLatest: { refusal: null },
+  };
   return page;
 });
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
     threadId: "fictional-thread",
     onForkAt: PAGE.onForkAt,
-    overview: { projectId: "fictional-project", title: "Fictional Thread", viewer: { actions: [{ action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" }, { action: "fork_at_latest", target: null, ...PAGE.forkAtLatest }] } },
+    overview: {
+      projectId: "fictional-project",
+      title: "Fictional Thread",
+      viewer: {
+        actions: [
+          { action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" },
+          { action: "fork_at_latest", target: null, ...PAGE.forkAtLatest },
+        ],
+      },
+    },
   }),
 }));
-vi.mock("./useSuggestionSources", () => ({ useSuggestionSources: () => ({ catalogue: [TOOL], documents: [], someFailed: false }) }));
+vi.mock("./useSuggestionSources", () => ({
+  useSuggestionSources: () => ({ catalogue: [TOOL], documents: [], someFailed: false }),
+}));
 // The library search finds the same tool; Add… is the picker's button.
 vi.mock("../../search", async () => {
   const { createElement: element } = await import("react");
   return {
     LibraryPicker: ({ buttonLabel, onPick }: { buttonLabel: string; onPick: (item: typeof TOOL) => void }) =>
-      element("button", { type: "button", onClick: () => { onPick(TOOL); } }, buttonLabel),
+      element(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            onPick(TOOL);
+          },
+        },
+        buttonLabel,
+      ),
   };
 });
 
@@ -68,10 +106,16 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => { await Promise.resolve(); root.render(createElement(Composer, { facts: LIVE_AND_IDLE, onFork: vi.fn() })); });
+  await act(async () => {
+    await Promise.resolve();
+    root.render(createElement(Composer, { facts: LIVE_AND_IDLE, onFork: vi.fn() }));
+  });
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   PAGE.onForkAt = () => undefined;
   PAGE.forkAtLatest = { refusal: null };
   container.remove();
@@ -93,18 +137,38 @@ const type = async (text: string) => {
     await Promise.resolve();
   });
 };
-const button = (label: string) => [...container.querySelectorAll("button")].find((found) => found.textContent === label);
+const button = (label: string) =>
+  [...container.querySelectorAll("button")].find((found) => found.textContent === label);
 const click = async (label: string) => {
-  await act(async () => { button(label)?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+  await act(async () => {
+    button(label)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await Promise.resolve();
+  });
 };
 const sentMentions = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].mentions;
 
 describe("references sent to the chat while this Thread takes no messages (TR-B3-01)", () => {
   it("stay in view in the saved Thread's composer, beside its Fork, and can be dropped", async () => {
     const onFork = vi.fn();
-    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, threadState: "saved", posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null, source: null } }, onFork })); await Promise.resolve(); });
     await act(async () => {
-      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: "A written message" });
+      root.render(
+        createElement(Composer, {
+          facts: {
+            ...LIVE_AND_IDLE,
+            threadState: "saved",
+            posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null, source: null },
+          },
+          onFork,
+        }),
+      );
+      await Promise.resolve();
+    });
+    await act(async () => {
+      sendToChat("fictional-project", {
+        reference: "https://example.invalid/fictional#Letter",
+        name: "Letter",
+        quote: "A written message",
+      });
       await Promise.resolve();
     });
     expect(container.textContent).toContain("Letter");
@@ -117,9 +181,16 @@ describe("references sent to the chat while this Thread takes no messages (TR-B3
 describe("the fork a Run's message box offers where the viewer can't write (the orchestrator's walk 5 on 09cfe156d, fault B)", () => {
   // Spec: one leading Fork on a Run, the header's, and no invitation to a person offered none. The message box offers the
   // fork from module C's decisions as one more way, with the sentence that invites to it, or neither.
-  const SAVED: ComposerFacts = { ...LIVE_AND_IDLE, threadState: "saved", posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null, source: null } };
+  const SAVED: ComposerFacts = {
+    ...LIVE_AND_IDLE,
+    threadState: "saved",
+    posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null, source: null },
+  };
   const fork = async (): Promise<HTMLButtonElement | undefined> => {
-    await act(async () => { root.render(createElement(Composer, { facts: SAVED, onFork: vi.fn() })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(Composer, { facts: SAVED, onFork: vi.fn() }));
+      await Promise.resolve();
+    });
     return button(i18n.t("threads.fork.atLatest"));
   };
   const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
@@ -134,7 +205,12 @@ describe("the fork a Run's message box offers where the viewer can't write (the 
   });
 
   it("offers none, and invites to none, where a fork at the latest entry needs what the viewer lacks for the Run's process schema", async () => {
-    PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" };
+    PAGE.forkAtLatest = {
+      refusal: "missing_permission",
+      concern: "viewer",
+      remedy,
+      permission_source: "process_schema",
+    };
     expect(await fork()).toBeUndefined();
     expect(invited()).toBe(false);
     // offers none, and invites to none, to a viewer without the right to open a fork.
@@ -152,25 +228,38 @@ describe("text selected in another view and sent to the chat (F96)", () => {
 
   it("goes with the next message as its reference and the quoted text, and leaves the chips", async () => {
     await act(async () => {
-      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: "A written message" });
+      sendToChat("fictional-project", {
+        reference: "https://example.invalid/fictional#Letter",
+        name: "Letter",
+        quote: "A written message",
+      });
       sendToChat("fictional-project", { reference: ENTRY, name: "Annotate", quote: null });
       await Promise.resolve();
     });
     expect(container.textContent).toContain("Letter");
     await type("Is this the right class?");
     await click(i18n.t("threads.composer.send"));
-    expect(sentText()).toBe(`Is this the right class?\n\nhttps://example.invalid/fictional#Letter\n> A written message\n\n${ENTRY}`);
+    expect(sentText()).toBe(
+      `Is this the right class?\n\nhttps://example.invalid/fictional#Letter\n> A written message\n\n${ENTRY}`,
+    );
     // A Thread entry it points at is a mention, as a typed one is.
     expect(sentMentions()).toEqual([{ kind: "entry", entry: ENTRY }]);
     expect(container.textContent).not.toContain("Letter");
     // can be dropped before sending.
     {
       await act(async () => {
-        sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+        sendToChat("fictional-project", {
+          reference: "https://example.invalid/fictional#Letter",
+          name: "Letter",
+          quote: null,
+        });
         await Promise.resolve();
       });
       const remove = container.querySelector(`[aria-label="${i18n.t("chatReferences.remove", { name: "Letter" })}"]`);
-      await act(async () => { remove?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+      await act(async () => {
+        remove?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await Promise.resolve();
+      });
       expect(container.textContent).not.toContain("Letter");
       await type("Hello");
       await click(i18n.t("threads.composer.send"));
@@ -184,7 +273,11 @@ describe("text selected in another view and sent to the chat (F96)", () => {
     const box = () => container.firstElementChild;
     expect(box()?.classList.contains("app-chosen-action")).toBe(false);
     await act(async () => {
-      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+      sendToChat("fictional-project", {
+        reference: "https://example.invalid/fictional#Letter",
+        name: "Letter",
+        quote: null,
+      });
       await Promise.resolve();
     });
     expect(container.textContent).toContain(i18n.t("chatReferences.chips"));
@@ -197,7 +290,9 @@ describe("text selected in another view and sent to the chat (F96)", () => {
 
 describe("the key a sent message carries, so a retry is recognised (T-6)", () => {
   const sentKey = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].clientMessageId;
-  const failOnce = () => { vi.mocked(postMessage).mockRejectedValueOnce(new Error("fictional lost answer")); };
+  const failOnce = () => {
+    vi.mocked(postMessage).mockRejectedValueOnce(new Error("fictional lost answer"));
+  };
 
   it("stays the same when the same message is sent again after a failure", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -212,7 +307,11 @@ describe("the key a sent message carries, so a retry is recognised (T-6)", () =>
   it("changes when a chip is removed after a failure, since that is another message (Sol S3)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     await act(async () => {
-      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+      sendToChat("fictional-project", {
+        reference: "https://example.invalid/fictional#Letter",
+        name: "Letter",
+        quote: null,
+      });
       await Promise.resolve();
     });
     failOnce();
@@ -220,7 +319,10 @@ describe("the key a sent message carries, so a retry is recognised (T-6)", () =>
     await click(i18n.t("threads.composer.send"));
     const first = sentKey();
     const remove = container.querySelector(`[aria-label="${i18n.t("chatReferences.remove", { name: "Letter" })}"]`);
-    await act(async () => { remove?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+    await act(async () => {
+      remove?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
     await click(i18n.t("threads.composer.send"));
     expect(sentKey()).not.toBe(first);
   });
@@ -229,7 +331,10 @@ describe("the key a sent message carries, so a retry is recognised (T-6)", () =>
 describe("a tool picked into the message (W2-6)", () => {
   it("is given to the agent when `@` inserts it", async () => {
     await type("Expand this with @expand");
-    await act(async () => { textArea().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+    await act(async () => {
+      textArea().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await Promise.resolve();
+    });
     expect(textArea().value).toBe(`Expand this with ${TOOL.reference} `);
     await click(i18n.t("threads.composer.send"));
     expect(sentMentions()).toEqual([{ kind: "tool", tool: TOOL.reference }]);

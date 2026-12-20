@@ -31,7 +31,10 @@ export default function HostOfferInbox() {
                 {t("threads.inbox.hostRequest", { from: offer.toDisplayName, title: offer.threadTitle })}
               </WorkspaceLink>
             ) : (
-              <WorkspaceLink route={appPaths.threadHostOffer(offer.threadId, offer.offerId)} className="app-action-link block">
+              <WorkspaceLink
+                route={appPaths.threadHostOffer(offer.threadId, offer.offerId)}
+                className="app-action-link block"
+              >
                 {t("threads.inbox.hostOffer", { from: offer.fromDisplayName, title: offer.threadTitle })}
               </WorkspaceLink>
             )}

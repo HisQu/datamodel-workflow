@@ -18,10 +18,19 @@ vi.mock("../../projects/projectContext", async (importOriginal) => ({
   ...(await importOriginal<typeof ProjectContext>()),
   useProjects: () => ({
     selectedProjectId: permits.selected,
-    selectedProject: { status: "loaded", value: { project: { projectId: permits.selected }, decisions: permits.start ? allowing(["propose_change"]) : new Map([["propose_change", refused()]]) } },
+    selectedProject: {
+      status: "loaded",
+      value: {
+        project: { projectId: permits.selected },
+        decisions: permits.start ? allowing(["propose_change"]) : new Map([["propose_change", refused()]]),
+      },
+    },
   }),
 }));
-vi.mock("../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }), useHerePath: () => "/documents/fictional@1" }));
+vi.mock("../threads/prepare", () => ({
+  useThreadPreparation: () => ({ prepare }),
+  useHerePath: () => "/documents/fictional@1",
+}));
 
 /** A Thread's composer open in this window, as the Thread view mounts it. */
 function Composer(destination: ChatDestination) {
@@ -29,8 +38,14 @@ function Composer(destination: ChatDestination) {
   return null;
 }
 
-const SET = { reference: "0192f0c6-8888-7000-8000-000000000001@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", name: "Annotations" };
-const SEGMENT = { reference: "0192f0c6-2222-7000-8000-000000000001@3b18e512dba79e4c8300dd08aeb37f8e728b8dad#subentry.2", name: "Subentry 2" };
+const SET = {
+  reference: "0192f0c6-8888-7000-8000-000000000001@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  name: "Annotations",
+};
+const SEGMENT = {
+  reference: "0192f0c6-2222-7000-8000-000000000001@3b18e512dba79e4c8300dd08aeb37f8e728b8dad#subentry.2",
+  name: "Subentry 2",
+};
 
 let host: HTMLDivElement;
 let root: Root;
@@ -39,11 +54,18 @@ const tray = (): unknown => JSON.parse(sessionStorage.getItem("dmw.chat.referenc
 
 /** An annotation set holding one segment, as Documents shows them. */
 function View() {
-  const segment = createElement(SelectionToChat, { projectId: "fictional", subject: SEGMENT, children: createElement("p", null, "Abbot Wido of Sonstwo") });
+  const segment = createElement(SelectionToChat, {
+    projectId: "fictional",
+    subject: SEGMENT,
+    children: createElement("p", null, "Abbot Wido of Sonstwo"),
+  });
   return createElement(SelectionToChat, {
     projectId: "fictional",
     subject: SET,
-    children: [createElement("p", { key: "witnesses" }, "Witnesses: "), createElement("div", { key: "segment" }, segment)],
+    children: [
+      createElement("p", { key: "witnesses" }, "Witnesses: "),
+      createElement("div", { key: "segment" }, segment),
+    ],
   });
 }
 
@@ -68,13 +90,28 @@ async function select(text: string) {
 }
 
 async function ask() {
-  const button = [...document.querySelectorAll("button")].find((found) => found.textContent === i18n.t("chatReferences.ask"));
+  const button = [...document.querySelectorAll("button")].find(
+    (found) => found.textContent === i18n.t("chatReferences.ask"),
+  );
   expect(button).toBeTruthy();
-  await act(async () => { button?.click(); await Promise.resolve(); });
+  await act(async () => {
+    button?.click();
+    await Promise.resolve();
+  });
 }
 
 /** Where the browser draws a selection: happy-dom draws none, so each test places it, in view unless it moves it. */
-const drawnAt = (top: number) => ({ top, bottom: top + 20, left: 40, right: 120, width: 80, height: 20, x: 40, y: top, toJSON: () => ({}) });
+const drawnAt = (top: number) => ({
+  top,
+  bottom: top + 20,
+  left: 40,
+  right: 120,
+  width: 80,
+  height: 20,
+  x: 40,
+  y: top,
+  toJSON: () => ({}),
+});
 let selectionAt: MockInstance<() => DOMRect>;
 
 beforeEach(async () => {
@@ -84,7 +121,10 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => { root.render(createElement(View)); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(View));
+    await Promise.resolve();
+  });
 });
 afterEach(async () => {
   prepare.mockReset();
@@ -92,7 +132,10 @@ afterEach(async () => {
   permits.start = true;
   permits.selected = "fictional";
   window.getSelection()?.removeAllRanges();
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
   sessionStorage.clear();
   selectionAt.mockRestore();
@@ -100,11 +143,18 @@ afterEach(async () => {
 
 /** The view, with `beside` mounted next to it as another work tab shows it. */
 async function show(beside: ReturnType<typeof createElement>) {
-  await act(async () => { root.render([createElement(View, { key: "view" }), createElement("div", { key: "beside" }, beside)]); await Promise.resolve(); });
+  await act(async () => {
+    root.render([createElement(View, { key: "view" }), createElement("div", { key: "beside" }, beside)]);
+    await Promise.resolve();
+  });
 }
 
 /** The view scrolls: what scrolls is any pane, as the window hears it. */
-const scrolled = () => act(async () => { window.dispatchEvent(new Event("scroll")); await Promise.resolve(); });
+const scrolled = () =>
+  act(async () => {
+    window.dispatchEvent(new Event("scroll"));
+    await Promise.resolve();
+  });
 
 const button = (text: string) => [...document.querySelectorAll("button")].find((found) => found.textContent === text);
 
@@ -112,7 +162,10 @@ describe("selected text sent to the chat (F96)", () => {
   it("goes as the innermost thing it lies in, quoted, with the thing that holds it: a span in a segment goes with its annotation set (PC-6)", async () => {
     await select("Abbot Wido");
     await ask();
-    expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
+    expect(tray()).toEqual([
+      { ...SET, quote: null },
+      { ...SEGMENT, quote: "Abbot Wido" },
+    ]);
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {
@@ -123,34 +176,76 @@ describe("selected text sent to the chat (F96)", () => {
 
   it("goes once when the inner thing has the outer one's reference, as a label in its term card (PC-6)", async () => {
     const term = { reference: "https://example.invalid/charters#Charter", name: "Charter" };
-    const label = createElement(SelectionToChat, { projectId: "fictional", subject: term, children: createElement("p", null, "Urkunde") });
-    await act(async () => { root.render(createElement(SelectionToChat, { projectId: "fictional", subject: term, children: label })); await Promise.resolve(); });
+    const label = createElement(SelectionToChat, {
+      projectId: "fictional",
+      subject: term,
+      children: createElement("p", null, "Urkunde"),
+    });
+    await act(async () => {
+      root.render(createElement(SelectionToChat, { projectId: "fictional", subject: term, children: label }));
+      await Promise.resolve();
+    });
     await select("Urkunde");
     await ask();
     expect(tray()).toEqual([{ ...term, quote: "Urkunde" }]);
   });
 
   it("names the Thread whose composer shows it, when one open beside takes messages (TR-B3-03)", async () => {
-    await show(createElement(Composer, { projectId: "fictional", threadId: "thread-1", title: "Witnesses of 1187", takesMessages: true }));
+    await show(
+      createElement(Composer, {
+        projectId: "fictional",
+        threadId: "thread-1",
+        title: "Witnesses of 1187",
+        takesMessages: true,
+      }),
+    );
     await select("Abbot Wido");
     await ask();
-    expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.sentTo", { threads: "“Witnesses of 1187”" }));
+    expect(host.ownerDocument.body.textContent).toContain(
+      i18n.t("chatReferences.sentTo", { threads: "“Witnesses of 1187”" }),
+    );
     expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
     // Show follows the shared content preference (Johannes, 5 Nov 17:51).
-    await act(async () => { button(i18n.t("chatReferences.show"))?.click(); await Promise.resolve(); });
+    await act(async () => {
+      button(i18n.t("chatReferences.show"))?.click();
+      await Promise.resolve();
+    });
     expect(open).toHaveBeenCalledWith("/threads/thread-1", { placement: "content" });
   });
 
   it("waits, and starts a new Thread beside through the preparation, when no open Thread takes messages (TR-B3-01, TR-B3-03)", async () => {
     // A saved Thread's composer is open, but takes no messages.
-    await show(createElement(Composer, { projectId: "fictional", threadId: "thread-1", title: "Saved example", takesMessages: false }));
+    await show(
+      createElement(Composer, {
+        projectId: "fictional",
+        threadId: "thread-1",
+        title: "Saved example",
+        takesMessages: false,
+      }),
+    );
     await select("Abbot Wido");
     await ask();
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.waiting"));
-    await act(async () => { button(i18n.t("chatReferences.newThread"))?.click(); await Promise.resolve(); });
-    expect(prepare).toHaveBeenCalledWith({ kind: "run", projectId: "fictional", returnTo: "/documents/fictional@1", workflow: null, entries: [], corpusVersion: null }, { placement: "beside" });
+    await act(async () => {
+      button(i18n.t("chatReferences.newThread"))?.click();
+      await Promise.resolve();
+    });
+    expect(prepare).toHaveBeenCalledWith(
+      {
+        kind: "run",
+        projectId: "fictional",
+        returnTo: "/documents/fictional@1",
+        workflow: null,
+        entries: [],
+        corpusVersion: null,
+      },
+      { placement: "beside" },
+    );
     // The reference waits in the chat for the new Thread's composer.
-    expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
+    expect(tray()).toEqual([
+      { ...SET, quote: null },
+      { ...SEGMENT, quote: "Abbot Wido" },
+    ]);
   });
 
   // Spec (permissions slice 4): Sol F1 kept a reader from starting one; since GS-8 and redesign R3-5 the
@@ -163,7 +258,10 @@ describe("selected text sent to the chat (F96)", () => {
     const offer = button(i18n.t("chatReferences.newThread"));
     expect(offer?.getAttribute("aria-disabled")).toBe("true");
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("refusals.missing_permission"));
-    await act(async () => { offer?.click(); await Promise.resolve(); });
+    await act(async () => {
+      offer?.click();
+      await Promise.resolve();
+    });
     expect(prepare).not.toHaveBeenCalled();
   });
 
@@ -177,11 +275,20 @@ describe("selected text sent to the chat (F96)", () => {
 
   it("offers Ask in chat on the whole thing again once its reference left the chat (Sol D3)", async () => {
     const term = { reference: "https://example.invalid/charters#Charter", name: "Charter" };
-    await act(async () => { root.render(createElement(AskInChatButton, { projectId: "fictional", subject: term })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(AskInChatButton, { projectId: "fictional", subject: term }));
+      await Promise.resolve();
+    });
     const ask = () => host.querySelector(`[aria-label="${i18n.t("chatReferences.askAbout", { name: "Charter" })}"]`);
-    await act(async () => { (ask() as HTMLButtonElement).click(); await Promise.resolve(); });
+    await act(async () => {
+      (ask() as HTMLButtonElement).click();
+      await Promise.resolve();
+    });
     expect(ask()).toBeNull();
-    await act(async () => { removeFromChat("fictional", { ...term, quote: null }); await Promise.resolve(); });
+    await act(async () => {
+      removeFromChat("fictional", { ...term, quote: null });
+      await Promise.resolve();
+    });
     expect(ask()).not.toBeNull();
   });
 

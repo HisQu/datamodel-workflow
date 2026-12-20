@@ -38,12 +38,37 @@ export interface Presentation<Operation extends PresentationOperation = Presenta
  */
 export type PresentationPreferences = Readonly<Record<string, string>>;
 
-function registered<Operation extends PresentationOperation, Name extends string>(operation: Operation, iriOf: (name: Name) => string, views: Partial<Readonly<Record<Name, ViewOf[Operation]>>>): Presentation<Operation>[] {
-  return (Object.entries(views) as [Name, ViewOf[Operation]][]).map(([name, view]) => ({ target: iriOf(name), operation, view }));
+function registered<Operation extends PresentationOperation, Name extends string>(
+  operation: Operation,
+  iriOf: (name: Name) => string,
+  views: Partial<Readonly<Record<Name, ViewOf[Operation]>>>,
+): Presentation<Operation>[] {
+  return (Object.entries(views) as [Name, ViewOf[Operation]][]).map(([name, view]) => ({
+    target: iriOf(name),
+    operation,
+    view,
+  }));
 }
 
 /** A step kind (`AgentStepDefinition` …) takes `StepDefinition`'s view through its lineage. */
-const ITEM_CLASSES: readonly ProcessTerm[] = ["ItemVersion", "Workflow", "StepDefinition", "Prompt", "Tool", "Skill", "CuratedFile", "Bindings", "AnnotationSet", "WorkBoard", "LabelList", "OntologyModule", "ShapesGraph", "CompetencyQuestion", "FewShotExample", "CapabilityOverrides"];
+const ITEM_CLASSES: readonly ProcessTerm[] = [
+  "ItemVersion",
+  "Workflow",
+  "StepDefinition",
+  "Prompt",
+  "Tool",
+  "Skill",
+  "CuratedFile",
+  "Bindings",
+  "AnnotationSet",
+  "WorkBoard",
+  "LabelList",
+  "OntologyModule",
+  "ShapesGraph",
+  "CompetencyQuestion",
+  "FewShotExample",
+  "CapabilityOverrides",
+];
 const THREAD_BINDINGS: readonly ProcessTerm[] = ["CorpusEntry", "Document", "Segment", "Corpus", "SourceVersion"];
 
 export const PRESENTATIONS: readonly Presentation[] = [
@@ -53,7 +78,14 @@ export const PRESENTATIONS: readonly Presentation[] = [
   // An agent step's LLM route (`dmwp:runsWith`, F106) is chosen in the LLM picker; a recorded
   // result among those the person may decide (A8).
   ...registered("pick", processTerm, { ItemVersion: "library", LlmRoute: "llmRoute", ResultReference: "result" }),
-  ...registered("inspect", processTerm, Object.fromEntries([...THREAD_BINDINGS.map((name) => [name, "threadBinding"] as const), ...ITEM_CLASSES.map((name) => [name, "item"] as const)])),
+  ...registered(
+    "inspect",
+    processTerm,
+    Object.fromEntries([
+      ...THREAD_BINDINGS.map((name) => [name, "threadBinding"] as const),
+      ...ITEM_CLASSES.map((name) => [name, "item"] as const),
+    ]),
+  ),
 ];
 
 /** No type has a preference yet: an ambiguous one takes its base's view. */

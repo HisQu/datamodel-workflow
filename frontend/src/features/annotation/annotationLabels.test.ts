@@ -1,9 +1,5 @@
 import { expect, test } from "vitest";
-import {
-  createAnnotationLabelOptions,
-  getAnnotationLabelOption,
-  labelOptionIn,
-} from "./annotationLabels";
+import { createAnnotationLabelOptions, getAnnotationLabelOption, labelOptionIn } from "./annotationLabels";
 
 test("a label list's labels keep its order and each get a colour of their own", () => {
   // Spec: R0-07 (O-1 round 0): a list's labels never share a colour; hashed names put

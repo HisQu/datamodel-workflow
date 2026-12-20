@@ -14,7 +14,12 @@ export function contentBindings(contentVersion: string): ThreadBindings {
  * allowed, or refused for the first permission the start or the Workflow's steps need that they
  * lack, such as releasing, with what would open it (Johannes, 17 Nov 09:07). Writes nothing.
  */
-export function readStartDecision(projectId: string, workflow: string, bindings: ThreadBindings, signal?: AbortSignal): Promise<Decision<AccessRefusal>> {
+export function readStartDecision(
+  projectId: string,
+  workflow: string,
+  bindings: ThreadBindings,
+  signal?: AbortSignal,
+): Promise<Decision<AccessRefusal>> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/threads/start-decision`,

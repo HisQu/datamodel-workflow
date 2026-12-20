@@ -14,7 +14,15 @@ const MARKS: Readonly<Record<SetupStepStatus, string>> = {
 };
 
 /** The stepper: one status mark per step; a step can be looked at again at any time. */
-export default function SetupStepList({ progress, shown, onChoose }: { progress: SetupProgress; shown: SetupView; onChoose: (view: SetupView) => void }) {
+export default function SetupStepList({
+  progress,
+  shown,
+  onChoose,
+}: {
+  progress: SetupProgress;
+  shown: SetupView;
+  onChoose: (view: SetupView) => void;
+}) {
   const { t } = useTranslation();
   const steps = SETUP_STEPS.filter((step) => progress.steps[step] !== "not_applicable");
   // The end screen says the PC is ready, so it is there only once it is.
@@ -29,10 +37,17 @@ export default function SetupStepList({ progress, shown, onChoose }: { progress:
               <button
                 type="button"
                 aria-current={view === shown ? "step" : undefined}
-                className={classNames("app-action-link-muted w-full rounded px-2 py-1 text-left", view === shown && "app-nav-item-active font-semibold")}
-                onClick={() => { onChoose(view); }}
+                className={classNames(
+                  "app-action-link-muted w-full rounded px-2 py-1 text-left",
+                  view === shown && "app-nav-item-active font-semibold",
+                )}
+                onClick={() => {
+                  onChoose(view);
+                }}
               >
-                <span aria-hidden="true" className="mr-2 inline-block w-3">{MARKS[status]}</span>
+                <span aria-hidden="true" className="mr-2 inline-block w-3">
+                  {MARKS[status]}
+                </span>
                 {t(`connectors.setup.steps.${view}`)}
                 <span className="sr-only"> · {t(`connectors.setup.status.${status}`)}</span>
               </button>

@@ -9,6 +9,11 @@ export default function SourceDocumentProvider({ children }: { children: ReactNo
   const { session } = useSession();
   const sessionKey = csrfTokenOf(session);
   const cache = useMemo(() => (sessionKey === null ? null : new SourceDocumentCache()), [sessionKey]);
-  useEffect(() => () => { cache?.clear(); }, [cache]);
+  useEffect(
+    () => () => {
+      cache?.clear();
+    },
+    [cache],
+  );
   return <SourceDocumentContext.Provider value={cache ?? READ_THROUGH}>{children}</SourceDocumentContext.Provider>;
 }

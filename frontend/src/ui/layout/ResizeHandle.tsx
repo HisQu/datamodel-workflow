@@ -26,18 +26,34 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * drags and the arrow keys, Home and End move (WAI-ARIA APG window splitter). The page's
  * text isn't selected while dragging; the caller owns the size and where it is kept.
  */
-export default function ResizeHandle({ label, value, min, max, step, valueAt, onChange, look, className }: ResizeHandleProps) {
+export default function ResizeHandle({
+  label,
+  value,
+  min,
+  max,
+  step,
+  valueAt,
+  onChange,
+  look,
+  className,
+}: ResizeHandleProps) {
   const [dragging, setDragging] = useState(false);
   // The latest bounds and callbacks, so a drag subscribes once, not on every move it causes.
-  const moveTo = useEffectEvent((clientX: number) => { onChange(clamp(valueAt(clientX), min, max)); });
+  const moveTo = useEffectEvent((clientX: number) => {
+    onChange(clamp(valueAt(clientX), min, max));
+  });
 
   useEffect(() => {
     if (!dragging) return undefined;
     const { cursor, userSelect } = document.body.style;
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
-    const move = (event: PointerEvent) => { moveTo(event.clientX); };
-    const stop = () => { setDragging(false); };
+    const move = (event: PointerEvent) => {
+      moveTo(event.clientX);
+    };
+    const stop = () => {
+      setDragging(false);
+    };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", stop);
     return () => {
@@ -77,7 +93,11 @@ export default function ResizeHandle({ label, value, min, max, step, valueAt, on
       onKeyDown={onKeyDown}
       data-look={look}
       data-dragging={dragging ? "" : undefined}
-      className={classNames("app-resize-handle cursor-col-resize select-none focus:outline-none", look === "bar" && "focus:ring-2", className)}
+      className={classNames(
+        "app-resize-handle cursor-col-resize select-none focus:outline-none",
+        look === "bar" && "focus:ring-2",
+        className,
+      )}
     />
   );
 }

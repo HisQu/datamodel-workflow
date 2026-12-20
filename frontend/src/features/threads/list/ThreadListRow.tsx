@@ -62,7 +62,21 @@ export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
  * (F44, F68, as in T3 Code), so they never cover the title; a woken Thread carries "Woke"
  * until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, canSettle, endsOnSettle = false, shown, onPlace, drag, waitsForMe = false, ofWorkflow = null }: ThreadListRowProps) {
+export default function ThreadListRow({
+  summary,
+  hostName,
+  selected,
+  place,
+  snoozedUntil,
+  pinned,
+  canSettle,
+  endsOnSettle = false,
+  shown,
+  onPlace,
+  drag,
+  waitsForMe = false,
+  ofWorkflow = null,
+}: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
@@ -87,7 +101,13 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
             }
       }
       onDragEnd={drag?.onEnd}
-      onDragOver={drag?.onDropOnRow === undefined ? undefined : (event) => { event.preventDefault(); }}
+      onDragOver={
+        drag?.onDropOnRow === undefined
+          ? undefined
+          : (event) => {
+              event.preventDefault();
+            }
+      }
       onDrop={
         drag?.onDropOnRow === undefined
           ? undefined
@@ -109,14 +129,22 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
       }
     >
       <WorkspaceLink
-        route={ofWorkflow == null ? appPaths.thread(summary.threadId) : appPaths.runOfWorkflow(summary.threadId, ofWorkflow)}
+        route={
+          ofWorkflow == null ? appPaths.thread(summary.threadId) : appPaths.runOfWorkflow(summary.threadId, ofWorkflow)
+        }
         className={classNames("app-nav-item block space-y-0.5 px-2 py-1.5 text-sm", selected && "app-nav-item-active")}
         aria-current={selected ? "page" : undefined}
         aria-keyshortcuts={drag?.onMove === undefined ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
       >
         {/* His row (4 Nov 23:17): the name over two lines, then the meta line; no column kept for a dot. Unread reads bold. */}
         {unread ? <span className="sr-only">{t("threads.list.unread")}</span> : null}
-        <span className={classNames("line-clamp-2 block break-words leading-snug", unread ? "font-semibold" : "font-medium")} title={summary.title}>
+        <span
+          className={classNames(
+            "line-clamp-2 block break-words leading-snug",
+            unread ? "font-semibold" : "font-medium",
+          )}
+          title={summary.title}
+        >
           {summary.title}
         </span>
         {/* The subject gives way down to a few characters; where even that does not fit, the
@@ -125,16 +153,35 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           {/* First, so it stays while the actions take the host's and time's place. */}
           <ThreadConnectionSign state={summary.state} />
           {woke ? (
-            <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>{t("threads.list.placement.woke")}</Chip>
+            <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>
+              {t("threads.list.placement.woke")}
+            </Chip>
           ) : null}
-          {woke ? null : <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />}
+          {woke ? null : (
+            <ThreadStatusBadge
+              status={status}
+              waiting={waiting ?? null}
+              hostName={hostName}
+              seen={!unread}
+              compact={true}
+            />
+          )}
           {place === "snoozed" && snoozedUntil !== null ? (
-            <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
+            <span className="app-text-muted text-xs">
+              {t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}
+            </span>
           ) : null}
           <ThreadFiledUnder summary={summary} className="min-w-0 flex-1 basis-10" />
-          <ThreadRowMeta hostName={hostName} shown={shown} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
+          <ThreadRowMeta
+            hostName={hostName}
+            shown={shown}
+            fork={summary.parent !== null}
+            className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible"
+          />
         </span>
-        {hostName === null && approvals.length > 0 ? <ToolApprovalInboxHint approvals={approvals} connectorId={summary.attachedConnector} /> : null}
+        {hostName === null && approvals.length > 0 ? (
+          <ToolApprovalInboxHint approvals={approvals} connectorId={summary.attachedConnector} />
+        ) : null}
       </WorkspaceLink>
       {/* On the second line's right, where the last activity is; above the rows below it. */}
       <span className="absolute bottom-1 right-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
@@ -147,7 +194,11 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           waitsForInput={status === "input"}
           endsOnSettle={endsOnSettle}
           onPlace={onPlace}
-          rename={hostName === null && summary.state !== "closed" ? { threadId: summary.threadId, lastEntryNumber: summary.lastEntryNumber } : null}
+          rename={
+            hostName === null && summary.state !== "closed"
+              ? { threadId: summary.threadId, lastEntryNumber: summary.lastEntryNumber }
+              : null
+          }
         />
       </span>
     </li>

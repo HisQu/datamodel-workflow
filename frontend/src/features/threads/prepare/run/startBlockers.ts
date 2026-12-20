@@ -28,10 +28,14 @@ export function startBlockers(prepared: PreparedWorkflow, t: TFunction, perUnit 
     const input = reason.input === null ? null : exposed.get(reason.input);
     if (reason.code === "missing_context" && input?.binding === "subject") entries = !perUnit;
     else if (reason.code === "missing_context") needed.push(typesText(reason.accepts, t));
-    else if (reason.code === "missing_input" && reason.input !== null) needed.push(t("threads.prepare.run.quoted", { input: labelOf(reason.input) }));
+    else if (reason.code === "missing_input" && reason.input !== null)
+      needed.push(t("threads.prepare.run.quoted", { input: labelOf(reason.input) }));
     else problems.push(`${reasonText(reason, t, labelOf)}.`);
   }
   const names = [...(entries ? [t("threads.prepare.run.missingEntry")] : []), ...needed];
-  const sentences = [...(names.length === 0 ? [] : [t("threads.prepare.run.missing", { items: namesText(names, t) })]), ...problems];
+  const sentences = [
+    ...(names.length === 0 ? [] : [t("threads.prepare.run.missing", { items: namesText(names, t) })]),
+    ...problems,
+  ];
   return { entries, text: sentences.length === 0 ? null : sentences.join(" ") };
 }

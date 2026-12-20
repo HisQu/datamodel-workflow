@@ -16,7 +16,11 @@ function stepNode(predicate: (node: StepGraphNode) => boolean): StepGraphNode {
 }
 
 function lineOf(node: StepGraphNode, key: DetailLine["key"]): DetailLine | undefined {
-  return cardDetails(node, { catalogue: fixtureCatalogue(), numberOf: () => null, previousStep: null, promptSections: null, axes: null }, i18n.t).find((line) => line.key === key);
+  return cardDetails(
+    node,
+    { catalogue: fixtureCatalogue(), numberOf: () => null, previousStep: null, promptSections: null, axes: null },
+    i18n.t,
+  ).find((line) => line.key === key);
 }
 
 it.each([
@@ -24,7 +28,10 @@ it.each([
   ["de", "DMW: Prüfungen ausführen"],
 ])("names a built-in tool in words on a tool step's card (%s)", async (language, shown) => {
   await i18n.changeLanguage(language);
-  const tool = lineOf(stepNode((node) => node.step?.definition.kind === "tool"), "tool");
+  const tool = lineOf(
+    stepNode((node) => node.step?.definition.kind === "tool"),
+    "tool",
+  );
   expect(tool?.values.map((value) => value.text)).toEqual([shown]);
   expect(tool?.values[0]?.link).toBeUndefined();
 });
@@ -33,8 +40,19 @@ it("lists the project tools and the connector's skill servers an agent step may 
   await i18n.changeLanguage("en");
   const original = stepNode((node) => node.step?.definition.kind === "agent");
   if (original.step?.definition.kind !== "agent") throw new Error("an agent step");
-  const definition = { ...original.step.definition, tools: { dmw: ["read_item"], item_tools: ["0192f0e2-cccc-7000-8000-000000000001@c0ffee9"], skill_servers: ["fictional-search"] } };
+  const definition = {
+    ...original.step.definition,
+    tools: {
+      dmw: ["read_item"],
+      item_tools: ["0192f0e2-cccc-7000-8000-000000000001@c0ffee9"],
+      skill_servers: ["fictional-search"],
+    },
+  };
   const node = { ...original, step: { ...original.step, definition } };
   const values = lineOf(node, "mayCall")?.values ?? [];
-  expect(values.map((value) => value.item ?? value.text)).toEqual(["read_item", "0192f0e2-cccc-7000-8000-000000000001@c0ffee9", "fictional-search"]);
+  expect(values.map((value) => value.item ?? value.text)).toEqual([
+    "read_item",
+    "0192f0e2-cccc-7000-8000-000000000001@c0ffee9",
+    "fictional-search",
+  ]);
 });

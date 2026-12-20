@@ -11,31 +11,74 @@ import { useReviewComposer } from "./reviewComposer";
 // the choice is this browser's. Ask and Correction still open it (the brief); a collapse closes it in every Run of the
 // window, and an ask that comes with a step change holds (Sol re-checks). Fictional entries and references only.
 let references: readonly unknown[];
-vi.mock("../../../chatReferences", async (importOriginal) => ({ ...(await importOriginal<object>()), useChatReferences: () => references }));
+vi.mock("../../../chatReferences", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useChatReferences: () => references,
+}));
 
 const review = (number: number) =>
-  ({ number, author: { kind: "agent" }, payload: { kind: "human_step_requested", response: { kind: "review_change_set", input: "change_set", talk: "agent" }, inputs: [] } }) as unknown as ThreadEntry;
+  ({
+    number,
+    author: { kind: "agent" },
+    payload: {
+      kind: "human_step_requested",
+      response: { kind: "review_change_set", input: "change_set", talk: "agent" },
+      inputs: [],
+    },
+  }) as unknown as ThreadEntry;
 const ASKED = [{ kind: "fictional" }];
 
 type View = ReturnType<typeof useReviewComposer>;
 const views = new Map<string, View>();
-const seen = (name: string, view: View) => { views.set(name, view); };
-function Run({ name, request, composer, page }: { name: string; request: ThreadEntry | null; composer: HTMLElement | null; page: HTMLElement | null }) {
+const seen = (name: string, view: View) => {
+  views.set(name, view);
+};
+function Run({
+  name,
+  request,
+  composer,
+  page,
+}: {
+  name: string;
+  request: ThreadEntry | null;
+  composer: HTMLElement | null;
+  page: HTMLElement | null;
+}) {
   const view = useReviewComposer(request, true, "fictional-project", page, composer);
-  useLayoutEffect(() => { seen(name, view); });
+  useLayoutEffect(() => {
+    seen(name, view);
+  });
   return null;
 }
-const run = (name: string) => views.get(name) ?? (() => { throw new Error(`no Run ${name}`); })();
+const run = (name: string) =>
+  views.get(name) ??
+  (() => {
+    throw new Error(`no Run ${name}`);
+  })();
 
 let root: Root;
 let box: HTMLDivElement;
 let field: HTMLTextAreaElement;
-const show = (runs: Record<string, { request: ThreadEntry | null; composer?: HTMLElement | null; page?: HTMLElement | null }>) =>
+const show = (
+  runs: Record<string, { request: ThreadEntry | null; composer?: HTMLElement | null; page?: HTMLElement | null }>,
+) =>
   act(async () => {
-    root.render(createElement(Fragment, null, ...Object.entries(runs).map(([name, { request, composer = box, page = null }]) => createElement(Run, { key: name, name, request, composer, page }))));
+    root.render(
+      createElement(
+        Fragment,
+        null,
+        ...Object.entries(runs).map(([name, { request, composer = box, page = null }]) =>
+          createElement(Run, { key: name, name, request, composer, page }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-const press = (name: string, action: (view: View) => void) => act(async () => { action(run(name)); await Promise.resolve(); });
+const press = (name: string, action: (view: View) => void) =>
+  act(async () => {
+    action(run(name));
+    await Promise.resolve();
+  });
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -49,20 +92,27 @@ beforeEach(() => {
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   box.remove();
 });
 
 it("collapses by the chevron, keeps that in this browser for the next Run, and opens again by it", async () => {
   await show({ a: { request: null } });
   expect(run("a").shown).toBe(true);
-  await press("a", (view) => { view.toggle(); });
+  await press("a", (view) => {
+    view.toggle();
+  });
   expect(run("a").shown).toBe(false);
   expect(window.localStorage.getItem("dmw.run.composerCollapsed")).toBe("collapsed");
 
   await show({ b: { request: null } });
   expect(run("b").shown).toBe(false);
-  await press("b", (view) => { view.toggle(); });
+  await press("b", (view) => {
+    view.toggle();
+  });
   expect(run("b").shown).toBe(true);
   expect(window.localStorage.getItem("dmw.run.composerCollapsed")).toBeNull();
   expect(document.activeElement).toBe(field);
@@ -71,18 +121,26 @@ it("collapses by the chevron, keeps that in this browser for the next Run, and o
 it("closes the box in every Run of the window when one is collapsed, also when the choice already was collapsed", async () => {
   keepComposerCollapsed();
   await show({ a: { request: review(21) }, b: { request: review(30) } });
-  await press("a", (view) => { view.open("correction"); });
-  await press("b", (view) => { view.open("correction"); });
+  await press("a", (view) => {
+    view.open("correction");
+  });
+  await press("b", (view) => {
+    view.open("correction");
+  });
   expect([run("a").shown, run("b").shown]).toEqual([true, true]);
 
-  await press("b", (view) => { view.toggle(); });
+  await press("b", (view) => {
+    view.toggle();
+  });
   expect([run("a").shown, run("b").shown]).toEqual([false, false]);
 });
 
 it("keeps an ask that comes in the same moment as the Run's next step", async () => {
   keepComposerCollapsed();
   await show({ a: { request: review(21) } });
-  await press("a", (view) => { view.open("correction"); });
+  await press("a", (view) => {
+    view.open("correction");
+  });
   expect(run("a").shown).toBe(true);
 
   references = ASKED;
@@ -120,14 +178,15 @@ function runPage() {
   pane.append(page);
   document.body.append(pane);
   panes.push(pane);
-  const selectPassage = () => act(async () => {
-    const range = document.createRange();
-    range.selectNodeContents(passage);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-    passage.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true }));
-    await Promise.resolve();
-  });
+  const selectPassage = () =>
+    act(async () => {
+      const range = document.createRange();
+      range.selectNodeContents(passage);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      passage.dispatchEvent(new Event(CHAT_SELECTION_OFFERED, { bubbles: true }));
+      await Promise.resolve();
+    });
   return { pane, page, item, selectPassage };
 }
 const panes: HTMLElement[] = [];
@@ -137,7 +196,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 /** A layout box `height` high whose top is at `top`, as the browser measures it. */
-const measured = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+const measured = (top: number, height: number) =>
+  ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
 
 it("brings the box back during a review when a passage in the Run is selected, leaving the selection where it is (#255)", async () => {
   const { page, selectPassage } = runPage();

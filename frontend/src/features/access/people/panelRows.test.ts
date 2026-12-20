@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { PanelLine } from "../../../api/access/accessModel";
 import { panelRows } from "./panelRows";
 
-function line(permission: PanelLine["grant"]["permission"], allowed: boolean, options: Partial<PanelLine> & { kind?: string } = {}): PanelLine {
+function line(
+  permission: PanelLine["grant"]["permission"],
+  allowed: boolean,
+  options: Partial<PanelLine> & { kind?: string } = {},
+): PanelLine {
   return {
     grant: { permission, itemKind: options.kind ?? null },
     allowed,
@@ -27,14 +31,21 @@ describe("the access panel's rows", () => {
       line("curate", true, { kind: "capability_overrides", sources: [HISTORIANS] }),
     ]);
     expect(rows.map((row) => row.permission)).toEqual(["view", "curate"]);
-    expect(rows[1]).toMatchObject({ allowed: true, kinds: ["artifact", "capability_overrides"], otherKinds: 1, sources: [HISTORIANS] });
+    expect(rows[1]).toMatchObject({
+      allowed: true,
+      kinds: ["artifact", "capability_overrides"],
+      otherKinds: 1,
+      sources: [HISTORIANS],
+    });
     // names every group that would give Curate when no kind is covered.
     {
       const rows = panelRows([
         line("curate", false, { kind: "artifact", withIt: ["curators"] }),
         line("curate", false, { kind: "competency_question", withIt: ["curators", "reviewers"] }),
       ]);
-      expect(rows).toEqual([expect.objectContaining({ permission: "curate", allowed: false, kinds: [], withIt: ["curators", "reviewers"] })]);
+      expect(rows).toEqual([
+        expect.objectContaining({ permission: "curate", allowed: false, kinds: [], withIt: ["curators", "reviewers"] }),
+      ]);
     }
   });
 

@@ -169,7 +169,9 @@ export function readLabelledReference(value: unknown): LabelledReference {
 
 function readVersionsByBump(plan: JsonObject): Partial<Record<VersionBump, string>> {
   const versions = readObject(plan["versions_by_bump"], '"versions_by_bump"');
-  return Object.fromEntries(VERSION_BUMPS.filter((bump) => versions[bump] !== undefined).map((bump) => [bump, readString(versions, bump)]));
+  return Object.fromEntries(
+    VERSION_BUMPS.filter((bump) => versions[bump] !== undefined).map((bump) => [bump, readString(versions, bump)]),
+  );
 }
 
 function readSubjectPlan(value: unknown): SubjectPlan {
@@ -203,7 +205,8 @@ export function readWorkflowEditChoice(value: unknown): WorkflowEditChoice {
     defaultEdit: readOneOf(choice, "default", WORKFLOW_EDITS),
     current: readNullableString(choice, "current"),
     updated: readNullableString(choice, "updated"),
-    updateUnavailable: choice["update_unavailable"] == null ? null : readOneOf(choice, "update_unavailable", UPDATE_UNAVAILABLE),
+    updateUnavailable:
+      choice["update_unavailable"] == null ? null : readOneOf(choice, "update_unavailable", UPDATE_UNAVAILABLE),
     reasons: readReasons(choice),
     mayChangeMethod: readBoolean(choice, "may_change_method"),
   };

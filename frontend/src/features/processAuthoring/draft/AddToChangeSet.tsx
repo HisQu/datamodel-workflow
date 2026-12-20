@@ -43,12 +43,29 @@ interface AddToChangeSetProps {
  * set (ADR-0031 D2). Both need `propose_change` in the project: refused, Add says why and the
  * picker in its place too.
  */
-export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onSaved, onAdded, notice, initialChangeSetId = null, heading, addLabel, refusalAction }: AddToChangeSetProps) {
+export default function AddToChangeSet({
+  ref,
+  projectId,
+  defaultTitle,
+  commits,
+  blockedBy,
+  onSaved,
+  onAdded,
+  notice,
+  initialChangeSetId = null,
+  heading,
+  addLabel,
+  refusalAction,
+}: AddToChangeSetProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const step = useContext(ChangeSetStepContext);
   const proposing = servedProjectDecision(useProjects(), projectId, "propose_change") ?? undefined;
-  const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
+  const [choice, setChoice] = useState<ChangeSetChoice>(
+    initialChangeSetId === null
+      ? { kind: "new", title: defaultTitle }
+      : { kind: "existing", changeSetId: initialChangeSetId },
+  );
   const [saved, setSaved] = useState<StepSave | null>(null);
   const submission = useSubmission();
   const sending = submission.state.status === "submitting";
@@ -57,7 +74,13 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
   const shownChoice = choice.kind === "new" && !titleEdited ? { kind: "new" as const, title: defaultTitle } : choice;
 
   const add = (): Promise<boolean> => {
-    if (sending || blockedBy !== null || (proposing !== undefined && proposing.refusal !== null) || (shownChoice.kind === "new" && shownChoice.title.trim() === "")) return Promise.resolve(false);
+    if (
+      sending ||
+      blockedBy !== null ||
+      (proposing !== undefined && proposing.refusal !== null) ||
+      (shownChoice.kind === "new" && shownChoice.title.trim() === "")
+    )
+      return Promise.resolve(false);
     return new Promise((resolve) => {
       submission.submit(async () => {
         try {
@@ -79,40 +102,61 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
   useImperativeHandle(ref, () => ({ save: add }));
   // Saved: its review is the next step, and the controls that would save again wait until asked for (E3 visual review).
   const [addingMore, setAddingMore] = useState(false);
-  const done = saved !== null && saved.kind !== "nothingToChange" && submission.state.status === "succeeded" && !addingMore;
+  const done =
+    saved !== null && saved.kind !== "nothingToChange" && submission.state.status === "succeeded" && !addingMore;
 
   return (
     <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
-      <h3 id={headingId} className="app-title text-sm font-semibold">{heading ?? t("authoring.changeSet.title")}</h3>
+      <h3 id={headingId} className="app-title text-sm font-semibold">
+        {heading ?? t("authoring.changeSet.title")}
+      </h3>
       {done ? (
         <>
           <StepSaveNotice saved={saved} shownIn={step.shownIn} />
-          <AppButton variant="secondary" size="sm" onClick={() => { setAddingMore(true); }}>{t("authoring.changeSet.addMore")}</AppButton>
+          <AppButton
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setAddingMore(true);
+            }}
+          >
+            {t("authoring.changeSet.addMore")}
+          </AppButton>
         </>
       ) : (
         <>
-      <ChangeSetPicker
-        projectId={projectId}
-        choice={shownChoice}
-        defaultTitle={defaultTitle}
-        onChange={(next) => {
-          setTitleEdited(next.kind === "new" && next.title !== defaultTitle);
-          setChoice(next);
-        }}
-      />
-      {notice}
-      {blockedBy === null ? null : <p className="app-help-text text-xs">{blockedBy}</p>}
-      {/* The full notice: a refused save is reported with its request's reference (J2-09); side lists keep the short one. */}
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
-      {submission.state.status === "failed" ? refusalAction?.(submission.state.error) : null}
-      {saved !== null && submission.state.status === "succeeded" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
-      <AppButton variant="primary" size="sm" requires={proposing} disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={() => { setAddingMore(false); void add(); }}>
-        {sending ? t("authoring.changeSet.adding") : (addLabel ?? t("authoring.changeSet.add"))}
-      </AppButton>
-      <p className="app-help-text text-xs">{t("authoring.changeSet.hint")}</p>
+          <ChangeSetPicker
+            projectId={projectId}
+            choice={shownChoice}
+            defaultTitle={defaultTitle}
+            onChange={(next) => {
+              setTitleEdited(next.kind === "new" && next.title !== defaultTitle);
+              setChoice(next);
+            }}
+          />
+          {notice}
+          {blockedBy === null ? null : <p className="app-help-text text-xs">{blockedBy}</p>}
+          {/* The full notice: a refused save is reported with its request's reference (J2-09); side lists keep the short one. */}
+          {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
+          {submission.state.status === "failed" ? refusalAction?.(submission.state.error) : null}
+          {saved !== null && submission.state.status === "succeeded" ? (
+            <StepSaveNotice saved={saved} shownIn={step.shownIn} />
+          ) : null}
+          <AppButton
+            variant="primary"
+            size="sm"
+            requires={proposing}
+            disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")}
+            onClick={() => {
+              setAddingMore(false);
+              void add();
+            }}
+          >
+            {sending ? t("authoring.changeSet.adding") : (addLabel ?? t("authoring.changeSet.add"))}
+          </AppButton>
+          <p className="app-help-text text-xs">{t("authoring.changeSet.hint")}</p>
         </>
       )}
     </section>
   );
 }
-

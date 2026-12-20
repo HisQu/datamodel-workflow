@@ -13,7 +13,9 @@ export function useRunRefusalText(): (refusal: ViewerRefusal) => string {
   const { overview, nameOf } = useThreadContext();
   return (refusal) => {
     if (refusal !== "saved_not_host" || overview.needs.connector) return refusalText(t, refusal);
-    const words = allows(overview.viewer, "request_hosting") ? "threads.current.runTakeOver" : "threads.current.runNotHost";
+    const words = allows(overview.viewer, "request_hosting")
+      ? "threads.current.runTakeOver"
+      : "threads.current.runNotHost";
     return t(words, { host: nameOf(overview.host) });
   };
 }

@@ -7,11 +7,23 @@ const signal = () => new AbortController().signal;
 function controlledRead() {
   let finish: (value: string) => void = () => undefined;
   let aborted = false;
-  const start = vi.fn((shared: AbortSignal) => new Promise<string>((resolve, reject) => {
-    finish = resolve;
-    shared.addEventListener("abort", () => { aborted = true; reject(new DOMException("Aborted", "AbortError")); });
-  }));
-  return { start, finish: (value: string) => { finish(value); }, wasAborted: () => aborted };
+  const start = vi.fn(
+    (shared: AbortSignal) =>
+      new Promise<string>((resolve, reject) => {
+        finish = resolve;
+        shared.addEventListener("abort", () => {
+          aborted = true;
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      }),
+  );
+  return {
+    start,
+    finish: (value: string) => {
+      finish(value);
+    },
+    wasAborted: () => aborted,
+  };
 }
 
 describe("shared reads", () => {
@@ -42,7 +54,10 @@ describe("shared reads", () => {
 
   it("reads again after a failure", async () => {
     const reads = new SharedReads<string>(4);
-    const start = vi.fn<(shared: AbortSignal) => Promise<string>>().mockRejectedValueOnce(new Error("fictional failure")).mockResolvedValue("value");
+    const start = vi
+      .fn<(shared: AbortSignal) => Promise<string>>()
+      .mockRejectedValueOnce(new Error("fictional failure"))
+      .mockResolvedValue("value");
     await expect(reads.read("a", start, signal())).rejects.toThrow("fictional failure");
     await expect(reads.read("a", start, signal())).resolves.toBe("value");
     expect(start).toHaveBeenCalledTimes(2);
@@ -51,7 +66,15 @@ describe("shared reads", () => {
   it("keeps only the most recently read keys", async () => {
     const reads = new SharedReads<string>(2);
     const started: string[] = [];
-    const read = (key: string) => reads.read(key, () => { started.push(key); return Promise.resolve(key); }, signal());
+    const read = (key: string) =>
+      reads.read(
+        key,
+        () => {
+          started.push(key);
+          return Promise.resolve(key);
+        },
+        signal(),
+      );
     for (const key of ["a", "b", "a", "c", "a", "b"]) {
       await read(key);
     }

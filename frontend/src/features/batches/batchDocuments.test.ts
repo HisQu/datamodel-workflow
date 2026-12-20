@@ -4,8 +4,15 @@ import { batchesOfSeveralDocuments } from "./batchDocuments";
 
 /** A listed batch: its units, and the documents its plan takes (`null` for a scope batch). */
 const listing = (batchId: string, unitCount: number, documentCount: number | null): BatchListing => ({
-  batchId, title: `Fictional ${batchId}`, workflow: "fictional-schema@1", state: "completed", pauseReason: null, unitCount,
-  documentCount, counts: {} as BatchListing["counts"], createdAt: "2026-11-13T09:00:00Z",
+  batchId,
+  title: `Fictional ${batchId}`,
+  workflow: "fictional-schema@1",
+  state: "completed",
+  pauseReason: null,
+  unitCount,
+  documentCount,
+  counts: {} as BatchListing["counts"],
+  createdAt: "2026-11-13T09:00:00Z",
 });
 
 // Spec: #200, #209 6.1 (Johannes, 12 Nov): "single runs are no batch processes hence no stapelverarbeitung,

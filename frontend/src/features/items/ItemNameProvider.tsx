@@ -12,7 +12,15 @@ export default function ItemNameProvider({ children }: { children: ReactNode }) 
   const { session } = useSession();
   const { selectedProjectId } = useProjects();
   const sessionKey = csrfTokenOf(session);
-  const cache = useMemo(() => new ItemNameCache(sessionKey, selectedProjectId, undefined, language), [sessionKey, selectedProjectId, language]);
-  useEffect(() => () => { cache.clear(); }, [cache]);
+  const cache = useMemo(
+    () => new ItemNameCache(sessionKey, selectedProjectId, undefined, language),
+    [sessionKey, selectedProjectId, language],
+  );
+  useEffect(
+    () => () => {
+      cache.clear();
+    },
+    [cache],
+  );
   return <ItemNameContext.Provider value={cache}>{children}</ItemNameContext.Provider>;
 }

@@ -11,7 +11,10 @@ import { isOwnItem, type ItemTarget } from "./itemEdits";
  */
 export function useCopyDestination(projectId: string, reference: string | null): string | null {
   const name = useProjectName(projectId);
-  const load = useCallback((signal: AbortSignal) => (reference === null ? Promise.resolve(true) : isOwnItem(projectId, reference, signal)), [projectId, reference]);
+  const load = useCallback(
+    (signal: AbortSignal) => (reference === null ? Promise.resolve(true) : isOwnItem(projectId, reference, signal)),
+    [projectId, reference],
+  );
   const { state } = useLoad(load);
   return state.status === "loaded" && !state.value ? (name ?? null) : null;
 }
@@ -22,7 +25,11 @@ export function useCopyDestination(projectId: string, reference: string | null):
  * doesn't hold, `unheldIn` (`useCopyDestination`). A new item, and an edit of the project's own,
  * is no copy (review of E3 round 2, P3).
  */
-export function targetCopyDestination(target: ItemTarget, projectName: string | undefined, unheldIn: string | null): string | null {
+export function targetCopyDestination(
+  target: ItemTarget,
+  projectName: string | undefined,
+  unheldIn: string | null,
+): string | null {
   if (target.base === null) return null;
   return target.derivation?.chosen === true ? (projectName ?? null) : unheldIn;
 }

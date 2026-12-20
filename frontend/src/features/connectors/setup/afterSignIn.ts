@@ -6,7 +6,10 @@ import type { ConnectorSetupView } from "./useConnectorSetup";
  * sign-in of a person who has not met it and whose PC is not set up yet. A return path the person
  * came with wins, since a pairing link is setup itself; later sign-ins go where they always went.
  */
-export function signInDestination(returnPath: string, setup: Pick<ConnectorSetupView, "guide" | "progress"> | null): string {
+export function signInDestination(
+  returnPath: string,
+  setup: Pick<ConnectorSetupView, "guide" | "progress"> | null,
+): string {
   if (returnPath !== HOME_PATH || setup === null) return returnPath;
   return setup.guide.state === "not_introduced" && !setup.progress.complete ? appPaths.connectorSetup() : returnPath;
 }

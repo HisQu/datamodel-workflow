@@ -37,7 +37,10 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
 
   const { connectSaver, markSaved } = useUnsavedDraft(content);
   const check = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, content)]], [projectId, target, content]);
+  const commits = useCallback(
+    (): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, content)]],
+    [projectId, target, content],
+  );
   const move = (index: number, offset: number) => {
     const to = index + offset;
     const order = content.labels.map((_, at) => at);
@@ -53,13 +56,30 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
         <Section title={t("authoring.labelList.about")}>
           <Field label={t("authoring.labelList.name")}>
             {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={content.name} maxLength={200} onChange={(event) => { setContent({ ...content, name: event.target.value }); }} />
+              <input
+                {...control}
+                className={FORM_COMPACT_CONTROL_CLASS}
+                value={content.name}
+                maxLength={200}
+                onChange={(event) => {
+                  setContent({ ...content, name: event.target.value });
+                }}
+              />
             )}
           </Field>
           <FieldProblems check={check} path="name" />
           <Field label={t("authoring.labelList.description")}>
             {(control) => (
-              <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} maxLength={20000} value={content.description} onChange={(event) => { setContent({ ...content, description: event.target.value }); }} />
+              <TextArea
+                {...control}
+                className={FORM_COMPACT_CONTROL_CLASS}
+                rows={3}
+                maxLength={20000}
+                value={content.description}
+                onChange={(event) => {
+                  setContent({ ...content, description: event.target.value });
+                }}
+              />
             )}
           </Field>
           <FieldProblems check={check} path="description" />
@@ -73,27 +93,51 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
               index={index}
               count={content.labels.length}
               check={check}
-              onChange={(updated) => { setContent({ ...content, labels: content.labels.map((entry, at) => at === index ? updated : entry) }); }}
-              onMove={(offset) => { move(index, offset); }}
+              onChange={(updated) => {
+                setContent({ ...content, labels: content.labels.map((entry, at) => (at === index ? updated : entry)) });
+              }}
+              onMove={(offset) => {
+                move(index, offset);
+              }}
               onRemove={() => {
                 setContent({ ...content, labels: content.labels.filter((_, at) => at !== index) });
                 setRowIds(rowIds.filter((_, at) => at !== index));
               }}
             />
           ))}
-          <AppButton variant="secondary" size="sm" onClick={() => {
-            setContent({ ...content, labels: [...content.labels, { key: "", name: "", description: "", guidelines: "", examples: [], ontology_terms: [] }] });
-            setRowIds([...rowIds, newItemId()]);
-          }}>{t("authoring.labelList.addLabel")}</AppButton>
+          <AppButton
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setContent({
+                ...content,
+                labels: [
+                  ...content.labels,
+                  { key: "", name: "", description: "", guidelines: "", examples: [], ontology_terms: [] },
+                ],
+              });
+              setRowIds([...rowIds, newItemId()]);
+            }}
+          >
+            {t("authoring.labelList.addLabel")}
+          </AppButton>
         </Section>
       </div>
       <div className="space-y-4">
-        <SimilarItemsPanel projectId={projectId} kind="label_list" name={content.name} description={content.description} excludeItemId={base?.itemId} />
+        <SimilarItemsPanel
+          projectId={projectId}
+          kind="label_list"
+          name={content.name}
+          description={content.description}
+          excludeItemId={base?.itemId}
+        />
         <DefinitionPanel content={content} base={base?.content ?? null} check={check} />
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={t(base === null ? "authoring.labelList.addTitle" : "authoring.labelList.editTitle", { name: changeSetName(t, content.name) })}
+          defaultTitle={t(base === null ? "authoring.labelList.addTitle" : "authoring.labelList.editTitle", {
+            name: changeSetName(t, content.name),
+          })}
           commits={commits}
           blockedBy={check.status !== "checked" || check.problems.length > 0 ? t("authoring.labelList.blocked") : null}
           onSaved={markSaved}

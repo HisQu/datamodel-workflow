@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDocumentVersionRef, formatSegmentRef, type DocumentVersionRef } from "../../../../shared/references/contentReferences";
+import {
+  formatDocumentVersionRef,
+  formatSegmentRef,
+  type DocumentVersionRef,
+} from "../../../../shared/references/contentReferences";
 import { SelectionToChat, type ChatReference } from "../../../chatReferences";
 
 interface AskAboutSegmentProps {
@@ -15,7 +19,14 @@ interface AskAboutSegmentProps {
 }
 
 /** Selecting text in one segment asks the agent about it, by its segment reference (F96), where the view offers it. */
-export default function AskAboutSegment({ projectId, version, segmentPath, name, enclosing = null, children }: AskAboutSegmentProps) {
+export default function AskAboutSegment({
+  projectId,
+  version,
+  segmentPath,
+  name,
+  enclosing = null,
+  children,
+}: AskAboutSegmentProps) {
   const { t } = useTranslation();
   if (projectId === undefined || version === null) return children;
   const reference = segmentPath === "" ? formatDocumentVersionRef(version) : formatSegmentRef(version, segmentPath);
@@ -24,5 +35,11 @@ export default function AskAboutSegment({ projectId, version, segmentPath, name,
       {children}
     </SelectionToChat>
   );
-  return enclosing === null ? segment : <SelectionToChat projectId={projectId} subject={enclosing}>{segment}</SelectionToChat>;
+  return enclosing === null ? (
+    segment
+  ) : (
+    <SelectionToChat projectId={projectId} subject={enclosing}>
+      {segment}
+    </SelectionToChat>
+  );
 }

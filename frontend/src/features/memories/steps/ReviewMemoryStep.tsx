@@ -37,27 +37,44 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   // The common review part's comment rule (proposal 0.8, O1): with it, the decision carries a comment.
   const commentRequired = reviewPartOf(responseDefinition(payload.response))?.commentRequired === true;
   const [comment, setComment] = useState("");
-  const load = useCallback((signal: AbortSignal) => (memoryId === null ? Promise.resolve(null) : readMemory(projectId, memoryId, signal)), [projectId, memoryId]);
+  const load = useCallback(
+    (signal: AbortSignal) => (memoryId === null ? Promise.resolve(null) : readMemory(projectId, memoryId, signal)),
+    [projectId, memoryId],
+  );
   const { state, reload, refresh } = useLoad(load);
   // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision.
   useEffect(() => onMemoriesChanged(refresh), [refresh]);
   const { state: answer, submit } = useSubmission();
   if (memoryId === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.noMemory")}</p>;
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const memory = state.value;
   if (memory === null) return null;
   const busy = answer.status === "submitting" || answer.status === "succeeded";
   const blocked = busy || (commentRequired && comment.trim() === "");
   const decide = (choice: MemoryDecision) => {
     submit(async () => {
-      await answerHumanStep(threadId, { answersEntry: entry.number, comment: comment.trim() === "" ? null : comment.trim(), choice, result: null, clientRequestId: newClientKey() });
+      await answerHumanStep(threadId, {
+        answersEntry: entry.number,
+        comment: comment.trim() === "" ? null : comment.trim(),
+        choice,
+        result: null,
+        clientRequestId: newClientKey(),
+      });
       notifyMemoriesChanged();
     });
   };
   return (
     <div className="space-y-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={refresh} />
-      <PassageList full={true} passages={memory.sources.map((source) => ({ key: `${source.entry}:${source.text}`, quote: source.text, entry: parseThreadEntryRef(source.entry)?.number ?? source.entry }))} />
+      <PassageList
+        full={true}
+        passages={memory.sources.map((source) => ({
+          key: `${source.entry}:${source.text}`,
+          quote: source.text,
+          entry: parseThreadEntryRef(source.entry)?.number ?? source.entry,
+        }))}
+      />
       {memory.mayConfirm ? (
         <div className="space-y-2">
           {commentRequired ? (
@@ -67,12 +84,32 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
               value={comment}
               aria-label={t("threads.humanStep.commentRequired")}
               placeholder={t("threads.humanStep.commentRequired")}
-              onChange={(event) => { setComment(event.target.value); }}
+              onChange={(event) => {
+                setComment(event.target.value);
+              }}
             />
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <AppButton variant="primary" size="sm" disabled={blocked} onClick={() => { decide("confirm"); }}>{t("memories.action.confirm")}</AppButton>
-            <AppButton variant="secondary" size="sm" disabled={blocked} onClick={() => { decide("discard"); }}>{t("memories.action.discard")}</AppButton>
+            <AppButton
+              variant="primary"
+              size="sm"
+              disabled={blocked}
+              onClick={() => {
+                decide("confirm");
+              }}
+            >
+              {t("memories.action.confirm")}
+            </AppButton>
+            <AppButton
+              variant="secondary"
+              size="sm"
+              disabled={blocked}
+              onClick={() => {
+                decide("discard");
+              }}
+            >
+              {t("memories.action.discard")}
+            </AppButton>
           </div>
         </div>
       ) : (

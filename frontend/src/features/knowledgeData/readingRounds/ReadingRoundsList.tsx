@@ -21,13 +21,21 @@ export default function ReadingRoundsList({ projectId }: { projectId: string }) 
     <section className="space-y-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="app-title text-sm font-semibold">{t("data.readingRounds.title")}</h3>
-        {state.value.mayOpen ? <ButtonLink to={appPaths.newReadingRound()} size="xs">{t("data.readingRounds.opening.action")}</ButtonLink> : null}
+        {state.value.mayOpen ? (
+          <ButtonLink to={appPaths.newReadingRound()} size="xs">
+            {t("data.readingRounds.opening.action")}
+          </ButtonLink>
+        ) : null}
       </div>
       <ul className="space-y-1 text-sm">
         {state.value.rounds.map((round) => (
           <li key={round.roundId}>
-            <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">{round.title}</WorkspaceLink>
-            <span className="app-text-muted">, {t(round.open ? "data.readingRounds.open" : "data.readingRounds.closed")}</span>
+            <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">
+              {round.title}
+            </WorkspaceLink>
+            <span className="app-text-muted">
+              , {t(round.open ? "data.readingRounds.open" : "data.readingRounds.closed")}
+            </span>
           </li>
         ))}
       </ul>

@@ -219,7 +219,10 @@
 /* A closed page column (web-app.md WA-1): a narrow rail that opens it again. */
 .app-column-rail {
   color: var(--app-text-muted);
-  transition: background var(--app-transition), color var(--app-transition), border-color var(--app-transition);
+  transition:
+    background var(--app-transition),
+    color var(--app-transition),
+    border-color var(--app-transition);
 }
 
 .app-column-rail:hover {

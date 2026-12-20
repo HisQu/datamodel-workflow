@@ -101,36 +101,54 @@ async function recordWait(page, language, name, waited) {
 /** Whether the page shows `shows` in a visible tab's frame (the tab's sidebar and page, TabHost),
  * not in the top bar or a tab title, where an earlier page's name stays. */
 async function showsOwnData(page, shows) {
-  return page.waitForFunction(
-    (expected) =>
-      [...document.querySelectorAll(".app-tabs .app-main")]
-        .filter((main) => main.getBoundingClientRect().width > 0)
-        .some((main) => (main.parentElement ?? main).innerText.replace(/\s+/g, " ").includes(expected)),
-    shows,
-    { timeout: SHOWN_TIMEOUT },
-  ).then(() => true, () => false);
+  return page
+    .waitForFunction(
+      (expected) =>
+        [...document.querySelectorAll(".app-tabs .app-main")]
+          .filter((main) => main.getBoundingClientRect().width > 0)
+          .some((main) => (main.parentElement ?? main).innerText.replace(/\s+/g, " ").includes(expected)),
+      shows,
+      { timeout: SHOWN_TIMEOUT },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
 }
 
 let warm = false;
 try {
   for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 1000 },
+      locale: language === "de" ? "de-DE" : "en-GB",
+    });
     await context.addCookies([{ name: cookieName, value: cookieValue, url: origin }]);
     const page = await context.newPage();
     pending.clear();
-    page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
-    page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
-    page.on("request", (request) => { pending.set(request, { method: request.method(), url: request.url(), started: Date.now() }); });
-    page.on("requestfinished", (request) => { pending.delete(request); });
+    page.on("pageerror", (error) => {
+      broken.push(`${language}: ${error.message}`);
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
+    page.on("request", (request) => {
+      pending.set(request, { method: request.method(), url: request.url(), started: Date.now() });
+    });
+    page.on("requestfinished", (request) => {
+      pending.delete(request);
+    });
     page.on("requestfailed", (request) => {
       pending.delete(request);
       if (abortedByNetworkChange(request)) networkChanged = true;
     });
     if (!warm) {
       warm = true;
-      await page.goto(addressIn(origin, plan.pages[0][1]), { waitUntil: "networkidle", timeout: WARM_TIMEOUT }).catch(
-        (error) => { console.log(`Warming the dev server: ${String(error).split("\n")[0]}`); },
-      );
+      await page
+        .goto(addressIn(origin, plan.pages[0][1]), { waitUntil: "networkidle", timeout: WARM_TIMEOUT })
+        .catch((error) => {
+          console.log(`Warming the dev server: ${String(error).split("\n")[0]}`);
+        });
     }
     for (const [name, address, shows] of plan.pages) {
       consoleErrors = [];
@@ -142,18 +160,25 @@ try {
         // A navigation a network change aborted is this page's NETWORK CHANGED, not the check's end.
         if (!String(error).includes(NETWORK_CHANGED)) {
           const waited = `navigation failed: ${String(error).split("\n")[0].slice(0, 300)}`;
-          console.error(`${language} ${name}: ${waited}; ${await recordWait(page, language, `${name}-navigation`, waited)}`);
+          console.error(
+            `${language} ${name}: ${waited}; ${await recordWait(page, language, `${name}-navigation`, waited)}`,
+          );
           throw error;
         }
         networkChanged = true;
       }
       let showed = await showsOwnData(page, shows);
       if (!showed) {
-        console.log(`${language} ${name}: "${shows}" not shown within ${String(SHOWN_TIMEOUT / 1000)} s; reloading once`);
+        console.log(
+          `${language} ${name}: "${shows}" not shown within ${String(SHOWN_TIMEOUT / 1000)} s; reloading once`,
+        );
         // Only a new document counts: a reload that failed leaves the first one, read too late.
         const reloaded = await page.reload({ waitUntil: "commit" }).then(
           () => true,
-          (error) => { console.log(`Reload failed: ${String(error).split("\n")[0]}`); return false; },
+          (error) => {
+            console.log(`Reload failed: ${String(error).split("\n")[0]}`);
+            return false;
+          },
         );
         await page.waitForLoadState("networkidle").catch(() => undefined);
         showed = reloaded && (await showsOwnData(page, shows));
@@ -164,13 +189,16 @@ try {
       }
       // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
       try {
-        await page.waitForFunction(() => document.querySelector(".app-loading-indicator") === null, null, { timeout: SHOWN_TIMEOUT });
+        await page.waitForFunction(() => document.querySelector(".app-loading-indicator") === null, null, {
+          timeout: SHOWN_TIMEOUT,
+        });
       } catch {
         const waited = `still loading after ${String(SHOWN_TIMEOUT / 1000)} s`;
         broken.push(`${language}: ${name} ${waited}; ${await recordWait(page, language, `${name}-loading`, waited)}`);
       }
       await page.waitForTimeout(1000);
-      if (shots !== undefined) await page.screenshot({ path: path.join(shots, `${name}-${language}.png`), fullPage: true });
+      if (shots !== undefined)
+        await page.screenshot({ path: path.join(shots, `${name}-${language}.png`), fullPage: true });
       // What a person reads: the rendered text, and the values of the fields shown. A copy
       // control's value is the exact ID on purpose (CP-02) and is left out.
       const { text, panes } = await page.evaluate(() => {
@@ -178,7 +206,9 @@ try {
         return {
           text: [
             document.body.innerText,
-            ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
+            ...[...document.querySelectorAll("input, textarea")]
+              .filter((field) => field.checkVisibility())
+              .map((field) => field.value),
           ].join("\n"),
           // The workspace's tabs and panes, below the top bar (AppShell), for a failure's report.
           panes: (document.querySelector(".app-tabs") ?? document.body).innerText,
@@ -205,7 +235,9 @@ if (options.includes("--list")) {
 }
 const failures = [
   ...broken.map((error) => `page error ${error}`),
-  ...unsteady.map((page) => `NETWORK CHANGED ${page}: a host network change aborted this page's loads (${NETWORK_CHANGED})`),
+  ...unsteady.map(
+    (page) => `NETWORK CHANGED ${page}: a host network change aborted this page's loads (${NETWORK_CHANGED})`,
+  ),
   ...unshown.map((page) => `NOT SHOWN ${page}`),
   ...compareWithBaseline(byKey, baseline),
 ];
@@ -213,8 +245,12 @@ for (const failure of failures) console.error(failure);
 if (failures.length > 0) {
   for (const [name, { address, panes, errors }] of shown) {
     const excerpt = panes.replace(/\s+/g, " ").trim().slice(0, 600);
-    console.error(`${name} showed ${address}: "${excerpt}"${errors.map((error) => `\n  console error: ${error.slice(0, 300)}`).join("")}`);
+    console.error(
+      `${name} showed ${address}: "${excerpt}"${errors.map((error) => `\n  console error: ${error.slice(0, 300)}`).join("")}`,
+    );
   }
 }
-console.log(`${String(found.size)} pages read, ${String([...byKey.values()].flat().length)} raw IDs, ${String(failures.length)} failures.`);
+console.log(
+  `${String(found.size)} pages read, ${String([...byKey.values()].flat().length)} raw IDs, ${String(failures.length)} failures.`,
+);
 process.exit(failures.length === 0 ? 0 : 1);

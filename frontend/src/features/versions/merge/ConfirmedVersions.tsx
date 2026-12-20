@@ -10,16 +10,33 @@ export interface MergeVersions {
 }
 
 /** A merge's change line and the bumps the person merging confirmed, by name. */
-export default function ConfirmedVersions({ decision, nameOf }: { decision: MergeVersions; nameOf: (itemId: string) => string }) {
+export default function ConfirmedVersions({
+  decision,
+  nameOf,
+}: {
+  decision: MergeVersions;
+  nameOf: (itemId: string) => string;
+}) {
   const { t } = useTranslation();
   const bumps = [
-    ...(decision.versionBump === null ? [] : [t("versions.confirmed.bump", { subject: t("versions.projectContent"), bump: bumpText(t, decision.versionBump) })]),
-    ...Object.entries(decision.itemBumps).map(([itemId, bump]) => t("versions.confirmed.bump", { subject: nameOf(itemId), bump: bumpText(t, bump) })),
+    ...(decision.versionBump === null
+      ? []
+      : [
+          t("versions.confirmed.bump", {
+            subject: t("versions.projectContent"),
+            bump: bumpText(t, decision.versionBump),
+          }),
+        ]),
+    ...Object.entries(decision.itemBumps).map(([itemId, bump]) =>
+      t("versions.confirmed.bump", { subject: nameOf(itemId), bump: bumpText(t, bump) }),
+    ),
   ];
   if (decision.changeLine === "" && bumps.length === 0) return null;
   return (
     <span className="app-text-muted block text-xs">
-      {[decision.changeLine === "" ? null : t("versions.confirmed.changeLine", { line: decision.changeLine }), ...bumps].filter((part) => part !== null).join(" · ")}
+      {[decision.changeLine === "" ? null : t("versions.confirmed.changeLine", { line: decision.changeLine }), ...bumps]
+        .filter((part) => part !== null)
+        .join(" · ")}
     </span>
   );
 }

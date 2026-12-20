@@ -8,7 +8,10 @@ export type PlacementAxes = Pick<StepPlan, "needsPerson" | "usesLlm">;
  * Each step card's axes, by node ID, from the plans of the Workflow shown, by flat step key (a step node's
  * `progressKey`). A card without a plan, such as a producer's step or one the server couldn't plan, has none.
  */
-export function placementAxes(graph: WorkflowGraph, plans: ReadonlyMap<string, StepPlan>): ReadonlyMap<string, PlacementAxes> {
+export function placementAxes(
+  graph: WorkflowGraph,
+  plans: ReadonlyMap<string, StepPlan>,
+): ReadonlyMap<string, PlacementAxes> {
   const axes = new Map<string, PlacementAxes>();
   for (const node of graph.nodes) {
     const plan = node.kind === "step" && node.progressKey !== null ? plans.get(node.progressKey) : undefined;
